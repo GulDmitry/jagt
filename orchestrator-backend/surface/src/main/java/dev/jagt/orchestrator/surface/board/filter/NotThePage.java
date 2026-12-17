@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.surface.board.filter;
 
 import dev.jagt.orchestrator.service.log.BoardUrl;
+import dev.jagt.orchestrator.service.log.Loopback;
 import dev.jagt.orchestrator.surface.board.auth.AuthProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -53,12 +54,18 @@ final class NotThePage implements RequestMatcher {
         : Optional.of("foreign origin " + origin);
   }
 
+  private static boolean localOverHttp(URI uri, HttpServletRequest request) {
+    return "http".equals(uri.getScheme())
+        && own(uri.getHost(), request)
+        && uri.getPort() == request.getLocalPort();
+  }
+
   /**
    * The address the connection arrived on is no name a page can rebind: it keeps `server.address`
    * usable.
    */
   private static boolean own(String host, HttpServletRequest request) {
-    return BoardUrl.LOOPBACK.contains(host) || host.equals(request.getLocalAddr());
+    return Loopback.of(host) || host.equals(request.getLocalAddr());
   }
 
   /** A name an ingress forwards under: the owner named it, so its port is the ingress's. */
@@ -74,11 +81,8 @@ final class NotThePage implements RequestMatcher {
         return false;
       }
       boolean web = "http".equals(uri.getScheme()) || "https".equals(uri.getScheme());
-      return (web && listed(uri.getHost()))
-          || ("http".equals(uri.getScheme())
-              && own(uri.getHost(), request)
-              && uri.getPort() == request.getLocalPort());
-    } catch (IllegalArgumentException unparsable) {
+      return (web && listed(uri.getHost())) || localOverHttp(uri, request);
+    } catch (IllegalArgumentException _) {
       return false;
     }
   }

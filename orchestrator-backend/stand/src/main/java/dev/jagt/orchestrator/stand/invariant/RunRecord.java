@@ -18,38 +18,6 @@ public record RunRecord(
   public static final String BASE = "main";
   public static final String DEPLOY = "dev";
 
-  public record Step(TaskStatus status, Instant at, String origin) {}
-
-  public record Miss(Instant at, String task, String step, String status, String line) {}
-
-  public record Sample(Instant at, String task, TaskStatus status, String line) {}
-
-  public record Relay(
-      Instant at, String task, List<String> steps, @Nullable TaskStatus status, String line) {}
-
-  public record RefUpdate(String old, String now, Instant at, String line) {
-
-    public boolean creates() {
-      return old.chars().allMatch(c -> c == '0');
-    }
-  }
-
-  public record Note(int id, int pull, String kind, String body, Instant at) {
-
-    public boolean byActor() {
-      return kind.equals("actor");
-    }
-  }
-
-  public record Approval(Instant at, String attempt) {}
-
-  public record Reviews(List<Note> notes, List<Approval> approvals) {
-
-    public static final Reviews NONE = new Reviews(List.of(), List.of());
-  }
-
-  public record Timeline(List<Sample> samples, List<Relay> relays, Set<String> standWrites) {}
-
   public static RunRecord read(Path root) {
     Timeline sampled = TimelineFile.read(root.resolve("timeline.log"));
     Timeline timeline =
@@ -83,4 +51,36 @@ public record RunRecord(
     }
     return status;
   }
+
+  public record Step(TaskStatus status, Instant at, String origin) {}
+
+  public record Miss(Instant at, String task, String step, String status, String line) {}
+
+  public record Sample(Instant at, String task, TaskStatus status, String line) {}
+
+  public record Relay(
+      Instant at, String task, List<String> steps, @Nullable TaskStatus status, String line) {}
+
+  public record RefUpdate(String old, String now, Instant at, String line) {
+
+    public boolean creates() {
+      return old.chars().allMatch(c -> c == '0');
+    }
+  }
+
+  public record Note(int id, int pull, String kind, String body, Instant at) {
+
+    public boolean byActor() {
+      return "actor".equals(kind);
+    }
+  }
+
+  public record Approval(Instant at, String attempt) {}
+
+  public record Reviews(List<Note> notes, List<Approval> approvals) {
+
+    public static final Reviews NONE = new Reviews(List.of(), List.of());
+  }
+
+  public record Timeline(List<Sample> samples, List<Relay> relays, Set<String> standWrites) {}
 }

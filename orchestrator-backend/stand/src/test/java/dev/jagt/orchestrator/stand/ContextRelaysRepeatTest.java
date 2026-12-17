@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.stand;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ContextRelaysRepeatTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   @Test
   void anUnchangedContextIsRelayedOnce() throws Exception {

@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.startup.role;
 
 import dev.jagt.orchestrator.config.role.CaseBook;
-import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.config.role.SessionCases;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -41,20 +41,24 @@ public class CaseCheck implements StartupCheck {
       return Stream.empty();
     }
     return checkers.installed().stream()
-        .filter(id -> !cases.book().unnamed(Set.of(step), new CaseBook.By.Role(id)).isEmpty())
-        .map(id ->
-            new Problem(
-                SessionCases.FILE,
-                SessionCases.FILE
-                    + ": installed checker "
-                    + id
-                    + " has no case sending the step '"
-                    + step
-                    + "' by: "
-                    + id
-                    + " — add acceptance-round-by-"
-                    + id
-                    + ", or its rows never reach a session"));
+        .filter(id ->
+            !cases.book().unnamed(Set.of(step), new CaseBook.StepInitiator.Role(id)).isEmpty())
+        .map(id -> uncasedChecker(id, step));
+  }
+
+  private static Problem uncasedChecker(String id, String step) {
+    return new Problem(
+        SessionCases.FILE,
+        SessionCases.FILE
+            + ": installed checker "
+            + id
+            + " has no case sending the step '"
+            + step
+            + "' by: "
+            + id
+            + " — add acceptance-round-by-"
+            + id
+            + ", or its rows never reach a session");
   }
 
   @Override

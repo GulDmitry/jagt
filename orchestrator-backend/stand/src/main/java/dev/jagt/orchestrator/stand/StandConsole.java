@@ -1,10 +1,16 @@
 package dev.jagt.orchestrator.stand;
 
+import java.io.PrintStream;
+
 final class StandConsole {
 
-  private StandConsole() {}
+  private final PrintStream out;
 
-  static void line(String text) {
-    System.out.println(text); // the stand has no logger; its console is its report
+  StandConsole(PrintStream out) {
+    this.out = out;
+  }
+
+  void line(String text) {
+    out.println(text);
   }
 }

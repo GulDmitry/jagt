@@ -5,7 +5,10 @@ import { blocked } from "./inflight.js";
 export const offersOn = (task) =>
   store.offersOn(task).flatMap((id) => {
     const verb = store.verbs().find((each) => each.id === id);
-    return verb ? [{ id, hint: verb.hint, part: verb.part }] : [];
+    if (verb) {
+      return [{ hint: verb.hint, id, part: verb.part }];
+    }
+    return [];
   });
 
 /** @param {import("../core/store.js").Task} task */

@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
@@ -52,9 +54,9 @@ public final class AutoReviewCadence {
   public boolean polls(TaskState task) {
     // ANY repository's request, the same question the sweep and the projection ask.
     return enabled
-        && task.hasReviewRequest()
-        && !task.requestsMerged()
-        && !FlowRules.finished(task.standing().status());
+        && task.placement().hasReviewRequest()
+        && !task.placement().requestsMerged()
+        && !StageStatuses.finished(task.standing().status());
   }
 
   /** What a human is owed about this task: is anything watching it, and when will it next look. */
@@ -81,13 +83,18 @@ public final class AutoReviewCadence {
     }
     Duration elapsed = Duration.ofMillis(now - roundStart);
     Duration interval =
-        FlowRules.handedOver(task.standing().status())
+        HandOverStatuses.handedOver(task.standing().status())
             ? waitingInterval(elapsed)
             : pollInterval(elapsed);
     if (interval == null) {
       return AutoReviewWatch.windowElapsed(windowHours());
     }
     return AutoReviewWatch.watching(task.round().lastPolledAt() + interval.toMillis());
+  }
+
+  /** How long reads running may fail to list a request's checks: its longest cadence, reread. */
+  public Duration checksUnreadFor() {
+    return Duration.ofMinutes(waitingMaxMinutes * ChecksUnread.CEILING);
   }
 
   /** How the cadence reads to a human, in the one place both surfaces take the words from. */

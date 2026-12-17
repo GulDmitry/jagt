@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.task.TaskState;
+import java.io.UncheckedIOException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +21,7 @@ import org.springframework.stereotype.Component;
 public class DeployFixWorktrees {
 
   private final DeployTargets targets;
-  private final GitDeploy gitDeploy;
+  private final DeployLeftovers deployLeftovers;
   private final JobFaults faults;
 
   /** The cause where the worktree could not be opened; empty once it is. */
@@ -30,9 +32,9 @@ public class DeployFixWorktrees {
               .filter(one -> one.project().equals(project))
               .findFirst()
               .orElseThrow();
-      gitDeploy.openFixWorktree(target.path(), taskId, target.deployBranch());
+      deployLeftovers.openFixWorktree(target.path(), taskId, target.deployBranch());
       return Optional.empty();
-    } catch (RuntimeException e) {
+    } catch (PortFailure | UncheckedIOException e) {
       String cause = Causes.of(e);
       faults.faulted(cause);
       log.atWarn()

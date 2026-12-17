@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.terminal;
 
 /** The span of one job run, within which what the host's windows and processes say is read once. */
+@FunctionalInterface
 public interface ReadScope {
 
   /**

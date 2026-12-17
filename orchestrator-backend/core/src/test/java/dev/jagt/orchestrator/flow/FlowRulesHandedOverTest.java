@@ -13,7 +13,7 @@ class FlowRulesHandedOverTest {
       value = TaskStatus.class,
       names = {"REVIEWED", "APPROVED", "DEPLOYED"})
   void countsAsHandedOverOnceTheWorkHasLeftTheWorktree(TaskStatus status) {
-    assertThat(FlowRules.handedOver(status)).isTrue();
+    assertThat(HandOverStatuses.handedOver(status)).isTrue();
   }
 
   @ParameterizedTest
@@ -33,6 +33,6 @@ class FlowRulesHandedOverTest {
         "DONE"
       })
   void countsAsStillInHandWhileAnythingCanStillChangeTheWorktree(TaskStatus status) {
-    assertThat(FlowRules.handedOver(status)).isFalse();
+    assertThat(HandOverStatuses.handedOver(status)).isFalse();
   }
 }

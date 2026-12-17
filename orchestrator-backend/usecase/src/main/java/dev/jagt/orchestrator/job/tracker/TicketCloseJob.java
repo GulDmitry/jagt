@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class TicketCloseJob implements Job {
+public class TicketCloseJob implements BackgroundJob {
 
   /**
    * Every task handed over costs a read per poll, so one poll asks about a handful and the rest
@@ -49,12 +49,6 @@ public class TicketCloseJob implements Job {
    * nothing else.
    */
   private final Map<String, Deferred> deferred = new ConcurrentHashMap<>();
-
-  /**
-   * When a task may be asked about again. {@code statusSince} is what the wait was measured
-   * against: a task that has moved since is a different question, and waits no longer.
-   */
-  private record Deferred(long statusSince, int misses, long nextAt) {}
 
   @Override
   public String id() {
@@ -127,7 +121,7 @@ public class TicketCloseJob implements Job {
     stateService
         .tasks()
         .forEach((taskId, task) -> {
-          if (FlowRules.handedOver(task.standing().status()) && close.watches(taskId)) {
+          if (HandOverStatuses.handedOver(task.standing().status()) && close.watches(taskId)) {
             waiting.put(taskId, task);
           }
         });
@@ -143,4 +137,10 @@ public class TicketCloseJob implements Job {
     OriginContext.as(ActionOrigin.TRACKER, () -> commands.execute(taskId, TaskAction.DONE));
     return true;
   }
+
+  /**
+   * When a task may be asked about again. {@code statusSince} is what the wait was measured
+   * against: a task that has moved since is a different question, and waits no longer.
+   */
+  private record Deferred(long statusSince, int misses, long nextAt) {}
 }

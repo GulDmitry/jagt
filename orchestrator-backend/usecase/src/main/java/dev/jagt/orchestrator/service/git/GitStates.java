@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -26,14 +26,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 final class GitStates {
 
+  private static final int GIT_DIRS = 2;
   static final int MAX_ENTRIES = 512;
   static final int MAX_VALUE = 2_000;
-
-  /** The digest every record holds, or the text a human reads, with secrets hidden. */
-  enum Form {
-    DIGEST,
-    CONTENT
-  }
 
   private static final Pattern SECRET_KEY = Pattern.compile("(?i)pass|token|secret|credential");
   private static final Pattern URL_USER = Pattern.compile("(?<=://)[^/@\\s]*@");
@@ -44,7 +39,7 @@ final class GitStates {
   private static final Pattern BRANCH_KEYS = Pattern.compile("branch\\..+\\.[^.]+");
 
   private final GitCommands git;
-  private final Host host;
+  private final HostMachine host;
   private final Form form;
 
   /** Throws where a worktree's git cannot be read. */
@@ -78,6 +73,10 @@ final class GitStates {
             .stdout()
             .lines()
             .toList();
+    if (dirs.size() < GIT_DIRS) {
+      throw new IllegalStateException(
+          "git rev-parse in " + worktree + " named no git dir: " + dirs);
+    }
     Path gitDir = Path.of(dirs.getFirst());
     Path common = Path.of(dirs.getLast());
     Map<String, List<String>> shared = config(common, common.resolve("config"), byFile);
@@ -100,21 +99,25 @@ final class GitStates {
             .stdout();
     Map<String, List<String>> values = new TreeMap<>();
     for (String entry : listed.split("\0", 0)) {
-      int split = entry.indexOf('\n');
-      String key = split < 0 ? entry : entry.substring(0, split);
-      if (!key.isBlank()) {
-        values
-            .computeIfAbsent(key, k -> new ArrayList<>())
-            .add(split < 0 ? "" : entry.substring(split + 1));
-      }
+      addValue(values, entry);
     }
-    Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), f -> new TreeMap<>());
+    Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), _ -> new TreeMap<>());
     values.forEach((key, all) -> {
       if (!BRANCH_KEYS.matcher(key).matches()) {
         inFile.put(key + " in " + file, ofValues(key, all));
       }
     });
     return values;
+  }
+
+  private static void addValue(Map<String, List<String>> values, String entry) {
+    int split = entry.indexOf('\n');
+    String key = split < 0 ? entry : entry.substring(0, split);
+    if (!key.isBlank()) {
+      values
+          .computeIfAbsent(key, _ -> new ArrayList<>())
+          .add(split < 0 ? "" : entry.substring(split + 1));
+    }
   }
 
   /**
@@ -144,7 +147,7 @@ final class GitStates {
   }
 
   private void hooks(Path dir, Map<String, Map<String, String>> byFile) {
-    Map<String, String> inDir = byFile.computeIfAbsent(dir.toString(), d -> new TreeMap<>());
+    Map<String, String> inDir = byFile.computeIfAbsent(dir.toString(), _ -> new TreeMap<>());
     if (!Files.isDirectory(dir)) {
       return;
     }
@@ -172,7 +175,13 @@ final class GitStates {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
     } catch (NoSuchAlgorithmException absent) {
-      throw new IllegalStateException(absent);
+      throw new IllegalStateException("SHA-256 missing for bytes of " + content.length, absent);
     }
+  }
+
+  /** The digest every record holds, or the text a human reads, with secrets hidden. */
+  enum Form {
+    DIGEST,
+    CONTENT
   }
 }

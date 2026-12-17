@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent;
 
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +29,7 @@ public class ClaudeCredentials {
   private final Optional<ClaudeKeychain> keychain;
   private final Path file;
 
-  public ClaudeCredentials(Optional<ClaudeKeychain> keychain, Host host) {
+  public ClaudeCredentials(Optional<ClaudeKeychain> keychain, HostMachine host) {
     this.keychain = keychain;
     this.file =
         ClaudeConfigDir.of(host.env(ClaudeConfigDir.VARIABLE), host.home().resolve(".claude"))
@@ -56,7 +56,7 @@ public class ClaudeCredentials {
     JsonNode login;
     try {
       login = JSON.readTree(stored).path("claudeAiOauth");
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new OauthCredential.Failed("stored login is not JSON");
     }
     if (login.isMissingNode() || login.isNull()) {

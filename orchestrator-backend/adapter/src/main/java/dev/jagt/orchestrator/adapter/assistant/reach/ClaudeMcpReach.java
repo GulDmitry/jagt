@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.agent.McpHealth;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.time.Clock;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class ClaudeMcpReach implements Job {
+public class ClaudeMcpReach implements BackgroundJob {
 
   private static final String KEY = ClaudeMcpHealthProbe.DRIVER + "@" + ClaudeMcpHealthProbe.HOST;
 

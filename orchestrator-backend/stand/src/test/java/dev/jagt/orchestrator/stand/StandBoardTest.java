@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.stand;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -11,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,13 @@ class StandBoardTest {
   @BeforeEach
   void startBoard() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    HttpHandler accepted =
+        exchange -> {
+          valid.set(issued.incrementAndGet());
+          exchange.getResponseHeaders().add("Set-Cookie", "SESSION=s" + issued.get() + "; Path=/");
+          exchange.sendResponseHeaders(302, -1);
+        };
+    HttpHandler refused = exchange -> exchange.sendResponseHeaders(401, -1);
     server.createContext(
         "/login",
         exchange -> {
@@ -34,33 +44,29 @@ class StandBoardTest {
             String form =
                 new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             logins.add(form);
-            if (form.endsWith("secret")) {
-              valid.set(issued.incrementAndGet());
-              exchange
-                  .getResponseHeaders()
-                  .add("Set-Cookie", "SESSION=s" + issued.get() + "; Path=/");
-              exchange.sendResponseHeaders(302, -1);
-            } else {
-              exchange.sendResponseHeaders(401, -1);
-            }
+            (form.endsWith("secret") ? accepted : refused).handle(exchange);
           }
         });
+    Predicate<HttpExchange> signedIn =
+        exchange ->
+            exchange
+                .getRequestHeaders()
+                .getOrDefault("Cookie", List.of())
+                .contains("SESSION=s" + valid.get());
+    HttpHandler body =
+        exchange -> {
+          byte[] json = "{}".getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(200, json.length);
+          exchange.getResponseBody().write(json);
+        };
+    HttpHandler redirect = exchange -> exchange.sendResponseHeaders(302, -1);
     server.createContext(
         "/state",
         exchange -> {
           try (exchange) {
-            boolean signedIn =
-                exchange
-                    .getRequestHeaders()
-                    .getOrDefault("Cookie", List.of())
-                    .contains("SESSION=s" + valid.get());
-            int status = signedIn ? 200 : 302;
-            answers.add(status);
-            byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(status, signedIn ? body.length : -1);
-            if (signedIn) {
-              exchange.getResponseBody().write(body);
-            }
+            boolean in = signedIn.test(exchange);
+            answers.add(in ? 200 : 302);
+            (in ? body : redirect).handle(exchange);
           }
         });
     server.start();

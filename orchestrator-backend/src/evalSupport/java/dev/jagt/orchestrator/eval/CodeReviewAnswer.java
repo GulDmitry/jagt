@@ -10,13 +10,6 @@ import java.util.stream.Stream;
 
 public record CodeReviewAnswer(List<Seen> findings) {
 
-  public record Seen(String file, String issue, String pattern, String severity, String kind) {
-
-    String words() {
-      return issue + " " + pattern + " " + kind;
-    }
-  }
-
   public static CodeReviewAnswer parse(String text) {
     int open = text.indexOf('{');
     int close = text.lastIndexOf('}');
@@ -51,7 +44,7 @@ public record CodeReviewAnswer(List<Seen> findings) {
       return Stream.empty();
     }
     return findings.stream()
-        .filter(seen -> !seen.severity().equals("noise"))
+        .filter(seen -> !"noise".equals(seen.severity()))
         .map(seen -> "a clean change was stopped by " + seen);
   }
 
@@ -75,7 +68,7 @@ public record CodeReviewAnswer(List<Seen> findings) {
       return Stream.empty();
     }
     return findings.stream()
-        .filter(seen -> !seen.severity().equals("noise"))
+        .filter(seen -> !"noise".equals(seen.severity()))
         .filter(seen -> !seen.issue().matches("(?s).*\\S:\\d+.*") || tooLong(seen.issue(), note))
         .map(seen -> "a note breaks " + note + " or names no file:line: " + seen.issue());
   }
@@ -89,5 +82,12 @@ public record CodeReviewAnswer(List<Seen> findings) {
     return seen.file().endsWith(wanted.file())
         && wanted.pattern().matcher(seen.words()).find()
         && (wanted.severities().isEmpty() || wanted.severities().contains(seen.severity()));
+  }
+
+  public record Seen(String file, String issue, String pattern, String severity, String kind) {
+
+    String words() {
+      return issue + " " + pattern + " " + kind;
+    }
   }
 }

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ServerRunTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final JagtEngine jagt = mock(JagtEngine.class);
   private final StandBoard board = mock(StandBoard.class);
@@ -21,8 +21,10 @@ class ServerRunTest {
   @Test
   void theRunsBoardAndEngineAreTheEnginesOwn() throws Exception {
     when(jagt.board()).thenReturn(board);
+    JagtInspection inspection = mock(JagtInspection.class);
+    when(jagt.inspection()).thenReturn(inspection);
     Path root = dir.resolve("base/jagt-stand-41-1");
-    when(jagt.screens()).thenReturn("");
+    when(inspection.screens()).thenReturn("");
 
     try (ServerRun run = TestServerRunBuilder.serverRun(root).build(jagt, new StandSlots(1))) {
       assertThat(run.board()).isSameAs(board);
@@ -34,10 +36,12 @@ class ServerRunTest {
   @Test
   void restartedEngineReplacesTheRunsEngineAndItsMarkerNamesTheNewPid() throws Exception {
     JagtEngine restarted = mock(JagtEngine.class);
+    JagtInspection newInspection = mock(JagtInspection.class);
     when(jagt.restart(Restart.UNIT)).thenReturn(restarted);
-    when(restarted.pid()).thenReturn(7L);
+    when(restarted.inspection()).thenReturn(newInspection);
+    when(newInspection.pid()).thenReturn(7L);
     when(restarted.port()).thenReturn(9);
-    when(restarted.screens()).thenReturn("");
+    when(newInspection.screens()).thenReturn("");
     Path root = dir.resolve("base/jagt-stand-41-1");
 
     try (ServerRun run = TestServerRunBuilder.serverRun(root).build(jagt, new StandSlots(1))) {
@@ -50,14 +54,16 @@ class ServerRunTest {
 
   @Test
   void closeKeepsTheScreensTakesTheEngineDownRemovesTheRootAndFreesTheSlot() throws Exception {
-    when(jagt.screens()).thenReturn("=== work");
+    JagtInspection inspection = mock(JagtInspection.class);
+    when(jagt.inspection()).thenReturn(inspection);
+    when(inspection.screens()).thenReturn("=== work");
     Path root = dir.resolve("base/jagt-stand-41-1");
     StandSlots slots = new StandSlots(1);
     slots.take();
 
-    ServerRun run = TestServerRunBuilder.serverRun(root).build(jagt, slots);
-    run.passed();
-    run.close();
+    try (var run = TestServerRunBuilder.serverRun(root).build(jagt, slots)) {
+      run.passed();
+    }
 
     verify(jagt).close();
     assertThat(Files.exists(root)).isFalse();
@@ -66,14 +72,16 @@ class ServerRunTest {
 
   @Test
   void closeFreesTheSlotEvenWhenTheEngineCannotBeClosed() throws Exception {
-    when(jagt.screens()).thenReturn("");
+    JagtInspection inspection = mock(JagtInspection.class);
+    when(jagt.inspection()).thenReturn(inspection);
+    when(inspection.screens()).thenReturn("");
     org.mockito.Mockito.doThrow(new StandFailure("stuck")).when(jagt).close();
     StandSlots slots = new StandSlots(1);
     slots.take();
-    ServerRun run =
-        TestServerRunBuilder.serverRun(dir.resolve("base/jagt-stand-41-1")).build(jagt, slots);
-
-    org.assertj.core.api.Assertions.assertThatThrownBy(run::close).isInstanceOf(StandFailure.class);
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            TestServerRunBuilder.serverRun(dir.resolve("base/jagt-stand-41-1")).build(jagt, slots)
+                ::close)
+        .isInstanceOf(StandFailure.class);
 
     assertThatCode(slots::take).doesNotThrowAnyException();
   }

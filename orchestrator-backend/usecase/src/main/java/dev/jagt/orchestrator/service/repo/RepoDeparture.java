@@ -1,13 +1,12 @@
 package dev.jagt.orchestrator.service.repo;
 
-import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -27,7 +26,7 @@ public class RepoDeparture {
 
   private final ConfigService configService;
   private final RetiredWorktrees worktrees;
-  private final AgentSessions sessions;
+  private final DepartureSession departing;
   private final StateService stateService;
   private final Clock clock;
 
@@ -46,35 +45,28 @@ public class RepoDeparture {
 
   /** The primary yields to the first repository holding a request unless an agent runs. */
   public void yieldPrimary(String taskId) {
-    if (!agentRuns(taskId)) {
-      stateService.reduce(taskId, TaskReducer::requestHolderFirst);
+    if (!departing.agentRuns(taskId)) {
+      stateService.reduce(taskId, (reducer, task) -> reducer.repos().requestHolderFirst(task));
     }
   }
 
   private boolean depart(String taskId, TaskRepo repo, String cause, boolean primaryMayGo) {
     String project = Objects.requireNonNull(repo.project());
     TaskState task = stateService.task(taskId).orElse(null);
-    if (task == null || !task.canLose(project) || task.work().landedIn(project)) {
+    if (task == null || !task.placement().canLose(project) || task.work().landedIn(project)) {
       return false;
     }
-    boolean primary = task.isPrimary(project);
-    if (primary && (!primaryMayGo || agentRuns(taskId))) {
+    boolean primary = task.placement().isPrimary(project);
+    if (primary && (!primaryMayGo || departing.agentRuns(taskId))) {
       return false;
     }
     Set<String> trustedOnlyByIt = worktrees.trustedOnlyBy(taskId, task, repo);
     stateService.reduce(
         taskId,
-        (reducer, current) -> reducer.repoLeft(current, project, trustedOnlyByIt, clock.millis()));
+        (reducer, current) ->
+            reducer.repos().repoLeft(current, project, trustedOnlyByIt, clock.millis()));
     settle(taskId, repo, cause, !primary);
     return true;
-  }
-
-  private boolean agentRuns(String taskId) {
-    try {
-      return sessions.windowState(taskId) == SessionHost.WindowState.AGENT_RUNNING;
-    } catch (SessionHost.WindowsUnreadable unknown) {
-      return true;
-    }
   }
 
   private void settle(String taskId, TaskRepo repo, String cause, boolean tellSession) {
@@ -87,7 +79,7 @@ public class RepoDeparture {
         .log();
     try {
       worktrees.remove(taskId, List.of(repo), configService.load().projects());
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       log.atWarn()
           .setMessage("checkout of repository not removed")
           .addKeyValue("task", taskId)
@@ -97,31 +89,7 @@ public class RepoDeparture {
           .log();
     }
     if (tellSession) {
-      tell(taskId, repo, cause);
-    }
-  }
-
-  private void tell(String taskId, TaskRepo repo, String cause) {
-    try {
-      sessions.relayUnder(
-          taskId,
-          "jagt took "
-              + repo.project()
-              + " out of this task: "
-              + cause
-              + ". Its branch "
-              + taskId
-              + " is kept; do not work there.");
-    } catch (RuntimeException unheard) {
-      log.atWarn()
-          .setMessage("session not told of repository leaving")
-          .addKeyValue("task", taskId)
-          .addKeyValue("project", repo.project())
-          .addKeyValue("cause", unheard.toString())
-          .addKeyValue(
-              "effect",
-              "the repository is out of the task; the session learns it from its next brief")
-          .log();
+      departing.tell(taskId, repo, cause);
     }
   }
 }

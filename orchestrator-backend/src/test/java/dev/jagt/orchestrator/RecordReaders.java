@@ -38,7 +38,7 @@ public final class RecordReaders {
   private static List<String> builtIn() {
     Path reads =
         SourceRoots.mainJavaFiles()
-            .filter(file -> file.getFileName().toString().equals("LogReads.java"))
+            .filter(file -> "LogReads.java".equals(file.getFileName().toString()))
             .findFirst()
             .orElseThrow();
     return BUILT_IN.matcher(DocFiles.read(reads)).results().map(match -> match.group(1)).toList();

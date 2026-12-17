@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.charset.StandardCharsets;
@@ -26,17 +26,8 @@ public class SubjectCheckout {
   private static final Duration TIMEOUT = Duration.ofMinutes(5);
 
   private final Processes processes;
-  private final OrchestratorPaths paths;
+  private final CodeReviewPaths codeReview;
   private final ConfigService configService;
-
-  /** A checkout to read; closing it removes it. */
-  public record Open(Path path, Runnable removal) implements AutoCloseable {
-
-    @Override
-    public void close() {
-      removal.run();
-    }
-  }
 
   /** Empty where the head could not be fetched or checked out; the cause is logged. */
   public Optional<Open> open(Subject subject, String head) {
@@ -46,9 +37,8 @@ public class SubjectCheckout {
     }
     Path repository = Path.of(declared.path());
     Path dir =
-        paths
-            .layout()
-            .codeReviewCheckouts()
+        codeReview
+            .checkouts()
             .resolve(
                 UUID.nameUUIDFromBytes(
                         (subject.url() + "\0" + head).getBytes(StandardCharsets.UTF_8))
@@ -89,5 +79,14 @@ public class SubjectCheckout {
         .addKeyValue("effect", "the head stays unreviewed and is read again")
         .log();
     return Optional.empty();
+  }
+
+  /** A checkout to read; closing it removes it. */
+  public record Open(Path path, Runnable removal) implements AutoCloseable {
+
+    @Override
+    public void close() {
+      removal.run();
+    }
   }
 }

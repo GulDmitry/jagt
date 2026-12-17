@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.flow.session;
 
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -44,7 +44,7 @@ public enum SessionPhase {
    * Whether the session's last sign, in any phase, is past the cache lifetime; false where it
    * signed nothing.
    */
-  public static boolean cold(Session session, AgentRuntime runtime, Duration cacheLifetime) {
+  public static boolean cold(Session session, AgentTranscript runtime, Duration cacheLifetime) {
     long lastSign = session.idleSince();
     return lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime);
   }
@@ -75,7 +75,7 @@ public enum SessionPhase {
   }
 
   private static long stoppedSince(TaskState task) {
-    if (!FlowRules.watched(task.standing().status())
+    if (!StageStatuses.watched(task.standing().status())
         || task.standing().report() == AgentReport.WAIT) {
       return 0;
     }

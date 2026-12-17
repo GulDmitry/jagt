@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.message;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,10 +19,11 @@ public record TaskInstructions(String taskId, String instructions) implements Me
               "Write instructions to <worktree>/task_context.md of a task. Used by the"
                   + " root session's automated ship/review steps; not for ad-hoc human"
                   + " notes (the human talks to the agent directly in its tab).")
-          .required("taskId", "string", "Task id or its short alias.")
-          .required(
+          .field("taskId", "string", Need.REQUIRED, "Task id or its short alias.")
+          .field(
               "instructions",
               "string",
+              Need.REQUIRED,
               "What the session is to do now. It REPLACES whatever stood"
                   + " there, so it says everything that still applies.");
 

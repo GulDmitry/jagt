@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.flow.CheckerPhase;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -56,7 +56,7 @@ public class CheckerCheckJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::checkedWhereItLanded)
+        .withStatuses(StageStatuses::checkedWhereItLanded)
         .withStops(StopKind.NONE, StopKind.INPUT_READ);
   }
 
@@ -81,7 +81,7 @@ public class CheckerCheckJob implements TaskJob {
     if (task.work().stopped()) {
       outcomes.inputsRead(taskId);
     }
-    String worktree = Objects.requireNonNull(task.worktreePath());
+    String worktree = Objects.requireNonNull(task.placement().worktreePath());
     String sha = open.get().tips();
     RoleDefinition.Checking steps = settings.role().checking();
     String step =
@@ -113,7 +113,7 @@ public class CheckerCheckJob implements TaskJob {
       case "deployed" -> deployment.live();
       case "pipelines-green" -> deployment.askedDigest() != null;
       case "environment-named" -> !config.environments().isEmpty();
-      default -> false;
+      case null, default -> false;
     };
   }
 }

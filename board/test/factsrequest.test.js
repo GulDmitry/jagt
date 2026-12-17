@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = {
   "i18n/en.json": {
-    "meta.request.opened": "opened {at}",
-    "meta.request.undated": "undated",
     "meta.approved": "approved",
-    "meta.not-approved": "not approved",
-    "meta.shipped": "shipped {n} times",
     "meta.checks": "checks {said}",
     "meta.checks.unread": "unread",
     "meta.live": "live",
+    "meta.not-approved": "not approved",
+    "meta.request.opened": "opened {at}",
+    "meta.request.undated": "undated",
+    "meta.shipped": "shipped {n} times",
     "meta.unverified": "not verified: {checks}",
   },
 };
@@ -22,18 +22,21 @@ const { requestLines, shownRepos, statusTip } =
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
 
+const OPENED_AT = 1763370300000;
+const UNDATED = 0;
+
 test("theApprovalAndShipsAreNamed whenTheRequestWasShippedTwice", () => {
   const lines = requestLines(
     task({
       approved: true,
-      pipeline: "GREEN",
       history: [
         { status: "SHIPPING" },
         { status: "SHIPPING" },
         { status: "X" },
       ],
+      pipeline: "GREEN",
     }),
-    1763370300000,
+    OPENED_AT,
     null,
   );
 
@@ -46,8 +49,8 @@ test("theApprovalAndShipsAreNamed whenTheRequestWasShippedTwice", () => {
 
 test("noShipIsNamed whenTheRequestWasShippedOnce", () => {
   const lines = requestLines(
-    task({ pipeline: "GREEN", history: [{ status: "SHIPPING" }] }),
-    0,
+    task({ history: [{ status: "SHIPPING" }], pipeline: "GREEN" }),
+    UNDATED,
     null,
   );
 
@@ -56,8 +59,8 @@ test("noShipIsNamed whenTheRequestWasShippedOnce", () => {
 
 test("theChecksAreSaid whenNoDotShowsThem", () => {
   const lines = requestLines(
-    task({ pipeline: "NONE", pipelineSaid: "skipped" }),
-    0,
+    task({ history: [], pipeline: "NONE", pipelineSaid: "skipped" }),
+    UNDATED,
     { line: "watching" },
   );
 
@@ -65,15 +68,19 @@ test("theChecksAreSaid whenNoDotShowsThem", () => {
 });
 
 test("theChecksAreUnread whenNothingSaidThem", () => {
-  const lines = requestLines(task({ pipeline: "NONE" }), 0, null);
+  const lines = requestLines(
+    task({ history: [], pipeline: "NONE" }),
+    UNDATED,
+    null,
+  );
 
   assert.deepEqual(lines, ["undated", "checks unread"]);
 });
 
 test("theRequestIsNotApproved whenTheTaskSaysSo", () => {
   const lines = requestLines(
-    task({ approved: false, pipeline: "RED" }),
-    1763370300000,
+    task({ approved: false, history: [], pipeline: "RED" }),
+    OPENED_AT,
     null,
   );
 
@@ -82,26 +89,26 @@ test("theRequestIsNotApproved whenTheTaskSaysSo", () => {
 
 test("theWorkIsLive whenDeployedWithoutADeployVerb", () => {
   const status = statusTip(
-    task({ deployed: true, waiting: "for CI", actions: [{ id: "a" }] }),
+    task({ actions: [{ id: "a" }], deployed: true, waiting: "for CI" }),
     { line: "stalled" },
   );
 
   assert.deepEqual(status, {
-    tip: "stalled\n\nfor CI\n\nlive",
     live: true,
+    tip: "stalled\n\nfor CI\n\nlive",
   });
 });
 
 test("theWorkIsNotLive whenOneVerbDeploysItAgain", () => {
   const status = statusTip(
     task({
+      actions: [{ id: "a" }, { again: true, id: "d" }],
       deployed: true,
-      actions: [{ id: "a" }, { id: "d", again: true }],
     }),
     null,
   );
 
-  assert.deepEqual(status, { tip: "", live: false });
+  assert.deepEqual(status, { live: false, tip: "" });
 });
 
 test("theChecksNobodyRanAreTold whenTheTaskCarriesThem", () => {
@@ -110,7 +117,7 @@ test("theChecksNobodyRanAreTold whenTheTaskCarriesThem", () => {
     null,
   );
 
-  assert.deepEqual(status, { tip: "not verified: lint, sonar", live: false });
+  assert.deepEqual(status, { live: false, tip: "not verified: lint, sonar" });
 });
 
 test("theCardNamesOnlyTheProjectsWithARequest whenOneOfTwoHasOne", () => {

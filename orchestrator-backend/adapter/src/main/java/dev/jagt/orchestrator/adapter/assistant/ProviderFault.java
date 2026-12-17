@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OneLine;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -11,15 +12,6 @@ import tools.jackson.databind.json.JsonMapper;
  * fields.
  */
 final class ProviderFault {
-
-  enum Verdict {
-    /** The provider answered, a rate or usage limit included. */
-    REACHED,
-    FAILED,
-    UNKNOWN
-  }
-
-  record Reading(Verdict verdict, String cause) {}
 
   private static final String API_ERROR = "api_error";
   private static final int RATE_LIMITED = 429;
@@ -53,8 +45,17 @@ final class ProviderFault {
   private static @Nullable JsonNode envelope(String stdout) {
     try {
       return MAPPER.readTree(stdout);
-    } catch (RuntimeException unparseable) {
+    } catch (JacksonException _) {
       return null;
     }
   }
+
+  enum Verdict {
+    /** The provider answered, a rate or usage limit included. */
+    REACHED,
+    FAILED,
+    UNKNOWN
+  }
+
+  record Reading(Verdict verdict, String cause) {}
 }

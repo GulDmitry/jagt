@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.surface.agent;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.task.TaskFacts;
 import dev.jagt.orchestrator.task.TaskState;
@@ -22,8 +22,95 @@ import org.springframework.stereotype.Service;
 public class SessionReports {
 
   private final SessionSigns signs;
-  private final AgentRuntime runtime;
+  private final AgentWords runtime;
   private final TurnEnds turnEnds;
+
+  /** The brief for a session that has just been compacted, or empty for every other report. */
+  public String record(String taskId, SessionProbe.State state, Report report) {
+    signs.record(taskId, readAt(report), report.sessionLog(), signOf(state, report));
+    return brief(taskId, report.startedBy(), report.task());
+  }
+
+  /** Records the session as idle and asking for permission, naming the tool where the CLI did. */
+  public void permissionAsked(String taskId, Report report) {
+    signs.record(
+        taskId, readAt(report), report.sessionLog(), signOf(SessionProbe.State.IDLE, report));
+    String tool = report.toolName();
+    signs.asked(
+        taskId,
+        readAt(report),
+        new SessionSign.Asked(
+            tool == null ? "permission" : "permission to use " + tool,
+            SessionSign.Asked.Channel.HOOK));
+  }
+
+  /**
+   * Records the turn as failed on the error the CLI named, and says whether that error is a usage
+   * limit.
+   */
+  public boolean turnFailed(String taskId, Report report) {
+    signs.record(
+        taskId, readAt(report), report.sessionLog(), new SessionSign.TurnFailed(report.failedOn()));
+    String limit = runtime.rateLimitError();
+    return report.failedOn() != null
+        && limit != null
+        && !limit.isBlank()
+        && limit.equalsIgnoreCase(report.failedOn().strip());
+  }
+
+  public String turnEnded(String taskId, Report report, boolean sentOn, boolean pausedOnBgWork) {
+    record(taskId, pausedOnBgWork ? SessionProbe.State.WORKING : SessionProbe.State.IDLE, report);
+    return turnEnds.answer(taskId, report.task(), sentOn, pausedOnBgWork, report.said());
+  }
+
+  /** A hook naming no start is read as of its arrival, on the start the task stands at. */
+  private static Generation readAt(Report report) {
+    return report.sessionStart() != null
+        ? report.sessionStart()
+        : Generation.of(Generation.Kind.SESSION_START, Objects.requireNonNull(report.task()));
+  }
+
+  private boolean continuing(SessionProbe.State state, @Nullable String endedBy) {
+    return state == SessionProbe.State.GONE
+        && endedBy != null
+        && runtime.continuingEnds().stream()
+            .anyMatch(reason -> reason.equalsIgnoreCase(endedBy.strip()));
+  }
+
+  private SessionSign signOf(SessionProbe.State state, Report report) {
+    return switch (state) {
+      case WORKING -> new SessionSign.WorkStarted();
+      case GONE ->
+          continuing(state, report.endedBy())
+              ? new SessionSign.Restarted(report.endedBy())
+              : new SessionSign.Ended(report.endedBy());
+      default ->
+          new SessionSign.TurnEnded(
+              report.sessionLog() == null ? null : report.sessionLog().toString());
+    };
+  }
+
+  /**
+   * A compaction drops the brief and the task's facts silently: the rules are named, the facts
+   * restated.
+   */
+  private String brief(String taskId, @Nullable String startedBy, @Nullable TaskState task) {
+    String compacted = runtime.compactedStart();
+    if (compacted == null
+        || compacted.isBlank()
+        || startedBy == null
+        || !compacted.equalsIgnoreCase(startedBy.strip())) {
+      return "";
+    }
+    return "You are jagt's sub-agent for "
+        + taskId
+        + TaskFacts.of(task)
+        + ". The task is its branch, "
+        + taskId
+        + ". In this worktree task_request.md is what the task was opened with and task_context.md"
+        + " the instruction standing now: re-read both, and the repository's own agent"
+        + " instructions, before doing anything else.\n";
+  }
 
   /**
    * Everything a harness hands a hook that jagt can use, which is not the state. {@code sessionLog}
@@ -87,96 +174,5 @@ public class SessionReports {
       return new Report(
           sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
     }
-  }
-
-  /** The brief for a session that has just been compacted, or empty for every other report. */
-  public String record(String taskId, SessionProbe.State state, Report report) {
-    signs.record(taskId, readAt(report), report.sessionLog(), signOf(state, report));
-    return brief(taskId, report.startedBy(), report.task());
-  }
-
-  /** Records the session as idle and asking for permission, naming the tool where the CLI did. */
-  public void permissionAsked(String taskId, Report report) {
-    signs.record(
-        taskId, readAt(report), report.sessionLog(), signOf(SessionProbe.State.IDLE, report));
-    String tool = report.toolName();
-    signs.asked(
-        taskId,
-        readAt(report),
-        new SessionSign.Asked(
-            tool == null ? "permission" : "permission to use " + tool,
-            SessionSign.Asked.Channel.HOOK));
-  }
-
-  /**
-   * Records the turn as failed on the error the CLI named, and says whether that error is a usage
-   * limit.
-   */
-  public boolean turnFailed(String taskId, Report report) {
-    signs.record(
-        taskId, readAt(report), report.sessionLog(), new SessionSign.TurnFailed(report.failedOn()));
-    String limit = runtime.rateLimitError();
-    return report.failedOn() != null
-        && limit != null
-        && !limit.isBlank()
-        && limit.equalsIgnoreCase(report.failedOn().strip());
-  }
-
-  public String turnEnded(
-      String taskId, Report report, boolean sentOn, boolean pausedOnBackgroundWork) {
-    record(
-        taskId,
-        pausedOnBackgroundWork ? SessionProbe.State.WORKING : SessionProbe.State.IDLE,
-        report);
-    return turnEnds.answer(taskId, report.task(), sentOn, pausedOnBackgroundWork, report.said());
-  }
-
-  /** A hook naming no start is read as of its arrival, on the start the task stands at. */
-  private static Generation readAt(Report report) {
-    return report.sessionStart() != null
-        ? report.sessionStart()
-        : Generation.of(Generation.Kind.SESSION_START, Objects.requireNonNull(report.task()));
-  }
-
-  private boolean continuing(SessionProbe.State state, @Nullable String endedBy) {
-    return state == SessionProbe.State.GONE
-        && endedBy != null
-        && runtime.continuingEnds().stream()
-            .anyMatch(reason -> reason.equalsIgnoreCase(endedBy.strip()));
-  }
-
-  private SessionSign signOf(SessionProbe.State state, Report report) {
-    return switch (state) {
-      case WORKING -> new SessionSign.WorkStarted();
-      case GONE ->
-          continuing(state, report.endedBy())
-              ? new SessionSign.Restarted(report.endedBy())
-              : new SessionSign.Ended(report.endedBy());
-      default ->
-          new SessionSign.TurnEnded(
-              report.sessionLog() == null ? null : report.sessionLog().toString());
-    };
-  }
-
-  /**
-   * A compaction drops the brief and the task's facts silently: the rules are named, the facts
-   * restated.
-   */
-  private String brief(String taskId, @Nullable String startedBy, @Nullable TaskState task) {
-    String compacted = runtime.compactedStart();
-    if (compacted == null
-        || compacted.isBlank()
-        || startedBy == null
-        || !compacted.equalsIgnoreCase(startedBy.strip())) {
-      return "";
-    }
-    return "You are jagt's sub-agent for "
-        + taskId
-        + TaskFacts.of(task)
-        + ". The task is its branch, "
-        + taskId
-        + ". In this worktree task_request.md is what the task was opened with and task_context.md"
-        + " the instruction standing now: re-read both, and the repository's own agent"
-        + " instructions, before doing anything else.\n";
   }
 }

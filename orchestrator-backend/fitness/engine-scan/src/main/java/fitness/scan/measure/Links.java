@@ -17,7 +17,8 @@ public final class Links {
 
   private Links() {}
 
-  public static List<String> unresolved(FitnessFunction function, Project project, List<Path> files) {
+  public static List<String> unresolved(
+      FitnessFunction function, Project project, List<Path> files) {
     List<String> found = new ArrayList<>();
     for (Path file : files) {
       for (Path target : targets(file)) {

@@ -1,19 +1,16 @@
-import { closest } from "../core/dom.js";
 import * as flags from "./flags.js";
-import { press } from "./say.js";
 import * as selection from "./selection.js";
 import * as tabs from "./tabs.js";
+import { closest } from "../core/dom.js";
+import { press } from "./say.js";
 
 /** @typedef {HTMLElement | SVGElement} Hit */
 /** @typedef {[selector: string, handle: (hit: Hit) => void, repaints: boolean]} Route */
 
 const board = /** @type {HTMLElement} */ (document.getElementById("board"));
 
-/**
- * @param {Hit} hit
- * @param {string} name
- */
-const datum = (hit, name) => hit.dataset[name] ?? "";
+/** @param {Hit} hit @param {string} name */
+const datum = (hit, name) => /** @type {string} */ (hit.dataset[name]);
 
 /** @type {Route[]} */
 const routes = [
@@ -26,7 +23,10 @@ const routes = [
   ],
   [
     "button[data-file]",
-    (hit) => tabs.pick(datum(hit, "task"), datum(hit, "file")),
+    (hit) => {
+      selection.choose(datum(hit, "task"));
+      tabs.pick(datum(hit, "task"), datum(hit, "file"));
+    },
     true,
   ],
   [
@@ -56,10 +56,13 @@ export const onClick = ({ action, repaint }) => {
   board.onclick = (event) => {
     for (const [selector, handle, repaints] of all) {
       const hit = closest(event, selector);
-      if (!hit) continue;
-      handle(hit);
-      if (repaints) repaint();
-      return;
+      if (hit) {
+        handle(hit);
+        if (repaints) {
+          repaint();
+        }
+        return;
+      }
     }
   };
 };

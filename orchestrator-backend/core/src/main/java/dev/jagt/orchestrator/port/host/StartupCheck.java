@@ -11,6 +11,7 @@ import java.util.List;
  *
  * <p>The question is presence, never health: nothing reaches the network.
  */
+@FunctionalInterface
 public interface StartupCheck {
 
   /** Everything this part needs and does not have. Empty = ready. */

@@ -20,12 +20,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UsageEndpoint {
 
-  sealed interface Reply {}
-
-  record Body(String json) implements Reply {}
-
-  record Refused(int status, String cause) implements Reply {}
-
+  private static final int TOO_MANY_REQUESTS = 429;
+  private static final int SUCCESS_CLASS = 2;
   static final int NOT_SENT = 0;
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final Duration DEFAULT_COOLDOWN = Duration.ofMinutes(5);
@@ -44,18 +40,18 @@ public class UsageEndpoint {
     try {
       HttpResponse<String> response =
           http.send(request.build(), HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() == 429) {
+      if (response.statusCode() == TOO_MANY_REQUESTS) {
         Instant next = clock.instant().plus(retryAfter(response));
         coolingUntil.put(uri, next);
-        return new Refused(429, "rate limited until " + next);
+        return new Refused(TOO_MANY_REQUESTS, "rate limited until " + next);
       }
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return new Refused(response.statusCode(), "http " + response.statusCode());
       }
       return new Body(response.body());
     } catch (IOException e) {
       return new Refused(NOT_SENT, e.getClass().getSimpleName() + " " + e.getMessage());
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return new Refused(NOT_SENT, "interrupted");
     }
@@ -69,4 +65,10 @@ public class UsageEndpoint {
         .map(value -> Duration.ofSeconds(Long.parseLong(value.strip())))
         .orElse(DEFAULT_COOLDOWN);
   }
+
+  sealed interface Reply {}
+
+  record Body(String json) implements Reply {}
+
+  record Refused(int status, String cause) implements Reply {}
 }

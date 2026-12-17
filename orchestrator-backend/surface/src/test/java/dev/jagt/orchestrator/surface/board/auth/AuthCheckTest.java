@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.log.BoardUrl;
+import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -13,10 +14,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class AuthCheckTest {
 
+  private static final String ANY_ADDRESS = new InetSocketAddress(0).getAddress().getHostAddress();
+
   @Test
   void refusesTheStartOfBoardBeyondLoopbackWithNoLogin() {
     List<Problem> problems =
-        authCheck().withAddress("0.0.0.0").build(new BoardUrl("8290", "")).problems();
+        authCheck().withAddress(ANY_ADDRESS).build(new BoardUrl("8290", "")).problems();
 
     assertThat(problems).hasSize(1);
     assertThat(problems.get(0).key()).isEqualTo("orchestrator.auth");
@@ -54,7 +57,7 @@ class AuthCheckTest {
   void startsBoardBeyondLoopbackWithPasswordHash() {
     AuthCheck check =
         authCheck()
-            .withAddress("0.0.0.0")
+            .withAddress(ANY_ADDRESS)
             .withMode(AuthProperties.Mode.PASSWORD)
             .withPasswordHash("$2y$04$cpM1ODse0DnRCsm1Zpa9quQKnFm0ZxoiaduZfAt4nnLFQp0rBW332")
             .build(new BoardUrl("8290", ""));
@@ -82,7 +85,7 @@ class AuthCheckTest {
   void startsOidcWhenEverySettingIsGivenAndTheSecretVariableIsSet() {
     AuthCheck check =
         authCheck()
-            .withAddress("0.0.0.0")
+            .withAddress(ANY_ADDRESS)
             .withMode(AuthProperties.Mode.OIDC)
             .withOidc(new OidcProperties("https://sso.example.test", "jagt", "SSO_SECRET", "owner"))
             .withEnvironment(Map.of("SSO_SECRET", "s3cret"))

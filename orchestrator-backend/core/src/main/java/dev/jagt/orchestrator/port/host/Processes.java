@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.host;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -11,31 +12,6 @@ import org.jspecify.annotations.Nullable;
  * same everywhere while the way a process is DETACHED — a session, a process group — is not.
  */
 public interface Processes {
-
-  record Result(int exitCode, String stdout, String stderr) {
-
-    /** Itself, or an exception naming {@code action} and what the command actually said. */
-    public Result expectSuccess(String action) {
-      if (exitCode != 0) {
-        throw new IllegalStateException(
-            action + " failed (exit " + exitCode + "): " + (stderr.isBlank() ? stdout : stderr));
-      }
-      return this;
-    }
-  }
-
-  /**
-   * The command was killed because jagt is stopping: no verdict on what it ran, so never a failure
-   * to relay.
-   */
-  final class Stopped extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
-
-    public Stopped(List<String> command) {
-      super("Stopped with jagt: " + String.join(" ", command));
-    }
-  }
 
   Result run(@Nullable Path workingDir, Duration timeout, List<String> command);
 
@@ -61,4 +37,43 @@ public interface Processes {
    * command itself, so {@code destroy()} still reaches it.
    */
   Process runDetached(@Nullable Path workingDir, List<String> command);
+
+  record Result(int exitCode, String stdout, String stderr) {
+
+    /** Itself, or an exception naming {@code action} and what the command actually said. */
+    public Result expectSuccess(String action) {
+      if (exitCode != 0) {
+        throw new CommandFailed(
+            action + " failed (exit " + exitCode + "): " + (stderr.isBlank() ? stdout : stderr));
+      }
+      return this;
+    }
+  }
+
+  /** The command could not start, timed out, or exited non-zero. */
+  final class CommandFailed extends PortFailure {
+
+    private static final long serialVersionUID = 1L;
+
+    public CommandFailed(String message) {
+      super(message);
+    }
+
+    public CommandFailed(String message, Throwable cause) {
+      super(message, cause);
+    }
+  }
+
+  /**
+   * The command was killed because jagt is stopping: no verdict on what it ran, so never a failure
+   * to relay.
+   */
+  final class Stopped extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    public Stopped(List<String> command) {
+      super("Stopped with jagt: " + String.join(" ", command));
+    }
+  }
 }

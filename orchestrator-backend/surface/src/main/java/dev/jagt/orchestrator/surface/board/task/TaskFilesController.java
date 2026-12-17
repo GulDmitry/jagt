@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TaskFilesController {
 
-  public record Rendered(String name, String html) {}
-
   private final TaskArtifacts artifacts;
   private final PlanBaseline baseline;
 
@@ -33,4 +31,6 @@ public class TaskFilesController {
         name.equals(Artifact.PLAN.fileName()) ? baseline.since(taskId, content) : LineChange.none();
     return new Rendered(name, MarkdownHtml.render(content, change));
   }
+
+  public record Rendered(String name, String html) {}
 }

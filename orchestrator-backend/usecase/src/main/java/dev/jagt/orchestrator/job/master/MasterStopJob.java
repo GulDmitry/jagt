@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.master.MasterStopAnswer;
 import dev.jagt.orchestrator.service.master.MasterStopPanel;
 import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
@@ -32,7 +32,7 @@ public class MasterStopJob implements TaskJob {
   private final ConfigService configService;
   private final MasterStopPanel panel;
   private final MasterStopMoves moves;
-  private final TaskTurns turns;
+  private final TurnMarks marks;
   private final Rounds rounds;
 
   @Override
@@ -68,7 +68,7 @@ public class MasterStopJob implements TaskJob {
       return;
     }
     TaskStop stop = Objects.requireNonNull(task.work().stop());
-    turns.askedStop(taskId, stop.key());
+    marks.askedStop(taskId, stop.key());
     Optional<MasterStopAnswer> answer =
         panel.ask(taskId, task, config).filter(said -> decides(task, said));
     if (answer.isEmpty()) {
@@ -94,7 +94,7 @@ public class MasterStopJob implements TaskJob {
   private static boolean decides(TaskState task, MasterStopAnswer answer) {
     return switch (answer.kind()) {
       case LIFT -> true;
-      case RETURN -> !FlowRules.holdsPlan(task.standing().status());
+      case RETURN -> !StageStatuses.holdsPlan(task.standing().status());
       case HUMAN -> false;
     };
   }

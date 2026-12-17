@@ -22,12 +22,6 @@ public class TicketPlacement {
   private final ProjectRouting routing;
   private final TrackerWorkflow workflow;
 
-  public sealed interface Outcome permits Refused, Placed {}
-
-  public record Refused(String message) implements Outcome {}
-
-  public record Placed(TicketFacts facts, List<String> projects) implements Outcome {}
-
   public Answer<TicketFacts> read(String ref) {
     return tickets.read(ref);
   }
@@ -71,6 +65,7 @@ public class TicketPlacement {
   /** {@code chosen} is null where no human named a project. */
   public Outcome place(String ref, Answer<TicketFacts> read, @Nullable List<String> chosen) {
     return switch (unplaced(ref, read)) {
+      case null -> throw new IllegalArgumentException("unplaced");
       case Refused refused -> refused;
       case Placed placed ->
           chosen != null ? new Placed(placed.facts(), chosen) : routed(placed.facts());
@@ -102,4 +97,10 @@ public class TicketPlacement {
     }
     tickets.charge(taskId, usage);
   }
+
+  public sealed interface Outcome {}
+
+  public record Refused(String message) implements Outcome {}
+
+  public record Placed(TicketFacts facts, List<String> projects) implements Outcome {}
 }

@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -23,6 +24,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class NaturalLanguageDispatch {
+
+  private static final int ONE_WORD = 1;
 
   private final CommandAssistant assistant;
   private final PaletteContext palette;
@@ -38,6 +41,21 @@ public class NaturalLanguageDispatch {
   }
 
   private String interpretHere(String text) {
+    String declined = declinedBeforeMapping(text);
+    if (declined != null) {
+      return declined;
+    }
+    Optional<CommandProposal> proposal = assistant.mapCommand(text, palette.menu()).facts();
+    if (proposal.isEmpty()) {
+      return "Could not reach the assistant to interpret \""
+          + text.strip()
+          + "\" — type `help` for the"
+          + " command grammar.";
+    }
+    return act(text, proposal.get());
+  }
+
+  private static @Nullable String declinedBeforeMapping(@Nullable String text) {
     if (text == null || text.isBlank()) {
       return "Nothing to interpret.";
     }
@@ -47,23 +65,19 @@ public class NaturalLanguageDispatch {
     }
     // A single word that is not a command is a typo, and it cannot name both an action and a task
     // anyway.
-    if (text.strip().split("\\s+").length == 1) {
+    if (text.strip().split("\\s+").length == ONE_WORD) {
       return "Unknown command '"
           + text.strip()
           + "' — type `help` for the grammar, or say what you"
           + " want in a few words.";
     }
-    Optional<CommandProposal> proposal = assistant.mapCommand(text, palette.menu()).facts();
-    if (proposal.isEmpty()) {
-      return "Could not reach the assistant to interpret \""
-          + text.strip()
-          + "\" — type `help` for the"
-          + " command grammar.";
-    }
-    CommandProposal mapped = proposal.get();
+    return null;
+  }
+
+  private String act(String text, CommandProposal mapped) {
     String command =
         mapped.command() == null ? "" : mapped.command().strip().toLowerCase(Locale.ROOT);
-    if (command.isBlank() || command.equals("none")) {
+    if (command.isBlank() || "none".equals(command)) {
       return "Not clear enough to act on: " + reasonOf(mapped) + " Type `help` for the grammar.";
     }
     Optional<GlobalCommand> proposed =
@@ -105,11 +119,13 @@ public class NaturalLanguageDispatch {
     } catch (Refusal e) {
       // Rethrown rather than returned: a refusal answered as text reads as a success to every
       // caller.
-      throw new Refusal(e.code(), understood + "refused: " + e.getMessage());
+      String reason = e.getMessage();
+      throw new Refusal(e.code(), understood + "refused: " + reason, e);
     } catch (IllegalArgumentException | IllegalStateException e) {
       // A refusal naming a task the operator never typed explains nothing without the
       // interpretation.
-      throw new IllegalStateException(understood + "refused: " + e.getMessage(), e);
+      String reason = e.getMessage();
+      throw new IllegalStateException(understood + "refused: " + reason, e);
     }
   }
 

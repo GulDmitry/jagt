@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.adapter.codehost.notes.gitlab.GitLabNotes;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -90,8 +91,7 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(
-                    CodeReviewConfig.defaults().withReviewReplyAuthors(List.of("scanner")))
+                .withCodeReview(CodeReviewConfig.defaults().withReplyAuthors(List.of("scanner")))
                 .withProjects(Map.of("shop", shopProject().withKind("gitlab").build())));
     try (FakeLogCapture log = new FakeLogCapture(UnlistedBots.class)) {
       notes.notes("shop", REQUEST);

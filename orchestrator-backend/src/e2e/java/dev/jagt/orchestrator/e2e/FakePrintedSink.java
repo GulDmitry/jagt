@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-final class FakePrintedSink implements WindowStream.Sink {
+final class FakePrintedSink implements WindowStream.OutputSink {
 
   private final List<String> text = new CopyOnWriteArrayList<>();
 

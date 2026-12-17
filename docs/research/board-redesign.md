@@ -134,6 +134,7 @@ this section holds.
   and `stats`.
 - **Filtering never calls a model**: typing filters at once, and plain words go to tier 2 only on an explicit row.
 - **Add project goes last**: it happens once per project.
+- **A mark naming an action opens it**: a mark that reads "read the plan" is a control, never a label.
 
 Settled by the press log (`interactions.jsonl`):
 

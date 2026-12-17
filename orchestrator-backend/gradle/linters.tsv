@@ -1,0 +1,161 @@
+tool	rule	verdict	owner or reason
+pmd	AtLeastOneConstructor	contradicts	Lombok constructors and records
+pmd	CommentDefaultAccessModifier	contradicts	comments default to none
+pmd	CommentRequired	contradicts	comments default to none
+pmd	CommentSize	contradicts	comments default to none
+pmd	UncommentedEmptyConstructor	contradicts	comments default to none
+pmd	UncommentedEmptyMethodBody	contradicts	comments default to none
+pmd	LocalVariableCouldBeFinal	contradicts	no final on locals or parameters
+pmd	MethodArgumentCouldBeFinal	contradicts	no final on locals or parameters
+pmd	LocalVariableDeclarationShouldBeAtStartOfBlock	contradicts	a variable is declared near its use (Checkstyle VariableDeclarationUsageDistance)
+pmd	OnlyOneReturn	contradicts	early returns
+pmd	CognitiveComplexity	owned	fitness row cognitive-complexity
+pmd	ExcessiveParameterList	owned	Checkstyle ParameterNumber (decision 0143)
+pmd	MissingOverride	owned	Error Prone MissingOverride
+pmd	UnusedPrivateField	owned	Error Prone UnusedVariable
+pmd	UnusedLocalVariable	owned	Error Prone UnusedVariable
+pmd	UnusedFormalParameter	owned	Error Prone UnusedVariable
+pmd	UnusedPrivateMethod	owned	Error Prone UnusedMethod
+pmd	OverrideBothEqualsAndHashcode	owned	Error Prone EqualsHashCode
+pmd	CompareObjectsWithEquals	owned	Error Prone ReferenceEquality
+pmd	UseEqualsToCompareStrings	owned	Error Prone ReferenceEquality
+pmd	UselessParentheses	owned	Error Prone UnnecessaryParentheses
+pmd	DoubleCheckedLocking	owned	Error Prone DoubleCheckedLocking
+pmd	MissingSerialVersionUID	owned	javac -Xlint:serial
+pmd	ImplicitSwitchFallThrough	owned	javac -Xlint:fallthrough
+pmd	ReturnFromFinallyBlock	owned	javac -Xlint:finally
+pmd	AvoidDecimalLiteralsInBigDecimalConstructor	owned	Error Prone BigDecimalLiteralDouble
+pmd	UnnecessaryFullyQualifiedName	owned	Error Prone UnnecessarilyFullyQualified
+checkstyle	FallThrough	owned	javac -Xlint:fallthrough
+checkstyle	CovariantEquals	owned	Error Prone NonOverridingEquals
+checkstyle	EqualsHashCode	owned	Error Prone EqualsHashCode
+checkstyle	MissingOverride	owned	Error Prone MissingOverride
+checkstyle	UnnecessaryParentheses	owned	Error Prone UnnecessaryParentheses
+checkstyle	UnnecessaryFullyQualifiedType	owned	Error Prone UnnecessarilyFullyQualified
+checkstyle	UnusedLocalVariable	owned	Error Prone UnusedVariable
+checkstyle	UnusedPrivateField	owned	Error Prone UnusedVariable
+checkstyle	StringLiteralEquality	owned	Error Prone ReferenceEquality
+checkstyle	UnusedImports	owned	PMD UnnecessaryImport
+checkstyle	RedundantImport	owned	PMD UnnecessaryImport
+checkstyle	EmptyCatchBlock	owned	PMD EmptyCatchBlock
+checkstyle	MissingSwitchDefault	owned	PMD NonExhaustiveSwitch
+checkstyle	NeedBraces	owned	PMD ControlStatementBraces
+checkstyle	MultipleVariableDeclarations	owned	PMD OneDeclarationPerLine
+checkstyle	TypeName	owned	PMD ClassNamingConventions
+checkstyle	GoogleMethodName	owned	PMD MethodNamingConventions
+checkstyle	MethodName	owned	PMD MethodNamingConventions
+checkstyle	GoogleNonConstantFieldName	owned	PMD FieldNamingConventions
+checkstyle	MemberName	owned	PMD FieldNamingConventions
+checkstyle	ConstantName	owned	PMD FieldNamingConventions
+checkstyle	StaticVariableName	owned	PMD FieldNamingConventions
+checkstyle	ParameterName	owned	PMD FormalParameterNamingConventions
+checkstyle	LambdaParameterName	owned	PMD FormalParameterNamingConventions
+checkstyle	LocalVariableName	owned	PMD LocalVariableNamingConventions
+checkstyle	LocalFinalVariableName	owned	PMD LocalVariableNamingConventions
+checkstyle	ClassTypeParameterName	owned	PMD GenericsNaming
+checkstyle	MethodTypeParameterName	owned	PMD GenericsNaming
+checkstyle	InterfaceTypeParameterName	owned	PMD GenericsNaming
+checkstyle	RecordTypeParameterName	owned	PMD GenericsNaming
+checkstyle	PackageName	owned	PMD PackageCase
+checkstyle	AvoidDoubleBraceInitialization	owned	PMD DoubleBraceInitialization
+checkstyle	ClassDataAbstractionCoupling	owned	PMD CouplingBetweenObjects
+checkstyle	ClassFanOutComplexity	owned	PMD CouplingBetweenObjects
+checkstyle	CyclomaticComplexity	owned	PMD CyclomaticComplexity
+checkstyle	NPathComplexity	owned	PMD NPathComplexity
+checkstyle	JavaNCSS	owned	PMD NcssCount
+checkstyle	ExecutableStatementCount	owned	PMD NcssCount
+checkstyle	MethodCount	owned	PMD TooManyMethods
+checkstyle	NestedIfDepth	owned	PMD AvoidDeeplyNestedIfStmts
+checkstyle	AvoidNoArgumentSuperConstructorCall	owned	PMD CallSuperInConstructor, which asks the opposite
+checkstyle	DeclarationOrder	owned	PMD FieldDeclarationsShouldBeAtStartOfClass
+checkstyle	DefaultComesLast	owned	PMD DefaultLabelNotLastInSwitch
+checkstyle	EmptyBlock	owned	PMD EmptyControlStatement
+checkstyle	EmptyStatement	owned	PMD EmptyControlStatement
+checkstyle	EqualsAvoidNull	owned	PMD LiteralsFirstInComparisons
+checkstyle	ExplicitInitialization	owned	PMD RedundantFieldInitializer
+checkstyle	FinalClass	owned	PMD ClassWithOnlyPrivateConstructorsShouldBeFinal
+checkstyle	HideUtilityClassConstructor	owned	PMD UseUtilityClass
+checkstyle	InnerAssignment	owned	PMD AssignmentInOperand
+checkstyle	ParameterAssignment	owned	PMD AvoidReassigningParameters
+checkstyle	ModifiedControlVariable	owned	PMD AvoidReassigningLoopVariables
+checkstyle	SimplifyBooleanExpression	owned	PMD SimplifyBooleanReturns
+checkstyle	SimplifyBooleanReturn	owned	PMD SimplifyBooleanReturns
+checkstyle	UnnecessaryNullCheckWithInstanceOf	owned	PMD SimplifyConditional
+checkstyle	IllegalCatch	owned	PMD AvoidCatchingGenericException
+checkstyle	IllegalThrows	owned	PMD AvoidThrowingRawExceptionTypes
+checkstyle	IllegalType	owned	PMD LooseCoupling
+checkstyle	InterfaceIsType	owned	PMD ConstantsInInterface
+checkstyle	SuperClone	owned	PMD ProperCloneImplementation
+checkstyle	MultipleStringLiterals	owned	PMD AvoidDuplicateLiterals
+checkstyle	RedundantModifier	owned	PMD UnnecessaryModifier
+checkstyle	UnnecessarySemicolonAfterOuterTypeDeclaration	owned	PMD UnnecessarySemicolon
+checkstyle	UnnecessarySemicolonAfterTypeMemberDeclaration	owned	PMD UnnecessarySemicolon
+checkstyle	UnnecessarySemicolonInEnumeration	owned	PMD UnnecessarySemicolon
+checkstyle	UnnecessarySemicolonInTryWithResources	owned	PMD UnnecessarySemicolon
+checkstyle	OuterTypeNumber	owned	Checkstyle OneTopLevelClass
+checkstyle	FileLength	owned	fitness row class-lines
+checkstyle	ImportOrder	owned	Checkstyle CustomImportOrder
+checkstyle	ModuleImportOrder	owned	Checkstyle CustomImportOrder
+checkstyle	ClassMemberImpliedModifier	contradicts	the opposite of PMD UnnecessaryModifier
+checkstyle	InterfaceMemberImpliedModifier	contradicts	the opposite of PMD UnnecessaryModifier
+checkstyle	RequireThis	contradicts	the opposite of Checkstyle RedundantThis
+checkstyle	SealedShouldHavePermitsList	contradicts	the opposite of Checkstyle UnnecessaryPermitsClause
+checkstyle	ReturnCount	contradicts	early returns
+checkstyle	FinalLocalVariable	contradicts	no final on locals or parameters
+checkstyle	FinalParameters	contradicts	no final on locals or parameters
+checkstyle	FinalPatternVariable	contradicts	no final on locals or parameters
+checkstyle	MissingCtor	contradicts	Lombok constructors and records
+checkstyle	DesignForExtension	contradicts	Spring subclasses beans for its proxies
+checkstyle	AvoidStaticImport	contradicts	Google style allows static imports
+checkstyle	ArrayTrailingComma	contradicts	google-java-format's layout
+checkstyle	NoArrayTrailingComma	contradicts	google-java-format's layout
+checkstyle	NoEnumTrailingComma	contradicts	google-java-format's layout
+checkstyle	AnnotationOnSameLine	contradicts	google-java-format's layout
+checkstyle	ClassHeaderWrapOpenjdk	contradicts	google-java-format's layout
+checkstyle	OpenjdkAnnotationLocation	contradicts	google-java-format's layout
+checkstyle	OpenjdkMethodParameterAlignment	contradicts	google-java-format's layout
+checkstyle	OpenjdkMethodThrowsAlignment	contradicts	google-java-format's layout
+checkstyle	EmptyLineWrappingInBlock	contradicts	google-java-format's layout
+checkstyle	TypeBodyPadding	contradicts	google-java-format's layout
+checkstyle	RightCurly	contradicts	google-java-format's layout (Checkstyle GoogleRightCurly)
+checkstyle	JavadocMethod	contradicts	comments default to none
+checkstyle	JavadocType	contradicts	comments default to none
+checkstyle	JavadocVariable	contradicts	comments default to none
+checkstyle	JavadocPackage	contradicts	comments default to none
+checkstyle	MissingJavadocMethod	contradicts	comments default to none
+checkstyle	MissingJavadocPackage	contradicts	comments default to none
+checkstyle	MissingJavadocType	contradicts	comments default to none
+checkstyle	UncommentedMain	contradicts	the app and every script-as-Java (decision 0227) has a main
+checkstyle	Header	needs-config	a license header jagt does not have
+checkstyle	RegexpHeader	needs-config	a license header jagt does not have
+checkstyle	MultiFileRegexpHeader	needs-config	a license header jagt does not have
+checkstyle	ImportControl	needs-config	package borders are ArchUnit fitness rows
+checkstyle	Regexp	needs-config	a pattern is a fitness scan row
+checkstyle	RegexpMultiline	needs-config	a pattern is a fitness scan row
+checkstyle	RegexpOnFilename	needs-config	a pattern is a fitness scan row
+checkstyle	RegexpSinglelineJava	needs-config	a pattern is a fitness scan row
+checkstyle	JavadocRegexp	needs-config	a pattern is a fitness scan row
+checkstyle	DescendantToken	needs-config	a pattern is a fitness scan row
+checkstyle	IllegalInstantiation	needs-config	no class list by default
+checkstyle	WriteTag	needs-config	no tag by default
+checkstyle	Translation	needs-config	the board's catalogs are not property bundles
+checkstyle	JavadocUtilizingTrailingSpace	owned	Checkstyle LineLength (Google values)
+checkstyle	MagicNumber	contradicts	a test's data stays inline in the test (docs/rules/testing.md)
+pmd	UnitTestContainsTooManyAsserts	contradicts	a test pins one business case with as many assertions as it needs (docs/rules/testing.md)
+pmd	AvoidDuplicateLiterals	contradicts	a test's data stays inline in the test; main's copies are the duplication row's
+checkstyle	AvoidInlineConditionals	contradicts	a ternary is an expression jagt writes; PMD ConfusingTernary owns the confusing form
+pmd	UseExplicitTypes	contradicts	Google style allows var
+checkstyle	HiddenField	contradicts	constructor injection names a parameter after its field
+pmd	TooManyStaticImports	contradicts	Google style allows static imports
+pmd	LawOfDemeter	contradicts	a record accessor or builder chain is how jagt reads a value
+pmd	ShortVariable	contradicts	Google style names a short-lived variable shortly
+pmd	ShortMethodName	contradicts	Google style allows a short factory name (of, at)
+pmd	AvoidFieldNameMatchingMethodName	contradicts	a stateful class names its accessor after its field, as a record does
+pmd	UseConcurrentHashMap	contradicts	a map shared across threads is a decision its class states; ConcurrentHashMap refuses null, so a blind swap changes behaviour
+pmd	DoNotUseThreads	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
+pmd	AvoidSynchronizedAtMethodLevel	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
+pmd	AvoidSynchronizedStatement	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
+pmd	AvoidUsingVolatile	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
+pmd	LooseCoupling	on	allowedTypes adds ArchUnit JavaClasses, the only type ArchRule.check takes
+checkstyle	AbstractClassName	owned	PMD ClassNamingConventions
+checkstyle	TextBlockGoogleStyleFormatting	contradicts	google-java-format's layout

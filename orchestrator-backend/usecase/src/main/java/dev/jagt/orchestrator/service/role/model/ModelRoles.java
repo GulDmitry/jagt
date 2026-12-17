@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.role.model;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +25,7 @@ public class ModelRoles {
   private boolean runs(ModelRole role) {
     try {
       return role.running();
-    } catch (RuntimeException unread) {
+    } catch (PortFailure unread) {
       log.atWarn()
           .setMessage("model role read failed")
           .addKeyValue("role", role.id())

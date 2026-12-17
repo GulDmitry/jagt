@@ -7,14 +7,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
-import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionActivity;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.service.turn.StepStanding;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
@@ -32,21 +34,24 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SessionTurnEffectTest {
 
   private final StepRelay relay = mock(StepRelay.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final StepStanding stepStanding = mock(StepStanding.class);
+  private final SessionActivity activity = mock(SessionActivity.class);
+  private final SessionNudges sessions = mock(SessionNudges.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void untakenRoundPastItsCeilingRestartsTheIdleSessionOnceWithTheRound() {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
-    when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+            .withRound(
+                r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
+    when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
 
-    new SessionTurnEffect(relay, sessions, state).restart("ABC-42");
+    new SessionTurnEffect(relay, stepStanding, activity, sessions, state).restart("ABC-42");
 
     verify(relay)
         .relay(
@@ -62,18 +67,21 @@ class SessionTurnEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
+            .withRound(
+                r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
     TaskStops stops = mock(TaskStops.class);
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(new SessionTurnEffect(relay, sessions, state)), stops);
+        new ReconcileEffects(
+            List.of(new SessionTurnEffect(relay, stepStanding, activity, sessions, state)), stops);
 
     effects.apply(
         "ABC-42",
         new Decision.Stop(
             new ProgressStep.SessionTurn(),
-            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")));
+            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")),
+        0);
 
     verify(stops)
         .stop("ABC-42", TaskStop.Trigger.SILENT, "session silent: review round 1a2b3c4d untaken");
@@ -94,18 +102,19 @@ class SessionTurnEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .session(
-                Session.defaults()
-                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
-                    .withQuietSince(2_000)
-                    .withWindow(new Session.Window(window, 1, 0)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.session(
+                    Session.defaults()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
+                        .withQuietSince(2_000)
+                        .withWindow(new Session.Window(window, 1, 0))))
             .build());
-    when(sessions.composing("ABC-42")).thenReturn(composing);
+    when(activity.composing("ABC-42")).thenReturn(composing);
     when(sessions.resubmitUnsentNudge("ABC-42")).thenReturn(resubmitted);
-    when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+    when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
 
-    new SessionTurnEffect(relay, sessions, state).retry("ABC-42");
+    new SessionTurnEffect(relay, stepStanding, activity, sessions, state).retry("ABC-42");
 
     verify(relay, times(nudges))
         .say("ABC-42", Step.SILENT, "your turn ended with no report.", SessionStanding.ABSENT);

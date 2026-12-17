@@ -2,36 +2,40 @@ package dev.jagt.orchestrator.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.deploy.Checks;
 import org.junit.jupiter.api.Test;
 
 class TaskStatePipelineUrlTest {
 
   @Test
   void listedPipelineUrlIsKept() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
-    assertThat(task.withPipelineUrl("https://host/pipelines/9").checks().pipelineUrl())
+    assertThat(
+            task.withChecks(c -> c.withPipelineUrl("https://host/pipelines/9"))
+                .checks()
+                .pipelineUrl())
         .isEqualTo("https://host/pipelines/9");
   }
 
   @Test
   void readThatListedNoneKeepsTheOneAnEarlierReadListed() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .pipelineUrl("https://host/pipelines/9")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
-    assertThat(task.withPipelineUrl(" ").checks().pipelineUrl())
+    assertThat(task.withChecks(c -> c.withPipelineUrl(" ")).checks().pipelineUrl())
         .isEqualTo("https://host/pipelines/9");
   }
 
   @Test
   void resettingTheChecksForgetsThePipelineUrl() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .pipelineUrl("https://host/pipelines/9")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
-    assertThat(task.withChecksReset().checks().pipelineUrl()).isNull();
+    assertThat(task.withChecks(Checks::withChecksReset).checks().pipelineUrl()).isNull();
   }
 }

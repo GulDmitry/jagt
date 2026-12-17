@@ -11,7 +11,7 @@
 - **HTTP** first (Claude): the CLI is pointed at `orchestrator.mcp-url` and carries
   `X-Working-Directory: <worktree>` itself.
 - **HTTP** too for OpenCode, in `.jagt/opencode/opencode.json` (0137).
-- **stdio** for Codex, which can only *spawn* a server: `AbstractAgentRuntime.linkStdioProxy` links
+- **stdio** for Codex, which can only *spawn* a server: `WorktreeWiring.linkStdioProxy` links
   `mcp_client.js` (same header, `ECONNREFUSED` retry only).
 - `.mcp.json` is Claude Code's project MCP config, **generated per worktree** by `ClaudeAgentRuntime`, never
   symlinked: the header value *is* that path. Codex's is `.jagt/codex/config.toml`.
@@ -52,7 +52,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
   a class takes the one it needs through its constructor ([0160](../decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md)).
 - **Sub-agents** are agent-CLI sessions in worktrees `<data>/tasks/<task slug>/worktrees/<projectKey>`
   ([0168](../decisions/0168-one-data-folder-holds-everything-jagt-writes.md)),
-  briefed by `AGENTS.md` (`AgentRuntime.SYSTEM_KNOWLEDGE_FILE`) and `task_context.md`.
+  briefed by `AGENTS.md` (`AgentRuntime.KNOWLEDGE_FILE`) and `task_context.md`.
 - **A task is created with its item's own facts or not at all.** `TaskLauncher` and `TaskResume` read it on every
   launch; `TicketFacts.usable()` gates on a key, a title **and** a link. A failing answer is asked again:
   `protocol/read/RetryPolicy`, 3 attempts, each carrying what the last got wrong. A bare key answered for a
@@ -60,7 +60,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
   the task and `TaskName.from` cuts its branch out of them.
 - **Sub-agents can only act on their own task**: `surface/mcp/refusal/CallerScope` enforces X-Working-Directory; the
   Master presents `surface/mcp/refusal/MasterToken`, written to `master-token` beside `state.json` so a read-only root still
-  starts; anyone else is refused. A tool taking a taskId gets a `McpToolScopeTest` row. A sub-agent is listed and
+  starts; anyone else is refused. A tool taking a taskId gets a row in its tool group's scope test. A sub-agent is listed and
   answered `update_agent_status`, `notify_user`, `open_code` and `refresh_files` alone, the rest being `Audience.ROOT`; its every call
   bumps `lastActiveTimestamp`. Byte budgets (`WholeApplicationWiringTest`): `tools/list` 14 KB Master, 5 KB sub-agent, launch text 9 KB.
   The debug reads (`read_record`, `read_transcript`, `read_screen`, `/api/debug`) are `Audience.ROOT` and write nothing ([server](../server.md)).
@@ -87,7 +87,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
 ## The data folder
 
 `orchestrator.data`: `~/.jagt/data` by default, outside any checkout; an existing `<root>/data` with a state stays and is named at startup;
-`/data` in the container; built only by `port/host/Layout` ([0266](../decisions/0266-the-data-folder-lies-outside-the-checkout.md)).
+`/data` in the container; built only by `Layout` and its parts ([0266](../decisions/0266-the-data-folder-lies-outside-the-checkout.md)).
 
 | path | what |
 |------|------|

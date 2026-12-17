@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
  * value.
  */
 @Getter
-public class ConfigValueRefused extends IllegalStateException {
+public class ConfigValueRefused extends ConfigSource.Unreadable {
 
   private static final long serialVersionUID = 1L;
 

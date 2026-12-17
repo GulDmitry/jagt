@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ public class PlatformCheck implements StartupCheck {
   private final OrchestratorProperties properties;
   private final String osName;
 
-  public PlatformCheck(OrchestratorProperties properties, Host host) {
+  public PlatformCheck(OrchestratorProperties properties, HostMachine host) {
     this.properties = properties;
     this.osName = host.osName();
   }

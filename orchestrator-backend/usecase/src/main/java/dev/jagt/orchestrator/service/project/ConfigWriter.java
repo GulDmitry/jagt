@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.project;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.project.setting.SettingLines;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,7 +54,7 @@ public class ConfigWriter {
         } else {
           configService.project(readBack);
         }
-      } catch (RuntimeException unreadable) {
+      } catch (ConfigSource.Unreadable | IllegalArgumentException unreadable) {
         putBack(file, before, unreadable);
       }
       return done;
@@ -77,13 +79,9 @@ public class ConfigWriter {
       AtomicFiles.write(file, before.getBytes(StandardCharsets.UTF_8));
     } catch (IOException cannotRestore) {
       throw failed(
-          ConfigWriteFailed.Reason.UNREADABLE_NOT_RESTORED,
-          file,
-          Causes.of(cannotRestore),
-          cannotRestore);
+          ConfigWriteFailed.Reason.NOT_RESTORED, file, Causes.of(cannotRestore), cannotRestore);
     }
-    throw failed(
-        ConfigWriteFailed.Reason.UNREADABLE_RESTORED, file, Causes.of(unreadable), unreadable);
+    throw failed(ConfigWriteFailed.Reason.RESTORED, file, Causes.of(unreadable), unreadable);
   }
 
   private static ConfigWriteFailed failed(
@@ -92,7 +90,7 @@ public class ConfigWriter {
     log.atWarn()
         .setMessage("config write failed")
         .addKeyValue("file", failure.file().getFileName())
-        .addKeyValue("kind", failure.reason().name())
+        .addKeyValue("kind", failure.reason().wire())
         .addKeyValue("cause", Causes.of(failure))
         .setCause(cause)
         .log();
@@ -103,7 +101,7 @@ public class ConfigWriter {
   static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path;
     }
   }

@@ -74,7 +74,7 @@ public class AgentToolGateController {
   private Remote remoteOf(TaskState task) {
     try {
       return configService.project(Objects.requireNonNull(task.project())).gitRemote();
-    } catch (IllegalArgumentException unknownProject) {
+    } catch (IllegalArgumentException _) {
       return Remote.ORIGIN;
     }
   }

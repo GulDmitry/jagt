@@ -2,13 +2,15 @@ package dev.jagt.orchestrator.capability.repo;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.turn.Step;
+import java.io.UncheckedIOException;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +23,7 @@ class RepoAttachment {
 
   private final ConfigService configService;
   private final StateService stateService;
-  private final NewTaskWorktrees worktrees;
+  private final RepoAttach worktrees;
   private final StepRelay relay;
 
   /**
@@ -47,7 +49,7 @@ class RepoAttachment {
 
   /** Makes {@code project} the task's repository request, as if its session had asked. */
   void ask(String taskId, String project) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.repoAsked(task, project));
+    stateService.reduce(taskId, (reducer, task) -> reducer.repos().repoAsked(task, project));
   }
 
   /** Refuses a project {@code jagt.yml} does not hold. */
@@ -74,7 +76,7 @@ class RepoAttachment {
           StepRelay.Delivery.UNDER,
           read);
       return "add-repo " + taskId + ": " + where + "; the session was told";
-    } catch (RuntimeException unheard) {
+    } catch (PortFailure | UncheckedIOException unheard) {
       log.atWarn()
           .setMessage("session not told of repository")
           .addKeyValue("task", taskId)

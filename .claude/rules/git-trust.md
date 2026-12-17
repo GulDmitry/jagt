@@ -5,4 +5,4 @@ paths:
   - "**/dev/jagt/orchestrator/adapter/agent/trust/**"
 ---
 
-Trust of a worktree git state: read **[`openspec/specs/git-trust/spec.md`](../../openspec/specs/git-trust/spec.md)** before changing behaviour here.
+Trust of a worktree git state: read **[`openspec/specs/git-trust/spec.md`](../../openspec/specs/git-trust/spec.md)** before planning or changing anything here.

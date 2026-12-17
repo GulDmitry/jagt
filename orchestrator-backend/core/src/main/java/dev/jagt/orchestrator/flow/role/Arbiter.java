@@ -22,6 +22,8 @@ public final class Arbiter {
   private static final Map<TaskAction, MasterRight> ANSWERS =
       Map.of(TaskAction.SHIP, MasterRight.SHIP, TaskAction.DEPLOY, MasterRight.DEPLOY);
 
+  private Arbiter() {}
+
   /** {@code mine} are the words the human keeps even where the Master acts: steps and verb ids. */
   public record Profile(MasterMode mode, Set<String> mine) {
 
@@ -87,6 +89,4 @@ public final class Arbiter {
       return running() && MasterPhase.readTheRoundInFront(task);
     }
   }
-
-  private Arbiter() {}
 }

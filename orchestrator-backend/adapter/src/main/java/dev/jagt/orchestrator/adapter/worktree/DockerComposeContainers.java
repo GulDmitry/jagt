@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -92,7 +93,7 @@ public class DockerComposeContainers implements WorktreeContainers {
   public void stop(Path worktree) {
     try {
       stopOrThrow(worktree);
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed | JacksonException e) {
       log.atWarn()
           .setMessage("worktree containers stop failed")
           .addKeyValue("path", worktree)
@@ -109,7 +110,7 @@ public class DockerComposeContainers implements WorktreeContainers {
       listed =
           processRunner.run(
               null, LIST_TIMEOUT, List.of(docker, "compose", "ls", "--all", "--format", "json"));
-    } catch (IllegalStateException e) {
+    } catch (Processes.CommandFailed e) {
       if (e.getCause() instanceof IOException) {
         return;
       }
@@ -154,7 +155,7 @@ public class DockerComposeContainers implements WorktreeContainers {
     Path absolute = worktree.toAbsolutePath().normalize();
     try {
       return List.of(worktree.toRealPath(), absolute);
-    } catch (IOException e) {
+    } catch (IOException _) {
       return List.of(absolute);
     }
   }

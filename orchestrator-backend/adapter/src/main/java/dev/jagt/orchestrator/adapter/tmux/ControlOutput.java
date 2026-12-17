@@ -23,7 +23,7 @@ final class ControlOutput {
   }
 
   byte[] data() {
-    return data;
+    return data.clone();
   }
 
   static Optional<ControlOutput> parse(byte[] line) {
@@ -59,11 +59,12 @@ final class ControlOutput {
 
   private static boolean octal(byte[] line, int at) {
     return at + 2 < line.length
-        && line[at] >= '0'
-        && line[at] <= '3'
-        && line[at + 1] >= '0'
-        && line[at + 1] <= '7'
-        && line[at + 2] >= '0'
-        && line[at + 2] <= '7';
+        && octalDigit(line[at], '3')
+        && octalDigit(line[at + 1], '7')
+        && octalDigit(line[at + 2], '7');
+  }
+
+  private static boolean octalDigit(byte value, char highest) {
+    return value >= '0' && value <= highest;
   }
 }

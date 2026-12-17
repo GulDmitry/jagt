@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
  * A banner on the machine the human is sitting at, selected by {@code orchestrator.platform}.
  * Fire-and-forget: a failed delivery is logged, never thrown.
  */
+@FunctionalInterface
 public interface UserNotifier {
 
   /**

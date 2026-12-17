@@ -15,8 +15,6 @@ public class ClaudeMovedKeysCheck implements StartupCheck {
 
   private static final String ROOT = "orchestrator.";
 
-  private record Moved(String written, String bound, String now, Bindable<?> shape) {}
-
   private static final List<Moved> MOVED =
       List.of(
           new Moved(
@@ -53,4 +51,6 @@ public class ClaudeMovedKeysCheck implements StartupCheck {
   public boolean machine() {
     return false;
   }
+
+  private record Moved(String written, String bound, String now, Bindable<?> shape) {}
 }

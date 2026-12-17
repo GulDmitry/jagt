@@ -5,8 +5,9 @@ import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Service;
 public class SessionAliveJob implements TaskJob {
 
   private final AgentPresence agents;
-  private final TaskStops stops;
+  private final StopEndings endings;
   private final JobFaults faults;
 
   @Override
@@ -60,7 +61,7 @@ public class SessionAliveJob implements TaskJob {
   private void look(String taskId) {
     try {
       if (agents.agentLive(taskId)) {
-        stops
+        endings
             .endOnSessionAlive(taskId)
             .ifPresent(stop ->
                 log.atInfo()
@@ -77,7 +78,7 @@ public class SessionAliveJob implements TaskJob {
           .addKeyValue("cause", Causes.of(unread))
           .addKeyValue("effect", "the stop stands")
           .log();
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("session read failed")

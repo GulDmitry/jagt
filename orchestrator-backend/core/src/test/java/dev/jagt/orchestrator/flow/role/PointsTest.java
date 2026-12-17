@@ -27,7 +27,7 @@ class PointsTest {
         List.of(new CheckerRole("acceptance", true, List.of(), List.of(RolePointKind.DECLINED)));
 
     assertThat(Points.all(roles))
-        .filteredOn(point -> point.id().equals("acceptance-declined"))
+        .filteredOn(point -> "acceptance-declined".equals(point.id()))
         .singleElement()
         .isEqualTo(new Point("acceptance-declined", "the role declined the check", false));
   }

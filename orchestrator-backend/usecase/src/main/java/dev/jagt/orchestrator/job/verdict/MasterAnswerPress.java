@@ -16,13 +16,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class MasterAnswerPress {
 
-  /** {@code WORDS}: nothing here to press, the answer is relayed. */
-  public enum Result {
-    PRESSED,
-    REFUSED,
-    WORDS
-  }
-
   private final MasterShip ship;
 
   /** The tree and the unspent drafts as they stand; empty where git could not answer. */
@@ -45,5 +38,12 @@ public class MasterAnswerPress {
       return Result.WORDS;
     }
     return ship.press(taskId, task, held.get()) ? Result.PRESSED : Result.REFUSED;
+  }
+
+  /** {@code WORDS}: nothing here to press, the answer is relayed. */
+  public enum Result {
+    PRESSED,
+    REFUSED,
+    WORDS
   }
 }

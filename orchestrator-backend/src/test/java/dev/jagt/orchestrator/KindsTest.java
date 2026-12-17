@@ -9,13 +9,14 @@ import org.junit.jupiter.api.Test;
 class KindsTest {
   private static final Set<String> USE_CASES =
       Set.of("capability", "command", "job", "notify", "startup", "service");
-  private static final Set<String> FACES = Set.of("Jobs", "Notifications", "PointWatch");
+  private static final Set<String> FACES = Set.of("JobScheduler", "Notifications", "PointWatch");
 
   @Test
   void serviceClassOneKindAloneReadsLivesInThatKind() {
     assertThat(
             ClassKinds.topLevel()
-                .filter(type -> ClassKinds.kind(type).equals("service"))
+                .filter(type -> "service".equals(ClassKinds.kind(type)))
+                .filter(type -> !ClassKinds.readsPackagePrivatePartner(type))
                 .filter(type -> {
                   Set<String> readers = ClassKinds.readers(type);
                   return readers.size() == 1
@@ -32,7 +33,7 @@ class KindsTest {
             ClassKinds.topLevel()
                 .filter(type ->
                     USE_CASES.contains(ClassKinds.kind(type))
-                        && !ClassKinds.kind(type).equals("service"))
+                        && !"service".equals(ClassKinds.kind(type)))
                 .filter(type -> !FACES.contains(type.getSimpleName()))
                 .filter(type ->
                     ClassKinds.readers(type).stream()

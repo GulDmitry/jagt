@@ -2,27 +2,16 @@ package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.capability.stop.DeployLiftsStop;
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.FactSources;
-import dev.jagt.orchestrator.flow.FlowEngine;
-import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.ReducingStore;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
-import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.CurrentOrigin;
-import dev.jagt.orchestrator.port.GitDistrust;
-import dev.jagt.orchestrator.port.MergedRefresh;
-import dev.jagt.orchestrator.port.codehost.RequestlessShip;
-import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.reach.UnclassifiedMoves;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import java.time.Clock;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -77,42 +66,7 @@ public class FlowWiring {
   }
 
   @Bean
-  public CapabilityInterceptor deployLiftsStop(TaskStops stops) {
-    return new DeployLiftsStop(stops);
-  }
-
-  @Bean
-  public FactSources factSources(
-      AgentPresence agents,
-      RequestlessShip requestless,
-      GitDistrust trust,
-      MergedRefresh merged,
-      CurrentOrigin origin,
-      UnansweredFindings findings,
-      ConfigService config) {
-    return new FactSources(
-        agents,
-        requestless,
-        trust,
-        merged,
-        origin,
-        findings::awaiting,
-        () -> config.load().deploy().requireApprovalOrDefault());
-  }
-
-  @Bean
-  public FlowEngine flowEngine(
-      ReducingStore tasks,
-      Capabilities capabilities,
-      FactSources sources,
-      Clock clock,
-      FlowRules rules) {
-    return new FlowEngine(tasks, capabilities, sources, clock, rules);
-  }
-
-  @Bean
-  public FlowReports flowReports(
-      ReducingStore tasks, Clock clock, Checkers checkers, FlowRules rules) {
-    return new FlowReports(tasks, clock, checkers, rules);
+  public CapabilityInterceptor deployLiftsStop(TaskStops stops, StopLifts lifts) {
+    return new DeployLiftsStop(stops, lifts);
   }
 }

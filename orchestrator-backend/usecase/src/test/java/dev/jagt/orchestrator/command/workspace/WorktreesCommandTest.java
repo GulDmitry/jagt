@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.workspace;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.service.git.WorktreeOrphans;
+import dev.jagt.orchestrator.service.git.Orphan;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -14,8 +14,8 @@ class WorktreesCommandTest {
     String report =
         WorktreesCommand.render(
             List.of(
-                new WorktreeOrphans.Orphan("ABC-40-demo", Path.of("/w/ABC-40-demo"), "demo", 2),
-                new WorktreeOrphans.Orphan("ABC-41-demo", Path.of("/w/ABC-41-demo"), "demo", 0)));
+                new Orphan("ABC-40-demo", Path.of("/w/ABC-40-demo"), "demo", 2),
+                new Orphan("ABC-41-demo", Path.of("/w/ABC-41-demo"), "demo", 0)));
 
     assertThat(report)
         .contains(

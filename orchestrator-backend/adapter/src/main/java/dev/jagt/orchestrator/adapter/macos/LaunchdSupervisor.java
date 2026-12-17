@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.macos;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.io.IOException;
@@ -28,7 +28,7 @@ public class LaunchdSupervisor implements Supervisor {
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
   private final Processes processes;
-  private final Host host;
+  private final HostMachine host;
 
   @Override
   public boolean supervised() {
@@ -60,7 +60,7 @@ public class LaunchdSupervisor implements Supervisor {
               "launchd keeps " + jar + " running, and this jagt already runs under it")
           : new Supervision.Handover(
               "launchd keeps " + jar + " running: this jagt ends and comes back under launchd");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | Processes.CommandFailed e) {
       return failed("install", e);
     }
   }
@@ -73,7 +73,7 @@ public class LaunchdSupervisor implements Supervisor {
     try {
       processes.runDetached(null, List.of(launchctl(), "kickstart", "-k", domain() + "/" + LABEL));
       return new Supervision.Done("restarting: the board reloads once it answers");
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       return failed("restart", e);
     }
   }

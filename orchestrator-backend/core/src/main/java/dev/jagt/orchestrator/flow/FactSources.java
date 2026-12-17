@@ -34,11 +34,12 @@ public record FactSources(
       return agents.agentLive(taskId);
     } catch (AgentPresence.Unread unread) {
       throw Refusal.byState(
-          "Cannot tell whether the session runs, its window was not read: " + unread.getMessage());
+          "Cannot tell whether the session runs, its window was not read: " + unread.getMessage(),
+          unread);
     }
   }
 
-  boolean shippedWithoutRequest(TaskState task) {
+  boolean shippedNoRequest(TaskState task) {
     return requestless.stands(task);
   }
 

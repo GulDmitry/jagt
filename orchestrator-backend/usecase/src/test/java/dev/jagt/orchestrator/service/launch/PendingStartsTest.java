@@ -21,10 +21,11 @@ class PendingStartsTest {
   void startFreshStoreFindsIsInterrupted(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
     LaunchRequest request = LaunchRequest.of("ABC-42").withNotes("tighten the parser");
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", request, Placement.PLACED);
 
-    var afterRestart = new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted();
+    var afterRestart =
+        new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()).interrupted();
 
     assertThat(afterRestart)
         .extracting(PendingStart::key, PendingStart::request)
@@ -35,7 +36,9 @@ class PendingStartsTest {
   void startThisProcessStillRunsIsNoLeftover(@TempDir Path root) {
     var starts =
         new PendingStarts(
-            orchestratorPaths().withRoot(root).build(), new JsonMapper(), new FakeClock());
+            orchestratorPaths().withRoot(root).build().markerPaths(),
+            new JsonMapper(),
+            new FakeClock());
 
     starts.begin("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED);
 
@@ -45,24 +48,25 @@ class PendingStartsTest {
   @Test
   void finishedStartLeavesNoFile(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    var starts = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
     starts.begin("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED);
 
     starts.end("ABC-42");
 
-    assertThat(Files.exists(paths.layout().pendingStarts())).isFalse();
+    assertThat(Files.exists(paths.markerPaths().pendingStarts())).isFalse();
   }
 
   @Test
   void secondBeginOfOneKeyReplacesEntry(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", LaunchRequest.of("ABC-42").withNotes("first"), Placement.PLACED);
-    var restarted = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var restarted = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
 
     restarted.begin("ABC-42", LaunchRequest.of("ABC-42").withNotes("second"), Placement.PLACED);
 
-    var after = new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted();
+    var after =
+        new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()).interrupted();
     assertThat(after).hasSize(1);
     assertThat(after.getFirst().request().notes()).isEqualTo("second");
   }
@@ -70,9 +74,9 @@ class PendingStartsTest {
   @Test
   void anUnreadableFileListsNoStart(@TempDir Path root) throws Exception {
     var paths = orchestratorPaths().withRoot(root).build();
-    Files.writeString(paths.layout().pendingStarts(), "{not json");
+    Files.writeString(paths.markerPaths().pendingStarts(), "{not json");
 
-    var starts = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
 
     assertThat(starts.interrupted()).isEmpty();
   }
@@ -81,7 +85,9 @@ class PendingStartsTest {
   void ticketKeyNamesItsStartAndWordsGetGeneratedKey(@TempDir Path root) {
     var starts =
         new PendingStarts(
-            orchestratorPaths().withRoot(root).build(), new JsonMapper(), new FakeClock());
+            orchestratorPaths().withRoot(root).build().markerPaths(),
+            new JsonMapper(),
+            new FakeClock());
     assertThat(starts.keyFor(LaunchRequest.of("ABC-42"))).isEqualTo("ABC-42");
     assertThat(starts.keyFor(LaunchRequest.of("https://tracker.example/browse/ABC-42")))
         .startsWith("start-");
@@ -91,9 +97,9 @@ class PendingStartsTest {
   @Test
   void firstReadLogsEachLeftoverOnceAndNoStartThisProcessBegan(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED);
-    var restarted = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var restarted = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
 
     try (FakeLogCapture log = new FakeLogCapture(PendingStarts.class)) {
       restarted.interrupted();
@@ -112,11 +118,11 @@ class PendingStartsTest {
   @Test
   void endingOneStartKeepsTheOthersAndFindNamesOnlyItsKey(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", LaunchRequest.of("ABC-42").withNotes("first"), Placement.PLACED);
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-43", LaunchRequest.of("ABC-43").withNotes("second"), Placement.PLACED);
-    var restarted = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var restarted = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
     assertThat(restarted.find("ABC-43")).get().extracting(PendingStart::key).isEqualTo("ABC-43");
 
     restarted.end("ABC-42");

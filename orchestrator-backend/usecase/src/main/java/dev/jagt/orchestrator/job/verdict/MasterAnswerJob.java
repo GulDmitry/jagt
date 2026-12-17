@@ -1,17 +1,20 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -30,12 +33,12 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class MasterAnswerJob implements Job {
+public class MasterAnswerJob implements BackgroundJob {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final MasterPanel panel;
-  private final MasterVerdicts verdicts;
+  private final PanelAnswer panel;
+  private final MasterAnswers answers;
   private final TaskTurns turns;
 
   @Override
@@ -77,12 +80,14 @@ public class MasterAnswerJob implements Job {
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
   private boolean answers(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
     return Move.asking(task.standing().status(), task.standing().report())
-        && turns.next(task, profile, reach).equals(Turn.Holder.ARBITER)
-        && !task.work().arbiterOrNone().unanswered().equals(task.standing().askedDigest());
+        && turns.next(task, profile, reach) == Turn.Holder.Fixed.ARBITER
+        && !task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task));
   }
 
   private void unanswered(String taskId) {
-    turns.unanswered(taskId);
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.standIn().arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
   /**
@@ -102,7 +107,7 @@ public class MasterAnswerJob implements Job {
     if (task.gate().planGate().closed() && !config.mayApprovePlan(task)) {
       return Optional.of("a plan approval only the human grants");
     }
-    return FlowRules.holdsPlan(task.standing().status())
+    return StageStatuses.holdsPlan(task.standing().status())
         ? Optional.of("the plan review answers it")
         : Optional.empty();
   }
@@ -119,7 +124,7 @@ public class MasterAnswerJob implements Job {
       unanswered(taskId);
       return;
     }
-    int given = verdicts.answersOverThisTree(task);
+    int given = answers.answersOverThisTree(task);
     if (given >= MasterDecisions.RUNAWAY) {
       log.atWarn()
           .setMessage("master answer runaway")
@@ -139,18 +144,18 @@ public class MasterAnswerJob implements Job {
         .addKeyValue("alias", task.ticket().alias())
         .log();
     String question = Objects.requireNonNull(task.standing().message());
-    Optional<String> read = verdicts.standing(task);
+    Optional<String> read = answers.standing(task);
     try {
       switch (panel.answer(taskId, task, question, config, stuck)) {
-        case MasterPanel.Undecided undecided -> unusable(taskId, undecided.cause());
-        case MasterPanel.Decision decision -> {
-          if (!verdicts.decided(taskId, task, question, decision, read, config)) {
+        case null -> throw new IllegalArgumentException("panel.answer");
+        case PanelUndecided undecided -> unusable(taskId, undecided.cause());
+        case PanelDecision decision
+            when !answers.decided(taskId, task, question, decision, read, config) ->
             unusable(taskId, "the decision was refused or the session could not be told it");
-          }
-        }
+        case PanelDecision _ -> {}
       }
-    } catch (TaskMovedOn dropped) {
-      return;
+    } catch (TaskMovedOn _) {
+      log.atDebug().setMessage("answer skipped").addKeyValue("task", taskId).log();
     }
   }
 

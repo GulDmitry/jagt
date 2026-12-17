@@ -13,10 +13,10 @@ export const flagTexts = () => ({
   tip: t("card.flag.tip"),
 });
 
-/**
- * @param {Action} action
- * @param {boolean} [quiet]
- */
+// An absent class attribute is `undefined`, which the lint config forbids as a literal.
+const [NO_CLASS] = /** @type {string[]} */ ([]);
+
+/** @param {Action} action @param {boolean} [quiet] */
 export const verbClass = (action, quiet = false) =>
   [
     action.primary && !action.apart && "primary",
@@ -25,16 +25,20 @@ export const verbClass = (action, quiet = false) =>
     action.apart && "apart",
   ]
     .filter(Boolean)
-    .join(" ") || undefined;
+    .join(" ") || NO_CLASS;
+
+const NEWEST = -1;
+
+/** @typedef {{ group?: string, items: { action: Action }[] }} Row */
 
 /** @param {CardTask} task */
 export const actionRows = (task) => {
-  /** @type {{ group?: string, items: { action: Action }[] }[]} */
+  /** @type {Row[]} */
   const grouped = [];
   for (const action of (task.actions || []).filter(
     (each) => each.group !== "session",
   )) {
-    let row = grouped.at(-1);
+    let row = grouped.at(NEWEST);
     if (!row || row.group !== action.group) {
       row = { group: action.group, items: [] };
       grouped.push(row);
@@ -43,25 +47,30 @@ export const actionRows = (task) => {
   }
   /** @param {{ action: Action }} item */
   const last = (item) => Number(Boolean(item.action.apart));
-  grouped.forEach((row) =>
-    row.items.sort((one, other) => last(one) - last(other)),
+  grouped.forEach((each) =>
+    each.items.sort((one, other) => last(one) - last(other)),
   );
   return grouped;
 };
 
 /** @param {CardTask} task */
 export const detailClass = (task) => {
-  if (task.detailKind === "PROBLEM") return "detail problem";
-  return task.detailKind === "YOURS" && task.attention !== "OPTIONAL"
-    ? "detail you"
-    : "detail";
+  if (task.detailKind === "PROBLEM") {
+    return "detail problem";
+  }
+  if (task.detailKind === "YOURS" && task.attention !== "OPTIONAL") {
+    return "detail you";
+  }
+  return "detail";
 };
 
 /** @param {CardTask} task */
-export const titleLines = (task) => [
-  ...(task.tier ? [t("card.tier.tip", { model: task.tier })] : []),
-  ...switchLines(task),
-];
+export const titleLines = (task) => {
+  if (task.tier) {
+    return [t("card.tier.tip", { model: task.tier }), ...switchLines(task)];
+  }
+  return switchLines(task);
+};
 
 /** @param {CardTask} task */
 export const badgeTip = (task) => [task.hint, ...stopLines(task)].join("\n");

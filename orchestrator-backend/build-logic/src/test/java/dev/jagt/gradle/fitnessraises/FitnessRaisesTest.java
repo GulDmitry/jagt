@@ -26,7 +26,7 @@ class FitnessRaisesTest {
 
   @Test
   void raisedCeilingWithSameDecisionIsNamedWithBothNumbers() {
-    List<String> found = FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59, id -> true);
+    List<String> found = FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59, _ -> true);
 
     assertThat(found)
         .containsExactly(
@@ -44,31 +44,31 @@ class FitnessRaisesTest {
 
   @Test
   void raisedCeilingNamingNoExistingRecordIsNamed() {
-    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59_NEW_DECISION, id -> false))
+    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59_NEW_DECISION, _ -> false))
         .hasSize(1);
   }
 
   @Test
   void raisedCeilingWithDecisionDroppedIsNamedAsAbsent() {
     List<String> found =
-        FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59_NO_DECISION, id -> true);
+        FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_59_NO_DECISION, _ -> true);
 
     assertThat(found.getFirst()).endsWith("decision: is absent, not a new decision record");
   }
 
   @Test
   void loweredCeilingPasses() {
-    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_57, id -> true)).isEmpty();
+    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_57, _ -> true)).isEmpty();
   }
 
   @Test
   void unchangedCeilingPasses() {
-    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_58, id -> true)).isEmpty();
+    assertThat(FitnessRaises.loosened("fitness.yml", PORTS_58, PORTS_58, _ -> true)).isEmpty();
   }
 
   @Test
   void fallenFloorWithSameDecisionIsNamed() {
-    List<String> found = FitnessRaises.loosened("fitness.yml", FLOOR_11, FLOOR_10, id -> true);
+    List<String> found = FitnessRaises.loosened("fitness.yml", FLOOR_11, FLOOR_10, _ -> true);
 
     assertThat(found).hasSize(1);
     assertThat(found.getFirst()).contains("technical.size.exceptions: min went from 11 to 10");
@@ -76,7 +76,7 @@ class FitnessRaisesTest {
 
   @Test
   void raisedFloorPasses() {
-    assertThat(FitnessRaises.loosened("fitness.yml", FLOOR_11, FLOOR_12, id -> true)).isEmpty();
+    assertThat(FitnessRaises.loosened("fitness.yml", FLOOR_11, FLOOR_12, _ -> true)).isEmpty();
   }
 
   @Test
@@ -107,7 +107,7 @@ class FitnessRaisesTest {
 
   @Test
   void rowAbsentFromBasePasses() {
-    assertThat(FitnessRaises.loosened("fitness.yml", "technical: {}\n", PORTS_59, id -> true))
+    assertThat(FitnessRaises.loosened("fitness.yml", "technical: {}\n", PORTS_59, _ -> true))
         .isEmpty();
   }
 }

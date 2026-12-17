@@ -25,10 +25,15 @@ class StatechartNestedParallelTest {
   void leavingTheOuterParallelStateExitsEveryNestedRegionLastFirst() {
     Statechart<Ev, String, String> chart =
         TestNestedBuilder.skeleton()
+            .actions()
             .onExit(OUTER, Top.P, "exit P")
+            .actions()
             .onExit(LANE_A, LaneA.INNER, "exit inner")
+            .actions()
             .onExit(LANE_B, LaneB.WHOLE, "exit laneB")
+            .actions()
             .onExit(CELL_C, Cell.WORKING, "exit C")
+            .actions()
             .onExit(CELL_D, Cell.WORKING, "exit D")
             .build();
 
@@ -43,10 +48,12 @@ class StatechartNestedParallelTest {
   void nestedRegionsTransitionPreemptsTheOuterParallelStatesOwn() {
     Statechart<Ev, String, String> chart =
         TestNestedBuilder.skeleton()
-            .onMatching(OUTER, Top.P, "stop", e -> e.name().equals("stop"))
+            .transitions()
+            .onMatching(OUTER, Top.P, "stop", e -> "stop".equals(e.name()))
             .emit("outer")
             .to(Top.DONE)
-            .onMatching(CELL_C, Cell.WORKING, "stop", e -> e.name().equals("stop"))
+            .transitions()
+            .onMatching(CELL_C, Cell.WORKING, "stop", e -> "stop".equals(e.name()))
             .emit("cell")
             .internal()
             .build();

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.TaskStore;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Turn;
 import jakarta.annotation.PreDestroy;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -56,8 +57,8 @@ public class ReplaySessions {
   private static String taskOf(RecordingLine line) {
     return switch (line) {
       case RecordingLine.Opened opened -> opened.task();
-      case RecordingLine.Move move -> move.task();
-      default -> "";
+      case RecordingLine.TurnAction move -> move.task();
+      case null, default -> "";
     };
   }
 
@@ -76,6 +77,7 @@ public class ReplaySessions {
     ticker.shutdownNow();
   }
 
+  // the replay loop's boundary: a failed move is the recording's divergence, not the loop's end
   private void tick() {
     try {
       scripts.forEach(
@@ -83,13 +85,13 @@ public class ReplaySessions {
       if (scripts.values().stream().allMatch(TurnScript::drained)) {
         recording.drain();
       }
-    } catch (RuntimeException e) {
+    } catch (UncheckedIOException | IllegalStateException | IllegalArgumentException e) {
       recording.diverge("", "", "the replay failed: " + e);
     }
   }
 
   private void answer(String task, TaskState state, TurnScript script) {
-    String worktree = state.worktreePath();
+    String worktree = state.placement().worktreePath();
     if (recording.diverged()
         || worktree == null
         || !launched.contains(Path.of(worktree).toAbsolutePath().normalize())) {

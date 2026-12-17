@@ -21,7 +21,7 @@ public class SystemdInhibit implements KeepAwake {
   private final HeldCommand inhibitor;
 
   public SystemdInhibit(Processes processes) {
-    this.inhibitor =
+    inhibitor =
         new HeldCommand(
             processes,
             List.of(

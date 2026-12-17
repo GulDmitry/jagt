@@ -20,8 +20,6 @@ public final class PortsMap {
 
   private PortsMap() {}
 
-  public record Row(List<String> ports, List<String> leading, List<String> named) {}
-
   public static List<Row> rows() {
     String text = DocFiles.read(Path.of("../ARCHITECTURE.md"));
     String section = text.substring(text.indexOf(SECTION));
@@ -64,7 +62,7 @@ public final class PortsMap {
             .toList();
     return MainClasses.CODE.stream()
         .filter(type -> type.isInterface() && !type.isNestedClass())
-        .filter(type -> !type.getSimpleName().equals("package-info"))
+        .filter(type -> !"package-info".equals(type.getSimpleName()))
         .filter(type -> type.getPackageName().startsWith(PORT_PACKAGE))
         .map(JavaClass::getName)
         .filter(name -> !mapped.contains(name))
@@ -115,4 +113,6 @@ public final class PortsMap {
         .map(option -> name.substring(0, brace.start()) + option + name.substring(brace.end()))
         .flatMap(PortsMap::expanded);
   }
+
+  public record Row(List<String> ports, List<String> leading, List<String> named) {}
 }

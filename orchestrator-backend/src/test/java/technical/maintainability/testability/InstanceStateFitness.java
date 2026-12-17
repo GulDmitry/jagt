@@ -1,6 +1,7 @@
 package technical.maintainability.testability;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import dev.jagt.orchestrator.CollaboratorOwners;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 public final class InstanceStateFitness implements Fitness {
 
-  private static final List<String> COMPONENT_PACKAGES =
+  private static final List<String> COMPONENT_PKGS =
       List.of(SourceRoots.BASE_PACKAGE + ".job", SourceRoots.BASE_PACKAGE + ".service");
   private static final List<String> HOLDERS =
       List.of(
@@ -64,7 +65,7 @@ public final class InstanceStateFitness implements Fitness {
   }
 
   private static boolean inComponentPackage(JavaClass type) {
-    return COMPONENT_PACKAGES.stream().anyMatch(base -> type.getPackageName().startsWith(base));
+    return COMPONENT_PKGS.stream().anyMatch(base -> type.getPackageName().startsWith(base));
   }
 
   private static boolean isMutable(JavaField field) {
@@ -82,7 +83,7 @@ public final class InstanceStateFitness implements Fitness {
 
   private static boolean buildsHolder(JavaClass owner) {
     return owner.getConstructorCallsFromSelf().stream()
-        .map(call -> call.getTargetOwner())
+        .map(JavaConstructorCall::getTargetOwner)
         .anyMatch(target -> !target.isInterface() && isHolder(target));
   }
 }

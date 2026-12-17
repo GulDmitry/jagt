@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 public class SuperviseCommand implements GlobalCommand {
 
   private final Supervisor supervisor;
-  private final Host host;
-  private final Exit exit;
+  private final HostMachine host;
+  private final ExitAfterAnswer exit;
 
   @Override
   public String id() {
@@ -43,6 +43,7 @@ public class SuperviseCommand implements GlobalCommand {
             .orElseThrow(
                 () -> new IllegalArgumentException("this process runs from no single jar"));
     return switch (supervisor.install(jar)) {
+      case null -> throw new IllegalArgumentException("supervisor.install");
       case Supervisor.Supervision.Done done -> done.sentence();
       case Supervisor.Supervision.Handover handover -> {
         exit.afterAnswer(0);

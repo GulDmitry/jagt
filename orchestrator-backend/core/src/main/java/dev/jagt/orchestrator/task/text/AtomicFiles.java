@@ -15,7 +15,7 @@ public final class AtomicFiles {
     try {
       Files.write(temp, content);
       Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-    } catch (IOException | RuntimeException failed) {
+    } catch (IOException failed) {
       try {
         Files.deleteIfExists(temp);
       } catch (IOException cleanup) {

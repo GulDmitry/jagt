@@ -15,8 +15,8 @@ Accepted 2026-11-26.
 ## Decision
 
 - **One component decides progress**: `flow/Reconciler.decide(task, now)` over the table `flow/StepPolicy`, run by `job/ReconcileJob`. Each tick
-  returns STAY, LAND, RERUN, RETRY, RESTART or STOP per task; "supervisor" is `port/host/Supervisor`'s (0161). Every other writer (sessions, sweep,
-  watchdog, Master answers, deploy reads) records a fact or a beat. Deciding is jagt's tick, stop, retry and restart, never a role's press.
+  returns STAY, LAND, RERUN, REPEAT, RETRY, RESTART or STOP per task; "supervisor" is `port/host/Supervisor`'s (0161). Every other writer (sessions,
+  sweep, watchdog, Master answers, deploy reads) records a fact or a beat. Deciding is jagt's tick, stop, retry and restart, never a role's press.
 - **Input is stored facts alone**: the chart configuration, its regions' stamps, a `Beat(step, since, lastAt, attempts, reds)` per step, written
   through the reducer, so a restart changes no decision. A step is derived, never stored: sealed `flow/ProgressStep`, a `StepPolicy` row each.
 - **The tick is door two** (`FlowDoorsFitness`): LAND is `FlowReports.tick`, eventless guarded edges over the CHECKS, APPROVAL, REQUEST, DEPLOY
@@ -25,9 +25,9 @@ Accepted 2026-11-26.
 | step (in flight) | beat missed: retry · restart · named stop |
 |------------------|-------------------------------------------|
 | SESSION_TURN (turn open, session holds it) | nudge once · relay to a woken or fresh session once per generation · SILENT, a trigger of its own ending on the session's report (UNDELIVERED ends on a live session) |
-| VERIFICATION (status VERIFYING) | rerun a lost run · none · hand-back to the human naming the cause |
+| VERIFICATION (status VERIFYING) | wait for the job's next run · none · hand-back to the human naming that it did not run |
 | HOST_READ (request open) | none · none · CHECKS past `checksMinutes`, ending on the read (WAIT froze it: S3); red keeps the loop guards |
-| INFRA_RERUN (`InfraPhase` armed) | `InfraRetries` budget · none · INFRA |
+| INFRA_RERUN (`InfraPhase` armed) | rerun the failed jobs twice · none · INFRA |
 | JUDGE_ROUND (a claim open) | none · none · turn to the human |
 | DEPLOY (in flight until the post-merge pipeline and the acceptance check are green; the session may not leave) | finish from recorded steps; red once · none · DEPLOY_CONFLICT or DEPLOY_UNREAD |
 

@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.git;
 
-import static dev.jagt.orchestrator.service.git.GitRepos.commands;
 import static dev.jagt.orchestrator.service.git.GitRepos.commit;
-import static dev.jagt.orchestrator.service.git.GitRepos.freshWorktree;
 import static dev.jagt.orchestrator.service.git.GitRepos.git;
+import static dev.jagt.orchestrator.service.git.GitServicesModel.commands;
+import static dev.jagt.orchestrator.service.git.GitServicesModel.freshWorktree;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.DiffBases;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -34,9 +34,13 @@ class TaskDiffTest {
   private final GitCommands commands = commands(runner);
   private final TaskDiff taskDiff =
       new TaskDiff(
-          state, new DiffBases(config), new DiffCheckouts(commands, FakeHost.machine()), commands);
+          state,
+          new DiffBases(config),
+          new DiffCheckouts(
+              commands, GitServicesModel.removal(commands, runner), FakeHost.machine()),
+          commands);
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @BeforeEach
   void taskStandsInTheClonedWorktree() {
@@ -47,9 +51,8 @@ class TaskDiffTest {
     when(state.task("ABC-1"))
         .thenReturn(
             Optional.of(
-                TaskState.builder(
-                        List.of(TaskRepo.of("proj", dir.resolve("wt").toString())),
-                        TaskStatus.REVIEW_PENDING)
+                TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+                    .repos(List.of(TaskRepo.of("proj", dir.resolve("wt").toString())))
                     .build()));
   }
 
@@ -94,8 +97,8 @@ class TaskDiffTest {
     when(state.task("ABC-1"))
         .thenReturn(
             Optional.of(
-                TaskState.builder(
-                        List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.PLAN_PENDING)
+                TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+                    .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
                     .build()));
 
     List<TaskDiff.RepoDiff> diffs = taskDiff.read("ABC-1");

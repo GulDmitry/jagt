@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -88,17 +89,18 @@ class TaskEffectReadsTimeTest {
   @MethodSource("everyEffect")
   void anEffectReadsTimeExactlyWhenTwoClocksGiveTwoResults(TaskEffect effect) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 1, "three rounds"))
-            .gitTrust(new GitTrust(Map.of("a", "0"), null))
-            .roles(Map.of("acceptance", RoleRecord.defaults()))
-            .turn(new Turn("step", 1L, "d", 0L, Map.of(), List.of()))
-            .deployment(Deployment.defaults())
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.gitTrust(new GitTrust(Map.of("a", "0"), null)))
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 1, "three rounds"))
+                    .roles(Map.of("acceptance", RoleRecord.defaults()))
+                    .turn(new Turn("step", 1L, "d", 0L, Map.of(), List.of()))
+                    .deployment(Deployment.defaults()))
             .build();
 
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(effect));
-    TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
 
     TaskState early = reducer.reduce(task, new TaskMove.Lifted(), null, false, 10L);
     TaskState late = reducer.reduce(task, new TaskMove.Lifted(), null, false, 20L);

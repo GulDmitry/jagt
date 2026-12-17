@@ -52,14 +52,15 @@ class TmuxWindowStreamE2eTest {
   void streamsWhatIsTypedBackAndGivesTheWindowItsSizeBackOnClose() {
     final String before = processes.run(null, TEN_SECONDS, askWindowSize).stdout();
     FakePrintedSink printed = new FakePrintedSink();
+    String during;
 
-    WindowStream.View view = stream.open(SESSION, "ABC-1", 100, 30, printed).orElseThrow();
-    view.type("hello\r");
-    await()
-        .atMost(TEN_SECONDS)
-        .untilAsserted(() -> assertThat(printed.printed()).contains("hello\r\nhello"));
-    String during = processes.run(null, TEN_SECONDS, askWindowSize).stdout();
-    view.close();
+    try (var view = stream.open(SESSION, "ABC-1", 100, 30, printed).orElseThrow()) {
+      view.type("hello\r");
+      await()
+          .atMost(TEN_SECONDS)
+          .untilAsserted(() -> assertThat(printed.printed()).contains("hello\r\nhello"));
+      during = processes.run(null, TEN_SECONDS, askWindowSize).stdout();
+    }
 
     assertThat(during).isEqualTo("100x30");
     assertThat(processes.run(null, TEN_SECONDS, askWindowSize).stdout()).isEqualTo(before);

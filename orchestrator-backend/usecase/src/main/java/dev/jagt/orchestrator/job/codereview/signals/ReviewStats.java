@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +27,28 @@ public class ReviewStats {
 
   public static final String REPLY = "reply";
 
+  private static final JsonMapper MAPPER = new JsonMapper();
+
+  private final CodeReviewPaths codeReview;
+  private final Clock clock;
+
+  public synchronized void append(
+      String request, String note, String kind, Rating rating, String brief) {
+    Path file = codeReview.stats();
+    Line line = new Line(Instant.now(clock).toString(), request, note, kind, rating, brief);
+    try {
+      Files.createDirectories(file.getParent());
+      Files.writeString(
+          file,
+          MAPPER.writeValueAsString(line) + "\n",
+          StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
+    } catch (IOException unwritten) {
+      throw new UncheckedIOException("cannot write " + file, unwritten);
+    }
+  }
+
   /**
    * {@code kind} is {@code note} for the code reviewer's and {@code reply} for an answer the
    * Master's ship posted; {@code resolution} is {@code fixed} where the host says the thread
@@ -42,26 +64,4 @@ public class ReviewStats {
       String kind,
       @JsonUnwrapped Rating rating,
       String brief) {}
-
-  private static final JsonMapper MAPPER = new JsonMapper();
-
-  private final OrchestratorPaths paths;
-  private final Clock clock;
-
-  public synchronized void append(
-      String request, String note, String kind, Rating rating, String brief) {
-    Path file = paths.layout().codeReviewStats();
-    Line line = new Line(Instant.now(clock).toString(), request, note, kind, rating, brief);
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file,
-          MAPPER.writeValueAsString(line) + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
-    } catch (IOException unwritten) {
-      throw new UncheckedIOException(unwritten);
-    }
-  }
 }

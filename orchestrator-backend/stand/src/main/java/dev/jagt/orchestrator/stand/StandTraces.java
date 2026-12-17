@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.stand;
 
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeTrust;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,8 +24,6 @@ public final class StandTraces {
   private static final Pattern ENCODED_ROOT =
       Pattern.compile("(" + Pattern.quote(StandRoots.PREFIX) + "\\d+-\\d+)(?:-.*)?");
 
-  public record Removed(int trust, int transcripts) {}
-
   private final Path base;
   private final Path configFile;
   private final Path projectsDir;
@@ -37,7 +35,7 @@ public final class StandTraces {
   }
 
   public static StandTraces ofTheHuman(Path base) {
-    Host host = new SystemHost();
+    HostMachine host = new SystemHost();
     String configured = System.getenv("CLAUDE_CONFIG_DIR");
     Path claudeDir =
         configured == null || configured.isBlank()
@@ -118,9 +116,11 @@ public final class StandTraces {
     forms.add(base.toAbsolutePath().normalize().toString());
     try {
       forms.add(base.toRealPath().toString());
-    } catch (IOException gone) {
+    } catch (IOException _) {
       return forms;
     }
     return forms;
   }
+
+  public record Removed(int trust, int transcripts) {}
 }

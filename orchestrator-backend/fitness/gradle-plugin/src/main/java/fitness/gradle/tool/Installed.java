@@ -41,11 +41,9 @@ public final class Installed implements Presence {
     if (PLUGINS.containsKey(need)) {
       return plugins.contains(PLUGINS.get(need));
     }
-    if (EXECUTABLES.contains(need)) {
-      return Arrays.stream(path.split(File.pathSeparator))
-          .map(dir -> Path.of(dir).resolve(need))
-          .anyMatch(Files::isExecutable);
-    }
-    return true;
+    return !EXECUTABLES.contains(need)
+        || Arrays.stream(path.split(File.pathSeparator))
+            .map(dir -> Path.of(dir).resolve(need))
+            .anyMatch(Files::isExecutable);
   }
 }

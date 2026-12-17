@@ -7,8 +7,8 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Premise;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
-import dev.jagt.orchestrator.service.master.MasterReview.Read;
-import dev.jagt.orchestrator.service.master.MasterReview.Review;
+import dev.jagt.orchestrator.service.master.RoleRead;
+import dev.jagt.orchestrator.service.master.StoredReview;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -20,14 +20,14 @@ class MasterVerdictReportTest {
 
   @Test
   void failingCaseShowsEachRolesFindingsAndReasoningBesideWhatWasExpected() {
-    Review review =
-        new Review(
+    StoredReview review =
+        new StoredReview(
             7,
             "",
             "",
             "",
             List.of(
-                new Read(
+                new RoleRead(
                     "architect",
                     new Judgement(
                         "",
@@ -39,7 +39,7 @@ class MasterVerdictReportTest {
                         List.of(new Premise("A names its caller", "grep: A.kt:3")),
                         "",
                         Press.NONE)),
-                new Read(
+                new RoleRead(
                     "acceptance",
                     new Judgement(
                         "",
@@ -49,7 +49,7 @@ class MasterVerdictReportTest {
                         List.of(new Premise("no test", "")),
                         "",
                         Press.NONE)),
-                new Read("designer", Judgement.failed("no reply"))));
+                new RoleRead("designer", Judgement.failed("no reply"))));
 
     String report = MasterVerdictReport.describe("READY, naming [leak]", review);
 
@@ -72,14 +72,14 @@ class MasterVerdictReportTest {
   void theStoredVerdictIsReadFromTheWorktreesJagtDirectory(@TempDir Path worktree)
       throws Exception {
     Files.createDirectories(worktree.resolve(".jagt"));
-    Review review =
-        new Review(
+    StoredReview review =
+        new StoredReview(
             2,
             "",
             "",
             "",
             List.of(
-                new Read(
+                new RoleRead(
                     "developer",
                     new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE))));
     new JsonMapper().writeValue(worktree.resolve(".jagt/master-review.json").toFile(), review);

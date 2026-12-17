@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LinkRefusalsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
 
@@ -32,9 +32,9 @@ class LinkRefusalsTest {
     state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a42")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .repos(List.of(new TaskRepo("proj", "/wt", "git@host:team/proj.git", null)))
+            .ticket(tb -> tb.alias("a42"))
             .build());
   }
 

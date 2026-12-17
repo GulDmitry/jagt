@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandStoreFailuresTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void storeCannotBeMadeUnderFile() throws Exception {

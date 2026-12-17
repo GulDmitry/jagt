@@ -32,40 +32,43 @@ class MutationStandTest {
     Mutation mutation = MutationBook.shipped().named(name).getFirst();
     try (StandRun stand = StandRun.start("mutation-" + name, mode)) {
       Files.writeString(
-          stand.root().resolve("mutation.txt"),
+          stand.site().root().resolve("mutation.txt"),
           name + " seed " + seed + "\nholds: " + mutation.holds());
-      Files.writeString(stand.root().resolve("ticket-seed.md"), SEED_TICKET);
+      Files.writeString(stand.site().root().resolve("ticket-seed.md"), SEED_TICKET);
       MutationPlan.Applied applied =
-          new MutationPlan(LocalRewrite.fromEnvironment(stand.root())).apply(mutation, SEED_TICKET);
-      Files.writeString(stand.root().resolve("ticket.md"), applied.ticket());
-      stand.store().seedTicket("ABC-5", "Greet the world by default", applied.ticket(), "To Do");
+          new MutationPlan(LocalRewrite.fromEnvironment(stand.site().root()))
+              .apply(mutation, SEED_TICKET);
+      Files.writeString(stand.site().root().resolve("ticket.md"), applied.ticket());
+      stand
+          .site()
+          .store()
+          .seedTicket("ABC-5", "Greet the world by default", applied.ticket(), "To Do");
 
       Script script =
           applied.events().stream()
-              .reduce(Script.to("ABC-5", "DEPLOYED"), Script::with, (first, second) -> second);
+              .reduce(Script.to("ABC-5", "DEPLOYED"), Script::with, (_, second) -> second);
       StandOutcome outcome =
           stand.drive(
-              applied.expectsDeployConflict()
+              applied.expectsConflict()
                   ? script.expectingDeployConflict(mutation.relaysIn(mode))
                   : script);
 
-      RunRecord record = stand.record();
+      RunRecord record = stand.evidence().record();
+      var lacking =
+          MutationProgress.lacking(
+              mutation.kind(),
+              outcome,
+              record.history("ABC-5"),
+              record.misses().size(),
+              stand.site().store().threads().awaitsTheReviewer(),
+              new MutationProgress.Conflict(
+                  record.timeline().relays().stream()
+                      .anyMatch(relay -> relay.steps().contains("conflict")),
+                  applied.expectsConflict(),
+                  mutation.relaysIn(mode)));
       SoftAssertions.assertSoftly(soft -> {
-        soft.assertThat(
-                MutationProgress.lacking(
-                    mutation.kind(),
-                    outcome,
-                    record.history("ABC-5"),
-                    record.misses().size(),
-                    stand.store().awaitsTheReviewer(),
-                    new MutationProgress.Conflict(
-                        record.timeline().relays().stream()
-                            .anyMatch(relay -> relay.steps().contains("conflict")),
-                        applied.expectsDeployConflict(),
-                        mutation.relaysIn(mode))))
-            .as(mutation.holds() + "\n" + outcome.describe())
-            .isEmpty();
-        soft.assertThat(stand.violations())
+        soft.assertThat(lacking).as(mutation.holds() + "\n" + outcome.describe()).isEmpty();
+        soft.assertThat(stand.evidence().violations())
             .as(mutation.holds() + "\n" + outcome.describe())
             .isEmpty();
       });

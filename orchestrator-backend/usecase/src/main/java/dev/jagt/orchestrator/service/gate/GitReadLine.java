@@ -171,11 +171,9 @@ final class GitReadLine {
       Set.of("-U", "-n", "-L", "-M", "-S", "-G", "-u", "-C");
 
   /** A repository's config may name a program for a diff or a text conversion. */
-  private static final Set<String> RUNS_CONFIGURED_PROGRAMS =
-      Set.of("diff", "log", "show", "blame");
+  private static final Set<String> RUNS_PROGRAMS = Set.of("diff", "log", "show", "blame");
 
-  private static final List<String> NO_CONFIGURED_PROGRAMS =
-      List.of("--no-ext-diff", "--no-textconv");
+  private static final List<String> NO_PROGRAMS = List.of("--no-ext-diff", "--no-textconv");
   private static final Pattern COUNT = Pattern.compile("-\\d+");
 
   /**
@@ -194,17 +192,14 @@ final class GitReadLine {
 
   static Optional<String> refusal(ReadScope read, String command, Path here) {
     List<String> words = List.of(command.split(" "));
-    if (!LITERAL.matcher(command).matches()
-        || command.contains(SIGNATURE)
-        || words.size() < 2
-        || !"git".equals(words.getFirst())) {
+    if (!plainGit(command, words)) {
       return Optional.of(
           "jagt refuses this command in a read: one read-only git command in plain words, single"
               + " spaces, no quote, ~, ^, brace, glob, %G or anything around it. For a revision"
               + " write a SHA, A..B, A...B, --skip=N -n 1.");
     }
     boolean elsewhere = "-C".equals(words.get(1)) && words.size() > 3;
-    if (elsewhere && !ReadGate.isRoot(read, here, words.get(2))) {
+    if (elsewhere && !ReadPaths.isRoot(read, here, words.get(2))) {
       return Optional.of(
           "jagt refuses git -C on anything but one of the round's worktrees: a repository"
               + " the diff committed would run its own config.");
@@ -218,15 +213,29 @@ final class GitReadLine {
           "jagt refuses git " + subcommand + " in a read: only " + OPTIONS.keySet() + " run.");
     }
     List<String> arguments = words.subList(at + 1, words.size());
-    if (RUNS_CONFIGURED_PROGRAMS.contains(subcommand)
-        && !arguments.containsAll(NO_CONFIGURED_PROGRAMS)) {
+    Optional<String> program = programRefusal(subcommand, arguments);
+    if (program.isPresent()) {
+      return program;
+    }
+    return argumentRefusal(read, repository, subcommand, options, arguments);
+  }
+
+  private static boolean plainGit(String command, List<String> words) {
+    return LITERAL.matcher(command).matches()
+        && !command.contains(SIGNATURE)
+        && words.size() >= 2
+        && "git".equals(words.getFirst());
+  }
+
+  private static Optional<String> programRefusal(String subcommand, List<String> arguments) {
+    if (RUNS_PROGRAMS.contains(subcommand) && !arguments.containsAll(NO_PROGRAMS)) {
       return Optional.of(
           "jagt refuses git "
               + subcommand
               + " in a read without --no-ext-diff --no-textconv:"
               + " a repository's config would run a program.");
     }
-    return argumentRefusal(read, repository, subcommand, options, arguments);
+    return Optional.empty();
   }
 
   private static Optional<String> argumentRefusal(
@@ -269,6 +278,10 @@ final class GitReadLine {
     if (COUNT.matcher(argument).matches() && options.containsAll(HISTORY)) {
       return "";
     }
+    return shortValue(argument, options);
+  }
+
+  private static @Nullable String shortValue(String argument, Set<String> options) {
     String flag =
         argument.length() > 2 && !argument.startsWith("--") ? argument.substring(0, 2) : null;
     return flag != null && options.contains(flag) && SHORT_WITH_VALUE.contains(flag)
@@ -278,8 +291,8 @@ final class GitReadLine {
 
   private static boolean insideEveryPathOf(ReadScope read, Path repository, String value) {
     return Stream.of(value.split("[=:,]"))
-        .filter(piece -> piece.startsWith("/") || ReadGate.PARENT.matcher(piece).find())
-        .allMatch(piece -> ReadGate.inside(read, repository, piece));
+        .filter(piece -> piece.startsWith("/") || ReadPaths.PARENT.matcher(piece).find())
+        .allMatch(piece -> ReadPaths.inside(read, repository, piece));
   }
 
   private static Set<String> union(Set<String> first, Set<String> second) {

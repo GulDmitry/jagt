@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -20,8 +21,9 @@ public record TestDeployedTaskBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder(repos, status)
-        .deployment(new Deployment(1, targets, open, null))
+    return TaskStateBuilder.of(null, null, status)
+        .repos(repos)
+        .work(wb -> wb.deployment(new Deployment(1, targets, open, null)))
         .build();
   }
 }

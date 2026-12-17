@@ -5,8 +5,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class CheckerWorkspaceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final WorkspaceRequests requests = mock(WorkspaceRequests.class);
   private Path folder;
   private CheckerWorkspace workspace;

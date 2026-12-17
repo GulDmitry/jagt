@@ -5,8 +5,8 @@ import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
@@ -36,10 +36,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
 
@@ -55,10 +56,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
 
@@ -73,10 +75,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
     gate.open("fence-1", new ReadScope(List.of(root), List.of(), true));

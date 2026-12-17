@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.protocol.read.RoundRead;
-import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
@@ -48,7 +47,7 @@ class OpenCodeRoundReviewer {
                 RoundRead.schemaFor(round.reader()).json(),
                 model,
                 scope,
-                AssistantCallKind.MASTER_REVIEW,
+                round.kind(),
                 TIMEOUT)));
   }
 

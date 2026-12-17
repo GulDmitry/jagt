@@ -19,24 +19,25 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.HOST,
-            tool -> false,
-            name -> null,
+            _ -> false,
+            _ -> null,
             Map.of(
                 StandEngine.HOST,
-                (dir, port, password, env) -> {
+                (_, port, _, _) -> {
                   ports.add(port);
                   return onHost;
                 },
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("container launched");
                 }));
 
-    JagtEngine started = engine.start(root, 8123, "");
+    try (JagtEngine started = engine.start(root, 8123, "")) {
 
-    assertThat(started).isSameAs(onHost);
-    assertThat(ports).containsExactly(8123);
-    assertThat(engine.image()).isFalse();
+      assertThat(started).isSameAs(onHost);
+      assertThat(ports).containsExactly(8123);
+      assertThat(engine.topology().image()).isFalse();
+    }
   }
 
   @Test
@@ -47,34 +48,35 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
-            name -> name.equals("ANTHROPIC_API_KEY") ? "key-value" : null,
+            _ -> true,
+            name -> "ANTHROPIC_API_KEY".equals(name) ? "key-value" : null,
             Map.of(
                 StandEngine.HOST,
-                (dir, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("host launched");
                 },
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, password, env) -> {
                   passwords.add(password);
                   environments.add(env);
                   return inside;
                 }));
 
-    JagtEngine started = engine.start(root, 8123, "pw");
+    try (JagtEngine started = engine.start(root, 8123, "pw")) {
 
-    assertThat(started).isSameAs(inside);
-    assertThat(passwords).containsExactly("pw");
-    assertThat(environments)
-        .containsExactly(
-            Map.of(
-                "JAGT_PORT",
-                "8123",
-                "JAGT_STAND_ROOT",
-                root.toString(),
-                "ANTHROPIC_API_KEY",
-                "key-value"));
-    assertThat(engine.image()).isTrue();
+      assertThat(started).isSameAs(inside);
+      assertThat(passwords).containsExactly("pw");
+      assertThat(environments)
+          .containsExactly(
+              Map.of(
+                  "JAGT_PORT",
+                  "8123",
+                  "JAGT_STAND_ROOT",
+                  root.toString(),
+                  "ANTHROPIC_API_KEY",
+                  "key-value"));
+      assertThat(engine.topology().image()).isTrue();
+    }
   }
 
   @Test
@@ -83,16 +85,16 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
-            name -> null,
+            _ -> true,
+            _ -> null,
             Map.of(
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, _, env) -> {
                   environments.add(env);
                   return mock(JagtEngine.class);
                 }));
 
-    engine.start(root, engine.hostPort(), "pw");
+    engine.start(root, engine.topology().hostPort(), "pw");
 
     assertThat(environments.get(0)).doesNotContainKey("JAGT_PORT");
   }
@@ -102,13 +104,11 @@ class StandEngineLaunchTest {
     JagtEngine pod = mock(JagtEngine.class);
     StandEngine engine =
         new StandEngine(
-            StandEngine.KIND,
-            tool -> true,
-            name -> null,
-            Map.of(StandEngine.KIND, (dir, port, password, env) -> pod));
+            StandEngine.KIND, _ -> true, _ -> null, Map.of(StandEngine.KIND, (_, _, _, _) -> pod));
 
-    JagtEngine started = engine.start(root, 8123, "pw");
+    try (JagtEngine started = engine.start(root, 8123, "pw")) {
 
-    assertThat(started).isSameAs(pod);
+      assertThat(started).isSameAs(pod);
+    }
   }
 }

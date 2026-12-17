@@ -7,7 +7,7 @@ Holds which session host keeps the agents running, chosen by a key; read it befo
 
 ### Requirement: The session host is chosen by a key, tmux the default
 `orchestrator.multiplexer` SHALL be `tmux` or `herdr`, unset `tmux`; a vendor's name is a value, never part of a key outside its own block.
-The tool not chosen SHALL have no beans: `SessionHost`, `WindowStream`, `ReadScope` and its startup check.
+The tool not chosen SHALL have no beans: its window roles, `WindowStream`, `ReadScope` and its startup check.
 A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.command`.
 `viewer.session` SHALL name the session either tool runs; settings sit in `tmux: {command, socket}` and `herdr: {command, home}`.
 
@@ -32,7 +32,7 @@ A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.
 ### Requirement: A herdr window is a tab named for its task
 A herdr window SHALL be a tab labelled with its name, in the workspace labelled with the session. Opening one SHALL first close any same-named tab.
 The agent's line SHALL replace the tab's shell and end in a 15s tail, after which the tab closes with no shell left. A revived window SHALL
-re-enter (`AgentRuntime.reviveCommand`).
+re-enter (`AgentLaunch.reviveCommand`).
 
 #### Scenario: A herdr window opens, exits or is revived
 - **WHEN** a task opens a window whose name a tab already holds - **THEN** that tab is closed and one tab holds the name

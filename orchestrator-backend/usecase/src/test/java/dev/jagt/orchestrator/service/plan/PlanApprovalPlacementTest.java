@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.plan;
 
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,58 +11,43 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class PlanApprovalPlacementTest {
-
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   private final StepRelay relay = mock(StepRelay.class);
   private final CaseDoor door = mock(CaseDoor.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ApprovedPlan plan = mock(ApprovedPlan.class);
   private final TaskState planned =
-      TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).planGate(PlanGate.REQUIRED).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+          .gate(gb -> gb.planGate(PlanGate.REQUIRED))
+          .build();
   private final StepRelay.Claim claim =
       new StepRelay.Claim(
-          SessionStanding.of(planned), opens -> FlowReports.Claimed.LANDED, opened -> true);
+          SessionStanding.of(planned), _ -> StandingClaims.Claimed.LANDED, _ -> true);
   private StateService state;
 
   @BeforeEach
   void putsPlanPendingTaskTheMasterAndTheHumanMayApprove() {
-    state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
-            reducer,
-            event -> {});
+    state = stateService().withRoot(root).build();
     state.putTask("ABC-1", planned);
     when(plan.settle("ABC-1")).thenReturn(true);
     when(door.presses("ABC-1", "approve-plan")).thenReturn(true);
@@ -78,7 +64,8 @@ class PlanApprovalPlacementTest {
         .thenReturn(true);
 
     boolean told =
-        new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+            .approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isTrue();
     verify(relay, never())
@@ -100,7 +87,7 @@ class PlanApprovalPlacementTest {
             any(StepRelay.Claim.class)))
         .thenReturn(true);
     boolean told =
-        new PlanApproval(state, relay, door, plan)
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
             .approve("ABC-1", "The Master read plan.md", claim);
 
     assertThat(told).isTrue();
@@ -118,7 +105,8 @@ class PlanApprovalPlacementTest {
     when(plan.settle("ABC-1")).thenThrow(new Unplaceable(List.of("billing"), List.of()));
 
     assertThatThrownBy(() ->
-            new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md"))
+            new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+                .approve("ABC-1", "The human read plan.md"))
         .isInstanceOf(Unplaceable.class);
 
     assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.REQUIRED);
@@ -142,7 +130,8 @@ class PlanApprovalPlacementTest {
         .thenReturn(false);
 
     boolean told =
-        new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+            .approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isFalse();
   }
@@ -157,7 +146,7 @@ class PlanApprovalPlacementTest {
             any(StepRelay.Claim.class)))
         .thenReturn(false);
     boolean told =
-        new PlanApproval(state, relay, door, plan)
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
             .approve("ABC-1", "The Master read plan.md", claim);
 
     assertThat(told).isFalse();

@@ -15,13 +15,82 @@ import org.jspecify.annotations.Nullable;
 @With
 public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach reach) {
 
+  public static Facts defaults() {
+    return new Facts(Delivery.defaults(), Hold.defaults(), Workspace.defaults(), Reach.defaults());
+  }
+
+  /**
+   * The stop standing is a failure repeated and the session's ladder has a model above the one it
+   * runs on: its lift starts the session on that model.
+   */
+  public static boolean liftsOnNextTier(TaskState task) {
+    TaskStop stop = task.work().stop();
+    return stop != null
+        && stop.trigger() == TaskStop.Trigger.UNCHANGED_FAILURE
+        && task.work().tier() != null
+        && task.work().tier().higher();
+  }
+
+  /** A recorded merge is one no revert has taken out yet. */
+  public static boolean deployLive(TaskState task) {
+    return task.work().deploymentOrNone().live();
+  }
+
+  /** Whether the conflict the task stands in is a revert's. */
+  public static boolean revertConflicted(TaskState task) {
+    return task.work()
+        .currentConflict(task.standing())
+        .filter(conflict -> conflict.cause() == Deployment.Cause.REVERT)
+        .isPresent();
+  }
+
+  /**
+   * The stored checks read green on the request's head, or the host listed none there, and no read
+   * since failed.
+   */
+  public static boolean checksGreen(TaskState task) {
+    Pipeline read = Pipeline.of(task.checks().read());
+    return !task.checks().unread() && (read == Pipeline.GREEN || read == Pipeline.NONE);
+  }
+
+  /**
+   * Checks nobody ran stand on the task: the session named some, no pipeline read green since, and
+   * nothing is live.
+   */
+  public static boolean unverifiedStands(TaskState task) {
+    return !task.checks().unverified().isEmpty()
+        && Pipeline.of(task.checks().read()) != Pipeline.GREEN
+        && !deployLive(task);
+  }
+
+  public static Facts projected(TaskState task) {
+    return new Facts(
+        Delivery.defaults()
+            .withHasReviewRequest(task.placement().hasReviewRequest())
+            .withLiveDeploy(deployLive(task))
+            .withRequestMerged(task.placement().requestsMerged())
+            .withRevertConflict(revertConflicted(task))
+            .withChecksGreen(checksGreen(task))
+            .withUnverified(unverifiedStands(task)),
+        Hold.defaults()
+            .withStopped(task.work().stopped())
+            .withPaused(task.work().paused())
+            .withPlanClosed(task.gate().planGate().closed())
+            .withStopIsTheArbiters(StopHold.mayBeLifted(task) && !StopHold.asked(task)),
+        Workspace.defaults()
+            .withGitStateChanged(task.gate().gitStateChanged())
+            .withRepoRequested(task.work().asksForRepository())
+            .withSeveralRepos(task.repos().size() > 1),
+        Reach.defaults());
+  }
+
   @With
   public record Delivery(
       boolean hasReviewRequest,
       boolean requestMerged,
       boolean liveDeploy,
       boolean revertConflict,
-      boolean shippedWithoutRequest,
+      boolean shippedNoRequest,
       boolean checksGreen,
       boolean unverified,
       BooleanSupplier mergedNow) {
@@ -81,73 +150,5 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
     public static Reach defaults() {
       return new Reach(false, false, false, null);
     }
-  }
-
-  public static Facts defaults() {
-    return new Facts(Delivery.defaults(), Hold.defaults(), Workspace.defaults(), Reach.defaults());
-  }
-
-  /**
-   * The stop standing is a failure repeated and the session's ladder has a model above the one it
-   * runs on: its lift starts the session on that model.
-   */
-  public static boolean liftsOnNextTier(TaskState task) {
-    TaskStop stop = task.work().stop();
-    return stop != null
-        && stop.trigger() == TaskStop.Trigger.UNCHANGED_FAILURE
-        && task.work().tier() != null
-        && task.work().tier().higher();
-  }
-
-  /** A recorded merge is one no revert has taken out yet. */
-  public static boolean deployLive(TaskState task) {
-    return task.work().deploymentOrNone().live();
-  }
-
-  /** Whether the conflict the task stands in is a revert's. */
-  public static boolean revertConflicted(TaskState task) {
-    return task.currentConflict()
-        .filter(conflict -> conflict.cause() == Deployment.Cause.REVERT)
-        .isPresent();
-  }
-
-  /**
-   * The stored checks read green on the request's head, or the host listed none there, and no read
-   * since failed.
-   */
-  public static boolean checksGreen(TaskState task) {
-    Pipeline read = Pipeline.of(task.checks().read());
-    return !task.checks().unread() && (read == Pipeline.GREEN || read == Pipeline.NONE);
-  }
-
-  /**
-   * Checks nobody ran stand on the task: the session named some, no pipeline read green since, and
-   * nothing is live.
-   */
-  public static boolean unverifiedStands(TaskState task) {
-    return !task.checks().unverified().isEmpty()
-        && Pipeline.of(task.checks().read()) != Pipeline.GREEN
-        && !deployLive(task);
-  }
-
-  public static Facts projected(TaskState task) {
-    return new Facts(
-        Delivery.defaults()
-            .withHasReviewRequest(task.hasReviewRequest())
-            .withLiveDeploy(deployLive(task))
-            .withRequestMerged(task.requestsMerged())
-            .withRevertConflict(revertConflicted(task))
-            .withChecksGreen(checksGreen(task))
-            .withUnverified(unverifiedStands(task)),
-        Hold.defaults()
-            .withStopped(task.work().stopped())
-            .withPaused(task.work().paused())
-            .withPlanClosed(task.gate().planGate().closed())
-            .withStopIsTheArbiters(StopHold.mayBeLifted(task) && !StopHold.asked(task)),
-        Workspace.defaults()
-            .withGitStateChanged(task.gate().gitStateChanged())
-            .withRepoRequested(task.work().asksForRepository())
-            .withSeveralRepos(task.repos().size() > 1),
-        Reach.defaults());
   }
 }

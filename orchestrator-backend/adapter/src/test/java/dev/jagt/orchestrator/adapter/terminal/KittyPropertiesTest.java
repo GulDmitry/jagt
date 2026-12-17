@@ -11,7 +11,7 @@ class KittyPropertiesTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"  "})
+  @ValueSource(strings = "  ")
   void runsKittyWhereNoCommandIsConfigured(String command) {
     assertThat(new KittyProperties(command, "").command()).isEqualTo("kitty");
   }

@@ -50,6 +50,6 @@ class StandOutcomeTest {
   @Test
   void runWaitingOnTheReviewerEndsAsSuchBeforeItCountsAsStalled() {
     assertThat(Ending.of(false, false, false, false, true, true))
-        .isEqualTo(Ending.WAITING_ON_THE_REVIEWER);
+        .isEqualTo(Ending.WAITING_REVIEWER);
   }
 }

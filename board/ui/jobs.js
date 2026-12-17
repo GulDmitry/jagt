@@ -1,10 +1,10 @@
-import { render } from "preact";
 import { api, refusal } from "../core/api.js";
-import { html } from "../components/html.js";
 import { JobsTable } from "../components/JobsTable.js";
+import { html } from "../components/html.js";
+import { render } from "preact";
 import { toast } from "./toast.js";
 
-export function node() {
+export const node = () => {
   const holder = Object.assign(document.createElement("div"), {
     className: "jobs-table",
   });
@@ -13,14 +13,16 @@ export function node() {
       .then((jobs) =>
         render(html`<${JobsTable} jobs=${jobs} now=${Date.now()} />`, holder),
       )
-      .catch((e) => toast(refusal(e), true));
+      .catch((error) => toast(refusal(error), true));
   holder.addEventListener("reread", paint);
   holder.onclick = async (event) => {
-    const button =
-      event.target instanceof Element
-        ? event.target.closest("button[data-job]")
-        : null;
-    if (!(button instanceof HTMLElement)) return;
+    let button = null;
+    if (event.target instanceof Element) {
+      button = event.target.closest("button[data-job]");
+    }
+    if (!(button instanceof HTMLElement)) {
+      return;
+    }
     try {
       toast(
         (
@@ -30,11 +32,11 @@ export function node() {
           )
         ).message,
       );
-    } catch (e) {
-      toast(refusal(e), true);
+    } catch (error) {
+      toast(refusal(error), true);
     }
     paint();
   };
   paint();
   return holder;
-}
+};

@@ -28,7 +28,8 @@ record Pointers(Path directory) {
           .filter(file -> file.getFileName().toString().endsWith(".md"))
           .forEach(pointer -> addTargets(pointer, paths, reads));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException(
+          "cannot list the pointers in " + directory + " for " + paths, e);
     }
     return List.copyOf(reads);
   }
@@ -54,7 +55,7 @@ record Pointers(Path directory) {
     try {
       return Files.readString(file, StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 }

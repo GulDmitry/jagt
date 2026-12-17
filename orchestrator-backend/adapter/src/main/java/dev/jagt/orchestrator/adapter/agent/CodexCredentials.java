@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,14 +22,15 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "codex")
 public class CodexCredentials {
 
+  private static final int JWT_PARTS = 2;
   private static final JsonMapper JSON = new JsonMapper();
   private static final String AUTH_CLAIMS = "https://api.openai.com/auth";
 
   private final Path file;
 
-  public CodexCredentials(Host host) {
+  public CodexCredentials(HostMachine host) {
     String configured = host.env("CODEX_HOME").orElse("");
-    this.file =
+    file =
         (configured.isBlank() ? host.home().resolve(".codex") : Path.of(configured))
             .resolve("auth.json");
   }
@@ -49,7 +50,7 @@ public class CodexCredentials {
     JsonNode tokens;
     try {
       tokens = JSON.readTree(stored).path("tokens");
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new OauthCredential.Failed("stored login is not JSON");
     }
     if (!tokens.isObject()) {
@@ -85,13 +86,13 @@ public class CodexCredentials {
 
   private static JsonNode claims(String jwt) {
     String[] parts = jwt.split("\\.", 0);
-    if (parts.length < 2) {
+    if (parts.length < JWT_PARTS) {
       return JSON.missingNode();
     }
     try {
       return JSON.readTree(
           new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8));
-    } catch (IllegalArgumentException | JacksonException e) {
+    } catch (IllegalArgumentException | JacksonException _) {
       return JSON.missingNode();
     }
   }

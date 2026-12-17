@@ -1,0 +1,28 @@
+package dev.jagt.orchestrator.job.review;
+
+public enum JobStepModel {
+  AUTO_REVIEW,
+  YOUR_MOVE,
+  POINT_WATCH,
+  RESTART_ASK,
+  OPEN_TURN,
+  SESSION_WRITES,
+  SWEEP_PENDING,
+  SWEEP_UNREADABLE,
+  SWEEP_GONE,
+  SWEEP_UNCHANGED,
+  MASTER_REVIEW,
+  CONFLICT_HAND,
+  CONFLICT_EDIT,
+  ROUND_BACK,
+  NEW_ROUND,
+  CONFLICT,
+  WORKED,
+  ASK,
+  ANSWER,
+  SECOND,
+  MINUTE,
+  HOUR,
+  DAY,
+  RESTART
+}

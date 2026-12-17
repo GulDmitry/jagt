@@ -53,8 +53,7 @@ final class RoleCases {
     try (Stream<Path> files = Files.list(directory)) {
       return files.filter(file -> file.getFileName().toString().endsWith(".yml")).sorted().toList();
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(
-          new IOException("the role's eval cases unreadable: " + unreadable, unreadable));
+      throw new UncheckedIOException("the role's eval cases unreadable: " + directory, unreadable);
     }
   }
 
@@ -62,7 +61,7 @@ final class RoleCases {
     try {
       return Files.readString(file);
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(unreadable);
+      throw new UncheckedIOException("cannot read " + file, unreadable);
     }
   }
 }

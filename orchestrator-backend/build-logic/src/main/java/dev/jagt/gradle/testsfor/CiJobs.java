@@ -10,12 +10,10 @@ final class CiJobs {
   static final List<String> ORDER =
       List.of("test", "heavy", "install", "install-macos", "audit", "codeql");
 
-  private record Rule(List<String> jobs, Predicate<String> reaches) {}
-
   private final List<Rule> rules;
 
   CiJobs(Layout layout) {
-    this.rules =
+    rules =
         List.of(
             new Rule(List.of("heavy"), path -> appMainJava(layout, path)),
             new Rule(
@@ -68,4 +66,6 @@ final class CiJobs {
     return path.endsWith(".java")
         && layout.locate(path).filter(at -> at.set().equals("main")).isPresent();
   }
+
+  private record Rule(List<String> jobs, Predicate<String> reaches) {}
 }

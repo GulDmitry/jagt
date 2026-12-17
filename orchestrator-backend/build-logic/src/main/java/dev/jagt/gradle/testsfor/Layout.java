@@ -13,8 +13,6 @@ record Layout(String backend) {
       List.of("statechart", "core", "usecase", "adapter", "surface", "stand", "mutation-scope");
   static final List<String> EVERY_UNIT = Stream.concat(MODULES.stream(), Stream.of(ROOT)).toList();
 
-  record Located(String module, String set) {}
-
   List<String> dependents(String module) {
     return switch (module) {
       case "statechart" -> List.of("core", "usecase", "adapter", "surface", "stand", ROOT);
@@ -22,7 +20,7 @@ record Layout(String backend) {
       case "usecase" -> List.of("adapter", "surface", "stand", ROOT);
       case "adapter" -> List.of("stand", ROOT);
       case "surface" -> List.of(ROOT);
-      default -> List.of();
+      case null, default -> List.of();
     };
   }
 
@@ -88,4 +86,6 @@ record Layout(String backend) {
     }
     return false;
   }
+
+  record Located(String module, String set) {}
 }

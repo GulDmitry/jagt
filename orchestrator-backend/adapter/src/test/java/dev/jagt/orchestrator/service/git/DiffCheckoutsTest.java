@@ -15,27 +15,30 @@ import org.junit.jupiter.api.io.TempDir;
 
 class DiffCheckoutsTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final Processes runner = new ProcessRunner();
   private String project;
   private Path repo;
-  private GitWorktrees git;
+  private WorktreeCreation creation;
+  private WorktreeDisposal disposal;
   private DiffCheckouts diffs;
 
   @BeforeEach
   void cloneRepository() throws Exception {
     project = "p" + dir.getFileName();
     repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitCommands commands = GitRepos.commands(runner);
-    git = new GitWorktrees(commands, FakeHost.machine());
-    diffs = new DiffCheckouts(commands, FakeHost.machine());
+    GitCommands commands = GitServicesModel.commands(runner);
+    creation = GitServicesModel.creation(commands, runner);
+    disposal = GitServicesModel.disposal(commands, runner);
+    diffs =
+        new DiffCheckouts(commands, GitServicesModel.removal(commands, runner), FakeHost.machine());
   }
 
   @Test
   void excludesGitIgnoredPlumbingFromTheCodeDiffSnapshot() throws Exception {
     Path wt = dir.resolve("wt");
-    git.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
+    creation.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
     Files.writeString(wt.resolve("f.txt"), "task change");
     Files.writeString(wt.resolve("new.js"), "new source");
     Files.writeString(wt.resolve("mcp_client.js"), "plumbing");
@@ -46,7 +49,7 @@ class DiffCheckoutsTest {
     boolean plumbing = Files.exists(clean.resolve("mcp_client.js"));
     String changed = Files.readString(clean.resolve("f.txt"));
     final String added = Files.readString(clean.resolve("new.js"));
-    git.removeDiffWorktrees(repo, "ABC-1", project);
+    disposal.removeDiffWorktrees(repo, "ABC-1", project);
 
     assertThat(plumbing).isFalse();
     assertThat(changed).isEqualTo("task change");
@@ -58,7 +61,7 @@ class DiffCheckoutsTest {
     Path base = diffs.checkoutBaseForDiff(repo, "origin/main", "ABC-8", project);
     runner.run(dir, GitRepos.TIMEOUT, List.of("rm", "-rf", base.toString()));
 
-    git.removeDiffWorktrees(repo, "ABC-8", project);
+    disposal.removeDiffWorktrees(repo, "ABC-8", project);
 
     assertThat(runner.run(repo, GitRepos.TIMEOUT, List.of("git", "worktree", "list")).stdout())
         .doesNotContain(base.getFileName().toString());
@@ -67,11 +70,11 @@ class DiffCheckoutsTest {
   @Test
   void deletesBothThrowawayDiffCheckoutsWhenTheTaskIsRetired() throws Exception {
     Path wt = dir.resolve("wt");
-    git.createWorktree(repo, wt, "ABC-9", "origin/main", BranchStrategy.FRESH);
+    creation.createWorktree(repo, wt, "ABC-9", "origin/main", BranchStrategy.FRESH);
     Path base = diffs.checkoutBaseForDiff(repo, "origin/main", "ABC-9", project);
     Path clean = diffs.checkoutWorktreeCleanForDiff(wt, repo, "origin/main", "ABC-9", project);
 
-    git.removeDiffWorktrees(repo, "ABC-9", project);
+    disposal.removeDiffWorktrees(repo, "ABC-9", project);
 
     assertThat(base).doesNotExist();
     assertThat(clean).doesNotExist();
@@ -86,8 +89,8 @@ class DiffCheckoutsTest {
 
     String apiSaid = Files.readString(apiBase.resolve("f.txt"));
     final String webSaid = Files.readString(webBase.resolve("f.txt"));
-    git.removeDiffWorktrees(repo, "ABC-7", project + "-api");
-    git.removeDiffWorktrees(web, "ABC-7", project + "-web");
+    disposal.removeDiffWorktrees(repo, "ABC-7", project + "-api");
+    disposal.removeDiffWorktrees(web, "ABC-7", project + "-web");
     assertThat(apiSaid).isEqualTo("base");
     assertThat(webSaid).isEqualTo("web base");
   }
@@ -95,7 +98,7 @@ class DiffCheckoutsTest {
   @Test
   void replacesLeftoverSnapshotOfTheTasksWorkWhenTheDiffIsOpenedAgain() throws Exception {
     Path wt = dir.resolve("wt");
-    git.createWorktree(repo, wt, "ABC-6", "origin/main", BranchStrategy.FRESH);
+    creation.createWorktree(repo, wt, "ABC-6", "origin/main", BranchStrategy.FRESH);
     Files.writeString(wt.resolve("f.txt"), "task change");
     Path leftover = DiffCheckouts.diffWorktreePaths(FakeHost.machine(), "ABC-6", project).getLast();
     Files.createDirectories(leftover);
@@ -105,7 +108,7 @@ class DiffCheckoutsTest {
 
     String changed = Files.readString(clean.resolve("f.txt"));
     boolean stale = Files.exists(clean.resolve("stale.txt"));
-    git.removeDiffWorktrees(repo, "ABC-6", project);
+    disposal.removeDiffWorktrees(repo, "ABC-6", project);
     assertThat(changed).isEqualTo("task change");
     assertThat(stale).isFalse();
   }

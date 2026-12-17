@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -21,7 +22,7 @@ class PreShipPanelTest {
     CodeReviewPanel panel = mock(CodeReviewPanel.class);
     PlanBaseline plan = mock(PlanBaseline.class);
     when(plan.approved("ABC-42")).thenReturn("## Acceptance criteria\n- log the payload [here]\n");
-    TaskState handedBack = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState handedBack = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     new PreShipPanel(panel, plan).review("ABC-42", handedBack, "t1", "+log\n", "");
 

@@ -71,6 +71,15 @@ A scenario of this capability SHALL name only test classes that exist, and every
 - **WHEN** a scenario of this capability names a test class that exists in no source set **THEN** `EngineeringSpecTest` fails naming it
 #### Scenario: A rule is not reached
 - **WHEN** a file under `docs/rules` is linked from no row of `docs/practices.md` **THEN** `PracticesPageTest` fails naming it
+#### Scenario: A rule text changes with no docs-eval case
+- **WHEN** a commit changes `AGENTS.md`, a rule page, a spec, a role brief or a skill that no case under `.claude/plugin/docs-evals` names
+- **THEN** `docs-eval-coverage.sh` refuses the commit, naming the text
+
+### Requirement: Every linter rule has one verdict
+A rule of PMD, Checkstyle or the board's linters SHALL be on, or off for its aspect's owner or the jagt rule it contradicts.
+#### Scenario: A rule is excluded without its row
+- **WHEN** `ruleset.xml` excludes a rule absent from `gradle/linters.tsv`, or a row's verdict contradicts the config
+- **THEN** `LinterInventoryFitness` fails naming it; `BoardLinterInventoryFitness` holds the board's ESLint, Stylelint and html-validate
 
 ### Requirement: Agents act only where a deterministic gate allows
 A task SHALL open only from a command or tracker intake. A third party SHALL be a seam chosen in configuration; no vendor is named in code.
@@ -83,7 +92,7 @@ A write to the board SHALL carry the page's Origin, a peer other than loopback S
 #### Scenario: A foreign page writes
 - **WHEN** a request without the board's Origin, or a remote peer with no login, writes **THEN** `NotThePageTest` and `OriginFilterTest` refuse it
 #### Scenario: An agent calls a tool
-- **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceTest` refuse it; `ToolGateTest` gates tools
+- **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceCallerTest` refuse it; `ToolGateTest` gates tools
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.
@@ -188,3 +197,4 @@ Every test run SHALL end in mutants on the diff, each survivor judged. The same 
 A gate no stack meets yet SHALL be listed here by what is missing, never silent, each gap once. The work closing it SHALL write the gate above.
 #### Scenario: The open gaps
 - **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit; a board JS line gets Stryker on demand, never per diff: gaps
+

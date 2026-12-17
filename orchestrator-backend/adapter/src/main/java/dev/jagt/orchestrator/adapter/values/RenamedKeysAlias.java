@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.values;
 
-import dev.jagt.orchestrator.config.source.RenamedKeys;
+import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.boot.EnvironmentPostProcessor;

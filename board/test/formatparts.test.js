@@ -1,6 +1,7 @@
+import { diffLineClass, originLabel } from "../core/format.js";
 import assert from "node:assert/strict";
+import { reportParts } from "../core/reportparts.js";
 import { test } from "node:test";
-import { diffLineClass, originLabel, reportParts } from "../core/format.js";
 
 test("anEmptyLabelIsGiven whenTheStepHasNoOrigin", () => {
   assert.equal(originLabel({}), "");
@@ -9,9 +10,9 @@ test("anEmptyLabelIsGiven whenTheStepHasNoOrigin", () => {
 test("anHttpAddressBecomesALink whenItIsNotHttps", () => {
   assert.deepEqual(reportParts("http://example.org/a"), [
     {
+      href: "http://example.org/a",
       kind: "link",
       text: "http://example.org/a",
-      href: "http://example.org/a",
     },
     { kind: "text", text: "" },
   ]);
@@ -21,9 +22,9 @@ test("everyTrailingPunctuationStaysOutOfTheLink whenTheAddressEndsInSeveral", ()
   assert.deepEqual(reportParts("see https://example.org/a?!"), [
     { kind: "text", text: "see " },
     {
+      href: "https://example.org/a",
       kind: "link",
       text: "https://example.org/a",
-      href: "https://example.org/a",
     },
     { kind: "text", text: "?!" },
   ]);
@@ -36,7 +37,9 @@ test("noVerdictIsMade whenTheNumberedHeadIsNotAtTheLineStart", () => {
 });
 
 test("aMultiDigitNumberHeadsAVerdict whenTheRoundIsAboveNine", () => {
-  assert.equal(reportParts("12 · FIXED · done")[0].kind, "block");
+  const [{ kind }] = reportParts("12 · FIXED · done");
+
+  assert.equal(kind, "block");
 });
 
 test("noQuoteIsMade whenTheAngleBracketIsMidLine", () => {
@@ -44,7 +47,9 @@ test("noQuoteIsMade whenTheAngleBracketIsMidLine", () => {
 });
 
 test("anIndentedLineIsAQuote whenTheAngleBracketFollowsSpaces", () => {
-  assert.equal(reportParts("  > said")[0].kind, "quote");
+  const [{ kind }] = reportParts("  > said");
+
+  assert.equal(kind, "quote");
 });
 
 test("everyIdBecomesATaskPart whenSeveralTasksAreOnTheBoard", () => {
@@ -60,9 +65,9 @@ test("everyIdBecomesATaskPart whenSeveralTasksAreOnTheBoard", () => {
 test("aLinkStaysALink whenItsAddressContainsATaskId", () => {
   assert.deepEqual(reportParts("https://example.org/ABC-42", ["ABC-42"]), [
     {
+      href: "https://example.org/ABC-42",
       kind: "link",
       text: "https://example.org/ABC-42",
-      href: "https://example.org/ABC-42",
     },
     { kind: "text", text: "" },
   ]);

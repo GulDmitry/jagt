@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -8,14 +9,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
@@ -30,7 +31,7 @@ class IntakeHistoryTest {
   private final StateService stateService = mock(StateService.class);
   private final FinishedTasks finished = mock(FinishedTasks.class);
   private final Notifications notifications = mock(Notifications.class);
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
   private IntakeHistory history;
@@ -43,22 +44,21 @@ class IntakeHistoryTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    history = new IntakeHistory(stateService, finished, notifications, paths);
+    history = new IntakeHistory(stateService, finished, notifications, paths.markerPaths());
   }
 
   @Test
   void holdsTheKeysOfTheTasksItRunsAndOfTheOnesItAlreadyFinished() {
     when(stateService.tasks())
-        .thenReturn(
-            Map.of(
-                "ABC-1",
-                TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build()));
+        .thenReturn(Map.of("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build()));
     when(finished.all())
         .thenReturn(
             List.of(
                 FinishedTask.of(
                     "ABC-2",
-                    TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("a2").build(),
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                        .ticket(tb -> tb.alias("a2"))
+                        .build(),
                     0L)));
 
     assertThat(history.held()).containsExactlyInAnyOrder("ABC-1", "ABC-2");
@@ -98,7 +98,8 @@ class IntakeHistoryTest {
   void doesNotTellAgainAfterRestartAboutAnItemItTurnedAway() {
     history.turnAway("ABC-42", "nothing routes it");
 
-    IntakeHistory restarted = new IntakeHistory(stateService, finished, notifications, paths);
+    IntakeHistory restarted =
+        new IntakeHistory(stateService, finished, notifications, paths.markerPaths());
     restarted.turnAway("ABC-42", "nothing routes it");
 
     verify(notifications, times(1)).send(any(Notification.class));

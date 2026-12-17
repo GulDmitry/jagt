@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.config.path.OrchestratorRoot;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailureListener;
 import dev.jagt.orchestrator.surface.ui.ServedFailure;
@@ -15,28 +15,34 @@ final class StartRetry {
 
   private final Consumer<String[]> application;
   private final FailureListener failurePages;
-  private final Host host;
+  private final HostMachine host;
+  private final Console console;
 
-  StartRetry(Consumer<String[]> application, FailureListener failurePages, Host host) {
+  StartRetry(
+      Consumer<String[]> application,
+      FailureListener failurePages,
+      HostMachine host,
+      Console console) {
     this.application = application;
     this.failurePages = failurePages;
     this.host = host;
+    this.console = console;
   }
 
-  void run(String[] launch) {
+  void run(String... launch) {
     while (true) {
       try {
         application.accept(launch);
         return;
-      } catch (RuntimeException failure) {
+      } catch (IllegalStateException failure) {
         String problems = StartupFailure.describe(failure);
-        Console.problem(problems);
+        console.problem(problems);
         if (!servedUntilSaved(launch, problems)) {
           throw failure;
         }
-      } catch (Error failure) {
+      } catch (LinkageError failure) {
         // A NoClassDefFoundError here means the jar was rewritten under a running JVM.
-        Console.problem(StartupFailure.describe(failure));
+        console.problem(StartupFailure.describe(failure));
         throw failure;
       }
     }
@@ -45,21 +51,21 @@ final class StartRetry {
   private boolean servedUntilSaved(String[] launch, String problems) {
     Optional<? extends ServedFailure> page =
         failurePages.listen(
-            boardPort(launch), OrchestratorPaths.configFileOutside(launch, host), problems);
+            boardPort(launch), OrchestratorRoot.configFileOutside(launch, host), problems);
     if (page.isEmpty()) {
       return false;
     }
     try (ServedFailure open = page.get()) {
-      Console.say("start refused: fix jagt.yml at http://localhost:" + open.port());
+      console.say("start refused: fix jagt.yml at http://localhost:" + open.port());
       open.awaitSave();
       return true;
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return false;
     }
   }
 
-  private static int boardPort(String[] launch) {
+  private static int boardPort(String... launch) {
     return Arrays.stream(launch)
         .filter(arg -> arg.startsWith("--server.port="))
         .findFirst()

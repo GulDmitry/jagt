@@ -18,14 +18,15 @@ public final class ProgressOwnerFitness implements Fitness {
   private static final Path SOURCE =
       Path.of("src/test/java/technical/maintainability/modularity/ProgressOwnerFitness.java");
 
-  private static final String OWNER = "dev.jagt.orchestrator.job.ReconcileJob";
+  private static final String OWNER = "dev.jagt.orchestrator.job.reconcile.ReconcileJob";
   private static final String EFFECTS = "dev.jagt.orchestrator.job.reconcile.";
 
   private static final Map<String, Set<String>> DECIDING =
       Map.of(
           "dev.jagt.orchestrator.service.stop.TaskStops", Set.of("stop", "trip"),
-          "dev.jagt.orchestrator.flow.FlowReports", Set.of("reconcile"),
-          "dev.jagt.orchestrator.service.AgentSessions", Set.of("resubmitUnsentNudge"),
+          "dev.jagt.orchestrator.service.stop.RoundVerdicts", Set.of(),
+          "dev.jagt.orchestrator.flow.Reconciliations", Set.of("reconcile"),
+          "dev.jagt.orchestrator.service.SessionNudges", Set.of("resubmitUnsentNudge"),
           "dev.jagt.orchestrator.port.codehost.CodeHost", Set.of("retryFailed"),
           "dev.jagt.orchestrator.service.turn.StepRelay$Delivery", Set.of("UNDER_FRESH"));
 
@@ -44,7 +45,7 @@ public final class ProgressOwnerFitness implements Fitness {
         .flatMap(owner -> owner.getAccessesFromSelf().stream())
         .filter(ProgressOwnerFitness::decides)
         .map(access -> topLevel(access.getOriginOwner()))
-        .filter(owner -> !owner.equals(OWNER) && !owner.startsWith(EFFECTS))
+        .filter(owner -> !OWNER.equals(owner) && !owner.startsWith(EFFECTS))
         .filter(owner -> !HUMAN_PRESSES.contains(owner) && !deciding(owner))
         .distinct()
         .sorted()

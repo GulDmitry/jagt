@@ -5,19 +5,6 @@ import java.util.Set;
 
 record TestParallelBuilder() {
 
-  enum Outer {
-    START,
-    WRAP,
-    P,
-    DONE
-  }
-
-  enum Branch {
-    WHOLE,
-    WORKING,
-    FINISHED
-  }
-
   static final RegionId<Outer> OUTER = new RegionId<>("outer", Outer.class);
 
   static final RegionId<Branch> LEFT = new RegionId<>("left", Branch.class);
@@ -30,26 +17,53 @@ record TestParallelBuilder() {
 
   static StatechartBuilder<Ev, String, String> skeleton(Outer initial, Branch leftInitial) {
     return Statechart.<Ev, String, String>builder()
+        .states()
         .region(OUTER, initial, Set.of(Outer.DONE))
+        .states()
         .region(LEFT, leftInitial, Set.of(Branch.FINISHED))
+        .states()
         .region(RIGHT, Branch.WHOLE, Set.of(Branch.FINISHED))
+        .compounds()
         .compound(OUTER, Outer.WRAP, Outer.P, Outer.P)
+        .compounds()
         .compound(LEFT, Branch.WHOLE, Branch.WORKING, Branch.WORKING, Branch.FINISHED)
+        .compounds()
         .compound(RIGHT, Branch.WHOLE, Branch.WORKING, Branch.WORKING, Branch.FINISHED)
+        .states()
         .parallel(OUTER, Outer.P, LEFT, RIGHT)
-        .onMatching(OUTER, Outer.START, "go", e -> e.name().equals("go"))
+        .transitions()
+        .onMatching(OUTER, Outer.START, "go", e -> "go".equals(e.name()))
         .to(Outer.WRAP)
-        .onMatching(OUTER, Outer.P, "leave", e -> e.name().equals("leave"))
+        .transitions()
+        .onMatching(OUTER, Outer.P, "leave", e -> "leave".equals(e.name()))
         .to(Outer.DONE)
-        .onMatching(OUTER, Outer.DONE, "restart", e -> e.name().equals("restart"))
+        .transitions()
+        .onMatching(OUTER, Outer.DONE, "restart", e -> "restart".equals(e.name()))
         .to(Outer.START)
-        .onMatching(LEFT, Branch.WORKING, "finishLeft", e -> e.name().equals("finishLeft"))
+        .transitions()
+        .onMatching(LEFT, Branch.WORKING, "finishLeft", e -> "finishLeft".equals(e.name()))
         .to(Branch.FINISHED)
-        .onMatching(LEFT, Branch.FINISHED, "again", e -> e.name().equals("again"))
+        .transitions()
+        .onMatching(LEFT, Branch.FINISHED, "again", e -> "again".equals(e.name()))
         .to(Branch.WORKING)
-        .onMatching(RIGHT, Branch.WORKING, "finishRight", e -> e.name().equals("finishRight"))
+        .transitions()
+        .onMatching(RIGHT, Branch.WORKING, "finishRight", e -> "finishRight".equals(e.name()))
         .to(Branch.FINISHED)
-        .onMatching(RIGHT, Branch.FINISHED, "again", e -> e.name().equals("again"))
+        .transitions()
+        .onMatching(RIGHT, Branch.FINISHED, "again", e -> "again".equals(e.name()))
         .to(Branch.WORKING);
+  }
+
+  enum Outer {
+    START,
+    WRAP,
+    P,
+    DONE
+  }
+
+  enum Branch {
+    WHOLE,
+    WORKING,
+    FINISHED
   }
 }

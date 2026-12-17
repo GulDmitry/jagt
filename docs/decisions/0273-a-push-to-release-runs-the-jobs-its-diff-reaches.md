@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted 2026-11-30.
+Accepted 2026-11-30; superseded by [0287](0287-a-push-to-release-waits-on-no-local-gate.md).
 
 ## Context
 

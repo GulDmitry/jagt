@@ -1,18 +1,15 @@
 import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
-mock.method(globalThis, "fetch", async (/** @type {string} */ url) =>
-  url === "i18n/en.json"
-    ? new Response(
-        JSON.stringify({
-          "grammar.plain": "plain {word}",
-          "grammar.no-task": "no task {argument}",
-          "grammar.needs-task": "{verb} needs a task",
-          "grammar.ok": "ok {hint}",
-        }),
-      )
-    : new Response("", { status: 404 }),
-);
+serveFiles({
+  "i18n/en.json": {
+    "grammar.needs-task": "{verb} needs a task",
+    "grammar.no-task": "no task {argument}",
+    "grammar.ok": "ok {hint}",
+    "grammar.plain": "plain {word}",
+  },
+});
 const store = await import("../core/store.js");
 const { parse, verdictOf } = await import("../core/grammar.js");
 
@@ -20,14 +17,14 @@ const { parse, verdictOf } = await import("../core/grammar.js");
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 const VERBS = [
-  { id: "ship", takesTask: true, hint: "ships" },
-  { id: "go", aliases: ["start"], takesTask: false, hint: "goes" },
-  { id: "open", takesTask: true, takesProject: true, hint: "opens" },
+  { hint: "ships", id: "ship", takesTask: true },
+  { aliases: ["start"], hint: "goes", id: "go", takesTask: false },
+  { hint: "opens", id: "open", takesProject: true, takesTask: true },
 ];
-const TASKS = [{ id: "ABC-42", alias: "login" }];
+const TASKS = [{ alias: "login", id: "ABC-42" }];
 
 /** @param {unknown} verbs */
-const load = (verbs = VERBS) => store.set(copy({ verbs, tasks: TASKS }));
+const load = (verbs = VERBS) => store.set(copy({ tasks: TASKS, verbs }));
 
 test("nothingIsParsed whenTheLineIsBlank", () => {
   load();
@@ -49,8 +46,8 @@ test("theVerbIsFoundByAlias whenTheAliasIsTyped", () => {
 
 test("anIdBeatsAnAlias whenAnotherVerbCarriesItAsAlias", () => {
   load([
-    { id: "a", aliases: ["b"], hint: "" },
-    { id: "b", hint: "" },
+    { aliases: ["b"], hint: "", id: "a" },
+    { hint: "", id: "b" },
   ]);
 
   assert.equal(parse("b")?.verb.id, "b");
@@ -76,7 +73,7 @@ test("theRestIsTheProject whenTheTaskIsTheFirstWordOnly", () => {
 test("noTaskIsResolved whenTheVerbTakesOneAndNothingMatches", () => {
   load();
 
-  assert.equal(parse("ship nothing")?.task, undefined);
+  assert.equal(typeof parse("ship nothing")?.task, "undefined");
 });
 
 test("theArgumentIsKept whenTheVerbTakesNoTask", () => {

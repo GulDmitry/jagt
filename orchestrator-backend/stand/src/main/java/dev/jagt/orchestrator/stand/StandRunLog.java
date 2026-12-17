@@ -17,20 +17,13 @@ public final class StandRunLog {
 
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-  public record Entry(
-      Instant at,
-      String scenario,
-      String mode,
-      String source,
-      @JsonUnwrapped Verdict verdict,
-      long wallSeconds,
-      StandSpend spend) {}
+  private final StandConsole console;
 
-  public record Verdict(boolean passed, String ending, String detail, List<String> violations) {}
+  StandRunLog(StandConsole console) {
+    this.console = console;
+  }
 
-  private StandRunLog() {}
-
-  static synchronized void keep(Path dir, Entry entry, String rootName) {
+  synchronized void keep(Path dir, Entry entry, String rootName) {
     try {
       Files.createDirectories(dir);
       String name =
@@ -38,7 +31,7 @@ public final class StandRunLog {
       MAPPER.writerWithDefaultPrettyPrinter().writeValue(dir.resolve(name).toFile(), entry);
       fold(dir);
     } catch (IOException e) {
-      StandConsole.line("stand run record not written to " + dir + ": " + e.getMessage());
+      console.line("stand run record not written to " + dir + ": " + e.getMessage());
     }
   }
 
@@ -52,4 +45,15 @@ public final class StandRunLog {
       Files.delete(old);
     }
   }
+
+  public record Entry(
+      Instant at,
+      String scenario,
+      String mode,
+      String source,
+      @JsonUnwrapped Verdict verdict,
+      long wallSeconds,
+      StandSpend spend) {}
+
+  public record Verdict(boolean passed, String ending, String detail, List<String> violations) {}
 }

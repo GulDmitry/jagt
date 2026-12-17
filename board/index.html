@@ -24,13 +24,8 @@
     <header>
       <h1 id="title">jagt</h1>
       <span id="waiting" class="waiting" hidden></span>
-      <button id="jobs-pulse" class="chip bad" hidden></button>
-      <button
-        id="reach-lost"
-        class="chip bad"
-        data-verb="login"
-        hidden
-      ></button>
+      <button type="button" id="jobs-pulse" class="chip bad" hidden></button>
+      <button type="button" id="reach-lost" class="chip bad" hidden></button>
       <span id="role-chips" class="role-chips"></span>
       <span id="role-logs" class="role-chips"></span>
       <span
@@ -41,21 +36,11 @@
         hidden
       ></span>
       <span class="grow"></span>
-      <label class="search">
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="M20 20l-3.5-3.5"></path>
-        </svg>
+      <div class="search">
         <input
           id="filter"
+          type="text"
+          aria-label="filter the board"
           autocomplete="off"
           data-t-aria-label="filter.label"
           data-t-placeholder="filter.hint"
@@ -70,18 +55,20 @@
         >
           ⌘K
         </button>
-      </label>
+      </div>
       <div class="menu">
         <button
           id="reports-toggle"
           type="button"
           aria-expanded="false"
           data-t="reports.toggle"
-        ></button>
+        >
+          Reports ▾
+        </button>
         <div id="reports" hidden></div>
       </div>
       <button id="new-task" type="button" class="primary">
-        <span data-t="new-task"></span> <kbd>t</kbd>
+        <span data-t="new-task">New task</span> <kbd>t</kbd>
       </button>
       <div class="menu">
         <button
@@ -93,33 +80,6 @@
         >
           ⚙
         </button>
-        <dialog id="gear-dialog" aria-labelledby="gear-title">
-          <header class="report-head">
-            <strong id="gear-title" data-t="gear.label"></strong
-            ><span class="grow"></span>
-            <button type="button" id="close-gear" data-t="close"></button>
-          </header>
-          <section id="gear-appearance">
-            <h3 data-t="gear.appearance"></h3>
-          </section>
-          <section id="gear-language">
-            <h3 data-t="gear.language"></h3>
-          </section>
-          <section>
-            <h3 data-t="gear.configuration"></h3>
-            <button
-              id="gear-settings"
-              type="button"
-              data-t="gear.settings"
-            ></button>
-          </section>
-          <button
-            id="gear-logout"
-            type="button"
-            hidden
-            data-t="gear.logout"
-          ></button>
-        </dialog>
       </div>
       <span
         id="offline"
@@ -128,11 +88,36 @@
         hidden
         data-t="offline"
         data-t-tip="offline.tip"
-      ></span>
+        >backend unreachable</span
+      >
     </header>
+
+    <dialog id="gear-dialog" aria-labelledby="gear-title">
+      <header class="report-head" role="none">
+        <strong id="gear-title" data-t="gear.label">settings</strong
+        ><span class="grow"></span>
+        <button type="button" id="close-gear" data-t="close">Close</button>
+      </header>
+      <section id="gear-appearance">
+        <h2 data-t="gear.appearance">Appearance</h2>
+      </section>
+      <section id="gear-language">
+        <h2 data-t="gear.language">Language</h2>
+      </section>
+      <section>
+        <h2 data-t="gear.configuration">Configuration</h2>
+        <button id="gear-settings" type="button" data-t="gear.settings">
+          jagt.yml settings…
+        </button>
+      </section>
+      <button id="gear-logout" type="button" hidden data-t="gear.logout">
+        log out
+      </button>
+    </dialog>
 
     <form id="palette" hidden>
       <input
+        type="text"
         id="ask"
         list="ask-options"
         autocomplete="off"
@@ -147,14 +132,15 @@
 
     <dialog id="launch-dialog" aria-labelledby="launch-title">
       <form id="launch">
-        <header class="report-head">
-          <strong id="launch-title" data-t="new-task"></strong
+        <header class="report-head" role="none">
+          <strong id="launch-title" data-t="new-task">New task</strong
           ><span class="grow"></span>
-          <button type="button" id="close-launch" data-t="close"></button>
+          <button type="button" id="close-launch" data-t="close">Close</button>
         </header>
         <label class="field"
-          ><span data-t="launch.ticket"></span>
+          ><span data-t="launch.ticket">Ticket</span>
           <input
+            type="text"
             id="ref"
             name="ref"
             autocomplete="off"
@@ -163,8 +149,10 @@
         /></label>
         <fieldset class="field" id="project-field">
           <legend>
-            <span data-t="launch.projects"></span>
-            <span class="muted" data-t="launch.projects.hint"></span>
+            <span data-t="launch.projects">Projects</span>
+            <span class="muted" data-t="launch.projects.hint"
+              >— pick one, or start with plan first</span
+            >
           </legend>
           <!-- Several picked = one task, one agent session, a worktree in each. -->
           <div id="project" role="group" data-t-aria-label="launch.group"></div>
@@ -173,11 +161,14 @@
             id="add-project"
             class="link"
             data-t="launch.add-project"
-          ></button>
+          >
+            + add a project
+          </button>
         </fieldset>
         <label class="field"
-          ><span data-t="launch.notes"></span>
+          ><span data-t="launch.notes">What to do</span>
           <input
+            type="text"
             id="notes"
             name="notes"
             autocomplete="off"
@@ -186,8 +177,9 @@
         /></label>
         <div class="field-row">
           <label class="field"
-            ><span data-t="launch.base"></span>
+            ><span data-t="launch.base">Base branch</span>
             <input
+              type="text"
               id="base-branch"
               name="baseBranch"
               autocomplete="off"
@@ -195,7 +187,7 @@
               data-t-placeholder="launch.base.hint"
           /></label>
           <label class="field"
-            ><span data-t="launch.strategy"></span>
+            ><span data-t="launch.strategy">When the branch exists</span>
             <select
               id="strategy"
               name="strategy"
@@ -206,10 +198,12 @@
           ></label>
           <label class="checkbox" data-t-tip="launch.plan.tip"
             ><input type="checkbox" id="plan" />
-            <span data-t="launch.plan"></span
-          ></label>
+            <span data-t="launch.plan"
+              >plan first / project unknown</span
+            ></label
+          >
         </div>
-        <footer class="dialog-foot">
+        <footer class="dialog-foot" role="none">
           <span id="launch-state" class="muted state"></span
           ><span id="launch-choices" hidden></span><span class="grow"></span>
           <button
@@ -217,19 +211,22 @@
             class="primary"
             data-t="launch.start"
             data-t-tip="launch.start.tip"
-          ></button>
+          >
+            Start
+          </button>
         </footer>
       </form>
     </dialog>
 
     <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <header class="report-head">
-        <strong id="settings-title" data-t="settings.title"></strong
+      <header class="report-head" role="none">
+        <strong id="settings-title" data-t="settings.title"
+          >jagt.yml settings</strong
         ><span class="grow"></span>
-        <button type="button" id="close-settings" data-t="close"></button>
+        <button type="button" id="close-settings" data-t="close">Close</button>
       </header>
       <div id="settings-body"></div>
-      <footer id="settings-restart" class="dialog-foot">
+      <footer id="settings-restart" class="dialog-foot" role="none">
         <span class="muted" id="settings-restart-text"></span
         ><span class="grow"></span>
         <button
@@ -237,20 +234,23 @@
           id="settings-restart-go"
           class="primary"
           data-t="settings.restart.go"
-        ></button>
+        >
+          Restart jagt
+        </button>
       </footer>
     </dialog>
 
     <dialog id="project-dialog" aria-labelledby="project-title">
       <form id="project-form">
-        <header class="report-head">
-          <strong id="project-title" data-t="project.add"></strong
+        <header class="report-head" role="none">
+          <strong id="project-title" data-t="project.add">Add a project</strong
           ><span class="grow"></span>
-          <button type="button" id="close-project" data-t="close"></button>
+          <button type="button" id="close-project" data-t="close">Close</button>
         </header>
         <label class="field"
-          ><span data-t="project.path"></span>
+          ><span data-t="project.path">Repository path</span>
           <input
+            type="text"
             id="project-path"
             name="path"
             list="project-folders"
@@ -263,11 +263,17 @@
         <div class="field-row">
           <label class="field"
             ><span data-t="project.key">Key</span
-            ><input id="project-key" name="key" autocomplete="off" required
+            ><input
+              type="text"
+              id="project-key"
+              name="key"
+              autocomplete="off"
+              required
           /></label>
           <label class="field"
-            ><span data-t="project.base"></span
+            ><span data-t="project.base">Tasks cut from</span
             ><input
+              type="text"
               id="project-base"
               name="baseBranch"
               autocomplete="off"
@@ -277,10 +283,13 @@
         <div class="field-row">
           <label class="field"
             ><span
-              ><span data-t="project.deploy"></span>
-              <span class="muted" data-t="project.deploy.hint"></span
-            ></span>
+              ><span data-t="project.deploy">Deploy branch</span>
+              <span class="muted" data-t="project.deploy.hint"
+                >— empty: no deploy</span
+              ></span
+            >
             <input
+              type="text"
               id="project-deploy"
               name="deployBranch"
               list="project-branches"
@@ -289,26 +298,32 @@
             <datalist id="project-branches"></datalist
           ></label>
           <label class="field"
-            ><span data-t="project.verify"></span
-            ><input id="project-verify" name="verify" autocomplete="off"
+            ><span data-t="project.verify">Verify before hand-back</span
+            ><input
+              type="text"
+              id="project-verify"
+              name="verify"
+              autocomplete="off"
           /></label>
         </div>
         <label class="field"
-          ><span data-t="project.about"></span>
-          <input id="project-about" name="about" autocomplete="off"
+          ><span data-t="project.about">What it is, in one line</span>
+          <input type="text" id="project-about" name="about" autocomplete="off"
         /></label>
         <div class="field-row">
           <label class="field"
-            ><span data-t="project.labels"></span
+            ><span data-t="project.labels">Ticket labels</span
             ><input
+              type="text"
               id="project-labels"
               name="labels"
               autocomplete="off"
               placeholder="bill, pay"
           /></label>
           <label class="field"
-            ><span data-t="project.human"></span
+            ><span data-t="project.human">Paths only you ship</span
             ><input
+              type="text"
               id="project-human"
               name="humanPaths"
               data-t-title="project.human.title"
@@ -316,23 +331,23 @@
               placeholder="**/auth/**"
           /></label>
         </div>
-        <footer class="dialog-foot">
+        <footer class="dialog-foot" role="none">
           <span class="muted state" id="project-state"></span
           ><span class="grow"></span>
-          <button
-            type="submit"
-            class="primary"
-            data-t="project.add-submit"
-          ></button>
+          <button type="submit" class="primary" data-t="project.add-submit">
+            Add to jagt.yml
+          </button>
         </footer>
       </form>
     </dialog>
 
     <dialog id="report" aria-labelledby="report-title">
-      <header class="report-head">
+      <header class="report-head" role="none">
         <strong id="report-title"></strong>
         <span class="grow"></span>
-        <button id="close-report" autofocus data-t="close"></button>
+        <button type="button" id="close-report" autofocus data-t="close">
+          Close
+        </button>
       </header>
       <div id="report-scroll">
         <div id="report-section"></div>
@@ -341,6 +356,7 @@
       <!-- Only for a report about ONE task: the session it is about is the one this line reaches. -->
       <form id="report-line" hidden>
         <input
+          type="text"
           id="say"
           autocomplete="off"
           required
@@ -363,20 +379,20 @@
     <div id="phases"></div>
     <main id="board"></main>
     <section id="empty" class="empty" hidden>
-      <p data-t="empty.none"></p>
+      <p data-t="empty.none">No tasks yet.</p>
       <p>
         <button type="button" id="empty-new" class="primary">
-          <span data-t="new-task"></span> <kbd>t</kbd>
+          <span data-t="new-task">New task</span> <kbd>t</kbd>
         </button>
-        <button
-          type="button"
-          id="empty-project"
-          data-t="project.add-short"
-        ></button>
+        <button type="button" id="empty-project" data-t="project.add-short">
+          Add a project
+        </button>
       </p>
     </section>
     <p id="filtered" class="empty" hidden></p>
-    <button id="show-log" class="log" hidden data-t="log.open">log</button>
+    <button type="button" id="show-log" class="log" hidden data-t="log.open">
+      log
+    </button>
     <div id="toasts" role="status"></div>
     <script type="module" src="app.js"></script>
   </body>

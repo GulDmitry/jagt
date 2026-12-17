@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.config.source;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigResolver.Resolution;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.port.PortFailure;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -16,6 +16,7 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.NodeId;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
@@ -45,8 +46,6 @@ public class ConfigSource {
     return paths.layout().clone(projectKey);
   }
 
-  private record Parsed(FileVersion version, Resolution resolution, @Nullable Object section) {}
-
   public boolean fileExists() {
     return Files.exists(paths.configFile());
   }
@@ -72,17 +71,20 @@ public class ConfigSource {
               .load(Files.readString(file));
       Resolution resolution = resolver.resolve(tree);
       Object section = rootOf(resolution);
-      parsed = version == null ? null : new Parsed(version, resolution, section);
+      parsed = parsedOrNone(version, resolution, section);
       report(resolution, section);
       return section;
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot read " + file, e);
-    } catch (ConfigValueRefused refused) {
-      throw refused;
-    } catch (RuntimeException malformed) {
-      throw new IllegalStateException(
+      throw new ConfigSource.Unreadable("Cannot read " + file, e);
+    } catch (YAMLException malformed) {
+      throw new ConfigSource.Unreadable(
           "Cannot read " + file + ": " + malformed.getMessage(), malformed);
     }
+  }
+
+  private static @Nullable Parsed parsedOrNone(
+      @Nullable FileVersion version, Resolution resolution, @Nullable Object section) {
+    return version == null ? null : new Parsed(version, resolution, section);
   }
 
   private static @Nullable Object rootOf(Resolution resolution) {
@@ -105,6 +107,8 @@ public class ConfigSource {
     }
   }
 
+  private record Parsed(FileVersion version, Resolution resolution, @Nullable Object section) {}
+
   /**
    * YAML 1.1 reads `off`, `on`, `yes` and `no` as booleans, and `mode: off` would arrive as
    * "false".
@@ -118,6 +122,16 @@ public class ConfigSource {
       return kind == NodeId.scalar && implicit && WORD.matcher(value).matches()
           ? Tag.STR
           : super.resolve(kind, value, implicit);
+    }
+  }
+
+  /** jagt.yml, or a value it names, cannot be read into a configuration. */
+  public static class Unreadable extends PortFailure {
+
+    private static final long serialVersionUID = 1L;
+
+    public Unreadable(String message, @Nullable Throwable cause) {
+      super(message, cause);
     }
   }
 }

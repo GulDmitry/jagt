@@ -1,17 +1,14 @@
 package dev.jagt.orchestrator.job.checker;
 
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -28,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CheckerDeclineJobFlowTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private StateService state;
   private CheckerOutcomes outcomes;
 
@@ -37,25 +34,21 @@ class CheckerDeclineJobFlowTest {
     state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .alias("a1")
+        aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
             .build()
-            .withDeployment(
-                new Deployment(
-                    1,
-                    List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                    1,
-                    "digest")));
+            .withWork(w ->
+                w.withDeployment(
+                    new Deployment(
+                        1,
+                        List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                        1,
+                        "digest"))));
     outcomes =
         new CheckerOutcomes(
             RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
             mock(StepRelay.class),
-            new FlowReports(
-                state,
-                new FakeClock(),
-                new Checkers(new TaskChart(Composition.builtIn())),
-                new FlowRules(new TaskChart(Composition.builtIn()))),
-            mock(TaskStops.class),
+            flowReports().claims(state, new FakeClock()),
+            mock(StopDoors.class),
             state);
   }
 

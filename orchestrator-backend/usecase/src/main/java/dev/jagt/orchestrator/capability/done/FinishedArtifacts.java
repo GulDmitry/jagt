@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.SnapshotName;
@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -42,7 +44,7 @@ public class FinishedArtifacts {
   private static final String LEGACY_ZIP_PREFIX = "archive-";
 
   /** A document this big is a runaway write, not a plan somebody will read. */
-  static final long MAX_ARTIFACT_BYTES = 10L * 1024 * 1024;
+  static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
   private final StateService stateService;
   private final Path store;
@@ -52,7 +54,7 @@ public class FinishedArtifacts {
 
   public FinishedArtifacts(
       StateService stateService,
-      OrchestratorPaths paths,
+      Layout layout,
       Clock clock,
       ConfigService config,
       ObjectMapper mapper) {
@@ -60,7 +62,7 @@ public class FinishedArtifacts {
     this.clock = clock;
     this.config = config;
     this.mapper = mapper;
-    this.store = paths.layout().archive();
+    this.store = layout.archive();
   }
 
   /**
@@ -70,7 +72,7 @@ public class FinishedArtifacts {
   public Optional<Path> keep(FinishedTask finished) {
     return stateService
         .task(finished.identity().id())
-        .flatMap(task -> copy(finished, Path.of(task.worktreePath())));
+        .flatMap(task -> copy(finished, Path.of(task.placement().worktreePath())));
   }
 
   private Optional<Path> copy(FinishedTask finished, Path worktree) {
@@ -92,7 +94,7 @@ public class FinishedArtifacts {
           mapper.writerWithDefaultPrettyPrinter().writeValueAsString(finished),
           StandardCharsets.UTF_8);
       kept = true;
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | UncheckedIOException | JacksonException e) {
       log.atWarn()
           .setMessage("finished artifacts not kept")
           .addKeyValue("task", finished.identity().id())
@@ -130,10 +132,10 @@ public class FinishedArtifacts {
       return;
     }
     long bytes = Files.size(artifact);
-    if (bytes > MAX_ARTIFACT_BYTES) {
+    if (bytes > MAX_FILE_BYTES) {
       Files.writeString(
           into.resolve(name + ".not-kept"),
-          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_ARTIFACT_BYTES),
+          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES),
           StandardCharsets.UTF_8);
     } else {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
@@ -160,7 +162,7 @@ public class FinishedArtifacts {
             .addKeyValue("budget", budget)
             .log();
       }
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | IllegalStateException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("finished artifacts not trimmed")
           .addKeyValue("cause", e.toString())

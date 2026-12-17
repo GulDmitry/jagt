@@ -18,7 +18,7 @@ import net.jqwik.api.Provide;
 
 class MoveProperties {
 
-  private static final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
+  private static final FlowRules RULES = new FlowRules(new TaskChart(Composition.builtIn()));
 
   @Property(tries = 5_000)
   void primaryVerbIsAmongTheAllowedVerbsOfItsStatus(
@@ -44,7 +44,7 @@ class MoveProperties {
                                     TaskStatus.NEW, TaskStatus.PLAN_PENDING, TaskStatus.IN_PROGRESS)
                                 .contains(status)));
 
-    Move move = Move.forTask(rules, status, reachable, round, agentSilent, watch);
+    Move move = Move.forTask(RULES, status, reachable, round, agentSilent, watch);
 
     assertThat(move.actions()).containsAll(Optional.ofNullable(move.primary()).stream().toList());
   }

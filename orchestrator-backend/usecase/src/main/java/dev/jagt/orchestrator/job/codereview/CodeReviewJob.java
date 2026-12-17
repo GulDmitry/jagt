@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class CodeReviewJob implements Job {
+public class CodeReviewJob implements BackgroundJob {
 
   private final CodeReviewSettings settings;
   private final ReviewSubjects subjects;

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.task;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -41,64 +42,6 @@ record StoredTask(
     @JsonUnwrapped ReadWork work,
     @JsonUnwrapped Unmigrated unmigrated) {
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record Placement(@Nullable List<TaskRepo> repos) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadStanding(
-      TaskStatus status,
-      long lastActiveTimestamp,
-      @Nullable String message,
-      @Nullable AgentReport report,
-      @Nullable List<StatusChange> history,
-      @Nullable Map<String, StepBeat> beats) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadChecks(
-      @Nullable String pipelineStatus,
-      // A file written before the reads were kept holds only whether the newest one failed.
-      @Nullable List<ChecksUnread> checksUnread,
-      @Nullable String checksTip,
-      @Nullable String headTip,
-      @Nullable List<InfraRetry> infraRetries,
-      @Nullable String pipelineUrl,
-      @Nullable List<String> unverified,
-      @Nullable Integer unresolvedThreads) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadWork(
-      @Nullable Session session,
-      @Nullable Turn turn,
-      @Nullable List<HumanWait> waits,
-      @Nullable TaskStop stop,
-      @Nullable String repoRequest,
-      @Nullable Deployment deployment,
-      @Nullable Map<String, RoleRecord> roles,
-      @Nullable Master master) {}
-
-  /**
-   * What only a file written before the current shape holds, each read once and rewritten where it
-   * now lives.
-   */
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record Unmigrated(
-      // Rewritten as the session's quiet.
-      @Nullable Long silentSince,
-      @Nullable Boolean pipelineUnread,
-      // Rewritten as the trail and the stop.
-      @Nullable Loop loop) {}
-
-  record Loop(List<RoundTrail.Round> rounds, long since, @Nullable TaskStop stop) {
-
-    static @Nullable RoundTrail trail(@Nullable RoundTrail trail, @Nullable Loop loop) {
-      return trail != null || loop == null ? trail : new RoundTrail(loop.rounds(), loop.since());
-    }
-
-    static @Nullable TaskStop stop(@Nullable TaskStop stop, @Nullable Loop loop) {
-      return stop != null || loop == null ? stop : loop.stop();
-    }
-  }
-
   TaskState read() {
     return new TaskState(
         placement.repos() == null ? List.of() : placement.repos(),
@@ -116,7 +59,7 @@ record StoredTask(
     @Nullable Map<String, StepBeat> beats = standing.beats();
     return new Standing(
         standing.status(),
-        standing.lastActiveTimestamp(),
+        standing.lastActiveAt(),
         standing.message(),
         stored == null ? AgentReport.PLAIN : stored,
         history == null ? List.of() : history,
@@ -168,5 +111,63 @@ record StoredTask(
       return checksUnread;
     }
     return Boolean.TRUE.equals(flagged) ? List.of(new ChecksUnread(0, "")) : List.of();
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record Placement(@Nullable List<TaskRepo> repos) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record ReadStanding(
+      TaskStatus status,
+      @JsonProperty("lastActiveTimestamp") long lastActiveAt,
+      @Nullable String message,
+      @Nullable AgentReport report,
+      @Nullable List<StatusChange> history,
+      @Nullable Map<String, StepBeat> beats) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record ReadChecks(
+      @Nullable String pipelineStatus,
+      // A file written before the reads were kept holds only whether the newest one failed.
+      @Nullable List<ChecksUnread> checksUnread,
+      @Nullable String checksTip,
+      @Nullable String headTip,
+      @Nullable List<InfraRetry> infraRetries,
+      @Nullable String pipelineUrl,
+      @Nullable List<String> unverified,
+      @Nullable Integer unresolvedThreads) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record ReadWork(
+      @Nullable Session session,
+      @Nullable Turn turn,
+      @Nullable List<HumanWait> waits,
+      @Nullable TaskStop stop,
+      @Nullable String repoRequest,
+      @Nullable Deployment deployment,
+      @Nullable Map<String, RoleRecord> roles,
+      @Nullable Master master) {}
+
+  /**
+   * What only a file written before the current shape holds, each read once and rewritten where it
+   * now lives.
+   */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record Unmigrated(
+      // Rewritten as the session's quiet.
+      @Nullable Long silentSince,
+      @Nullable Boolean pipelineUnread,
+      // Rewritten as the trail and the stop.
+      @Nullable Loop loop) {}
+
+  record Loop(List<RoundTrail.Round> rounds, long since, @Nullable TaskStop stop) {
+
+    static @Nullable RoundTrail trail(@Nullable RoundTrail trail, @Nullable Loop loop) {
+      return trail != null || loop == null ? trail : new RoundTrail(loop.rounds(), loop.since());
+    }
+
+    static @Nullable TaskStop stop(@Nullable TaskStop stop, @Nullable Loop loop) {
+      return stop != null || loop == null ? stop : loop.stop();
+    }
   }
 }

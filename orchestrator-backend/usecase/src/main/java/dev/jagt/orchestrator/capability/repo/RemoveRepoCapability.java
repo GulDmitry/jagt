@@ -4,7 +4,9 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.TaskState;
+import java.io.UncheckedIOException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -35,7 +37,7 @@ public class RemoveRepoCapability implements TaskCapability {
   public Outcome run(String taskId, String project) {
     try {
       return Outcome.relayed(removal.remove(taskId, project), "repository removed");
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       log.atWarn()
           .setMessage("repository not removed")
           .addKeyValue("task", taskId)

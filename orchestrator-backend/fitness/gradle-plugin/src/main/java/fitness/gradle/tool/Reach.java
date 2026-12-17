@@ -16,7 +16,10 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
-/** Main classes holding a branch that no test of any module reaches, read from a merged coverage report. */
+/**
+ * Main classes holding a branch that no test of any module reaches, read from a merged coverage
+ * report.
+ */
 public final class Reach {
 
   private Reach() {}
@@ -26,19 +29,23 @@ public final class Reach {
     NodeList classes = document(xml).getElementsByTagName("class");
     for (int i = 0; i < classes.getLength(); i++) {
       Element type = (Element) classes.item(i);
-      long[] counts = reached.computeIfAbsent(top(type.getAttribute("name")), name -> new long[2]);
-      NodeList counters = type.getElementsByTagName("counter");
-      for (int j = 0; j < counters.getLength(); j++) {
-        Element counter = (Element) counters.item(j);
-        if (counter.getParentNode() == type) {
-          add(counts, counter);
-        }
-      }
+      addOwnCounters(type, reached);
     }
     return reached.entrySet().stream()
         .filter(entry -> entry.getValue()[0] > 0 && entry.getValue()[1] == 0)
         .map(entry -> named(entry.getKey(), classDirectories))
         .toList();
+  }
+
+  private static void addOwnCounters(Element type, Map<String, long[]> reached) {
+    long[] counts = reached.computeIfAbsent(top(type.getAttribute("name")), _ -> new long[2]);
+    NodeList counters = type.getElementsByTagName("counter");
+    for (int j = 0; j < counters.getLength(); j++) {
+      Element counter = (Element) counters.item(j);
+      if (type.isSameNode(counter.getParentNode())) {
+        add(counts, counter);
+      }
+    }
   }
 
   public static long linePercent(Path xml) {
@@ -62,7 +69,7 @@ public final class Reach {
               Long.parseLong(counter.getAttribute("missed"))
                   + Long.parseLong(counter.getAttribute("covered"));
       case "LINE" -> counts[1] += Long.parseLong(counter.getAttribute("covered"));
-      default -> {}
+      case null, default -> {}
     }
   }
 
@@ -88,9 +95,9 @@ public final class Reach {
       factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
       return factory.newDocumentBuilder().parse(stream);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + xml, e);
     } catch (ParserConfigurationException | SAXException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot parse " + xml, e);
     }
   }
 }

@@ -20,6 +20,7 @@ class StatechartParallelRegionsTest {
   void historyOfCompoundInsideRegionRecordsWhereTheParallelStateWasLeft() {
     Statechart<Ev, String, String> chart =
         TestParallelBuilder.skeleton()
+            .compounds()
             .history(LEFT, Branch.WHOLE, History.SHALLOW, Branch.WORKING)
             .build();
 
@@ -33,10 +34,12 @@ class StatechartParallelRegionsTest {
     Statechart<Ev, String, String> chart =
         TestParallelBuilder.skeleton()
             .completion(done -> new Ev(done instanceof Completed.OfState s ? s.state() : "chart"))
-            .onMatching(OUTER, Outer.P, "ping", e -> e.name().equals("ping"))
+            .transitions()
+            .onMatching(OUTER, Outer.P, "ping", e -> "ping".equals(e.name()))
             .emit("pinged")
             .internal()
-            .onMatching(OUTER, Outer.P, "done", e -> e.name().equals("P"))
+            .transitions()
+            .onMatching(OUTER, Outer.P, "done", e -> "P".equals(e.name()))
             .emit("done P")
             .internal()
             .build();

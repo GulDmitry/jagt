@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +22,8 @@ public class TmuxWindowStream implements WindowStream {
   private final ResizedWindows sizes;
 
   @Override
-  public Optional<View> open(String session, String window, int columns, int rows, Sink sink) {
+  public Optional<WindowView> open(
+      String session, String window, int columns, int rows, OutputSink sink) {
     Optional<String> id =
         reads.windows(session).stream()
             .filter(listed -> listed.name().equals(window))
@@ -32,6 +34,7 @@ public class TmuxWindowStream implements WindowStream {
     }
     sizes.claim(id.get(), columns, rows);
     ControlView view = null;
+    boolean opened = false;
     try {
       view =
           new ControlView(
@@ -40,14 +43,20 @@ public class TmuxWindowStream implements WindowStream {
               sizes,
               sink);
       view.begin();
+      opened = true;
       return Optional.of(view);
-    } catch (RuntimeException failed) {
-      if (view != null) {
-        view.close();
-      } else {
-        sizes.release(id.get());
+    } finally {
+      if (!opened) {
+        abandon(view, id.get());
       }
-      throw failed;
+    }
+  }
+
+  private void abandon(@Nullable ControlView view, String id) {
+    if (view != null) {
+      view.close();
+    } else {
+      sizes.release(id);
     }
   }
 }

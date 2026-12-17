@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.message;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +23,11 @@ public record SessionStart(String taskId, String mode) implements Message {
                   + " replacing whatever ran there: the new conversation remembers nothing of the"
                   + " old one. For a session that hangs, or one to restart in plan mode; to only"
                   + " show a task, focus_task.")
-          .required("taskId", "string", "Task id or its short alias.")
+          .field("taskId", "string", Need.REQUIRED, "Task id or its short alias.")
           .choice(
               "mode",
               MODES,
+              Need.OPTIONAL,
               "plan = start the agent in its planning mode, which writes plan.md and stops."
                   + " Default: auto.");
 

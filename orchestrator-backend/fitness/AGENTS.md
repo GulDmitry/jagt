@@ -18,7 +18,7 @@ meant to leave as its own library and plugin; its decisions live in [`decisions/
 | `engine-archunit` | selects classes, fields, methods and calls of the compiled source sets: kind, interface, static, mutable, annotated, assignableTo, calls, without, except, package, set |
 | `engine-scan` | selects files (or every tracked text file), directories, lines and matches under a root; `scan.measure` measures lines, words, complexity, duplication, mocked types, assertionless tests; `requires` lists directories lacking a file; `machine: paths` matches the running machine's home and deep temporary paths |
 | `gradle-plugin` | `fitness` plugin: one task per tool-measured fitness function (`gradle.check`), the tools it reads (`gradle.tool`) |
-| `junit` | `FitnessTests.from(path)`: one `dynamicContainer` per section, `-Pfitness.only=<id>` |
+| `junit` | `FitnessNodes.from(path)`: one `dynamicContainer` per section, `-Pfitness.only=<id>` |
 
 ## Fitness functions
 

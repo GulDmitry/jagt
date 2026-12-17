@@ -13,6 +13,8 @@ import javax.tools.ToolProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ArchUnitEngineMembersTest {
 
@@ -51,10 +53,16 @@ class ArchUnitEngineMembersTest {
         LocalDate today() {
           return LocalDate.now();
         }
+
+        static final class Late {
+          Instant at(long millis) {
+            return Instant.ofEpochMilli(millis);
+          }
+        }
       }
       """;
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ArchUnitEngine engine = new ArchUnitEngine();
 
@@ -63,11 +71,12 @@ class ArchUnitEngineMembersTest {
     Files.createDirectories(root.resolve("src/test/java"));
     Path classes = Files.createDirectories(root.resolve("build/classes/java/test"));
     Path source = Files.writeString(root.resolve("Sample.java"), SOURCES);
-    ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", classes.toString(), source.toString());
+    ToolProvider.getSystemJavaCompiler()
+        .run(null, null, null, "-d", classes.toString(), source.toString());
   }
 
   @Test
-  void listsStaticFieldsThatAreNotFinalOrOfAMutableType() {
+  void listsStaticFieldsThatAreNotFinalOrOfOneMutableType() {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder()
@@ -97,17 +106,19 @@ class ArchUnitEngineMembersTest {
   }
 
   @Test
-  void listsTheCallsToANamedMethodOfAType() {
+  void listsTheCallsToOneNamedMethodOfOneType() {
     Measurement found =
         engine.measure(
-            new TestFitnessFunctionBuilder().select("calls", "java.time.ZoneId.systemDefault").build(),
+            new TestFitnessFunctionBuilder()
+                .select("calls", "java.time.ZoneId.systemDefault")
+                .build(),
             new Project(root, "fitness", List.of("all"), Map.of()));
 
     assertThat(found.items()).hasSize(1).allMatch(item -> item.contains("Clocked.zone"));
   }
 
   @Test
-  void listsTheCallsToEveryMethodOfACommaSeparatedList() {
+  void listsTheCallsToEveryMethodOfOneCommaSeparatedList() {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder()
@@ -122,7 +133,7 @@ class ArchUnitEngineMembersTest {
   }
 
   @Test
-  void listsTheCallsToAMethodOfAPackageThatTakeNoClock() {
+  void listsTheCallsToOneMethodOfOnePackageThatTakeNoClock() {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder()
@@ -134,27 +145,16 @@ class ArchUnitEngineMembersTest {
     assertThat(found.items()).hasSize(1).allMatch(item -> item.contains("Clocked.today"));
   }
 
-  @Test
-  void leavesOutTheClassesNamedInExcept() {
+  @ParameterizedTest
+  @CsvSource({
+    "java.time.ZoneId.systemDefault, 'Clocked,Other'",
+    "java.time.Instant.ofEpochMilli, Clocked",
+    "java.time.ZoneId.systemDefault, archunit.."
+  })
+  void leavesOutTheClassesAnExceptEntryNames(String call, String except) {
     Measurement found =
         engine.measure(
-            new TestFitnessFunctionBuilder()
-                .select("calls", "java.time.ZoneId.systemDefault")
-                .select("except", "Clocked,Other")
-                .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
-
-    assertThat(found.items()).isEmpty();
-  }
-
-  @Test
-  void leavesOutTheClassesOfAPackageNamedInExcept() {
-    Measurement found =
-        engine.measure(
-            new TestFitnessFunctionBuilder()
-                .select("calls", "java.time.ZoneId.systemDefault")
-                .select("except", "archunit..")
-                .build(),
+            new TestFitnessFunctionBuilder().select("calls", call).select("except", except).build(),
             new Project(root, "fitness", List.of("all"), Map.of()));
 
     assertThat(found.items()).isEmpty();
@@ -174,7 +174,7 @@ class ArchUnitEngineMembersTest {
   }
 
   @Test
-  void keepsTheClassesOfAPackageNotNamedInExcept() {
+  void keepsTheClassesOfOnePackageNotNamedInExcept() {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder()

@@ -32,7 +32,8 @@ class PaletteContrastTest {
     int panelRgb =
         Integer.parseInt(
             panel.group(group).substring(1).replaceAll("^(.)(.)(.)$", "$1$1$2$2$3$3"), 16);
-    DoubleUnaryOperator linear = c -> c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    DoubleUnaryOperator linear =
+        c -> c <= 0.039_28 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     ToDoubleFunction<double[]> luminance =
         rgb ->
             0.2126 * linear.applyAsDouble(rgb[0])
@@ -41,8 +42,8 @@ class PaletteContrastTest {
     double[] edge = new double[3];
     double[] ground = new double[3];
     for (int i = 0; i < 3; i++) {
-      double t = ((textRgb >> (16 - 8 * i)) & 0xff) / 255.0;
-      double p = ((panelRgb >> (16 - 8 * i)) & 0xff) / 255.0;
+      double t = ((textRgb >> (16 - 8 * i)) & 0xFF) / 255.0;
+      double p = ((panelRgb >> (16 - 8 * i)) & 0xFF) / 255.0;
       edge[i] = share * t + (1 - share) * p;
       ground[i] = p;
     }
@@ -55,14 +56,7 @@ class PaletteContrastTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "button",
-        "select,\ninput[type=\"text\"],\ninput[type=\"number\"],\ninput:not([type])",
-        ".search",
-        ".choice",
-        "input[role=\"switch\"]"
-      })
+  @ValueSource(strings = {"button", "select,\ninput", ".search", ".choice", "[role=\"switch\"]"})
   void everyControlDrawsItsEdgeWithTheMixNotTheLine(String selector) throws IOException {
     String css = Files.readString(CSS);
 

@@ -5,11 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /** The review round on the request: when it opened, how it is polled, what it was told. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Round(
     // mrCreatedAt is when jagt stamped the round, not the host's own creation time. Zero = unset.
     long mrCreatedAt,
@@ -51,8 +53,7 @@ public record Round(
   }
 
   public Round withLastPolledAt(long polledAt) {
-    return new Round(
-        mrCreatedAt, requestOpenedAt, polledAt, autoReview, approved, told, trail, untaken);
+    return toBuilder().lastPolledAt(polledAt).build();
   }
 
   public Round withApproved(@Nullable Boolean verdict) {
@@ -73,6 +74,10 @@ public record Round(
   /** A report naming the untaken round ends it. */
   public Round answeredBy(@Nullable String report) {
     return untaken != null && untaken.namedBy(report) ? withUntaken(null) : this;
+  }
+
+  public Round lifted(long now) {
+    return withTrail(RoundTrail.liftedAt(now)).withUntaken(null);
   }
 
   public Round withTold(ToldOnce changed) {

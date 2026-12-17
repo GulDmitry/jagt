@@ -21,7 +21,7 @@ class StandTeardownTest {
 
   private static final Instant BEGAN = Instant.parse("2026-11-17T10:00:00Z");
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final List<String> reported = new ArrayList<>();
   private final ByteArrayOutputStream printed = new ByteArrayOutputStream();
@@ -41,7 +41,7 @@ class StandTeardownTest {
                 base ->
                     new StandTraces(base, base.resolve("claude.json"), base.resolve("projects"))),
             new StandSlots(1),
-            new PrintStream(printed, true, StandardCharsets.UTF_8),
+            new StandConsole(new PrintStream(printed, true, StandardCharsets.UTF_8)),
             Duration.ofSeconds(1));
   }
 

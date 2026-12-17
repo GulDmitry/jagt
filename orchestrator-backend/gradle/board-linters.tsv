@@ -1,0 +1,68 @@
+tool	rule	verdict	owner or reason
+eslint	complexity	on	the board's own ceiling, kept over the default
+eslint	max-params	on	the board's own ceiling, kept over the default
+eslint	one-var	on	option never: one declaration per statement, so a JSDoc type stays on its own declaration for the type check
+eslint	no-inline-comments	on	ignorePattern lets a JSDoc type cast stand: the type check needs it on the line it casts
+stylelint	color-hex-alpha	on	never: a value the board's CSS already holds
+stylelint	display-notation	on	short: a value the board's CSS already holds
+stylelint	font-weight-notation	on	numeric: a value the board's CSS already holds
+stylelint	relative-selector-nesting-notation	on	implicit: a value the board's CSS already holds
+stylelint	color-no-hex	contradicts	css-colour-outside-token: a colour is a hex only in a :root token
+stylelint	declaration-no-important	contradicts	board-hidden-wins: the one [hidden] rule wins by !important
+stylelint	no-unknown-custom-properties	contradicts	css-tokens: tokens are defined once in app.css and read from the other files
+stylelint	at-rule-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	at-rule-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	at-rule-property-required-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	comment-pattern	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	comment-word-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-custom-property-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-max-values	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-unit-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-unit-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-value-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	declaration-property-value-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	function-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	function-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	function-url-scheme-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	function-url-scheme-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	max-nesting-depth	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	media-feature-name-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	media-feature-name-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	media-feature-name-unit-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	media-feature-name-value-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	property-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	property-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	property-layout-mappings	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	rule-nesting-at-rule-required-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	rule-selector-property-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-attribute-name-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-attribute-operator-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-attribute-operator-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-combinator-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-combinator-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-attribute	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-class	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-combinators	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-compound-selectors	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-id	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-pseudo-class	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-specificity	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-type	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-max-universal	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-nested-pattern	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-pseudo-class-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-pseudo-class-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-pseudo-element-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	selector-pseudo-element-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	time-min-milliseconds	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	unit-allowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	unit-disallowed-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	unit-layout-mappings	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	value-keyword-layout-mappings	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+stylelint	value-type-custom-property-required-list	needs-config	checks nothing until jagt supplies a list, a pattern or a number it has no use for
+html-validate	attr-quotes	owned	Prettier formats attribute quotes
+html-validate	doctype-style	owned	Prettier formats the doctype
+html-validate	void-style	owned	Prettier formats void elements
+html-validate	require-csp-nonce	contradicts	design.md: the board's files are served raw, no server step stamps a nonce
+html-validate	require-sri	contradicts	design.md: the board has no build step to hash its files and no external asset to pin

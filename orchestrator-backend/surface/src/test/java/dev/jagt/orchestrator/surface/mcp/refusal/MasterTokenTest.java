@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.surface.mcp.refusal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,10 +18,11 @@ class MasterTokenTest {
     MasterToken token =
         new MasterToken(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()));
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths());
 
     String written = Files.readString(root.resolve("jagt/master-token"));
 
@@ -45,7 +46,7 @@ class MasterTokenTest {
             FakeHost.machine());
     Files.setPosixFilePermissions(root, PosixFilePermissions.fromString("r-xr-xr-x"));
 
-    MasterToken token = new MasterToken(paths);
+    MasterToken token = new MasterToken(paths.markerPaths());
 
     assertThat(token.matches(Files.readString(state.resolve("master-token")))).isTrue();
     Files.setPosixFilePermissions(root, PosixFilePermissions.fromString("rwxr-xr-x"));
@@ -57,10 +58,10 @@ class MasterTokenTest {
         new OrchestratorPaths(
             OrchestratorProperties.defaults().withRoot(root.toString()).withData(root.toString()),
             FakeHost.machine());
-    new MasterToken(paths);
+    new MasterToken(paths.markerPaths());
     String first = Files.readString(root.resolve("jagt/master-token"));
 
-    MasterToken restarted = new MasterToken(paths);
+    MasterToken restarted = new MasterToken(paths.markerPaths());
 
     assertThat(restarted.matches(first)).isFalse();
   }

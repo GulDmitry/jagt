@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.protocol.SessionHookReport;
 import dev.jagt.orchestrator.service.StateService;
@@ -19,7 +19,7 @@ public class SessionEnvironment {
 
   private final OrchestratorPaths paths;
   private final WorktreeContainers containers;
-  private final Host host;
+  private final HostMachine host;
   private final StateService state;
 
   /** Where jagt's own session starts. */
@@ -64,7 +64,7 @@ public class SessionEnvironment {
    * A data folder may lie inside a repository: git must not climb out of a scratch folder to it.
    */
   private String outsideGit(Path worktree) {
-    Path ceiling = paths.layout().scratchCeiling(worktree);
+    Path ceiling = paths.scratchPaths().scratchCeiling(worktree);
     return ceiling != null ? "GIT_CEILING_DIRECTORIES=" + quoted(ceiling.toString()) + " " : "";
   }
 

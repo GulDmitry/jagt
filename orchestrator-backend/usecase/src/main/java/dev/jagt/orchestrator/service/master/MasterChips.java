@@ -1,11 +1,10 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.master.ActStop.Cause;
 import dev.jagt.orchestrator.service.role.HeaderChips;
-import dev.jagt.orchestrator.service.role.HeaderChips.HeaderChip;
-import dev.jagt.orchestrator.service.role.HeaderChips.Kind;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,7 @@ public class MasterChips implements HeaderChips {
   private boolean acting() {
     try {
       return config.load().arbiter().acts();
-    } catch (RuntimeException unread) {
+    } catch (ConfigSource.Unreadable unread) {
       log.atWarn()
           .setMessage("config read failed")
           .addKeyValue("scope", "chips")

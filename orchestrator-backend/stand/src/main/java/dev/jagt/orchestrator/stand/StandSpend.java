@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,8 +23,6 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
 
   public static final String SESSIONS = "SESSIONS";
 
-  public record Figures(long calls, double costUsd, long inputTokens, long outputTokens) {}
-
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
   public static StandSpend read(Path root) {
@@ -31,9 +30,9 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
     List<String> unknown = new ArrayList<>();
     try {
       kinds.putAll(headless(root.resolve("records/usage-by-day.jsonl")));
-    } catch (NoSuchFileException e) {
+    } catch (NoSuchFileException _) {
       unknown.add("no usage file");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       unknown.add("usage file unreadable: " + e);
     }
     try {
@@ -43,9 +42,9 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
       } else {
         kinds.put(SESSIONS, sessions);
       }
-    } catch (NoSuchFileException e) {
+    } catch (NoSuchFileException _) {
       unknown.add("no state.json");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       unknown.add("state.json unreadable: " + e);
     }
     return new StandSpend(unknown.isEmpty() ? "" : "unknown: " + String.join("; ", unknown), kinds);
@@ -102,4 +101,6 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
         a.inputTokens() + b.inputTokens(),
         a.outputTokens() + b.outputTokens());
   }
+
+  public record Figures(long calls, double costUsd, long inputTokens, long outputTokens) {}
 }

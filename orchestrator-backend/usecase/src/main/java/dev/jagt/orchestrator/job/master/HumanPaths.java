@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
@@ -22,7 +22,7 @@ class HumanPaths {
   static final String UNREAD = "unread";
 
   private final ConfigService configService;
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
 
   /** The first such path as {@code project/path}, or {@link #UNREAD}; empty where none is kept. */
   Optional<String> touched(TaskState task) {
@@ -39,7 +39,7 @@ class HumanPaths {
               .collect(
                   Collectors.toMap(
                       project -> project, project -> configService.project(project).humanPaths()));
-    } catch (IllegalArgumentException unknownProject) {
+    } catch (IllegalArgumentException _) {
       return Optional.of(UNREAD);
     }
     if (kept.values().stream().allMatch(List::isEmpty)) {
@@ -50,7 +50,7 @@ class HumanPaths {
         .map(paths ->
             paths.entrySet().stream()
                 .flatMap(repo ->
-                    WorktreeFiles.firstMatching(
+                    LocalFiles.firstMatching(
                         kept.getOrDefault(repo.getKey(), List.of()), repo.getValue())
                         .map(path -> repo.getKey() + "/" + path)
                         .stream())

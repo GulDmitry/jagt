@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.capability.done;
 
+import static dev.jagt.orchestrator.capability.done.TaskRetirementWorldModel.taskRetirement;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,17 +14,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.capability.session.TaskViewer;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
-import dev.jagt.orchestrator.service.plan.PlanBaseline;
-import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -33,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TaskRetirementTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final TaskViewer viewer = mock(TaskViewer.class);
@@ -46,21 +44,12 @@ class TaskRetirementTest {
   void retirementOverStateInTheTempRoot() {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    retirement =
-        new TaskRetirement(
-            state,
-            config,
-            worktrees,
-            viewer,
-            new KeptTaskFiles(
-                new KeptTicketTexts(paths),
-                new PlanBaseline(
-                    paths, new TaskArtifacts(state), (earlier, later) -> LineChange.none())));
+    retirement = taskRetirement().build(state, config, worktrees, viewer, paths);
   }
 
   @Test
   void killsTheSessionBeforeDeletingTheDirectoryItIsRunningIn() {
-    state.putTask("ABC-1", TaskState.builder("demo", "/wt", TaskStatus.DONE).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("demo", "/wt", TaskStatus.DONE).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     String result = retirement.retire("a1");
 
@@ -75,8 +64,9 @@ class TaskRetirementTest {
   void namesNoBranchForTaskThatNeverHadRepository() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.PLAN_PENDING)
-            .alias("a1")
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     String result = retirement.retire("a1");
@@ -86,7 +76,7 @@ class TaskRetirementTest {
 
   @Test
   void saysTheWorktreeStayedOnDiskWhenItsProjectIsGoneFromConfig() {
-    state.putTask("ABC-1", TaskState.builder("gone", "/wt", TaskStatus.DONE).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("gone", "/wt", TaskStatus.DONE).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(worktrees.remove(anyString(), any(), any())).thenReturn(true);
     String result = retirement.retire("a1");
@@ -97,7 +87,7 @@ class TaskRetirementTest {
 
   @Test
   void saysTheAgentsWindowWasClosedWithTheLastTask() {
-    state.putTask("ABC-1", TaskState.builder("demo", "/wt", TaskStatus.DONE).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("demo", "/wt", TaskStatus.DONE).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(viewer.closeIfNoTasksLeft()).thenReturn(true);
     String result = retirement.retire("a1");
@@ -117,7 +107,7 @@ class TaskRetirementTest {
 
   @Test
   void leavesNeitherTicketTextNorPlanBaselineForLaterTaskOnTheSameId() throws java.io.IOException {
-    state.putTask("ABC-1", TaskState.builder("demo", "/wt", TaskStatus.DONE).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("demo", "/wt", TaskStatus.DONE).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     java.nio.file.Files.createDirectories(paths.ticketText("ABC-1").getParent());
     java.nio.file.Files.writeString(paths.ticketText("ABC-1"), "Widget layout is off");

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -24,16 +25,16 @@ public record TestAskedDeployBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", worktree, status)
-        .alias(alias)
-        .ticketUrl(ticketUrl)
-        .stop(stop)
+    return TaskStateBuilder.of("proj", worktree, status)
+        .ticket(tb -> tb.alias(alias).ticketUrl(ticketUrl))
+        .work(wb -> wb.stop(stop))
         .build()
-        .withDeployment(
-            new Deployment(
-                1,
-                List.of(Deployment.Target.of("proj", "dev").withMerge(merge).withGreen()),
-                1,
-                askedDigest));
+        .withWork(w ->
+            w.withDeployment(
+                new Deployment(
+                    1,
+                    List.of(Deployment.Target.of("proj", "dev").withMerge(merge).withGreen()),
+                    1,
+                    askedDigest)));
   }
 }

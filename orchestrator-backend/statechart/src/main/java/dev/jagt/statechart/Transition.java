@@ -12,39 +12,12 @@ record Transition<E, F>(
     Goal goal,
     Type type,
     Trigger<E> trigger,
-    Gate<E> gate,
+    TransitionGuard<E> gate,
     Response<E, F> response,
     int group) {
 
-  record Goal(Enum<?> state, Optional<History> via) {
-
-    static Goal to(Enum<?> state) {
-      return new Goal(state, Optional.empty());
-    }
-  }
-
-  enum Type {
-    EXTERNAL,
-    INTERNAL
-  }
-
-  record Trigger<E>(String label, Predicate<E> matches, boolean eventless, Set<Class<?>> kinds) {
-
-    boolean fires(Optional<E> event) {
-      return event.map(e -> !eventless && matches.test(e)).orElse(eventless);
-    }
-  }
-
-  @FunctionalInterface
-  interface Gate<E> {
-
-    boolean allows(Active active, Optional<E> event);
-  }
-
-  record Response<E, F>(List<Function<Optional<E>, F>> effects, List<E> raises) {}
-
   boolean takes(Enum<?> state, Optional<E> event, Active active) {
-    return source.equals(state) && trigger.fires(event) && gate.allows(active, event);
+    return source == state && trigger.fires(event) && gate.allows(active, event);
   }
 
   Enum<?> target() {
@@ -66,4 +39,31 @@ record Transition<E, F>(
   Fired fired() {
     return new Fired(region, source.name(), target().name(), trigger.label(), trigger.eventless());
   }
+
+  record Goal(Enum<?> state, Optional<History> via) {
+
+    static Goal to(Enum<?> state) {
+      return new Goal(state, Optional.empty());
+    }
+  }
+
+  enum Type {
+    EXTERNAL,
+    INTERNAL
+  }
+
+  record Trigger<E>(String label, Predicate<E> matches, boolean eventless, Set<Class<?>> kinds) {
+
+    boolean fires(Optional<E> event) {
+      return event.map(e -> !eventless && matches.test(e)).orElse(eventless);
+    }
+  }
+
+  @FunctionalInterface
+  interface TransitionGuard<E> {
+
+    boolean allows(Active active, Optional<E> event);
+  }
+
+  record Response<E, F>(List<Function<Optional<E>, F>> effects, List<E> raises) {}
 }

@@ -12,7 +12,7 @@ class ServerFixturesTest {
 
   private static final Path SHIPPED = Path.of(System.getProperty("stand.repo", "../.."));
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void bareCloneOfOneFileProjectAndHashOfPasswordAreWritten() throws Exception {
@@ -26,7 +26,7 @@ class ServerFixturesTest {
 
   @Test
   void theFakeAgentPostsToThePortJagtListensOnAndCanBeRun() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 40123, true), "pw");
+    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 40_123, true), "pw");
 
     assertThat(dir.resolve("fake-claude.sh")).content().contains("/dev/tcp/127.0.0.1/40123");
     assertThat(Files.isExecutable(dir.resolve("fake-claude.sh"))).isTrue();

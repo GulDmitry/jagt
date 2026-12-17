@@ -20,9 +20,6 @@ public final class LogSpend {
   /** One read takes at most this much, so a log of any size costs a bounded read. */
   private static final long WINDOW = 8L * 1024 * 1024;
 
-  /** What the log spent since {@code mark}, and the byte the next read starts at. */
-  public record Advance(TokenUsage usage, long mark) {}
-
   private LogSpend() {}
 
   /**
@@ -34,7 +31,7 @@ public final class LogSpend {
     long size;
     try {
       size = Files.size(logFile);
-    } catch (NoSuchFileException gone) {
+    } catch (NoSuchFileException _) {
       return Optional.empty();
     } catch (IOException e) {
       log.atWarn()
@@ -56,4 +53,7 @@ public final class LogSpend {
         ? Optional.empty()
         : Optional.of(new Advance(spent.usage(), spent.upTo()));
   }
+
+  /** What the log spent since {@code mark}, and the byte the next read starts at. */
+  public record Advance(TokenUsage usage, long mark) {}
 }

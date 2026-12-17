@@ -18,12 +18,12 @@ class SiteTest {
   private static final String REPOSITORY = "https://github.com/GulDmitry/jagt";
   private static final String BLOB = REPOSITORY + "/blob/main/";
   private static final Path FAVICON = Path.of("../board/favicon.svg");
-  private static final Pattern NOT_SOURCED_BY_KIND =
+  private static final Pattern UNSOURCED_KIND =
       Pattern.compile(
           "(?s)<head>.*?</head>|<nav>.*?</nav>|<h[12][^>]*>.*?</h[12]>"
               + "|<a class=\"button[^>]*>.*?</a>|<span class=\"prompt\">.*?</span>");
   private static final Pattern TARGET = Pattern.compile("(?:href|src)=\"([^\"]*)\"");
-  private static final Pattern LOADED_FROM_OUTSIDE =
+  private static final Pattern LOADED_OUTSIDE =
       Pattern.compile(
           "src=\"(?:https?:)?//|<link[^>]*href=\"(?:https?:)?//"
               + "|url\\(\\s*[\"']?(?:https?:)?//|@import");
@@ -38,15 +38,15 @@ class SiteTest {
                 TARGET
                     .matcher(page.getValue())
                     .results()
-                    .map(link -> link.group(1).replaceFirst("#.*", ""))
-                    .filter(target -> !target.isEmpty())
-                    .filter(target -> !target.equals(REPOSITORY))
-                    .filter(target ->
-                        !Files.exists(
-                            target.startsWith(BLOB)
-                                ? Path.of("..", target.substring(BLOB.length()))
-                                : SITE.resolve(target)))
-                    .map(target -> page.getKey() + " -> " + target))
+                    .map(link -> Map.entry(page.getKey(), link.group(1).replaceFirst("#.*", ""))))
+            .filter(link -> !link.getValue().isEmpty())
+            .filter(link -> !REPOSITORY.equals(link.getValue()))
+            .filter(link ->
+                !Files.exists(
+                    link.getValue().startsWith(BLOB)
+                        ? Path.of("..", link.getValue().substring(BLOB.length()))
+                        : SITE.resolve(link.getValue())))
+            .map(link -> link.getKey() + " -> " + link.getValue())
             .toList();
 
     assertThat(pages).isNotEmpty();
@@ -60,7 +60,7 @@ class SiteTest {
 
     List<Path> external =
         Stream.concat(pages.entrySet().stream(), stylesheets.entrySet().stream())
-            .filter(file -> LOADED_FROM_OUTSIDE.matcher(file.getValue()).find())
+            .filter(file -> LOADED_OUTSIDE.matcher(file.getValue()).find())
             .map(Map.Entry::getKey)
             .toList();
 
@@ -78,7 +78,7 @@ class SiteTest {
 
     List<String> unsourced =
         pages.values().stream()
-            .map(html -> NOT_SOURCED_BY_KIND.matcher(html).replaceAll("<br>"))
+            .map(html -> UNSOURCED_KIND.matcher(html).replaceAll("<br>"))
             .flatMap(html -> Arrays.stream(html.split("<[^>]*>")))
             .map(text ->
                 text.replace("&amp;", "&")

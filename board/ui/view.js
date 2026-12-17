@@ -1,7 +1,7 @@
-import { grouped, manyProjects } from "../components/rows.js";
-import * as store from "../core/store.js";
 import * as flags from "./flags.js";
 import * as selection from "./selection.js";
+import * as store from "../core/store.js";
+import { grouped, manyProjects } from "../components/rows.js";
 import { shown } from "./shown.js";
 
 /** @typedef {ReturnType<typeof view>} View */
@@ -14,7 +14,7 @@ const state = {
 
 export const ordered = () => state.walked;
 
-export function view() {
+export const view = () => {
   const tasks = store.tasks();
   const showing = shown(tasks);
   const many = manyProjects(tasks);
@@ -22,13 +22,13 @@ export function view() {
   state.walked = groups.flatMap((group) => group.tasks);
   const open = selection.current(state.walked);
   return {
-    tasks,
-    shown: showing,
+    flagged: Boolean(open && flags.holds(open.id)),
     groups,
-    manyProjects: many,
-    open,
-    flagged: open ? flags.holds(open.id) : false,
     logStands: selection.logStands(),
+    manyProjects: many,
     now: Date.now(),
+    open,
+    shown: showing,
+    tasks,
   };
-}
+};

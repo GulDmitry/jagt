@@ -30,8 +30,8 @@ public class DebugTools implements McpTools {
         Effect.REPORTS,
         RecordTail.SCHEMA,
         RecordTail.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> logs.read(said));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> logs.read(said));
 
     tools.tool(
         "read_transcript",
@@ -39,8 +39,8 @@ public class DebugTools implements McpTools {
         Effect.REPORTS,
         TranscriptRead.SCHEMA,
         TranscriptRead.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> reads.transcript(said.taskId(), said.count()));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> reads.transcript(said.taskId(), said.count()));
 
     tools.tool(
         "read_screen",
@@ -48,7 +48,7 @@ public class DebugTools implements McpTools {
         Effect.REPORTS,
         ScreenRead.SCHEMA,
         ScreenRead.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> screens.screen(said));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> screens.screen(said));
   }
 }

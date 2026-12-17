@@ -1,7 +1,7 @@
 # Agent work
 
-[← practices](practices.md) · how a coding-agent session and its sub-agents spend tokens on a task; each rule kept
-only with the measurement that proved it.
+[← practices](practices.md) · how a coding-agent session and its sub-agents spend tokens on a task, under the
+[token line of First priority](../AGENTS.md#first-priority); each rule kept only with the measurement that proved it.
 
 ## Measure first
 
@@ -25,3 +25,47 @@ review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main 
 Both together: median weighted tokens per task 1.16 M before (120 tasks), 0.63 M after (four tasks).
 Per changed line the median rose, 6.5 k to 16 k: a small diff still pays a fixed floor of about 0.4 M for cold start,
 gate and review, the next driver to cut.
+
+## Startup context
+
+Every session and sub-agent pays its startup context as a cache write, then re-reads it on every call: measured over
+one week, about a quarter of all spend. Before a long or unattended run, tune the project's agent settings first.
+
+| rule | measured why |
+|---|---|
+| Measure the start: one one-word prompt on the light model, billed input plus cache write plus cache read | the number every cut below is judged by |
+| Plugins the project never uses are off in its local settings | -2.9 K |
+| Built-in tools the project never calls are denied | -3.6 K |
+| MCP servers the project never calls are disabled per project, not only their tools denied | denying tools -5.7 K; their instructions still loaded until disabled, -3.5 K more |
+| Never turn all remote connectors off with one switch | it also turned off tool deferral: every tool schema loaded in full, the start rose from 64.5 K to 81 K |
+| Rules read only for one kind of work move from the always-loaded file into an on-demand skill, whole and unchanged | a skill costs its one-line description until used: -4.7 K, with the memory index cut to one short hook a line |
+
+Together: 64.5 K to 43 K per start, on every session and sub-agent.
+
+## Turns and loops
+
+Measured over one week: 109 implementing sub-agents, 7,902 turns, 97 % of their tokens cache re-reads; 100 sessions.
+Every call re-sends the whole context, so turns, not lines read, are the cost.
+
+| rule | measured why |
+|---|---|
+| Independent reads go in one tool call, each a line range | a sub-agent's median context grew from 37 K to 143 K over a median of 64 turns |
+| A red build is read from its summary in the run's own call, every failure fixed in one pass | 25 % of 1,302 builds went red; turns after the first red took 70 % of the tokens, an upper bound |
+| Unattended work runs as a loop of fresh sessions taking backlog tasks in order | 16.5 M tokens per landed commit, against 78.6 M for sessions a human drove |
+| The loop's status (budget, context, next tasks, launchable steps) is one call printing at most 15 lines | separate status calls were 35 % of the loop sessions' tokens |
+| A standing instruction list keeps only what is in force, the rest moved to its home | 40 entries to 19 halved its share of every start |
+| A cheaper-model helper is called only where it skips the caller's context | 10 % of all tokens in 1,168 calls, two of three handed back unanswered |
+
+## Long runs
+
+Measured over one week of 84 sessions, in which one lint task spent about 45 % of the weekly limit.
+
+| rule | measured why |
+|---|---|
+| The planning session writes no code: every code change goes to a sub-agent on a light or mid model | the planning model wrote code at its own price |
+| A sub-agent past 150 K context commits what is green and hands back its next step; a fresh one continues | 2,411 of 5,539 mid-model calls ran past 200 K, each re-reading the whole context |
+| Build and lint output reach a sub-agent quiet or summarised, never whole | a full log is re-read on every later call |
+| One lint rule's findings are fixed by one recipe, a script or an automated refactoring first, in one agent and one commit | fixed class by class, one rule took about 40 commits |
+| A check a sub-agent turns red earns a rule line only when, on the lightest routed model, the brief with the line passes first time where it fails without, at fewer tokens | duplication and line length: the light model passed without the line, which cost 31 % more |
+| Coding sub-agents run one at a time in the main checkout; parallel only where wall time is asked for | ~11.9 M tokens per agent alone or in parallel (109 agents); 13 % of parallel agents' tokens sat on branches that never landed |
+| A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |

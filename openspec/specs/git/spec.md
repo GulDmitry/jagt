@@ -19,7 +19,7 @@ checkout (git refuses a push to it), else push within the repository.
 - **WHEN** `code <task> diff` shows files the task never touched **THEN** read against the request's target, never `deployBranch`
 
 ### Requirement: Nothing rewrites what left the machine
-`GitDeploy` (`HEAD:<target>`), `GitWorktrees` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push
+`GitDeploy` (`HEAD:<target>`), `BranchSync` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push
 **one** branch, never `--force` or `-u`;
 no `commit --amend` or `reset --hard` onto a pushed commit (sub-agent rule 6). The one exception: a rebase of the task's own
 branch onto its request's target. The resume or the session pushes it under `--force-with-lease` when the target moved on.
@@ -162,7 +162,7 @@ call but a read, however wrapped (quoted as data, it runs); a line naming the bo
 ### Requirement: Repositories multiply worktrees, not agents
 `task/repo/TaskRepo` SHALL be a list, `repos.get(0)` running the session. Creation is all-or-nothing (`resolveRepos`),
 unwinding what was cut wherever it fails; a task's repositories are one scope (`findByWorktree`). A round is merged
-as the least finished (`RoundReading.merged`): approved only when all are, the **worst** pipeline, each comment prefixed with its repository.
+as the least finished (`RoundMerging.merged`): approved only when all are, the **worst** pipeline, each comment prefixed with its repository.
 
 #### Scenario: Independent
 - **WHEN** two repositories move independently **THEN** two tasks, every verb per task

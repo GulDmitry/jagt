@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,17 +23,6 @@ import org.yaml.snakeyaml.error.YAMLException;
 public class CodeReviewSettings {
 
   public static final String ROLE = "code-reviewer";
-
-  /**
-   * {@code maxDiffLines} is an estimate: a diff past it is skipped. {@code maxCostUsd} is what the
-   * third-party reads of one request may cost together, the assistant's own ceiling.
-   */
-  public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
-
-    public static Settings defaults() {
-      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_MAX_COST_USD);
-    }
-  }
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
@@ -61,7 +50,7 @@ public class CodeReviewSettings {
     Object tree;
     try {
       tree = new Yaml().load(Files.readString(file));
-    } catch (IOException | YAMLException | ClassCastException unread) {
+    } catch (IOException | YAMLException | ClassCastException _) {
       return below;
     }
     Map<?, ?> document = tree instanceof Map<?, ?> found ? found : Map.of();
@@ -80,5 +69,16 @@ public class CodeReviewSettings {
 
   private static boolean flag(@Nullable Object written, boolean standing) {
     return written instanceof Boolean value ? value : standing;
+  }
+
+  /**
+   * {@code maxDiffLines} is an estimate: a diff past it is skipped. {@code maxCostUsd} is what the
+   * third-party reads of one request may cost together, the assistant's own ceiling.
+   */
+  public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
+
+    public static Settings defaults() {
+      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_COST_USD);
+    }
   }
 }

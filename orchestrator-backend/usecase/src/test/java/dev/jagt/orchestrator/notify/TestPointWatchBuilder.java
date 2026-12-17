@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.notify;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.service.StateService;
@@ -27,6 +27,6 @@ public record TestPointWatchBuilder(Path root, Arbiter.Profile profile) {
                     .withRoot(root.toString())
                     .withData(root.toString()),
                 FakeHost.machine())),
-        ignored -> profile);
+        _ -> profile);
   }
 }

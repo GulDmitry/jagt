@@ -14,6 +14,6 @@ public class ReviewVerdicts implements Verdicts {
 
   @Override
   public Optional<String> said(TaskState task) {
-    return reviews.of(task).map(MasterReview.Verdict::said);
+    return reviews.of(task).map(MasterVerdict::said);
   }
 }

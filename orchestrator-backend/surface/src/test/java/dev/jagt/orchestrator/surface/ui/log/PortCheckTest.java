@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.surface.ui.log;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.surface.ui.Console;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -25,7 +26,7 @@ class PortCheckTest {
       int port = occupied.getLocalPort();
 
       var refusal =
-          new PortCheck(code -> {})
+          new PortCheck(_ -> {}, new Console(System.out, System.err))
               .refusal(new MockEnvironment().withProperty("server.port", String.valueOf(port)));
 
       assertThat(refusal)
@@ -47,7 +48,7 @@ class PortCheckTest {
     }
 
     var refusal =
-        new PortCheck(code -> {})
+        new PortCheck(_ -> {}, new Console(System.out, System.err))
             .refusal(new MockEnvironment().withProperty("server.port", String.valueOf(freePort)));
 
     assertThat(refusal).isEmpty();
@@ -62,7 +63,7 @@ class PortCheckTest {
           new MockEnvironment()
               .withProperty("server.port", String.valueOf(occupied.getLocalPort()));
 
-      new PortCheck(exits::add)
+      new PortCheck(exits::add, new Console(System.out, System.err))
           .onApplicationEvent(
               new ApplicationEnvironmentPreparedEvent(
                   new DefaultBootstrapContext(),
@@ -76,13 +77,13 @@ class PortCheckTest {
 
   @Test
   void runsAfterTheConfigFilesAreLoaded() {
-    assertThat(new PortCheck(code -> {}).getOrder())
+    assertThat(new PortCheck(_ -> {}, new Console(System.out, System.err)).getOrder())
         .isGreaterThan(new EnvironmentPostProcessorApplicationListener().getOrder());
   }
 
   @Test
   void runsBeforeTheLoggingIsConfigured() {
-    assertThat(new PortCheck(code -> {}).getOrder())
+    assertThat(new PortCheck(_ -> {}, new Console(System.out, System.err)).getOrder())
         .isLessThan(LoggingApplicationListener.DEFAULT_ORDER);
   }
 }

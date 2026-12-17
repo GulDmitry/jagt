@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.protocol.message;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
-import dev.jagt.orchestrator.protocol.Why;
+import dev.jagt.orchestrator.protocol.WhySentence;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,11 +22,12 @@ public record PauseOrder(String taskId, String reason) implements Message {
 
   public static Schema schema(String description) {
     return TaskRef.schema(description)
-        .required(
+        .field(
             "reason",
             "string",
+            Need.REQUIRED,
             "The human's reason, in their words, one sentence of at most "
-                + Why.MAX
+                + WhySentence.MAX
                 + " characters.");
   }
 
@@ -34,9 +36,10 @@ public record PauseOrder(String taskId, String reason) implements Message {
     List<Violation> found = new ArrayList<>(new TaskRef(taskId).violations(context));
     if (reason == null) {
       found.add(new Violation("reason", "required: the reason the human gave"));
-    } else if (reason.length() > Why.MAX) {
+    } else if (reason.length() > WhySentence.MAX) {
       found.add(
-          new Violation("reason", "at most " + Why.MAX + " characters, not " + reason.length()));
+          new Violation(
+              "reason", "at most " + WhySentence.MAX + " characters, not " + reason.length()));
     }
     return found;
   }

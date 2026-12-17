@@ -20,14 +20,6 @@ public class CommandChannel implements ChannelDriver {
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final JsonMapper MAPPER = new JsonMapper();
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  record Payload(
-      String event,
-      @Nullable String task,
-      @Nullable String alias,
-      @Nullable String title,
-      @Nullable String body) {}
-
   private final Processes processes;
 
   public CommandChannel(Processes processes) {
@@ -62,4 +54,12 @@ public class CommandChannel implements ChannelDriver {
                 message.text()));
     processes.run(null, TIMEOUT, Map.of(), json, command).expectSuccess("channel command");
   }
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  record Payload(
+      String event,
+      @Nullable String task,
+      @Nullable String alias,
+      @Nullable String title,
+      @Nullable String body) {}
 }

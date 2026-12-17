@@ -1,0 +1,91 @@
+package dev.jagt.orchestrator.flow;
+
+import dev.jagt.orchestrator.flow.FlowReports.Landed;
+import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
+import java.time.Clock;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import lombok.RequiredArgsConstructor;
+
+/** The tick's door: what a task's stored facts land it on, whatever it missed. */
+@RequiredArgsConstructor
+public final class Reconciliations {
+
+  private static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
+
+  private static final String APPROVED_LINE = "approved — checks green, request approved";
+
+  private static final String FAILED_LINE = "checks failed on the pushed head";
+
+  private final ReducingStore tasks;
+  private final Clock clock;
+
+  /**
+   * The task where its stored facts land it, whatever read or report it missed; a session signing
+   * nothing is given its turn's budget to start it. Where {@code unshipped} says its worktree holds
+   * work beyond the pushed head, no request-derived status lands. A task landing nothing is decided
+   * over its steps in flight, the host read's clock held while jagt's own reach is lost; the
+   * landing stays the tick's alone.
+   */
+  public Reconciled reconcile(
+      String taskId, Budgets budgets, Arbiter.Profile profile, BooleanSupplier unshipped) {
+    AtomicReference<Reconciled> reconciled =
+        new AtomicReference<>(new Reconciled(Optional.empty(), new Decision.Stay()));
+    tasks.reduce(
+        taskId,
+        (reducer, task) -> reconciledOn(reducer, task, budgets, profile, unshipped, reconciled));
+    return reconciled.get();
+  }
+
+  private TaskState reconciledOn(
+      TaskReducer reducer,
+      TaskState task,
+      Budgets budgets,
+      Arbiter.Profile profile,
+      BooleanSupplier unshipped,
+      AtomicReference<Reconciled> reconciled) {
+    long now = clock.millis();
+    TaskState ticked =
+        reducer
+            .standing()
+            .ticked(
+                task,
+                budgets.sessionTurn().toMillis(),
+                unshipped,
+                to ->
+                    switch (to) {
+                      case APPROVED -> APPROVED_LINE;
+                      case CI_FAILED -> FAILED_LINE;
+                      case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
+                      default -> REVIEWED_LINE;
+                    },
+                now);
+    if (!ticked.equals(task)) {
+      reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay()));
+      return ticked;
+    }
+    TaskState counted = budgets.reachLost() ? HostReadBeat.held(task, now) : task;
+    Decision decision = reducer.standing().decided(counted, profile, budgets, now);
+    Decision taken =
+        decision instanceof Decision.Land land && land.move() instanceof TaskMove.Ticked
+            ? new Decision.Stay()
+            : decision;
+    reconciled.set(new Reconciled(Optional.empty(), taken));
+    return reducer.standing().attempted(counted, taken, now);
+  }
+
+  private static Optional<Landed> landed(TaskState task, TaskState ticked) {
+    TaskStatus previous = task.standing().status();
+    TaskStatus now = ticked.standing().status();
+    return previous == now ? Optional.empty() : Optional.of(new Landed(previous, now));
+  }
+
+  /**
+   * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
+   * flight call for, a retry's or a restart's attempt already written.
+   */
+  public record Reconciled(Optional<Landed> landed, Decision decision) {}
+}

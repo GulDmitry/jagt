@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,13 +17,16 @@ class TaskReducerStaleReadTest {
   void dropsSignReadBeforeTheSessionStartedOverWithItsReasonNamed() {
     List<Generation.Stale> dropped = new ArrayList<>();
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, gap -> {});
+        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, _ -> {});
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).alias("ABC-42").build();
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("ABC-42"))
+            .build();
     Generation readAt = new Generation(Generation.Kind.SESSION_START, "0");
-    TaskState restarted = reducer.sessionStartedOver(task);
+    TaskState restarted = reducer.turns().sessionStartedOver(task);
 
-    TaskState landed = reducer.signed(restarted, readAt, new SessionSign.WorkStarted(), 2_000);
+    TaskState landed =
+        reducer.turns().signed(restarted, readAt, new SessionSign.WorkStarted(), 2_000);
 
     assertThat(landed).isEqualTo(restarted);
     assertThat(dropped)
@@ -33,11 +37,11 @@ class TaskReducerStaleReadTest {
   void landsSignReadOnTheSessionStillRunning() {
     List<Generation.Stale> dropped = new ArrayList<>();
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, gap -> {});
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, _ -> {});
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     Generation readAt = new Generation(Generation.Kind.SESSION_START, "0");
 
-    TaskState landed = reducer.signed(task, readAt, new SessionSign.WorkStarted(), 2_000);
+    TaskState landed = reducer.turns().signed(task, readAt, new SessionSign.WorkStarted(), 2_000);
 
     assertThat(landed.work().session().workStartedAt()).isEqualTo(2_000);
     assertThat(dropped).isEmpty();
@@ -45,22 +49,20 @@ class TaskReducerStaleReadTest {
 
   @Test
   void headGenerationIsTheNewestTipSeen() {
-    TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.CI_POLLING).build();
+    TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
 
-    Generation head = Generation.of(Generation.Kind.HEAD, reducer.headSeen(task, "abc"));
+    Generation head = Generation.of(Generation.Kind.HEAD, reducer.hosts().headSeen(task, "abc"));
 
     assertThat(head).isEqualTo(new Generation(Generation.Kind.HEAD, "abc"));
   }
 
   @Test
   void roundGenerationIsTheRequestsLinked() {
-    TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState linked =
-        reducer.requestLinked(task, Map.of(), "https://host.example/1", false, 1_000);
+        reducer.hosts().requestLinked(task, Map.of(), "https://host.example/1", false, 1_000);
 
     Generation round = Generation.of(Generation.Kind.ROUND, linked);
 

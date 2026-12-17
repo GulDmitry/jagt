@@ -32,8 +32,9 @@ public final class MockedTypes {
     Set<String> shared = mocked(parts[0]);
     return Arrays.stream(parts)
         .skip(1)
-        .map(body -> Stream.concat(shared.stream(), mocked(body).stream())
-            .collect(Collectors.toCollection(TreeSet::new)))
+        .map(body ->
+            Stream.concat(shared.stream(), mocked(body).stream())
+                .collect(Collectors.toCollection(TreeSet::new)))
         .map(mocks -> new Sized(file.getFileName() + " " + mocks, mocks.size()));
   }
 

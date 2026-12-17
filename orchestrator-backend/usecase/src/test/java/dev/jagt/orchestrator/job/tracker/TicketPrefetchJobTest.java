@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.job.tracker.TicketTextsWorldModel.ticketTexts;
+import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -8,47 +10,32 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
-import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
-import dev.jagt.orchestrator.service.usage.UsageLedger;
-import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class TicketPrefetchJobTest {
 
-  @TempDir static Path root;
+  @TempDir private static Path root;
 
   private final StateService state = mock(StateService.class);
   private final ConfigService config = mock(ConfigService.class);
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
-  private final OrchestratorPaths paths =
-      new OrchestratorPaths(
-          OrchestratorProperties.defaults()
-              .withRoot(root.toString())
-              .withStateFile(root.resolve("state.json").toString()),
-          FakeHost.machine());
-  private final TicketTexts tickets =
-      new TicketTexts(
-          assistants,
-          new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, new FakeClock())),
-          new KeptTicketTexts(paths));
+  private final OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
+  private final TicketTexts tickets = ticketTexts().build(assistants, state, paths);
   private final TicketPrefetchJob job = new TicketPrefetchJob(config, tickets);
 
   @Test
@@ -56,8 +43,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-42",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-42")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-42"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -77,8 +64,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-43",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-43")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-43"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -99,8 +86,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-44",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-44")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-44"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -116,8 +103,8 @@ class TicketPrefetchJobTest {
   @Test
   void readsNoTicketAgainAfterRestartOrSecondEntry() {
     TaskState working =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .ticketUrl("https://tracker.example/ABC-45")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-45"))
             .build();
     Map<String, TaskState> tasks = Map.of("ABC-45", working);
     when(state.tasks()).thenReturn(tasks);
@@ -128,17 +115,12 @@ class TicketPrefetchJobTest {
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-45"))
         .thenReturn(new Answer<>(Optional.of("Summary: accept v3 calls"), TokenUsage.NONE));
     job.runOn(tasks);
-    Assistants afterRestartAssistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
-    TicketTexts restartedTickets =
-        new TicketTexts(
-            afterRestartAssistants,
-            new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, new FakeClock())),
-            new KeptTicketTexts(paths));
+    Assistants restartAssistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
+    TicketTexts restartedTickets = ticketTexts().build(restartAssistants, state, paths);
 
     new TicketPrefetchJob(config, restartedTickets).runOn(tasks);
 
-    verify(afterRestartAssistants.tracker(), never())
-        .readTicketText("https://tracker.example/ABC-45");
+    verify(restartAssistants.tracker(), never()).readTicketText("https://tracker.example/ABC-45");
     assertThat(restartedTickets.of("ABC-45")).contains("Summary: accept v3 calls");
   }
 }

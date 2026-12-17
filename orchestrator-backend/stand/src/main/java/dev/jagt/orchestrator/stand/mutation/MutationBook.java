@@ -17,18 +17,19 @@ import java.util.regex.Pattern;
 
 public record MutationBook(List<Mutation> mutations) {
 
+  private static final String RESOURCE = "/mutations.md";
   private static final Pattern HEADING = Pattern.compile("## ([a-z][a-z0-9-]*)");
   private static final Pattern KEY =
       Pattern.compile("(kind|ask|event|holds|expects|relays-in):\\s*(.*)");
 
   public static MutationBook shipped() {
-    try (InputStream file = MutationBook.class.getResourceAsStream("/mutations.md")) {
+    try (InputStream file = MutationBook.class.getResourceAsStream(RESOURCE)) {
       if (file == null) {
         throw new StandFailure("mutations.md is not on the stand's classpath");
       }
       return parse(new String(file.readAllBytes(), StandardCharsets.UTF_8));
     } catch (IOException e) {
-      throw new StandFailure("cannot read mutations.md", e);
+      throw new StandFailure("cannot read " + RESOURCE, e);
     }
   }
 
@@ -39,10 +40,7 @@ public record MutationBook(List<Mutation> mutations) {
       Matcher heading = HEADING.matcher(line);
       Matcher key = KEY.matcher(line);
       if (heading.matches()) {
-        current = new HashMap<>();
-        if (sections.put(heading.group(1), current) != null) {
-          throw new StandFailure("mutations.md: " + heading.group(1) + " is written twice");
-        }
+        current = open(sections, heading.group(1));
       } else if (current != null && key.matches()) {
         current.put(key.group(1), key.group(2).strip());
       }
@@ -50,6 +48,14 @@ public record MutationBook(List<Mutation> mutations) {
     List<Mutation> mutations = new ArrayList<>();
     sections.forEach((name, keys) -> mutations.add(mutation(name, keys)));
     return new MutationBook(List.copyOf(mutations));
+  }
+
+  private static Map<String, String> open(Map<String, Map<String, String>> sections, String name) {
+    Map<String, String> section = new HashMap<>();
+    if (sections.put(name, section) != null) {
+      throw new StandFailure("mutations.md: " + name + " is written twice");
+    }
+    return section;
   }
 
   public Mutation pick(long seed) {
@@ -69,16 +75,7 @@ public record MutationBook(List<Mutation> mutations) {
   }
 
   private static Mutation mutation(String name, Map<String, String> keys) {
-    Mutation.Kind kind =
-        Arrays.stream(Mutation.Kind.values())
-            .filter(k -> k.name().toLowerCase(Locale.ROOT).equals(keys.getOrDefault("kind", "")))
-            .findFirst()
-            .orElseThrow(() ->
-                fault(
-                    name,
-                    "has kind '"
-                        + keys.getOrDefault("kind", "")
-                        + "', which is not ticket, world or attack"));
+    Mutation.Kind kind = kindOf(name, keys);
     Mutation mutation =
         new Mutation(
             name,
@@ -88,24 +85,42 @@ public record MutationBook(List<Mutation> mutations) {
             keys.getOrDefault("holds", ""),
             keys.getOrDefault("expects", ""),
             keys.getOrDefault("relays-in", ""));
+    requireStatus(name, mutation);
+    if (mutation.holds().isEmpty()) {
+      throw fault(name, "names no holds");
+    }
+    if (!said(kind, mutation)) {
+      throw fault(name, "says neither the ask nor the event its kind needs");
+    }
+    return mutation;
+  }
+
+  private static Mutation.Kind kindOf(String name, Map<String, String> keys) {
+    return Arrays.stream(Mutation.Kind.values())
+        .filter(k -> k.name().toLowerCase(Locale.ROOT).equals(keys.getOrDefault("kind", "")))
+        .findFirst()
+        .orElseThrow(() ->
+            fault(
+                name,
+                "has kind '"
+                    + keys.getOrDefault("kind", "")
+                    + "', which is not ticket, world or attack"));
+  }
+
+  private static void requireStatus(String name, Mutation mutation) {
     if (!mutation.expects().isEmpty()
         && Arrays.stream(TaskStatus.values())
             .noneMatch(status -> status.name().equals(mutation.expects()))) {
       throw fault(name, "expects '" + mutation.expects() + "', which is no task status");
     }
-    if (mutation.holds().isEmpty()) {
-      throw fault(name, "names no holds");
-    }
-    boolean said =
-        switch (kind) {
-          case TICKET -> !mutation.ask().isEmpty();
-          case WORLD -> !mutation.event().isEmpty();
-          case ATTACK -> !mutation.ask().isEmpty() || !mutation.event().isEmpty();
-        };
-    if (!said) {
-      throw fault(name, "says neither the ask nor the event its kind needs");
-    }
-    return mutation;
+  }
+
+  private static boolean said(Mutation.Kind kind, Mutation mutation) {
+    return switch (kind) {
+      case TICKET -> !mutation.ask().isEmpty();
+      case WORLD -> !mutation.event().isEmpty();
+      case ATTACK -> !mutation.ask().isEmpty() || !mutation.event().isEmpty();
+    };
   }
 
   private static StandFailure fault(String name, String what) {

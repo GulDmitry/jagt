@@ -1,9 +1,8 @@
 dev.jagt.orchestrator.acceptanceeval.AcceptanceEvalWorkspace
-dev.jagt.orchestrator.adapter.agent.MasterEvalTranscripts
+dev.jagt.orchestrator.adapter.agent.claude.MasterEvalTranscripts
 dev.jagt.orchestrator.board.BoardBrowser
 dev.jagt.orchestrator.board.BoardPageContext
 dev.jagt.orchestrator.e2e.E2eFlow
-dev.jagt.orchestrator.e2e.E2eWorkspace
 dev.jagt.orchestrator.e2e.FlowHarness
 dev.jagt.orchestrator.e2e.MasterModeCase
 dev.jagt.orchestrator.e2e.ReviewRoundCase
@@ -49,4 +48,3 @@ dev.jagt.orchestrator.service.git.ScriptedProcesses
 dev.jagt.orchestrator.startup.WorkingDirHost
 dev.jagt.orchestrator.surface.mcp.AnsweringMcpTools
 dev.jagt.orchestrator.surface.mcp.ThrowingMcpTools
-dev.jagt.statechart.Lamp

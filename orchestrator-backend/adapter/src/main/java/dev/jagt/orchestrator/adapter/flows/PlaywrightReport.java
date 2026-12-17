@@ -22,7 +22,7 @@ final class PlaywrightReport {
   private final JsonNode document;
 
   PlaywrightReport(String json) {
-    this.document = MAPPER.readTree(json);
+    document = MAPPER.readTree(json);
   }
 
   boolean isReport() {
@@ -49,7 +49,7 @@ final class PlaywrightReport {
         switch (test.path("status").asString("")) {
           case "expected" -> {}
           case "unexpected" -> failed.add(title);
-          default -> unstable.add(title);
+          case null, default -> unstable.add(title);
         }
         attachments(test, evidence);
       }

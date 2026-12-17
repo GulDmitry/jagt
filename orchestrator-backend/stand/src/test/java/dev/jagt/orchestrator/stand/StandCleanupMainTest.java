@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandCleanupMainTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void mainRemovesTheRootsOfDeadRuns() throws Exception {

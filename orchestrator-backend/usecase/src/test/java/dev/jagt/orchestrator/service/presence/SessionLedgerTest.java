@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -23,14 +23,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 class SessionLedgerTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
 
   @BeforeEach
   void putTask() {
     state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
   }
 
   @Test
@@ -91,7 +91,7 @@ class SessionLedgerTest {
   void dropsTheSignReadOnTheSessionThatStartedOver() {
     state.updateTask(
         "ABC-1",
-        new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {})
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).turns()
             ::sessionStartedOver);
 
     new SessionLedger(state, new FakeClock())

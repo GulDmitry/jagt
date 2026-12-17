@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.board;
 
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.role.HeaderChips;
@@ -19,17 +19,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class HeaderState {
 
-  private final Jobs jobs;
+  private final JobScheduler jobs;
   private final Reach reach;
   private final Clock clock;
   private final List<HeaderChips> chips;
   private final ModelRoles roles;
 
-  Jobs.Summary summary() {
+  JobScheduler.Summary summary() {
     return jobs.summary(clock.millis());
   }
 
-  List<Jobs.Status> statuses() {
+  List<JobScheduler.Status> statuses() {
     return jobs.statuses(clock.millis());
   }
 

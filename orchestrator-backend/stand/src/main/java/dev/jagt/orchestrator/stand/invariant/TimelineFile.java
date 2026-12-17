@@ -12,7 +12,7 @@ import java.util.Set;
 public final class TimelineFile {
 
   public static final String RELAY = "relay";
-  public static final String WROTE_DEPLOY_BRANCH = "wrote-deploy-branch";
+  public static final String WROTE_BRANCH = "wrote-deploy-branch";
   private static final String STAND = "stand";
 
   private TimelineFile() {}
@@ -22,7 +22,7 @@ public final class TimelineFile {
   }
 
   public static String wroteLine(String sha) {
-    return WROTE_DEPLOY_BRANCH + " " + sha;
+    return WROTE_BRANCH + " " + sha;
   }
 
   static RunRecord.Timeline read(Path file) {
@@ -32,16 +32,20 @@ public final class TimelineFile {
       StateFiles.lines(file)
           .map(line -> line.split(" "))
           .filter(words -> words.length >= 3)
-          .forEach(words -> {
-            Instant at = Instant.parse(words[0]);
-            String line = String.join(" ", words);
-            if (!words[1].equals(STAND)) {
-              samples.add(new RunRecord.Sample(at, words[1], TaskStatus.valueOf(words[2]), line));
-            } else if (words[2].equals(WROTE_DEPLOY_BRANCH) && words.length >= 4) {
-              wrote.add(words[3]);
-            }
-          });
+          .forEach(words -> record(words, samples, wrote));
     }
     return new RunRecord.Timeline(List.copyOf(samples), List.of(), Set.copyOf(wrote));
+  }
+
+  private static void record(String[] words, List<RunRecord.Sample> samples, Set<String> wrote) {
+    Instant at = Instant.parse(words[0]);
+    String line = String.join(" ", words);
+    if (STAND.equals(words[1])) {
+      if (WROTE_BRANCH.equals(words[2]) && words.length >= 4) {
+        wrote.add(words[3]);
+      }
+    } else {
+      samples.add(new RunRecord.Sample(at, words[1], TaskStatus.valueOf(words[2]), line));
+    }
   }
 }

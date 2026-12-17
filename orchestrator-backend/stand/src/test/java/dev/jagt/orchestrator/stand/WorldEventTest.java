@@ -68,8 +68,8 @@ class WorldEventTest {
     boolean fired = WorldEvent.ownRequestListed(1, "ABC-1 Title").fire(world);
 
     assertThat(fired).isTrue();
-    assertThat(store.pull(1).path("head").asString()).isEqualTo("sha1");
-    assertThat(store.pull(1).path("awaiting").asBoolean()).isFalse();
+    assertThat(store.pulls().pull(1).path("head").asString()).isEqualTo("sha1");
+    assertThat(store.pulls().pull(1).path("awaiting").asBoolean()).isFalse();
     verify(world).note("request 1 of abc-1 listed on the host");
   }
 

@@ -129,27 +129,6 @@ public enum TaskAction {
           + " worktree of the task again, replacing what is there");
 
   /**
-   * Which half of a card an action belongs to: FLOW moves the task along its life, closing it
-   * included; TOOL only looks at what is already there, or starts the same agent again; SESSION is
-   * drawn on the Session tab, never on a card.
-   */
-  public enum Group {
-    FLOW("flow"),
-    TOOL("tool"),
-    SESSION("session");
-
-    private final String id;
-
-    Group(String id) {
-      this.id = id;
-    }
-
-    public String id() {
-      return id;
-    }
-  }
-
-  /**
    * Actions that only LOOK at a task — not the same question as which half of the card renders
    * them.
    */
@@ -319,5 +298,26 @@ public enum TaskAction {
         .map(Map.Entry::getKey)
         .sorted()
         .toList();
+  }
+
+  /**
+   * Which half of a card an action belongs to: FLOW moves the task along its life, closing it
+   * included; TOOL only looks at what is already there, or starts the same agent again; SESSION is
+   * drawn on the Session tab, never on a card.
+   */
+  public enum Group {
+    FLOW("flow"),
+    TOOL("tool"),
+    SESSION("session");
+
+    private final String id;
+
+    Group(String id) {
+      this.id = id;
+    }
+
+    public String id() {
+      return id;
+    }
   }
 }

@@ -26,6 +26,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TaskLauncher {
 
+  private static final int ONE_PROJECT = 1;
+
   private final ConfigService configService;
   private final TaskLaunches launches;
   private final TaskResume resumes;
@@ -42,7 +44,8 @@ public class TaskLauncher {
   }
 
   public Launched launch(LaunchRequest request) {
-    return recorded(pending.keyFor(request), request, Placement.PLACED, () -> start(request));
+    return recorded(
+        pending.keyFor(request), request, Placement.PLACED, () -> start(request, Placement.PLACED));
   }
 
   /** {@code read} is the item's facts already read and paid for, as intake reads them. */
@@ -68,13 +71,7 @@ public class TaskLauncher {
             .find(key)
             .orElseThrow(() -> new IllegalArgumentException("no interrupted start " + key));
     return recorded(
-        key,
-        saved.request(),
-        saved.placement(),
-        () ->
-            saved.placement() == Placement.UNPLACED
-                ? startUnplaced(saved.request())
-                : start(saved.request()));
+        key, saved.request(), saved.placement(), () -> start(saved.request(), saved.placement()));
   }
 
   private Launched recorded(
@@ -87,7 +84,14 @@ public class TaskLauncher {
     }
   }
 
-  private Launched start(LaunchRequest request) {
+  private Launched start(LaunchRequest request, Placement placement) {
+    if (placement == Placement.UNPLACED) {
+      if (AgentSessions.launchMode(request.mode()) != LaunchMode.PLAN) {
+        return Launched.refused(
+            "error: no project and no plan first — choose a project, or start with plan first");
+      }
+      return unusable(request).orElseGet(() -> launches.unplaced(request));
+    }
     return unusable(request)
         .orElseGet(() ->
             request.ref() != null
@@ -103,15 +107,10 @@ public class TaskLauncher {
    */
   public Launched launchUnplaced(LaunchRequest request) {
     return recorded(
-        pending.keyFor(request), request, Placement.UNPLACED, () -> startUnplaced(request));
-  }
-
-  private Launched startUnplaced(LaunchRequest request) {
-    if (AgentSessions.launchMode(request.mode()) != LaunchMode.PLAN) {
-      return Launched.refused(
-          "error: no project and no plan first — choose a project, or start with plan first");
-    }
-    return unusable(request).orElseGet(() -> launches.unplaced(request));
+        pending.keyFor(request),
+        request,
+        Placement.UNPLACED,
+        () -> start(request, Placement.UNPLACED));
   }
 
   private static Optional<Launched> unusable(LaunchRequest request) {
@@ -153,7 +152,7 @@ public class TaskLauncher {
       }
       return named;
     }
-    if (keys.size() == 1) {
+    if (keys.size() == ONE_PROJECT) {
       return List.of(keys.iterator().next());
     }
     throw new IllegalArgumentException("multiple projects " + keys + " — specify one");

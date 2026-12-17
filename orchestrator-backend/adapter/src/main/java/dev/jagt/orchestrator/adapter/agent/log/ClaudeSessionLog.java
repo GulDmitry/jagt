@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,7 +37,7 @@ public class ClaudeSessionLog implements SessionLog {
   public Spent spent(Path log, long from, long limit) {
     try {
       return counted(log, from, limit);
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       ClaudeSessionLog.log
           .atDebug()
           .setMessage("session log unread")
@@ -73,7 +74,7 @@ public class ClaudeSessionLog implements SessionLog {
    * is counted once. A message at the window's end may still be getting blocks: it is left for the
    * next read, unless it is all the window holds.
    */
-  private int linesBeforeAnOpenMessage(String[] lines) {
+  private int linesBeforeAnOpenMessage(String... lines) {
     String last = messageIdIn(lines[lines.length - 1]);
     if (last == null) {
       return lines.length;
@@ -102,7 +103,7 @@ public class ClaudeSessionLog implements SessionLog {
     }
     try {
       return mapper.readTree(line).path("message").path("id").asString(null);
-    } catch (RuntimeException unreadable) {
+    } catch (JacksonException _) {
       return null;
     }
   }
@@ -131,7 +132,7 @@ public class ClaudeSessionLog implements SessionLog {
                 return TokenUsage.ofUnpricedCall(input + cacheWrite, cacheRead, output);
               });
       return firstTurn && usage.has("cache_read_input_tokens") ? turn.asStart() : turn;
-    } catch (RuntimeException unreadable) {
+    } catch (JacksonException _) {
       return TokenUsage.NONE;
     }
   }

@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -25,7 +25,7 @@ import org.springframework.context.SmartLifecycle;
 
 class ShutdownEndingsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private SessionLedger ledger;
@@ -36,9 +36,9 @@ class ShutdownEndingsTest {
     state = stateService().withRoot(root).build();
     ledger = new SessionLedger(state, new FakeClock());
     sessions = mock(AgentSessions.class);
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    state.putTask("ABC-2", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    state.putTask("ABC-3", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-2", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-3", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
   }
 
   @Test
@@ -95,7 +95,7 @@ class ShutdownEndingsTest {
             .withPropertyValues("orchestrator.on-stop=end")
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions));
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     verify(sessions).killWindows("ABC-1");
   }
@@ -108,7 +108,7 @@ class ShutdownEndingsTest {
         new ApplicationContextRunner()
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions));
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     verify(sessions, never()).killWindows("ABC-1");
     assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
@@ -117,44 +117,46 @@ class ShutdownEndingsTest {
 
   @Test
   void endsOneSessionStartedWhileTheWebServerDrains() {
-    SmartLifecycle webServer =
-        new SmartLifecycle() {
-          private boolean running;
-
-          @Override
-          public void start() {
-            running = true;
-          }
-
-          @Override
-          public void stop() {
-            running = false;
-            ledger.sign(
-                "ABC-1",
-                new Generation(Generation.Kind.SESSION_START, "0"),
-                new SessionSign.WorkStarted());
-          }
-
-          @Override
-          public boolean isRunning() {
-            return running;
-          }
-
-          @Override
-          public int getPhase() {
-            return SmartLifecycle.DEFAULT_PHASE - 2048;
-          }
-        };
+    SmartLifecycle webServer = new DrainingWebServer();
     ApplicationContextRunner runner =
         new ApplicationContextRunner()
             .withPropertyValues("orchestrator.on-stop=end")
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions))
             .withBean(SmartLifecycle.class, () -> webServer);
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);
     verify(sessions).killWindows("ABC-1");
+  }
+
+  private final class DrainingWebServer implements SmartLifecycle {
+
+    private boolean running;
+
+    @Override
+    public void start() {
+      running = true;
+    }
+
+    @Override
+    public void stop() {
+      running = false;
+      ledger.sign(
+          "ABC-1",
+          new Generation(Generation.Kind.SESSION_START, "0"),
+          new SessionSign.WorkStarted());
+    }
+
+    @Override
+    public boolean isRunning() {
+      return running;
+    }
+
+    @Override
+    public int getPhase() {
+      return SmartLifecycle.DEFAULT_PHASE - 2048;
+    }
   }
 }

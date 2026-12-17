@@ -8,7 +8,13 @@ import lombok.With;
  * Runs scripted flows against one environment and answers per flow what the run proved. A flow that
  * could not be run is {@link Verdict#UNPROVABLE}, never {@link Verdict#FAILED}.
  */
+@FunctionalInterface
 public interface FlowRunner {
+
+  /**
+   * One result per flow, in the order given, run as the folder of the checker {@code role} says.
+   */
+  List<FlowResult> run(String role, Path worktree, List<String> flows, String environment);
 
   enum Verdict {
     PASSED,
@@ -30,9 +36,4 @@ public interface FlowRunner {
       return new FlowResult("", Verdict.UNPROVABLE, "", List.of());
     }
   }
-
-  /**
-   * One result per flow, in the order given, run as the folder of the checker {@code role} says.
-   */
-  List<FlowResult> run(String role, Path worktree, List<String> flows, String environment);
 }

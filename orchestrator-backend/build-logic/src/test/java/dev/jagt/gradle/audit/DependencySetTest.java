@@ -3,6 +3,7 @@ package dev.jagt.gradle.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,7 +20,7 @@ class DependencySetTest {
         "board/package-lock.json"
       })
   void scansWhenTheDependencySetChanged(String path) {
-    assertThat(DependencySet.scanNeeded("origin/main", base -> List.of("README.md", path)))
+    assertThat(DependencySet.scanNeeded("origin/main", _ -> List.of("README.md", path)))
         .isTrue();
   }
 
@@ -28,19 +29,19 @@ class DependencySetTest {
     assertThat(
             DependencySet.scanNeeded(
                 "origin/main",
-                base -> List.of("orchestrator-backend/core/src/main/java/A.java", "docs/a.md")))
+                _ -> List.of("orchestrator-backend/core/src/main/java/A.java", "docs/a.md")))
         .isFalse();
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"all", " "})
   void scansAlwaysWhenTheBaseIsAllOrBlank(String base) {
-    assertThat(DependencySet.scanNeeded(base, ignored -> List.of())).isTrue();
+    assertThat(DependencySet.scanNeeded(base, _ -> List.of())).isTrue();
   }
 
   @Test
   void scansAlwaysWhenThereIsNoBase() {
-    assertThat(DependencySet.scanNeeded(null, ignored -> List.of())).isTrue();
+    assertThat(DependencySet.scanNeeded(null, _ -> List.of())).isTrue();
   }
 
   @Test
@@ -48,8 +49,8 @@ class DependencySetTest {
     assertThat(
             DependencySet.scanNeeded(
                 "origin/main",
-                base -> {
-                  throw new IllegalStateException();
+                _ -> {
+                  throw new GradleException("git diff failed");
                 }))
         .isTrue();
   }

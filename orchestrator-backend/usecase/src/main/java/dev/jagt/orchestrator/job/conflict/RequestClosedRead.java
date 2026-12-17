@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
@@ -47,7 +48,7 @@ class RequestClosedRead implements ConflictRead {
   private static boolean toldGone(TaskState task, TaskRepo repo) {
     return task.round()
         .toldOrNone()
-        .said(ToldOnce.Kind.CONFLICT_REQUEST_GONE, Objects.requireNonNull(repo.mrUrl()));
+        .said(ToldOnce.Kind.REQUEST_GONE, Objects.requireNonNull(repo.mrUrl()));
   }
 
   private static Optional<TaskRepo> conflictedRepo(TaskState task) {
@@ -62,8 +63,7 @@ class RequestClosedRead implements ConflictRead {
 
   private void reportGone(String taskId, String request) {
     stateService.reduce(
-        taskId,
-        (reducer, task) -> reducer.told(task, ToldOnce.Kind.CONFLICT_REQUEST_GONE, request));
+        taskId, (reducer, task) -> reducer.gates().told(task, ToldOnce.Kind.REQUEST_GONE, request));
   }
 
   private boolean readRequest(String taskId, TaskRepo repo) {
@@ -86,7 +86,7 @@ class RequestClosedRead implements ConflictRead {
           .addKeyValue("effect", "read again in a minute")
           .log();
       return false;
-    } catch (RuntimeException failed) {
+    } catch (PortFailure failed) {
       faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("request of the conflicted repository not read")

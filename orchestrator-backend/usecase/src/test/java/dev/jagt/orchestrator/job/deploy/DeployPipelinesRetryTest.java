@@ -4,13 +4,6 @@ import static dev.jagt.orchestrator.job.TestDeployedTaskBuilder.deployedTask;
 import static dev.jagt.orchestrator.job.deploy.TestDeployPipelinesBuilder.deployPipelines;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -35,6 +28,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 class DeployPipelinesRetryTest {
 
@@ -44,11 +39,11 @@ class DeployPipelinesRetryTest {
   private static final Clock CLOCK =
       Clock.fixed(Instant.parse("2026-11-04T12:00:00Z"), ZoneOffset.UTC);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
-  private final CodeHost pipelines = mock(CodeHost.class);
-  private final RedCauses causes = mock(RedCauses.class);
-  private final DeployFixWorktrees fixes = mock(DeployFixWorktrees.class);
+  private final CodeHost pipelines = Mockito.mock(CodeHost.class);
+  private final RedCauses causes = Mockito.mock(RedCauses.class);
+  private final DeployFixWorktrees fixes = Mockito.mock(DeployFixWorktrees.class);
   private StateService state;
   private DeployPipelines deploys;
 
@@ -56,20 +51,20 @@ class DeployPipelinesRetryTest {
   void redOnTheCode() {
     state = stateService().withRoot(root).build();
     deploys = deployPipelines().build(pipelines, causes, fixes, state, CLOCK);
-    when(pipelines.onCommit("shop", REMOTE, SHA))
+    Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", URL)), TokenUsage.NONE));
-    when(causes.judgeDeploy("ABC-42", "shop", URL))
-        .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, "", Optional.empty()));
-    when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
+    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
+        .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, ""));
+    Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
   }
 
   static Stream<Arguments> redCommitsStandingOnLaterGreenPipeline() {
     return Stream.of(
-        arguments(
+        Arguments.arguments(
             "after its re-run",
             Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)),
-        arguments(
+        Arguments.arguments(
             "without re-running the red one", Deployment.Target.of("shop", "dev").withMerge(SHA)));
   }
 
@@ -80,13 +75,14 @@ class DeployPipelinesRetryTest {
         deployedTask()
             .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
             .build());
-    when(pipelines.retryFailed("shop", URL))
+    Mockito.when(pipelines.retryFailed("shop", URL))
         .thenReturn(new Answer<>(Optional.of("re-run"), TokenUsage.NONE));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.WAITING);
-    verify(fixes, never()).open(any(), anyString(), anyString());
+    Mockito.verify(fixes, Mockito.never())
+        .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     assertThat(
             Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
                 .targets()
@@ -114,7 +110,8 @@ class DeployPipelinesRetryTest {
                 "shop",
                 URL,
                 List.of()));
-    verify(pipelines, never()).retryFailed(anyString(), anyString());
+    Mockito.verify(pipelines, Mockito.never())
+        .retryFailed(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
   }
 
   @Test
@@ -125,10 +122,9 @@ class DeployPipelinesRetryTest {
             .withTargets(
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
-    when(causes.judgeDeploy("ABC-42", "shop", URL))
+    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
         .thenReturn(
-            new RedCauses.Verdict(
-                RedCause.CODE, false, "", Optional.empty(), "verifyBuild (script_failure)"));
+            new RedCauses.Verdict(RedCause.CODE, false, "", "verifyBuild (script_failure)"));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
@@ -143,7 +139,7 @@ class DeployPipelinesRetryTest {
   void redDeployCommitStandsOnLaterGreenPipelineWithoutAnotherReRunOrFixWorktree(
       String situation, Deployment.Target target) {
     state.putTask("ABC-42", deployedTask().withTargets(List.of(target)).build());
-    when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
+    Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(
             new Answer<>(
                 Optional.of(
@@ -154,8 +150,10 @@ class DeployPipelinesRetryTest {
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.GREEN);
-    verify(fixes, never()).open(any(), anyString(), anyString());
-    verify(pipelines, never()).retryFailed(anyString(), anyString());
+    Mockito.verify(fixes, Mockito.never())
+        .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+    Mockito.verify(pipelines, Mockito.never())
+        .retryFailed(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
   }
 
   @Test
@@ -165,7 +163,7 @@ class DeployPipelinesRetryTest {
         deployedTask()
             .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
             .build());
-    when(pipelines.retryFailed("shop", URL))
+    Mockito.when(pipelines.retryFailed("shop", URL))
         .thenReturn(Answer.failed(TokenUsage.NONE, "glab exited 1: 403"));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
@@ -182,7 +180,7 @@ class DeployPipelinesRetryTest {
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
     TaskState task = state.task("ABC-42").orElseThrow();
-    when(fixes.open(task, "ABC-42", "shop"))
+    Mockito.when(fixes.open(task, "ABC-42", "shop"))
         .thenReturn(Optional.of("the path holds another checkout"));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", task);

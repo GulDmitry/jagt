@@ -1,7 +1,6 @@
-import { onVerbClick } from "./chips.js";
-import { refresh } from "./refresh.js";
+import "./reach.js";
+import "./chipdetail.js";
 import { onSent } from "./submit.js";
-import { runGlobal } from "./verbs.js";
+import { refresh } from "./refresh.js";
 
 onSent(refresh);
-onVerbClick(runGlobal);

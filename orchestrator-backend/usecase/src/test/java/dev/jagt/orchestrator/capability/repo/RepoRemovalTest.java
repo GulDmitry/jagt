@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.repo.RepoDeparture;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RepoRemovalTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final CodeHost host = mock(CodeHost.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);
@@ -46,9 +47,9 @@ class RepoRemovalTest {
     TaskRepo web = new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web");
     state.putTask(
         "ABC-42",
-        TaskState.builder(
-                List.of(new TaskRepo("api", "/api-wt", "git@host:g/api.git", "http://mr/api"), web),
-                TaskStatus.REVIEWED)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(
+                List.of(new TaskRepo("api", "/api-wt", "git@host:g/api.git", "http://mr/api"), web))
             .build());
     when(host.closeRequest("web", "git@host:g/web.git", "http://mr/web"))
         .thenReturn(new Answer<>(Optional.of("closed"), TokenUsage.NONE));
@@ -64,7 +65,8 @@ class RepoRemovalTest {
     TaskRepo web = TaskRepo.of("web", "/web-wt");
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
 
     String said = new RepoRemoval(state, host, departure).remove("ABC-42", "web");
@@ -78,11 +80,11 @@ class RepoRemovalTest {
   void leavesTheRepositoryOnTheTaskAndNamesTheHostsCauseWhenTheCloseFails() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(
                 List.of(
                     TaskRepo.of("api", "/api-wt"),
-                    new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")),
-                TaskStatus.REVIEWED)
+                    new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")))
             .build());
     when(host.closeRequest("web", "git@host:g/web.git", "http://mr/web"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "gh exited 1: no permission"));
@@ -91,7 +93,8 @@ class RepoRemovalTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("gh exited 1: no permission");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(departure);
   }
 
@@ -99,12 +102,12 @@ class RepoRemovalTest {
   void closesNothingForRequestTheHostMerged() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(
                 List.of(
                     TaskRepo.of("api", "/api-wt"),
                     new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")
-                        .withMergedByHost()),
-                TaskStatus.REVIEWED)
+                        .withMergedByHost()))
             .build());
 
     new RepoRemoval(state, host, departure).remove("ABC-42", "web");
@@ -116,9 +119,8 @@ class RepoRemovalTest {
   @Test
   void refusesProjectTheTaskDoesNotWorkIn() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
 
     assertThatThrownBy(() ->
@@ -130,9 +132,8 @@ class RepoRemovalTest {
   @Test
   void refusesThePrimaryRepositoryBecauseTheSessionStandsInIt() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
 
     assertThatThrownBy(() ->
@@ -147,10 +148,9 @@ class RepoRemovalTest {
         Deployment.defaults()
             .withTargets(List.of(Deployment.Target.of("web", "dev").withMerge("abc123")));
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.DEPLOYED)
-            .deployment(deployed)
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
+            .work(wb -> wb.deployment(deployed))
             .build();
 
     assertThatThrownBy(() ->
@@ -162,9 +162,8 @@ class RepoRemovalTest {
   @Test
   void acceptsRepositoryTheTaskHoldsBesideItsPrimary() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
 
     assertThatCode(() ->

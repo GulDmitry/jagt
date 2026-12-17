@@ -6,101 +6,44 @@ import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class RunEndTest {
 
-  @Test
-  void judgeRunIsHeldOnceTheTimelineWasQuietForMinuteWithNothingToPress() {
+  @ParameterizedTest
+  @CsvSource({
+    "JUDGE,false,false,IN_PROGRESS,false,60,true",
+    "ACT,false,false,IN_PROGRESS,false,60,false",
+    "ACT,false,false,IN_PROGRESS,false,600,true",
+    "ACT,true,true,DEPLOY_CONFLICT,false,60,true",
+    "JUDGE,false,false,IN_PROGRESS,false,1,false",
+    "ACT,true,true,DEPLOY_CONFLICT,true,1,true",
+    "JUDGE,true,false,DEPLOY_CONFLICT,false,1,true",
+    "ACT,true,true,DEPLOY_CONFLICT,false,1,false",
+    "ACT,false,false,DEPLOY_CONFLICT,true,1,false"
+  })
+  void runIsHeldOnlyOnceTheTimelineWasQuietLongEnoughOrTheConflictStepArrived(
+      StandMode mode,
+      boolean expectsConflict,
+      boolean conflictStepComes,
+      String status,
+      boolean conflictRelayed,
+      long quietSeconds,
+      boolean expected) {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
-    when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.ownerIs("YOU")).thenReturn(true);
+    when(latest.statusIs("DEPLOY_CONFLICT")).thenReturn("DEPLOY_CONFLICT".equals(status));
+    when(relays.relayed("conflict")).thenReturn(conflictRelayed);
+    when(timeline.stalledFor(Duration.ofSeconds(quietSeconds))).thenReturn(true);
 
-    boolean held = new RunEnd(StandMode.JUDGE, false, false).held(timeline, true);
+    boolean held = new RunEnd(mode, expectsConflict, conflictStepComes).held(timeline, true);
 
-    assertThat(held).isTrue();
-  }
-
-  @Test
-  void judgeRunIsNotHeldWhileTheTimelineStillMoves() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
-    when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(false);
-
-    boolean held = new RunEnd(StandMode.JUDGE, false, false).held(timeline, true);
-
-    assertThat(held).isFalse();
-  }
-
-  @Test
-  void anActRunIsNotHeldOnNothingToPressBecauseTheMasterPressesOnYourTurn() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
-    when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
-
-    boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
-
-    assertThat(held).isFalse();
-  }
-
-  @Test
-  void anActRunIsHeldAfterTenMinutesWithoutChange() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
-    when(timeline.stalledFor(Duration.ofMinutes(10))).thenReturn(true);
-
-    boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
-
-    assertThat(held).isTrue();
-  }
-
-  @Test
-  void deployConflictRunIsHeldAsSoonAsTheConflictStepReachedTheSession() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-    when(timeline.relayed("conflict")).thenReturn(true);
-
-    boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
-
-    assertThat(held).isTrue();
-  }
-
-  @Test
-  void deployConflictRunIsHeldAfterMinuteWithoutTheConflictStep() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-    when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
-
-    boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
-
-    assertThat(held).isTrue();
-  }
-
-  @Test
-  void deployConflictRunIsHeldAtOnceWhereNoConflictStepComes() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-
-    boolean held = new RunEnd(StandMode.JUDGE, true, false).held(timeline, true);
-
-    assertThat(held).isTrue();
-  }
-
-  @Test
-  void deployConflictRunWaitsWhileTheConflictStepIsStillComing() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-
-    boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
-
-    assertThat(held).isFalse();
+    assertThat(held).isEqualTo(expected);
   }
 
   @Test
@@ -136,7 +79,7 @@ class RunEndTest {
     Timeline timeline = mock(Timeline.class);
     when(timeline.stalledFor(Duration.ofSeconds(3))).thenReturn(true);
 
-    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingOnTheReviewer(true, timeline);
+    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
 
     assertThat(waiting).isTrue();
   }
@@ -145,20 +88,8 @@ class RunEndTest {
   void runKeepsGoingWhileSomethingElseStillMovesBesideTheWaitingSweeps() {
     Timeline timeline = mock(Timeline.class);
 
-    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingOnTheReviewer(true, timeline);
+    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
 
     assertThat(waiting).isFalse();
-  }
-
-  @Test
-  void deployConflictNoMutationExpectedIsNotHeldAtTheConflictRelay() {
-    Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-    when(timeline.relayed("conflict")).thenReturn(true);
-
-    boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
-
-    assertThat(held).isFalse();
   }
 }

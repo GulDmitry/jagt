@@ -13,11 +13,11 @@ import java.util.stream.Stream;
 
 public final class FixedBugCommits {
 
-  static final String CUTOFF = "865adc57dd11f34daaa5321682dfc55fced42a18";
+  static final String CUTOFF = "983e9e8e1c7e7b5bef34ea0ab4e28f57b6793ec6";
 
   static final String POSTMORTEM_CUTOFF = "6969ccdd07149e212560f8c6e741721251380db1";
 
-  static final String INVESTIGATION_CUTOFF = "8e101a5b98d17b612db1b7bc66d479aa91fb98e2";
+  static final String CUTOFF_COMMIT = "8e101a5b98d17b612db1b7bc66d479aa91fb98e2";
 
   static final String UNCAUGHT_CUTOFF = "c8c6793957fa7395a01ce1657db4e2a7d50f9765";
 
@@ -34,8 +34,8 @@ public final class FixedBugCommits {
       Pattern.compile("(?m)^Uncaught: (" + String.join("|", UNCAUGHT_LAYERS) + ") — \\S.*$");
   private static final Pattern UNCAUGHT_LINE = Pattern.compile("(?m)^Uncaught: \\S.*$");
 
-  private static final List<String> POSTMORTEM_TRAILERS = List.of("Written", "Uncaught", "Unseen");
-  private static final List<String> INVESTIGATION_TRAILERS = List.of("Kind", "Holds", "Prevents");
+  private static final List<String> POSTMORTEM_KEYS = List.of("Written", "Uncaught", "Unseen");
+  private static final List<String> INVESTIGATE_KEYS = List.of("Kind", "Holds", "Prevents");
   private static final String RECORD = "\u001e";
   private static final String FIELD = "\u001f";
   private static final Pattern DEFECT_FAMILY = Pattern.compile("(?m)^Defect-family: [A-M]$");
@@ -46,15 +46,12 @@ public final class FixedBugCommits {
 
   private FixedBugCommits() {}
 
-  record Commit(String sha, String message, List<String> files) {}
-
   public static List<String> defects() {
     return Stream.of(
             commitsAfter(CUTOFF).stream().map(FixedBugCommits::defect),
             commitsAfter(POSTMORTEM_CUTOFF).stream()
-                .map(commit -> missing(commit, POSTMORTEM_TRAILERS)),
-            commitsAfter(INVESTIGATION_CUTOFF).stream()
-                .map(commit -> missing(commit, INVESTIGATION_TRAILERS)),
+                .map(commit -> missing(commit, POSTMORTEM_KEYS)),
+            commitsAfter(CUTOFF_COMMIT).stream().map(commit -> missing(commit, INVESTIGATE_KEYS)),
             commitsAfter(UNCAUGHT_CUTOFF).stream().map(FixedBugCommits::uncaught))
         .flatMap(stream -> stream)
         .filter(defect -> !defect.isEmpty())
@@ -62,7 +59,7 @@ public final class FixedBugCommits {
   }
 
   static String postmortem(Commit commit) {
-    return missing(commit, POSTMORTEM_TRAILERS);
+    return missing(commit, POSTMORTEM_KEYS);
   }
 
   static String uncaught(Commit commit) {
@@ -78,7 +75,7 @@ public final class FixedBugCommits {
   }
 
   static String investigation(Commit commit) {
-    return missing(commit, INVESTIGATION_TRAILERS);
+    return missing(commit, INVESTIGATE_KEYS);
   }
 
   private static String missing(Commit commit, List<String> trailers) {
@@ -137,7 +134,7 @@ public final class FixedBugCommits {
       String output = new String(log.getInputStream().readAllBytes(), UTF_8);
       return waitFor(log) == 0 ? parse(output) : List.of();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read the git log since " + cutoff, e);
     }
   }
 
@@ -146,7 +143,9 @@ public final class FixedBugCommits {
       return process.waitFor();
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("interrupted while waiting for " + process, e);
     }
   }
+
+  record Commit(String sha, String message, List<String> files) {}
 }

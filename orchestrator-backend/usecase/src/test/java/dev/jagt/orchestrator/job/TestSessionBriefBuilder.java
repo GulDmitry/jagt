@@ -2,11 +2,14 @@ package dev.jagt.orchestrator.job;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.service.AutoplanConfig;
+import dev.jagt.orchestrator.service.DiagnoseConfig;
+import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
-import dev.jagt.orchestrator.service.worktree.SubAgentBriefing;
+import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Path;
@@ -22,14 +25,14 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
 
   public String build(TicketScenarios scenarios, NewRepo primary, List<NewRepo> repos) {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
-    return new SubAgentBriefing(new SessionBrief(paths), scenarios, paths)
+    return new SubAgentBriefing(new SessionBrief(paths), scenarios, paths, new BoardUrl("8290", ""))
         .of(
             NewTask.builder(task, project).build(),
             primary,
             repos,
-            ConfigFile.AutoplanConfig.defaults(),
-            ConfigFile.VisualizeConfig.defaults(),
-            ConfigFile.DiagnoseConfig.defaults(),
+            AutoplanConfig.defaults(),
+            VisualizeConfig.defaults(),
+            DiagnoseConfig.defaults(),
             List.of());
   }
 }

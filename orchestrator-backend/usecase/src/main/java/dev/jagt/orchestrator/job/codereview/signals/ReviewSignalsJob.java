@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
+import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
@@ -34,7 +35,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ReviewSignalsJob implements Job {
+public class ReviewSignalsJob implements BackgroundJob {
 
   private final ReviewLedger ledger;
   private final ReviewSubjects subjects;
@@ -61,8 +62,7 @@ public class ReviewSignalsJob implements Job {
   public void run() {
     ReviewSubjects.Listing listing = subjects.list();
     Set<String> held = ledger.rows().stream().map(LedgerRow::url).collect(Collectors.toSet());
-    Set<String> listed =
-        listing.subjects().stream().map(subject -> subject.url()).collect(Collectors.toSet());
+    Set<String> listed = listing.subjects().stream().map(Subject::url).collect(Collectors.toSet());
     for (LedgerRow row : rows(listing)) {
       if (row.ended()) {
         continue;
@@ -100,7 +100,7 @@ public class ReviewSignalsJob implements Job {
             .filter(note -> note.body().contains(NotePoster.MARKER) || AiLine.opens(note.body()))
             .collect(
                 Collectors.toMap(
-                    RequestNote::id, note -> note, (first, later) -> first, LinkedHashMap::new));
+                    RequestNote::id, note -> note, (first, _) -> first, LinkedHashMap::new));
     if (ours.isEmpty()) {
       return true;
     }
@@ -123,7 +123,7 @@ public class ReviewSignalsJob implements Job {
         .filter(note -> !note.thread().isBlank() && threads.contains(note.thread()))
         .collect(
             Collectors.toMap(
-                RequestNote::id, note -> note, (first, later) -> first, LinkedHashMap::new));
+                RequestNote::id, note -> note, (first, _) -> first, LinkedHashMap::new));
   }
 
   private boolean over(LedgerRow row) {

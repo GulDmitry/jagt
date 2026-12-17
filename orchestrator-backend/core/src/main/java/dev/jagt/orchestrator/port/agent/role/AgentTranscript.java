@@ -1,0 +1,63 @@
+package dev.jagt.orchestrator.port.agent.role;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+
+/** What the record of a session of this CLI holds. */
+@FunctionalInterface
+public interface AgentTranscript {
+
+  /**
+   * The log a session in {@code worktree} is appending to, where this runtime keeps one jagt can
+   * find.
+   */
+  default Optional<Path> sessionLogOf(Path worktree) {
+    return Optional.empty();
+  }
+
+  /**
+   * What a human typed into the session in {@code worktree}, oldest first, with this runtime's own
+   * launch prompts and every {@code typedByJagt} cut out. Empty where the record could not be read,
+   * which is not "said nothing".
+   */
+  default Optional<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
+    return Optional.empty();
+  }
+
+  /** Whether the session's newest prompt is the human's and its answer has not ended. */
+  default boolean humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
+    return false;
+  }
+
+  /** Whether {@link #humanSaid} can answer at all. */
+  default boolean readsWhatTheHumanTyped() {
+    return false;
+  }
+
+  /**
+   * Whether a conversation last active at {@code lastActiveMillis} has lost its cache; false where
+   * none expires.
+   */
+  default boolean pastCacheLifetime(long lastActiveMillis, Duration cacheLifetime) {
+    return false;
+  }
+
+  /**
+   * Epoch millis of the last entry in the session's own record; 0 while it holds none, EMPTY where
+   * there is none.
+   */
+  OptionalLong lastSessionActivity(Path worktree);
+
+  /**
+   * What the conversation in {@code worktree} last said, newest kept within {@code maxChars}: the
+   * human's prompts, every {@code typedByJagt} cut out, and the model's own text, never a tool's
+   * input or output. Empty where this runtime keeps no record to read.
+   */
+  default Optional<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
+    return Optional.empty();
+  }
+}

@@ -1,0 +1,87 @@
+package dev.jagt.orchestrator.board;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.microsoft.playwright.Page;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskStatus;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class BoardMessageLineTest extends BoardPageContext {
+
+  @Autowired
+  BoardMessageLineTest(FakeBreakableJob breakable, StateService state) {
+    super(breakable, state);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"overview", "artifacts", "diff"})
+  void theMessageLineUnderAnyTabTellsThatTasksSessionAndClears(String tab) {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getTyping().say("ABC-1", "use the fake clock")).thenReturn("Said to the agent.");
+    openBoard();
+
+    getPage().locator("#pane .tabs button[data-tab=" + tab + "]").click();
+    getPage().locator("#pane .dock .say input").fill("use the fake clock");
+    getPage().locator("#pane .dock .say input").press("Enter");
+
+    assertThat(getPage().locator("#toasts .toast")).hasText("Said to the agent.");
+    assertThat(getPage().locator("#pane .dock .say input")).hasValue("");
+    verify(getTyping()).say("ABC-1", "use the fake clock");
+  }
+
+  @Test
+  void theWorkingSessionsLastNonBlankLinePeeksAboveTheMessageLine() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1"))
+        .thenReturn(Optional.of("compiling\n> running tests\n\n  \n"));
+    openBoard();
+
+    assertThat(getPage().locator("#pane .dock .peek")).hasText("> running tests");
+  }
+
+  @Test
+  void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds(Page page) {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    page.clock().install();
+    page.navigate("http://localhost:" + getPort() + "/");
+    assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("tests green"));
+
+    page.clock().runFor(5_000);
+
+    assertThat(page.locator("#pane .dock .peek")).hasText("tests green");
+  }
+
+  @Test
+  void theMessageLineIsDisabledAndSaysWhyWhenNoWindowHoldsTheSession() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.empty());
+    openBoard();
+
+    assertThat(getPage().locator("#pane .dock .say input")).isDisabled();
+    assertThat(getPage().locator("#pane .dock .say input"))
+        .hasAttribute("placeholder", "no window holds this session, so there is nobody to tell");
+    assertThat(getPage().locator("#pane .dock .say button").first()).isDisabled();
+  }
+
+  @Test
+  void theSessionTabHasOneMessageLineOnly() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    openBoard();
+
+    getPage().locator("#pane .tabs button[data-tab=session]").click();
+
+    assertThat(getPage().locator("#pane .say")).hasCount(1);
+    assertThat(getPage().locator("#pane .session .say")).hasCount(0);
+  }
+}

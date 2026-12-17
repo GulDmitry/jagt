@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.service.presence;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
@@ -21,17 +22,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SessionProbe {
 
-  /** What a session's harness says about it; a turn ending says only that a turn ended. */
-  public enum State {
-    GONE,
-    FAILED,
-    IDLE,
-    WORKING
-  }
-
   private final ConfigService configService;
-  private final AgentSessions sessions;
-  private final AgentRuntime runtime;
+  private final SessionScreens sessions;
+  private final AgentTranscript runtime;
 
   /** Read per run, so a changed interval applies without a restart. */
   public Duration every() {
@@ -46,7 +39,7 @@ public class SessionProbe {
   private ConfigFile config() {
     try {
       return configService.load();
-    } catch (RuntimeException e) {
+    } catch (ConfigSource.Unreadable _) {
       return ConfigFile.defaults();
     }
   }
@@ -57,30 +50,25 @@ public class SessionProbe {
    */
   public SessionSign.Read read(String taskId, TaskState task, long staleMs, long now) {
     long log = ownLog(task);
-    SessionHost.WindowState process = sessions.windowState(taskId);
-    if (process != SessionHost.WindowState.AGENT_RUNNING) {
+    WindowScreen.WindowState process = sessions.windowState(taskId);
+    if (process != WindowScreen.WindowState.AGENT_RUNNING) {
       return new SessionSign.Read(
-          gone(process), 0, log, task.standing().lastActiveTimestamp(), staleMs, exitTail(taskId));
+          gone(process), 0, log, task.standing().lastActiveAt(), staleMs, exitTail(taskId));
     }
     Session session = task.work().session();
     Session.Halt halt = session.halt();
     long lastSign =
         Math.max(
-            Math.max(task.standing().lastActiveTimestamp(), log),
+            Math.max(task.standing().lastActiveAt(), log),
             Math.max(session.movedAt(), halt == null ? 0 : halt.at()));
     boolean verdictStands = halt != null && halt.kind() != Session.Halt.Kind.IDLE;
     long printed = verdictStands || now - lastSign < staleMs ? 0 : sessions.printedAt(taskId);
     return new SessionSign.Read(
-        Session.Window.State.RUNNING,
-        printed,
-        log,
-        task.standing().lastActiveTimestamp(),
-        staleMs,
-        null);
+        Session.Window.State.RUNNING, printed, log, task.standing().lastActiveAt(), staleMs, null);
   }
 
-  private static Session.Window.State gone(SessionHost.WindowState process) {
-    return process == SessionHost.WindowState.MISSING
+  private static Session.Window.State gone(WindowScreen.WindowState process) {
+    return process == WindowScreen.WindowState.MISSING
         ? Session.Window.State.MISSING
         : Session.Window.State.DEAD_SHELL;
   }
@@ -95,7 +83,7 @@ public class SessionProbe {
           .filter(printed -> !printed.isBlank())
           .map(OneLine::clipped)
           .orElse(null);
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException _) {
       return null;
     }
   }
@@ -107,11 +95,19 @@ public class SessionProbe {
    */
   private long ownLog(TaskState task) {
     String named = task.work().session().log();
-    String worktree = task.worktreePath();
+    String worktree = task.placement().worktreePath();
     long derived =
         worktree == null || worktree.isBlank()
             ? 0
             : runtime.lastSessionActivity(Path.of(worktree)).orElse(0);
     return Math.max(derived, named == null ? 0 : FileStamps.modified(Path.of(named)));
+  }
+
+  /** What a session's harness says about it; a turn ending says only that a turn ended. */
+  public enum State {
+    GONE,
+    FAILED,
+    IDLE,
+    WORKING
   }
 }

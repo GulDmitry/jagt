@@ -13,10 +13,8 @@ import org.jspecify.annotations.Nullable;
 /** The last lines its encoder wrote, numbered, each one announced as it is written. */
 public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
 
+  private static final char NEWLINE = '\n';
   static final int KEPT = 2000;
-
-  /** The lines written after a cursor, and the cursor that follows the last of them. */
-  public record Slice(List<String> lines, long next) {}
 
   private final Deque<String> lines = new ArrayDeque<>();
   private long written;
@@ -45,13 +43,16 @@ public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
     }
   }
 
+  /** The lines written after a cursor, and the cursor that follows the last of them. */
+  public record Slice(List<String> lines, long next) {}
+
   private final class Lines extends OutputStream {
 
     private final ByteArrayOutputStream pending = new ByteArrayOutputStream();
 
     @Override
     public void write(int b) {
-      if (b != '\n') {
+      if (b != NEWLINE) {
         pending.write(b);
         return;
       }

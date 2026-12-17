@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class UsageLedgerTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private UsageLedger ledger;
 
@@ -32,11 +32,12 @@ class UsageLedgerTest {
         new UsageLedger(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             Clock.fixed(Instant.parse("2026-10-13T10:00:00Z"), ZoneOffset.UTC));
   }
 

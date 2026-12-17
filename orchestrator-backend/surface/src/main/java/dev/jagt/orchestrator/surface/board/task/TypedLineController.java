@@ -1,9 +1,10 @@
 package dev.jagt.orchestrator.surface.board.task;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.CommandService;
+import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.surface.board.task.TaskCommandsController.ActionResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,12 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TypedLineController {
 
-  public record InterpretRequest(String text) {}
-
-  public record LineRequest(String line) {}
-
   private final NaturalLanguageDispatch naturalLanguage;
-  private final AgentSessions sessions;
+  private final SessionTyping typing;
+  private final SessionScreens screens;
   private final CommandService commands;
 
   /** A line typed where a round is read: it goes into the session, never over the brief on disk. */
@@ -33,7 +31,7 @@ public class TypedLineController {
     if (line.isBlank()) {
       throw new IllegalArgumentException("There is nothing to say");
     }
-    return new ActionResult(sessions.say(taskId, line));
+    return new ActionResult(typing.say(taskId, line));
   }
 
   /** The line travels in the body, never the URL, and goes through the verb's own gate. */
@@ -46,20 +44,16 @@ public class TypedLineController {
     return new ActionResult(commands.executeLine(taskId, TaskAction.RUN, line));
   }
 
-  public record KeyRequest(String key) {}
-
   @PostMapping("/tasks/key")
   public ActionResult key(@RequestParam("task") String taskId, @RequestBody KeyRequest request) {
-    SessionHost.Key key;
+    WindowInput.Key key;
     try {
-      key = SessionHost.Key.valueOf(String.valueOf(request.key()));
-    } catch (IllegalArgumentException unknown) {
+      key = WindowInput.Key.valueOf(String.valueOf(request.key()));
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a key a session accepts: " + request.key());
     }
-    return new ActionResult(sessions.press(taskId, key));
+    return new ActionResult(typing.press(taskId, key));
   }
-
-  public record Screen(boolean held, String shown) {}
 
   /**
    * The open task's session as it reads now; `held` is false when no window holds it, whatever
@@ -67,7 +61,7 @@ public class TypedLineController {
    */
   @GetMapping("/tasks/screen")
   public Screen screen(@RequestParam("task") String taskId) {
-    return sessions
+    return screens
         .screen(taskId)
         .map(shown -> new Screen(true, shown))
         .orElseGet(() -> new Screen(false, ""));
@@ -78,4 +72,12 @@ public class TypedLineController {
   public ActionResult interpret(@RequestBody InterpretRequest request) {
     return new ActionResult(naturalLanguage.interpret(request.text()));
   }
+
+  public record InterpretRequest(String text) {}
+
+  public record LineRequest(String line) {}
+
+  public record KeyRequest(String key) {}
+
+  public record Screen(boolean held, String shown) {}
 }

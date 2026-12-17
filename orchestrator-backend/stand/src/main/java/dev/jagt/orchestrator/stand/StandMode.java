@@ -9,7 +9,8 @@ public enum StandMode {
   JUDGE(Set.of("approve-plan", "ship", "deploy"), true),
   ACT(Set.of("approve-plan"), false);
 
-  @SuppressWarnings("ImmutableEnumChecker") // checker knows only Guava sets; Set.of is unmodifiable
+  // checker knows only Guava sets; Set.of is unmodifiable
+  @SuppressWarnings("ImmutableEnumChecker")
   private final Set<String> humanVerbs;
 
   private final boolean humanEndsTheRun;

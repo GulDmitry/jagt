@@ -4,16 +4,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -27,8 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class RoundReadingHostMergedTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+  private static final TaskReducer REDUCER =
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ReviewRound reviewRound = mock(ReviewRound.class);
   private final MergedRequests mergedRequests = mock(MergedRequests.class);
@@ -39,19 +40,21 @@ class RoundReadingHostMergedTest {
         new StateService(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
-            reducer,
-            event -> {});
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .layout(),
+            REDUCER,
+            _ -> {});
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-            .alias("a1")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
             .mrUrl("http://mr/1")
+            .ticket(tb -> tb.alias("a1"))
             .build());
-    RoundReading reading = new RoundReading(state, reviewRound, mergedRequests);
+    RoundReading reading =
+        new RoundReading(state, reviewRound, mergedRequests, mock(OwedRequests.class));
     when(reviewRound.read("ABC-1", "proj", "http://mr/1"))
         .thenReturn(
             new Answer<>(

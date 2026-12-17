@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.startup.role;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.CheckerRole;
 import dev.jagt.orchestrator.flow.role.Roles;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RoleCheckStartupTest {
 
-  private final AgentRuntime agents = mock(AgentRuntime.class);
+  private final AgentTranscript agents = mock(AgentTranscript.class);
   private final ActStops actStops = mock(ActStops.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 

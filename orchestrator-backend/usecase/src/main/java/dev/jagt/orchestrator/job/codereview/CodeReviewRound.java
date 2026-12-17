@@ -124,30 +124,33 @@ public class CodeReviewRound {
   }
 
   private boolean post(Subject subject, RequestChange change, List<Finding> findings) {
-    String head = change.headSha();
     for (Finding finding : findings) {
       if (finding.is(Finding.Severity.NOISE)) {
         continue;
       }
-      String key =
-          NotePoster.digest(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
-      String threadKey =
-          NotePoster.digest(subject.url(), finding.file(), finding.anchor(), finding.kind());
-      int line = DiffAnchors.lineOf(change.diff(), finding.file(), finding.anchor());
-      NotePoster.Outcome outcome =
-          poster.post(
-              subject,
-              head,
-              key,
-              threadKey,
-              text(finding),
-              "",
-              new NoteAnchor(finding.file(), line, head));
+      NotePoster.Outcome outcome = postOne(subject, change, finding);
       if (outcome == NotePoster.Outcome.FAILED || outcome == NotePoster.Outcome.DROPPED) {
         return false;
       }
     }
     return true;
+  }
+
+  private NotePoster.Outcome postOne(Subject subject, RequestChange change, Finding finding) {
+    String head = change.headSha();
+    String key =
+        NotePoster.digest(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
+    String threadKey =
+        NotePoster.digest(subject.url(), finding.file(), finding.anchor(), finding.kind());
+    int line = DiffAnchors.lineOf(change.diff(), finding.file(), finding.anchor());
+    return poster.post(
+        subject,
+        head,
+        key,
+        threadKey,
+        text(finding),
+        "",
+        new NoteAnchor(finding.file(), line, head));
   }
 
   static String text(Finding finding) {

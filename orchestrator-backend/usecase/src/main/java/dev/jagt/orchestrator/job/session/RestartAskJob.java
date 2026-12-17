@@ -6,8 +6,9 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -28,7 +29,7 @@ public class RestartAskJob implements TaskJob {
 
   static final String FACTS = "jagt was restarted.";
 
-  private final AgentSessions sessions;
+  private final SessionActivity activity;
   private final AgentPresence presence;
   private final StepRelay relay;
   private final AliveStamp alive;
@@ -68,13 +69,13 @@ public class RestartAskJob implements TaskJob {
   private boolean running(String taskId) {
     try {
       return presence.agentLive(taskId);
-    } catch (AgentPresence.Unread unread) {
+    } catch (AgentPresence.Unread _) {
       return false;
     }
   }
 
   private void ask(String taskId, SessionStanding read) {
-    if (!running(taskId) || sessions.composing(taskId)) {
+    if (!running(taskId) || activity.composing(taskId)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)
@@ -85,7 +86,7 @@ public class RestartAskJob implements TaskJob {
           .log();
       return;
     }
-    if (sessions.cold(taskId)) {
+    if (activity.cold(taskId)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)
@@ -94,8 +95,8 @@ public class RestartAskJob implements TaskJob {
           .log();
       return;
     }
-    long down = alive.lastAliveBeforeStart();
-    if (down == 0 || !sessions.loggedSince(taskId, down)) {
+    long down = alive.lastAliveBefore();
+    if (down == 0 || !activity.loggedSince(taskId, down)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)
@@ -107,7 +108,7 @@ public class RestartAskJob implements TaskJob {
     }
     try {
       relay.say(taskId, Step.RESTARTED, FACTS, read);
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("restart ask not sent")

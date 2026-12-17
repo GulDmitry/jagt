@@ -9,6 +9,8 @@ public final class ProvenTree {
   private ProvenTree() {}
 
   /**
+   * Returns why a merge commit may not be published.
+   *
    * @param mergeTree the tree of the merge commit
    * @param headTree the tree of the request's head, empty when the merge has no second parent
    * @param conclusions the conclusions of the head's request runs, newest first

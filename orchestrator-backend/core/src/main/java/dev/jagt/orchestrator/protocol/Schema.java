@@ -22,6 +22,11 @@ import tools.jackson.databind.node.ObjectNode;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Schema {
 
+  public enum Need {
+    REQUIRED,
+    OPTIONAL
+  }
+
   private static final JsonMapper MAPPER = new JsonMapper();
 
   private final @Nullable String description;
@@ -41,65 +46,42 @@ public final class Schema {
   }
 
   public Schema text(String name, @Nullable String describes) {
-    field(name, "string", describes);
+    declare(name, "string", Need.OPTIONAL, describes);
     return this;
   }
 
-  public Schema optional(String name, String type, @Nullable String describes) {
-    field(name, type, describes);
-    return this;
-  }
-
-  public Schema required(String name, String type, @Nullable String describes) {
-    field(name, type, describes);
-    required.add(name);
+  public Schema field(String name, String type, Need need, @Nullable String describes) {
+    declare(name, type, need, describes);
     return this;
   }
 
   /**
    * The values a field may carry, taken from whatever enumerates them, so the two cannot disagree.
    */
-  public Schema choice(String name, Collection<?> values, @Nullable String describes) {
-    ObjectNode field = field(name, "string", describes);
+  public Schema choice(String name, Collection<?> values, Need need, @Nullable String describes) {
+    ObjectNode field = declare(name, "string", need, describes);
     ArrayNode allowed = field.putArray("enum");
     values.forEach(value -> allowed.add(String.valueOf(value)));
     return this;
   }
 
-  public Schema choiceRequired(String name, Collection<?> values, @Nullable String describes) {
-    choice(name, values, describes);
-    required.add(name);
-    return this;
-  }
-
   /** A list of strings; an absent list and an empty one are the same answer. */
-  public Schema texts(String name, @Nullable String describes) {
-    ObjectNode field = field(name, "array", describes);
+  public Schema texts(String name, Need need, @Nullable String describes) {
+    ObjectNode field = declare(name, "array", need, describes);
     field.putObject("items").put("type", "string");
     return this;
   }
 
-  public Schema requiredTexts(String name, @Nullable String describes) {
-    texts(name, describes);
-    required.add(name);
-    return this;
-  }
-
-  /** A list of objects, every one of {@code fields} a required string. */
-  public Schema records(String name, @Nullable String describes, List<String> fields) {
-    return records(name, describes, fields, Map.of());
-  }
-
   /**
-   * As {@link #records(String, String, List)}, a field {@code choices} names taking only its
-   * values.
+   * A list of objects, every one of {@code fields} a required string; a field {@code choices} names
+   * takes only its values.
    */
   public Schema records(
       String name,
       @Nullable String describes,
       List<String> fields,
       Map<String, ? extends Collection<?>> choices) {
-    ObjectNode item = field(name, "array", describes).putObject("items");
+    ObjectNode item = declare(name, "array", Need.OPTIONAL, describes).putObject("items");
     item.put("type", "object");
     ObjectNode props = item.putObject("properties");
     ArrayNode names = item.putArray("required");
@@ -116,7 +98,7 @@ public final class Schema {
 
   /** A string-to-string object, with examples because a shape is easier shown than described. */
   public Schema pairs(String name, @Nullable String describes, List<Map<String, String>> examples) {
-    ObjectNode field = field(name, "object", describes);
+    ObjectNode field = declare(name, "object", Need.OPTIONAL, describes);
     field.putObject("additionalProperties").put("type", "string");
     if (!examples.isEmpty()) {
       ArrayNode shown = field.putArray("examples");
@@ -141,11 +123,14 @@ public final class Schema {
     return root.toString();
   }
 
-  private ObjectNode field(String name, String type, @Nullable String describes) {
+  private ObjectNode declare(String name, String type, Need need, @Nullable String describes) {
     ObjectNode field = properties.putObject(name);
     field.put("type", type);
     if (describes != null && !describes.isBlank()) {
       field.put("description", describes);
+    }
+    if (need == Need.REQUIRED) {
+      required.add(name);
     }
     return field;
   }

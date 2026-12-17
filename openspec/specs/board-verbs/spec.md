@@ -57,7 +57,7 @@ branches on it. No tools facade: each MCP tool group under `surface/mcp/tools` d
 - **WHEN** a stale tab sends a verb `Move` no longer allows **THEN** a sentence refuses it, not a git error
 
 ### Requirement: A git case the session can work has a verb
-`hand-off` SHALL say the task's standing git cases to its session through `AgentSessions.say`, one block per repository: the task branch, the
+`hand-off` SHALL say the task's standing git cases to its session through `SessionTyping.say`, one block per repository: the task branch, the
 shas, the worktree and the command to run. A case is a deploy push the host rejected, a branch diverged from its remote, or a conflict waiting
 in a deploy or revert worktree. It is typed, with no button, offered from every started status, and the Master holds it in every mode.
 A refusal never tells the human to run git: it names the facts and `hand-off`.
@@ -72,7 +72,7 @@ A refusal never tells the human to run git: it names the facts and `hand-off`.
 
 ### Requirement: Keys reach a session by name
 The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Enter, 1 to 9, Ctrl-C, Ctrl-U. A press (`POST /api/tasks/key`) names one
-`SessionHost.Key`, a fixed set the server validates; the host presses it as a key, never as typed text. The row is no verb.
+`WindowInput.Key`, a fixed set the server validates; the host presses it as a key, never as typed text. The row is no verb.
 #### Scenario: A menu is answered
 - **WHEN** the human presses Down, then Enter, on a running session's Session tab
 - **THEN** each key reaches the session's window once, in that order
@@ -86,7 +86,7 @@ The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Ent
 
 ### Requirement: A shell line is typed behind the CLI's escape
 `run` SHALL replace typing the CLI's shell escape into the say field: a `Move.actions()` row of group `session`, drawn on the Session tab
-beside Send and on no card. The line is typed behind the escape `AgentRuntime.shellEscape` names, into a warm or a cold session alike, never relayed
+beside Send and on no card. The line is typed behind the escape `AgentLaunch.shellEscape` names, into a warm or a cold session alike, never relayed
 as words under the brief. A runtime naming none offers no `run`.
 
 #### Scenario: A warm session

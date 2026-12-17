@@ -19,7 +19,7 @@ public record FileVersion(FileTime modified, long size, @Nullable Object key) {
       BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
       return new FileVersion(
           attributes.lastModifiedTime(), attributes.size(), attributes.fileKey());
-    } catch (IOException e) {
+    } catch (IOException _) {
       return null;
     }
   }

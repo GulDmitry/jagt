@@ -9,14 +9,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandRootsTest {
 
-  @TempDir Path base;
+  @TempDir private Path base;
 
   @Test
   void removesPassedRunWhoseProcessIsGone() throws Exception {
     Path root = Files.createDirectory(base.resolve("jagt-stand-41-1"));
     new StandMarker("happy-path", 41, StandMarker.PASSED, 0, 0, "", "").writeTo(root);
 
-    StandRoots.Plan plan = StandRoots.plan(base, pid -> false);
+    StandRoots.Plan plan = StandRoots.plan(base, _ -> false);
 
     assertThat(plan.dead()).extracting(StandRoots.Found::root).containsExactly(root);
   }
@@ -26,7 +26,7 @@ class StandRootsTest {
     Path root = Files.createDirectory(base.resolve("jagt-stand-41-1"));
     new StandMarker("happy-path", 41, StandMarker.FAILED, 77, 9000, "", "").writeTo(root);
 
-    StandRoots.Plan plan = StandRoots.plan(base, pid -> false);
+    StandRoots.Plan plan = StandRoots.plan(base, _ -> false);
 
     assertThat(plan.dead()).extracting(StandRoots.Found::root).containsExactly(root);
   }
@@ -56,7 +56,7 @@ class StandRootsTest {
     Files.createDirectory(base.resolve("jagt-stand-notes"));
     Files.createDirectory(base.resolve("jagt-tmux-1a2b"));
 
-    StandRoots.Plan plan = StandRoots.plan(base, pid -> false);
+    StandRoots.Plan plan = StandRoots.plan(base, _ -> false);
 
     assertThat(plan.dead()).isEmpty();
   }

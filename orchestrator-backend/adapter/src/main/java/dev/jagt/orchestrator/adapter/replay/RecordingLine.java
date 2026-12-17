@@ -23,11 +23,8 @@ import tools.jackson.databind.JsonNode;
 })
 public sealed interface RecordingLine {
 
-  /** Turn 0 is the session's launch, which no relay opens. */
-  long LAUNCH = 0;
-
   /** What a session did inside the turn it answered. */
-  sealed interface Move extends RecordingLine {
+  sealed interface TurnAction extends RecordingLine {
 
     String task();
 
@@ -36,13 +33,13 @@ public sealed interface RecordingLine {
 
   record Opened(String task, long turn, String step) implements RecordingLine {}
 
-  record Called(String task, long turn, String tool, JsonNode arguments) implements Move {}
+  record Called(String task, long turn, String tool, JsonNode arguments) implements TurnAction {}
 
   /** Files the session's tree held, by path relative to the worktree. */
-  record Wrote(String task, long turn, Map<String, String> files) implements Move {}
+  record Wrote(String task, long turn, Map<String, String> files) implements TurnAction {}
 
   /** One commit of {@code paths} and a push of the task's branch. */
-  record Pushed(String task, long turn, String message, List<String> paths) implements Move {}
+  record Pushed(String task, long turn, String message, List<String> paths) implements TurnAction {}
 
   record Judged(long round, String role, Judgement judgement) implements RecordingLine {}
 

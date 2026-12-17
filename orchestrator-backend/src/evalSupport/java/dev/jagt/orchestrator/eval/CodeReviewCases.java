@@ -26,7 +26,7 @@ public final class CodeReviewCases {
         Yamls.text(root.get("diff")),
         optional(root.get("botNote")),
         new Expected(
-            Yamls.text(expect.get("verdict")).equals("ready"),
+            "ready".equals(Yamls.text(expect.get("verdict"))),
             Yamls.listOrEmpty(expect.get("findings")).stream()
                 .map(Yamls::map)
                 .map(CodeReviewCases::finding)

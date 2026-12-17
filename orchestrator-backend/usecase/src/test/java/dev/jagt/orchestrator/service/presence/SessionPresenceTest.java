@@ -8,17 +8,17 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -31,10 +31,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 class SessionPresenceTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+  private static final TaskReducer REDUCER =
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorProperties properties;
   private StateService state;
@@ -49,10 +49,10 @@ class SessionPresenceTest {
     state =
         new StateService(
             new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()),
-            reducer,
-            event -> {});
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
+            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
+            REDUCER,
+            _ -> {});
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build());
   }
 
   @Test
@@ -81,7 +81,7 @@ class SessionPresenceTest {
   @Test
   void saysItCannotTellWhereTheWindowsCannotBeListed() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenThrow(new SessionHost.WindowsUnreadable("tmux timed out"));
+        .thenThrow(new WindowsUnreadable("tmux timed out"));
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
     assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
@@ -90,8 +90,8 @@ class SessionPresenceTest {
   @Test
   void keepsTheSessionThatStartedOverWhileItsWindowWasRead() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenAnswer(read -> {
-          state.updateTask("ABC-1", reducer::sessionStartedOver);
+        .thenAnswer(_ -> {
+          state.updateTask("ABC-1", REDUCER.turns()::sessionStartedOver);
           return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1");
         });
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());

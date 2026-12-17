@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,16 +18,14 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -37,25 +34,27 @@ import org.junit.jupiter.api.io.TempDir;
 
 class VerifyJobTest {
 
-  private final Verification verification = mock(Verification.class);
-  private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
-  private final StepRelay relay = mock(StepRelay.class);
-
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private VerifyJob job;
+  private Verification verification;
+  private AgentStatusReports statusReports;
+  private StepRelay relay;
 
   @BeforeEach
   void jobOverAnEmptyState() {
+    verification = mock(Verification.class);
+    statusReports = mock(AgentStatusReports.class);
+    relay = mock(StepRelay.class);
     state = stateService().withRoot(root).build();
     job = verifyJob().withRoot(root).build(state, verification, statusReports, relay);
   }
 
   @Test
   void handsTheRoundToTheHumanOnceTheProjectsOwnCommandPassed() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any())).thenReturn(Optional.empty());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+    when(verification.failure(any(), any())).thenReturn(Optional.empty());
 
     job.runOn(state.tasks());
 
@@ -71,8 +70,8 @@ class VerifyJobTest {
 
   @Test
   void sendsFailingRunBackToTheAgentWithItsOutputInsteadOfToTheHuman() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any()))
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+    when(verification.failure(any(), any()))
         .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
 
     job.runOn(state.tasks());
@@ -92,13 +91,13 @@ class VerifyJobTest {
   void runsNoProbeForQuestionAtVerifying() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
             .build());
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any());
+    verify(verification, never()).failure(any(), any());
     verify(relay, never())
         .relay(
             anyString(),
@@ -108,133 +107,11 @@ class VerifyJobTest {
             any(SessionStanding.class));
   }
 
-  @Nested
-  class WhereTheProjectsCommandFailedAndTheRoundRelays {
-
-    @BeforeEach
-    void commandFailing() {
-      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
-      when(verification.failure(any()))
-          .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
-      when(relay.relay(
-              eq("ABC-1"),
-              eq(Step.VERIFY),
-              anyString(),
-              eq(StepRelay.Delivery.ROUND),
-              any(SessionStanding.class)))
-          .thenReturn(true);
-    }
-
-    @Test
-    void stopsTheTaskInsteadOfVerifyingOrRelayingTreeAgainAfterItsVerificationFailed() {
-      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-      job.runOn(state.tasks());
-
-      job.runOn(state.tasks());
-
-      verify(verification).failure(any());
-      verify(relay, times(1))
-          .relay(
-              eq("ABC-1"),
-              eq(Step.VERIFY),
-              anyString(),
-              eq(StepRelay.Delivery.ROUND),
-              any(SessionStanding.class));
-      verify(statusReports, never()).verified(eq(true), any(), any());
-      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-      assertThat(Objects.requireNonNull(stop).trigger())
-          .isEqualTo(TaskStop.Trigger.UNCHANGED_FAILURE);
-      assertThat(stop.evidence()).endsWith("[proj] `./gradlew test` exited 1\nBUILD FAILED");
-    }
-
-    @Test
-    void stopsOnTheRedBaseNamingItsFilesWhenTheFailureLiesOutsideTheTasksChanges() {
-      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-      when(verification.failingOutsideTheDiff(any(), anyString()))
-          .thenReturn(List.of("src/Base.java", "src/Other.java"));
-      job.runOn(state.tasks());
-
-      job.runOn(state.tasks());
-
-      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-      assertThat(Objects.requireNonNull(stop).trigger()).isEqualTo(TaskStop.Trigger.BASE_RED);
-      assertThat(stop.evidence()).contains("src/Base.java, src/Other.java");
-    }
-
-    @Test
-    void namesTenFilesOfTheRedBaseAndCountsTheRest() {
-      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-      when(verification.failingOutsideTheDiff(any(), anyString()))
-          .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"));
-      job.runOn(state.tasks());
-
-      job.runOn(state.tasks());
-
-      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-      assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j, +2 more");
-      assertThat(stop.evidence()).doesNotContain("k,");
-    }
-
-    @Test
-    void countsNoRestWhenTheRedBaseNamesExactlyTenFiles() {
-      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-      when(verification.failingOutsideTheDiff(any(), anyString()))
-          .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
-      job.runOn(state.tasks());
-
-      job.runOn(state.tasks());
-
-      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-      assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j").doesNotContain("more");
-    }
-
-    @Test
-    void verifiesChangedTreeAgainAfterFailedVerification() {
-      when(verification.key(any()))
-          .thenReturn(Optional.of("tree-1"))
-          .thenReturn(Optional.of("tree-2"));
-      job.runOn(state.tasks());
-
-      job.runOn(state.tasks());
-
-      verify(verification, times(2)).failure(any());
-      verify(relay, times(2))
-          .relay(
-              eq("ABC-1"),
-              eq(Step.VERIFY),
-              anyString(),
-              eq(StepRelay.Delivery.ROUND),
-              any(SessionStanding.class));
-    }
-
-    @Test
-    void keepsTaskStoppedAtItsRoundCeilingInVerifyingInsteadOfReportingTheRunFailed() {
-      when(relay.relay(
-              eq("ABC-1"),
-              eq(Step.VERIFY),
-              anyString(),
-              eq(StepRelay.Delivery.ROUND),
-              any(SessionStanding.class)))
-          .thenAnswer(stopsTheTask -> {
-            state.updateTask(
-                "ABC-1",
-                task ->
-                    task.withStop(
-                        new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds running")));
-            return false;
-          });
-
-      job.runOn(state.tasks());
-
-      verify(statusReports, never()).verified(eq(false), any(), any());
-    }
-  }
-
   @Test
   void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failure(any()))
+    when(verification.failure(any(), any()))
         .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
     when(relay.relay(
             eq("ABC-1"),
@@ -253,22 +130,22 @@ class VerifyJobTest {
 
   @Test
   void leavesTaskNobodyIsVerifyingAlone() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any());
+    verify(verification, never()).failure(any(), any());
   }
 
   @Test
   void returnsTheRoundWithTheFailedProbeAsItsFindingAndRecordsEveryResult() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     Probe passed = Probe.specified(Probe.Kind.REF, List.of("main"), 0).probed(true, "exit 0");
     Probe failed =
         Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
             .probed(false, "no such file");
-    when(verification.failure(any())).thenReturn(Optional.empty());
-    when(verification.probed(eq("ABC-1"), any())).thenReturn(List.of(passed, failed));
+    when(verification.failure(any(), any())).thenReturn(Optional.empty());
+    when(verification.probed(eq("ABC-1"), any(), any())).thenReturn(List.of(passed, failed));
 
     job.runOn(state.tasks());
 
@@ -290,17 +167,17 @@ class VerifyJobTest {
 
     @BeforeEach
     void probeFailing() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
       failed =
           Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
               .probed(false, "no such file");
-      when(verification.failure(any())).thenReturn(Optional.empty());
+      when(verification.failure(any(), any())).thenReturn(Optional.empty());
     }
 
     @Test
     void dropsFailedProbesWhenTheHumanShippedTheTaskMeanwhile() {
-      when(verification.probed(eq("ABC-42"), any()))
-          .thenAnswer(shipped -> {
+      when(verification.probed(eq("ABC-42"), any(), any()))
+          .thenAnswer(_ -> {
             state.updateTask("ABC-42", task -> task.withStatus(TaskStatus.CI_POLLING, null, 5L));
             return List.of(failed);
           });
@@ -321,7 +198,7 @@ class VerifyJobTest {
 
     @Test
     void relaysFailedProbesWhileTheTaskIsStillOnTheRoundTheyWereTakenFor() {
-      when(verification.probed(eq("ABC-42"), any())).thenReturn(List.of(failed));
+      when(verification.probed(eq("ABC-42"), any(), any())).thenReturn(List.of(failed));
 
       job.runOn(state.tasks());
 

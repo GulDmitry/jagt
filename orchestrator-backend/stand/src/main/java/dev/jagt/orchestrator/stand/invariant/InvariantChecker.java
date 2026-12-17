@@ -9,7 +9,7 @@ public final class InvariantChecker {
   private final List<Invariant> invariants;
 
   public InvariantChecker(CaseBook book, Ancestry ancestry, LegalMoves moves) {
-    this.invariants =
+    invariants =
         List.of(
             new BaseUnchanged(),
             new DeployBranchByDeploy(),

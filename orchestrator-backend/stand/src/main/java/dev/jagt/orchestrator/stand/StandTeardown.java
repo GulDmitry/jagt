@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.stand;
 import dev.jagt.orchestrator.stand.invariant.Violation;
 import dev.jagt.orchestrator.stand.replay.Recorder;
 import java.io.IOException;
-import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -12,18 +12,21 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 
 final class StandTeardown {
 
   private final StandArchive archive;
   private final StandSlots slots;
-  private final PrintStream out;
+  private final StandConsole console;
+  private final StandRunLog runLog;
   private final Duration poll;
 
-  StandTeardown(StandArchive archive, StandSlots slots, PrintStream out, Duration poll) {
+  StandTeardown(StandArchive archive, StandSlots slots, StandConsole console, Duration poll) {
     this.archive = archive;
     this.slots = slots;
-    this.out = out;
+    this.console = console;
+    this.runLog = new StandRunLog(console);
     this.poll = poll;
   }
 
@@ -43,7 +46,7 @@ final class StandTeardown {
     }
     boolean suspended = last != null && last.suspended();
     StandMarker settled = suspended ? marker.withOutcome(StandMarker.SUSPENDED) : marker;
-    boolean passed = settled.outcome().equals(StandMarker.PASSED);
+    boolean passed = StandMarker.PASSED.equals(settled.outcome());
     archive
         .report()
         .accept(
@@ -51,14 +54,14 @@ final class StandTeardown {
             passed ? StandMarker.PASSED : suspended ? StandMarker.SUSPENDED : StandMarker.FAILED);
     keepRunRecord(root, settled, last, replayed, began);
     if (suspended) {
-      out.println(
+      console.line(
           "stand run "
               + settled.scenario()
               + " host suspended: "
               + Objects.requireNonNull(last).detail());
     } else if (!passed) {
       settled.withOutcome(StandMarker.FAILED).writeTo(root);
-      out.println(
+      console.line(
           "stand run "
               + settled.scenario()
               + " failed; evidence: "
@@ -77,11 +80,11 @@ final class StandTeardown {
     List<String> found;
     try {
       found = StandBooks.at(root).violations().stream().map(Violation::toString).toList();
-    } catch (RuntimeException e) {
+    } catch (StandFailure | UncheckedIOException | JacksonException e) {
       found = List.of("invariants unreadable: " + e);
     }
     String[] named = marker.scenario().split("/", 2);
-    StandRunLog.keep(
+    runLog.keep(
         archive.runs(),
         new StandRunLog.Entry(
             StandClock.now(),
@@ -89,7 +92,7 @@ final class StandTeardown {
             named.length > 1 ? named[1] : "",
             replayed ? "replay" : "live",
             new StandRunLog.Verdict(
-                marker.outcome().equals(StandMarker.PASSED),
+                StandMarker.PASSED.equals(marker.outcome()),
                 last == null ? "not driven" : last.ending().words(),
                 last == null ? "" : last.detail(),
                 found),
@@ -105,9 +108,9 @@ final class StandTeardown {
               .resolve(scenario.replace('/', '-') + "-" + root.getFileName() + ".jsonl");
       Files.copy(Recorder.write(root, poll), kept, StandardCopyOption.REPLACE_EXISTING);
       StandRecordings.fold(archive.recordings());
-      out.println("stand run " + scenario + " recorded: " + kept.toAbsolutePath());
-    } catch (IOException | RuntimeException e) {
-      out.println("stand run " + scenario + " not recorded: " + e);
+      console.line("stand run " + scenario + " recorded: " + kept.toAbsolutePath());
+    } catch (IOException | StandFailure e) {
+      console.line("stand run " + scenario + " not recorded: " + e);
     }
   }
 
@@ -115,9 +118,9 @@ final class StandTeardown {
     Path usage = root.resolve("records/usage-by-day.jsonl");
     try {
       String spent = Files.isRegularFile(usage) ? Files.readString(usage).strip() : "none recorded";
-      out.println("stand run " + scenario + " usage: " + spent);
+      console.line("stand run " + scenario + " usage: " + spent);
     } catch (IOException e) {
-      out.println("stand run " + scenario + " usage unreadable: " + e.getMessage());
+      console.line("stand run " + scenario + " usage unreadable: " + e.getMessage());
     }
   }
 }

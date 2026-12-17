@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class PlanRepositories {
 
+  private static final int SEVERAL_PROJECTS = 2;
   private static final String FIELD = "plan.md repositories";
   private static final String HEADING = "## Repositories";
   private static final Pattern ITEM =
@@ -34,7 +35,7 @@ public final class PlanRepositories {
                       + " changes"))
           : List.of();
     }
-    if (projects.size() < 2) {
+    if (projects.size() < SEVERAL_PROJECTS) {
       return List.of();
     }
     List<Violation> violations = new ArrayList<>();
@@ -43,7 +44,11 @@ public final class PlanRepositories {
     for (String line : section.items()) {
       itemViolation(line, projects, listed).ifPresent(violations::add);
     }
-    if (!section.found()) {
+    if (section.found()) {
+      projects.stream()
+          .filter(project -> !listed.contains(project))
+          .forEach(project -> addUnlisted(violations, project));
+    } else {
       violations.add(
           new Violation(
               FIELD,
@@ -52,24 +57,23 @@ public final class PlanRepositories {
                   + "` section with one `- [changed] <key>` or"
                   + " `- [unaffected: <why>] <key>` item per repository: "
                   + String.join(", ", projects)));
-    } else {
-      projects.stream()
-          .filter(project -> !listed.contains(project))
-          .forEach(project ->
-              violations.add(
-                  new Violation(
-                      FIELD,
-                      "list `"
-                          + project
-                          + "` under `"
-                          + HEADING
-                          + "` as `- [changed] "
-                          + project
-                          + "` or `- [unaffected: <why>] "
-                          + project
-                          + "`")));
     }
     return List.copyOf(violations);
+  }
+
+  private static void addUnlisted(List<Violation> violations, String project) {
+    violations.add(
+        new Violation(
+            FIELD,
+            "list `"
+                + project
+                + "` under `"
+                + HEADING
+                + "` as `- [changed] "
+                + project
+                + "` or `- [unaffected: <why>] "
+                + project
+                + "`"));
   }
 
   /** The keys among {@code projects} the section tags {@code unaffected}, in the plan's order. */
@@ -84,7 +88,7 @@ public final class PlanRepositories {
   /** The keys the section tags {@code changed}, in the plan's order, configured or not. */
   public static List<String> changedIn(String plan) {
     return itemsIn(plan).stream()
-        .filter(item -> item.group(1).equals("changed"))
+        .filter(item -> "changed".equals(item.group(1)))
         .map(item -> item.group(2))
         .toList();
   }

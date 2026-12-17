@@ -59,7 +59,7 @@ allprojects {
     apply plugin: 'com.diffplug.spotless'
     spotless {
         java {
-            target 'src/**/*.java'
+            target(project == rootProject ? ['src/**/*.java', 'fitness/*/src/**/*.java'] : ['src/**/*.java'])  // 0162: the root also formats the fitness build
             googleJavaFormat('2.0.0')
         }
     }
@@ -71,8 +71,21 @@ allprojects {
     checkstyle {
         toolVersion = '14.4.0'
         configDirectory = rootProject.layout.projectDirectory.dir('gradle/checkstyle')
+        ignoreFailures = providers.gradleProperty('lint.measure').isPresent()
+        maxWarnings = providers.gradleProperty('lint.measure').isPresent() ? Integer.MAX_VALUE : 0
     }
     tasks.named('test') { dependsOn tasks.withType(Checkstyle) }
+
+    // 0278: PMD is the third link of the linter chain, after jagt's rules and the compiler.
+    apply plugin: 'pmd'
+    pmd {
+        toolVersion = '7.29.0'
+        ruleSets = []
+        ruleSetFiles = rootProject.files('gradle/pmd/ruleset.xml')
+        consoleOutput = false
+        ignoreFailures = providers.gradleProperty('lint.measure').isPresent()
+    }
+    tasks.withType(Pmd).configureEach { reports { xml.required = true; html.required = false } }
 
     // 0181: line coverage of each module's own main code, measured by its own tests, gates `test`; its floor is a row in fitness.yml.
     apply plugin: 'jacoco'

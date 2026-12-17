@@ -32,7 +32,7 @@ public class ConfigRemotes implements Remotes {
   private static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException unresolvable) {
+    } catch (IOException _) {
       return path.toAbsolutePath().normalize();
     }
   }

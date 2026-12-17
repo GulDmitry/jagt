@@ -1,9 +1,10 @@
 package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.home.ShippedFiles;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.config.path.OrchestratorRoot;
+import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailurePage;
 import dev.jagt.orchestrator.surface.ui.log.LogFileRoll;
 import dev.jagt.orchestrator.surface.ui.log.LogTarget;
@@ -22,20 +23,22 @@ public class OrchestratorApplication {
   public static void main(String[] args) {
     Locale.setDefault(Locale.ENGLISH);
     TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC));
-    Host host = new SystemHost();
-    OrchestratorPaths.installedRootOutside(args, host)
+    HostMachine host = new SystemHost();
+    OrchestratorRoot.installedRootOutside(args, host)
         .ifPresent(
-            home -> ShippedFiles.placeInto(home, OrchestratorApplication.class.getClassLoader()));
+            home -> ShippedFiles.placeInto(home, Thread.currentThread().getContextClassLoader()));
     String[] launch = withConfigFile(args, host);
-    new StartRetry(given -> application().run(given), FailurePage::listen, host).run(launch);
+    Console console = new Console(System.out, System.err);
+    new StartRetry(given -> application(console).run(given), FailurePage::listen, host, console)
+        .run(launch);
   }
 
   /**
    * A launch is the only place that knows where `jagt.yml` is before a context exists. Not the
    * packaged {@code application.yml}: an import written there is loaded by every test context too.
    */
-  static String[] withConfigFile(String[] args, Host host) {
-    String resolved = OrchestratorPaths.configFileOutside(args, host).toString();
+  static String[] withConfigFile(String[] args, HostMachine host) {
+    String resolved = OrchestratorRoot.configFileOutside(args, host).toString();
     // Pinned as well as imported: `root` inside that file would otherwise send the bean to a second
     // jagt.yml.
     // Spring joins a repeated argument with a comma, so the human's own is replaced, not repeated.
@@ -45,15 +48,15 @@ public class OrchestratorApplication {
             java.util.stream.Stream.of(
                 "--spring.config.additional-location=optional:file:" + resolved,
                 "--orchestrator.config-file=" + resolved,
-                "--orchestrator.default-data=" + OrchestratorPaths.dataOutside(args, host)))
+                "--orchestrator.default-data=" + OrchestratorRoot.dataOutside(args, host)))
         .toArray(String[]::new);
   }
 
   // Visible for a test: the REGISTRATION is what breaks while the listener itself works.
-  static SpringApplication application() {
+  static SpringApplication application(Console console) {
     SpringApplication application = new SpringApplication(OrchestratorApplication.class);
     application.addListeners(
-        new PortCheck(System::exit),
+        new PortCheck(System::exit, console),
         new LogTarget(),
         new LogFileRoll(RuntimeWiring.utcClock(), System.err));
     return application;

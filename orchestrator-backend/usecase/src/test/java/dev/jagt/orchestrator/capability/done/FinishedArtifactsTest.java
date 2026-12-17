@@ -1,27 +1,21 @@
 package dev.jagt.orchestrator.capability.done;
 
+import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.ActStops;
-import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeConfigInputs;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class FinishedArtifactsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
   private StateService state;
@@ -50,25 +44,18 @@ class FinishedArtifactsTest {
   void finishedTaskWithAnEmptyWorktree() throws Exception {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    config =
-        new ConfigService(
-            new ConfigSource(paths, new FakeConfigInputs()),
-            mock(AgentRuntime.class),
-            mock(ActStops.class),
-            new Checkers(new TaskChart(Composition.builtIn())),
-            new KeptNumbers(new ReachLedger()));
+    config = configService().withRoot(root).build(mock(AgentTranscript.class));
     worktree = root.resolve("ABC-42-proj");
     Files.createDirectories(worktree);
     task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED)
-            .alias("a1")
-            .title("a thing")
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a1").title("a thing"))
             .build();
     state.putTask("ABC-42", task);
     artifacts =
         new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T10:15:30Z"), ZoneOffset.UTC),
             config,
             new JsonMapper());
@@ -80,12 +67,13 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("plan.md"), "the plan");
     Files.writeString(worktree.resolve("review_replies.md"), "the replies");
     TaskState spent =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED)
-            .alias("a1")
-            .title("a thing")
-            .usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-            .agentSpend(
-                new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L)))
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a1").title("a thing"))
+            .gate(gb ->
+                gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
+                    .agentSpend(
+                        new AgentSpend(
+                            TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L))))
             .build();
     state.putTask("ABC-42", spent);
 
@@ -109,7 +97,7 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("security-report.md"), "the findings");
     Files.createDirectories(worktree.resolve("acceptance"));
     Files.writeString(worktree.resolve("acceptance/report.json"), "{}");
-    TaskState spent = TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED).build();
+    TaskState spent = TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED).build();
     state.putTask("ABC-42", spent);
 
     artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
@@ -174,7 +162,7 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("plan.md"), "the first plan");
     new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T09:00:00Z"), ZoneOffset.UTC),
             config,
             new JsonMapper())
@@ -183,7 +171,7 @@ class FinishedArtifactsTest {
 
     new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T15:00:00Z"), ZoneOffset.UTC),
             config,
             new JsonMapper())

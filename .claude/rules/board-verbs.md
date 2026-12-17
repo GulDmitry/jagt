@@ -10,4 +10,4 @@ paths:
   - "board/ui/execute.js"
 ---
 
-Card verbs, commands and the palette: read **[`openspec/specs/board-verbs/spec.md`](../../openspec/specs/board-verbs/spec.md)** before changing behaviour here.
+Card verbs, commands and the palette: read **[`openspec/specs/board-verbs/spec.md`](../../openspec/specs/board-verbs/spec.md)** before planning or changing anything here.

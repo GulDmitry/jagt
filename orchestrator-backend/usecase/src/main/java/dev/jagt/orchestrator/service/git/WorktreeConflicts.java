@@ -43,7 +43,7 @@ class WorktreeConflicts {
 
   private static boolean unmerged(String statusLine) {
     String code = statusLine.substring(0, 2);
-    return code.indexOf('U') >= 0 || code.equals("AA") || code.equals("DD");
+    return code.indexOf('U') >= 0 || "AA".equals(code) || "DD".equals(code);
   }
 
   private static String sha256(String text) {
@@ -52,7 +52,7 @@ class WorktreeConflicts {
           .formatHex(
               MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException(missing);
+      throw new IllegalStateException("SHA-256 missing for a text of " + text.length(), missing);
     }
   }
 }

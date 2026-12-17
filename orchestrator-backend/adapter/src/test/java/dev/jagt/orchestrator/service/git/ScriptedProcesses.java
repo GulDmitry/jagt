@@ -14,6 +14,7 @@ final class ScriptedProcesses extends ProcessRunner {
   private final Supplier<Processes.Result> answer;
 
   private ScriptedProcesses(List<String> prefix, Supplier<Processes.Result> answer) {
+    super();
     this.prefix = prefix;
     this.answer = answer;
   }

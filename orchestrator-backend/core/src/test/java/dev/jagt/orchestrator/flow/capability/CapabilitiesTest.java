@@ -7,33 +7,6 @@ import org.junit.jupiter.api.Test;
 
 class CapabilitiesTest {
 
-  private static final class Declared implements TaskCapability {
-    private final TaskAction action;
-    private final int priority;
-    private final String says;
-
-    Declared(TaskAction action, int priority, String says) {
-      this.action = action;
-      this.priority = priority;
-      this.says = says;
-    }
-
-    @Override
-    public TaskAction action() {
-      return action;
-    }
-
-    @Override
-    public int priority() {
-      return priority;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      return Outcome.ok(says);
-    }
-  }
-
   @Test
   void theHigherRankingClaimantIsTheOneAnActionReaches() {
     Capabilities capabilities =
@@ -68,14 +41,6 @@ class CapabilitiesTest {
     assertThat(capabilities.of(TaskAction.REVERT)).isEmpty();
   }
 
-  private record Wrapping(TaskAction action, int order) implements CapabilityInterceptor {
-
-    @Override
-    public Outcome around(String taskId, java.util.function.Supplier<Outcome> work) {
-      return work.get();
-    }
-  }
-
   @Test
   void wrapsAnActionOnlyInTheInterceptorsDeclaredForItInTheirOrder() {
     Wrapping late = new Wrapping(TaskAction.DEPLOY, 20);
@@ -97,5 +62,40 @@ class CapabilitiesTest {
 
     assertThat(capabilities.takeovers())
         .containsExactly("Declared takes over `deploy` from Declared");
+  }
+
+  private static final class Declared implements TaskCapability {
+    private final TaskAction action;
+    private final int priority;
+    private final String says;
+
+    Declared(TaskAction action, int priority, String says) {
+      this.action = action;
+      this.priority = priority;
+      this.says = says;
+    }
+
+    @Override
+    public TaskAction action() {
+      return action;
+    }
+
+    @Override
+    public int priority() {
+      return priority;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      return Outcome.ok(says);
+    }
+  }
+
+  private record Wrapping(TaskAction action, int order) implements CapabilityInterceptor {
+
+    @Override
+    public Outcome around(String taskId, java.util.function.Supplier<Outcome> work) {
+      return work.get();
+    }
   }
 }

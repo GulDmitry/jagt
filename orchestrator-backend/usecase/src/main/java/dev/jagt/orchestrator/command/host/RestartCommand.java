@@ -35,6 +35,7 @@ public class RestartCommand implements GlobalCommand {
   @Override
   public String run(String tail) {
     return switch (supervisor.restart()) {
+      case null -> throw new IllegalArgumentException("supervisor.restart");
       case Supervisor.Supervision.Refused refused ->
           throw new IllegalArgumentException(refused.sentence());
       case Supervisor.Supervision done -> done.sentence();

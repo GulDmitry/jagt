@@ -8,17 +8,18 @@ import org.junit.jupiter.api.Test;
 
 class RuntimeThreadsTest {
 
-  private final RuntimeWiring wiring = new RuntimeWiring();
+  private final ExecutorWiring wiring = new ExecutorWiring();
 
   @Test
   void notificationRetriesRunOnTheirOwnDaemonThread() throws Exception {
-    var retries = wiring.notificationRetries();
+    try (var retries = wiring.notificationRetries()) {
 
-    Thread thread = retries.schedule(Thread::currentThread, 0, TimeUnit.SECONDS).get();
+      Thread thread = retries.schedule(Thread::currentThread, 0, TimeUnit.SECONDS).get();
 
-    assertThat(thread.getName()).isEqualTo("jagt-notify-retry");
-    assertThat(thread.isDaemon()).isTrue();
-    retries.shutdownNow();
+      assertThat(thread.getName()).isEqualTo("jagt-notify-retry");
+      assertThat(thread.isDaemon()).isTrue();
+      retries.shutdownNow();
+    }
   }
 
   @Test
@@ -34,12 +35,13 @@ class RuntimeThreadsTest {
 
   @Test
   void boardBroadcastsOnItsOwnDaemonThread() throws Exception {
-    var broadcaster = wiring.boardBroadcaster();
+    try (var broadcaster = wiring.boardBroadcaster()) {
 
-    Thread thread = broadcaster.submit(Thread::currentThread).get();
+      Thread thread = broadcaster.submit(Thread::currentThread).get();
 
-    assertThat(thread.getName()).isEqualTo("board-sse");
-    assertThat(thread.isDaemon()).isTrue();
-    broadcaster.shutdownNow();
+      assertThat(thread.getName()).isEqualTo("board-sse");
+      assertThat(thread.isDaemon()).isTrue();
+      broadcaster.shutdownNow();
+    }
   }
 }

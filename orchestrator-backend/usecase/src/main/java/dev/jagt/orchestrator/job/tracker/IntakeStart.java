@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.TaskLauncher;
@@ -65,7 +67,7 @@ public class IntakeStart {
           .addKeyValue("stage", item.trackerStatus())
           .log();
       return true;
-    } catch (RuntimeException refused) {
+    } catch (PortFailure | Refusal refused) {
       faults.faulted(Causes.of(refused));
       log.atWarn()
           .setMessage("intake could not start a task")

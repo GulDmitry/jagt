@@ -11,10 +11,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LocalConfigCheckTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
-  void namesTheNewKey_whenTheFileWritesRenamedKeys() throws IOException {
+  void namesTheNewKeyWhenTheFileWritesRenamedKeys() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(
         file, "orchestrator:\n  viewer:\n    tmuxSession: jagt\n  kittyFontSize: 12\n");
@@ -28,7 +28,7 @@ class LocalConfigCheckTest {
   }
 
   @Test
-  void namesTheReason_whenTheFileWritesRetiredKey() throws IOException {
+  void namesTheReasonWhenTheFileWritesRetiredKey() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(file, "orchestrator:\n  ui: true\n");
 
@@ -38,7 +38,7 @@ class LocalConfigCheckTest {
   }
 
   @Test
-  void namesTheReason_whenTheFileWritesRetiredNestedKey() throws IOException {
+  void namesTheReasonWhenTheFileWritesRetiredNestedKey() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(
         file, "orchestrator:\n  codeReview:\n    mergeRequestDefaults:\n      squash: true\n");
@@ -52,7 +52,7 @@ class LocalConfigCheckTest {
   }
 
   @Test
-  void namesNothing_whenTheFileWritesCurrentKeysOnly() throws IOException {
+  void namesNothingWhenTheFileWritesCurrentKeysOnly() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(
         file, "orchestrator:\n  viewer:\n    session: jagt\n  kitty:\n    fontSize: 12\n");
@@ -61,7 +61,7 @@ class LocalConfigCheckTest {
   }
 
   @Test
-  void namesNothing_whenThereIsNoFile() throws IOException {
+  void namesNothingWhenThereIsNoFile() throws IOException {
     assertThat(LocalConfigCheck.stale(dir.resolve("jagt.yml"))).isEmpty();
   }
 }

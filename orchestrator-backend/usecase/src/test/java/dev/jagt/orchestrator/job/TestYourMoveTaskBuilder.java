@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import lombok.With;
@@ -22,13 +23,12 @@ public record TestYourMoveTaskBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", worktree, status)
-        .alias("a1")
-        .message(message)
-        .report(report)
+    return TaskStateBuilder.of("proj", worktree, status)
         .mrUrl(mrUrl)
-        .repoRequest(repoRequest)
-        .pipelineStatus(pipelineStatus)
+        .standing(sb -> sb.message(message).report(report))
+        .ticket(tb -> tb.alias("a1"))
+        .checks(cb -> cb.pipelineStatus(pipelineStatus))
+        .work(wb -> wb.repoRequest(repoRequest))
         .build();
   }
 }

@@ -22,8 +22,8 @@ public interface ChannelDriver {
     return List.of();
   }
 
+  void deliver(ChannelAddress address, ChannelMessage message);
+
   /** A setting of the channel, its name under the channel and what is wrong with it. */
   record Fault(String setting, String problem) {}
-
-  void deliver(ChannelAddress address, ChannelMessage message);
 }

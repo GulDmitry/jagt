@@ -6,17 +6,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.WorktreeCreation;
+import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeGitProcesses;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,33 +21,33 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class NewTaskWorktreesCompanionsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final GitWorktrees git = mock(GitWorktrees.class);
+  private final FakeGitProcesses git = new FakeGitProcesses();
+  private final WorktreeCreation worktreeCreation = mock(WorktreeCreation.class);
   private NewTaskWorktrees worktrees;
   private ConfigFile apiWithSpecs;
 
   @BeforeEach
   void setUp() {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withData(root.resolve("data").toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
-    StateService state =
-        new StateService(
-            new JsonMapper(),
-            paths,
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
-    worktrees = new NewTaskWorktrees(config, state, git, mock(WorktreeSetup.class), paths);
+    StateService state = TestStateServiceBuilder.stateService().withRoot(root).build();
+    worktrees =
+        new TestNewTaskWorktreesBuilder(
+                root,
+                config,
+                state,
+                new TestTaskWorktreeGitBuilder(
+                        git,
+                        mock(RepositoryReads.class),
+                        worktreeCreation,
+                        mock(WorktreeDisposal.class))
+                    .build(),
+                mock(WorktreeSetup.class))
+            .worktrees();
     apiWithSpecs =
         ConfigFile.defaults()
             .withProjects(
@@ -78,7 +75,7 @@ class NewTaskWorktreesCompanionsTest {
     assertThat(repos)
         .extracting(NewRepo::project, NewRepo::primary)
         .containsExactly(tuple("api", true), tuple("specs", false));
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("specs-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/specs"),
@@ -92,7 +89,7 @@ class NewTaskWorktreesCompanionsTest {
     when(config.load()).thenReturn(apiWithSpecs);
 
     List<NewRepo> placed =
-        worktrees.place(NewTask.builder("ABC-9", "api").build(), apiWithSpecs, repos -> {});
+        worktrees.place(NewTask.builder("ABC-9", "api").build(), apiWithSpecs, _ -> {});
 
     assertThat(placed).extracting(NewRepo::project).containsExactly("api", "specs");
   }

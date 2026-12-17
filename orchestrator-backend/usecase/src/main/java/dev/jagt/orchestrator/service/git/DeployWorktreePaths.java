@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.nio.file.Path;
 import java.util.Map;
@@ -26,7 +26,7 @@ public class DeployWorktreePaths {
   private String keyOf(Path projectPath) {
     return configService.load().projects().entrySet().stream()
         .filter(
-            project -> GitCommands.sameDirectory(Path.of(project.getValue().path()), projectPath))
+            project -> Directories.sameDirectory(Path.of(project.getValue().path()), projectPath))
         .map(Map.Entry::getKey)
         .findFirst()
         .orElseThrow(() ->

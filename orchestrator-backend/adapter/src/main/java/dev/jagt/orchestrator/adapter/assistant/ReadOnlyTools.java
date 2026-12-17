@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -232,7 +234,7 @@ class ReadOnlyTools {
     try {
       String json = pinned.strip().startsWith("{") ? pinned : Files.readString(Path.of(pinned));
       return List.copyOf(mapper.readTree(json).path("mcpServers").propertyNames());
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | InvalidPathException | JacksonException e) {
       log.atWarn()
           .setMessage("mcp config unreadable")
           .addKeyValue("path", pinned)

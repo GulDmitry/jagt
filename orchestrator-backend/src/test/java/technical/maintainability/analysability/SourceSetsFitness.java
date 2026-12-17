@@ -19,13 +19,13 @@ public final class SourceSetsFitness implements Fitness {
     try (Stream<Path> modules = Files.list(BACKEND)) {
       return Measurement.of(
           Stream.concat(Stream.of(BACKEND), modules)
-              .filter(module -> !module.getFileName().toString().equals("build-logic"))
+              .filter(module -> !"build-logic".equals(module.getFileName().toString()))
               .map(module -> module.resolve("src"))
               .filter(Files::isDirectory)
               .flatMap(SourceSetsFitness::setsUnder)
               .toList());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + BACKEND, e);
     }
   }
 
@@ -38,7 +38,7 @@ public final class SourceSetsFitness implements Fitness {
           .toList()
           .stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + src, e);
     }
   }
 }

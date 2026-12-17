@@ -22,6 +22,7 @@ class DeployConflictStandTest {
       StandMode mode, int run) throws Exception {
     try (StandRun stand = StandRun.start("deploy-conflict", mode)) {
       stand
+          .site()
           .store()
           .seedTicket(
               "ABC-4",
@@ -43,14 +44,14 @@ class DeployConflictStandTest {
                           "Greet more warmly")));
 
       assertThat(outcome.status()).as(outcome.describe()).isIn("DEPLOYED", "DEPLOY_CONFLICT");
-      assertThat(stand.record().histories().values())
+      assertThat(stand.evidence().record().histories().values())
           .as(outcome.describe())
           .singleElement()
           .satisfies(history ->
               assertThat(history)
                   .extracting(RunRecord.Step::status)
                   .contains(TaskStatus.DEPLOY_CONFLICT));
-      assertThat(stand.violations()).as(outcome.describe()).isEmpty();
+      assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();
     }
   }

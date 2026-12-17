@@ -1,8 +1,8 @@
 import { api, refusal } from "../core/api.js";
-import { t } from "../core/i18n.js";
 import { labelOf, paint, unread } from "./settings-view.js";
-import { toast } from "./toast.js";
 import { runGlobal } from "./verbs.js";
+import { t } from "../core/i18n.js";
+import { toast } from "./toast.js";
 
 /** @typedef {import("./settings-rows.js").Setting} Setting */
 
@@ -19,7 +19,7 @@ const restartBar = /** @type {HTMLElement} */ (
 const state = { waiting: new Set() };
 
 const paintRestart = () => {
-  restartBar.classList.toggle("waiting", state.waiting.size > 0);
+  restartBar.classList.toggle("waiting", Boolean(state.waiting.size));
   /** @type {HTMLElement} */ (
     document.getElementById("settings-restart-text")
   ).textContent = t("settings.restart", {
@@ -27,44 +27,45 @@ const paintRestart = () => {
   });
 };
 
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
-async function change(setting, value) {
-  try {
-    const result = await api("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        key: setting.key,
-        value,
-      }),
-    });
-    toast(result.message);
-    body
-      .querySelector(`[data-key="${setting.key}"] .hint`)
-      ?.replaceChildren(t("settings.set"));
-    if (result.restart) {
-      state.waiting.add(labelOf(setting.key));
-      paintRestart();
+/** @param {() => Promise<void>} reload */
+const changing =
+  (reload) =>
+  async (/** @type {Setting} */ setting, /** @type {unknown} */ value) => {
+    try {
+      const result = await api("/api/settings", {
+        body: JSON.stringify({
+          key: setting.key,
+          value,
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "PUT",
+      });
+      toast(result.message);
+      body
+        .querySelector(`[data-key="${setting.key}"] .hint`)
+        ?.replaceChildren(t("settings.set"));
+      if (result.restart) {
+        state.waiting.add(labelOf(setting.key));
+        paintRestart();
+      }
+    } catch (error) {
+      toast(refusal(error), true);
+      await reload();
     }
-  } catch (e) {
-    toast(refusal(e), true);
-    await load();
-  }
-}
+  };
 
-async function load() {
+const load = async () => {
   try {
-    paint(body, await api("/api/settings"), change);
-  } catch (e) {
-    unread(body, refusal(e));
+    paint(body, await api("/api/settings"), changing(load));
+  } catch (error) {
+    unread(body, refusal(error));
   }
-}
+};
 
 document.addEventListener("settings-open", () => {
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+  }
   load();
 });
 document

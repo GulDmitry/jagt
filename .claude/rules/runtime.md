@@ -8,4 +8,4 @@ paths:
 ---
 
 Terminals, sessions and spawned processes: read **[`openspec/specs/runtime/spec.md`](../../openspec/specs/runtime/spec.md)**
-before changing behaviour here.
+before planning or changing anything here.

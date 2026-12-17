@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.text.Outside;
@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class RoundBrief {
+
+  private static final int BRIEF_CAPACITY = 256;
 
   private RoundBrief() {}
 
@@ -27,8 +29,7 @@ final class RoundBrief {
     // An unanswered question ENDS the round rather than parking in it: staying CI_POLLING would
     // have the poll
     // re-brief the agent on the very comments it was told to hold.
-    steps.add(
-        r.discussion().threads().isEmpty() ? Step.ROUND_CHECKS_DONE : Step.ROUND_THREADS_DONE);
+    steps.add(r.discussion().threads().isEmpty() ? Step.ROUND_CHECKS_DONE : Step.THREADS_DONE);
     return List.copyOf(steps);
   }
 
@@ -44,7 +45,8 @@ final class RoundBrief {
       List<String> authors,
       SessionBrief sessionBrief) {
     List<Step> steps = steps(r, said);
-    StringBuilder brief = new StringBuilder("Review round for ").append(mrUrl).append(".\n");
+    StringBuilder brief =
+        new StringBuilder(BRIEF_CAPACITY).append("Review round for ").append(mrUrl).append(".\n");
     if (steps.contains(Step.ROUND_CHECKS)) {
       brief.append("Checks: ").append(said).append(" — find out why and fix it.\n");
       if (!r.pipeline().failure().isBlank()) {
@@ -59,9 +61,9 @@ final class RoundBrief {
           .append(Outside.fence("threads", String.join("\n\n", r.discussion().threads())))
           .append('\n');
       if (!authors.isEmpty()) {
-        brief
-            .append("Author lines, one per thread in the order above; copy each, verbatim,")
-            .append(" under the heading of the block that answers its thread:\n");
+        brief.append(
+            "Author lines, one per thread in the order above; copy each, verbatim,"
+                + " under the heading of the block that answers its thread:\n");
         authors.forEach(line -> brief.append(line).append('\n'));
       }
     }

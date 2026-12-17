@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class KeptNumbers {
 
+  private static final int SINGLE_SEGMENT = 1;
   private static final String DRIVER = "config";
 
   private final Reach reach;
@@ -70,7 +71,7 @@ public class KeptNumbers {
     }
     Map<Object, Object> copy = new LinkedHashMap<>(keys);
     String head = path.get(0);
-    if (path.size() == 1) {
+    if (path.size() == SINGLE_SEGMENT) {
       if (value == null) {
         copy.remove(head);
       } else {

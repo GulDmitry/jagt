@@ -19,7 +19,7 @@ public class StopAnnouncements {
   private final StopLog journal;
 
   public void announce(String taskId, TaskState task, TaskStop stop) {
-    if (stop.trigger().ends() == TaskStop.Trigger.Ends.PAUSE) {
+    if (stop.trigger().paused()) {
       return;
     }
     String alias = task.ticket().alias() == null ? taskId : task.ticket().alias();

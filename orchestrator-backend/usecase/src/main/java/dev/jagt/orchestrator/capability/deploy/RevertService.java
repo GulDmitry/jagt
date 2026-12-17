@@ -4,9 +4,10 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class RevertService {
   private final StateService stateService;
   private final DeployTargets deployTargets;
   private final RevertRunner runner;
-  private final GitRevert gitRevert;
+  private final RevertState revertState;
   private final GitCaseFacts facts;
 
   private TaskState requireTask(String taskId) {
@@ -38,8 +39,8 @@ public class RevertService {
    * Undoes one deploy: reverts the merge commits it created on the deploy branches and pushes them.
    * The task branch keeps all its commits.
    */
-  public Outcome revert(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome revert(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     List<Target> landed = deployTargets.landed(task);
     Optional<Target> waiting = deployTargets.stopped(task);
@@ -49,7 +50,7 @@ public class RevertService {
       }
       throw unrecordedDeploy(taskId, task);
     }
-    landed.forEach(DeployTargets::requireDeployable);
+    landed.forEach(DeployFacts::requireDeployable);
     if (waiting.isPresent() && Facts.revertConflicted(task)) {
       requireResolved(taskId, waiting.get());
     }
@@ -58,13 +59,13 @@ public class RevertService {
 
   /** A revert conflict is finished from a resolution, never over the paths still unmerged. */
   private void requireResolved(String taskId, Target at) {
-    String unmerged = gitRevert.revertUnmerged(at.path(), taskId);
+    String unmerged = revertState.revertUnmerged(at.path(), taskId);
     if (!unmerged.isBlank()) {
       throw Refusal.byState(
           "revert "
               + taskId
               + " waits on the conflict in "
-              + gitRevert.revertWorktreePath(at.path(), taskId)
+              + revertState.revertWorktreePath(at.path(), taskId)
               + ": still unmerged: "
               + unmerged.replace('\n', ' ')
               + ". Resolve and `git add` them, then revert again.");
@@ -75,8 +76,8 @@ public class RevertService {
    * Where the record holds no merge, a human picks one of the candidates git lists; a guess on a
    * shared branch is never made.
    */
-  public Outcome revertPicked(String taskId, String pick) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome revertPicked(String rawTaskId, String pick) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     if (!deployTargets.landed(task).isEmpty()) {
       throw Refusal.byState(

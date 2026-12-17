@@ -6,10 +6,10 @@ import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -26,36 +26,28 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RedCauses {
 
-  /**
-   * {@code waiting} says what is armed, blank where nothing is; {@code stop} stands where the task
-   * was stopped; {@code failed} names each failed job with its reason, blank where none was read.
-   */
-  public record Verdict(
-      RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop, String failed) {
+  private final CodeHost codeHost;
+  private final InfraRetries retries;
+  private final InfraRetryReads reads;
+  private final InfraWaitProperties properties;
 
-    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", Optional.empty());
-
-    public Verdict(RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop) {
-      this(cause, retryLeft, waiting, stop, "");
+  private void clearRetries(String taskId, Pipeline checks) {
+    if (!reads.applies(taskId)) {
+      return;
+    }
+    if (checks == Pipeline.GREEN) {
+      retries.clearAll(taskId);
+    } else {
+      retries.clearArmed(taskId);
     }
   }
 
-  private final CodeHost codeHost;
-  private final InfraRetries retries;
-  private final InfraWaitProperties properties;
-
   public Verdict judge(String taskId, String project, ReviewFacts facts, Pipeline checks) {
     if (checks != Pipeline.RED) {
-      if (retries.applies(taskId)) {
-        if (checks == Pipeline.GREEN) {
-          retries.clearAll(taskId);
-        } else {
-          retries.clearArmed(taskId);
-        }
-      }
+      clearRetries(taskId, checks);
       return Verdict.CODE;
     }
-    if (facts.pipeline().url().isBlank() || !retries.applies(taskId)) {
+    if (facts.pipeline().url().isBlank() || !reads.applies(taskId)) {
       return Verdict.CODE;
     }
     return judgeRed(taskId, project, facts.pipeline().url());
@@ -92,7 +84,6 @@ public class RedCauses {
           RedCause.CODE,
           false,
           "",
-          Optional.empty(),
           failed.facts().get().stream()
               .map(job ->
                   job.reason().isEmpty() ? job.name() : job.name() + " (" + job.reason() + ")")
@@ -108,11 +99,20 @@ public class RedCauses {
         failed.stream().map(FailedJob::reason).distinct().collect(Collectors.joining(", "));
     Optional<InfraRetry> armed = retries.arm(taskId, project, pipelineUrl, jobs, reasons);
     return armed.isPresent()
-        ? new Verdict(RedCause.INFRASTRUCTURE, true, retries.reading(taskId), Optional.empty())
-        : stopped(retries.exhausted(taskId));
+        ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId))
+        : Verdict.CODE;
   }
 
-  private static Verdict stopped(Optional<TaskStop> stop) {
-    return new Verdict(RedCause.CODE, false, "", stop);
+  /**
+   * {@code waiting} says what is armed, blank where nothing is; {@code failed} names each failed
+   * job with its reason, blank where none was read.
+   */
+  public record Verdict(RedCause cause, boolean retryLeft, String waiting, String failed) {
+
+    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", "");
+
+    public Verdict(RedCause cause, boolean retryLeft, String waiting) {
+      this(cause, retryLeft, waiting, "");
+    }
   }
 }

@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.flows;
 
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.config.role.RoleOptions.Flows;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.role.RoleKits;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 /** An enabled role whose folder cannot run a check is jagt's own reach failing, never a card's. */
 @Component
 @RequiredArgsConstructor
-public class RoleFolderReach implements Job {
+public class RoleFolderReach implements BackgroundJob {
 
   private static final String MCP = "mcp__";
 

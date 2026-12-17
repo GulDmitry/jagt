@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.startup;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.reach.Reach;
+import java.io.UncheckedIOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +58,7 @@ public class StartupValidation {
   private static List<Problem> problemsOf(StartupCheck check) {
     try {
       return check.problems();
-    } catch (RuntimeException e) {
+    } catch (PortFailure | UncheckedIOException e) {
       String name = check.getClass().getSimpleName();
       return List.of(new Problem(name, name + " could not run: " + e));
     }

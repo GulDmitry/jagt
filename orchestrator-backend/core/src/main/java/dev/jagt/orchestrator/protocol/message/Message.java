@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
  * Anything that crosses into jagt from outside. Judged before it is acted on, never after, and
  * judged in ONE place so that no caller can be the one that forgot.
  */
+@FunctionalInterface
 public interface Message {
 
   /** Every rule broken, field and consistency together; empty means the message can be acted on. */

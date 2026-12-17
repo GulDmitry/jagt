@@ -14,63 +14,16 @@ public record StandOutcome(
     String detail,
     Signals signals) {
 
-  public record Signals(String stopTrigger, String report, int unfired) {}
-
-  public enum Ending {
-    REACHED("reached"),
-    HELD("held by the human"),
-    STALLED("stalled"),
-    TIMED_OUT("timed out"),
-    SUSPENDED("host suspended"),
-    STOPPED("stopped, human needed"),
-    WAITING_ON_THE_REVIEWER("waiting on the reviewer");
-
-    private final String words;
-
-    Ending(String words) {
-      this.words = words;
-    }
-
-    public String words() {
-      return words;
-    }
-
-    static Ending of(
-        boolean reached,
-        boolean suspended,
-        boolean stopped,
-        boolean held,
-        boolean waitingOnTheReviewer,
-        boolean stalled) {
-      if (reached) {
-        return REACHED;
-      }
-      if (suspended) {
-        return SUSPENDED;
-      }
-      if (stopped) {
-        return STOPPED;
-      }
-      if (held) {
-        return HELD;
-      }
-      if (waitingOnTheReviewer) {
-        return WAITING_ON_THE_REVIEWER;
-      }
-      return stalled ? STALLED : TIMED_OUT;
-    }
-  }
-
   public boolean withTheHuman() {
-    return owner.equals("YOU");
+    return "YOU".equals(owner);
   }
 
   public boolean withTheCodeHost() {
-    return owner.equals("CI");
+    return "CI".equals(owner);
   }
 
   public boolean asked() {
-    return signals.report().equals("QUESTION") || signals.report().equals("PERMISSION");
+    return "QUESTION".equals(signals.report()) || "PERMISSION".equals(signals.report());
   }
 
   public boolean stopped() {
@@ -94,5 +47,52 @@ public record StandOutcome(
         + root
         + ", timeline tail:\n"
         + String.join("\n", tail);
+  }
+
+  public record Signals(String stopTrigger, String report, int unfired) {}
+
+  public enum Ending {
+    REACHED("reached"),
+    HELD("held by the human"),
+    STALLED("stalled"),
+    TIMED_OUT("timed out"),
+    SUSPENDED("host suspended"),
+    STOPPED("stopped, human needed"),
+    WAITING_REVIEWER("waiting on the reviewer");
+
+    private final String words;
+
+    Ending(String words) {
+      this.words = words;
+    }
+
+    public String words() {
+      return words;
+    }
+
+    static Ending of(
+        boolean reached,
+        boolean suspended,
+        boolean stopped,
+        boolean held,
+        boolean waitingReviewer,
+        boolean stalled) {
+      if (reached) {
+        return REACHED;
+      }
+      if (suspended) {
+        return SUSPENDED;
+      }
+      if (stopped) {
+        return STOPPED;
+      }
+      if (held) {
+        return HELD;
+      }
+      if (waitingReviewer) {
+        return WAITING_REVIEWER;
+      }
+      return stalled ? STALLED : TIMED_OUT;
+    }
   }
 }

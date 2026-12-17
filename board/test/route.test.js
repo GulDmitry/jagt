@@ -1,17 +1,17 @@
-import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import assert from "node:assert/strict";
 
-mock.method(globalThis, "fetch", async () => new Response("{}"));
+mock.method(globalThis, "fetch", () => Promise.resolve(new Response("{}")));
 const store = await import("../core/store.js");
 const { routeLine } = await import("../ui/route.js");
 
 store.set(
   /** @type {never} */ ({
+    tasks: [{ alias: "login", id: "ABC-42" }],
     verbs: [
-      { id: "ship", takesTask: true, hint: "" },
-      { id: "go", takesTask: false, hint: "" },
+      { hint: "", id: "ship", takesTask: true },
+      { hint: "", id: "go", takesTask: false },
     ],
-    tasks: [{ id: "ABC-42", alias: "login" }],
   }),
 );
 

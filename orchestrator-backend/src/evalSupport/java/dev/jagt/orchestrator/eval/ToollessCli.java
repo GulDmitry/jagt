@@ -25,6 +25,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public record ToollessCli(String model) {
 
+  private static final int SUCCESS_CLASS = 2;
   private static final Duration LIMIT = Duration.ofMinutes(10);
 
   public String answer(String prompt) throws IOException, InterruptedException {
@@ -50,7 +51,7 @@ public record ToollessCli(String model) {
     try (HttpClient http = HttpClient.newHttpClient()) {
       HttpResponse<String> response =
           http.send(request.build(), HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         throw EvalStalled.because("the reader answered http " + response.statusCode());
       }
       return mapper

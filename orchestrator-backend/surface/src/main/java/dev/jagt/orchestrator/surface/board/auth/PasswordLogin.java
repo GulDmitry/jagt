@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.FormLoginConfigurer;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -26,8 +27,7 @@ class PasswordLogin {
 
   @Bean
   SecurityFilterChain passwordChain(
-      HttpSecurity http, PasswordLoginOutcome outcome, LoginAttempts attempts, BoardCsp csp)
-      throws Exception {
+      HttpSecurity http, PasswordLoginOutcome outcome, LoginAttempts attempts, BoardCsp csp) {
     String page = PublicPaths.fromContract().loginPage();
     SavedRequestAwareAuthenticationSuccessHandler redirect =
         new SavedRequestAwareAuthenticationSuccessHandler();
@@ -35,23 +35,31 @@ class PasswordLogin {
         new SimpleUrlAuthenticationFailureHandler(page + "?error");
     http.authenticationProvider(new BackedOffPeers(attempts));
     GuardedBoard.guard(http, page, csp)
-        .formLogin(form ->
-            form.loginPage(page)
-                .loginProcessingUrl("/login")
-                .successHandler((request, response, authentication) -> {
-                  outcome.succeeded(request.getRemoteAddr());
-                  redirect.onAuthenticationSuccess(request, response, authentication);
-                })
-                .failureHandler((request, response, failure) -> {
-                  if (failure instanceof BackedOffPeers.BackedOff backedOff) {
-                    refuse(response, backedOff);
-                    return;
-                  }
-                  outcome.failed(request.getRemoteAddr(), failure);
-                  retry.onAuthenticationFailure(request, response, failure);
-                })
-                .permitAll());
+        .formLogin(form -> configureForm(form, page, outcome, redirect, retry));
     return http.build();
+  }
+
+  private static void configureForm(
+      FormLoginConfigurer<HttpSecurity> form,
+      String page,
+      PasswordLoginOutcome outcome,
+      SavedRequestAwareAuthenticationSuccessHandler redirect,
+      SimpleUrlAuthenticationFailureHandler retry) {
+    form.loginPage(page)
+        .loginProcessingUrl("/login")
+        .successHandler((request, response, authentication) -> {
+          outcome.succeeded(request.getRemoteAddr());
+          redirect.onAuthenticationSuccess(request, response, authentication);
+        })
+        .failureHandler((request, response, failure) -> {
+          if (failure instanceof BackedOffPeers.BackedOff backedOff) {
+            refuse(response, backedOff);
+            return;
+          }
+          outcome.failed(request.getRemoteAddr(), failure);
+          retry.onAuthenticationFailure(request, response, failure);
+        })
+        .permitAll();
   }
 
   @Bean

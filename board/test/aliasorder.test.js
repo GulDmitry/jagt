@@ -1,11 +1,11 @@
-import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import assert from "node:assert/strict";
 import { byAlias } from "../ui/aliasorder.js";
 
 test("p2SortsBeforeP10 whenAliasesAreOrderedByNumber", () => {
   const tasks = [
-    { id: "a", alias: "p10" },
-    { id: "b", alias: "p2" },
+    { alias: "p10", id: "a" },
+    { alias: "p2", id: "b" },
   ];
 
   assert.deepEqual(
@@ -15,7 +15,7 @@ test("p2SortsBeforeP10 whenAliasesAreOrderedByNumber", () => {
 });
 
 test("aliaslessTasksSortLast whenSomeTasksHaveNoAlias", () => {
-  const tasks = [{ id: "a" }, { id: "b", alias: "p1" }];
+  const tasks = [{ id: "a" }, { alias: "p1", id: "b" }];
 
   assert.deepEqual(
     byAlias(/** @type {never} */ (tasks)).map((task) => task.id),
@@ -25,8 +25,8 @@ test("aliaslessTasksSortLast whenSomeTasksHaveNoAlias", () => {
 
 test("inputIsLeftUntouched whenTasksAreSortedByAlias", () => {
   const tasks = [
-    { id: "a", alias: "p2" },
-    { id: "b", alias: "p1" },
+    { alias: "p2", id: "a" },
+    { alias: "p1", id: "b" },
   ];
 
   byAlias(/** @type {never} */ (tasks));
@@ -47,11 +47,17 @@ test("orderIsKept whenTwoTasksHaveNoAlias", () => {
 });
 
 test("englishOrderIsAsked whenTwoAliasesAreCompared", () => {
-  const compared = mock.method(String.prototype, "localeCompare", () => 0);
+  const tied = 0;
+  const compared = mock.method(String.prototype, "localeCompare", () => tied);
   const tasks = [{ alias: "p2" }, { alias: "p10" }];
 
   byAlias(/** @type {never} */ (tasks));
 
   compared.mock.restore();
-  assert.equal(compared.mock.calls[0].arguments[1], "en");
+  const [
+    {
+      arguments: [, locale],
+    },
+  ] = compared.mock.calls;
+  assert.equal(locale, "en");
 });

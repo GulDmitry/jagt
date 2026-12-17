@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class ConflictHandOff {
 
-  private final StepRelay relay;
+  private final StepStanding stepStanding;
   private final ConflictHandover handover;
   private final ConflictStall stall;
   private final ConflictFinish finish;
@@ -23,7 +23,7 @@ class ConflictHandOff {
       finish.press(taskId, conflict.worktree());
       return;
     }
-    if (!relay.standing(taskId).equals(conflict.read())) {
+    if (!stepStanding.standing(taskId).equals(conflict.read())) {
       return;
     }
     if (!stall.handed(taskId) && !handover.hand(taskId, conflict)) {

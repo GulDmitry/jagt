@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.surface.board.files.BoardFolder;
 import dev.jagt.orchestrator.surface.board.files.BoardProperties;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class BoardCspTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void hashesTheImportMapOfTheBoardFolderWhenBoardDirDiffersFromTheJar() throws Exception {

@@ -1,19 +1,19 @@
 import { make, span } from "../../core/dom.js";
-import { t } from "../../core/i18n.js";
 import { choice } from "../choice.js";
 import { row } from "./card.js";
+import { t } from "../../core/i18n.js";
+
+const WAITING_SAMPLE = 2;
 
 const yoursHead = () =>
   make("div", "group yours", "", span("group-head", `${t("list.yours")} 2`));
 
-/**
- * @param {string} className
- * @param {string} text
- * @param {string} [key]
- */
+/** @param {string} className @param {string} text @param {string} [key] */
 const verbButton = (className, text, key) => {
   const button = make("button", className, text);
-  if (key) button.dataset.key = key;
+  if (key) {
+    button.dataset.key = key;
+  }
   return button;
 };
 
@@ -35,10 +35,7 @@ const failedLastRun = () =>
     ),
   );
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const planChange = (className, text) =>
   make("div", "doc", "", span(className, text));
 
@@ -47,7 +44,11 @@ const toastEdge = (className) =>
   make(
     "div",
     className,
-    t(className.includes("error") ? "sample.refused" : "sample.done"),
+    t(
+      ["sample.done", "sample.refused"][
+        Number(Boolean(className.includes("error")))
+      ],
+    ),
   );
 
 /** @param {string} className */
@@ -64,16 +65,12 @@ const gearButton = () => {
 const checkedChoice = () =>
   choice(
     "legend-theme",
-    ["auto", "dark"].map((value) => ({ value, label: t(`theme.${value}`) })),
+    ["auto", "dark"].map((value) => ({ label: t(`theme.${value}`), value })),
     "dark",
-    () => {},
+    () => null,
   );
 
-/**
- * @param {string} className
- * @param {string} level
- * @param {string} text
- */
+/** @param {string} className @param {string} level @param {string} text */
 const logEntry = (className, level, text) =>
   make(
     "div",
@@ -102,11 +99,17 @@ export const pageRows = () => [
   row("jobfailed", failedLastRun()),
   row("toast", toastEdge("toast"), toastEdge("toast error")),
   row("tabtitle", span(null, "(2) jagt")),
-  row("interruptions", span("waiting", t("header.waiting", { n: 2 }))),
+  row(
+    "interruptions",
+    span(
+      "waiting",
+      t("header.waiting", Object.fromEntries([["n", WAITING_SAMPLE]])),
+    ),
+  ),
   row(
     "headerstate",
     span("chip", t("auto-review-off")),
-    span("chip bad", t("jobs-failed", { failing: 1, count: 16 })),
+    span("chip bad", t("jobs-failed", { count: 16, failing: 1 })),
     span("chip", t("header.acting")),
     make("button", "chip log on", t("legend.role")),
   ),

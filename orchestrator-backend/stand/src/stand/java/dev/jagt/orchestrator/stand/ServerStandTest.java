@@ -10,15 +10,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.extension.ExtendWith;
 
+@ExtendWith(DynamicFailureWatch.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ServerStandTest {
 
@@ -30,15 +37,13 @@ class ServerStandTest {
 
   private ServerRun server;
 
-  @RegisterExtension final DynamicFailureWatch watch = new DynamicFailureWatch();
-
   @BeforeAll
   void startsJagtFromTheShippedServerStarter() throws IOException {
     server = ServerRun.start("server");
   }
 
   @AfterAll
-  void removesEverythingTheRunMade() throws IOException {
+  void removesEverythingTheRunMade(DynamicFailureWatch watch) throws IOException {
     if (!watch.failed()) {
       server.passed();
     }
@@ -46,14 +51,37 @@ class ServerStandTest {
   }
 
   @TestFactory
-  Stream<DynamicTest> theShippedStarterServesWhatItPromises() {
+  @Order(1)
+  Stream<DynamicTest> theShippedStarterMeetsItsBudgets() {
+    LongSupplier oneCall =
+        () -> {
+          long begun = System.nanoTime();
+          server.board().probe().status("/state");
+          return System.nanoTime() - begun;
+        };
+    LongSupplier p95 =
+        () ->
+            IntStream.range(0, 50)
+                .mapToLong(_ -> oneCall.getAsLong())
+                .sorted()
+                .skip(47)
+                .findFirst()
+                .orElseThrow();
+    LongSupplier medianP95 =
+        () ->
+            IntStream.range(0, 5)
+                .mapToLong(_ -> p95.getAsLong())
+                .sorted()
+                .skip(2)
+                .findFirst()
+                .orElseThrow();
+    Path timings = Path.of(System.getProperty("stand.timings", "build/stand/timings.json"));
     return Stream.of(
         dynamicTest(
             "appStartsWithinTheBudgetWhenTheEngineStartsIt",
             () -> {
-              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE); // reference host only
-              String log = server.engine().log();
-
+              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
+              String log = server.engine().inspection().log();
               double seconds =
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
 
@@ -63,55 +91,34 @@ class ServerStandTest {
         dynamicTest(
             "stateAnswersWithinTheBudgetAtTheNinetyFifthPercentileOverFiftySequentialCalls",
             () -> {
-              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE); // reference host only
-              long p95Nanos =
-                  IntStream.range(0, 50)
-                      .mapToLong(call -> {
-                        long begun = System.nanoTime();
-                        server.board().status("/state");
-                        return System.nanoTime() - begun;
-                      })
-                      .sorted()
-                      .skip(47)
-                      .findFirst()
-                      .orElseThrow();
+              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
 
-              assertThat(Duration.ofNanos(p95Nanos))
+              assertThat(Duration.ofNanos(p95.getAsLong()))
                   .isLessThanOrEqualTo(StandTimings.STATE_P95_BUDGET);
             }),
         dynamicTest(
             "startupAndStateP95AreRecordedWhateverTheBudgetsSay",
             () -> {
-              String log = server.engine().log();
+              String log = server.engine().inspection().log();
               double seconds =
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
-              double medianP95Millis =
-                  IntStream.range(0, 5)
-                          .mapToLong(round ->
-                              IntStream.range(0, 50)
-                                  .mapToLong(call -> {
-                                    long begun = System.nanoTime();
-                                    server.board().status("/state");
-                                    return System.nanoTime() - begun;
-                                  })
-                                  .sorted()
-                                  .skip(47)
-                                  .findFirst()
-                                  .orElseThrow())
-                          .sorted()
-                          .skip(2)
-                          .findFirst()
-                          .orElseThrow()
-                      / 1_000_000.0;
+              double medianP95Millis = medianP95.getAsLong() / 1_000_000.0;
 
-              StandTimings.standard()
-                  .write(
-                      Path.of(System.getProperty("stand.timings", "build/stand/timings.json")),
-                      seconds,
-                      medianP95Millis);
+              StandTimings.standard().write(timings, seconds, medianP95Millis);
 
               assertThat(medianP95Millis).isPositive();
-            }),
+            }));
+  }
+
+  @TestFactory
+  @Order(2)
+  Stream<DynamicTest> theShippedStarterServesTheBoard() {
+    Supplier<String> taskStatus =
+        () -> server.board().state().path("tasks").path("fix-the-widget").path("status").asString();
+    Supplier<String> gitDir =
+        () -> server.engine().inspection().data().resolve("projects/my-project/.git").toString();
+    Supplier<String> screen = () -> server.board().probe().text(SCREEN);
+    return Stream.of(
         dynamicTest(
             "taskReachesReviewWhenAgentWorksOnTheClonedProject",
             () -> {
@@ -120,36 +127,20 @@ class ServerStandTest {
               await()
                   .atMost(WaitCeiling.LIMIT)
                   .ignoreExceptions()
-                  .untilAsserted(() ->
-                      assertThat(
-                              server
-                                  .board()
-                                  .state()
-                                  .path("tasks")
-                                  .path("fix-the-widget")
-                                  .path("status")
-                                  .asString())
-                          .isEqualTo("REVIEW_PENDING"));
-              assertThat(
-                      server
-                          .engine()
-                          .exec(
-                              "test",
-                              "-d",
-                              server.engine().data().resolve("projects/my-project/.git").toString())
-                          .exit())
+                  .untilAsserted(() -> assertThat(taskStatus.get()).isEqualTo("REVIEW_PENDING"));
+              assertThat(server.engine().inspection().exec("test", "-d", gitDir.get()).exit())
                   .isZero();
             }),
         dynamicTest(
             "diffShowsTheAgentsChangeWhenTaskIsInReview",
             () ->
-                assertThat(server.board().text("/api/tasks/diff?task=fix-the-widget"))
+                assertThat(server.board().probe().text("/api/tasks/diff?task=fix-the-widget"))
                     .contains("+changed")),
         dynamicTest(
             "boardAndApiRefuseWhenNoLoginWasMade",
             () -> {
-              int page = server.board().anonymously("/state", Map.of(), null);
-              int api = server.board().anonymously("/api/jobs", Map.of(), null);
+              int page = server.board().probe().anonymously("/state", Map.of(), null);
+              int api = server.board().probe().anonymously("/api/jobs", Map.of(), null);
 
               assertThat(page).isEqualTo(302);
               assertThat(api).isEqualTo(401);
@@ -157,8 +148,8 @@ class ServerStandTest {
         dynamicTest(
             "boardAndApiAnswerWhenLoggedInByPassword",
             () -> {
-              int state = server.board().status("/state");
-              int api = server.board().status("/api/jobs");
+              int state = server.board().probe().status("/state");
+              int api = server.board().probe().status("/api/jobs");
 
               assertThat(state).isEqualTo(200);
               assertThat(api).isEqualTo(200);
@@ -168,23 +159,38 @@ class ServerStandTest {
             () -> {
               await()
                   .atMost(WaitCeiling.LIMIT)
-                  .untilAsserted(
-                      () -> assertThat(server.board().text(SCREEN)).contains("agent ready"));
+                  .untilAsserted(() -> assertThat(screen.get()).contains("agent ready"));
               server.board().say("fix-the-widget", "hello agent");
 
               await()
                   .atMost(WaitCeiling.LIMIT)
-                  .untilAsserted(
-                      () -> assertThat(server.board().text(SCREEN)).contains("got: hello agent"));
-            }),
+                  .untilAsserted(() -> assertThat(screen.get()).contains("got: hello agent"));
+            }));
+  }
+
+  @TestFactory
+  @Order(3)
+  Stream<DynamicTest> theShippedStarterGuardsItsCommandsAndItsMcpEndpoint() {
+    Supplier<String> worktree =
+        () -> server.engine().inspection().data().resolve("tasks/fix-the-widget").toString();
+    Supplier<String> token =
+        () ->
+            server
+                .engine()
+                .inspection()
+                .exec(
+                    "cat",
+                    server.engine().inspection().data().resolve("jagt/master-token").toString())
+                .output()
+                .strip();
+    return Stream.of(
         dynamicTest(
             "stopHaltsWorkAndLiftResumesIt",
             () -> {
-              String stopped = server.board().command("/api/commands/stop");
-              String again = server.board().command("/api/commands/stop");
-              String lifted = server.board().command("/api/commands/unstop");
-              String liftedTwice = server.board().command("/api/commands/unstop");
-
+              String stopped = server.board().probe().command("/api/commands/stop");
+              String again = server.board().probe().command("/api/commands/stop");
+              String lifted = server.board().probe().command("/api/commands/unstop");
+              String liftedTwice = server.board().probe().command("/api/commands/unstop");
               assertThat(stopped).contains("stopped:");
               assertThat(again).contains("already stopped");
               assertThat(lifted).contains("stop lifted");
@@ -198,31 +204,20 @@ class ServerStandTest {
                       .engine()
                       .fromOutside(
                           "/mcp",
-                          Map.of(
-                              "Content-Type",
-                              JSON,
-                              "X-Working-Directory",
-                              server.engine().data().resolve("tasks/fix-the-widget").toString()),
+                          Map.of("Content-Type", JSON, "X-Working-Directory", worktree.get()),
                           TOOLS);
-
               assertThat(status).isEqualTo(401);
             }),
         dynamicTest(
             "mcpIsServedWithTheMasterTokenFromOutsideTheEngine",
             () -> {
-              String token =
-                  server
-                      .engine()
-                      .exec("cat", server.engine().data().resolve("jagt/master-token").toString())
-                      .output()
-                      .strip();
-
               int status =
                   server
                       .engine()
                       .fromOutside(
-                          "/mcp", Map.of("Content-Type", JSON, "X-Jagt-Master", token), TOOLS);
-
+                          "/mcp",
+                          Map.of("Content-Type", JSON, "X-Jagt-Master", token.get()),
+                          TOOLS);
               assertThat(status).isEqualTo(200);
             }),
         dynamicTest(
@@ -230,7 +225,7 @@ class ServerStandTest {
             () -> {
               String hash = Files.readString(server.root().resolve("password-hash"));
 
-              assertThat(server.engine().log()).doesNotContain(hash);
+              assertThat(server.engine().inspection().log()).doesNotContain(hash);
             }));
   }
 }

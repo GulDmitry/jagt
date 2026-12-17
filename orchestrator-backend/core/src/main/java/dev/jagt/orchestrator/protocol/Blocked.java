@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -13,14 +13,17 @@ public record Blocked(@Nullable String needsProject, @Nullable List<String> unve
 
   public Blocked {
     needsProject = absent(needsProject);
-    unverified =
-        unverified == null
-            ? null
-            : unverified.stream()
-                .map(Wire::absent)
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .toList();
+    if (unverified != null) {
+      unverified = cleaned(unverified);
+    }
+  }
+
+  private static List<String> cleaned(List<String> unverified) {
+    return unverified.stream()
+        .map(WireValues::absent)
+        .filter(java.util.Objects::nonNull)
+        .distinct()
+        .toList();
   }
 
   public static Blocked none() {

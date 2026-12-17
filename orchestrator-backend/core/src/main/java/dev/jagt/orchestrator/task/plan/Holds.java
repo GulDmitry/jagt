@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -19,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Holds(
     PlanGate planGate,
     // What the last plan submitted declared, each with its last result once VERIFYING ran it.
@@ -111,6 +113,6 @@ public record Holds(
   }
 
   public Holds withAgentSpend(AgentSpend spend) {
-    return new Holds(planGate, probes, switches, gitTrust, refusals, usage, spend, planApproved);
+    return toBuilder().agentSpend(spend).build();
   }
 }

@@ -4,14 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.port.assistant.EnvironmentProbe;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.role.RoleSettings;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -29,7 +29,7 @@ class CheckerWaitJobTest {
   private static final ConfigFile ON =
       ConfigFile.defaults().withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null)));
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
   private final EnvironmentProbe probe = mock(EnvironmentProbe.class);
   private CheckerRecords records;
@@ -50,7 +50,9 @@ class CheckerWaitJobTest {
         root.resolve("roles/acceptance/role.yml"),
         "environments: [{url: \"https://stage.example.com\","
             + " landed: \"https://stage.example.com/health\"}]\n");
-    records = new CheckerRecords(paths, new FakeClock(), "acceptance");
+    records =
+        new CheckerRecords(
+            paths.markerPaths(), paths.olderPlacements(), new FakeClock(), "acceptance");
     job =
         new CheckerWaitJob(
             new RoleSettings(
@@ -66,7 +68,7 @@ class CheckerWaitJobTest {
     when(probe.answers("https://stage.example.com/health")).thenReturn(false);
     records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING);
 
-    job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     assertThat(records.settled("ABC-42", "digest")).isTrue();
   }
@@ -76,7 +78,7 @@ class CheckerWaitJobTest {
     when(probe.answers("https://stage.example.com/health")).thenReturn(true);
     records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING);
 
-    job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     assertThat(records.settled("ABC-42", "digest")).isFalse();
   }
@@ -86,7 +88,7 @@ class CheckerWaitJobTest {
     when(probe.answers("https://stage.example.com/health")).thenReturn(true);
     records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.PASSED);
 
-    job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     assertThat(records.settled("ABC-42", "digest")).isTrue();
   }

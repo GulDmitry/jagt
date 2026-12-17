@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.project;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -20,16 +20,14 @@ public class ProjectFolders {
 
   private static final int LIMIT = 50;
 
-  private final Host host;
-
-  public record Folder(String name, boolean repository) {}
+  private final HostMachine host;
 
   /**
    * The folders under the last complete folder of {@code typed} whose name starts with what follows
    * it, repositories first.
    */
   public List<Folder> under(String typed) {
-    String expanded = ProjectSetup.expand(host, typed);
+    String expanded = expand(host, typed);
     int slash = expanded.lastIndexOf('/');
     if (slash < 0) {
       return List.of();
@@ -57,4 +55,16 @@ public class ProjectFolders {
       return List.of();
     }
   }
+
+  static Path normalized(HostMachine host, String path) {
+    return Path.of(expand(host, path)).toAbsolutePath().normalize();
+  }
+
+  private static String expand(HostMachine host, String path) {
+    String home = host.home().toString();
+    String typed = path == null ? "" : path.strip();
+    return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;
+  }
+
+  public record Folder(String name, boolean repository) {}
 }

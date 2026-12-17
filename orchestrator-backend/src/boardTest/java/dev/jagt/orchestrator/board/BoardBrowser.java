@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -26,13 +27,51 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class BoardBrowser implements ParameterResolver, AfterEachCallback {
+
+  private static final Logger LOG = LoggerFactory.getLogger(BoardBrowser.class);
 
   private static final ExtensionContext.Namespace BROWSERS =
       ExtensionContext.Namespace.create(BoardBrowser.class);
 
   private static final Duration ASSERTION_TIMEOUT = Duration.ofSeconds(15);
+
+  @Override
+  public void afterEach(ExtensionContext context) {
+    Optional.ofNullable(context.getStore(BROWSERS).remove(Covered.class, Covered.class))
+        .ifPresent(Covered::close);
+  }
+
+  @Override
+  public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
+    Class<?> type = parameter.getParameter().getType();
+    return type == Browser.class || type == BrowserContext.class || type == Page.class;
+  }
+
+  @Override
+  public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
+    Browser browser =
+        context
+            .getRoot()
+            .getStore(BROWSERS)
+            .computeIfAbsent(Launched.class, _ -> new Launched(), Launched.class)
+            .browser;
+    if (parameter.getParameter().getType() == Browser.class) {
+      return browser;
+    }
+    BrowserContext covered =
+        context
+            .getStore(BROWSERS)
+            .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
+            .context;
+    if (parameter.getParameter().getType() == Page.class) {
+      return covered.newPage();
+    }
+    return covered;
+  }
 
   private static final class Launched implements AutoCloseable {
 
@@ -52,7 +91,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
 
   private static final class Covered implements AutoCloseable {
 
-    private static final String DIRECTORY_PROPERTY = "board.coverage.dir";
+    private static final String DIR_PROPERTY = "board.coverage.dir";
 
     private static final String SETTLED =
         "() => new Promise(done => {"
@@ -65,7 +104,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
     private final BrowserContext context;
 
     Covered(Browser browser) {
-      this.context = browser.newContext();
+      context = browser.newContext();
       context.onPage(this::start);
     }
 
@@ -99,14 +138,14 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         page.waitForCondition(
             () -> inFlight.get() <= 0, new Page.WaitForConditionOptions().setTimeout(2000));
         page.evaluate(SETTLED);
-      } catch (PlaywrightException unsettled) {
-        // a held route or a closing page: take what ran
+      } catch (PlaywrightException e) {
+        LOG.debug("board page did not settle, taking what ran", e);
       }
     }
 
     @Override
     public void close() {
-      String directory = System.getProperty(DIRECTORY_PROPERTY);
+      String directory = System.getProperty(DIR_PROPERTY);
       if (directory != null) {
         write(Path.of(directory));
       }
@@ -132,7 +171,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         Files.writeString(
             folder.resolve("coverage-" + UUID.randomUUID() + ".json"), dump.toString());
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw new UncheckedIOException("cannot write coverage into " + folder, e);
       }
     }
 
@@ -146,36 +185,5 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         into.add(script);
       }
     }
-  }
-
-  @Override
-  public void afterEach(ExtensionContext context) {
-    Covered covered = context.getStore(BROWSERS).remove(Covered.class, Covered.class);
-    if (covered != null) {
-      covered.close();
-    }
-  }
-
-  @Override
-  public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
-    Class<?> type = parameter.getParameter().getType();
-    return type == Browser.class || type == BrowserContext.class;
-  }
-
-  @Override
-  public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
-    Browser browser =
-        context
-            .getRoot()
-            .getStore(BROWSERS)
-            .computeIfAbsent(Launched.class, key -> new Launched(), Launched.class)
-            .browser;
-    if (parameter.getParameter().getType() == Browser.class) {
-      return browser;
-    }
-    return context
-        .getStore(BROWSERS)
-        .computeIfAbsent(Covered.class, key -> new Covered(browser), Covered.class)
-        .context;
   }
 }

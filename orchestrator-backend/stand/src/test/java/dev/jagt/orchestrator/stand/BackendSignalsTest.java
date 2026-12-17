@@ -46,7 +46,7 @@ class BackendSignalsTest {
 
     BackendSignals signals = BackendSignals.read(log);
 
-    assertThat(signals.waitingOnTheReviewer()).isTrue();
+    assertThat(signals.waitingReviewer()).isTrue();
   }
 
   @Test
@@ -64,6 +64,6 @@ class BackendSignalsTest {
 
     BackendSignals signals = BackendSignals.read(log);
 
-    assertThat(signals.waitingOnTheReviewer()).isFalse();
+    assertThat(signals.waitingReviewer()).isFalse();
   }
 }

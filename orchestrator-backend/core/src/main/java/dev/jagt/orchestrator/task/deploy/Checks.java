@@ -5,11 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.text.Blank;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /** What the host's checks last said, on which commit, and the re-runs they earned. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Checks(
     // The host's own wording for the checks, unparsed. Null = never read.
     @Nullable String pipelineStatus,
@@ -39,7 +41,7 @@ public record Checks(
     unverified = unverified == null ? List.of() : List.copyOf(unverified);
   }
 
-  public Checks withRead(String hostStatus, @Nullable String tip) {
+  public Checks withChecksRead(String hostStatus, @Nullable String tip) {
     return new Checks(
         hostStatus,
         List.of(),
@@ -81,7 +83,7 @@ public record Checks(
             unresolvedThreads);
   }
 
-  public Checks withUnread(ChecksUnread read) {
+  public Checks withChecksUnread(ChecksUnread read) {
     List<ChecksUnread> running = new ArrayList<>(checksUnread);
     running.add(read);
     return new Checks(
@@ -95,32 +97,22 @@ public record Checks(
         unresolvedThreads);
   }
 
-  public Checks withInfraRetries(List<InfraRetry> retries) {
-    return new Checks(
-        pipelineStatus,
-        checksUnread,
-        checksTip,
-        headTip,
-        retries,
-        pipelineUrl,
-        unverified,
-        unresolvedThreads);
-  }
-
-  public Checks reset() {
+  public Checks withChecksReset() {
     return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified, null);
   }
 
-  public Checks withUnverified(List<String> names) {
-    return new Checks(
-        pipelineStatus,
-        checksUnread,
-        checksTip,
-        headTip,
-        infraRetries,
-        pipelineUrl,
-        names,
-        unresolvedThreads);
+  public Checks withUnverified(@Nullable List<String> names) {
+    return names == null
+        ? this
+        : new Checks(
+            pipelineStatus,
+            checksUnread,
+            checksTip,
+            headTip,
+            infraRetries,
+            pipelineUrl,
+            names,
+            unresolvedThreads);
   }
 
   public Checks withUnresolvedThreads(int count) {
@@ -138,6 +130,13 @@ public record Checks(
   /** Whether the last listed read counted no unresolved thread; never read is not resolved. */
   public boolean resolved() {
     return unresolvedThreads != null && unresolvedThreads == 0;
+  }
+
+  /**
+   * The host's approval of the request's current head; null where it was read on another or none.
+   */
+  public @Nullable Boolean approvedRead(@Nullable Boolean approved) {
+    return readsStaleOn(checksTip) ? null : approved;
   }
 
   public @Nullable String read() {

@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.checker;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.role.RoleDefinition;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -32,12 +31,32 @@ public record TestCheckerCheckJobBuilder(Path roleFile) {
       CheckerOutcomes outcomes,
       TicketTexts tickets,
       Clock clock) {
-    RoleDefinition role = RoleDefinitions.fromFile(roleFile);
     return new CheckerCheckJob(
-        new RoleSettings(role, config, paths),
-        new CheckerPrompts(role, new RoleFiles(paths, "acceptance"), tickets, clock),
+        settings(config, paths),
+        prompts(paths, tickets, clock),
         reader,
-        new CheckerRecords(paths, clock, "acceptance"),
+        new CheckerRecords(paths.markerPaths(), paths.olderPlacements(), clock, "acceptance"),
         outcomes);
+  }
+
+  public CheckerDeclineJob buildDecline(
+      ConfigService config,
+      OrchestratorPaths paths,
+      CheckerReads reader,
+      CheckerRecords records,
+      CheckerOutcomes outcomes,
+      TicketTexts tickets,
+      Clock clock) {
+    return new CheckerDeclineJob(
+        settings(config, paths), prompts(paths, tickets, clock), reader, records, outcomes);
+  }
+
+  private RoleSettings settings(ConfigService config, OrchestratorPaths paths) {
+    return new RoleSettings(RoleDefinitions.fromFile(roleFile), config, paths);
+  }
+
+  private CheckerPrompts prompts(OrchestratorPaths paths, TicketTexts tickets, Clock clock) {
+    return new CheckerPrompts(
+        RoleDefinitions.fromFile(roleFile), new RoleFiles(paths, "acceptance"), tickets, clock);
   }
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = {
   "i18n/en.json": {
@@ -7,13 +8,7 @@ const FILES = {
     "stop.at": "stopped {at}",
   },
 };
-mock.method(globalThis, "fetch", async (/** @type {string} */ url) =>
-  url in FILES
-    ? new Response(
-        JSON.stringify(FILES[/** @type {keyof typeof FILES} */ (url)]),
-      )
-    : new Response("", { status: 404 }),
-);
+serveFiles(FILES);
 const { actionRows, badgeTip, detailClass, flagTexts, titleLines, verbClass } =
   await import("../components/cardfacts.js");
 
@@ -21,16 +16,16 @@ const { actionRows, badgeTip, detailClass, flagTexts, titleLines, verbClass } =
 const task = (fields) => /** @type {never} */ (fields);
 
 test("aVerbDrawnApartIsNeverPrimary whenItIsBoth", () => {
-  assert.equal(verbClass(task({ primary: true, apart: true })), "apart");
+  assert.equal(verbClass(task({ apart: true, primary: true })), "apart");
 });
 
 test("aVerbHasNoClass whenItIsPlain", () => {
-  assert.equal(verbClass(task({})), undefined);
+  assert.equal(typeof verbClass(task({})), "undefined");
 });
 
 test("aPrimaryDeployAgainNamesBoth whenItIsAnAgainVerb", () => {
   assert.equal(
-    verbClass(task({ primary: true, again: true })),
+    verbClass(task({ again: true, primary: true })),
     "primary again",
   );
 });
@@ -43,10 +38,10 @@ test("verbsGroupInOrderAndApartEndsTheRow whenGroupsAlternate", () => {
   const rows = actionRows(
     task({
       actions: [
-        { id: "a", group: "g1", apart: true },
-        { id: "b", group: "g1" },
-        { id: "c", group: "g2" },
-        { id: "s", group: "session" },
+        { apart: true, group: "g1", id: "a" },
+        { group: "g1", id: "b" },
+        { group: "g2", id: "c" },
+        { group: "session", id: "s" },
       ],
     }),
   );
@@ -62,34 +57,34 @@ test("verbsGroupInOrderAndApartEndsTheRow whenGroupsAlternate", () => {
 
 test("aProblemIsBroken whateverTheTierSays", () => {
   assert.equal(
-    detailClass(task({ detailKind: "PROBLEM", attention: "OPTIONAL" })),
+    detailClass(task({ attention: "OPTIONAL", detailKind: "PROBLEM" })),
     "detail problem",
   );
 });
 
 test("aMoveOfYoursIsColoured whenTheTierIsNotOptional", () => {
   assert.equal(
-    detailClass(task({ detailKind: "YOURS", attention: "REQUIRED" })),
+    detailClass(task({ attention: "REQUIRED", detailKind: "YOURS" })),
     "detail you",
   );
 });
 
 test("aMoveOfYoursDropsItsColour whenTheTierIsOptional", () => {
   assert.equal(
-    detailClass(task({ detailKind: "YOURS", attention: "OPTIONAL" })),
+    detailClass(task({ attention: "OPTIONAL", detailKind: "YOURS" })),
     "detail",
   );
 });
 
 test("theTitleNamesTheTierAndSwitches whenBothAreSet", () => {
-  const lines = titleLines(task({ tier: "heavy", switches: { a: "on" } }));
+  const lines = titleLines(task({ switches: { alpha: "on" }, tier: "heavy" }));
 
-  assert.deepEqual(lines, ["runs on heavy", "a: on"]);
+  assert.deepEqual(lines, ["runs on heavy", "alpha: on"]);
 });
 
 test("theBadgeTipListsHintAndStop whenTheTaskIsStopped", () => {
   const tip = badgeTip(
-    task({ hint: "look", stop: { evidence: "why", at: 1763370300000 } }),
+    task({ hint: "look", stop: { at: 1763370300000, evidence: "why" } }),
   );
 
   assert.equal(tip, "look\nwhy\nstopped 17 Nov 2025, 09:05 UTC");
@@ -105,7 +100,7 @@ test("theTitleHasNoLines whenThereIsNoTierNorSwitch", () => {
 
 test("aMoveIsPlain whenItIsNeitherAProblemNorYours", () => {
   assert.equal(
-    detailClass(task({ detailKind: "THEIRS", attention: "REQUIRED" })),
+    detailClass(task({ attention: "REQUIRED", detailKind: "THEIRS" })),
     "detail",
   );
 });

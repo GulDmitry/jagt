@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -10,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardLegendNotColourAloneTest extends BoardPageContext {
 
-  private static final String MARKS_SHARING_ONE_LOOK =
+  private static final String SHARED_LOOKS =
       """
       () => [...document.querySelectorAll('#report-section .legend .legend-key')].flatMap(row => {
         const look = mark => {
@@ -36,18 +35,18 @@ class BoardLegendNotColourAloneTest extends BoardPageContext {
       """;
 
   @Autowired
-  BoardLegendNotColourAloneTest(BreakableJob breakable, StateService state) {
+  BoardLegendNotColourAloneTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
   @Test
   void everyPairOfMarksInOneLegendRowDiffersInShapeOrGlyph() {
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-help").click();
-    page.locator("#report-section .legend").waitFor();
+    openLiveBoard();
+    getPage().locator("#reports-toggle").click();
+    getPage().locator("#show-help").click();
+    getPage().locator("#report-section .legend").waitFor();
 
-    Object sharingOneLook = page.evaluate(MARKS_SHARING_ONE_LOOK);
+    Object sharingOneLook = getPage().evaluate(SHARED_LOOKS);
 
     assertThat((List<?>) sharingOneLook).isEmpty();
   }

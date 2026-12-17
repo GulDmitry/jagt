@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.job.TestPollingTaskBuilder.pollingTask;
 import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.autoReviewScheduler;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -11,14 +12,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -46,39 +48,29 @@ class AutoReviewSchedulerTest {
       new AutoReviewCadence(true, Duration.ofHours(24), 10, 60, 240);
   private static final long NOW = 1_000_000_000_000L;
 
-  private final long now = new FakeClock().millis();
-  private final TaskState due =
-      pollingTask()
-          .withMrCreatedAt(now - Duration.ofMinutes(30).toMillis())
-          .withLastPolledAt(now - Duration.ofMinutes(30).toMillis())
-          .build();
-  private final TaskState windowElapsed =
-      pollingTask().withMrCreatedAt(now - Duration.ofHours(25).toMillis()).build();
-  private final TaskState closedOther =
-      pollingTask()
-          .withStatus(TaskStatus.DONE)
-          .withMrUrl("http://mr/2")
-          .withMrCreatedAt(now - Duration.ofMinutes(30).toMillis())
-          .build();
-  private final ReviewSweepService sweep = mock(ReviewSweepService.class);
-  private final ConfigService config = mock(ConfigService.class);
-  private final FakeJobFaults faults = new FakeJobFaults();
-
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AutoReviewScheduler scheduler;
+  private ReviewSweepService sweep;
+  private ConfigService config;
+  private FakeJobFaults faults;
+  private TestAutoReviewSchedulerBuilder builder;
+  private TaskState due;
+  private long now;
 
   @BeforeEach
   void schedulerOverAnEmptyStateWithAutoReviewOn() {
     state = stateService().withRoot(root).build();
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults().withAutoReview(AutoReviewConfig.defaults().withEnabled(true)));
-    scheduler =
-        autoReviewScheduler()
-            .withRoot(root)
-            .build(state, config, sweep, Runnable::run, new FakeClock(), faults);
+    sweep = mock(ReviewSweepService.class);
+    config = mock(ConfigService.class);
+    faults = new FakeJobFaults();
+    builder = autoReviewScheduler().withRoot(root);
+    when(config.load()).thenReturn(builder.enabledConfig());
+    when(sweep.sweep(any())).thenReturn(builder.pendingSweep());
+    scheduler = builder.build(state, config, sweep, Runnable::run, new FakeClock(), faults);
+    now = new FakeClock().millis();
+    due = builder.dueTask(now);
   }
 
   @ParameterizedTest
@@ -121,7 +113,7 @@ class AutoReviewSchedulerTest {
   @Test
   void reportsAsItsJobsFailureSweepThatThrew() {
     state.putTask("ABC-1", due);
-    when(sweep.sweep("ABC-1")).thenThrow(new IllegalStateException("host down"));
+    when(sweep.sweep("ABC-1")).thenThrow(new PortFailure("host down"));
 
     scheduler.run();
 
@@ -173,12 +165,13 @@ class AutoReviewSchedulerTest {
             .toList();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .autoReview(true)
-            .history(moves)
-            .mrCreatedAt(due.round().mrCreatedAt())
-            .lastPolledAt(due.round().lastPolledAt())
+            .standing(sb -> sb.history(moves))
+            .round(rb ->
+                rb.autoReview(true)
+                    .mrCreatedAt(due.round().mrCreatedAt())
+                    .lastPolledAt(due.round().lastPolledAt()))
             .build());
 
     scheduler.run();
@@ -186,158 +179,71 @@ class AutoReviewSchedulerTest {
     verify(sweep, never()).sweep("ABC-1");
   }
 
-  @ParameterizedTest
-  @EnumSource(
-      value = ToldOnce.Kind.class,
-      names = {"AUTO_REVIEW_WINDOW", "AUTO_REVIEW_UNREADABLE"})
-  void forgetsOnlyTheAutoReviewReminderOfTaskThatLeftPolling(ToldOnce.Kind reminder) {
-    ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.SILENCE, "9");
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
-            .mrUrl("http://mr/1")
-            .autoReview(true)
-            .told(told)
-            .build());
-
-    scheduler.run();
-
-    assertThat(state.task("ABC-1").orElseThrow().round().toldOrNone().entries())
-        .containsOnlyKeys(ToldOnce.Kind.SILENCE);
-  }
-
-  @Test
-  void stampsThePollAtTheInstantTheClockGave() {
-    state.putTask(
-        "ABC-1",
-        pollingTask().withMrCreatedAt(999_998_200_000L).withLastPolledAt(999_998_200_000L).build());
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000_000_000_000L), ZoneOffset.UTC);
-
-    autoReviewScheduler()
-        .withRoot(root)
-        .build(state, config, sweep, Runnable::run, clock, faults)
-        .run();
-
-    assertThat(state.task("ABC-1").orElseThrow().round().lastPolledAt())
-        .isEqualTo(1_000_000_000_000L);
-  }
-
-  @Test
-  void submitsTaskOnceWhileItsEarlierPollIsStillRunning() {
-    state.putTask("ABC-1", due);
-    List<Runnable> queued = new ArrayList<>();
-    AutoReviewScheduler queuing =
-        autoReviewScheduler()
-            .withRoot(root)
-            .build(state, config, sweep, queued::add, new FakeClock(), faults);
-
-    queuing.run();
-    queuing.run();
-
-    assertThat(queued).hasSize(1);
-  }
-
   @Nested
-  class WhereTheReviewWindowElapsed {
+  class PollBookkeeping {
 
-    @Test
-    void tapsTheHumanOncePerElapsedWindowInsteadOfPollingOn() {
-      state.putTask("ABC-1", windowElapsed);
-
-      scheduler.run();
-      scheduler.run();
-
-      verifyNoInteractions(sweep);
-    }
-
-    @Test
-    void pingsAgainForTheNewWindowShippedRoundOpens() {
-      state.putTask("ABC-1", windowElapsed);
-      scheduler.run();
-
+    @ParameterizedTest
+    @EnumSource(
+        value = ToldOnce.Kind.class,
+        names = {"REVIEW_WINDOW", "REVIEW_UNREAD"})
+    void forgetsOnlyTheAutoReviewReminderOfTaskThatLeftPolling(ToldOnce.Kind reminder) {
+      ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.SILENCE, "9");
       state.putTask(
-          "ABC-1", pollingTask().withMrCreatedAt(now - Duration.ofHours(26).toMillis()).build());
+          "ABC-1",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+              .mrUrl("http://mr/1")
+              .round(rb -> rb.autoReview(true).told(told))
+              .build());
+
       scheduler.run();
 
-      assertThat(
-              state
-                  .task("ABC-1")
-                  .orElseThrow()
-                  .round()
-                  .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
-          .isTrue();
+      assertThat(state.task("ABC-1").orElseThrow().round().toldOrNone().entries())
+          .containsOnlyKeys(ToldOnce.Kind.SILENCE);
     }
 
     @Test
-    void forgetsTheRemindersOfTaskThatWasRetiredWhileStillPolling() {
-      state.putTask("ABC-1", windowElapsed);
-      scheduler.run();
-
-      state.removeTask("ABC-1");
-      scheduler.run();
-      state.putTask("ABC-1", windowElapsed);
-      scheduler.run();
-
-      assertThat(
-              state
-                  .task("ABC-1")
-                  .orElseThrow()
-                  .round()
-                  .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
-          .isTrue();
-    }
-
-    @Test
-    void pingsAgainForRoundWhoseTaskLeftAutoReviewAndCameBack() {
-      state.putTask("ABC-1", windowElapsed);
-      scheduler.run();
-
+    void stampsThePollAtTheInstantTheClockGave() {
       state.putTask(
           "ABC-1",
           pollingTask()
-              .withStatus(TaskStatus.DONE)
-              .withMrCreatedAt(windowElapsed.round().mrCreatedAt())
+              .withMrCreatedAt(999_998_200_000L)
+              .withLastPolledAt(999_998_200_000L)
               .build());
-      scheduler.run();
-      state.putTask("ABC-1", windowElapsed);
-      scheduler.run();
+      Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000_000_000_000L), ZoneOffset.UTC);
 
-      assertThat(
-              state
-                  .task("ABC-1")
-                  .orElseThrow()
-                  .round()
-                  .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
-          .isTrue();
+      autoReviewScheduler()
+          .withRoot(root)
+          .build(state, config, sweep, Runnable::run, clock, faults)
+          .run();
+
+      assertThat(state.task("ABC-1").orElseThrow().round().lastPolledAt())
+          .isEqualTo(1_000_000_000_000L);
     }
 
     @Test
-    void tapsOnceForAnElapsedWindowWhileAnotherTaskIsClosed() {
-      state.putTask("ABC-1", windowElapsed);
-      state.putTask("ABC-2", closedOther);
+    void submitsTaskOnceWhileItsEarlierPollIsStillRunning() {
+      state.putTask("ABC-1", due);
+      List<Runnable> queued = new ArrayList<>();
+      AutoReviewScheduler queuing =
+          autoReviewScheduler()
+              .withRoot(root)
+              .build(state, config, sweep, queued::add, new FakeClock(), faults);
 
-      scheduler.run();
-      scheduler.run();
+      queuing.run();
+      queuing.run();
 
-      assertThat(
-              state
-                  .task("ABC-1")
-                  .orElseThrow()
-                  .round()
-                  .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
-          .isTrue();
+      assertThat(queued).hasSize(1);
     }
   }
 
   @Nested
-  class WhereNobodyCouldReadTheRound {
+  class UnreadableRound {
+    private TaskState closedOther;
 
     @BeforeEach
     void sweepUnreadable() {
+      scheduler = builder.build(state, config, sweep);
+      closedOther = builder.closedOtherTask(now);
       when(sweep.sweep("ABC-1"))
           .thenReturn(
               new ReviewSweepService.SweepResult(
@@ -350,7 +256,7 @@ class AutoReviewSchedulerTest {
       state.putTask("ABC-1", due);
 
       scheduler.run();
-      state.updateTask("ABC-1", task -> task.withLastPolledAt(0));
+      state.updateTask("ABC-1", task -> task.withRound(r -> r.withLastPolledAt(0)));
       scheduler.run();
 
       verify(sweep, times(2)).sweep("ABC-1");
@@ -368,7 +274,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -378,7 +284,7 @@ class AutoReviewSchedulerTest {
       state.putTask("ABC-2", closedOther);
 
       scheduler.run();
-      state.updateTask("ABC-1", task -> task.withLastPolledAt(0));
+      state.updateTask("ABC-1", task -> task.withRound(r -> r.withLastPolledAt(0)));
       scheduler.run();
 
       assertThat(
@@ -387,7 +293,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -414,7 +320,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -434,7 +340,112 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
+          .isTrue();
+    }
+  }
+
+  @Nested
+  class Window {
+    private TaskState windowElapsed;
+    private TaskState closedOther;
+
+    @BeforeEach
+    void schedulerOverAnEmptyStateWithAutoReviewOn() {
+      scheduler = builder.build(state, config, sweep);
+      windowElapsed = builder.windowElapsedTask(now);
+      closedOther = builder.closedOtherTask(now);
+    }
+
+    @Test
+    void tapsTheHumanOncePerElapsedWindowInsteadOfPollingOn() {
+      state.putTask("ABC-1", windowElapsed);
+
+      scheduler.run();
+      scheduler.run();
+
+      verifyNoInteractions(sweep);
+    }
+
+    @Test
+    void pingsAgainForTheNewWindowShippedRoundOpens() {
+      state.putTask("ABC-1", windowElapsed);
+      scheduler.run();
+
+      state.putTask(
+          "ABC-1", pollingTask().withMrCreatedAt(now - Duration.ofHours(26).toMillis()).build());
+      scheduler.run();
+
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .round()
+                  .toldOrNone()
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
+          .isTrue();
+    }
+
+    @Test
+    void forgetsTheRemindersOfTaskThatWasRetiredWhileStillPolling() {
+      state.putTask("ABC-1", windowElapsed);
+      scheduler.run();
+
+      state.removeTask("ABC-1");
+      scheduler.run();
+      state.putTask("ABC-1", windowElapsed);
+      scheduler.run();
+
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .round()
+                  .toldOrNone()
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
+          .isTrue();
+    }
+
+    @Test
+    void pingsAgainForRoundWhoseTaskLeftAutoReviewAndCameBack() {
+      state.putTask("ABC-1", windowElapsed);
+      scheduler.run();
+
+      state.putTask(
+          "ABC-1",
+          pollingTask()
+              .withStatus(TaskStatus.DONE)
+              .withMrCreatedAt(windowElapsed.round().mrCreatedAt())
+              .build());
+      scheduler.run();
+      state.putTask("ABC-1", windowElapsed);
+      scheduler.run();
+
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .round()
+                  .toldOrNone()
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
+          .isTrue();
+    }
+
+    @Test
+    void tapsOnceForAnElapsedWindowWhileAnotherTaskIsClosed() {
+      state.putTask("ABC-1", windowElapsed);
+      state.putTask("ABC-2", closedOther);
+
+      scheduler.run();
+      scheduler.run();
+
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .round()
+                  .toldOrNone()
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
           .isTrue();
     }
   }

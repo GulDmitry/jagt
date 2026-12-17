@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -37,10 +38,10 @@ public class FlowCheck implements StartupCheck {
         .filter(status -> !WITHOUT_A_WAY_IN.contains(status))
         .filter(status ->
             !rules.targets().contains(status)
-                && !FlowRules.reportable(status)
+                && !ReportLandings.reportable(status)
                 && !rules.redirects().contains(status)
                 && java.util.Arrays.stream(TaskStatus.values())
-                    .noneMatch(from -> FlowRules.ticks(from, status)))
+                    .noneMatch(from -> ReportLandings.ticks(from, status)))
         .map(status ->
             "flow: nothing can put a task into "
                 + status

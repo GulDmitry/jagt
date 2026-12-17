@@ -39,9 +39,9 @@ public record Point(String id, String stands, boolean raised) {
       new Point("master-left", "the Master left a plan or a round for the human", false);
   public static final Point MASTER_UNANSWERED =
       new Point("master-unanswered", "the Master left a question unanswered", false);
-  public static final Point MASTER_PRESSED_DEPLOY =
+  public static final Point MASTER_DEPLOY =
       new Point("master-pressed-deploy", "the Master pressed deploy in act", false);
-  public static final Point MASTER_SHIPPED_COMMENTED =
+  public static final Point MASTER_SHIPPED =
       new Point("master-shipped-commented", "the Master shipped a round with a comment", false);
   public static final Point HOUSEKEEPING =
       new Point("housekeeping", "something on disk wants a human eventually", true);

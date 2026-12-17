@@ -25,12 +25,14 @@ record PlanSection(boolean found, boolean closed, List<String> lines) {
     List<String> lines = new ArrayList<>();
     boolean inBlock = false;
     for (String line : plan.lines().map(String::strip).toList()) {
-      if (!inBlock) {
-        inBlock = line.equals(open);
-      } else if (line.equals(close)) {
-        inBlock = false;
+      if (inBlock) {
+        if (line.equals(close)) {
+          inBlock = false;
+        } else {
+          lines.add(line);
+        }
       } else {
-        lines.add(line);
+        inBlock = line.equals(open);
       }
     }
     return new PlanSection(true, !inBlock, List.copyOf(lines));

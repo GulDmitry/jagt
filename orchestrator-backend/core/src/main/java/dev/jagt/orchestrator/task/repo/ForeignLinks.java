@@ -14,27 +14,13 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ForeignLinks {
 
-  /** A link {@code project}'s remote does not hold; {@code remote} is that remote. */
-  public record Foreign(String project, String url, String remote) {}
-
-  /**
-   * What stays of a report's links once the foreign ones are out; {@code url} is null where none
-   * stays.
-   */
-  public record Judged(Map<String, String> byProject, @Nullable String url, List<Foreign> foreign) {
-
-    public boolean refusedAll() {
-      return !foreign.isEmpty() && url == null;
-    }
-  }
-
   private ForeignLinks() {}
 
   /** {@code byProject}, or {@code url} on the primary repository where there is no map. */
   public static Judged judge(TaskState task, Map<String, String> byProject, @Nullable String url) {
     Map<String, String> asked =
-        byProject.isEmpty() && url != null && task.primary().project() != null
-            ? Map.of(task.primary().project(), url)
+        byProject.isEmpty() && url != null && task.placement().primary().project() != null
+            ? Map.of(task.placement().primary().project(), url)
             : byProject;
     Map<String, String> kept = new LinkedHashMap<>();
     List<Foreign> foreign = new ArrayList<>();
@@ -51,7 +37,7 @@ public final class ForeignLinks {
   }
 
   private static String firstKept(TaskState task, Map<String, String> kept) {
-    return task.projects().stream()
+    return task.placement().projects().stream()
         .filter(kept::containsKey)
         .findFirst()
         .map(kept::get)
@@ -83,9 +69,24 @@ public final class ForeignLinks {
 
   private static Optional<String> foreignRemote(
       TaskState task, String project, @Nullable String link) {
-    return task.repo(project)
+    return task.placement()
+        .repo(project)
         .map(TaskRepo::remoteUrl)
         .filter(
             remote -> GitRemote.hasHost(remote) && link != null && !GitRemote.holds(remote, link));
+  }
+
+  /** A link {@code project}'s remote does not hold; {@code remote} is that remote. */
+  public record Foreign(String project, String url, String remote) {}
+
+  /**
+   * What stays of a report's links once the foreign ones are out; {@code url} is null where none
+   * stays.
+   */
+  public record Judged(Map<String, String> byProject, @Nullable String url, List<Foreign> foreign) {
+
+    public boolean refusedAll() {
+      return !foreign.isEmpty() && url == null;
+    }
   }
 }

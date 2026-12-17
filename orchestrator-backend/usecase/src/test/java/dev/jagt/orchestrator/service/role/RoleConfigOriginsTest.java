@@ -5,8 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -27,7 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class RoleConfigOriginsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private RoleConfigOrigins origins;
@@ -90,7 +90,7 @@ class RoleConfigOriginsTest {
       origins.logAtStart();
 
       assertThat(appender.events())
-          .extracting(event -> event.getMessage())
+          .extracting(ILoggingEvent::getMessage)
           .containsOnly("role config");
       assertThat(appender.events())
           .extracting(event ->
@@ -111,6 +111,7 @@ class RoleConfigOriginsTest {
 
       assertThat(appender.events())
           .extracting(ILoggingEvent::getMessage)
+          .isNotEmpty()
           .containsOnly("role config");
       assertThat(appender.events())
           .extracting(event ->

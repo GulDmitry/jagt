@@ -18,15 +18,6 @@ public record ReplyBlocks(List<Block> blocks) {
   private static final Pattern AUTHOR =
       Pattern.compile("(?m)^Author: (person|bot|reviewer|unknown)\\b[ \\t]*([^\\n]*)$");
 
-  public enum Kind {
-    PERSON,
-    BOT,
-    REVIEWER,
-    UNKNOWN
-  }
-
-  public record Block(Kind kind, String author) {}
-
   public static ReplyBlocks parse(String text) {
     List<Block> blocks = new ArrayList<>();
     Matcher found = BLOCK.matcher(text);
@@ -44,4 +35,13 @@ public record ReplyBlocks(List<Block> blocks) {
   private static Kind kind(String word) {
     return Kind.valueOf(word.toUpperCase(Locale.ROOT));
   }
+
+  public enum Kind {
+    PERSON,
+    BOT,
+    REVIEWER,
+    UNKNOWN
+  }
+
+  public record Block(Kind kind, String author) {}
 }

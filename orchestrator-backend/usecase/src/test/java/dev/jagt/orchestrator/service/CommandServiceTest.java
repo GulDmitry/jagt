@@ -5,7 +5,6 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.InstanceOfAssertFactories.type;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,8 +16,8 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -26,9 +25,6 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -104,25 +100,25 @@ class CommandServiceTest {
     when(flow.press("ABC-1", TaskAction.DEPLOY, null))
         .thenThrow(
             new Refusal(
-                Refusal.Code.ACTION_NOT_AVAILABLE,
+                Refusal.Code.NOT_AVAILABLE,
                 "Deploy is not available for ABC-1 (it is IN_PROGRESS — agent working)"));
 
     assertThatThrownBy(() -> commands.execute("ABC-1", TaskAction.DEPLOY))
-        .asInstanceOf(type(Refusal.class))
-        .extracting(Refusal::code)
-        .isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE);
+        .isInstanceOfSatisfying(
+            Refusal.class,
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
   void refusesTheMasterVerbItsHumanKeepsInMine(@TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
-    TaskStops stops =
+    StopDoors stops =
         taskStops()
             .withRoot(root)
             .withProfile(new Arbiter.Profile(MasterMode.ACT, Set.of("done")))
-            .build(state, new FakeClock());
+            .doors(state, new FakeClock());
     CaseDoor door = caseDoor().withRoot(root).build(state, stops, new FakeClock());
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     CommandService guarded = new CommandService(flow, door);
 
     assertThatThrownBy(() ->
@@ -144,13 +140,13 @@ class CommandServiceTest {
         by: master
         Green and approved, the Master deploys it.
         """);
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(1000), ZoneOffset.UTC);
+    FakeClock clock = new FakeClock();
     StateService state = stateService().withRoot(root).build();
     CaseDoor door =
         caseDoor()
             .withRoot(root)
-            .build(state, taskStops().withRoot(root).build(state, clock), clock);
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
+            .build(state, taskStops().withRoot(root).doors(state, clock), clock);
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
     CommandService guarded = new CommandService(flow, door);
 
     OriginContext.as(ActionOrigin.MASTER, () -> guarded.execute("ABC-1", TaskAction.DEPLOY));
@@ -158,8 +154,8 @@ class CommandServiceTest {
     verify(flow, never()).press("ABC-1", TaskAction.DEPLOY, null);
     assertThat(Files.readString(root.resolve("records/misses.jsonl")))
         .isEqualTo(
-            "{\"at\":1000,\"task\":\"ABC-1\",\"step\":\"deploy\",\"status\":\"REVIEWED\",\"by\""
-                + ":\"master\"}\n");
+            "{\"at\":1792749600000,\"task\":\"ABC-1\",\"step\":\"deploy\","
+                + "\"status\":\"REVIEWED\",\"by\":\"master\"}\n");
     assertThat(state.task("ABC-1").orElseThrow().work().stop())
         .extracting(TaskStop::trigger, TaskStop::evidence)
         .containsExactly(TaskStop.Trigger.MISS, "no arbiter case allows deploy at REVIEWED");

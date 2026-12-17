@@ -1,11 +1,10 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,15 +15,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReviewLedgerTest {
 
-  @TempDir Path data;
-
-  private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
+  @TempDir private Path data;
 
   @Test
   void ledgerThatCannotBeParsedMovesAsideAndStartsEmpty() throws IOException {
     Path file = data.resolve("jagt/code-review.json");
     Files.createDirectories(file.getParent());
-    when(paths.layout()).thenReturn(new Layout(data, null));
+    Layout layout = new Layout(data, null);
+    CodeReviewPaths paths = new CodeReviewPaths(layout, new RecordPaths(layout));
     Files.writeString(file, "{not json");
 
     List<LedgerRow> rows = new ReviewLedger(paths).rows();
@@ -36,7 +34,8 @@ class ReviewLedgerTest {
 
   @Test
   void rowSurvivesNewLedgerReadingTheSameFile() {
-    when(paths.layout()).thenReturn(new Layout(data, null));
+    Layout layout = new Layout(data, null);
+    CodeReviewPaths paths = new CodeReviewPaths(layout, new RecordPaths(layout));
     new ReviewLedger(paths)
         .update("https://h/a/b/7", "shop", "", row -> row.withHeads(List.of("0123abc")));
 
@@ -47,7 +46,8 @@ class ReviewLedgerTest {
 
   @Test
   void spendAnswersAndCountsSurviveNewLedgerReadingTheSameFile() {
-    when(paths.layout()).thenReturn(new Layout(data, null));
+    Layout layout = new Layout(data, null);
+    CodeReviewPaths paths = new CodeReviewPaths(layout, new RecordPaths(layout));
     new ReviewLedger(paths)
         .update(
             "https://h/a/b/7",

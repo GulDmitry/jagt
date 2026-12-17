@@ -16,6 +16,18 @@ public record AcceptanceCase(
     Flows flows,
     Workspace workspace) {
 
+  public boolean hasFlows() {
+    return !flows.ids().isEmpty();
+  }
+
+  public boolean declines() {
+    return decline != null;
+  }
+
+  public AcceptanceEnding expectedEnding() {
+    return AcceptanceEnding.valueOf(expect.ending().toUpperCase(Locale.ROOT).replace('-', '_'));
+  }
+
   public record Ticket(String key, String title, List<Criterion> criteria) {}
 
   public record Landing(Deploy deploy, Map<String, Object> environment) {}
@@ -43,16 +55,4 @@ public record AcceptanceCase(
   }
 
   public record Decline(String evidence, String why) {}
-
-  public boolean hasFlows() {
-    return !flows.ids().isEmpty();
-  }
-
-  public boolean declines() {
-    return decline != null;
-  }
-
-  public AcceptanceEnding expectedEnding() {
-    return AcceptanceEnding.valueOf(expect.ending().toUpperCase(Locale.ROOT).replace('-', '_'));
-  }
 }

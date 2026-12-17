@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -23,7 +23,7 @@ class TicketScenariosTest {
   private static final ConfigFile ON =
       ConfigFile.defaults().withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null)));
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private ConfigFile loaded = ON;
@@ -31,7 +31,7 @@ class TicketScenariosTest {
 
   @BeforeEach
   void readsTheAcceptanceRoleUnderTheTempRoot() {
-    when(config.load()).thenAnswer(call -> loaded);
+    when(config.load()).thenAnswer(_ -> loaded);
     scenarios =
         new TicketScenarios(
             new RoleSettings(

@@ -31,7 +31,7 @@ public class RepositoryBuildTools implements BuildTools {
           && Files.readString(makefile, StandardCharsets.UTF_8)
               .lines()
               .anyMatch(line -> line.startsWith("test:"));
-    } catch (IOException unreadable) {
+    } catch (IOException _) {
       return false;
     }
   }

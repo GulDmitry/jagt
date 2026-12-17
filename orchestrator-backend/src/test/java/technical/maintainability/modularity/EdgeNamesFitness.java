@@ -68,7 +68,7 @@ public final class EdgeNamesFitness implements Fitness {
 
   private static Stream<Path> vendorNamed() {
     return RingFiles.outsideTheEdge(false)
-        .filter(path -> !path.getFileName().toString().equals(RETIRED_KEY_TABLE))
+        .filter(path -> !RETIRED_KEY_TABLE.equals(path.getFileName().toString()))
         .filter(path -> {
           String text = SourceRoots.read(path).toLowerCase(Locale.ROOT);
           return VENDORS.stream().anyMatch(text::contains);

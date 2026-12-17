@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job;
 
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowReports;
@@ -9,10 +11,12 @@ import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.report.MessageContexts;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.testing.FakeClock;
 
 public record TestAgentStatusReportsBuilder() {
 
@@ -21,20 +25,25 @@ public record TestAgentStatusReportsBuilder() {
   }
 
   public AgentStatusReports build(
+      StateService state, WorktreeChanges changes, ConfigService config) {
+    return build(state, flowReports().build(state, new FakeClock()), changes, config);
+  }
+
+  public AgentStatusReports build(
       StateService state, FlowReports flow, WorktreeChanges changes, ConfigService config) {
     return new AgentStatusReports(
         state,
-        new LinkRefusals(new ReachLedger(), (session, line) -> "", state),
+        new LinkRefusals(new ReachLedger(), (_, _) -> "", state),
         flow,
         new HandBack(
             changes,
             new Rounds(
                 config,
-                ignored -> false,
+                _ -> false,
                 new ReachOffers(() -> false, () -> false),
-                unheld -> null,
+                _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             config),
-        config);
+        new MessageContexts(state, config));
   }
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class FitnessPluginTest {
 
-  @TempDir Path project;
+  @TempDir private Path project;
 
   @Test
   void handsTheSuiteItsHangGuardAtThreeTimesItsCeilingAndCheckstyleItsNumber() throws IOException {
@@ -52,7 +52,8 @@ class FitnessPluginTest {
 
   @Test
   void theTestReachReportMergesOnlyTheModulesWhoseTestsRanInThisBuild() throws IOException {
-    Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'\ninclude 'ran', 'idle'");
+    Files.writeString(
+        project.resolve("settings.gradle"), "rootProject.name = 'sample'\ninclude 'ran', 'idle'");
     Files.writeString(
         project.resolve("fitness.yml"),
         """
@@ -77,7 +78,8 @@ class FitnessPluginTest {
         """);
     for (String module : new String[] {"ran", "idle"}) {
       Files.createDirectories(project.resolve(module + "/build/jacoco"));
-      Files.writeString(project.resolve(module + "/build/jacoco/test.exec"), "left by an earlier filtered run");
+      Files.writeString(
+          project.resolve(module + "/build/jacoco/test.exec"), "left by an earlier filtered run");
     }
 
     String output =
@@ -127,7 +129,8 @@ class FitnessPluginTest {
             .build()
             .getOutput();
 
-    assertThat(output).contains("limits=null null [fitness, fitnessFitnessFunctions, fitnessRequirements]");
+    assertThat(output)
+        .contains("limits=null null [fitness, fitnessFitnessFunctions, fitnessRequirements]");
   }
 
   @Test
@@ -171,7 +174,7 @@ class FitnessPluginTest {
   }
 
   @Test
-  void realisesNoCheckstyleTaskWhenABuildOnlyConfigures() throws IOException {
+  void realisesNoCheckstyleTaskWhenOneBuildOnlyConfigures() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
         project.resolve("fitness.yml"),
@@ -202,7 +205,7 @@ class FitnessPluginTest {
   }
 
   @Test
-  void recordsTheMinutesAGateTaskTookForTheFitnessReport() throws IOException {
+  void recordsTheMinutesOneGateTaskTookForTheFitnessReport() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
         project.resolve("fitness.yml"),
@@ -231,7 +234,7 @@ class FitnessPluginTest {
   }
 
   @Test
-  void refusesAToolRowItHasNoMeasureFor() throws IOException {
+  void refusesOneToolRowItHasNoMeasureFor() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
         project.resolve("fitness.yml"),

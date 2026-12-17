@@ -7,7 +7,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-public final class FakeSink implements WindowStream.Sink {
+public final class FakeSink implements WindowStream.OutputSink {
 
   private final BlockingQueue<byte[]> outputs = new LinkedBlockingQueue<>();
   private final AtomicReference<String> ended = new AtomicReference<>();

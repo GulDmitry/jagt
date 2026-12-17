@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeSet;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +52,7 @@ public record GitTrust(Map<String, String> recorded, @With @Nullable String chan
 
   /** Each entry differing from the record, in name order, with how: added, removed or changed. */
   public Map<String, String> changes(Map<String, String> read) {
-    TreeSet<String> entries = new TreeSet<>(recorded.keySet());
+    SortedSet<String> entries = new TreeSet<>(recorded.keySet());
     entries.addAll(read.keySet());
     Map<String, String> how = new LinkedHashMap<>();
     entries.stream()
@@ -59,9 +60,9 @@ public record GitTrust(Map<String, String> recorded, @With @Nullable String chan
         .forEach(entry ->
             how.put(
                 entry,
-                !recorded.containsKey(entry)
-                    ? "added"
-                    : !read.containsKey(entry) ? "removed" : "changed"));
+                recorded.containsKey(entry)
+                    ? read.containsKey(entry) ? "changed" : "removed"
+                    : "added"));
     return how;
   }
 }

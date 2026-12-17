@@ -10,8 +10,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.util.LogbackMDCAdapter;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.protocol.debug.RecordTail;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.DebugReads;
@@ -74,9 +74,9 @@ class LogReadsTest {
                 new LoggerContext(),
                 environment,
                 new DebugReads(
-                    mock(OrchestratorPaths.class),
+                    mock(RecordPaths.class),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     new ThreadDump()),
                 List.of())
             .read(new RecordTail("backend-log", 2));

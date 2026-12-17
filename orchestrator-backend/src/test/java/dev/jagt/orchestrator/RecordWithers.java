@@ -6,7 +6,9 @@ import dev.jagt.orchestrator.port.GitDistrust;
 import dev.jagt.orchestrator.port.MergedRefresh;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.lang.reflect.Constructor;
+import java.lang.invoke.MethodHandleProxies;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -36,17 +38,46 @@ public final class RecordWithers {
           .<Class<?>>map(RecordWithers::load)
           .toList();
 
+  private static final Map<Class<?>, IntFunction<Object>> SAMPLES =
+      Map.ofEntries(
+          Map.entry(String.class, variant -> "v" + variant),
+          Map.entry(boolean.class, variant -> variant == 1),
+          Map.entry(Boolean.class, variant -> variant == 1),
+          Map.entry(int.class, variant -> variant + 1),
+          Map.entry(Integer.class, variant -> variant + 1),
+          Map.entry(long.class, variant -> variant + 1L),
+          Map.entry(Long.class, variant -> variant + 1L),
+          Map.entry(double.class, variant -> variant + 1.0),
+          Map.entry(Double.class, variant -> variant + 1.0),
+          Map.entry(Instant.class, variant -> Instant.ofEpochSecond(variant + 1L)),
+          Map.entry(Duration.class, variant -> Duration.ofMinutes(variant + 1L)),
+          Map.entry(LocalDate.class, variant -> LocalDate.of(2026, 1, variant + 1)),
+          Map.entry(Path.class, variant -> Path.of("/v" + variant)),
+          Map.entry(URI.class, variant -> URI.create("https://example.com/v" + variant)),
+          Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
+          Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
+          Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
+          Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),
+          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) _ -> variant == 0),
+          Map.entry(
+              CurrentOrigin.class,
+              variant ->
+                  (CurrentOrigin) () -> variant == 0 ? ActionOrigin.BOARD : ActionOrigin.MASTER),
+          Map.entry(
+              Press.class, variant -> variant == 0 ? Press.NONE : new Press.Move("v" + variant)),
+          Map.entry(List.class, variant -> List.of("v" + variant)),
+          Map.entry(Set.class, variant -> Set.of("v" + variant)),
+          Map.entry(Map.class, variant -> Map.of("v" + variant, "v" + variant)));
+
   private RecordWithers() {}
 
   private static Class<?> load(JavaClass type) {
     try {
       return Class.forName(type.getName(), false, SourceRoots.LOADER);
     } catch (ClassNotFoundException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot load " + type, e);
     }
   }
-
-  public record Wither(Class<?> type, RecordComponent component, Method method) {}
 
   public static Stream<Wither> all() {
     return RECORDS.stream()
@@ -65,7 +96,7 @@ public final class RecordWithers {
     try {
       Method method = type.getMethod(name, component.getType());
       return method.getReturnType() == type ? Optional.of(method) : Optional.empty();
-    } catch (NoSuchMethodException e) {
+    } catch (NoSuchMethodException _) {
       return Optional.empty();
     }
   }
@@ -86,7 +117,7 @@ public final class RecordWithers {
           .map(other -> at + " left " + other.getName() + " wrong")
           .findFirst()
           .orElse("");
-    } catch (ReflectiveOperationException | RuntimeException e) {
+    } catch (ReflectiveOperationException | IllegalArgumentException | IllegalStateException e) {
       return at + " could not be exercised: " + e;
     }
   }
@@ -99,53 +130,25 @@ public final class RecordWithers {
     try {
       return component.getAccessor().invoke(of);
     } catch (ReflectiveOperationException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot read " + component, e);
     }
   }
 
   private static Object build(Class<?> type, int variant) throws ReflectiveOperationException {
     RecordComponent[] components = type.getRecordComponents();
-    Constructor<?> canonical =
-        type.getDeclaredConstructor(
-            Arrays.stream(components).map(RecordComponent::getType).toArray(Class<?>[]::new));
-    canonical.setAccessible(true);
     Object[] values = new Object[components.length];
     for (int i = 0; i < components.length; i++) {
       values[i] = sample(components[i].getGenericType(), variant);
     }
-    return canonical.newInstance(values);
+    Class<?>[] types =
+        Arrays.stream(components).map(RecordComponent::getType).toArray(Class<?>[]::new);
+    return MethodHandleProxies.asInterfaceInstance(
+            Construction.class,
+            MethodHandles.privateLookupIn(type, MethodHandles.lookup())
+                .findConstructor(type, MethodType.methodType(void.class, types))
+                .asSpreader(Object[].class, values.length))
+        .of(values);
   }
-
-  private static final Map<Class<?>, IntFunction<Object>> SAMPLES =
-      Map.ofEntries(
-          Map.entry(String.class, variant -> "v" + variant),
-          Map.entry(boolean.class, variant -> variant == 1),
-          Map.entry(Boolean.class, variant -> variant == 1),
-          Map.entry(int.class, variant -> variant + 1),
-          Map.entry(Integer.class, variant -> variant + 1),
-          Map.entry(long.class, variant -> variant + 1L),
-          Map.entry(Long.class, variant -> variant + 1L),
-          Map.entry(double.class, variant -> variant + 1.0),
-          Map.entry(Double.class, variant -> variant + 1.0),
-          Map.entry(Instant.class, variant -> Instant.ofEpochSecond(variant + 1L)),
-          Map.entry(Duration.class, variant -> Duration.ofMinutes(variant + 1L)),
-          Map.entry(LocalDate.class, variant -> LocalDate.of(2026, 1, variant + 1)),
-          Map.entry(Path.class, variant -> Path.of("/v" + variant)),
-          Map.entry(URI.class, variant -> URI.create("https://example.com/v" + variant)),
-          Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
-          Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
-          Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
-          Map.entry(GitDistrust.class, variant -> (GitDistrust) id -> Optional.of("v" + variant)),
-          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) id -> variant == 0),
-          Map.entry(
-              CurrentOrigin.class,
-              variant ->
-                  (CurrentOrigin) () -> variant == 0 ? ActionOrigin.BOARD : ActionOrigin.MASTER),
-          Map.entry(
-              Press.class, variant -> variant == 0 ? Press.NONE : new Press.Move("v" + variant)),
-          Map.entry(List.class, variant -> List.of("v" + variant)),
-          Map.entry(Set.class, variant -> Set.of("v" + variant)),
-          Map.entry(Map.class, variant -> Map.of("v" + variant, "v" + variant)));
 
   private static Object sample(Type type, int variant) throws ReflectiveOperationException {
     if (type instanceof ParameterizedType parameterized) {
@@ -187,5 +190,13 @@ public final class RecordWithers {
       return (Supplier<Object>) () -> value;
     }
     return sample(raw, variant);
+  }
+
+  public record Wither(Class<?> type, RecordComponent component, Method method) {}
+
+  @FunctionalInterface
+  public interface Construction {
+
+    Object of(Object... values);
   }
 }

@@ -8,14 +8,13 @@ MCP server; a root session presents jagt's Master token, so every one is Master.
 
 ## First priority
 
-**One source of truth, no leaking abstraction, composition pinned by small tests**, above all. A unit knows
-what it needs, never who uses it: it names no caller, surface or feature, a comment included (`RingsFitness`).
-**jagt is agnostic to everything**: no tracked file names a user's employer, project, ticket, skill, machine
-or local setup; such names live only in git-ignored files. **A check holds for all code**: its kind is in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#the-kinds) ([0162](docs/decisions/0162-a-check-holds-for-all-code.md)).
-**Each sphere's industry standard is jagt's floor** — architecture, code quality, testing, QA, security, operations,
-supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#the-kinds),
-[0180](docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)).
+**One source of truth, no leaking abstraction, composition pinned by small tests**, above all. **A guarantee has one gate**, where every path to its
+harm crosses: necessary and sufficient, never a layer per path ([0285](docs/decisions/0285-a-guarantee-has-one-gate.md)). A unit knows what it
+needs, never who uses it: it names no caller, surface or feature, a comment included (`RingsFitness`). **jagt is agnostic to everything**: no
+tracked file names a user's employer, project, ticket, skill, machine or local setup; they live only in git-ignored files. **A check holds for all
+code** ([kinds](ARCHITECTURE.md#the-kinds), [0162](docs/decisions/0162-a-check-holds-for-all-code.md)). **Each sphere's industry standard is jagt's
+floor**; a departure only by a decision record ([0180](docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)). **At equal quality,
+the way costing fewer tokens wins**: every guard, test, check and gate stays. A rule, check, eval or agent earns its place by the tokens it saves.
 
 ## Where things are written down
 
@@ -26,18 +25,18 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | `docs/rules/*.md` | each code convention in full, with why |
 | `.claude/rules/` | the same table as path-scoped pointers, no rule of its own |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | the map: what kinds of thing jagt has, and where a new one goes |
-| [`README.md`](README.md) + `docs/` | what a human installing jagt needs |
+| [`README.md`](README.md) + `docs/`; [`CONTRIBUTING.md`](CONTRIBUTING.md) | what a human installing jagt needs; how outside work is taken |
 | `backlog/` (local, gitignored) | only what is still open: tasks in order, ideas, owner questions |
 | [`docs/roadmap.md`](docs/roadmap.md) | where jagt grows next, in order, and what no step may break |
 | [`docs/decisions/`](docs/decisions/README.md) | why an architectural decision holds: its evidence, what reopens it |
 | [`docs/features.md`](docs/features.md) | what jagt does, one line each, linked to its spec |
 
-**Read the specs and decisions a change touches before proposing or building it**: one it contradicts changes first.
 **A task continues what exists; a new decision is the owner's, then its record lands in the commit taking it.** **A behaviour change carries its
-`openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)).
-**A new capability adds its line to `docs/features.md`** (`FeaturesTest`).
+`openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)); **a capability its `docs/features.md` line** (`FeaturesTest`).
 
-## Read before you change
+## Read before you plan or change
+
+**Before a plan's first line, open each file a matching row or path-scoped rule names**; one the change contradicts changes first.
 
 | about to touch | read first |
 |----------------|------------|
@@ -51,7 +50,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | a terminal, tmux, a spawned process | [`runtime`](openspec/specs/runtime/spec.md), [`master`](openspec/specs/master/spec.md) |
 | a seam (agent, terminal, editor, OS), the assistant | [`docs/rules/seams.md`](docs/rules/seams.md) |
 | a message from a session or a read, a schema, a validation | [`protocol`](openspec/specs/protocol/spec.md) |
-| `state.json`, task creation, MCP scoping, startup checks | [`docs/rules/components.md`](docs/rules/components.md) |
+| `state.json`, task creation, MCP scoping, startup checks, a `jagt.yml` key | [`docs/rules/components.md`](docs/rules/components.md), [`startup`](openspec/specs/startup/spec.md) |
 | a test, a suite, CI | [`docs/rules/testing.md`](docs/rules/testing.md), [`ci`](docs/rules/ci.md) |
 | a Gradle file, `build-logic/` | [`ARCHITECTURE.md`](ARCHITECTURE.md#the-build) |
 | a comment, a doc, a prompt, the shape of a class; a name a discipline already has | [`docs/rules/style.md`](docs/rules/style.md), [`glossary`](docs/rules/glossary.md) |
@@ -83,22 +82,22 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **A script with logic is Java**; shell only on the `scripts-are-java` list ([0227](docs/decisions/0227-a-script-with-logic-is-java.md)).
 - Jackson v3 (`tools.jackson.*`, unchecked); annotations stay `com.fasterxml.jackson.annotation`.
 - **The industry-standard library for a job before our own code**: own code only for what is jagt's own, its why in a decision.
-- **Three collaborators per class is the target, five the ceiling**, delegates included (`collaborators-per-class`):
+- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`,
   group them into a component, never add a field.
-- **A method reads at cognitive complexity 12 at most** (`cognitive-complexity`): split it, never raise the number.
+- **A method past `cognitive-complexity` is split**, never the number raised.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
-  Start work is an `@EventListener` or a `Job`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
+  Start work is an `@EventListener` or a `BackgroundJob`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
   (`static-state`, `post-construct-hooks`, [0160](docs/decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md),
   [0169](docs/decisions/0169-stop-work-is-a-smartlifecycle-after-the-web-server.md)).
-- **No duplicated block of 75 tokens or more** (`duplication`): one holder in main, a builder or parameterized case in tests; never raised.
-- **Checkstyle's default counts gate all code**: 7 parameters, 8 record components; a suppression needs its reason, zero is the target
+- **A block `duplication` flags gets one holder** in main, a builder or parameterized case in tests; never raised.
+- **Checkstyle's default counts gate all code**, parameters and record components; a suppression needs its reason, zero is the target
   ([0143](docs/decisions/0143-checkstyle-gates-parameter-and-component-counts.md)).
 - **A compiler or Gradle warning fails the build**: fixed, never suppressed without its reason; only upstream's go in
   `build-logic/accepted-warnings.txt`, each row naming what ends it (`AcceptedWarningsTest`).
-- **A test wiring over 5 mocks means the class does too much** (`mocks-per-test`): fix the class, never the fixture.
-- **A test shares a `Test<Thing>Builder`, a fake or a file scanner, nothing else**: no helper method or class, no logic in a builder
-  ([0163](docs/decisions/0163-a-test-shares-a-builder-a-fake-or-a-scanner.md)).
+- **A test past `mocks-per-test` means the class does too much**: fix the class, never the fixture.
+- **A test shares a `Test<Thing>Builder`, a fake, a file scanner, a `*Model` or `*Arbitraries`, nothing else**: no
+  helper method or class, no logic in a builder ([0280](docs/decisions/0280-a-model-checker-and-its-generators-are-test-kinds.md)).
 - **A test builds a class through the constructor production uses**: never a second constructor, an overload or a
   seam in `main` that only tests call (`constructors-called-from-main`).
 - **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`).
@@ -110,7 +109,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **Every third-party service or technology is a seam chosen in `jagt.yml`**: a port, a driver per vendor, a key with a
   default — never guessed from a name, a URL or a host ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
 - **jagt's own reach failing is the board's, never a card's**: one mark on the board's head; only a task's own failure stops it.
-  Lombok: [0107](docs/decisions/0107-one-lombok-set-core-included.md)'s set only.
+  Lombok: [`lombok.md`](docs/rules/style/lombok.md) alone.
 - **The board has no build step, no CDN and no external asset** ([`docs/rules/design.md`](docs/rules/design.md)).
 - **A capability the board cannot express is a bug**: per-task verbs from `Move.actions()`, global from `GlobalCommand` beans; no surface has a list.
 - **No GUI or keystroke automation, ever.** Keystrokes land in whatever is focused.
@@ -152,10 +151,11 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **One fact per line**, in every text: a decision plus one clause of why, never the road to it nor what it used to be.
 - **Comments default to none**: one non-obvious WHY at most, never in a test; a multi-line javadoc only for a `core/port` contract.
 - **Never cite a line number or a line count** in a doc or a comment; name the file, the symbol or the rule.
-- **Budgets, asserted by the `fitness.yml` size rows**, in lines on Anthropic's scale
+- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case**
+  (`docs-eval-coverage.sh`).
+- **Budgets are the `fitness.yml` size rows and `comment-share`**, on Anthropic's scale
   ([memory](https://code.claude.com/docs/en/memory), [skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)):
-  a decision 50, a rule 100, a page read whole 200, `ARCHITECTURE.md` 500; no line past 150 characters outside a
-  table; comments ≤ 15% of all sources. Past a limit, compress first: review the text,
+  a decision, a rule, a page read whole, `ARCHITECTURE.md`, a line. Past a limit, compress first: review the text,
   cut what restates or explains. Only then split the file one level deep; never raise the number.
   **Where no compression keeps every fact, stop and ask the owner** — never trade a fact for a line.
 - **Every log line is structured**: constant event, values as fields, `cause` on every failure, never `{}` or `+`

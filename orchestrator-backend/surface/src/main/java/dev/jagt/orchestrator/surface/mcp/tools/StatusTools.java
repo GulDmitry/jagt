@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.message.UserNotice;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.report.MessageContexts;
 import dev.jagt.orchestrator.service.report.OwnStatusReports;
 import dev.jagt.orchestrator.surface.mcp.Audience;
 import dev.jagt.orchestrator.surface.mcp.Effect;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class StatusTools implements McpTools {
 
   private final AgentStatusReports statusReports;
+  private final MessageContexts contexts;
   private final OwnStatusReports ownReports;
   private final CallerScope callerScope;
   private final Notifications notifications;
@@ -44,7 +46,7 @@ public class StatusTools implements McpTools {
         AgentStatusMessage.class,
         (said, caller) ->
             caller == null
-                ? statusReports.contextFor(taskOf(said, caller))
+                ? contexts.contextFor(taskOf(said, caller))
                 : ownReports.contextFor(taskOf(said, caller)),
         (said, caller) ->
             caller == null
@@ -57,8 +59,8 @@ public class StatusTools implements McpTools {
         Effect.REPORTS,
         UserNotice.SCHEMA,
         UserNotice.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> {
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> {
           notifications.send(
               Notification.fromAgent(Point.YOUR_MOVE.id(), null, said.title(), said.message()));
           return "Notification sent";

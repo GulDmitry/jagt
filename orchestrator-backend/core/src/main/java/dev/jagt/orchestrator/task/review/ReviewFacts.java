@@ -22,22 +22,6 @@ import lombok.With;
  */
 public record ReviewFacts(Request request, Pipeline pipeline, Discussion discussion) {
 
-  public record Request(
-      boolean exists, boolean approved, boolean merged, boolean closed, long openedAt) {}
-
-  @With
-  public record Pipeline(String status, String failure, String url) {}
-
-  @With
-  public record Discussion(
-      List<String> threads, List<String> awaitingReviewer, List<String> newestNotes) {
-
-    public Discussion {
-      awaitingReviewer = List.copyOf(awaitingReviewer);
-      newestNotes = List.copyOf(newestNotes);
-    }
-  }
-
   /**
    * The same for two reads carrying the same host note ids, whatever the copied text; unknown where
    * there is none or any is blank.
@@ -61,9 +45,9 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
   }
 
   /**
-   * The threads whose newest note is by {@code account}, and does not open with {@link AiLine},
-   * moved to {@code awaitingReviewer}; blank moves none. A thread left open keeps only the notes
-   * after the newest one by {@code account}.
+   * The threads whose newest note is by {@code account}, and does not open with {@link AiLine} as
+   * the note that opens the thread, moved to {@code awaitingReviewer}; blank moves none. A thread
+   * left open keeps only the notes after the newest one by {@code account}.
    */
   public ReviewFacts answeredBy(String account) {
     List<String> open = new ArrayList<>();
@@ -103,16 +87,37 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
 
   private static boolean newestAuthorIs(String thread, String account) {
     String who = normal(account);
-    String newest = thread.strip().lines().reduce((first, second) -> second).orElse("");
+    List<String> lines = thread.strip().lines().toList();
+    String newest = lines.isEmpty() ? "" : lines.getLast();
     int colon = newest.indexOf(':');
-    return !who.isEmpty()
-        && colon > 0
-        && normal(newest.substring(0, colon)).equals(who)
-        && !AiLine.opens(newest.substring(colon + 1));
+    if (who.isEmpty() || colon <= 0 || !normal(newest.substring(0, colon)).equals(who)) {
+      return false;
+    }
+    return !(AiLine.opens(newest.substring(colon + 1)) && opensThread(lines));
+  }
+
+  private static boolean opensThread(List<String> lines) {
+    return lines.size() == 1 || (lines.size() == 2 && !lines.getFirst().contains(" "));
   }
 
   private static String normal(String author) {
     String stripped = author.strip();
     return (stripped.startsWith("@") ? stripped.substring(1) : stripped).toLowerCase(Locale.ROOT);
+  }
+
+  public record Request(
+      boolean exists, boolean approved, boolean merged, boolean closed, long openedAt) {}
+
+  @With
+  public record Pipeline(String status, String failure, String url) {}
+
+  @With
+  public record Discussion(
+      List<String> threads, List<String> awaitingReviewer, List<String> newestNotes) {
+
+    public Discussion {
+      awaitingReviewer = List.copyOf(awaitingReviewer);
+      newestNotes = List.copyOf(newestNotes);
+    }
   }
 }

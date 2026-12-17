@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.capability.deploy;
 
+import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.GitCommands;
-import dev.jagt.orchestrator.service.git.GitDeploy;
-import dev.jagt.orchestrator.service.git.GitRevert;
-import dev.jagt.orchestrator.service.git.Shas;
+import dev.jagt.orchestrator.service.git.GitShas;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,16 +20,8 @@ public class GitCaseFacts {
   public static final int MAX_CANDIDATES = 10;
 
   private final GitCommands git;
-  private final GitDeploy gitDeploy;
-  private final GitRevert gitRevert;
-
-  /** A merge commit on a deploy branch naming the task. */
-  public record Candidate(String sha, String date, String subject) {
-
-    public String line() {
-      return Shas.shortSha(sha) + " " + date + " " + subject;
-    }
-  }
+  private final DeployState deployState;
+  private final RevertState revertState;
 
   /** The merges on the deploy branch naming the task, newest first, at most 10. */
   public List<Candidate> mergeCandidates(Path projectPath, String deployBranch, String taskId) {
@@ -71,21 +63,21 @@ public class GitCaseFacts {
   public List<String> cases(Path projectPath, String taskId, String project, String deployBranch) {
     Remote remote = git.remote(projectPath);
     List<String> cases = new ArrayList<>();
-    if (gitRevert.hasRevertWorktree(projectPath, taskId)) {
+    if (revertState.hasRevertWorktree(projectPath, taskId)) {
       cases.add(
           worktreeCase(
               project,
               "revert",
-              gitRevert.revertWorktreePath(projectPath, taskId),
+              revertState.revertWorktreePath(projectPath, taskId),
               remote.track(deployBranch),
               "revert " + taskId));
     }
-    if (gitDeploy.hasDeployWorktree(projectPath, taskId)) {
+    if (deployState.hasDeployWorktree(projectPath, taskId)) {
       cases.add(
           worktreeCase(
               project,
               "deploy",
-              gitDeploy.deployWorktreePath(projectPath, taskId),
+              deployState.deployWorktreePath(projectPath, taskId),
               remote.track(deployBranch),
               "deploy " + taskId));
     }
@@ -143,13 +135,13 @@ public class GitCaseFacts {
         "branch "
             + branch
             + " ("
-            + Shas.shortSha(head(projectPath, "refs/heads/" + branch))
+            + GitShas.shortSha(head(projectPath, "refs/heads/" + branch))
             + ", "
             + counted[1]
             + " commit(s) only here) and "
             + remote.track(branch)
             + " ("
-            + Shas.shortSha(head(projectPath, remote.trackingRef(branch)))
+            + GitShas.shortSha(head(projectPath, remote.trackingRef(branch)))
             + ", "
             + counted[0]
             + " only there) diverged; run `git rebase "
@@ -171,5 +163,13 @@ public class GitCaseFacts {
         .expectSuccess("git rev-parse " + ref)
         .stdout()
         .trim();
+  }
+
+  /** A merge commit on a deploy branch naming the task. */
+  public record Candidate(String sha, String date, String subject) {
+
+    public String line() {
+      return GitShas.shortSha(sha) + " " + date + " " + subject;
+    }
   }
 }

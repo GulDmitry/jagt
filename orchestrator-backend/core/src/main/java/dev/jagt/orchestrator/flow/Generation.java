@@ -8,6 +8,23 @@ import org.jspecify.annotations.Nullable;
 /** The counter of {@code kind} a read was taken at, as the task held it then. */
 public record Generation(Kind kind, String at) {
 
+  public static Generation of(Kind kind, TaskState task) {
+    return new Generation(
+        kind,
+        switch (kind) {
+          case SESSION_START -> String.valueOf(task.work().session().generation());
+          case HEAD -> Objects.toString(task.checks().headTip(), "");
+          case ROUND -> String.join(" ", task.placement().requests());
+          case DEPLOY_COMMIT -> task.work().deploymentOrNone().tips();
+        });
+  }
+
+  Optional<Stale> landingOn(@Nullable String alias, Generation current) {
+    return at.equals(current.at())
+        ? Optional.empty()
+        : Optional.of(new Stale(alias, kind, at, current.at()));
+  }
+
   public enum Kind {
     SESSION_START,
     HEAD,
@@ -19,21 +36,4 @@ public record Generation(Kind kind, String at) {
 
   /** A read dropped because the task's counter moved past the one it was taken at. */
   public record Stale(@Nullable String alias, Kind kind, String readAt, String current) {}
-
-  public static Generation of(Kind kind, TaskState task) {
-    return new Generation(
-        kind,
-        switch (kind) {
-          case SESSION_START -> String.valueOf(task.work().session().generation());
-          case HEAD -> Objects.toString(task.checks().headTip(), "");
-          case ROUND -> String.join(" ", task.requests());
-          case DEPLOY_COMMIT -> task.work().deploymentOrNone().tips();
-        });
-  }
-
-  Optional<Stale> landingOn(@Nullable String alias, Generation current) {
-    return !at.equals(current.at())
-        ? Optional.of(new Stale(alias, kind, at, current.at()))
-        : Optional.empty();
-  }
 }

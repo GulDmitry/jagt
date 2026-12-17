@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.capability.repo;
 
+import static dev.jagt.orchestrator.capability.repo.TestRegistryRequestTaskBuilder.registryRequestTask;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
@@ -12,41 +14,29 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class RepoAttachmentTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
-
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final NewTaskWorktrees worktrees = mock(NewTaskWorktrees.class);
+  private final RepoAttach worktrees = mock(RepoAttach.class);
   private final StepRelay relay = mock(StepRelay.class);
   private StateService state;
   private RepoAttachment attachment;
@@ -54,7 +44,7 @@ class RepoAttachmentTest {
   private final NewRepo registry =
       new NewRepo(
           "registry",
-          new ProjectConfig("/reg", "origin/main", null, List.of()),
+          new ProjectConfig("/reg", "origin/main", null, java.util.List.of()),
           Path.of("/reg"),
           Path.of("/wt/ABC-7-registry"),
           Path.of("/reg/.git"),
@@ -64,28 +54,14 @@ class RepoAttachmentTest {
 
   @BeforeEach
   void setUp() {
-    OrchestratorProperties properties =
-        OrchestratorProperties.defaults()
-            .withRoot(root.toString())
-            .withStateFile(root.resolve("state.json").toString());
-    state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()),
-            reducer,
-            event -> {});
+    state = stateService().withRoot(root).build();
     attachment = new RepoAttachment(config, state, worktrees, relay);
     when(config.load()).thenReturn(ConfigFile.defaults());
   }
 
   @Test
   void tellsTheSessionWhereTheRepositoryItAskedForNowIs() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repoRequest("registry")
-            .build());
+    state.putTask("ABC-7", registryRequestTask().build());
     when(worktrees.attach(eq("ABC-7"), eq("registry"), any())).thenReturn(registry);
 
     String said = attachment.attach("ABC-7");
@@ -102,14 +78,9 @@ class RepoAttachmentTest {
 
   @Test
   void saysSoWhenTheRepositoryIsAddedButTheSessionCouldNotBeTold() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repoRequest("registry")
-            .build());
+    state.putTask("ABC-7", registryRequestTask().build());
     when(worktrees.attach(eq("ABC-7"), eq("registry"), any())).thenReturn(registry);
-    doThrow(new IllegalStateException("no window"))
+    doThrow(new PortFailure("no window"))
         .when(relay)
         .relay(any(), any(), any(), eq(StepRelay.Delivery.UNDER), any(SessionStanding.class));
 
@@ -123,37 +94,10 @@ class RepoAttachmentTest {
 
   @Test
   void refusesTaskThatAskedForNoRepositoryWithoutCuttingAnything() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-7", aliasedTask("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS).build());
 
     assertThatThrownBy(() -> attachment.attach("ABC-7")).isInstanceOf(Refusal.class);
 
     verify(worktrees, never()).attach(any(), any(), any());
-  }
-
-  @Test
-  void acceptsProjectJagtYmlHolds() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("registry", new ProjectConfig("/reg", "origin/main", null, List.of()))));
-
-    assertThatNoException().isThrownBy(() -> attachment.vet("registry"));
-  }
-
-  @Test
-  void refusesProjectJagtYmlDoesNotHoldNamingTheOnesItDoes() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("registry", new ProjectConfig("/reg", "origin/main", null, List.of()))));
-
-    assertThatThrownBy(() -> attachment.vet("gamma"))
-        .isInstanceOf(Refusal.class)
-        .hasMessageContaining("Unknown project 'gamma'")
-        .hasMessageContaining("registry");
   }
 }

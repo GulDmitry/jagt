@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
@@ -22,6 +22,7 @@ import java.util.zip.GZIPOutputStream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -51,14 +52,14 @@ public class FinishedTasks {
   public FinishedTasks(
       ObjectMapper mapper,
       StateService stateService,
-      OrchestratorPaths paths,
+      RecordPaths records,
       Verdicts verdicts,
       Clock clock) {
     this.mapper = mapper;
     this.stateService = stateService;
     this.verdicts = verdicts;
     this.clock = clock;
-    this.file = paths.layout().finished();
+    this.file = records.finished();
   }
 
   /**
@@ -105,7 +106,7 @@ public class FinishedTasks {
   private @Nullable FinishedTask parse(String line) {
     try {
       return mapper.readValue(line, FinishedTask.class);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       log.atWarn()
           .setMessage("finished entry unreadable")
           .addKeyValue("file", file)
@@ -124,7 +125,7 @@ public class FinishedTasks {
           StandardCharsets.UTF_8,
           StandardOpenOption.CREATE,
           StandardOpenOption.APPEND);
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       log.atWarn()
           .setMessage("finished entry not recorded")
           .addKeyValue("task", finished.identity().id())
@@ -136,7 +137,7 @@ public class FinishedTasks {
       if (Files.size(file) > MAX_BYTES) {
         packOlderHalf();
       }
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       log.atWarn()
           .setMessage("finished log not packed")
           .addKeyValue("file", file)

@@ -42,14 +42,14 @@ public final class RoleNamesFitness implements Fitness {
 
   private static Stream<String> classesOutsideTheirModule() {
     Map<String, List<String>> modules = new LinkedHashMap<>();
-    modules.put("arbiter", RoleModules.ARBITER);
+    modules.put("arbiter", RoleModules.arbiter());
     RoleFolders.ids()
         .forEach(id ->
             modules.put(
                 id.toLowerCase(Locale.ROOT),
-                id.equals(Arbiter.ID)
-                    ? RoleModules.ARBITER
-                    : RoleModules.CHECKERS.getOrDefault(id, List.of())));
+                Arbiter.ID.equals(id)
+                    ? RoleModules.arbiter()
+                    : RoleModules.checkers().getOrDefault(id, List.of())));
     return MainClasses.CODE.stream()
         .filter(type ->
             modules.entrySet().stream()
@@ -68,7 +68,8 @@ public final class RoleNamesFitness implements Fitness {
   }
 
   private static Stream<String> foldersWithoutDesign() {
-    try (Stream<Path> folders = Files.list(Path.of("..", "roles"))) {
+    Path roles = Path.of("..", "roles");
+    try (Stream<Path> folders = Files.list(roles)) {
       return folders
           .filter(Files::isDirectory)
           .filter(folder ->
@@ -79,16 +80,16 @@ public final class RoleNamesFitness implements Fitness {
           .toList()
           .stream();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot list " + roles, unread);
     }
   }
 
   private static Stream<String> declaredModulesGone() {
     return Stream.of(
-            RoleModules.ARBITER.stream(),
-            RoleModules.CHECKERS.values().stream().flatMap(List::stream),
-            RoleModules.STOP_KIND.stream(),
-            RoleModules.CHECKER_KIND.stream())
+            RoleModules.arbiter().stream(),
+            RoleModules.checkers().values().stream().flatMap(List::stream),
+            RoleModules.stopKind().stream(),
+            RoleModules.checkerKind().stream())
         .flatMap(prefixes -> prefixes)
         .filter(prefix ->
             MainClasses.CODE.stream().noneMatch(type -> type.getName().startsWith(prefix)))

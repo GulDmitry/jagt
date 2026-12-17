@@ -39,6 +39,10 @@ public sealed interface ProgressStep {
   }
 
   record InfraRerun() implements ProgressStep {
+
+    /** The reruns of one pipeline before the task stops. */
+    public static final int RERUNS = 2;
+
     @Override
     public String id() {
       return "INFRA_RERUN";

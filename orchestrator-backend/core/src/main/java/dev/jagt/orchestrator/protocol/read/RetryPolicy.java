@@ -22,7 +22,7 @@ public record RetryPolicy(int attempts, Duration between, Duration budget) {
       new RetryPolicy(2, Duration.ofSeconds(2), Duration.ofMinutes(40));
 
   public RetryPolicy {
-    if (attempts < 1) {
+    if (attempts <= 0) {
       throw new IllegalArgumentException("A policy that sends nothing is not a retry policy");
     }
   }

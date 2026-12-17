@@ -2,31 +2,24 @@ package dev.jagt.orchestrator.service.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
-import dev.jagt.orchestrator.service.repo.RepoDeparture;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,20 +31,13 @@ class ReviewSweepServiceRepositoriesTest {
     StateService state = TestStateServiceBuilder.stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+            .repos(
                 List.of(
                     TaskRepo.of("api", "/wt-api"),
-                    new TaskRepo("web", "/wt-web", "git@host:g/web.git", "http://mr/web")),
-                TaskStatus.CI_POLLING)
-            .alias("a1")
+                    new TaskRepo("web", "/wt-web", "git@host:g/web.git", "http://mr/web")))
+            .ticket(tb -> tb.alias("a1"))
             .build());
-    ConfigService config = mock(ConfigService.class);
-    ProjectConfig project = new ProjectConfig("/srv/repo", "origin/main", "dev", List.of());
-    when(config.load())
-        .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", project, "web", project)));
-    when(config.project(anyString())).thenReturn(project);
-    WorktreeInspection inspection = mock(WorktreeInspection.class);
-    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
     ReviewFacts threads =
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
@@ -69,14 +55,7 @@ class ReviewSweepServiceRepositoriesTest {
         new ReviewSweepService(
             state,
             new RoundReading(
-                state,
-                reviewRound,
-                new MergedRequests(
-                    state,
-                    config,
-                    inspection,
-                    new WorktreeChanges(config, inspection),
-                    mock(RepoDeparture.class))),
+                state, reviewRound, mock(MergedRequests.class), mock(OwedRequests.class)),
             outcome);
 
     var result = sweep.sweep("ABC-42");

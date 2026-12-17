@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.statechart.RegionId;
 import dev.jagt.statechart.StatechartBuilder;
 
-final class FakeGapRole implements Role {
+final class FakeGapRole implements RegionRole {
 
   static final RegionId<CheckerPhase> REGION = new RegionId<>("gap", CheckerPhase.class);
 
@@ -21,10 +21,11 @@ final class FakeGapRole implements Role {
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(REGION, CheckerPhase.NONE);
-    chart.addressed(TaskMove.Verified.class, REGION);
+    chart.states().region(REGION, CheckerPhase.NONE);
+    chart.classes().addressed(TaskMove.Verified.class, REGION);
     chart
-        .onMatching(REGION, CheckerPhase.NONE, TaskMove.Verified.class, "verified", move -> true)
+        .transitions()
+        .onMatching(REGION, CheckerPhase.NONE, TaskMove.Verified.class, "verified", _ -> true)
         .to(CheckerPhase.READING);
   }
 

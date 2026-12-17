@@ -1,8 +1,8 @@
+import { badgeClass, marked, statusClass } from "./facts.js";
+import { html, when } from "./html.js";
+import { pickFacts, quickClass, rowClass, stoppedLine } from "./rows.js";
 import { duration } from "../core/format.js";
 import { t } from "../core/i18n.js";
-import { badgeClass, marked, statusClass } from "./facts.js";
-import { html } from "./html.js";
-import { pickFacts, quickClass, rowClass, stoppedLine } from "./rows.js";
 
 export { grouped } from "./rows.js";
 
@@ -19,12 +19,18 @@ const Badge = ({ task }) =>
 /** @param {{ task: CardTask, stopped: string | null, project?: boolean, now: number }} props */
 const RowFacts = ({ task, stopped, project, now }) =>
   html`<span class="row-line row-facts">
-    <span class=${statusClass(task, stopped)} data-tip=${stopped || undefined}
+    <span class=${statusClass(task, stopped)} data-tip=${stopped || null}
       >${task.statusLabel}${" "}
       <span class="age">${duration(now - task.statusSince)}</span></span
     >
-    ${project ? html`<span>${task.project}</span>` : ""}
-    ${marked(task) ? html`<span class=${`checks ${task.pipeline.toLowerCase()}`} aria-hidden="true"></span>` : ""}
+    ${when(project, html`<span>${task.project}</span>`)}
+    ${when(
+      marked(task),
+      html`<span
+        class=${`checks ${task.pipeline.toLowerCase()}`}
+        aria-hidden="true"
+      ></span>`,
+    )}
   </span>`;
 
 /** @param {{ task: CardTask, selected: boolean, changed: boolean, stopped: string | null, project?: boolean, now: number }} props */
@@ -32,16 +38,16 @@ const Pick = ({ task, selected, changed, stopped, project, now }) =>
   html`<button
     class="pick"
     data-select=${task.id}
-    aria-current=${selected ? "true" : undefined}
-    tabindex=${selected ? 0 : -1}
+    aria-current=${when(selected, "true", null)}
+    tabindex=${when(selected, "0", "-1")}
     aria-description=${pickFacts(task, changed, stopped)}
   >
     <span class="row-line">
       <span class="alias">${task.alias || "-"}</span>
-      <span class=${changed ? "row-title changed" : "row-title"}
+      <span class=${when(changed, "row-title changed", "row-title")}
         >${task.title || task.id}</span
       >
-      ${task.ask ? html`<${Badge} task=${task} />` : ""}
+      ${when(task.ask, html`<${Badge} task=${task} />`)}
     </span>
     <${RowFacts}
       task=${task}
@@ -58,7 +64,7 @@ const QuickVerb = ({ task, quick, selected }) =>
     data-task=${task.id}
     data-action=${quick.id}
     data-place="row"
-    tabindex=${selected ? 0 : -1}
+    tabindex=${when(selected, "0", "-1")}
     aria-label=${`${quick.label} ${task.alias || task.id}`}
     data-tip=${quick.hint}
   >
@@ -90,14 +96,22 @@ const Row = ({ task, selected, changed, project, now }) => {
       project=${project}
       now=${now}
     />
-    ${quick ? html`<${QuickVerb} task=${task} quick=${quick} selected=${selected} />` : ""}
+    ${when(
+      quick,
+      html`<${QuickVerb} task=${task} quick=${quick} selected=${selected} />`,
+    )}
   </div>`;
 };
 
 /** @param {Group & { selected?: string | null, changed: (task: CardTask) => boolean, now: number }} props */
 const Group = ({ name, kind, tasks, named, selected, changed, now }) =>
   html`<section class=${`group ${kind}`} aria-label=${name}>
-    ${name ? html`<h2 class="group-head">${name} <span class="count">${tasks.length}</span></h2>` : ""}
+    ${when(
+      name,
+      html`<h2 class="group-head">
+        ${name} <span class="count">${tasks.length}</span>
+      </h2>`,
+    )}
     ${tasks.map(
       (task) =>
         html`<${Row}
@@ -123,5 +137,5 @@ export const TaskList = ({ groups, selected, changed, now, keys }) =>
           changed=${changed}
           now=${now}
         />`,
-    )}${keys ? html`<p class="keys">${keys}</p>` : ""}
+    )}${when(keys, html`<p class="keys">${keys}</p>`)}
   </nav>`;

@@ -5,8 +5,10 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.TaskState;
+import java.io.UncheckedIOException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -32,7 +34,7 @@ public class RepoCapability implements TaskCapability {
 
   @Override
   public void vet(String taskId, TaskState task, String project) {
-    if (task.repo(project).isPresent()) {
+    if (task.placement().repo(project).isPresent()) {
       throw Refusal.byState("Task " + taskId + " already works in " + project);
     }
     vet(project);
@@ -53,7 +55,7 @@ public class RepoCapability implements TaskCapability {
   public Outcome run(String taskId) {
     try {
       return Outcome.relayed(attachment.attach(taskId), "repository added");
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       log.atWarn()
           .setMessage("repository not added")
           .addKeyValue("task", taskId)

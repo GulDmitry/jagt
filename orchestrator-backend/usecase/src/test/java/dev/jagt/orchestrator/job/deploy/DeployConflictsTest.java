@@ -10,9 +10,10 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
-import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.DeployState;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -28,10 +29,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 class DeployConflictsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
-  private final GitDeploy git = mock(GitDeploy.class);
-  private final GitRevert revert = mock(GitRevert.class);
+  private final DeployState deployState = mock(DeployState.class);
+  private final RevertState revertState = mock(RevertState.class);
   private final Deployment.Target web = Deployment.Target.of("web", "dev");
   private StateService state;
   private DeployConflicts service;
@@ -44,24 +45,24 @@ class DeployConflictsTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("web", new ProjectConfig("/src/web", "origin/main", "dev", List.of()))));
-    service = new DeployConflicts(new DeployTargets(config), git, revert);
+    service = new DeployConflicts(new DeployTargets(config), deployState, revertState);
   }
 
   @Test
   void findsConflictInTheRepositoryItsRecordNames() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("api", "dev"),
-                        web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
-                    1,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            Deployment.Target.of("api", "dev"),
+                            web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                        1,
+                        null)))
             .build());
     when(config.load())
         .thenReturn(
@@ -72,11 +73,11 @@ class DeployConflictsTest {
                         new ProjectConfig("/repo/api", "origin/main", "dev", List.of()),
                         "web",
                         new ProjectConfig("/src/web", "origin/main", "dev", List.of()))));
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(git.deployWorktreePath(Path.of("/src/web"), "ABC-1"))
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.deployWorktreePath(Path.of("/src/web"), "ABC-1"))
         .thenReturn(Path.of("/data/worktrees/web/ABC-1-deploy"));
-    when(git.deployResolved(Path.of("/src/web"), "ABC-1", "dev")).thenReturn(true);
-    when(git.deployProgress(Path.of("/src/web"), "ABC-1"))
+    when(deployState.deployResolved(Path.of("/src/web"), "ABC-1", "dev")).thenReturn(true);
+    when(deployState.deployProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 2, "d"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
@@ -96,13 +97,18 @@ class DeployConflictsTest {
   void leavesPausedTasksConflictAlone() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it"))
-            .deployment(
-                new Deployment(
-                    1, List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))), 0, null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it"))
+                    .deployment(
+                        new Deployment(
+                            1,
+                            List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                            0,
+                            null)))
             .build());
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
 
@@ -112,10 +118,15 @@ class DeployConflictsTest {
   @Test
   void findsNoConflictWhoseWorktreeIsGone() {
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1, List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))), 0, null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                        0,
+                        null)))
             .build();
 
     var conflicts = service.waiting("ABC-1", task);
@@ -127,18 +138,21 @@ class DeployConflictsTest {
   void namesTheRedPipelineConflictWasHandedBackFor() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .message(
-                "red pipeline on the deploy commit: web 01234567 https://git.example.invalid/p/7")
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(web.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))),
-                    0,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .standing(sb ->
+                sb.message(
+                    "red pipeline on the deploy commit: web 01234567 https://git.example.invalid/p/7"))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(web.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))),
+                        0,
+                        null)))
             .build());
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(git.deployProgress(Path.of("/src/web"), "ABC-1"))
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.deployProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 0, "d"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
@@ -152,21 +166,23 @@ class DeployConflictsTest {
   void findsRevertConflictFromItsRecordAndTheRevertWorktree() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        web.withMerge("cafebabe1234")
-                            .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
-                    0,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            web.withMerge("cafebabe1234")
+                                .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
+                        0,
+                        null)))
             .build());
-    when(revert.hasRevertWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(revert.revertWorktreePath(Path.of("/src/web"), "ABC-1"))
+    when(revertState.hasRevertWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(revertState.revertWorktreePath(Path.of("/src/web"), "ABC-1"))
         .thenReturn(Path.of("/data/worktrees/web/ABC-1-revert"));
-    when(revert.revertResolved(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(revert.revertProgress(Path.of("/src/web"), "ABC-1"))
+    when(revertState.revertResolved(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(revertState.revertProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 1, "r"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());

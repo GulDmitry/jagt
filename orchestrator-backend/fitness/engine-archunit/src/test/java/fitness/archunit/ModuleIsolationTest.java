@@ -22,7 +22,7 @@ class ModuleIsolationTest {
           .build();
 
   @Test
-  void namesTheReferenceTheTwoModulesAndTheTypeWhenAModuleExposesNothing() {
+  void namesTheReferenceTheTwoModulesAndTheTypeWhenOneModuleExposesNothing() {
     Project project =
         new Project(
             Path.of(".."),
@@ -33,7 +33,8 @@ class ModuleIsolationTest {
     Measurement found = engine.measure(function, project);
 
     assertThat(found.items())
-        .contains("engine-archunit -> core: fitness.archunit.ArchUnitEngine -> fitness.core.Engine");
+        .contains(
+            "engine-archunit -> core: fitness.archunit.ArchUnitEngine -> fitness.core.Engine");
   }
 
   @Test
@@ -43,7 +44,8 @@ class ModuleIsolationTest {
             Path.of(".."),
             "fitness",
             List.of("all"),
-            Map.of("core", List.of("fitness.core", "fitness.core.run"), "engine-archunit", List.of()));
+            Map.of(
+                "core", List.of("fitness.core", "fitness.core.run"), "engine-archunit", List.of()));
 
     Measurement found = engine.measure(function, project);
 
@@ -51,7 +53,7 @@ class ModuleIsolationTest {
   }
 
   @Test
-  void findsNothingWhenAModuleExposesEveryPackage() {
+  void findsNothingWhenOneModuleExposesEveryPackage() {
     Project project =
         new Project(
             Path.of(".."),

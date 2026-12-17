@@ -8,21 +8,28 @@ const RADIOS_AT_MOST = 4;
  * @param {string} selected
  * @param {(value: string) => void} picked
  */
-export const choice = (name, options, selected, picked) => {
-  if (options.length > RADIOS_AT_MOST) {
-    const select = Object.assign(document.createElement("select"), { name });
-    select.append(
-      ...options.map(({ value, label }) =>
-        Object.assign(document.createElement("option"), {
-          value,
-          textContent: label,
-          selected: value === selected,
-        }),
-      ),
-    );
-    select.onchange = () => picked(select.value);
-    return select;
-  }
+const dropdown = (name, options, selected, picked) => {
+  const select = Object.assign(document.createElement("select"), { name });
+  select.append(
+    ...options.map(({ value, label }) =>
+      Object.assign(document.createElement("option"), {
+        selected: value === selected,
+        textContent: label,
+        value,
+      }),
+    ),
+  );
+  select.onchange = () => picked(select.value);
+  return select;
+};
+
+/**
+ * @param {string} name
+ * @param {{ value: string, label: string }[]} options
+ * @param {string} selected
+ * @param {(value: string) => void} picked
+ */
+const radios = (name, options, selected, picked) => {
   const group = make("div", "choice");
   group.setAttribute("role", "radiogroup");
   group.append(
@@ -32,10 +39,10 @@ export const choice = (name, options, selected, picked) => {
         "",
         "",
         Object.assign(document.createElement("input"), {
-          type: "radio",
-          name,
-          value,
           checked: value === selected,
+          name,
+          type: "radio",
+          value,
         }),
         make("span", "", label),
       ),
@@ -49,8 +56,23 @@ export const choice = (name, options, selected, picked) => {
       );
   group.onchange = ({ target }) => {
     mark();
-    if (target instanceof HTMLInputElement) picked(target.value);
+    if (target instanceof HTMLInputElement) {
+      picked(target.value);
+    }
   };
   mark();
   return group;
+};
+
+/**
+ * @param {string} name
+ * @param {{ value: string, label: string }[]} options
+ * @param {string} selected
+ * @param {(value: string) => void} picked
+ */
+export const choice = (name, options, selected, picked) => {
+  if (options.length > RADIOS_AT_MOST) {
+    return dropdown(name, options, selected, picked);
+  }
+  return radios(name, options, selected, picked);
 };

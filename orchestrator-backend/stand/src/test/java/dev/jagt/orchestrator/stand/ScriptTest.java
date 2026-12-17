@@ -14,7 +14,7 @@ class ScriptTest {
     assertThat(script.until()).isEqualTo("DONE");
     assertThat(script.launchMode()).isNull();
     assertThat(script.events()).isEmpty();
-    assertThat(script.expectsDeployConflict()).isFalse();
+    assertThat(script.expectsConflict()).isFalse();
   }
 
   @Test
@@ -34,8 +34,8 @@ class ScriptTest {
 
   @Test
   void withAddsTheEventAfterTheOnesAlreadyThere() {
-    WorldEvent first = world -> true;
-    WorldEvent second = world -> false;
+    WorldEvent first = _ -> true;
+    WorldEvent second = _ -> false;
 
     Script script = Script.to("ABC-42", "DONE").with(first).with(second);
 
@@ -46,7 +46,7 @@ class ScriptTest {
   void expectingDeployConflictRecordsWhetherItsStepComes() {
     Script script = Script.to("ABC-42", "DONE").expectingDeployConflict(true);
 
-    assertThat(script.expectsDeployConflict()).isTrue();
+    assertThat(script.expectsConflict()).isTrue();
     assertThat(script.conflictStepComes()).isTrue();
   }
 }

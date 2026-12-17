@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.ProjectRouting;
@@ -65,7 +67,7 @@ class IntakeStartTest {
     TicketFacts item = TicketFacts.defaults().withExists(true).withKey("ABC-1");
     when(routing.projectFor(item)).thenReturn(new ProjectRouting.Placed(List.of("api")));
     when(launcher.launch(any(), any()))
-        .thenThrow(new IllegalArgumentException("24 tasks are already open, which is the limit"));
+        .thenThrow(Refusal.byState("24 tasks are already open, which is the limit"));
 
     boolean goesOn = starts.start(new IntakeCandidates.Ready(item, TokenUsage.NONE));
 
@@ -76,7 +78,7 @@ class IntakeStartTest {
   void namesTheFailuresTypeAndKeepsItsStackWhereTheLaunchFailedWithoutMessage() {
     TicketFacts item = TicketFacts.defaults().withExists(true).withKey("ABC-1");
     when(routing.projectFor(item)).thenReturn(new ProjectRouting.Placed(List.of("api")));
-    when(launcher.launch(any(), any())).thenThrow(new NullPointerException());
+    when(launcher.launch(any(), any())).thenThrow(new PortFailure(""));
     try (FakeLogCapture log = new FakeLogCapture(IntakeStart.class)) {
       starts.start(new IntakeCandidates.Ready(item, TokenUsage.NONE));
 
@@ -88,10 +90,10 @@ class IntakeStartTest {
       assertThat(failed.getKeyValuePairs())
           .anySatisfy(pair -> {
             assertThat(pair.key).isEqualTo("cause");
-            assertThat(pair.value).isEqualTo("NullPointerException");
+            assertThat(pair.value).isEqualTo("PortFailure");
           });
       assertThat(failed.getThrowableProxy()).isNotNull();
-      assertThat(faults.causes()).containsExactly("NullPointerException");
+      assertThat(faults.causes()).containsExactly("PortFailure");
     }
   }
 

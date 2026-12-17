@@ -4,6 +4,7 @@ state.json.corrupt
 state*.json.tmp
 opencode-gate/
 .idea/
+.vscode/
 *.iml
 build/
 .gradle/

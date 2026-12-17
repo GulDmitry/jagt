@@ -36,7 +36,7 @@ public class ThreadAuthors {
   public List<String> lines(
       String taskId, RoundSource source, String requestUrl, List<String> threads) {
     if (source == RoundSource.TREE) {
-      return threads.stream().map(thread -> "Author: " + REVIEWER).toList();
+      return threads.stream().map(_ -> "Author: " + REVIEWER).toList();
     }
     Map<String, Optional<List<RequestNote>>> reads = new LinkedHashMap<>();
     for (String request : requestUrl.split(",", -1)) {
@@ -115,7 +115,7 @@ public class ThreadAuthors {
   }
 
   private static String newestAuthor(String thread) {
-    String newest = thread.strip().lines().reduce((first, second) -> second).orElse("");
+    String newest = thread.strip().lines().reduce((_, second) -> second).orElse("");
     int colon = newest.indexOf(':');
     String who = colon > 0 ? newest.substring(0, colon) : newest;
     int file = who.indexOf(" (");

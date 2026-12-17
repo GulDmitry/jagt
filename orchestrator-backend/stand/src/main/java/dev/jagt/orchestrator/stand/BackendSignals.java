@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-record BackendSignals(int masterReads, boolean waitingOnTheReviewer) {
+record BackendSignals(int masterReads, boolean waitingReviewer) {
 
   private static final String MASTER = "\"message\":\"master ";
   private static final String SWEEP = "\"message\":\"sweep done\"";

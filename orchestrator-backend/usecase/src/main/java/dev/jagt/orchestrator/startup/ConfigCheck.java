@@ -1,14 +1,15 @@
 package dev.jagt.orchestrator.startup;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.ProjectProblems;
-import dev.jagt.orchestrator.config.source.RenamedKeys;
-import dev.jagt.orchestrator.config.source.RetiredKeys;
-import dev.jagt.orchestrator.config.source.SpringReadKeys;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.source.ConfigSource;
+import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
+import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
+import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ViewerConfig;
 import dev.jagt.orchestrator.service.ConfigRanges;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,8 +37,8 @@ public class ConfigCheck implements StartupCheck {
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
-  private final SessionHost sessions;
-  private final Host host;
+  private final TaskWindows sessions;
+  private final HostMachine host;
   private final SpringReadKeys springKeys;
 
   @Override
@@ -52,7 +54,7 @@ public class ConfigCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.loadAsWritten();
-    } catch (RuntimeException unreadable) {
+    } catch (ConfigSource.Unreadable unreadable) {
       return List.of(new Problem(CONFIG_FILE, String.valueOf(unreadable.getMessage())));
     }
     List<Problem> problems = new ArrayList<>(retiredKeys());
@@ -98,20 +100,22 @@ public class ConfigCheck implements StartupCheck {
   }
 
   private static List<Problem> companionProblems(Map<String, ProjectConfig> projects) {
-    return projects.entrySet().stream()
-        .flatMap(entry ->
-            entry.getValue().companions().stream()
-                .filter(companion -> !projects.containsKey(companion))
-                .map(companion -> {
-                  String key = "orchestrator.projects." + entry.getKey() + ".companions";
-                  return new Problem(
-                      key,
-                      key
-                          + " names '"
-                          + companion
-                          + "', which is not a project. Add it under projects, or remove it.");
-                }))
-        .toList();
+    return projects.entrySet().stream().flatMap(entry -> companionsOf(entry, projects)).toList();
+  }
+
+  private static Stream<Problem> companionsOf(
+      Map.Entry<String, ProjectConfig> entry, Map<String, ProjectConfig> projects) {
+    return entry.getValue().companions().stream()
+        .filter(companion -> !projects.containsKey(companion))
+        .map(companion -> {
+          String key = "orchestrator.projects." + entry.getKey() + ".companions";
+          return new Problem(
+              key,
+              key
+                  + " names '"
+                  + companion
+                  + "', which is not a project. Add it under projects, or remove it.");
+        });
   }
 
   /**

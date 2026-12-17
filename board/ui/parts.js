@@ -15,10 +15,10 @@ import * as palette from "./palette.js";
 
 /** @type {Record<string, import("./execute.js").Part>} */
 export const parts = {
-  launch: { focus: launch.open },
-  project: { focus: addProject.open, argued: addProject.argued },
-  legend: { section: legend.node },
   jobs: { section: jobs.node },
+  launch: { focus: launch.open },
+  legend: { section: legend.node },
+  project: { argued: addProject.argued, focus: addProject.open },
 };
 
 palette.wire({ partFor: (part = "") => parts[part] || {} });

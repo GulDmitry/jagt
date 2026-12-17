@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.startup.role;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.config.role.SessionCases;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -26,26 +26,29 @@ public class StepCheck implements StartupCheck {
     Set<String> sections = brief.steps();
     return Arrays.stream(Step.values())
         .map(Step::id)
-        .flatMap(step ->
-            Stream.of(
-                sections.contains(step)
-                    ? null
-                    : new Problem(
-                        SessionBrief.FILE,
-                        SessionBrief.FILE
-                            + ": no section for the step '"
-                            + step
-                            + "' — add one, or the session is told nothing of it"),
-                cases.book().names(step)
-                    ? null
-                    : new Problem(
-                        SessionCases.FILE,
-                        SessionCases.FILE
-                            + ": no case sends the step '"
-                            + step
-                            + "' — add one, or it never reaches a session")))
+        .flatMap(step -> problemsOf(step, sections))
         .filter(Objects::nonNull)
         .toList();
+  }
+
+  private Stream<Problem> problemsOf(String step, Set<String> sections) {
+    return Stream.of(
+        sections.contains(step)
+            ? null
+            : new Problem(
+                SessionBrief.FILE,
+                SessionBrief.FILE
+                    + ": no section for the step '"
+                    + step
+                    + "' — add one, or the session is told nothing of it"),
+        cases.book().names(step)
+            ? null
+            : new Problem(
+                SessionCases.FILE,
+                SessionCases.FILE
+                    + ": no case sends the step '"
+                    + step
+                    + "' — add one, or it never reaches a session"));
   }
 
   @Override

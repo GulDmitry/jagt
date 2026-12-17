@@ -1,27 +1,17 @@
 import { make, span } from "../../core/dom.js";
 import { t } from "../../core/i18n.js";
 
-/**
- * @param {string} key
- * @param {Node[]} samples
- */
+/** @param {string} key @param {Node[]} samples */
 export const row = (key, ...samples) => ({ key, samples });
 
 /** @param {string} owner */
 const edge = (owner) => span(`legend-edge ${owner}`, "");
 
-/**
- * @param {string} className
- * @param {string} text
- * @param {string} age
- */
+/** @param {string} className @param {string} text @param {string} age */
 const aged = (className, text, age) =>
   make("span", className, text, " ", span("age", age));
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const requestChip = (className, text) => make("a", className, text);
 
 const repositories = () =>
@@ -38,7 +28,7 @@ const repositories = () =>
 
 /** @param {boolean} on */
 const flagButton = (on) => {
-  const button = make("button", "flag", on ? "⚑" : "⚐");
+  const button = make("button", "flag", ["⚐", "⚑"][Number(Boolean(on))]);
   button.setAttribute("aria-pressed", String(on));
   return button;
 };
@@ -61,13 +51,10 @@ const draftedTab = () => {
 const blockHead = () =>
   make("span", "block", "1 · ", span("verdict ok", "FIXED"), " · thread 4");
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const detailLine = (className, text) => make("div", className, text);
 
-export const cardRows = () => [
+const markRows = () => [
   row("edges", edge("you"), edge("agent"), edge("ci"), edge("")),
   row(
     "badges",
@@ -94,6 +81,9 @@ export const cardRows = () => [
     make("button", "", "Deploy"),
     make("button", "again", "Deploy"),
   ),
+];
+
+const stateRows = () => [
   row("quiet", make("button", "quiet", "Check review")),
   row(
     "request",
@@ -103,7 +93,9 @@ export const cardRows = () => [
   ),
   row(
     "checks",
-    ...["red", "green", "running"].map((s) => span(`checks ${s}`, "")),
+    ...["red", "green", "running"].map((colour) =>
+      span(`checks ${colour}`, ""),
+    ),
   ),
   row("repos", requestChip("mr-age", "alpha 2d"), repositories()),
   row("drafted", draftedTab()),
@@ -120,3 +112,5 @@ export const cardRows = () => [
     detailLine("detail you", "NEEDS YOU: a red run"),
   ),
 ];
+
+export const cardRows = () => [...markRows(), ...stateRows()];

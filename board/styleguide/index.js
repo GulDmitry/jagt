@@ -1,10 +1,10 @@
-import { render } from "preact";
-import { html } from "../components/html.js";
 import "../ui/tips.js";
+import { html } from "../components/html.js";
+import { render } from "preact";
 import { sections } from "./book.js";
 
 const host = document.getElementById("styleguide");
-if (host)
+if (host) {
   render(
     ["light", "dark"].map(
       (theme) =>
@@ -14,3 +14,4 @@ if (host)
     ),
     host,
   );
+}

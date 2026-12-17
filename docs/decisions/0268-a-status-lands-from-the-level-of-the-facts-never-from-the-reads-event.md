@@ -17,7 +17,7 @@ Accepted 2026-11-28. Supersedes the choice of `1ce10cd91` (2026-10-29), held by 
 
 ## Decision
 
-- **A delivery status follows the stored facts**: eventless guarded edges (`StatechartBuilder.always`, 0216) over the CHECKS, APPROVAL,
+- **A delivery status follows the stored facts**: eventless guarded edges (`TransitionSection.always`, 0216) over the CHECKS, APPROVAL,
   REQUEST and DEPLOY regions land the status the facts name, whatever event was missed.
 - **A read writes facts only**: the sweep and the deploy read record checks, approval, head and threads, and land nothing.
 - **Threads are a stored fact**: `Checks.unresolvedThreads`, the listed read's count beside its checks; null, never read, holds the tick.

@@ -36,17 +36,17 @@ The Master SHALL press every `TaskAction` where `roles.master.mode` is `act` and
 - **THEN** its outcome sets the status
 
 ### Requirement: Door two takes a reported status
-`flow/FlowReports` SHALL take a status a session reports over MCP, refused unless `FlowRules.refusedReport` allows it. `REVIEWED` and `APPROVED`
-MUST land only through `FlowReports.tick`. The refusal MUST own the reason the agent acts on: no task talks itself onto a shared branch, out of
-one, closed, past its review. An outside system's plan gate is held the same way ([task-start](../task-start/spec.md)).
+`flow/FlowReports` SHALL take a status a session reports over MCP, refused unless `ReportRules.refusedReport` allows it. `REVIEWED` and `APPROVED`
+MUST land only through `Reconciliations.reconcile`. The refusal MUST own the reason the agent acts on: no task talks itself onto a shared
+branch, out of one, closed, past its review. An outside system's plan gate is held the same way ([task-start](../task-start/spec.md)).
 #### Scenario: A forbidden report
-- **WHEN** `FlowRules.refusedReport` refuses an agent's report
+- **WHEN** `ReportRules.refusedReport` refuses an agent's report
 - **THEN** the agent gets the reason
 - **AND** a session reporting `APPROVED` is refused: only the tick lands it
 - **AND** a `DEPLOYED` task's session reporting `SHIPPING` lands: it keeps working after the deploy, and a refusal errors every call
 
 ### Requirement: A silence that ended green lands where its facts say
-`FlowReports.tick`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS`, `CI_POLLING`, `CI_FAILED`, `REVIEWED` or `APPROVED` on `APPROVED`
+`Reconciliations`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS`, `CI_POLLING`, `CI_FAILED`, `REVIEWED` or `APPROVED` on `APPROVED`
 if approved, else `REVIEWED` ([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)).
 It needs no stop or question, plan open, turn closed, session idle, request open, head green, threads done, nothing unshipped.
 A relayed turn SHALL close once its session halted, went quiet or passed `staleAfter`.
@@ -58,14 +58,21 @@ A relayed turn SHALL close once its session halted, went quiet or passed `staleA
 - **THEN** the next tick keeps `IN_PROGRESS`: uncommitted changes, an unpushed head or a worktree git cannot read all hold it
 
 ### Requirement: A hand-back waits at VERIFYING
-`FlowRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.
-`VerifyJob` runs the command: green reaches the human, red MUST go back to the session with the output. `FlowRules.awaitingVerification` keeps the
-watchdog off that silence.
+`ReportRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.
+`VerifyJob` runs the command: green reaches the human, red MUST go back to the session with the output. `StageStatuses.awaitingVerification` keeps the
+watchdog off that silence. A run's start SHALL be the beat of the reconcile job's verification row, its deadline the longest project's `verifyMinutes`
+plus one watchdog wait.
 #### Scenario: A verification run
 - **WHEN** `verifyCommand` and the probes run on a task at `VERIFYING`
 - **THEN** green lands `REVIEW_PENDING` and runs no more; red goes to the session, not you
 - **WHEN** a hand-back is `VERIFYING` and the Master runs
 - **THEN** you and the session hear: verification first, then the Master
+#### Scenario: A verification lost to a restart
+- **WHEN** ABC-42's run gave no verdict within its deadline
+- **THEN** the reconcile job runs the verification once more
+#### Scenario: A verification silent twice
+- **WHEN** the second run gave no verdict either
+- **THEN** ABC-42 lands `REVIEW_PENDING` and its line says `verification did not run`
 
 ### Requirement: A project bounds its verify command
 The verify command SHALL be stopped after the project's `verifyMinutes`, twenty minutes where none is written or it is not positive.
@@ -77,7 +84,8 @@ The verify command SHALL be stopped after the project's `verifyMinutes`, twenty 
 - **THEN** its verify command is stopped after 20 minutes
 
 ### Requirement: In act a deploy conflict is the session's
-`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, its own in its brief and its CLI (`AgentRuntime.admit`); staged
+`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, its own in its brief and its CLI
+(`AgentProvisioning.admit`); staged
 in full it MUST finish the press, `deploy` or `revert` ([0013](../../../docs/decisions/0013-a-deploy-conflict-is-the-sessions-in-act.md)).
 #### Scenario: A conflict where the Master acts
 - **WHEN** the session stages its resolution in full
@@ -108,8 +116,8 @@ telling makes the next stall a new one. Its card SHALL name the paths unmerged, 
 - **THEN** one more banner, and the card says NEEDS YOU again
 
 ### Requirement: A report cannot move a status a human owns
-A status a human owns SHALL be held, not refused: `FlowRules.reported` keeps `REVERTED`, and `DEPLOY_CONFLICT` until deployed: refusing errors every
-call of that session. Its card SHALL keep the status's line (`FlowRules.holdsItsLine`), the report's logged; a question alone reaches it, until the
+A status a human owns SHALL be held, not refused: `ReportRules.reported` keeps `REVERTED`, and `DEPLOY_CONFLICT` until deployed: refusing errors every
+call of that session. Its card SHALL keep the status's line (`StatusSets.holdsItsLine`), the report's logged; a question alone reaches it, until the
 next report.
 #### Scenario: A report at a held status
 - **WHEN** a `DEPLOY_CONFLICT` task's agent reports `no changes`

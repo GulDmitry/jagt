@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,21 +23,21 @@ class BaseImagesTest {
   @ParameterizedTest
   @ValueSource(strings = {"base/Dockerfile.ci", "orchestrator-backend/scripts/linux-test-deps.sh"})
   void scansWhenAnImageInputChanged(String path) {
-    assertThat(BaseImages.scanNeeded("origin/main", base -> List.of("docs/a.md", path))).isTrue();
+    assertThat(BaseImages.scanNeeded("origin/main", _ -> List.of("docs/a.md", path))).isTrue();
   }
 
   @Test
   void skipsWhenNoImageInputChanged() {
     assertThat(
             BaseImages.scanNeeded(
-                "origin/main", base -> List.of("orchestrator-backend/scripts/ci-local.sh")))
+                "origin/main", _ -> List.of("orchestrator-backend/scripts/ci-local.sh")))
         .isFalse();
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"all", " "})
   void scansAlwaysWhenTheBaseIsAllOrBlank(String base) {
-    assertThat(BaseImages.scanNeeded(base, ignored -> List.of())).isTrue();
+    assertThat(BaseImages.scanNeeded(base, _ -> List.of())).isTrue();
   }
 
   @Test
@@ -44,8 +45,8 @@ class BaseImagesTest {
     assertThat(
             BaseImages.scanNeeded(
                 "origin/main",
-                base -> {
-                  throw new IllegalStateException("no such ref");
+                _ -> {
+                  throw new GradleException("no such ref");
                 }))
         .isTrue();
   }

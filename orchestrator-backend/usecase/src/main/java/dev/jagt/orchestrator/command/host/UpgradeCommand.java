@@ -44,6 +44,7 @@ public class UpgradeCommand implements GlobalCommand {
     Releases.Kept kept =
         releases.kept().orElseThrow(() -> new IllegalArgumentException("no newer release is kept"));
     return switch (releaseSwitch.toKept(kept)) {
+      case null -> throw new IllegalArgumentException("releaseSwitch.toKept");
       case ReleaseSwitch.Restarting restarting -> "restarting on " + restarting.version();
       case ReleaseSwitch.Staged staged -> "restart to run " + staged.version();
       case ReleaseSwitch.Refused refused ->

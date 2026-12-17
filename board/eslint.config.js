@@ -1,34 +1,40 @@
-import js from "@eslint/js";
-import prettier from "eslint-config-prettier";
-import importX from "eslint-plugin-import-x";
 import globals from "globals";
+import importX from "eslint-plugin-import-x";
+import js from "@eslint/js";
+
+const MAX_COMPLEXITY = 12;
+const MAX_PARAMS = 7;
 
 export default [
   { ignores: ["node_modules/", "vendor/", "coverage/"] },
-  js.configs.recommended,
-  prettier,
+  js.configs.all,
   {
     files: ["**/*.js"],
     languageOptions: {
       ecmaVersion: "latest",
-      sourceType: "module",
       globals: globals.browser,
+      sourceType: "module",
     },
     plugins: { "import-x": importX },
     rules: {
-      complexity: ["error", 12],
-      "max-params": ["error", 7],
-      "import-x/no-cycle": "error",
+      complexity: ["error", MAX_COMPLEXITY],
       "import-x/max-dependencies": ["error", { max: 5 }],
+      "import-x/no-cycle": "error",
+      "max-params": ["error", MAX_PARAMS],
+      "no-inline-comments": [
+        "error",
+        { ignorePattern: "^\\*\\s*@(type|param)\\b" },
+      ],
       "no-restricted-syntax": [
         "error",
         {
-          selector:
-            ":matches(Program, ExportNamedDeclaration) > VariableDeclaration[kind!='const']",
           message:
             "A module holds no mutable state: keep it in a const state object.",
+          selector:
+            ":matches(Program, ExportNamedDeclaration) > VariableDeclaration[kind!='const']",
         },
       ],
+      "one-var": ["error", "never"],
     },
   },
   {
@@ -39,9 +45,9 @@ export default [
         {
           patterns: [
             {
-              regex: "(^|/)ui/",
               message:
                 "A component or core module reads no ui/ module: what it needs arrives as a prop or an argument.",
+              regex: "(^|/)ui/",
             },
           ],
         },

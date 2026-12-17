@@ -24,7 +24,7 @@ class TurnScriptTest {
                 push,
                 new RecordingLine.Opened("ABC-1", 2, "deploy")));
 
-    List<RecordingLine.Move> launched = script.launched();
+    List<RecordingLine.TurnAction> launched = script.launched();
     TurnScript.Reply ship = script.opened("ship");
     TurnScript.Reply deploy = script.opened("deploy");
 

@@ -60,7 +60,7 @@ class ClaudeSubscriptionUsageTest {
   @ParameterizedTest
   @CsvSource({
     "403, http 403, 'http 403, running claude refreshes the token'",
-    "500, http 500, http 500",
+    "500, http 500, http 500"
   })
   void asksForNewLoginOnlyWhenTheTokenWasRefused(int status, String cause, String expected) {
     ClaudeCredentials credentials = mock(ClaudeCredentials.class);

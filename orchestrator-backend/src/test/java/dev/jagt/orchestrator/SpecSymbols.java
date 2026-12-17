@@ -24,7 +24,7 @@ public final class SpecSymbols {
       Pattern.compile("String id\\(\\)\\s*\\{\\s*return \"([^\"]+)\";");
   private static final Set<String> OTHER_PARTIES =
       Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion");
-  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.Job";
+  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.BackgroundJob";
   private static final String HOST_JOBS = SourceRoots.BASE_PACKAGE + ".job.host";
 
   private SpecSymbols() {}
@@ -46,7 +46,7 @@ public final class SpecSymbols {
   public static List<String> hostJobIds() {
     Set<String> hosts =
         MainClasses.CODE.stream()
-            .filter(type -> type.getPackageName().equals(HOST_JOBS))
+            .filter(type -> HOST_JOBS.equals(type.getPackageName()))
             .filter(type -> type.isAssignableTo(JOB))
             .map(type -> type.getSimpleName() + ".java")
             .collect(Collectors.toSet());
@@ -58,7 +58,7 @@ public final class SpecSymbols {
   }
 
   private static Stream<String> symbolsIn(Path spec) {
-    return CODE.matcher(DocFiles.withoutCodeBlocks(spec))
+    return CODE.matcher(DocText.withoutCodeBlocks(spec))
         .results()
         .map(match -> match.group(1))
         .filter(token -> SYMBOL.matcher(token).matches());

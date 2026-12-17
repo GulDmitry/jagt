@@ -4,6 +4,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -25,31 +26,34 @@ public final class CollaboratorOwners {
 
   public static DescribedPredicate<JavaClass> areMainClasses() {
     return DescribedPredicate.describe(
-        "main classes", type -> TestKinds.location(type).contains(MAIN));
+        "main classes", type -> SuiteKinds.location(type).contains(MAIN));
   }
 
   public static ArchCondition<JavaClass> buildNoCollaboratorOfTheirOwn() {
     return new ArchCondition<>("build no collaborator of their own") {
       @Override
       public void check(JavaClass owner, ConditionEvents events) {
-        if (owner.isMetaAnnotatedWith(Configuration.class)
-            || owner.isRecord()
-            || owner.isAssignableTo(EnvironmentPostProcessor.class)) {
-          return;
-        }
-        owner.getConstructorCallsFromSelf().stream()
-            .filter(call -> buildsFromInstanceCode(call))
-            .filter(call -> !owner.isAssignableTo(call.getTargetOwner().getName()))
-            .filter(call -> !sameOutermost(owner, call.getTargetOwner()))
-            .filter(call -> isCollaborator(call.getTargetOwner()))
-            .filter(call -> !wrapsWhatOwnerHolds(owner, call))
-            .filter(call ->
-                call.getOrigin() instanceof JavaConstructor
-                    || call.getTargetOwner().isMetaAnnotatedWith(Component.class))
-            .forEach(
-                call -> events.add(SimpleConditionEvent.violated(owner, call.getDescription())));
+        reportCollaboratorsOf(owner, events);
       }
     };
+  }
+
+  private static void reportCollaboratorsOf(JavaClass owner, ConditionEvents events) {
+    if (owner.isMetaAnnotatedWith(Configuration.class)
+        || owner.isRecord()
+        || owner.isAssignableTo(EnvironmentPostProcessor.class)) {
+      return;
+    }
+    owner.getConstructorCallsFromSelf().stream()
+        .filter(CollaboratorOwners::buildsFromInstanceCode)
+        .filter(call -> !owner.isAssignableTo(call.getTargetOwner().getName()))
+        .filter(call -> !sameOutermost(owner, call.getTargetOwner()))
+        .filter(call -> isCollaborator(call.getTargetOwner()))
+        .filter(call -> !wrapsWhatOwnerHolds(owner, call))
+        .filter(call ->
+            call.getOrigin() instanceof JavaConstructor
+                || call.getTargetOwner().isMetaAnnotatedWith(Component.class))
+        .forEach(call -> events.add(SimpleConditionEvent.violated(owner, call.getDescription())));
   }
 
   private static boolean wrapsWhatOwnerHolds(JavaClass owner, JavaConstructorCall call) {
@@ -89,17 +93,20 @@ public final class CollaboratorOwners {
         target.isRecord()
             || target.isEnum()
             || target.isInterface()
-            || target.isAssignableTo(Throwable.class)
-            || target.getSimpleName().endsWith("Builder");
+            || isThrowableOrBuilder(target);
     return ours
         && !value
         && (target.isMetaAnnotatedWith(Component.class) || holdsCollaborator(target));
   }
 
+  private static boolean isThrowableOrBuilder(JavaClass target) {
+    return target.isAssignableTo(Throwable.class) || target.getSimpleName().endsWith("Builder");
+  }
+
   private static boolean holdsCollaborator(JavaClass target) {
     return target.getFields().stream()
         .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
-        .map(field -> field.getRawType())
+        .map(JavaField::getRawType)
         .anyMatch(CollaboratorOwners::isProjectObject);
   }
 }

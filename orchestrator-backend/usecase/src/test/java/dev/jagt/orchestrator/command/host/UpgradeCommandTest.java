@@ -7,8 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
 import dev.jagt.orchestrator.service.release.Releases;
 import java.nio.file.Path;
@@ -20,8 +20,8 @@ class UpgradeCommandTest {
   private static final Releases.Kept KEPT = new Releases.Kept(Path.of("install"), "0.25.0");
 
   private final Releases releases = mock(Releases.class);
-  private final Host host = mock(Host.class);
-  private final Exit exit = mock(Exit.class);
+  private final HostMachine host = mock(HostMachine.class);
+  private final ExitAfterAnswer exit = mock(ExitAfterAnswer.class);
   private final UpgradeCommand command =
       new UpgradeCommand(releases, new ReleaseSwitch(releases, host, exit));
 

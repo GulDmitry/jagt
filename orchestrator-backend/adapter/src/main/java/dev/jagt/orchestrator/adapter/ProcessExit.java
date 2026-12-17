@@ -1,21 +1,28 @@
 package dev.jagt.orchestrator.adapter;
 
-import dev.jagt.orchestrator.port.host.Exit;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
 import java.time.Duration;
-import lombok.RequiredArgsConstructor;
+import java.util.function.IntConsumer;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
-public class ProcessExit implements Exit {
+public class ProcessExit implements ExitAfterAnswer {
 
   private static final Duration GRACE = Duration.ofSeconds(2);
 
   private final ConfigurableApplicationContext context;
+  private final IntConsumer terminate;
+
+  public ProcessExit(
+      ConfigurableApplicationContext context, @Qualifier("jvmTermination") IntConsumer terminate) {
+    this.context = context;
+    this.terminate = terminate;
+  }
 
   @Override
   public void afterAnswer(int code) {
@@ -29,11 +36,11 @@ public class ProcessExit implements Exit {
         .start(() -> {
           try {
             Thread.sleep(GRACE);
-          } catch (InterruptedException e) {
+          } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return;
           }
-          System.exit(SpringApplication.exit(context, () -> code));
+          terminate.accept(SpringApplication.exit(context, () -> code));
         });
   }
 }

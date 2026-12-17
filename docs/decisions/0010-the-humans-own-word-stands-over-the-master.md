@@ -20,7 +20,7 @@ was typed into the window while they composed.
 ## Decision
 
 - Every Master read — each role of a review and every answer in the human's stead — quotes what the human typed
-  into the session, `AgentRuntime.humanSaid`, read by the adapter from the CLI's transcript at no model cost.
+  into the session, `AgentTranscript.humanSaid`, read by the adapter from the CLI's transcript at no model cost.
 - jagt's own lines are cut out of it exactly: the launch prompts and the nudge, constants jagt knows.
 - Their word stands over anything decided in their stead; earlier decisions bind only where it is silent.
 - A transcript that cannot be read stops the round as "could not read", asking no model (0008).

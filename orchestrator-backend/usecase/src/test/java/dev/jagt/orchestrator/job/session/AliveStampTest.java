@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.job.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -24,11 +24,13 @@ class AliveStampTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    new AliveStamp(paths, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
+    new AliveStamp(
+            paths.markerPaths(), Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC))
+        .run();
 
-    long lastAlive = new AliveStamp(paths, new FakeClock()).lastAliveBeforeStart();
+    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
 
-    assertThat(lastAlive).isEqualTo(1793862000000L);
+    assertThat(lastAlive).isEqualTo(1_793_862_000_000L);
   }
 
   @Test
@@ -41,7 +43,7 @@ class AliveStampTest {
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
 
-    long lastAlive = new AliveStamp(paths, new FakeClock()).lastAliveBeforeStart();
+    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
 
     assertThat(lastAlive).isZero();
   }

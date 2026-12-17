@@ -68,7 +68,7 @@ final class TaskOffers {
 
   private static final DataId<Fact> REQUEST_MERGED = new DataId<>("request merged", Fact.class);
 
-  private static final DataId<Fact> SHIPPED_WITHOUT_REQUEST =
+  private static final DataId<Fact> NO_REQUEST_SHIP =
       new DataId<>("shipped without request", Fact.class);
 
   private static final DataId<Fact> REVERT_CONFLICT = new DataId<>("revert conflict", Fact.class);
@@ -91,15 +91,6 @@ final class TaskOffers {
   private static final DataId<Fact> FINDINGS_HELD = new DataId<>("findings held", Fact.class);
 
   private static final DataId<Fact> PLAN_HELD = new DataId<>("plan held", Fact.class);
-
-  private record Need(DataId<Fact> region, Fact is) {}
-
-  /** What only a press reads: the sentence it is declined with, empty where it may go on. */
-  private record Press(
-      DataId<Fact> region,
-      Set<TaskAction> actions,
-      Function<ChartFacts, Optional<String>> why,
-      boolean quiet) {}
 
   private static final List<Press> PRESSES =
       List.of(
@@ -141,8 +132,6 @@ final class TaskOffers {
                       : Optional.empty(),
               false));
 
-  private record Offer(TaskAction action, Set<TaskStatus> from, List<Need> needs) {}
-
   private static final Set<TaskStatus> ANY = EnumSet.allOf(TaskStatus.class);
 
   private static final Set<TaskStatus> OPEN = EnumSet.complementOf(EnumSet.of(DONE));
@@ -155,12 +144,12 @@ final class TaskOffers {
   private static final Set<TaskStatus> SHIP_ON_A_REQUEST =
       difference(SHIP_FROM, EnumSet.of(IN_PROGRESS, VERIFYING, REVIEW_PENDING, SHIPPING));
 
-  private static final Set<TaskStatus> DEPLOY_ON_A_REQUEST =
+  private static final Set<TaskStatus> DEPLOY_REQUEST =
       difference(DEPLOY_FROM, EnumSet.of(DEPLOY_CONFLICT, REVIEWED, APPROVED));
 
-  private static final Set<TaskStatus> DEPLOY_WITHOUT_A_REQUEST = EnumSet.of(REVIEW_PENDING);
+  private static final Set<TaskStatus> DEPLOY_NO_REQUEST = EnumSet.of(REVIEW_PENDING);
 
-  private static final Set<TaskStatus> REVERT_ON_A_LIVE_DEPLOY =
+  private static final Set<TaskStatus> REVERT_LIVE =
       difference(ANY, EnumSet.of(DEPLOYED, DEPLOY_CONFLICT));
 
   static final Set<TaskStatus> HAND_OFF_FROM = difference(ANY, EnumSet.of(NEW, PLAN_PENDING, DONE));
@@ -197,7 +186,7 @@ final class TaskOffers {
               TaskAction.DEPLOY, EnumSet.of(DEPLOY_CONFLICT), no(GIT_CHANGED), no(REVERT_CONFLICT)),
           offer(
               TaskAction.DEPLOY,
-              DEPLOY_ON_A_REQUEST,
+              DEPLOY_REQUEST,
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
               yes(REVIEW_REQUEST)),
@@ -218,12 +207,12 @@ final class TaskOffers {
               no(APPROVAL_REQUIRED)),
           offer(
               TaskAction.DEPLOY,
-              DEPLOY_WITHOUT_A_REQUEST,
+              DEPLOY_NO_REQUEST,
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
-              yes(SHIPPED_WITHOUT_REQUEST)),
+              yes(NO_REQUEST_SHIP)),
           offer(TaskAction.REVERT, EnumSet.of(DEPLOYED, DEPLOY_CONFLICT), no(GIT_CHANGED)),
-          offer(TaskAction.REVERT, REVERT_ON_A_LIVE_DEPLOY, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
+          offer(TaskAction.REVERT, REVERT_LIVE, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
@@ -243,27 +232,42 @@ final class TaskOffers {
 
   static void declare(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, RegionId<TaskStatus> lifecycle) {
-    chart.datum(REVIEW_REQUEST, facts -> Fact.of(facts.facts().delivery().hasReviewRequest()));
-    chart.datum(LIVE_DEPLOY, facts -> Fact.of(facts.facts().delivery().liveDeploy()));
-    chart.datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
-    chart.datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
-    chart.datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
-    chart.datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
-    chart.datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
-    chart.datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
-    chart.datum(
-        SHIPPED_WITHOUT_REQUEST,
-        facts -> Fact.of(facts.facts().delivery().shippedWithoutRequest()));
-    chart.datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
-    chart.datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
-    chart.datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));
-    chart.datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
-    chart.datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
+    chart
+        .states()
+        .datum(REVIEW_REQUEST, facts -> Fact.of(facts.facts().delivery().hasReviewRequest()));
+    chart.states().datum(LIVE_DEPLOY, facts -> Fact.of(facts.facts().delivery().liveDeploy()));
+    chart
+        .states()
+        .datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
+    chart
+        .states()
+        .datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
+    chart.states().datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
+    chart
+        .states()
+        .datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
+    chart.states().datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
+    chart
+        .states()
+        .datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
+    chart
+        .states()
+        .datum(NO_REQUEST_SHIP, facts -> Fact.of(facts.facts().delivery().shippedNoRequest()));
+    chart
+        .states()
+        .datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
+    chart.states().datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
+    chart.states().datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));
+    chart
+        .states()
+        .datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
+    chart.states().datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
     for (Press press : PRESSES) {
-      chart.datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));
+      chart.states().datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));
     }
     for (Offer offer : OFFERS) {
       chart
+          .groups()
           .onMatching(
               lifecycle,
               offer.from(),
@@ -276,8 +280,7 @@ final class TaskOffers {
   }
 
   private static Guard<TaskMove> holds(List<Need> needs) {
-    return (active, move) ->
-        needs.stream().allMatch(need -> active.datum(need.region()) == need.is());
+    return (active, _) -> needs.stream().allMatch(need -> active.datum(need.region()) == need.is());
   }
 
   private static Offer offer(TaskAction action, Set<TaskStatus> from, Need... needs) {
@@ -290,15 +293,11 @@ final class TaskOffers {
 
   /** The first sentence a press declines {@code action} with, in the order the presses are read. */
   static Optional<Decline> declined(TaskAction action, ChartFacts facts) {
-    for (Press press : PRESSES) {
-      if (press.actions().contains(action)) {
-        Optional<String> why = press.why().apply(facts);
-        if (why.isPresent()) {
-          return Optional.of(new Decline(why.get(), press.quiet()));
-        }
-      }
-    }
-    return Optional.empty();
+    return PRESSES.stream()
+        .filter(press -> press.actions().contains(action))
+        .flatMap(
+            press -> press.why().apply(facts).map(why -> new Decline(why, press.quiet())).stream())
+        .findFirst();
   }
 
   private static Need yes(DataId<Fact> region) {
@@ -314,4 +313,15 @@ final class TaskOffers {
     left.removeAll(removed);
     return left;
   }
+
+  private record Need(DataId<Fact> region, Fact is) {}
+
+  /** What only a press reads: the sentence it is declined with, empty where it may go on. */
+  private record Press(
+      DataId<Fact> region,
+      Set<TaskAction> actions,
+      Function<ChartFacts, Optional<String>> why,
+      boolean quiet) {}
+
+  private record Offer(TaskAction action, Set<TaskStatus> from, List<Need> needs) {}
 }

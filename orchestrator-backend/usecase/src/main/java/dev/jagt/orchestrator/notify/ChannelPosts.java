@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.notify;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -26,10 +27,6 @@ import org.springframework.stereotype.Component;
 public class ChannelPosts {
 
   static final String DRIVER = "notification";
-
-  private record Key(String channel, String point, String task) {}
-
-  private record Pending(ChannelAddress address, ChannelMessage message) {}
 
   private final Map<Key, Pending> pending = new ConcurrentHashMap<>();
   private final List<ChannelDriver> drivers;
@@ -59,7 +56,7 @@ public class ChannelPosts {
   private void submit(Key key, int attempt) {
     try {
       delivery.execute(() -> attempt(key, attempt));
-    } catch (RejectedExecutionException e) {
+    } catch (RejectedExecutionException _) {
       Pending current = pending.get(key);
       if (current != null) {
         failed(key, current, attempt, "channel backed up");
@@ -76,7 +73,7 @@ public class ChannelPosts {
     ChannelMessage message = current.message();
     try {
       driverOf(address).deliver(address, message);
-    } catch (RuntimeException failure) {
+    } catch (PortFailure failure) {
       failed(key, current, attempt, Causes.of(failure));
       return;
     }
@@ -97,7 +94,7 @@ public class ChannelPosts {
     return drivers.stream()
         .filter(driver -> driver.kind().equals(address.kind()))
         .findFirst()
-        .orElseThrow(() -> new IllegalStateException("no driver of kind " + address.kind()));
+        .orElseThrow(() -> new PortFailure("no driver of kind " + address.kind()));
   }
 
   private void failed(Key key, Pending current, int attempt, String cause) {
@@ -133,4 +130,8 @@ public class ChannelPosts {
   private static String hostOf(ChannelAddress address, ChannelMessage message) {
     return address.name() + "/" + message.point();
   }
+
+  private record Key(String channel, String point, String task) {}
+
+  private record Pending(ChannelAddress address, ChannelMessage message) {}
 }

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.GitRemote;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class RequestProject {
 
   private final ConfigService configService;
-  private final GitWorktrees gitWorktrees;
+  private final RepositoryReads repositoryReads;
 
   public String of(String mrUrl) {
     Map<String, String> owners = new LinkedHashMap<>();
@@ -44,8 +44,8 @@ public class RequestProject {
 
   private @Nullable String remoteOf(ProjectConfig project) {
     try {
-      return gitWorktrees.remoteUrl(Path.of(project.path()));
-    } catch (IllegalStateException noRemote) {
+      return repositoryReads.remoteUrl(Path.of(project.path()));
+    } catch (IllegalStateException _) {
       return null;
     }
   }

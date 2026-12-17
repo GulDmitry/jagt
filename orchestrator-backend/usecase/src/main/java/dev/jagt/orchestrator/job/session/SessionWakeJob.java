@@ -1,9 +1,10 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class SessionWakeJob implements Job {
+public class SessionWakeJob implements BackgroundJob {
 
   private static final Map<Step, String> LINES =
       Map.of(
@@ -24,7 +25,7 @@ public class SessionWakeJob implements Job {
           Step.WAIT_OVER, "The wait you asked for is over.");
 
   private final SessionWakes wakes;
-  private final AgentSessions sessions;
+  private final SessionActivity sessions;
   private final StepRelay relay;
   private final JobFaults faults;
 
@@ -53,7 +54,7 @@ public class SessionWakeJob implements Job {
     for (SessionWakes.Due due : wakes.takeDue(sessions::composing)) {
       try {
         relay.say(due.taskId(), due.step(), LINES.getOrDefault(due.step(), ""), due.read());
-      } catch (RuntimeException e) {
+      } catch (PortFailure e) {
         faults.faulted(Causes.of(e));
         log.atWarn()
             .setMessage("session wake not sent")

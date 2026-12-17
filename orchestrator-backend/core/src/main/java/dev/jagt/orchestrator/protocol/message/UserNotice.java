@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.message;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.List;
 
@@ -17,7 +18,11 @@ public record UserNotice(String title, String message) implements Message {
               "Send an OS push notification to the human. Never for a question: that is"
                   + " update_agent_status with outcome=question.")
           .text("title", "Defaults to 'jagt'.")
-          .required("message", "string", "One line, for a banner that is read in passing.");
+          .field(
+              "message",
+              "string",
+              Need.REQUIRED,
+              "One line, for a banner that is read in passing.");
 
   public UserNotice {
     title = absent(title);

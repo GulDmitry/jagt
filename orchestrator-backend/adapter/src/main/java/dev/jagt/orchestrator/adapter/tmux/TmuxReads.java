@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.tmux;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.OneLine;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,22 +36,10 @@ public class TmuxReads implements ReadScope {
   private static final Pattern SESSION_ABSENT =
       Pattern.compile("no server running|can't find session|error connecting to");
 
-  public record Window(String id, String panePid, long activitySeconds, String name) {}
-
-  private record Listed(String session, Window window) {}
-
-  /** What one tick has read so far, each read stamped with the generation it saw. */
-  private static final class Tick {
-    private long listedAt = -1;
-    private List<Listed> windows = List.of();
-    private long parentsAt = -1;
-    private Set<String> parents = Set.of();
-  }
-
   private final Processes processes;
   private final TmuxProperties properties;
   private final AtomicLong generation = new AtomicLong();
-  private final ScopedValue<Tick> tick = ScopedValue.newInstance();
+  private final ScopedValue<TickReads> tick = ScopedValue.newInstance();
 
   @Override
   public void once(Runnable reads) {
@@ -59,7 +47,7 @@ public class TmuxReads implements ReadScope {
       reads.run();
       return;
     }
-    ScopedValue.where(tick, new Tick()).run(reads);
+    ScopedValue.where(tick, new TickReads()).run(reads);
   }
 
   /** A window opened, closed or pressed, on any thread, outdates what a tick has read. */
@@ -76,7 +64,7 @@ public class TmuxReads implements ReadScope {
   }
 
   public List<Window> windows(String session) {
-    Tick scoped = tick.isBound() ? tick.get() : null;
+    TickReads scoped = tick.isBound() ? tick.get() : null;
     if (scoped == null) {
       return lines(session, FIELDS).stream().flatMap(line -> window(line).stream()).toList();
     }
@@ -98,7 +86,7 @@ public class TmuxReads implements ReadScope {
   }
 
   public boolean hasChildren(String panePid) {
-    Tick scoped = tick.isBound() ? tick.get() : null;
+    TickReads scoped = tick.isBound() ? tick.get() : null;
     if (scoped == null) {
       var children = processes.run(null, TIMEOUT, List.of("pgrep", "-P", panePid));
       return children.exitCode() == 0 && !children.stdout().isBlank();
@@ -164,5 +152,17 @@ public class TmuxReads implements ReadScope {
     return fields.length < 4
         ? Optional.empty()
         : Optional.of(new Window(fields[0], fields[1], Long.parseLong(fields[2]), fields[3]));
+  }
+
+  public record Window(String id, String panePid, long activitySeconds, String name) {}
+
+  private record Listed(String session, Window window) {}
+
+  /** What one tick has read so far, each read stamped with the generation it saw. */
+  private static final class TickReads {
+    private long listedAt = -1;
+    private List<Listed> windows = List.of();
+    private long parentsAt = -1;
+    private Set<String> parents = Set.of();
   }
 }

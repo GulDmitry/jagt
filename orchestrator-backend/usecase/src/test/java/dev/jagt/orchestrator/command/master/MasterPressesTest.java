@@ -6,10 +6,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.command.DoCommand;
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
-import dev.jagt.orchestrator.command.ResumeCommand;
+import dev.jagt.orchestrator.command.builtin.DoCommand;
+import dev.jagt.orchestrator.command.builtin.ResumeCommand;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.CommandService;
@@ -26,35 +26,6 @@ import org.junit.jupiter.api.Test;
 
 class MasterPressesTest {
 
-  private static final class Spend implements GlobalCommand {
-    private final AtomicReference<ActionOrigin> seen;
-
-    Spend(AtomicReference<ActionOrigin> seen) {
-      this.seen = seen;
-    }
-
-    @Override
-    public String id() {
-      return "spend";
-    }
-
-    @Override
-    public String hint() {
-      return "what the calls cost";
-    }
-
-    @Override
-    public int rank() {
-      return 15;
-    }
-
-    @Override
-    public String run(String tail) {
-      seen.set(OriginContext.current());
-      return "spent " + tail;
-    }
-  }
-
   private final CommandService commands = mock(CommandService.class);
   private final ConfigService config = mock(ConfigService.class);
 
@@ -62,7 +33,7 @@ class MasterPressesTest {
   void pressesVerbOnTaskAsTheMasterAndAnswersWhatTheDoorSaid() {
     AtomicReference<ActionOrigin> seen = new AtomicReference<>();
     when(commands.execute("ABC-42", TaskAction.REMOVE_REPO, "api"))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           seen.set(OriginContext.current());
           return "removed api";
         });
@@ -136,7 +107,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("spend", ""))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -148,7 +119,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("do", "ABC-42"))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -163,7 +134,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("resume", "https://host/x/-/merge_requests/1"))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -175,7 +146,36 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("act", ""))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
     verifyNoInteractions(actStops);
+  }
+
+  private static final class Spend implements GlobalCommand {
+    private final AtomicReference<ActionOrigin> seen;
+
+    Spend(AtomicReference<ActionOrigin> seen) {
+      this.seen = seen;
+    }
+
+    @Override
+    public String id() {
+      return "spend";
+    }
+
+    @Override
+    public String hint() {
+      return "what the calls cost";
+    }
+
+    @Override
+    public int rank() {
+      return 15;
+    }
+
+    @Override
+    public String run(String tail) {
+      seen.set(OriginContext.current());
+      return "spent " + tail;
+    }
   }
 }

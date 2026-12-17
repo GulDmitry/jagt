@@ -51,6 +51,23 @@ public final class CommandRun {
       List<String> template,
       Map<String, String> values,
       String last) {
+    List<String> command = filledCommand(template, values, last);
+    List<String> resolved = new ArrayList<>(command);
+    resolved.set(0, Executables.resolve(command.getFirst()));
+    try {
+      return answered(host, name, processes.run(host.dir(), TIMEOUT, resolved));
+    } catch (IllegalStateException e) {
+      if (Executables.unresolved(resolved.getFirst())) {
+        return unreached(
+            host, List.of(), host.key(name) + ": '" + command.getFirst() + "' is not installed");
+      }
+      return Answer.failed(
+          TokenUsage.NONE, host.key(name) + " did not run: " + OneLine.clipped(e.getMessage()));
+    }
+  }
+
+  private static List<String> filledCommand(
+      List<String> template, Map<String, String> values, String last) {
     List<String> command = new ArrayList<>();
     for (String part : template) {
       String filled = part;
@@ -62,33 +79,24 @@ public final class CommandRun {
     if (!last.isEmpty()) {
       command.add(last);
     }
-    List<String> resolved = new ArrayList<>(command);
-    resolved.set(0, Executables.resolve(command.getFirst()));
-    try {
-      Processes.Result result = processes.run(host.dir(), TIMEOUT, resolved);
-      if (result.exitCode() == 0) {
-        reach.reached(id, host.project());
-        return new Answer<>(Optional.of(result.stdout()), TokenUsage.NONE);
-      }
-      if (result.exitCode() == SIGNED_OUT) {
-        return unreached(
-            host, host.host().loginCommand(), host.key(name) + " says it is signed out");
-      }
-      String said = OneLine.clipped(result.stderr().isBlank() ? result.stdout() : result.stderr());
-      return Answer.failed(
-          TokenUsage.NONE,
-          host.key(name)
-              + " exited "
-              + result.exitCode()
-              + (said == null || said.isEmpty() ? "" : ": " + said));
-    } catch (IllegalStateException e) {
-      if (Executables.unresolved(resolved.getFirst())) {
-        return unreached(
-            host, List.of(), host.key(name) + ": '" + command.getFirst() + "' is not installed");
-      }
-      return Answer.failed(
-          TokenUsage.NONE, host.key(name) + " did not run: " + OneLine.clipped(e.getMessage()));
+    return command;
+  }
+
+  private Answer<String> answered(HostSettings host, String name, Processes.Result result) {
+    if (result.exitCode() == 0) {
+      reach.reached(id, host.project());
+      return new Answer<>(Optional.of(result.stdout()), TokenUsage.NONE);
     }
+    if (result.exitCode() == SIGNED_OUT) {
+      return unreached(host, host.host().loginCommand(), host.key(name) + " says it is signed out");
+    }
+    String said = OneLine.clipped(result.stderr().isBlank() ? result.stdout() : result.stderr());
+    return Answer.failed(
+        TokenUsage.NONE,
+        host.key(name)
+            + " exited "
+            + result.exitCode()
+            + (said == null || said.isEmpty() ? "" : ": " + said));
   }
 
   private Answer<String> unreached(HostSettings host, List<String> fix, String said) {

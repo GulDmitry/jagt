@@ -19,7 +19,9 @@ class LibraryChecksItselfTest {
 
     List<String> failures =
         FitnessRun.run(
-            Path.of("..", "fitness.yml"), Block.ALL, new PrintStream(out, true, StandardCharsets.UTF_8));
+            Path.of("..", "fitness.yml"),
+            Block.ALL,
+            new PrintStream(out, true, StandardCharsets.UTF_8));
 
     assertThat(failures).isEmpty();
   }

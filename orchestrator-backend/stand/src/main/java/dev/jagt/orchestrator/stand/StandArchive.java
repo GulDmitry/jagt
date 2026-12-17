@@ -11,12 +11,13 @@ public record StandArchive(
     BiConsumer<String, String> report,
     Function<Path, StandTraces> traces) {
 
-  public static StandArchive standard() {
+  static StandArchive standard(StandConsole console) {
+    StandReport report = new StandReport(console);
     return new StandArchive(
         StandRunLog.DIR,
         StandRecordings.DIR,
         StandEvidence.DIR,
-        (run, result) -> StandReport.append(StandInputs.of("stand.report", ""), run, result),
+        (run, result) -> report.append(StandInputs.of("stand.report", ""), run, result),
         StandTraces::ofTheHuman);
   }
 }

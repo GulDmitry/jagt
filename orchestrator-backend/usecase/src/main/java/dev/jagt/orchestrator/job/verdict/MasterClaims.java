@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -15,7 +16,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class MasterClaims {
 
-  private final FlowReports reports;
+  private final StandingClaims reports;
+  private final AgentStatusReports statusReports;
 
   /**
    * Back to work in the claim itself, or the session's report is no transition and the verdict
@@ -26,8 +28,15 @@ class MasterClaims {
         SessionStanding.of(read),
         opensTheTurn ->
             reports.reportWhileStanding(
-                taskId, read, FlowRules.relayed(), means, message, opensTheTurn),
+                taskId, read, ReportLandings.relayed(), means, message, opensTheTurn),
         opened -> reports.undoClaim(taskId, read, opened));
+  }
+
+  void waitingOnItsRequest(String taskId, String request) {
+    statusReports.report(
+        ReportLandings.readyOnShippedRequest(),
+        "reviewer: ready; request holds everything: " + request,
+        taskId);
   }
 
   /** Opens a turn of its own and moves no status; the task as opened lands in {@code after}. */

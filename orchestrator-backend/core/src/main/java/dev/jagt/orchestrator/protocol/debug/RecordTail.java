@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.debug;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.message.Message;
 import java.util.ArrayList;
@@ -25,10 +26,11 @@ public record RecordTail(String record, @Nullable Integer lines) implements Mess
                   + " are the log and the Master's feed, the same lines stdout carries under"
                   + " console logging; stops and stops-reviewed are the stop records; threads is"
                   + " every live thread's name, state, lock and stack, whatever lines asks.")
-          .choiceRequired("record", RECORDS, "Which record.")
-          .optional(
+          .choice("record", RECORDS, Need.REQUIRED, "Which record.")
+          .field(
               "lines",
               "integer",
+              Need.OPTIONAL,
               "How many of the last lines, at most "
                   + MAX_LINES
                   + ". Default: "

@@ -60,11 +60,13 @@
     <property name="offCommentFormat" value='^""".?'/>
     <property name="onCommentFormat" value='.'/>
   </module>
+  <module name="LineEnding"/>
+  <module name="NewlineAtEndOfFile"/>
+  <module name="OrderedProperties"/>
+  <module name="UniqueProperties"/>
   <module name="TreeWalker">
     <module name="ParameterNumber"/>
     <module name="RecordComponentNumber"/>
-    <module name="UnusedImports"/>
-    <module name="RedundantImport"/>
     <module name="IllegalTokenText">
       <property name="id" value="whitespaceCharactersMustBeEscaped"/>
       <property name="tokens" value="STRING_LITERAL, CHAR_LITERAL, TEXT_BLOCK_CONTENT"/>
@@ -102,10 +104,6 @@
     <!-- Modules -->
     <module name="ModuleDirectiveOrder"/>
 
-    <module name="NeedBraces">
-      <property name="tokens"
-               value="LITERAL_DO, LITERAL_ELSE, LITERAL_FOR, LITERAL_IF, LITERAL_WHILE"/>
-    </module>
     <module name="LeftCurly">
       <property name="id" value="LeftCurlyEol"/>
       <property name="tokens"
@@ -176,11 +174,8 @@
     <module name="OneStatementPerLine">
       <property name="treatTryResourcesAsStatement" value="true"/>
     </module>
-    <module name="MultipleVariableDeclarations"/>
     <module name="ArrayTypeStyle"/>
 
-    <module name="MissingSwitchDefault"/>
-    <module name="FallThrough"/>
     <module name="UpperEll"/>
     <module name="ModifierOrder"/>
     <!-- google-java-format 2.0 keeps a text block's opening quotes on the preceding line,
@@ -221,34 +216,6 @@
       <property name="tokens" value="METHOD_REF"/>
       <property name="option" value="nl"/>
     </module>
-    <module name="PackageName">
-      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
-      <message key="name.invalidPattern"
-             value="Package name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="TypeName">
-      <property name="format" value="^[A-Z][a-zA-Z0-9]*(?:[0-9](?:_[0-9]+)*)?$"/>
-      <property name="tokens" value="CLASS_DEF"/>
-      <message key="name.invalidPattern"
-             value="Type name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="TypeName">
-      <property name="tokens" value="INTERFACE_DEF, ENUM_DEF,
-                    ANNOTATION_DEF, RECORD_DEF"/>
-      <message key="name.invalidPattern"
-             value="Type name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="GoogleNonConstantFieldName"/>
-    <module name="ParameterName">
-      <property name="format" value="^[a-z]([a-z0-9][a-zA-Z0-9]*)?$"/>
-      <message key="name.invalidPattern"
-             value="Parameter name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="LambdaParameterName">
-      <property name="format" value="^(_|[a-z]([a-z0-9][a-zA-Z0-9]*)?)$"/>
-      <message key="name.invalidPattern"
-             value="Lambda parameter name ''{0}'' must match pattern ''{1}''."/>
-    </module>
     <module name="CatchParameterName">
       <property name="format" value="^(_|[a-z]([a-z0-9][a-zA-Z0-9]*)?)$"/>
       <message key="name.invalidPattern"
@@ -259,43 +226,10 @@
       <message key="name.invalidPattern"
                value="Record component name ''{0}'' must match pattern ''{1}''."/>
     </module>
-    <module name="LocalVariableName">
-      <property name="format"
-                value="^(_|[a-z](?=[a-z0-9]|$)(?:[a-zA-Z]|[0-9]+(?:_[0-9]+)*)*)$"/>
-      <message key="name.invalidPattern"
-             value="Local variable name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="LocalFinalVariableName">
-      <property name="format"
-                value="^(_|[a-z](?=[a-z0-9]|$)(?:[a-zA-Z]|[0-9]+(?:_[0-9]+)*)*)$"/>
-      <property name="tokens" value="VARIABLE_DEF, PARAMETER_DEF, RESOURCE"/>
-      <message key="name.invalidPattern"
-               value="Local final variable name ''{0}'' must match pattern ''{1}''."/>
-    </module>
     <module name="PatternVariableName">
       <property name="format" value="^(_|[a-z]([a-z0-9][a-zA-Z0-9]*)?)$"/>
       <message key="name.invalidPattern"
              value="Pattern variable name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="ClassTypeParameterName">
-      <property name="format" value="(^[A-Z][0-9]?$)|(^[A-Z]T$)|(^([A-Z][a-z0-9]+)+T$)"/>
-      <message key="name.invalidPattern"
-             value="Class type name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="RecordTypeParameterName">
-      <property name="format" value="(^[A-Z][0-9]?$)|(^[A-Z]T$)|(^([A-Z][a-z0-9]+)+T$)"/>
-      <message key="name.invalidPattern"
-               value="Record type name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="MethodTypeParameterName">
-      <property name="format" value="(^[A-Z][0-9]?$)|(^[A-Z]T$)|(^([A-Z][a-z0-9]+)+T$)"/>
-      <message key="name.invalidPattern"
-             value="Method type name ''{0}'' must match pattern ''{1}''."/>
-    </module>
-    <module name="InterfaceTypeParameterName">
-      <property name="format" value="(^[A-Z][0-9]?$)|(^[A-Z]T$)|(^([A-Z][a-z0-9]+)+T$)"/>
-      <message key="name.invalidPattern"
-             value="Interface type name ''{0}'' must match pattern ''{1}''."/>
     </module>
     <module name="NoFinalizer"/>
     <module name="GenericWhitespace">
@@ -393,7 +327,6 @@
 
     <module name="RequireEmptyLineBeforeBlockTagGroup"/>
 
-    <module name="GoogleMethodName"/>
     <module name="SuppressionXpathSingleFilter">
       <property name="checks" value="MethodName"/>
       <property name="query" value="//METHOD_DEF[
@@ -414,9 +347,6 @@
       <message key="todo.match"
                value="Comment uses box-like repetitive character pattern."/>
     </module>
-    <module name="EmptyCatchBlock">
-      <property name="commentFormat" value="\w+"/>
-    </module>
     <module name="CommentsIndentation">
       <property name="tokens" value="SINGLE_LINE_COMMENT, BLOCK_COMMENT_BEGIN"/>
     </module>
@@ -427,5 +357,75 @@
                 value="//BLOCK_COMMENT_BEGIN[preceding-sibling::RPAREN
                 and following-sibling::SEMI]"/>
     </module>
+    <module name="AnnotatedDeclarationVisibility"/>
+    <module name="AnnotationUseStyle"/>
+    <module name="AnonInnerLength"/>
+    <module name="AtclauseOrder"/>
+    <module name="AvoidNestedBlocks"/>
+    <module name="BlockCommentEndPosition"/>
+    <module name="BooleanExpressionComplexity"/>
+    <module name="EmptyForInitializerPad"/>
+    <module name="EmptyForIteratorPad"/>
+    <module name="ExceptionThrowShouldUseContext"/>
+    <module name="ExpressionOverBlockLambda"/>
+    <module name="HexLiteralCase"/>
+    <module name="IllegalBlockTag"/>
+    <module name="IllegalIdentifierName"/>
+    <module name="IllegalImport"/>
+    <module name="IllegalSymbol"/>
+    <module name="IllegalToken"/>
+    <module name="InappropriateJavadocBlockTagsOnField"/>
+    <module name="InappropriateJavadocBlockTagsOnPackage"/>
+    <module name="InappropriateJavadocBlockTagsOnType"/>
+    <module name="InnerTypeLast"/>
+    <module name="InvalidJavadocPosition"/>
+    <module name="JavadocBlockTagLocation"/>
+    <module name="JavadocContentLocation"/>
+    <module name="JavadocEndCommentDelimiter"/>
+    <module name="JavadocLeadingAsteriskAlign"/>
+    <module name="JavadocLinkFirstOccurrence"/>
+    <module name="JavadocLinkWellKnownApi"/>
+    <module name="JavadocMissingLeadingAsterisk"/>
+    <module name="JavadocMissingWhitespaceAfterAsterisk"/>
+    <module name="JavadocNoErrorInThrowsTag"/>
+    <module name="JavadocParagraph"/>
+    <module name="JavadocParamOrder"/>
+    <module name="JavadocSeeTagOrder"/>
+    <module name="JavadocTagContinuationIndentation"/>
+    <module name="JavadocThrowsOrder"/>
+    <module name="LambdaBodyLength"/>
+    <module name="MethodLength"/>
+    <module name="MissingDeprecated"/>
+    <module name="MissingNullCaseInSwitch"/>
+    <module name="MutableException"/>
+    <module name="NestedForDepth"/>
+    <module name="NestedTryDepth"/>
+    <module name="NoCauseGetMessageInExceptionConstructor"/>
+    <module name="NoClone"/>
+    <module name="NoCodeInFile"/>
+    <module name="NonEmptyAtclauseDescription"/>
+    <module name="NoWhitespaceAfter"/>
+    <module name="NumericalPrefixesInfixesSuffixesCharacterCase"/>
+    <module name="PackageAnnotation"/>
+    <module name="PatternVariableAssignment"/>
+    <module name="PreferCodeOrSnippetJavadocInlineTag"/>
+    <module name="PreferLiteralJavadocInlineTag"/>
+    <module name="RedundantModifierCompactSource"/>
+    <module name="RedundantThis"/>
+    <module name="SingleLineJavadoc"/>
+    <module name="SummaryJavadoc"/>
+    <module name="SuperFinalize"/>
+    <module name="SuppressWarnings"/>
+    <module name="ThrowsCount"/>
+    <module name="TrailingComment"/>
+    <module name="TypecastParenPad"/>
+    <module name="UnnecessaryPermitsClause"/>
+    <module name="UnnecessaryTypeArgumentsWithRecordPattern"/>
+    <module name="UnusedCatchParameterShouldBeUnnamed"/>
+    <module name="UnusedLambdaParameterShouldBeUnnamed"/>
+    <module name="UnusedTryResourceShouldBeUnnamed"/>
+    <module name="UseEnhancedSwitch"/>
+    <module name="VisibilityModifier"/>
+    <module name="WhenShouldBeUsed"/>
   </module>
 </module>

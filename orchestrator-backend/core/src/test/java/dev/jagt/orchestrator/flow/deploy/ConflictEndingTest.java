@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow.deploy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -35,7 +36,7 @@ class ConflictEndingTest {
 
   @Test
   void taskInNoConflictHasNothingToRead() {
-    TaskState deployed = TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build();
+    TaskState deployed = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build();
 
     assertThat(ConflictEnding.of(deployed)).isEmpty();
   }
@@ -51,8 +52,8 @@ class ConflictEndingTest {
   void readRunsOnlyUnderTheStopsItNames(
       ConflictEnding ending, TaskStop.Trigger trigger, boolean reads) {
     TaskState stopped =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(trigger, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .work(wb -> wb.stop(new TaskStop(trigger, 5, "evidence")))
             .build();
 
     assertThat(ending.readsUnder(stopped)).isEqualTo(reads);

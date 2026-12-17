@@ -26,8 +26,8 @@ public final class PublicSurfaceFitness implements Fitness {
     Stream<String> tools =
         MainClasses.CODE.stream()
             .flatMap(type -> type.getMethodCallsFromSelf().stream())
-            .filter(call -> call.getTargetOwner().getName().equals(TOOL_REGISTRY))
-            .filter(call -> call.getName().equals("tool"))
+            .filter(call -> TOOL_REGISTRY.equals(call.getTargetOwner().getName()))
+            .filter(call -> "tool".equals(call.getName()))
             .map(call -> "tool " + call.getOrigin().getFullName() + ":" + call.getLineNumber());
     return Measurement.of(Stream.of(http, commands, tools).flatMap(items -> items).toList());
   }

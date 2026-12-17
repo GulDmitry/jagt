@@ -3,13 +3,24 @@ package dev.jagt.orchestrator.testing;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 
-public final class FakeAgentRuntime implements AgentRuntime {
+public final class FakeAgentRuntime
+    implements AgentRuntime,
+        AgentLaunch,
+        AgentProvisioning,
+        AgentFiles,
+        AgentScreen,
+        AgentTranscript {
 
   private final Path sessionLog;
 
@@ -29,7 +40,7 @@ public final class FakeAgentRuntime implements AgentRuntime {
 
   @Override
   public Path systemKnowledgeFile(Path worktree) {
-    return worktree.resolve(SYSTEM_KNOWLEDGE_FILE);
+    return worktree.resolve(KNOWLEDGE_FILE);
   }
 
   @Override

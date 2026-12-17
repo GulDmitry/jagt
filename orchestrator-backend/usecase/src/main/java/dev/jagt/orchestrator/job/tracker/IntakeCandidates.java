@@ -34,9 +34,6 @@ public class IntakeCandidates {
   private final TicketReader tickets;
   private final TrackerWorkflow workflow;
 
-  /** An item that may be started, and what learning that cost. */
-  public record Ready(TicketFacts item, TokenUsage paid) {}
-
   /**
    * Empty where nobody got to ask; an empty list means the tracker answered and nothing is waiting.
    */
@@ -103,4 +100,7 @@ public class IntakeCandidates {
         ? Optional.of(new Ready(item, read.usage()))
         : Optional.empty();
   }
+
+  /** An item that may be started, and what learning that cost. */
+  public record Ready(TicketFacts item, TokenUsage paid) {}
 }
