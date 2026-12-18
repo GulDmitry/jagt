@@ -78,6 +78,11 @@ public class MasterDecisions {
     return repeated;
   }
 
+  /** Whether {@link #returned} recorded this round: a verdict acted on is not pressed again. */
+  public synchronized boolean settled(TaskState task, long round) {
+    return DecisionRounds.read(task).rounds().stream().anyMatch(then -> then.round() == round);
+  }
+
   public synchronized void answered(TaskState task) {
     changes
         .state(task)

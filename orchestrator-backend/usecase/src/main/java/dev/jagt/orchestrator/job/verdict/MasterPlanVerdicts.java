@@ -42,6 +42,7 @@ class MasterPlanVerdicts {
         () ->
             config.mayApprovePlan(task)
                 && !task.gate().planGate().keptForTheHuman()
+                && !decisions.settled(task, verdict.round())
                 && go(taskId, task, verdict));
   }
 
@@ -52,6 +53,7 @@ class MasterPlanVerdicts {
     try {
       if (!approval.approve(
           taskId, "The Master read plan.md against the ticket, standing in for the human", claim)) {
+        decisions.returned(task, verdict.round(), List.of());
         return false;
       }
     } catch (Unplaceable unplaceable) {
@@ -63,6 +65,7 @@ class MasterPlanVerdicts {
           .addKeyValue("cause", "plan not headed verdict: sound on an outside-opened task")
           .addKeyValue("effect", "the plan waits for the human")
           .log();
+      decisions.returned(task, verdict.round(), List.of());
       return false;
     }
     decisions.returned(task, verdict.round(), List.of());
