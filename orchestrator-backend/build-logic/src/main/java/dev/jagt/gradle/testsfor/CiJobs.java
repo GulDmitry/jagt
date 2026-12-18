@@ -31,15 +31,8 @@ final class CiJobs {
             new Rule(
                 List.of("audit", "codeql"),
                 path ->
-                    like(
-                        path,
-                        "*.gradle",
-                        "*/gradle/*",
-                        "build-logic/*",
-                        "*/build-logic/*",
-                        "*.lockfile",
-                        "*package-lock.json",
-                        ".github/workflows/*")),
+                    BuildFiles.is(path)
+                        || like(path, "*.lockfile", "*package-lock.json", ".github/workflows/*")),
             new Rule(List.of("codeql"), CiJobs::boardScript));
   }
 

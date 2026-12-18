@@ -458,7 +458,22 @@ class TestsForTest {
         testsFor.plan(List.of("orchestrator-backend/build-logic/src/main/java/a/B.java"));
 
     assertThat(plan.lines())
-        .containsExactly("cd orchestrator-backend/build-logic && timeout 600 ../gradlew test");
+        .containsExactly(
+            GRADLE + "2700 ./gradlew test --rerun-tasks",
+            "cd orchestrator-backend/build-logic && timeout 600 ../gradlew test");
+  }
+
+  @Test
+  void buildFileChangeRunsTheWholeSuiteInPlaceOfTheTouchedTests(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo).file("orchestrator-backend/build.gradle", "x").tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("orchestrator-backend/build.gradle"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "2700 ./gradlew test --rerun-tasks")
+        .noneMatch(line -> line.contains("--tests"));
   }
 
   @Test

@@ -25,6 +25,7 @@ public final class TestsFor {
           "TriageEval",
           "AcceptanceEval");
   private static final String FITNESS_TEST = "root:FitnessTest";
+  private static final int WHOLE_SUITE_SECONDS = 2700;
   private static final String PITEST = " -x pitestDiff";
 
   private final Repo repo;
@@ -90,10 +91,14 @@ public final class TestsFor {
     String check = check(selection);
     addGradle(lines, 600, compile);
     addGradle(lines, 600, check);
-    if (!selection.tests().isEmpty()) {
+    boolean wholeSuite = paths.stream().anyMatch(BuildFiles::is);
+    if (wholeSuite) {
+      addGradle(lines, WHOLE_SUITE_SECONDS, "test --rerun-tasks");
+    }
+    if (!wholeSuite && !selection.tests().isEmpty()) {
       addGradle(lines, 900, testsLine(new ArrayList<>(selection.tests()), "test") + PITEST);
     }
-    if (!selection.properties().isEmpty()) {
+    if (!wholeSuite && !selection.properties().isEmpty()) {
       addGradle(
           lines,
           900,
@@ -101,7 +106,7 @@ public final class TestsFor {
     }
     List<String> dropped = new ArrayList<>();
     List<String> ruleEntries = ruleEntries(selection, dropped);
-    if (!ruleEntries.isEmpty()) {
+    if (!wholeSuite && !ruleEntries.isEmpty()) {
       addGradle(lines, 900, testsLine(ruleEntries, "test") + PITEST);
     }
     if (selection.needs(Selection.Need.SIZE_ROWS)) {
