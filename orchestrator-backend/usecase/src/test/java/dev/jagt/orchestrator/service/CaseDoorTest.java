@@ -126,7 +126,7 @@ class CaseDoorTest {
     }
 
     @Test
-    void stopsTheTaskWhereNoMasterCaseAllowsTheVerbAtItsStatus() throws Exception {
+    void refusesTheVerbNoMasterCaseAllowsAtTheStatusAndLeavesTheTaskRunning() throws Exception {
       Files.createDirectories(root.resolve("roles/master"));
       Files.writeString(root.resolve("roles/master/cases.md"), SHIP_CASE);
       state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
@@ -135,9 +135,35 @@ class CaseDoorTest {
           OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.SHIP));
 
       assertThat(byVerb).isFalse();
+      assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
+      assertThat(root.resolve("records/misses.jsonl"))
+          .content()
+          .contains("ABC-42", "ship", "master");
+    }
+
+    @Test
+    void stopsTheTaskWhereHumanSetsOffStepNoCaseNamesAtItsStatus() throws Exception {
+      Files.createDirectories(root.resolve("roles/session"));
+      Files.writeString(
+          root.resolve("roles/session/cases.md"),
+          """
+          ## round
+
+          step: acceptance-round
+          at: DEPLOYED
+          by: human
+          replies: IN_PROGRESS; plain
+          The human sends the rows.
+          """);
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+      Admission result =
+          OriginContext.as(ActionOrigin.BOARD, () -> door.opens("ABC-42", Step.ACCEPTANCE_ROUND));
+
+      assertThat(result.admitted()).isFalse();
       assertThat(state.task("ABC-42").orElseThrow().work().stop())
-          .extracting(TaskStop::trigger, TaskStop::evidence)
-          .containsExactly(TaskStop.Trigger.MISS, "no arbiter case allows ship at IN_PROGRESS");
+          .extracting(TaskStop::trigger)
+          .isEqualTo(TaskStop.Trigger.MISS);
     }
 
     @Test

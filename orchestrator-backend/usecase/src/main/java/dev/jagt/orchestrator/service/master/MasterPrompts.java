@@ -59,6 +59,13 @@ final class MasterPrompts {
 
   private MasterPrompts() {}
 
+  private static String refused(List<String> allowed) {
+    return "Your last answer pressed a move no case allows at this status."
+        + " The moves your cases allow here: "
+        + (allowed.isEmpty() ? "none" : String.join(", ", allowed))
+        + ". Decide again: press one of them or leave press blank.\n";
+  }
+
   static String answerPrompt(
       String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, boolean tracker) {
     return GOAL
@@ -81,6 +88,7 @@ final class MasterPrompts {
         + humanSaid(asked.said())
         + trackerSaid(asked.tracker())
         + (asked.stuck() ? STUCK : "")
+        + asked.allowed().map(MasterPrompts::refused).orElse("")
         + "<rules>\n"
         + "1. "
         + ticket(tracker, "code")

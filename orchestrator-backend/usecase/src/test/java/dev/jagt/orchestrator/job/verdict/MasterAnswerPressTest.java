@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.MasterCases;
+import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
@@ -23,7 +25,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class MasterAnswerPressTest {
 
   private final MasterShip ship = mock(MasterShip.class);
-  private final MasterAnswerPress answers = new MasterAnswerPress(ship);
+  private final MasterCases masterCases = mock(MasterCases.class);
+  private final MasterAnswerPress answers = new MasterAnswerPress(ship, masterCases);
   private final TaskState task =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
   private final ConfigFile.ArbiterConfig acting =
@@ -109,5 +112,52 @@ class MasterAnswerPressTest {
 
     assertThat(result).isEqualTo(MasterAnswerPress.Result.WORDS);
     verify(ship, never()).press(any(), any(), any());
+  }
+
+  @Test
+  void namesTheMovesItsCasesAllowWhereNoCaseAllowsTheMoveTheMasterPressed() {
+    when(masterCases.book())
+        .thenReturn(
+            CaseBook.parseMoves(
+                "roles/master/cases.md",
+                """
+                ## deploy
+
+                move: deploy
+                at: APPROVED
+                by: master
+                The Master deploys it.
+
+                ## ship
+
+                move: ship
+                at: REVIEW_PENDING
+                by: master
+                The Master ships it.
+                """));
+
+    Optional<List<String>> allowed =
+        answers.notAllowed(
+            task,
+            new Press.Move("deploy"),
+            new ConfigFile.ArbiterConfig("act", null, null, List.of(), null));
+
+    assertThat(allowed).contains(List.of("ship"));
+  }
+
+  @Test
+  void namesNoRefusalWhereOneCaseAllowsTheMoveAtTheStatus() {
+    when(masterCases.book())
+        .thenReturn(
+            CaseBook.parseMoves(
+                "roles/master/cases.md",
+                "## ship\n\nmove: ship\nat: REVIEW_PENDING\nby: master\nThe Master ships it.\n"));
+
+    assertThat(answers.notAllowed(task, new Press.Move("ship"), acting)).isEmpty();
+  }
+
+  @Test
+  void namesNoRefusalWhereTheAnswerIsNoMoveTheMasterHolds() {
+    assertThat(answers.notAllowed(task, Press.ofId("keep v2"), acting)).isEmpty();
   }
 }

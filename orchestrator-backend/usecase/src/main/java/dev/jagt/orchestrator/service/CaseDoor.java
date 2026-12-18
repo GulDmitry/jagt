@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 /**
  * A step goes to a session only where a case sends it at the task's status, whoever relays it, and
  * the Master presses a verb only where a Master case allows it and its human did not keep it; a
- * miss stops the task for the human.
+ * step no case sends stops the task for the human, a Master move no case allows is only refused.
  */
 @Service
 @RequiredArgsConstructor
@@ -120,12 +120,9 @@ public class CaseDoor {
         .addKeyValue("status", status)
         .addKeyValue("by", CaseBook.StepInitiator.MASTER.id())
         .addKeyValue("cause", "no arbiter case allows it at this status")
-        .addKeyValue("effect", "the move not made, the task stopped")
+        .addKeyValue("effect", "the move not made, the Master asked again, no stop")
         .addKeyValue("fix", MasterCases.FILE)
         .log();
-    doors
-        .stops()
-        .stop(id, TaskStop.Trigger.MISS, "no arbiter case allows " + move + " at " + status);
     return false;
   }
 

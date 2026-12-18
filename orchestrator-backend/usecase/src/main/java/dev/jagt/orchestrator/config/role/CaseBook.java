@@ -92,6 +92,16 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
         .anyMatch(c -> c.step().equals(step) && c.at().contains(status) && c.by().equals(by));
   }
 
+  /** The steps a case lets {@code by} set off at {@code status}, by name. */
+  public List<String> sentAt(TaskStatus status, StepInitiator by) {
+    return cases.stream()
+        .filter(c -> c.at().contains(status) && c.by().equals(by))
+        .map(Case::step)
+        .distinct()
+        .sorted()
+        .toList();
+  }
+
   public boolean names(String step) {
     return cases.stream().anyMatch(c -> c.step().equals(step));
   }

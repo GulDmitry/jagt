@@ -18,10 +18,12 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelRefused;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -35,6 +37,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -154,6 +157,53 @@ class MasterAnswerJobTest {
             assertThat(pair.value).isEqualTo("the worktree could not be listed");
           });
     }
+  }
+
+  @Test
+  void asksTheMasterAgainToldTheMovesItsCasesAllowWhereItsPressNoCaseAllowedAndStopsNothing() {
+    TaskState asking = askingTask().build();
+    state.putTask("ABC-1", asking);
+    ConfigFile.ArbiterConfig arbiter = masterAnswerJob().config().arbiter();
+    PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
+    PanelDecision ship = new PanelDecision("ship it", "", new Press.Move("ship"));
+    when(panel.answer("ABC-1", asking, "keep v2?", arbiter, false)).thenReturn(deploy);
+    when(panel.answerAgain(
+            "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship"))))
+        .thenReturn(ship);
+    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(deploy), any(), any()))
+        .thenReturn(false);
+    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any())).thenReturn(true);
+    when(answers.notAllowed(asking, deploy, arbiter)).thenReturn(Optional.of(List.of("ship")));
+
+    job.run();
+
+    verify(answers).decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any());
+    assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isFalse();
+  }
+
+  @Test
+  void leavesTheQuestionStandingForTheHumanWhereTheSecondAnswerIsRefusedToo() {
+    TaskState asking = askingTask().build();
+    state.putTask("ABC-1", asking);
+    ConfigFile.ArbiterConfig arbiter = masterAnswerJob().config().arbiter();
+    PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
+    when(panel.answer("ABC-1", asking, "keep v2?", arbiter, false)).thenReturn(deploy);
+    when(panel.answerAgain(
+            "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship"))))
+        .thenReturn(deploy);
+    when(answers.decided(anyString(), any(), anyString(), any(), any(), any())).thenReturn(false);
+    when(answers.notAllowed(any(), any(), any())).thenReturn(Optional.of(List.of("ship")));
+
+    job.run();
+    job.run();
+
+    verify(panel, times(1)).answer("ABC-1", asking, "keep v2?", arbiter, false);
+    verify(panel, times(1))
+        .answerAgain(
+            "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship")));
+    TaskState left = state.task("ABC-1").orElseThrow();
+    assertThat(left.work().stopped()).isFalse();
+    assertThat(left.work().arbiterOrNone().unanswered()).isEqualTo(TurnMarks.asked(left));
   }
 
   @Test

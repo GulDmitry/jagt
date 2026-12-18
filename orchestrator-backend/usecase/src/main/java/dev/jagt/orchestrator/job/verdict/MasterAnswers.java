@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -69,6 +70,12 @@ public class MasterAnswers {
         yield true;
       }
     };
+  }
+
+  /** The moves its cases allow, where the decision pressed one no case allows at the status. */
+  public Optional<List<String>> notAllowed(
+      TaskState task, PanelDecision decision, ConfigFile.ArbiterConfig config) {
+    return answerPress.notAllowed(task, decision.press(), config);
   }
 
   /** The Master's answer to a question, and the task back at work on it. */

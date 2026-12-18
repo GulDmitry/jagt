@@ -85,7 +85,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
 #### Scenario: The answer is a move the Master holds
 - **WHEN** the answer is `ship` or `deploy`, `mine` keeps neither it nor its step, and the tree and drafts are as the Master read them
-- **THEN** it presses the move as a human's press, through `FlowRules` and the pace count, relaying no text; a refused press leaves the question yours
+- **THEN** it presses the move as a human's press, through `FlowRules` and the pace count; a press no case allows is asked again, no stop
 - **WHEN** the answer is any other move, one `mine` keeps, or the tree or drafts changed since the Master read them
 - **THEN** nothing is pressed and the answer is relayed; after a change the next hand-back is read anew
 #### Scenario: A plan in act
