@@ -192,13 +192,12 @@ final class Classifier {
             .map(layout::testDirectory)
             .toList();
     Pattern fileName = Pattern.compile("/" + typeRegex + "[A-Za-z0-9]*\\.java$");
-    Pattern word = Pattern.compile("(?<!\\w)" + typeRegex + "(?!\\w)");
     TreeSet<String> found = new TreeSet<>();
     repo.filesIn(directories).stream()
         .filter(file -> fileName.matcher(file).find())
         .filter(this::isSuite)
         .forEach(found::add);
-    repo.filesWhoseText(text -> word.matcher(text).find(), directories).stream()
+    repo.filesWithWord(typeRegex, directories).stream()
         .filter(this::isSuite)
         .forEach(found::add);
     return List.copyOf(found);
