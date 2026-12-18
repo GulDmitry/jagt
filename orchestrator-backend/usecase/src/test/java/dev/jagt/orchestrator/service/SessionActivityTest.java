@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.CliDrivers;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -16,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +43,9 @@ class SessionActivityTest {
   void wiresActivityOverAnEmptyState() {
     state = stateService().withRoot(root).build();
     when(config.load().agent().cacheLifetimeOrDefault()).thenReturn(Duration.ofHours(1));
-    activity = new SessionActivity(config, state, roles, windows, drafts);
+    activity =
+        new SessionActivity(
+            config, state, new SessionRoles(roles, new CliDrivers(List.of())), windows, drafts);
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     idleInProgress =
         inProgress.withWork(w ->

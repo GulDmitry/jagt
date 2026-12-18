@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -24,7 +24,7 @@ public class RoundFacts {
 
   private final TicketTexts tickets;
   private final WorktreeDiffs changes;
-  private final AgentTranscript agentRuntime;
+  private final SessionRoles roles;
 
   /**
    * The ticket as read, else what the task was opened with: a task nobody filed has no other ask.
@@ -75,7 +75,9 @@ public class RoundFacts {
 
   /** Empty where the session's record could not be read. */
   public Optional<List<String>> humanSaid(TaskState task) {
-    return agentRuntime.humanSaid(
-        Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
+    return roles
+        .of(task)
+        .transcript()
+        .humanSaid(Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
   }
 }

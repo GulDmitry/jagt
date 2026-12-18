@@ -32,7 +32,7 @@ public record Session(
     @With @JsonUnwrapped Start start) {
 
   public static Session defaults() {
-    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null));
+    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null));
   }
 
   public boolean hasStampedAsk() {
@@ -48,11 +48,11 @@ public record Session(
   }
 
   public Session withGeneration(int generation) {
-    return withStart(new Start(generation, start.window(), start.tier()));
+    return withStart(new Start(generation, start.window(), start.tier(), start.cli()));
   }
 
   public Session withWindow(@Nullable Window window) {
-    return withStart(new Start(start.generation(), window, start.tier()));
+    return withStart(new Start(start.generation(), window, start.tier(), start.cli()));
   }
 
   public @Nullable ModelTier tier() {
@@ -60,7 +60,16 @@ public record Session(
   }
 
   public Session withTier(@Nullable ModelTier tier) {
-    return withStart(new Start(start.generation(), start.window(), tier));
+    return withStart(new Start(start.generation(), start.window(), tier, start.cli()));
+  }
+
+  /** The CLI the session runs in; null where none was recorded, which is the running CLI. */
+  public @Nullable String cli() {
+    return start.cli();
+  }
+
+  public Session withCli(@Nullable String cli) {
+    return withStart(new Start(start.generation(), start.window(), start.tier(), cli));
   }
 
   /**
@@ -116,12 +125,13 @@ public record Session(
   }
 
   /**
-   * Which start of the session this is, what the last read of its window made of it, and the model
-   * tier it runs on.
+   * Which start of the session this is, what the last read of its window made of it, the model tier
+   * it runs on and the CLI it runs in.
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Start(int generation, @Nullable Window window, @Nullable ModelTier tier) {}
+  public record Start(
+      int generation, @Nullable Window window, @Nullable ModelTier tier, @Nullable String cli) {}
 
   /** How a session stopped, when, and why in the words a human reads. */
   @JsonIgnoreProperties(ignoreUnknown = true)

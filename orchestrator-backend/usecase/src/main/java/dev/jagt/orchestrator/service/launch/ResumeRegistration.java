@@ -57,6 +57,7 @@ public class ResumeRegistration {
             // The request's own words where it has any: they are what the reviewer was shown.
             .title(titleOf(untitled, named, bare))
             .ticketUrl(named == null ? null : named.url())
+            .trackerType(named == null ? null : named.type())
             // The open request's OWN target, the host matching source AND target.
             .baseBranch(targetBranch)
             .build());

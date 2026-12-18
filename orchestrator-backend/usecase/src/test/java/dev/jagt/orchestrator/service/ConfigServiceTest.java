@@ -421,7 +421,8 @@ class ConfigServiceTest {
             archive:
               maxMegabytes: 5
             agent:
-              model: acme-model
+              tiers:
+                - {cli: claude, model: acme-model, effort: high}
               models: [acme-model, other-model]
               probeSeconds: 120
               cacheLifetime: 30m

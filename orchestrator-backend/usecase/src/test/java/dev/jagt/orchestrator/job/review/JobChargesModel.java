@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
+
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
@@ -27,7 +29,7 @@ record JobChargesModel(RoundFacts facts, ChargedReviews charged) {
         new RoundFacts(
             new TicketTexts(models, usage, new KeptTicketTexts(base.paths())),
             git.diffs(),
-            base.runtime());
+            sessionRoles().withTranscript(base.runtime()).build());
     ChargedReviews charged =
         new ChargedReviews(
             new RoundReader(models),

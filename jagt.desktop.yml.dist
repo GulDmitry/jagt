@@ -119,9 +119,12 @@ orchestrator:
   agent:
     # cli: codex          # claude | codex | opencode (stub, replay: test runs); read at startup, unlike the two below. A Codex worktree runs
     #                     # against its own CODEX_HOME, so your ~/.codex servers are not there.
-    model: ""             # the model a session starts on when its notes name none; blank inherits your CLI default
     models: []            # the names a session may be told, replacing the CLI's own list; empty keeps it (Codex has none)
-    tiers: [sonnet, opus] # models a session may be lifted up through, from a repeated failure's `lift`, lowest first; the first stands for the start model; []: none
+    tiers:                # rungs, lowest first: the start, then each lift; choice: docs/configuration.md#choosing-models
+      - {cli: claude, model: sonnet, effort: medium}
+      - {cli: claude, model: sonnet, effort: high}
+      - {cli: claude, model: opus, effort: high}
+    # routes: {chore: 2}  # a ticket type to its start rung, from 1; docs/configuration.md#choosing-models
     cacheLifetime: 1h     # idle past this, a prompt goes to a fresh session; 0: never (a local model)
     notesEvery: 30m       # task_notes.md older than this at a turn end: the session rewrites it once; 0: never
     submitWait: 700ms     # a nudge left in a window's input gets Enter again after this wait, three times at most; 0: no wait

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
 import dev.jagt.orchestrator.adapter.agent.hook.ClaudeAdmission;
 import dev.jagt.orchestrator.adapter.agent.hook.ClaudeHooksJson;
 import dev.jagt.orchestrator.adapter.agent.hook.ClaudeSettingsJson;
+import dev.jagt.orchestrator.adapter.agent.role.AncestorRuleFiles;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeTrust;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.role.AgentFiles;

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.launch.TaskName;
@@ -90,7 +91,7 @@ public class AgentWindows {
       Path worktreePath,
       LaunchMode mode,
       @Nullable ModelTier at) {
-    String model = launch.prepare(taskId, worktreePath, at);
+    Rung rung = launch.prepare(taskId, worktreePath, at);
     ConfigFile config = configService.load();
     String session = sessionIn(config, taskId);
     taskWindows.openTaskWindow(
@@ -100,7 +101,7 @@ public class AgentWindows {
         alias,
         worktreePath,
         mode,
-        model);
+        rung);
     return session;
   }
 

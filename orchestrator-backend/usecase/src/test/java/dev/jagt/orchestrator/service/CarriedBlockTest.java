@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,8 @@ class CarriedBlockTest {
 
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final AgentTranscript runtime = mock(AgentTranscript.class);
+  private final CarriedBlock block =
+      new CarriedBlock(changes, sessionRoles().withTranscript(runtime).build());
 
   @Test
   void carriesWhatTheBoardKnowsGitsHistoryAndTheConversationsEndBeneathTheInstructions() {
@@ -32,7 +35,7 @@ class CarriedBlockTest {
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42")))
         .thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
 
-    String carried = new CarriedBlock(changes, runtime).after("now handle empty files", task);
+    String carried = block.after("now handle empty files", task);
 
     assertThat(carried)
         .isEqualTo(
@@ -69,7 +72,7 @@ class CarriedBlockTest {
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
         .thenReturn(Optional.empty());
 
-    String carried = new CarriedBlock(changes, runtime).after("the round", task);
+    String carried = block.after("the round", task);
 
     assertThat(carried)
         .isEqualTo(
@@ -104,7 +107,7 @@ class CarriedBlockTest {
         /logs/old.jsonl
         """;
 
-    String carried = new CarriedBlock(changes, runtime).after(held, task);
+    String carried = block.after(held, task);
 
     assertThat(carried).contains("/logs/new.jsonl").doesNotContain("/logs/old.jsonl");
   }
@@ -123,7 +126,7 @@ class CarriedBlockTest {
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
         .thenReturn(Optional.empty());
 
-    String carried = new CarriedBlock(changes, runtime).after("an older instruction", task);
+    String carried = block.after("an older instruction", task);
 
     assertThat(carried)
         .startsWith("an older instruction\n\n--- TAKE THIS REVIEW ROUND NOW")

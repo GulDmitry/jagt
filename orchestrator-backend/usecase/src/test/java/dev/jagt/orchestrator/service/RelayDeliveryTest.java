@@ -141,13 +141,7 @@ class RelayDeliveryTest {
 
       verify(host.tasks(), never())
           .openTaskWindow(
-              anyString(),
-              anyString(),
-              anyString(),
-              any(),
-              any(),
-              eq(LaunchMode.WORK),
-              anyString());
+              anyString(), anyString(), anyString(), any(), any(), eq(LaunchMode.WORK), any());
     }
 
     @Test
@@ -179,7 +173,7 @@ class RelayDeliveryTest {
 
       verify(host.input()).nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString());
       verify(host.tasks(), times(1))
-          .openTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any(), any(), anyString());
+          .openTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any(), any(), any());
     }
   }
 

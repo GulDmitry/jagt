@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -67,7 +68,8 @@ class SessionRelayTest {
           .isEqualTo(
               "Instructions written to task_context.md; a fresh session was started to read"
                   + " them with task_notes.md.");
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
       verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
@@ -83,7 +85,8 @@ class SessionRelayTest {
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
       verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
@@ -108,7 +111,7 @@ class SessionRelayTest {
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
       verify(host.tasks(), timeout(5000))
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
       verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
@@ -119,7 +122,8 @@ class SessionRelayTest {
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
       verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
@@ -211,7 +215,8 @@ class SessionRelayTest {
       assertThat(root.resolve("task_context.md"))
           .content()
           .startsWith("and handle empty files\n\n## Carried from the previous session");
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
 
     @Test
@@ -246,7 +251,8 @@ class SessionRelayTest {
       boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
 
       assertThat(started).isTrue();
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
 
     @Test
@@ -262,7 +268,7 @@ class SessionRelayTest {
 
       assertThat(started).isFalse();
       verify(host.tasks(), never())
-          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     }
   }
 }

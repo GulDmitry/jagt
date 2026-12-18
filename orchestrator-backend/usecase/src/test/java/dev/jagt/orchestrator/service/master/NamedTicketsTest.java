@@ -25,7 +25,14 @@ class NamedTicketsTest {
   void reportsTheStatusTheTrackerGivesForNamedTicket() {
     when(workflow.isItemKey("ABC-7")).thenReturn(true);
     TicketFacts done =
-        new TicketFacts(true, "ABC-7", "title", "ABC", List.of(), "https://t/ABC-7", "Done", "");
+        new TicketFacts(
+            true,
+            "ABC-7",
+            "title",
+            "ABC",
+            List.of(),
+            "https://t/ABC-7",
+            new TicketFacts.Tracked("Done", "", ""));
     when(tickets.read("ABC-7")).thenReturn(new Answer<>(Optional.of(done), TokenUsage.NONE));
     when(workflow.closesWork(done)).thenReturn(true);
 
@@ -88,35 +95,65 @@ class NamedTicketsTest {
             new Answer<>(
                 Optional.of(
                     new TicketFacts(
-                        true, "ABC-2", "title", "ABC", List.of(), "https://t/ABC-2", "Open", "")),
+                        true,
+                        "ABC-2",
+                        "title",
+                        "ABC",
+                        List.of(),
+                        "https://t/ABC-2",
+                        new TicketFacts.Tracked("Open", "", ""))),
                 TokenUsage.NONE));
     when(tickets.read("ABC-3"))
         .thenReturn(
             new Answer<>(
                 Optional.of(
                     new TicketFacts(
-                        true, "ABC-3", "title", "ABC", List.of(), "https://t/ABC-3", "Open", "")),
+                        true,
+                        "ABC-3",
+                        "title",
+                        "ABC",
+                        List.of(),
+                        "https://t/ABC-3",
+                        new TicketFacts.Tracked("Open", "", ""))),
                 TokenUsage.NONE));
     when(tickets.read("ABC-4"))
         .thenReturn(
             new Answer<>(
                 Optional.of(
                     new TicketFacts(
-                        true, "ABC-4", "title", "ABC", List.of(), "https://t/ABC-4", "Open", "")),
+                        true,
+                        "ABC-4",
+                        "title",
+                        "ABC",
+                        List.of(),
+                        "https://t/ABC-4",
+                        new TicketFacts.Tracked("Open", "", ""))),
                 TokenUsage.NONE));
     when(tickets.read("ABC-5"))
         .thenReturn(
             new Answer<>(
                 Optional.of(
                     new TicketFacts(
-                        true, "ABC-5", "title", "ABC", List.of(), "https://t/ABC-5", "Open", "")),
+                        true,
+                        "ABC-5",
+                        "title",
+                        "ABC",
+                        List.of(),
+                        "https://t/ABC-5",
+                        new TicketFacts.Tracked("Open", "", ""))),
                 TokenUsage.NONE));
     when(tickets.read("ABC-6"))
         .thenReturn(
             new Answer<>(
                 Optional.of(
                     new TicketFacts(
-                        true, "ABC-6", "title", "ABC", List.of(), "https://t/ABC-6", "Open", "")),
+                        true,
+                        "ABC-6",
+                        "title",
+                        "ABC",
+                        List.of(),
+                        "https://t/ABC-6",
+                        new TicketFacts.Tracked("Open", "", ""))),
                 TokenUsage.NONE));
 
     List<NamedTickets.Fact> facts = named.of("ABC-1", "ABC-2 ABC-3 ABC-4 ABC-5 ABC-6 ABC-7");

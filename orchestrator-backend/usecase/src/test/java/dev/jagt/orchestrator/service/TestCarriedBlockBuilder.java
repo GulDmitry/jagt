@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
+import dev.jagt.orchestrator.testing.TestSessionRolesBuilder;
 import lombok.With;
 
 @With
@@ -12,6 +13,7 @@ public record TestCarriedBlockBuilder() {
   }
 
   public CarriedBlock build(WorktreeDiffs changes, AgentTranscript runtime) {
-    return new CarriedBlock(changes, runtime);
+    return new CarriedBlock(
+        changes, TestSessionRolesBuilder.sessionRoles().withTranscript(runtime).build());
   }
 }

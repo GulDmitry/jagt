@@ -155,8 +155,7 @@ final class FaultAnswersModel {
                 "ABC",
                 List.of(),
                 "http://tracker/ABC-1",
-                "In Progress",
-                "")),
+                new TicketFacts.Tracked("In Progress", "", ""))),
         TokenUsage.NONE);
   }
 

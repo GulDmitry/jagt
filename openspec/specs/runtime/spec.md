@@ -50,18 +50,22 @@ human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFr
 - **THEN** the session starts fresh
 
 ### Requirement: A fresh start reads the notes
-A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the model its `next-model: <name>` line
-names, else `orchestrator.agent.model`, else the CLI default. A name outside the allowed models SHALL refuse the hand-back as `validation`, or
-startup. The allowed models are `orchestrator.agent.models` when it names any, else `AgentRuntime.models()`; where both are empty the runtime cannot
-choose and both are ignored.
+A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the CLI, model and effort of
+the session's rung of `agent.tiers`, except that a `next-model: <name>` line of the notes names the model. A name outside the allowed
+models SHALL refuse the hand-back as `validation`. The allowed models are those of the rung's driver (`AgentRuntime.models()`).
 
 #### Scenario: The notes or the config name a model
+- **WHEN** the first rung of `agent.tiers` is `claude`, `sonnet`, `medium` and a task starts
+- **THEN** its session launches with `--model sonnet` at effort `medium`
 - **WHEN** a hand-back follows `next-model: gpt` - **THEN** it is refused as `validation`, naming the allowed models
-- **WHEN** `agent.model` is `gpt` - **THEN** startup is refused, naming `gpt` and the allowed models
-- **WHEN** a fresh start finds no `next-model:` line and `agent.model` is `sonnet` - **THEN** the session launches with `--model sonnet`
-- **WHEN** the notes say `next-model: opus` and `agent.model` is `sonnet` - **THEN** the session launches with `--model opus`
-- **WHEN** `agent.models` is `[gpt-5]` and `agent.model` is `gpt-5` - **THEN** startup passes, launching with `-m 'gpt-5'`
-- **WHEN** `agent.models` is `[gpt-5]` and `agent.model` is `opus` - **THEN** startup is refused; empty keeps the runtime's list
+- **WHEN** the notes say `next-model: opus` and the rung's model is `sonnet` - **THEN** the session launches with `--model opus`
+- **WHEN** a lift restarts the session on a rung naming `codex` - **THEN** the session runs in `codex` from the same `task_notes.md`
+
+#### Scenario: A session on another rung's CLI is read by that CLI
+- **WHEN** a session runs on a rung naming `codex` while `agent.cli` is `claude`
+- **THEN** `codex`'s driver reads its transcript, screen, files, provisioning and session log
+- **WHEN** the lift writes that CLI's files - **THEN** the sandbox covers every worktree of the task and the git directory each shares
+- **WHEN** `agent.tiers` is written and the running CLI lists no models - **THEN** the written ladder stands
 
 ### Requirement: A detached launch gets its own session
 A launch SHALL leave jagt's process group, which Ctrl-C reaches, and start with SIGINT at its default: `ProcessRunner.detachedFrom`

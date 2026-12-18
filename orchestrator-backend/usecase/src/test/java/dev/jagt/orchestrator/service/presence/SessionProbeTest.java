@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -47,7 +48,7 @@ class SessionProbeTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(log.toString())));
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), running, mock(AgentTranscript.class));
+          new SessionProbe(mock(ConfigService.class), running, sessionRoles().build());
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -63,7 +64,9 @@ class SessionProbeTest {
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(stale.toString())));
-      SessionProbe probe = new SessionProbe(mock(ConfigService.class), running, runtime);
+      SessionProbe probe =
+          new SessionProbe(
+              mock(ConfigService.class), running, sessionRoles().withTranscript(runtime).build());
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -81,7 +84,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, sessions, mock(AgentTranscript.class))
+          new SessionProbe(config, sessions, sessionRoles().build())
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -101,7 +104,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
+          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build())
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -121,7 +124,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
+          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build())
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);

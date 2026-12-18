@@ -52,6 +52,17 @@ class LocalConfigCheckTest {
   }
 
   @Test
+  void namesTheTiersWhenTheFileStillWritesAgentModel() throws IOException {
+    Path file = dir.resolve("jagt.yml");
+    Files.writeString(file, "orchestrator:\n  agent:\n    model: sonnet\n");
+
+    assertThat(LocalConfigCheck.stale(file))
+        .containsExactly(
+            "orchestrator.agent.model is retired: a session starts on the first rung of"
+                + " `agent.tiers`");
+  }
+
+  @Test
   void namesNothingWhenTheFileWritesCurrentKeysOnly() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(

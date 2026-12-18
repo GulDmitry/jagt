@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 public class StubAgentRuntime implements AgentRuntime {
 
   @Override
+  public String cli() {
+    return "stub";
+  }
+
+  @Override
   public String displayName() {
     return "Stub";
   }

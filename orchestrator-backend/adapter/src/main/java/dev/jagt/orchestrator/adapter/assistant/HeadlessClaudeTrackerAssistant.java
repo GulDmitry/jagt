@@ -39,7 +39,8 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + "<rules>Return exists=true with its canonical issue key as key, its summary as title,"
             + " its project key as trackerProject, its labels, its workflow status as trackerStatus"
             + " and the login or display name it is assigned to as assignee — empty where nobody"
-            + " holds it — and its canonical web URL as url — the link the item itself reports,"
+            + " holds it — its issue type as type, as the tracker spells it, empty where it has"
+            + " none — and its canonical web URL as url — the link the item itself reports,"
             + " never one you assemble. Where the item carries no summary of its own, WRITE the"
             + " title yourself: at most eight words naming what the item asks for, from its"
             + " description. Never answer exists=true with an empty title or an empty url."
@@ -120,7 +121,8 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
         .withLabels(labels)
         .withUrl(n.path("url").asString(""))
         .withTrackerStatus(n.path("trackerStatus").asString(""))
-        .withAssignee(n.path("assignee").asString(""));
+        .withAssignee(n.path("assignee").asString(""))
+        .withType(n.path("type").asString(""));
   }
 
   static String text(JsonNode n) {

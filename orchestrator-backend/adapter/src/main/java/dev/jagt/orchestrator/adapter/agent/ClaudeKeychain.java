@@ -12,16 +12,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 @ConditionalOnProperty(
-    name = "orchestrator.agent.cli",
-    havingValue = "claude",
-    matchIfMissing = true)
-@ConditionalOnProperty(
     prefix = "orchestrator",
     name = "platform",
     havingValue = "macos",
     matchIfMissing = true)
 @RequiredArgsConstructor
-class ClaudeKeychain {
+public class ClaudeKeychain {
 
   private static final String KEYCHAIN_SERVICE = "Claude Code-credentials";
   private static final int ITEM_MISSING = 44;

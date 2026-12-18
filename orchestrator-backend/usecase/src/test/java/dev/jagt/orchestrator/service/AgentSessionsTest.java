@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
@@ -208,13 +209,7 @@ class AgentSessionsTest {
       assertThat(sessions.openTaskTab("ABC-1", "auto")).contains("New Claude session started");
       verify(host.tasks())
           .openTaskWindow(
-              anyString(),
-              anyString(),
-              eq("ABC-1"),
-              any(),
-              any(),
-              eq(LaunchMode.WORK),
-              anyString());
+              anyString(), anyString(), eq("ABC-1"), any(), any(), eq(LaunchMode.WORK), any());
       verify(host.tasks(), never())
           .reviveTaskWindow(anyString(), anyString(), anyString(), any(), any());
     }
@@ -231,51 +226,160 @@ class AgentSessionsTest {
       sessions.openTaskTab("ABC-1", "auto");
 
       verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+          .openTaskWindow(
+              "jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, new Rung("", "sonnet", ""));
     }
 
     @Test
-    void startsTheFreshSessionOnTheConfiguredModelWhenTheNotesNameNone() throws Exception {
+    void startsTheFreshSessionOnTheFirstRungWhenTheNotesNameNoModel() throws Exception {
       Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
+          root.resolve("jagt.yml"),
+          """
+          orchestrator:
+            projects: {}
+            agent:
+              tiers:
+                - {cli: claude, model: sonnet, effort: medium}
+                - {cli: claude, model: opus, effort: high}
+          """);
       state.putTask("ABC-1", reviewPending);
 
       sessions.openTaskTab("ABC-1", "auto");
 
       verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+          .openTaskWindow(
+              "jagt",
+              "jagt",
+              "ABC-1",
+              null,
+              root,
+              LaunchMode.WORK,
+              new Rung("claude", "sonnet", "medium"));
+    }
+
+    @Test
+    void startsChoreOnTheRungRoutesNames() throws Exception {
+      Files.writeString(
+          root.resolve("jagt.yml"),
+          """
+          orchestrator:
+            projects: {}
+            agent:
+              tiers:
+                - {cli: claude, model: sonnet, effort: medium}
+                - {cli: claude, model: opus, effort: high}
+              routes: {chore: 2}
+          """);
+      state.putTask(
+          "ABC-1",
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(ticket -> ticket.trackerType("chore"))
+              .build());
+
+      sessions.openTaskTab("ABC-1", "auto");
+
+      verify(host.tasks())
+          .openTaskWindow(
+              "jagt",
+              "jagt",
+              "ABC-1",
+              null,
+              root,
+              LaunchMode.WORK,
+              new Rung("claude", "opus", "high"));
+    }
+
+    @Test
+    void startsTypeRoutesDoNotMapOnTheFirstRung() throws Exception {
+      Files.writeString(
+          root.resolve("jagt.yml"),
+          """
+          orchestrator:
+            projects: {}
+            agent:
+              tiers:
+                - {cli: claude, model: sonnet, effort: medium}
+                - {cli: claude, model: opus, effort: high}
+              routes: {chore: 2}
+          """);
+      state.putTask(
+          "ABC-1",
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(ticket -> ticket.trackerType("bug"))
+              .build());
+
+      sessions.openTaskTab("ABC-1", "auto");
+
+      verify(host.tasks())
+          .openTaskWindow(
+              "jagt",
+              "jagt",
+              "ABC-1",
+              null,
+              root,
+              LaunchMode.WORK,
+              new Rung("claude", "sonnet", "medium"));
     }
 
     @Test
     void startsTheFreshSessionOnTheNotesModelOverTheConfiguredOne() throws Exception {
       Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
+          root.resolve("jagt.yml"),
+          """
+          orchestrator:
+            projects: {}
+            agent:
+              tiers:
+                - {cli: claude, model: sonnet, effort: medium}
+                - {cli: claude, model: opus, effort: high}
+          """);
       Files.writeString(root.resolve("task_notes.md"), "next-model: opus\n");
       state.putTask("ABC-1", reviewPending);
 
       sessions.openTaskTab("ABC-1", "auto");
 
       verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
+          .openTaskWindow(
+              "jagt",
+              "jagt",
+              "ABC-1",
+              null,
+              root,
+              LaunchMode.WORK,
+              new Rung("claude", "opus", "high"));
     }
 
     @Test
     void startsTheNextSessionBackOnTheConfiguredModelAfterTierUp() throws Exception {
       Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
+          root.resolve("jagt.yml"),
+          """
+          orchestrator:
+            projects: {}
+            agent:
+              tiers:
+                - {cli: claude, model: sonnet, effort: medium}
+                - {cli: claude, model: opus, effort: high}
+          """);
       state.putTask(
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))));
       when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
-      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
       when(host.runtime().displayName()).thenReturn("Claude");
 
       sessions.openTaskTab("ABC-1", "auto");
 
       verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+          .openTaskWindow(
+              "jagt",
+              "jagt",
+              "ABC-1",
+              null,
+              root,
+              LaunchMode.WORK,
+              new Rung("claude", "sonnet", "medium"));
       assertThat(
               java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
                   .raised())
@@ -286,15 +390,17 @@ class AgentSessionsTest {
     void recordsTheDefaultLadderOnStartedSessionAboveItsOwnModel() {
       state.putTask("ABC-1", reviewPending);
       when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
-      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(host.runtime().tiers())
+          .thenReturn(
+              List.of(new Rung("claude", "sonnet", "medium"), new Rung("claude", "opus", "high")));
       when(host.runtime().displayName()).thenReturn("Claude");
 
       sessions.openTaskTab("ABC-1", "auto");
 
       assertThat(
               java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
-                  .models())
-          .containsExactly("", "opus");
+                  .rungs())
+          .containsExactly("sonnet at medium", "opus at high");
     }
 
     @Test
@@ -303,7 +409,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
 
     @Test
@@ -315,7 +422,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
   }
 }

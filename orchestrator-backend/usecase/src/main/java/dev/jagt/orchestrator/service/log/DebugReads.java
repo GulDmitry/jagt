@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,7 +21,7 @@ public class DebugReads {
 
   private final RecordPaths records;
   private final StateService state;
-  private final AgentTranscript runtime;
+  private final SessionRoles roles;
   private final ThreadDump threadDump;
 
   public String stops(int lines) {
@@ -57,6 +57,10 @@ public class DebugReads {
     if (worktree == null) {
       return "";
     }
-    return runtime.conversationTail(Path.of(worktree), maxChars, Set.of()).orElse("");
+    return roles
+        .of(task)
+        .transcript()
+        .conversationTail(Path.of(worktree), maxChars, Set.of())
+        .orElse("");
   }
 }

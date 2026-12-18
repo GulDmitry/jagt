@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.text.Blank;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -156,10 +157,8 @@ public class TaskProvisioning {
                 ticket
                     .alias(alias)
                     .title(request.title())
-                    .ticketUrl(
-                        request.ticketUrl() == null || request.ticketUrl().isBlank()
-                            ? null
-                            : request.ticketUrl())
+                    .ticketUrl(Blank.toNull(request.ticketUrl()))
+                    .trackerType(Blank.toNull(request.trackerType()))
                     .baseBranch(baseBranch)
                     .openedBy(OriginContext.current()))
             .round(round -> round.autoReview(config.autoReview().enabledOrDefault()))

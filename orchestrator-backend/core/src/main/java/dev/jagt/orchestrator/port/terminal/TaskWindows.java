@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.terminal;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +18,7 @@ public interface TaskWindows {
 
   /**
    * Starts a task's agent in its own window, replacing any window of the same name; a blank model
-   * is the default.
+   * or effort is the CLI's default.
    */
   void openTaskWindow(
       String session,
@@ -26,7 +27,7 @@ public interface TaskWindows {
       @Nullable String alias,
       Path worktreePath,
       LaunchMode mode,
-      String model);
+      Rung rung);
 
   /**
    * Re-enters a task's window after the session behind it was lost — a killed session server, a

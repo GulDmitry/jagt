@@ -50,6 +50,23 @@ orchestrator:
 | `awaitingCommand`, `changeCommand`, `postCommand`, `reviewBots` | `codeHost: command` only: commands printing the open requests awaiting review (`{remote}`) and a request's change (`{request}`) as JSON, and posting a note (`{request}`, `{replyTo}`, the text last); the accounts that are bots, beside the host's own word and the top-level `codeReview.reviewBots` |
 | `pipelineCommand`, `retryCommand`, `closeCommand`, `notesCommand`, `loginCommand` | `codeHost: command` only: a command printing `success`, `failed`, `running`, `none` or `unknown` for `{sha}` ; one re-running `{pipeline}`; one closing the request at `{request}`; one printing the ids of its unresolved review notes, one per line (unset, a round with threads is never read as a repeat), or for the code reviewer a JSON array of notes with `id`, `author`, `body`, optional `thread`, `path`, `resolved`, `mine`, `bot`; one the board's `login` opens when any exits 77 (signed out) |
 
+## Choosing models
+
+Start every piece of work on the cheapest setting that can do it. Raise the effort first, the model next.
+
+| work | keys | default | why |
+|------|------|---------|-----|
+| a task session | `agent.tiers`, a ladder of rungs `{cli, model, effort}` | sonnet at medium, sonnet at high, opus at high | the first rung is the start; a `lift` after a repeated failure moves to the next rung |
+| the start rung per ticket type | `agent.routes`, a type mapped to a rung counted from 1 | none: every task starts on rung 1 | a chore needs no heavy start; a bug may |
+| the Master | `roles.master.model` | the agent CLI's own | it only reads, so it can run a heavier model than the work does |
+| the headless reads | `assistant.model` | haiku | tickets, requests and rounds are mechanical reads |
+| a checker | `model` in `roles/acceptance/role.yml` | sonnet | it judges a live change against its ticket |
+| the code reviewer | none | the agent CLI's own | its notes are read by a human |
+
+- A rung may name another CLI. Startup refuses a rung whose CLI, model or effort its driver does not accept.
+- `agent.model` is gone. A `jagt.yml` that still sets it refuses the start.
+- Move the ladder only after a stop shows a repeated failure on a rung. Reasons: [0288](decisions/0288-a-tier-is-a-rung-of-cli-model-and-effort.md).
+
 ## What a key does not say for itself
 
 **`data`** is the one folder jagt writes in ([the tree](rules/components.md#the-data-folder)): `~/.jagt/data`,

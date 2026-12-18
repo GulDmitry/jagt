@@ -147,6 +147,7 @@ public class TaskLaunches {
             NewTaskShape.newTask(f.key(), placed.projects(), instructions, request)
                 .title(f.title())
                 .ticketUrl(f.url())
+                .trackerType(f.type())
                 .build());
     placement.created(f.key(), chosen, read.usage());
     return Launched.created(f.key(), result);

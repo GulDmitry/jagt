@@ -170,6 +170,10 @@ public record Work(
     return toBuilder().session(session.withTier(tier)).build();
   }
 
+  public Work withCli(@Nullable String cli) {
+    return toBuilder().session(session.withCli(cli)).build();
+  }
+
   public Work withMark(String step, String value) {
     return toBuilder().turn(turnOrNone().withMark(step, value)).build();
   }

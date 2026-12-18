@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -23,7 +24,8 @@ class HerdrTaskWindowsTest {
   void opensTheTaskInTabsLabelledWithItsNameRunningTheAgentLine() {
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
@@ -37,7 +39,8 @@ class HerdrTaskWindowsTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.close".equals(r.method())))
         .hasSize(1);
@@ -50,7 +53,8 @@ class HerdrTaskWindowsTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getHerdr().getLayout().focusedLabel()).isEqualTo("ABC-2");
   }
@@ -61,7 +65,8 @@ class HerdrTaskWindowsTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getHerdr().getLayout().focusedLabel()).isEqualTo("ABC-1");
     assertThat(world.getHerdr().requests()).noneMatch(r -> "tab.focus".equals(r.method()));
@@ -78,7 +83,8 @@ class HerdrTaskWindowsTest {
   void carriesTheAliasOnThePaneNotOnTheWindowName() {
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", "login", Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", "login", Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getHerdr().requests())
         .anyMatch(r ->
@@ -90,7 +96,8 @@ class HerdrTaskWindowsTest {
   void renamesTabWithTaskIdAndAliasWhenAliasIsProvided() {
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-42", "p3", Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-42", "p3", Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getHerdr().requests())
         .anyMatch(r ->

@@ -2,12 +2,12 @@ package dev.jagt.orchestrator.service.presence;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
@@ -24,7 +24,7 @@ public class SessionProbe {
 
   private final ConfigService configService;
   private final SessionScreens sessions;
-  private final AgentTranscript runtime;
+  private final SessionRoles roles;
 
   /** Read per run, so a changed interval applies without a restart. */
   public Duration every() {
@@ -99,7 +99,7 @@ public class SessionProbe {
     long derived =
         worktree == null || worktree.isBlank()
             ? 0
-            : runtime.lastSessionActivity(Path.of(worktree)).orElse(0);
+            : roles.of(task).transcript().lastSessionActivity(Path.of(worktree)).orElse(0);
     return Math.max(derived, named == null ? 0 : FileStamps.modified(Path.of(named)));
   }
 

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -23,7 +24,8 @@ class HerdrViewerTest {
   void opensTheViewerWhereNoClientOfTheSessionRuns() {
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     verify(world.getTerminal())
         .openViewer(
@@ -41,7 +43,8 @@ class HerdrViewerTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     verify(world.getTerminal()).openViewer(any(), eq("agents"), any());
   }
@@ -55,7 +58,8 @@ class HerdrViewerTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     verify(world.getTerminal(), never()).openViewer(any(), any(), any());
   }

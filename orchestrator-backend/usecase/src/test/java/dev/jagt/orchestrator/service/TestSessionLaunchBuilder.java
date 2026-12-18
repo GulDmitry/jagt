@@ -10,7 +10,11 @@ public record TestSessionLaunchBuilder() {
     return new TestSessionLaunchBuilder();
   }
 
-  public SessionLaunch build(ConfigService config, StateService state, AgentRuntime runtime) {
-    return new SessionLaunch(config, state, runtime, _ -> null);
+  public SessionLaunch build(
+      ConfigService config,
+      StateService state,
+      AgentRuntime runtime,
+      RungProvisioning provisioning) {
+    return new SessionLaunch(config, state, runtime, _ -> null, provisioning);
   }
 }

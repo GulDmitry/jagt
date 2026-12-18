@@ -59,14 +59,22 @@ class NewTaskTest {
                 "plan",
                 "resume",
                 "release",
-                "Widget layout is off",
-                "https://tracker/ABC-42"));
+                new NewTask.Issue("Widget layout is off", "https://tracker/ABC-42", null)));
   }
 
   @Test
   void namesNoProjectWhenItWasBuiltWithoutAny() {
-    NewTask task = new NewTask("ABC-42", List.of(), null, null, null, null, null, null);
+    NewTask task =
+        new NewTask(
+            "ABC-42", List.of(), null, null, null, null, new NewTask.Issue(null, null, null));
 
     assertThat(task.projectKey()).isNull();
+  }
+
+  @Test
+  void answersTheTrackerTypeTheCallerNamed() {
+    NewTask task = NewTask.builder("ABC-42", "api").trackerType("chore").build();
+
+    assertThat(task.trackerType()).isEqualTo("chore");
   }
 }

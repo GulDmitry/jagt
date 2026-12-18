@@ -15,6 +15,7 @@ public final class RetiredKeys {
           "dashboard", "nothing renders a console table",
           "openWarpWindow", "write `terminal: none` for no terminal window",
           "openTerminalWindow", "write `terminal: none` for no terminal window",
+          "agent.model", "a session starts on the first rung of `agent.tiers`",
           "codeReview.mergeRequestDefaults",
               "the code host's own settings squash and remove the branch");
 

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TrackerMode;
@@ -379,10 +380,6 @@ public record ConfigFile(
           null);
     }
 
-    public AgentConfig withModel(@Nullable String model) {
-      return withSelection(selection.withModel(model));
-    }
-
     public AgentConfig withModels(@Nullable List<String> names) {
       return withSelection(selection.withModels(names));
     }
@@ -443,18 +440,27 @@ public record ConfigFile(
     }
 
     /**
-     * The models a stopped session may be moved up through, lowest first, the agent's own order
-     * unless written; the first stands for the one it starts on. Only names it accepts count.
+     * The rungs, lowest first, the written ladder, else the agent's own; the first is where a
+     * session starts. The agent's own is none where it cannot be told a model.
      */
-    public List<String> tiersFor(AgentRuntime runtime) {
-      List<String> accepted = modelsFor(runtime);
-      return (selection.tiers() == null ? runtime.tiers() : selection.tiers())
-          .stream().map(String::strip).filter(accepted::contains).toList();
+    public List<Rung> tiersFor(AgentRuntime runtime) {
+      List<Rung> written = selection.tiers();
+      if (written != null && !written.isEmpty()) {
+        return written;
+      }
+      return modelsFor(runtime).isEmpty() ? List.of() : runtime.tiers();
     }
 
-    /** Blank: the agent CLI's own default. */
-    public String modelOrInherited() {
-      return selection.model() == null ? "" : selection.model().strip();
+    /** A tracker type to the number, from one, of the rung its tasks start on. */
+    public Map<String, Integer> routes() {
+      Map<String, Integer> written = selection.routes();
+      return written == null ? Map.of() : written;
+    }
+
+    /** The index of the rung a task of this type starts on; the first where none is routed. */
+    public int startRungFor(@Nullable String type, int rungs) {
+      Integer number = type == null ? null : routes().get(type);
+      return number == null || number < 1 || number > rungs ? 0 : number - 1;
     }
 
     public AutoplanConfig autoplanOrDefault() {
@@ -498,7 +504,9 @@ public record ConfigFile(
     @With
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Models(
-        @Nullable String model, @Nullable List<String> models, @Nullable List<String> tiers) {}
+        @Nullable List<String> models,
+        @Nullable List<Rung> tiers,
+        @With(AccessLevel.NONE) @Nullable Map<String, Integer> routes) {}
 
     @With
     @JsonInclude(JsonInclude.Include.NON_NULL)

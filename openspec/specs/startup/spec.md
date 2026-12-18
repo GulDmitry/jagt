@@ -188,3 +188,12 @@ SHALL refuse it while the harness check names an old key the local `jagt.yml` ho
 #### Scenario: The local file carried, or none
 - **WHEN** the local `jagt.yml` holds only current keys, or none exists
 - **THEN** the harness check passes and names nothing
+
+### Requirement: A rung is checked at start
+A start SHALL refuse a rung of `agent.tiers` whose `cli`, `model` or `effort` its driver does not accept.
+The refusal names `orchestrator.agent.tiers[<n>].<key>`, its value and the accepted values.
+A start SHALL refuse a `jagt.yml` still setting `agent.model`, naming `agent.tiers`.
+#### Scenario: A rung its driver does not accept
+- **WHEN** rung two holds `model: gpt` for `claude` - **THEN** the start names `orchestrator.agent.tiers[1].model`, `gpt` and the accepted models
+#### Scenario: The retired model key
+- **WHEN** `jagt.yml` sets `agent.model` - **THEN** the start is refused, naming `orchestrator.agent.model` and `orchestrator.agent.tiers`

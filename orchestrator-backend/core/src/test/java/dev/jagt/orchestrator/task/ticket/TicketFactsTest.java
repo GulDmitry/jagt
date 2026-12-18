@@ -43,4 +43,13 @@ class TicketFactsTest {
     assertThat(new JsonMapper().readValue("{\"exists\":false}", TicketFacts.class).labels())
         .isEmpty();
   }
+
+  @Test
+  void answersTheAssigneeAndTypeTheTrackerReported() {
+    TicketFacts read =
+        TicketFacts.defaults().withTracked(new TicketFacts.Tracked("Open", "ana", "bug"));
+
+    assertThat(read.assignee()).isEqualTo("ana");
+    assertThat(read.type()).isEqualTo("bug");
+  }
 }

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -28,7 +28,7 @@ public class FreshStarts {
   private final AgentWindows windows;
   private final DraftReads drafts;
   private final StateService stateService;
-  private final AgentRoles roles;
+  private final SessionRoles roles;
   private final CarriedBlock carried;
 
   private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
@@ -66,6 +66,7 @@ public class FreshStarts {
         .task(taskId)
         .filter(task ->
             roles
+                .of(task)
                 .transcript()
                 .humanExchangeOpen(
                     Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))

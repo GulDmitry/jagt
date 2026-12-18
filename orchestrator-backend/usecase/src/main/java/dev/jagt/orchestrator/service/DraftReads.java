@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,8 @@ public class DraftReads {
   private final ConfigService configService;
   private final WindowScreen windowScreen;
   private final WindowInput windowInput;
-  private final AgentRoles roles;
+  private final StateService stateService;
+  private final SessionRoles roles;
 
   /** A screen that cannot be read is no screen. */
   Optional<String> shown(String session, String taskId) {
@@ -42,23 +44,31 @@ public class DraftReads {
    * prompt.
    */
   boolean composing(String session, String taskId) {
-    return shown(session, taskId).filter(roles.screen()::holdsDraft).isPresent();
+    return shown(session, taskId).filter(screen -> screenOf(taskId).holdsDraft(screen)).isPresent();
   }
 
   boolean promptOpen(String session, String taskId) {
-    return shown(session, taskId).flatMap(roles.screen()::unansweredPrompt).isPresent();
+    return shown(session, taskId).flatMap(screenOf(taskId)::unansweredPrompt).isPresent();
   }
 
-  boolean holdsDraft(String screen) {
-    return roles.screen().holdsDraft(screen);
+  boolean holdsDraft(String taskId, String screen) {
+    return screenOf(taskId).holdsDraft(screen);
   }
 
-  boolean working(String screen) {
-    return roles.screen().working(screen);
+  boolean working(String taskId, String screen) {
+    return screenOf(taskId).working(screen);
   }
 
-  boolean ownNudge(String screen) {
-    return roles.screen().draft(screen).filter(DraftReads::isNudge).isPresent();
+  boolean ownNudge(String taskId, String screen) {
+    return screenOf(taskId).draft(screen).filter(DraftReads::isNudge).isPresent();
+  }
+
+  /** The screen reader of the CLI the task's session runs in. */
+  private AgentScreen screenOf(String taskId) {
+    return stateService
+        .task(taskId)
+        .map(task -> roles.of(task).screen())
+        .orElseGet(() -> roles.running().screen());
   }
 
   boolean nudged(String session, String taskId) {
@@ -111,7 +121,7 @@ public class DraftReads {
   /** A screen that cannot be read shows no line of ours, so nothing is pressed blind. */
   private boolean stillTyped(String session, String taskId, String line) {
     return shown(session, taskId)
-        .flatMap(roles.screen()::draft)
+        .flatMap(screenOf(taskId)::draft)
         .filter(line.strip()::startsWith)
         .isPresent();
   }

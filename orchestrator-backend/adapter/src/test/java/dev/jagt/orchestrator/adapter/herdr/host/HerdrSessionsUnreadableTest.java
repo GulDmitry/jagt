@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import java.io.IOException;
@@ -34,7 +35,7 @@ class HerdrSessionsUnreadableTest {
             world
                 .getTaskWindows()
                 .openTaskWindow(
-                    "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, ""))
+                    "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none()))
         .isInstanceOf(WindowsUnreadable.class);
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.create".equals(r.method())))
         .isEmpty();

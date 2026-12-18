@@ -9,32 +9,20 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 class NoSessionLogConfigurationTest {
 
   private final ApplicationContextRunner runner =
-      new ApplicationContextRunner()
-          .withUserConfiguration(
-              ClaudeSessionLog.class,
-              CodexSessionLog.class,
-              UnpricedModels.class,
-              NoSessionLogConfiguration.class);
+      new ApplicationContextRunner().withUserConfiguration(NoSessionLogConfiguration.class);
 
   @Test
-  void claudeLogIsWiredWhenNoCliIsConfigured() {
-    runner.run(context ->
-        assertThat(context.getBean(SessionLog.class)).isInstanceOf(ClaudeSessionLog.class));
+  void noSessionLogIsWiredWhenNoDriverWiredOne() {
+    runner.run(
+        context -> assertThat(context.getBean(SessionLog.class)).isInstanceOf(NoSessionLog.class));
   }
 
   @Test
-  void codexLogIsWiredWhenCodexIsConfigured() {
-    runner
-        .withPropertyValues("orchestrator.agent.cli=codex")
-        .run(context ->
-            assertThat(context.getBean(SessionLog.class)).isInstanceOf(CodexSessionLog.class));
-  }
+  void theLogOfTheRunningDriverIsKept() {
+    SessionLog driversOwn = (_, from, _) -> SessionLog.Spent.nothing(from);
 
-  @Test
-  void noSessionLogIsWiredWhenTheCliHasNoDriver() {
     runner
-        .withPropertyValues("orchestrator.agent.cli=opencode")
-        .run(context ->
-            assertThat(context.getBean(SessionLog.class)).isInstanceOf(NoSessionLog.class));
+        .withBean(SessionLog.class, () -> driversOwn)
+        .run(context -> assertThat(context.getBean(SessionLog.class)).isSameAs(driversOwn));
   }
 }

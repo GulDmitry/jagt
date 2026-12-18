@@ -7,8 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -17,11 +15,6 @@ import tools.jackson.databind.json.JsonMapper;
  * The login Claude Code stored: the macOS Keychain first, else its credentials file. Never
  * refreshed here.
  */
-@Component
-@ConditionalOnProperty(
-    name = "orchestrator.agent.cli",
-    havingValue = "claude",
-    matchIfMissing = true)
 public class ClaudeCredentials {
 
   private static final JsonMapper JSON = new JsonMapper();

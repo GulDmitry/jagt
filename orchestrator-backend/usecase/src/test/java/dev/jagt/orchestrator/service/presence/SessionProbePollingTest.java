@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -45,7 +45,7 @@ class SessionProbePollingTest {
               .standing(sb -> sb.lastActiveAt(9_900_000L))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
+          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build());
 
       SessionSign.Read read = probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -66,7 +66,7 @@ class SessionProbePollingTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null))))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
+          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build());
 
       probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -82,7 +82,7 @@ class SessionProbePollingTest {
       when(config.load())
           .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
 
-      Duration every = new SessionProbe(config, running, mock(AgentTranscript.class)).every();
+      Duration every = new SessionProbe(config, running, sessionRoles().build()).every();
 
       assertThat(every).isEqualTo(Duration.ofMinutes(10));
     }
@@ -98,7 +98,7 @@ class SessionProbePollingTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, running, mock(AgentTranscript.class))
+          new SessionProbe(config, running, sessionRoles().build())
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.staleAfter()).isEqualTo(300_000);
@@ -117,7 +117,7 @@ class SessionProbePollingTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build();
-      SessionProbe probe = new SessionProbe(config, sessions, mock(AgentTranscript.class));
+      SessionProbe probe = new SessionProbe(config, sessions, sessionRoles().build());
 
       assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
           .isInstanceOf(WindowsUnreadable.class);

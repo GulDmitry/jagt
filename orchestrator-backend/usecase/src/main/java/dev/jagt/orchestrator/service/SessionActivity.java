@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
@@ -15,14 +15,14 @@ public class SessionActivity {
 
   private final ConfigService configService;
   private final StateService stateService;
-  private final AgentRoles roles;
+  private final SessionRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
 
   boolean cold(TaskState task) {
     return SessionPhase.cold(
         task.work().session(),
-        roles.transcript(),
+        roles.of(task).transcript(),
         configService.load().agent().cacheLifetimeOrDefault());
   }
 
@@ -46,8 +46,11 @@ public class SessionActivity {
   public boolean loggedSince(String taskId, long millis) {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
-        .map(taskState -> taskState.placement().worktreePath())
-        .flatMap(worktree -> roles.transcript().sessionLogOf(Path.of(worktree)))
+        .flatMap(taskState ->
+            roles
+                .of(taskState)
+                .transcript()
+                .sessionLogOf(Path.of(taskState.placement().worktreePath())))
         .filter(log -> FileStamps.modified(log) > millis)
         .isPresent();
   }

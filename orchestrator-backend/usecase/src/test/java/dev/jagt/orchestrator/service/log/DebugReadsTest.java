@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service.log;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -9,10 +11,14 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,7 +34,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentTranscript.class),
+                    sessionRoles().build(),
                     mock(ThreadDump.class))
                 .stops(2))
         .isEqualTo("two\nthree");
@@ -47,7 +53,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentTranscript.class),
+                    sessionRoles().build(),
                     new ThreadDump())
                 .stops(3))
         .isEqualTo("one\ntw�\nthree");
@@ -62,7 +68,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentTranscript.class),
+                    sessionRoles().build(),
                     new ThreadDump())
                 .stopsReviewed(5))
         .isEqualTo("verdict");
@@ -75,7 +81,7 @@ class DebugReadsTest {
         new DebugReads(
                 new RecordPaths(new Layout(root, root.resolve("state.json"))),
                 mock(StateService.class),
-                mock(AgentTranscript.class),
+                sessionRoles().build(),
                 new ThreadDump())
             .stops(5);
 
@@ -95,7 +101,7 @@ class DebugReadsTest {
         new DebugReads(
             new RecordPaths(new Layout(root, root.resolve("state.json"))),
             state,
-            runtime,
+            sessionRoles().withTranscript(runtime).build(),
             new ThreadDump());
 
     reads.stops(1);
@@ -112,12 +118,28 @@ class DebugReadsTest {
 
     String read =
         new DebugReads(
-                mock(RecordPaths.class),
-                mock(StateService.class),
-                mock(AgentTranscript.class),
-                dump)
+                mock(RecordPaths.class), mock(StateService.class), sessionRoles().build(), dump)
             .threads();
 
     assertThat(read).isEqualTo("every thread");
+  }
+
+  @Test
+  void returnsTheConversationTailOfTheTasksWorktree(@TempDir Path root) {
+    TaskState task = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    StateService state = mock(StateService.class);
+    when(state.canonicalTaskId("a1")).thenReturn("ABC-1");
+    when(state.task("ABC-1")).thenReturn(Optional.of(task));
+    AgentTranscript runtime = mock(AgentTranscript.class);
+    when(runtime.conversationTail(Path.of("/wt"), 50, Set.of())).thenReturn(Optional.of("tail"));
+
+    assertThat(
+            new DebugReads(
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
+                    state,
+                    sessionRoles().withTranscript(runtime).build(),
+                    new ThreadDump())
+                .transcript("a1", 50))
+        .isEqualTo("tail");
   }
 }

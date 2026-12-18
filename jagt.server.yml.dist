@@ -19,6 +19,7 @@ orchestrator:
   onStop: end                                  # onStop
   logging: console                             # logging
   agent:
+    # routes: {chore: 2}  # agent.routes: docs/configuration.md#choosing-models
     sandbox:
       enabled: false                           # agent.sandbox
   roles:

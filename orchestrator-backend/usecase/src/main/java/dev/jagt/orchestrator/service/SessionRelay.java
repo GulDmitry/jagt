@@ -102,9 +102,6 @@ public class SessionRelay {
       throw Refusal.byState("Task " + taskId + " has no model tier to start on");
     }
     freshStarts.startFresh(taskId, task, "escalated to a higher model tier", tier);
-    return "session of "
-        + taskId
-        + " started again on "
-        + (tier.current().isBlank() ? "the agent's default model" : tier.current());
+    return "session of " + taskId + " started again on " + tier.current();
   }
 }

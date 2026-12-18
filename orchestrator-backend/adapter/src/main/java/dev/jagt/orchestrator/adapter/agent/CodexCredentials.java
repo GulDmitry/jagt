@@ -8,8 +8,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.stream.Stream;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,8 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
  * The login Codex stored in the human's own {@code CODEX_HOME}, never a worktree's. Never refreshed
  * here.
  */
-@Component
-@ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "codex")
 public class CodexCredentials {
 
   private static final int JWT_PARTS = 2;

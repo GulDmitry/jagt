@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -118,21 +119,54 @@ class SessionRelayFreshTest {
   }
 
   @Test
-  void restartsStoppedSessionOnTheTierTheTaskWasRaisedTo() throws Exception {
+  void restartsStoppedSessionOnTheNextRungWithTheSameTaskNotes() throws Exception {
+    Files.writeString(root.resolve("task_notes.md"), "- tried the cache\n");
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
             .build()
-            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))));
-    when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
+            .withWork(
+                w -> w.withTier(new ModelTier(List.of("sonnet at medium", "sonnet at high"), 1))));
+    when(host.runtime().tiers())
+        .thenReturn(
+            List.of(new Rung("claude", "sonnet", "medium"), new Rung("claude", "sonnet", "high")));
 
     String said = relay.restartOnTier("ABC-1");
 
-    assertThat(said).isEqualTo("session of ABC-1 started again on opus");
+    assertThat(said).isEqualTo("session of ABC-1 started again on sonnet at high");
     verify(host.tasks())
-        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
+        .openTaskWindow(
+            "jagt",
+            "jagt",
+            "ABC-1",
+            null,
+            root,
+            LaunchMode.WORK,
+            new Rung("claude", "sonnet", "high"));
+    assertThat(Files.readString(root.resolve("task_notes.md"))).isEqualTo("- tried the cache\n");
     assertThat(Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier()).current())
-        .isEqualTo("opus");
+        .isEqualTo("sonnet at high");
+  }
+
+  @Test
+  void restartsStoppedSessionInTheCliTheNextRungNamesFromTheSameTaskNotes() throws Exception {
+    Files.writeString(root.resolve("task_notes.md"), "- tried the cache\n");
+    state.putTask(
+        "ABC-1",
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .build()
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet at medium", "codex gpt"), 1))));
+    when(host.runtime().tiers())
+        .thenReturn(List.of(new Rung("claude", "sonnet", "medium"), new Rung("codex", "gpt", "")));
+
+    String said = relay.restartOnTier("ABC-1");
+
+    assertThat(said).isEqualTo("session of ABC-1 started again on codex gpt");
+    verify(host.tasks())
+        .openTaskWindow(
+            "jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, new Rung("codex", "gpt", ""));
+    assertThat(Files.readString(root.resolve("task_notes.md"))).isEqualTo("- tried the cache\n");
+    assertThat(state.task("ABC-1").orElseThrow().work().session().cli()).isEqualTo("codex");
   }
 
   @Test

@@ -13,6 +13,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -33,14 +34,15 @@ class TmuxTaskWindowsTest {
 
   @Test
   void opensTheTasksWindowWithoutSelectingItWhereTheHumanWorksInAnother() {
-    when(agent.launchCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK)).thenReturn("agent-cmd");
+    when(agent.sessionCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK, Rung.none()))
+        .thenReturn("agent-cmd");
     processes.answering(
         new Processes.Result(0, "1 ABC-1\n0 ABC-2\n", ""),
         "list-windows",
         "#{window_active} #{window_name}");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, Rung.none());
 
     assertThat(processes.issuedContaining("new-window"))
         .singleElement()
@@ -50,14 +52,15 @@ class TmuxTaskWindowsTest {
 
   @Test
   void restartedTaskStaysInFrontWhereTheHumanWasLookingAtItsOldWindow() {
-    when(agent.launchCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK)).thenReturn("agent-cmd");
+    when(agent.sessionCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK, Rung.none()))
+        .thenReturn("agent-cmd");
     processes.answering(
         new Processes.Result(0, "0 ABC-1\n1 ABC-2\n", ""),
         "list-windows",
         "#{window_active} #{window_name}");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, Rung.none());
 
     assertThat(processes.issuedContaining("select-window"))
         .singleElement()
@@ -67,7 +70,7 @@ class TmuxTaskWindowsTest {
   @Test
   void carriesTheAliasInWindowOptionAndLeavesTheWindowNameTheTask() {
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", "login fix", Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", "login fix", Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -80,7 +83,7 @@ class TmuxTaskWindowsTest {
   @Test
   void setsNoAliasOptionOnWindowWhoseTaskHasNone() {
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", "  ", Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", "  ", Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands).noneMatch(command -> command.contains("@jagt_alias"));
@@ -91,7 +94,7 @@ class TmuxTaskWindowsTest {
     processes.answering(new Processes.Result(1, "", "no session"), "has-session");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -102,7 +105,7 @@ class TmuxTaskWindowsTest {
   @Test
   void createsNoSessionWhereOneExists() {
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands).noneMatch(command -> command.contains("new-session"));
@@ -113,7 +116,7 @@ class TmuxTaskWindowsTest {
     processes.answering(new Processes.Result(0, "@4 ABC-1\n", ""), "list-windows");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -129,7 +132,7 @@ class TmuxTaskWindowsTest {
     processes.answering(new Processes.Result(1, "", error), step);
     try (FakeLogCapture log = new FakeLogCapture(TmuxOpening.class)) {
       windows.openTaskWindow(
-          "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+          "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
       assertThat(log.events())
           .filteredOn(logged -> event.equals(logged.getMessage()))
@@ -147,7 +150,13 @@ class TmuxTaskWindowsTest {
 
     assertThatThrownBy(() ->
             windows.openTaskWindow(
-                "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, ""))
+                "jagt",
+                "agents",
+                "ABC-1",
+                null,
+                Path.of("/wt/ABC-1"),
+                LaunchMode.WORK,
+                Rung.none()))
         .isInstanceOf(IllegalStateException.class);
     assertThat(processes.issuedContaining("new-window")).isEmpty();
   }

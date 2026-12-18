@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.agent.role;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -42,6 +43,13 @@ public interface AgentLaunch {
   default String workspaceCommand(
       Path root, String model, String prompt, CheckerReader.Workspace reach) {
     return launchCommand(root, LaunchMode.WORK, model, prompt);
+  }
+
+  /** A session on {@code rung}; a runtime that cannot be told its effort runs the model alone. */
+  default String sessionCommand(Path worktree, LaunchMode mode, Rung rung) {
+    return rung.model().isBlank()
+        ? launchCommand(worktree, mode)
+        : launchCommand(worktree, mode, rung.model());
   }
 
   /**

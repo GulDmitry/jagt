@@ -8,7 +8,8 @@ import lombok.With;
  * no such item; a read that failed carries no facts at all, and no caller may merge the two. {@code
  * key} is read back from the item and never parsed out of a URL — it becomes a branch and a
  * directory name. {@code trackerStatus} and {@code assignee} are what an intake trigger fires on,
- * read back off the item itself rather than trusted from whatever listed it.
+ * read back off the item itself rather than trusted from whatever listed it. {@code type} is the
+ * tracker's own issue type, empty where the tracker has none.
  */
 @With
 public record TicketFacts(
@@ -18,8 +19,7 @@ public record TicketFacts(
     String trackerProject,
     List<String> labels,
     String url,
-    String trackerStatus,
-    String assignee) {
+    Tracked tracked) {
 
   public TicketFacts {
     labels = labels == null ? List.of() : List.copyOf(labels);
@@ -29,7 +29,31 @@ public record TicketFacts(
    * An item nothing is known about yet: every caller starts here and names only the facts it holds.
    */
   public static TicketFacts defaults() {
-    return new TicketFacts(false, "", "", "", List.of(), "", "", "");
+    return new TicketFacts(false, "", "", "", List.of(), "", new Tracked("", "", ""));
+  }
+
+  public String trackerStatus() {
+    return tracked.status();
+  }
+
+  public String assignee() {
+    return tracked.assignee();
+  }
+
+  public String type() {
+    return tracked.type();
+  }
+
+  public TicketFacts withTrackerStatus(String status) {
+    return withTracked(new Tracked(status, tracked.assignee(), tracked.type()));
+  }
+
+  public TicketFacts withAssignee(String assignee) {
+    return withTracked(new Tracked(tracked.status(), assignee, tracked.type()));
+  }
+
+  public TicketFacts withType(String type) {
+    return withTracked(new Tracked(tracked.status(), tracked.assignee(), type));
   }
 
   /**
@@ -44,4 +68,7 @@ public record TicketFacts(
   private static boolean notBlank(String value) {
     return value != null && !value.isBlank();
   }
+
+  /** What the tracker itself says of the item, apart from where it sits. */
+  public record Tracked(String status, String assignee, String type) {}
 }

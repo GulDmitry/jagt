@@ -26,7 +26,8 @@ public final class TicketRead {
           .texts("labels", Need.REQUIRED, null)
           .field("url", "string", Need.REQUIRED, null)
           .field("trackerStatus", "string", Need.REQUIRED, null)
-          .field("assignee", "string", Need.REQUIRED, null);
+          .field("assignee", "string", Need.REQUIRED, null)
+          .field("type", "string", Need.OPTIONAL, null);
 
   private TicketRead() {}
 
