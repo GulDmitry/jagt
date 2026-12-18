@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -31,10 +32,11 @@ class TmuxTaskWindowsLaunchTest {
 
   @Test
   void launchesTheAgentWithoutModelFlagWhereNoModelIsAsked() {
-    when(agent.launchCommand(Path.of("/wt/ABC-1"), LaunchMode.WORK)).thenReturn("agent-cmd");
+    when(agent.sessionCommand(Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none()))
+        .thenReturn("agent-cmd");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -55,7 +57,7 @@ class TmuxTaskWindowsLaunchTest {
         .beforeLaunch(Path.of("/wt/ABC-1"));
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     verify(agent).beforeLaunch(Path.of("/wt/ABC-1"));
     assertThat(processes.issuedContaining("new-window")).hasSize(1);
@@ -63,11 +65,18 @@ class TmuxTaskWindowsLaunchTest {
 
   @Test
   void launchesTheAgentOnTheModelAskedFor() {
-    when(agent.launchCommand(Path.of("/wt/ABC-1"), LaunchMode.PLAN, "opus"))
+    when(agent.sessionCommand(
+            Path.of("/wt/ABC-1"), LaunchMode.PLAN, new Rung("claude", "opus", "high")))
         .thenReturn("agent-on-opus");
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.PLAN, "opus");
+        "jagt",
+        "agents",
+        "ABC-1",
+        null,
+        Path.of("/wt/ABC-1"),
+        LaunchMode.PLAN,
+        new Rung("claude", "opus", "high"));
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -110,7 +119,7 @@ class TmuxTaskWindowsLaunchTest {
         null,
         Path.of("/data/tasks/ABC-1/worktrees/Shop"),
         LaunchMode.WORK,
-        "");
+        Rung.none());
 
     assertThat(processes.issuedContaining("new-window"))
         .singleElement()
@@ -134,7 +143,7 @@ class TmuxTaskWindowsLaunchTest {
     TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, paths.scratch("ABC-1"), LaunchMode.PLAN, "");
+        "jagt", "agents", "ABC-1", null, paths.scratch("ABC-1"), LaunchMode.PLAN, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)
@@ -146,7 +155,7 @@ class TmuxTaskWindowsLaunchTest {
   @Test
   void leavesGitsCeilingAloneForWorktreeOfRepository() {
     windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");
+        "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, Rung.none());
 
     List<List<String>> commands = processes.issued();
     assertThat(commands)

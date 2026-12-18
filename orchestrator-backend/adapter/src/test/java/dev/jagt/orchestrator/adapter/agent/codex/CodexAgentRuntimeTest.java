@@ -68,6 +68,11 @@ class CodexAgentRuntimeTest {
       assertThat(new CodexAgentRuntime(mock(OrchestratorPaths.class)).displayName())
           .isEqualTo("Codex");
     }
+
+    @Test
+    void answersTheCliNameCodex() {
+      assertThat(new CodexAgentRuntime(mock(OrchestratorPaths.class)).cli()).isEqualTo("codex");
+    }
   }
 
   @Nested

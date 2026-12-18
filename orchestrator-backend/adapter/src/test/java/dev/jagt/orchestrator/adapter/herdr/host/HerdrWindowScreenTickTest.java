@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.herdr.host;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ class HerdrWindowScreenTickTest {
           world
               .getTaskWindows()
               .openTaskWindow(
-                  "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+                  "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
           states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
         });
 

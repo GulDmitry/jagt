@@ -8,8 +8,6 @@ import java.nio.file.Path;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,11 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
  * One JSON object per line, an assistant turn carrying {@code message.usage}. The log prices
  * nothing itself: a turn is priced by the model it names, at list price.
  */
-@Component
-@ConditionalOnProperty(
-    name = "orchestrator.agent.cli",
-    havingValue = "claude",
-    matchIfMissing = true)
 @Slf4j
 public class ClaudeSessionLog implements SessionLog {
 

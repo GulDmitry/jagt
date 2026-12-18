@@ -21,8 +21,10 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.session.CliDrivers;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 import lombok.Getter;
 
 @Getter
@@ -45,7 +47,9 @@ public final class HerdrHostWorldModel {
             new HerdrViewer(home, processes, mock(TerminalDriver.class)));
     HerdrSessions sessions =
         new HerdrSessions(windows, reads, new SessionEnvironmentWorldModel(root).getEnvironment());
-    taskWindows = new HerdrTaskWindows(sessions, new AgentWindowCommands(agentRuntime));
+    taskWindows =
+        new HerdrTaskWindows(
+            sessions, new AgentWindowCommands(agentRuntime, new CliDrivers(List.of())));
     screen = new HerdrWindowScreen(sessions, panes);
   }
 }

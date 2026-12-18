@@ -4,6 +4,15 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import dev.jagt.orchestrator.port.CurrentOrigin;
 import dev.jagt.orchestrator.port.GitDistrust;
 import dev.jagt.orchestrator.port.MergedRefresh;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.SessionLog;
+import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.lang.invoke.MethodHandleProxies;
@@ -54,6 +63,22 @@ public final class RecordWithers {
           Map.entry(LocalDate.class, variant -> LocalDate.of(2026, 1, variant + 1)),
           Map.entry(Path.class, variant -> Path.of("/v" + variant)),
           Map.entry(URI.class, variant -> URI.create("https://example.com/v" + variant)),
+          Map.entry(AgentRuntime.class, variant -> (AgentRuntime) () -> "v" + variant),
+          Map.entry(AgentLaunch.class, variant -> (AgentLaunch) (_, _) -> "v" + variant),
+          Map.entry(AgentProvisioning.class, _ -> (AgentProvisioning) _ -> {}),
+          Map.entry(
+              AgentFiles.class,
+              variant -> (AgentFiles) worktree -> worktree.resolve("v" + variant)),
+          Map.entry(
+              SubscriptionUsage.class,
+              _ -> (SubscriptionUsage) () -> new SubscriptionUsage.NoSubscription()),
+          Map.entry(AgentWords.class, _ -> new AgentWords() {}),
+          Map.entry(AgentScreen.class, _ -> new AgentScreen() {}),
+          Map.entry(
+              AgentTranscript.class,
+              variant -> (AgentTranscript) _ -> OptionalLong.of(variant + 1L)),
+          Map.entry(
+              SessionLog.class, _ -> (SessionLog) (_, from, _) -> SessionLog.Spent.nothing(from)),
           Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
           Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
           Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),

@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -26,7 +26,7 @@ public class AgentSessions {
 
   private final StateService stateService;
   private final AgentRuntime runtime;
-  private final AgentRoles roles;
+  private final SessionRoles roles;
   private final FlowRules rules;
   private final AgentWindows windows;
 
@@ -40,7 +40,7 @@ public class AgentSessions {
    * that was.
    */
   public void forgetWorktree(Path worktreePath) {
-    roles.provisioning().retireWorktree(worktreePath);
+    roles.running().provisioning().retireWorktree(worktreePath);
   }
 
   public void killWindows(String taskId) {
@@ -127,11 +127,8 @@ public class AgentSessions {
   }
 
   public AgentProvisioning.Admission admit(String taskId, Path directory) {
-    return roles
-        .provisioning()
-        .admit(
-            Path.of(requireTask(stateService.canonicalTaskId(taskId)).placement().worktreePath()),
-            directory);
+    TaskState task = requireTask(stateService.canonicalTaskId(taskId));
+    return roles.of(task).provisioning().admit(Path.of(task.placement().worktreePath()), directory);
   }
 
   /**

@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,12 +14,13 @@ public class SessionKeyboard {
 
   private final WindowInput windowInput;
   private final AgentRuntime runtime;
-  private final AgentRoles roles;
+  private final SessionRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
 
   String shellEscape() {
     return roles
+        .running()
         .launch()
         .shellEscape()
         .orElseThrow(
@@ -59,7 +60,7 @@ public class SessionKeyboard {
   boolean interrupted(String id) {
     String session = windows.session(id);
     if (!windows.running(session, id)
-        || !drafts.shown(session, id).filter(roles.screen()::working).isPresent()) {
+        || !drafts.shown(session, id).filter(shown -> drafts.working(id, shown)).isPresent()) {
       return false;
     }
     return windowInput.pressTaskWindow(session, id, WindowInput.Key.ESCAPE);

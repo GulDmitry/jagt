@@ -97,6 +97,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | A new role starts from its design file | [components](rules/components.md) | `RoleNamesFitness` | n.a. | `RoleNamesFitness` |
 | An agent's token spend is measured per task and driver; a cut stays only if the median per task falls | [agent-work](agent-work.md) | a measurement, no gate | n.a. | the rule page |
 | What the board draws has one meaning per colour and mark | [design](rules/design.md), [elements](rules/design-elements.md), 0271 | `BoardAssetsTest`, `stylebook.test.js` | `boardTest` | `BoardAssetsTest` |
+| A task starts on the cheapest rung of a ladder of CLI, model and effort; effort rises before the model, and a lift climbs only on a repeated failure | [task-stops](../openspec/specs/task-stops/spec.md), [configuration](configuration.md#choosing-models), 0288 | a measurement, no gate | n.a. | the rung ladder in `jagt.yml` |
 
 ## Security
 

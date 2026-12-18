@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.task.TaskFacts;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,7 +24,7 @@ public class CarriedBlock {
   private static final String HEADING = "\n\n## Carried from the previous session\n\n";
 
   private final WorktreeDiffs changes;
-  private final AgentTranscript runtime;
+  private final SessionRoles roles;
 
   /**
    * The instructions first, the block after them; a block they already end with is replaced, never
@@ -40,6 +41,7 @@ public class CarriedBlock {
             .append("\n\n### Git\n")
             .append(changes.history(task, MAX_GIT_LINES))
             .append('\n');
+    AgentTranscript runtime = roles.of(task).transcript();
     runtime
         .conversationTail(worktree, MAX_CONVO_CHARS, Set.of(AgentWindows.NUDGE))
         .ifPresent(tail ->

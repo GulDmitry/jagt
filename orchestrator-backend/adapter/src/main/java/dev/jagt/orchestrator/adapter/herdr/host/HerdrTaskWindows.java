@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.adapter.terminal.SessionNames;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -35,14 +36,14 @@ public class HerdrTaskWindows implements TaskWindows {
       @Nullable String alias,
       Path worktreePath,
       LaunchMode mode,
-      String model) {
+      Rung rung) {
     launch(
         session,
         dedicatedTitle,
         taskId,
         alias,
         worktreePath,
-        commands.open(worktreePath, mode, model));
+        commands.open(worktreePath, mode, rung));
   }
 
   @Override

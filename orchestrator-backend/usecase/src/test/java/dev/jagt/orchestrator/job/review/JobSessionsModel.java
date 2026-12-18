@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
+
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.CarriedBlock;
@@ -14,6 +16,8 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 
 record JobSessionsModel(
     SessionRelay relay,
@@ -24,21 +28,25 @@ record JobSessionsModel(
 
   static JobSessionsModel of(
       StateService state, JobFakesModel fakes, JobConfigModel base, JobGitModel git) {
-    AgentRoles roles =
-        new AgentRoles(
-            base.runtime(), base.runtime(), base.runtime(), base.runtime(), base.runtime());
+    SessionRoles roles =
+        sessionRoles()
+            .withRunning(
+                new AgentRoles(
+                    base.runtime(), base.runtime(), base.runtime(), base.runtime(), base.runtime()))
+            .build();
     AgentWindows windows =
         new AgentWindows(
             base.config(),
             state,
             fakes.getWindows(),
             fakes.getScreen(),
-            new SessionLaunch(base.config(), state, base.runtime(), _ -> null));
-    DraftReads drafts = new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), roles);
+            new SessionLaunch(
+                base.config(), state, base.runtime(), _ -> null, new FakeRungProvisioning()));
+    DraftReads drafts =
+        new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), state, roles);
     SessionActivity activity = new SessionActivity(base.config(), state, roles, windows, drafts);
     FreshStarts starts =
-        new FreshStarts(
-            windows, drafts, state, roles, new CarriedBlock(git.diffs(), base.runtime()));
+        new FreshStarts(windows, drafts, state, roles, new CarriedBlock(git.diffs(), roles));
     SessionNudges nudges = new SessionNudges(state, windows, activity, drafts, starts);
     SessionRelay sessionRelay =
         new SessionRelay(

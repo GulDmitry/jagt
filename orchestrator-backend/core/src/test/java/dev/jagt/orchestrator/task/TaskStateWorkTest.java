@@ -141,7 +141,8 @@ class TaskStateWorkTest {
               2,
               "/logs/s.jsonl",
               9,
-              new Session.Start(3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null));
+              new Session.Start(
+                  3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null, null));
       TaskState signed =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()

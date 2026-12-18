@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -43,12 +44,23 @@ class WorktreeProvisioning {
             configService.load().agent().sandboxOrDefault(), folder, host.home(), host.temp()));
   }
 
+  /** What another CLI needs in the first worktree, writing in all of them. */
+  void ofCut(AgentProvisioning target, List<Path> worktrees) {
+    provision(
+        target,
+        worktrees.getFirst(),
+        WorktreeSandbox.cut(
+            configService.load().agent().sandboxOrDefault(), worktrees, host.home(), host.temp()));
+  }
+
   private void provision(Path worktreePath, Sandbox sandbox) {
-    agent
-        .provisioning()
-        .provisionWorktree(
-            AgentWorktree.of(worktreePath, paths.root())
-                .withAllowedTools(agentAllowedTools)
-                .withSandbox(sandbox));
+    provision(agent.provisioning(), worktreePath, sandbox);
+  }
+
+  private void provision(AgentProvisioning target, Path worktreePath, Sandbox sandbox) {
+    target.provisionWorktree(
+        AgentWorktree.of(worktreePath, paths.root())
+            .withAllowedTools(agentAllowedTools)
+            .withSandbox(sandbox));
   }
 }

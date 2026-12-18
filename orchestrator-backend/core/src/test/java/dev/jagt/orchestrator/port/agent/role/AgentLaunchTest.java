@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.port.agent.role;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import java.nio.file.Path;
 import java.util.List;
@@ -40,5 +41,26 @@ class AgentLaunchTest {
                 "a brief",
                 new CheckerReader.Workspace(Path.of("/ws"), List.of())))
         .isEqualTo("run in /ws");
+  }
+
+  @Test
+  void startsSessionOnTheRungModelWhereOneIsNamedAndOnTheCliDefaultWhereNot() {
+    AgentLaunch modelAware =
+        new AgentLaunch() {
+          @Override
+          public String launchCommand(Path worktree, LaunchMode mode) {
+            return "run";
+          }
+
+          @Override
+          public String launchCommand(Path worktree, LaunchMode mode, String model) {
+            return "run " + model;
+          }
+        };
+
+    assertThat(modelAware.sessionCommand(Path.of("/wt"), LaunchMode.WORK, new Rung("", "opus", "")))
+        .isEqualTo("run opus");
+    assertThat(modelAware.sessionCommand(Path.of("/wt"), LaunchMode.WORK, new Rung("", "", "")))
+        .isEqualTo("run");
   }
 }

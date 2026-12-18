@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -36,7 +37,7 @@ class ConfigFileTest {
           """
           {
             "viewer": { "session": "alt", "viewMode": "tab-per-task", "keepViewer": false },
-            "agent": { "model": "acme-model" }
+            "agent": { "tiers": [ { "cli": "claude", "model": "sonnet", "effort": "medium" } ] }
           }
           """;
 
@@ -45,7 +46,8 @@ class ConfigFileTest {
       assertThat(config.viewer().session()).isEqualTo("alt");
       assertThat(config.viewer().sharedView()).isFalse();
       assertThat(config.viewer().keepViewerOrDefault()).isFalse();
-      assertThat(config.agent().modelOrInherited()).isEqualTo("acme-model");
+      assertThat(config.agent().selection().tiers())
+          .containsExactly(new Rung("claude", "sonnet", "medium"));
     }
 
     @Test
@@ -99,32 +101,54 @@ class ConfigFileTest {
   @Nested
   class TierAndModelChoice {
     @Test
-    void takesTheTiersTheAgentOffersWhenNoneAreWritten() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
-      when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+    void startsTypeOnItsRoutedRungEvenWhenItIsTheLast() {
+      AgentConfig written =
+          AgentConfig.defaults()
+              .withSelection(new AgentConfig.Models(null, null, java.util.Map.of("chore", 2)));
 
-      assertThat(AgentConfig.defaults().tiersFor(runtime)).containsExactly("sonnet", "opus");
+      assertThat(written.startRungFor("chore", 2)).isEqualTo(1);
     }
 
     @Test
-    void keepsWrittenTiersTheAgentAcceptsAndDropsTheRest() {
+    void takesTheTiersTheAgentOffersWhenNoneAreWritten() {
       AgentRuntime runtime = mock(AgentRuntime.class);
       when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
+
+      assertThat(AgentConfig.defaults().tiersFor(runtime))
+          .containsExactly(new Rung("claude", "sonnet", "medium"));
+    }
+
+    @Test
+    void takesTheWrittenTiersInPlaceOfTheAgentsOwn() {
+      AgentRuntime runtime = mock(AgentRuntime.class);
+      when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
       AgentConfig written =
           AgentConfig.defaults()
-              .withSelection(new AgentConfig.Models(null, null, List.of("opus", "ghost")));
+              .withSelection(
+                  new AgentConfig.Models(null, List.of(new Rung("claude", "opus", "high")), null));
 
-      assertThat(written.tiersFor(runtime)).containsExactly("opus");
+      assertThat(written.tiersFor(runtime)).containsExactly(new Rung("claude", "opus", "high"));
     }
 
     @Test
     void offersNoTierWhenTheAgentCannotBeToldModel() {
       AgentRuntime runtime = mock(AgentRuntime.class);
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
 
       assertThat(AgentConfig.defaults().tiersFor(runtime)).isEmpty();
+    }
+
+    @Test
+    void keepsTheWrittenLadderWhenTheRunningCliListsNoModels() {
+      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentConfig written =
+          AgentConfig.defaults()
+              .withSelection(
+                  new AgentConfig.Models(null, List.of(new Rung("codex", "gpt", "")), null));
+
+      assertThat(written.tiersFor(runtime)).containsExactly(new Rung("codex", "gpt", ""));
     }
 
     @Test

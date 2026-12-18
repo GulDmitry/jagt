@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.service.usage;
 
+import dev.jagt.orchestrator.port.agent.CliDriver;
 import dev.jagt.orchestrator.port.agent.SessionLog;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.CliDrivers;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import java.nio.file.Path;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,17 @@ public class AgentSpendReader {
 
   private final StateService stateService;
   private final SessionLog sessionLog;
+  private final CliDrivers drivers;
+
+  /** The log reader of the CLI the task's session runs in. */
+  private SessionLog logOf(String taskId) {
+    return stateService
+        .task(taskId)
+        .map(task -> task.work().session().cli())
+        .flatMap(cli -> drivers.of(cli))
+        .map(CliDriver::log)
+        .orElse(sessionLog);
+  }
 
   /**
    * Best-effort: a log that is gone, unreadable or in another shape costs a number, never a report.
@@ -33,7 +46,7 @@ public class AgentSpendReader {
             .orElse(0L);
     // The mark is checked again inside the write: two reports arriving together book the
     // window once.
-    LogSpend.since(sessionLog, log, from)
+    LogSpend.since(logOf(taskId), log, from)
         .ifPresent(advance ->
             stateService.updateTask(
                 taskId,

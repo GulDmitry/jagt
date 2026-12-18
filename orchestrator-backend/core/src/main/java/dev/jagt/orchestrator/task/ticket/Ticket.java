@@ -18,7 +18,9 @@ public record Ticket(
     // Null = the project's configured baseBranch, so a config change still reaches the task.
     @Nullable String baseBranch,
     // Null for a task stored before it was recorded: read as a human's.
-    @Nullable ActionOrigin openedBy) {
+    @Nullable ActionOrigin openedBy,
+    // The tracker's own issue type; null where the tracker has none or the task predates it.
+    @Nullable String trackerType) {
 
   /** The task's own base branch, or the project default when it has none (null or blank). */
   public String baseBranchOr(String projectDefault) {

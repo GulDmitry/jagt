@@ -12,7 +12,7 @@ class ModelTierTest {
   void laddersFromTheStartModelUpThroughTheTiersListedAfterIt() {
     ModelTier tier = ModelTier.above("sonnet", List.of("haiku", "sonnet", "opus", "fable"));
 
-    assertThat(Objects.requireNonNull(tier).models()).containsExactly("sonnet", "opus", "fable");
+    assertThat(Objects.requireNonNull(tier).rungs()).containsExactly("sonnet", "opus", "fable");
     assertThat(tier.rung()).isZero();
   }
 
@@ -20,7 +20,7 @@ class ModelTierTest {
   void takesTheFirstTierForStartNoTierNames() {
     ModelTier tier = ModelTier.above("", List.of("sonnet", "opus"));
 
-    assertThat(Objects.requireNonNull(tier).models()).containsExactly("", "opus");
+    assertThat(Objects.requireNonNull(tier).rungs()).containsExactly("", "opus");
   }
 
   @Test
@@ -52,5 +52,23 @@ class ModelTierTest {
 
     assertThat(lowered.current()).isEqualTo("sonnet");
     assertThat(lowered.raised()).isFalse();
+  }
+
+  @Test
+  void staysOnTheLastRungWhenRaisedPastIt() {
+    ModelTier raised =
+        Objects.requireNonNull(ModelTier.above("sonnet", List.of("sonnet", "opus")))
+            .raise()
+            .raise();
+
+    assertThat(raised.current()).isEqualTo("opus");
+  }
+
+  @Test
+  void remembersTheRungItStartedOnAfterBeingRaised() {
+    ModelTier raised =
+        Objects.requireNonNull(ModelTier.above("sonnet", List.of("sonnet", "opus"))).raise();
+
+    assertThat(raised.configured()).isEqualTo("sonnet");
   }
 }

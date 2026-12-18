@@ -10,4 +10,9 @@ class ReplayAgentRuntimeTest {
   void replayedSessionIsNamedReplay() {
     assertThat(new ReplayAgentRuntime().displayName()).isEqualTo("Replay");
   }
+
+  @Test
+  void answersTheCliNameReplay() {
+    assertThat(new ReplayAgentRuntime().cli()).isEqualTo("replay");
+  }
 }

@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static dev.jagt.orchestrator.testing.TestCliDriverBuilder.cliDriver;
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
@@ -28,6 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class SessionWakesTest {
 
@@ -64,14 +68,15 @@ class SessionWakesTest {
             new UsageLimits(Optional.of(usage)),
             UsageLimitsProperties.defaults().withWakeOnReset(true),
             wakesAtStop,
-            atStop);
+            atStop,
+            sessionRoles().build());
   }
 
   @Nested
   class WakeTiming {
     @Test
     void wakesNothingBeforeTheWindowResets() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       Clock beforeReset = Clock.fixed(RESET.minusSeconds(1), ZoneOffset.UTC);
 
       List<SessionWakes.Due> due =
@@ -82,7 +87,7 @@ class SessionWakesTest {
 
     @Test
     void wakesTheSessionOnceWhenTheWindowResets() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       SessionWakes later = wakesAtReset;
 
       List<SessionWakes.Due> first = later.takeDue(_ -> false);
@@ -110,8 +115,9 @@ class SessionWakesTest {
               new UsageLimits(Optional.of(usage)),
               UsageLimitsProperties.defaults().withWakeOnReset(true),
               wakesAtStop,
-              atStop)
-          .arm("ABC-42");
+              atStop,
+              sessionRoles().build())
+          .arm("ABC-42", state.task("ABC-42").orElseThrow());
 
       List<SessionWakes.Due> atFirstReset = wakesAtReset.takeDue(_ -> false);
 
@@ -137,7 +143,7 @@ class SessionWakesTest {
   class WakeDeferral {
     @Test
     void keepsDueWakePendingWhileTheHumanIsTypingAndSendsItOnceAfter() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       SessionWakes later = wakesAtReset;
 
       List<SessionWakes.Due> whileTyping = later.takeDue(_ -> true);
@@ -172,7 +178,7 @@ class SessionWakesTest {
 
     @Test
     void doesNotWakeSessionTwiceAcrossRestart() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       wakesAtReset.takeDue(_ -> false);
       Clock later = Clock.fixed(RESET.plusSeconds(60), ZoneOffset.UTC);
       StateService restarted = stateService().withRoot(dir).build();
@@ -185,7 +191,7 @@ class SessionWakesTest {
 
     @Test
     void keepsPendingWakeAcrossRestart() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       StateService restarted = stateService().withRoot(dir).build();
 
       List<SessionWakes.Due> afterRestart =
@@ -200,20 +206,25 @@ class SessionWakesTest {
 
   @Nested
   class WakeArming {
-    @Test
-    void armsNoWakeWhenNoWindowIsAtItsLimit() {
+    @ParameterizedTest
+    @CsvSource({"99, true, true", "100, false, true", "100, true, false"})
+    void armsNoWakeWhenNoWindowIsFullWithResetOrKeyIsOff(
+        double percent, boolean resets, boolean keyOn) {
       SubscriptionUsage usage =
           () ->
               new SubscriptionUsage.Read(
                   new SubscriptionUsage.Snapshot(
-                      List.of(new SubscriptionUsage.Window("5h", 99, Optional.of(RESET))),
+                      List.of(
+                          new SubscriptionUsage.Window(
+                              "5h", percent, resets ? Optional.of(RESET) : Optional.empty())),
                       Optional.empty()));
       new UsageLimitWakes(
               new UsageLimits(Optional.of(usage)),
-              UsageLimitsProperties.defaults().withWakeOnReset(true),
+              UsageLimitsProperties.defaults().withWakeOnReset(keyOn),
               wakesAtStop,
-              atStop)
-          .arm("ABC-42");
+              atStop,
+              sessionRoles().build())
+          .arm("ABC-42", state.task("ABC-42").orElseThrow());
 
       List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
@@ -221,48 +232,42 @@ class SessionWakesTest {
     }
 
     @Test
-    void armsNoWakeWhenTheFullWindowReportsNoReset() {
-      SubscriptionUsage usage =
+    void armsTheWakeAtTheResetOfTheCliTheSessionRunsIn() {
+      SubscriptionUsage claude =
           () ->
               new SubscriptionUsage.Read(
                   new SubscriptionUsage.Snapshot(
-                      List.of(new SubscriptionUsage.Window("5h", 100, Optional.empty())),
+                      List.of(new SubscriptionUsage.Window("5h", 10, Optional.of(RESET))),
                       Optional.empty()));
-      new UsageLimitWakes(
-              new UsageLimits(Optional.of(usage)),
-              UsageLimitsProperties.defaults().withWakeOnReset(true),
-              wakesAtStop,
-              atStop)
-          .arm("ABC-42");
-
-      List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
-
-      assertThat(due).isEmpty();
-    }
-
-    @Test
-    void armsNoWakeWhileTheKeyIsOff() {
-      SubscriptionUsage usage =
+      SubscriptionUsage codex =
           () ->
               new SubscriptionUsage.Read(
                   new SubscriptionUsage.Snapshot(
                       List.of(new SubscriptionUsage.Window("5h", 100, Optional.of(RESET))),
                       Optional.empty()));
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .build()
+              .withWork(w -> w.withCli("codex")));
       new UsageLimitWakes(
-              new UsageLimits(Optional.of(usage)),
-              UsageLimitsProperties.defaults().withWakeOnReset(false),
+              new UsageLimits(Optional.of(claude)),
+              UsageLimitsProperties.defaults().withWakeOnReset(true),
               wakesAtStop,
-              atStop)
-          .arm("ABC-42");
+              atStop,
+              sessionRoles()
+                  .withDrivers(List.of(cliDriver("codex").withUsage(Optional.of(codex)).build()))
+                  .build())
+          .arm("ABC-42", state.task("ABC-42").orElseThrow());
 
       List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
-      assertThat(due).isEmpty();
+      assertThat(due).hasSize(1);
     }
 
     @Test
     void dropsTheWakeWhenTheSessionMovesAgain() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       SessionWakes later = wakesAtReset;
 
       later.cancel("ABC-42");
@@ -272,7 +277,7 @@ class SessionWakesTest {
 
     @Test
     void dropsWakeOnceAnotherTurnOpenedAfterItWasArmed() {
-      limitWakes.arm("ABC-42");
+      limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
       new TaskTurns(state, atStop, checkers)
           .opened("ABC-42", "context", "a1b2", TaskStatus.IN_PROGRESS);
 

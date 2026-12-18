@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.port.host.Problem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,16 @@ class ConfigCheckKeysTest {
   @BeforeEach
   void checkOverTheTempRoot() {
     world = new ConfigCheckWorldModel(root);
+  }
+
+  @Test
+  void refusesRetiredAgentModelNamingTheTiersThatReplaceIt() throws Exception {
+    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  agent:\n    model: sonnet\n");
+
+    List<Problem> problems = world.check().problems();
+
+    assertThat(problems).extracting(Problem::key).containsExactly("orchestrator.agent.model");
+    assertThat(problems.getFirst().text()).contains("agent.tiers");
   }
 
   @ParameterizedTest

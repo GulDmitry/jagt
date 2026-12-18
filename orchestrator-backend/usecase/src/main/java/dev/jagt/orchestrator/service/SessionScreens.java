@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.session.SessionWindow;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
@@ -17,7 +17,7 @@ public class SessionScreens {
 
   private final StateService stateService;
   private final WindowScreen windowScreen;
-  private final AgentRoles roles;
+  private final SessionRoles roles;
   private final AgentWindows windows;
 
   private TaskState requireTask(String taskId) {
@@ -68,6 +68,11 @@ public class SessionScreens {
   public Optional<String> unansweredPrompt(String taskId) {
     return windowScreen
         .screenOf(windows.session(taskId), taskId)
-        .flatMap(roles.screen()::unansweredPrompt);
+        .flatMap(screen ->
+            stateService
+                .task(taskId)
+                .map(task -> roles.of(task).screen())
+                .orElseGet(() -> roles.running().screen())
+                .unansweredPrompt(screen));
   }
 }

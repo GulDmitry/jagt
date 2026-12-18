@@ -18,13 +18,16 @@ import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.CliDrivers;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.List;
 import lombok.Getter;
 
 /** The herdr window roles over a fake herdr server, and the doubles around it. */
@@ -70,11 +73,13 @@ final class HerdrWorldModel {
                 new NoWorktreeContainers(),
                 FakeHost.machine(),
                 mock(StateService.class)));
-    taskWindows = new HerdrTaskWindows(sessions, new AgentWindowCommands(agent));
+    taskWindows =
+        new HerdrTaskWindows(sessions, new AgentWindowCommands(agent, new CliDrivers(List.of())));
     commandWindows = new HerdrCommandWindows(sessions);
     input = new HerdrWindowInput(sessions, panes);
     screen = new HerdrWindowScreen(sessions, panes);
-    when(agent.launchCommand(any(), eq(LaunchMode.WORK))).thenReturn("agent --go");
+    when(agent.sessionCommand(any(), eq(LaunchMode.WORK), eq(Rung.none())))
+        .thenReturn("agent --go");
     when(agent.reviveCommand(any())).thenReturn("agent --continue");
   }
 }

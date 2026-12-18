@@ -19,16 +19,26 @@ public record NewTask(
     @Nullable String mode,
     @Nullable String branchStrategy,
     @Nullable String baseBranch,
-    @Nullable String title,
-    @Nullable String ticketUrl) {
+    Issue issue) {
 
   public NewTask {
     projectKeys = distinct(projectKeys);
   }
 
   public NewTask withProjectKeys(List<String> keys) {
-    return new NewTask(
-        taskId, keys, instructions, mode, branchStrategy, baseBranch, title, ticketUrl);
+    return new NewTask(taskId, keys, instructions, mode, branchStrategy, baseBranch, issue);
+  }
+
+  public @Nullable String title() {
+    return issue.title();
+  }
+
+  public @Nullable String ticketUrl() {
+    return issue.ticketUrl();
+  }
+
+  public @Nullable String trackerType() {
+    return issue.trackerType();
   }
 
   public @Nullable String projectKey() {
@@ -71,6 +81,7 @@ public record NewTask(
     private @Nullable String baseBranch;
     private @Nullable String title;
     private @Nullable String ticketUrl;
+    private @Nullable String trackerType;
 
     private NewTaskBuilder(String taskId) {
       this.taskId = taskId;
@@ -106,9 +117,20 @@ public record NewTask(
       return this;
     }
 
+    public NewTaskBuilder trackerType(@Nullable String trackerType) {
+      this.trackerType = trackerType;
+      return this;
+    }
+
     public NewTask build() {
       return new NewTask(
-          taskId, projectKeys, instructions, mode, branchStrategy, baseBranch, title, ticketUrl);
+          taskId,
+          projectKeys,
+          instructions,
+          mode,
+          branchStrategy,
+          baseBranch,
+          new Issue(title, ticketUrl, trackerType));
     }
 
     /** Further repositories the same session works in; the session's own project stays first. */
@@ -119,4 +141,8 @@ public record NewTask(
       return this;
     }
   }
+
+  /** What the tracker item the task was opened for says of itself. */
+  public record Issue(
+      @Nullable String title, @Nullable String ticketUrl, @Nullable String trackerType) {}
 }
