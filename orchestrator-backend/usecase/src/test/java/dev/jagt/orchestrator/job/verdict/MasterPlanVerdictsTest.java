@@ -149,6 +149,22 @@ class MasterPlanVerdictsTest {
     assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
   }
 
+  @Test
+  void pressesApprovalNoMasterCaseAllowsOncePerVerdictAcrossTicks() throws Exception {
+    Files.createDirectories(root.resolve("roles/master"));
+    Files.writeString(
+        root.resolve("roles/master/cases.md"),
+        "## approve-plan\n\nmove: approve-plan\nat: APPROVED\nby: master\nApproves.\n");
+    state.putTask("ABC-1", plainPlan);
+
+    boolean first = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
+    boolean second = verdicts.holds("ABC-1", state.task("ABC-1").orElseThrow(), planHolds, acting);
+
+    assertThat(first).isFalse();
+    assertThat(second).isFalse();
+    assertThat(Files.readAllLines(root.resolve("records/misses.jsonl"))).hasSize(1);
+  }
+
   @Nested
   class KeptByHuman {
 

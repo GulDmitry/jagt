@@ -142,6 +142,17 @@ class MasterDecisionsTest {
   }
 
   @Test
+  void settlesOnlyTheRoundItRecorded(@TempDir Path worktree) {
+    MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+    decisions.returned(task, 1L, List.of());
+
+    assertThat(decisions.settled(task, 1L)).isTrue();
+    assertThat(decisions.settled(task, 2L)).isFalse();
+  }
+
+  @Test
   void neverCountsAnEarlierRequestForEvidenceAsSettled(@TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
