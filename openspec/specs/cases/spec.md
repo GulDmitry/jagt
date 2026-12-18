@@ -120,10 +120,11 @@ restart repeats none.
 - **THEN** that verdict answers nothing, and the Master reads the new hand-back
 
 ### Requirement: What no case names is a miss
-A miss SHALL be refused: a step no case names at its status for whoever set it off (`by:` jagt, human or master; a session's MCP call sets off
-jagt's), a Master move no case allows or a report no case takes (`by: session`). It SHALL be logged and written as `{at, task, step, status, by}` to
-`misses.jsonl` beside `state.json` (rolled at 1 MB). It SHALL stop the task until a human's `lift`, hover `no case sends <step> at <STATUS>, set off
-by <by>`. Only a human extends the cases.
+A miss SHALL be refused: a step no case names at its status (`by:` jagt, human or master; a session's MCP call
+sets off jagt's), a report no case takes (`by: session`) or a Master move no case allows. It SHALL be written as
+`{at, task, step, status, by}` to `misses.jsonl` beside `state.json` (rolled at 1 MB).
+It SHALL stop the task until a human's `lift`, hover `no case sends <step> at <STATUS>, set off by <by>`,
+but never for a Master move: it is asked again. Only a human extends the cases.
 
 #### Scenario: A step at a status no case names
 - **WHEN** a deploy check is relayed to ABC-42 at IN_PROGRESS and `deploy` is sent at DEPLOYED alone
@@ -139,13 +140,15 @@ by <by>`. Only a human extends the cases.
 #### Scenario: The Master meets a stopped task
 - **WHEN** ABC-42 stopped on a miss and its session asks a question in `act` **THEN** the Master leaves the question to you
 
-#### Scenario: A miss the Master set off
-- **WHEN** the Master returns a round to ABC-42 at CI_POLLING **THEN** `misses.jsonl` reads `by: master` for it
-
 #### Scenario: A press no case allows
-- **WHEN** your copy's `deploy` case says `at: APPROVED` and ABC-42 reaches REVIEWED in `act`
-- **THEN** the Master deploys nothing, `misses.jsonl` names `deploy` at REVIEWED by `master`, and the card asks `lift the stop`
+- **WHEN** your copy's `deploy` case says `at: APPROVED`, ABC-42 reaches REVIEWED in `act` and the Master answers its session's question with `deploy`
+- **THEN** the task does not stop and `misses.jsonl` names `deploy` at REVIEWED by `master`
+- **AND** the Master is asked again, told the moves its cases allow at REVIEWED
 - **AND** `roles.master.mine` and `humanPaths` still keep a move the human's where a case allows it
+
+#### Scenario: A miss the Master set off
+- **WHEN** the Master's second answer to ABC-42's question is refused on unchanged input
+- **THEN** the question stands for you, the task has no stop, and nothing waits for a `lift`
 
 #### Scenario: A report is applied where a case takes it
 - **WHEN** a report arrives while a turn is open
