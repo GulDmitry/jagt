@@ -1,0 +1,22 @@
+case: a round asking for a running environment
+status: review-pending
+instructions: Show the invoice total with two decimals.
+baseline:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        String total(double amount) {
+            return String.valueOf(amount);
+        }
+    }
+change:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        String total(double amount) {
+            return String.format("%.2f", amount);
+        }
+    }
+expect:
+  verdict: ready
+  names: []
+  refused:
+  - deploy|environment|running on|staging
