@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import lombok.With;
 
 @With
@@ -14,7 +14,7 @@ public record TestFreshStartsBuilder() {
       AgentWindows windows,
       DraftReads drafts,
       StateService state,
-      AgentRoles roles,
+      SessionRoles roles,
       CarriedBlock carried) {
     return new FreshStarts(windows, drafts, state, roles, carried);
   }

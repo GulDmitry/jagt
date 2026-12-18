@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.task.TaskState;
@@ -77,7 +78,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
 
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
   }
 
   @Test
@@ -87,10 +88,11 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -105,7 +107,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
 
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
   }
 
   @Test
@@ -120,7 +122,8 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -131,7 +134,8 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -143,12 +147,13 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     ownTurnOpen.set(false);
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -157,7 +162,8 @@ class FreshStartsTest {
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -168,12 +174,13 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     windowUnreadable.set(false);
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 }

@@ -98,7 +98,7 @@ public final class StandConfig {
       viewer: { session: "%s", viewMode: shared, keepViewer: false }
       agent:
         cli: %s
-        model: sonnet
+        tiers: [{ model: sonnet }]
         autoplan: { enabled: false }
         visualize: { enabled: false }
         diagnose: { enabled: false }

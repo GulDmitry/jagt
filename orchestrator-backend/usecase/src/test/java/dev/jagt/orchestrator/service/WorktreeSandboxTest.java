@@ -53,6 +53,29 @@ class WorktreeSandboxTest {
   }
 
   @Test
+  void writesInEveryWorktreeAlreadyCutAndTheGitDirectoryEachSharesWith(@TempDir Path root)
+      throws Exception {
+    Path web = Files.createDirectories(root.resolve("w/web"));
+    Path api = Files.createDirectories(root.resolve("w/api"));
+    Files.writeString(web.resolve(".git"), "gitdir: /repo/web/.git/worktrees/web\n");
+    Files.writeString(api.resolve(".git"), "gitdir: /repo/api/.git/worktrees/api\n");
+
+    Sandbox sandbox =
+        WorktreeSandbox.cut(
+            SandboxConfig.defaults().withEnabled(true),
+            List.of(web, api),
+            Path.of("/h/me"),
+            Path.of("/tmp"));
+
+    assertThat(sandbox.writable())
+        .contains(
+            WorktreeSandbox.real(web),
+            WorktreeSandbox.real(api),
+            Path.of("/repo/web/.git"),
+            Path.of("/repo/api/.git"));
+  }
+
+  @Test
   void writesInTheUsersTempDirectoryWhereJvmOpensItsAttachSocket() {
     Sandbox sandbox =
         WorktreeSandbox.of(
@@ -135,5 +158,21 @@ class WorktreeSandboxTest {
             Path.of("/tmp"));
 
     assertThat(sandbox.writable()).contains(Path.of("/w/scratch/ABC-42"));
+  }
+
+  @Test
+  void grantsNoGitDirectoryWhereTheGitFileNamesNoWorktreePointer(@TempDir Path root)
+      throws Exception {
+    Path web = Files.createDirectories(root.resolve("w/web"));
+    Files.writeString(web.resolve(".git"), "1234567/other/a/b/c\n");
+
+    Sandbox sandbox =
+        WorktreeSandbox.cut(
+            SandboxConfig.defaults().withEnabled(true),
+            List.of(web),
+            Path.of("/h/me"),
+            Path.of("/tmp"));
+
+    assertThat(sandbox.writable()).doesNotContain(Path.of("/other/a"));
   }
 }

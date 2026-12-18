@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.service.usage;
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
+import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,18 +25,19 @@ public class UsageLimitWakes {
   private final UsageLimitsProperties properties;
   private final SessionWakes wakes;
   private final Clock clock;
+  private final SessionRoles roles;
 
   /**
    * Arms a wake at the reset of every window at its limit; none where no window is, or one carries
    * no reset.
    */
-  public void arm(String taskId) {
+  public void arm(String taskId, TaskState task) {
     if (!properties.wakes()) {
       return;
     }
     Optional<Instant> at =
         limits
-            .refresh(clock.instant())
+            .refresh(clock.instant(), roles.usageOf(task))
             .map(UsageLimits.Reading::answer)
             .filter(SubscriptionUsage.Read.class::isInstance)
             .map(SubscriptionUsage.Read.class::cast)

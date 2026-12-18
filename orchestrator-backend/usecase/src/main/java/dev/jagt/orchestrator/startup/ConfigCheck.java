@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -148,8 +149,8 @@ public class ConfigCheck implements StartupCheck {
    * applies.
    */
   private List<Problem> retiredKeys() {
-    return configService.declaredKeys().stream()
-        .filter(RetiredKeys.reasons()::containsKey)
+    return RetiredKeys.reasons().keySet().stream()
+        .filter(this::declared)
         .sorted()
         .map(key ->
             new Problem(
@@ -162,6 +163,12 @@ public class ConfigCheck implements StartupCheck {
                     + paths.configFile()
                     + "."))
         .toList();
+  }
+
+  private boolean declared(String dotted) {
+    String[] path = dotted.split("\\.");
+    String last = path[path.length - 1];
+    return configService.declaredKeys(Arrays.copyOf(path, path.length - 1)).contains(last);
   }
 
   /**

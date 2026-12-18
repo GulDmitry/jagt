@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -60,7 +61,8 @@ class HerdrWindowScreenStateTest {
 
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
@@ -72,7 +74,8 @@ class HerdrWindowScreenStateTest {
     world.getHerdr().slowShell();
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     world.getHerdr().getLayout().shellEchoes();
 
@@ -86,7 +89,8 @@ class HerdrWindowScreenStateTest {
     world.getHerdr().slowShell();
     world
         .getTaskWindows()
-        .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.DEAD_SHELL);

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.adapter.agent.WorktreeWiring;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeTrust;
 import dev.jagt.orchestrator.adapter.assistant.ClaudeToolScope;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -45,8 +46,18 @@ final class ClaudeLaunch implements AgentLaunch {
   @Override
   public String launchCommand(
       Path worktree, LaunchMode mode, String model, @Nullable String prompt) {
+    return command(worktree, new Rung("", model, ""), prompt);
+  }
+
+  @Override
+  public String sessionCommand(Path worktree, LaunchMode mode, Rung rung) {
+    return command(worktree, rung, context.brief().line(Step.START));
+  }
+
+  private String command(Path worktree, Rung rung, @Nullable String prompt) {
     return base(worktree)
-        + (model == null || model.isBlank() ? "" : " --model " + shellQuote(model.strip()))
+        + (rung.model().isBlank() ? "" : " --model " + shellQuote(rung.model()))
+        + (rung.effort().isBlank() ? "" : " --effort " + shellQuote(rung.effort()))
         + " "
         + shellQuote(prompt);
   }

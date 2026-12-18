@@ -25,6 +25,12 @@ public class UsageLimits {
     return last();
   }
 
+  /** The limit of {@code session}'s CLI where it is not the running one, else the running one's. */
+  public Optional<Reading> refresh(Instant now, Optional<SubscriptionUsage> session) {
+    Optional<SubscriptionUsage> other = session.filter(usage -> !source.equals(Optional.of(usage)));
+    return other.isEmpty() ? refresh(now) : other.map(usage -> new Reading(usage.read(), now));
+  }
+
   public Optional<Reading> last() {
     return Optional.ofNullable(last);
   }

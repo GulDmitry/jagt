@@ -27,7 +27,7 @@ public class SessionNudges {
   /** Our own nudge left unsent is no human's draft: Enter is pressed on it, never waited for. */
   boolean resubmittedOwnNudge(
       String screen, String session, String taskId, @Nullable String alias) {
-    if (!drafts.ownNudge(screen) || !drafts.submitted(session, taskId)) {
+    if (!drafts.ownNudge(taskId, screen) || !drafts.submitted(session, taskId)) {
       return false;
     }
     log.atInfo()
@@ -89,8 +89,8 @@ public class SessionNudges {
       boolean unsent =
           drafts
               .shown(session, id)
-              .filter(shown -> !drafts.working(shown))
-              .filter(drafts::ownNudge)
+              .filter(shown -> !drafts.working(id, shown))
+              .filter(shown -> drafts.ownNudge(id, shown))
               .isPresent();
       if (unsent && activity.cold(id)) {
         stateService

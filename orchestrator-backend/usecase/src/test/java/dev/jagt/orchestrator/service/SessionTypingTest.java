@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
@@ -67,7 +68,8 @@ class SessionTypingTest {
 
       assertThat(answer).contains("a fresh session was started");
       assertThat(Files.readString(root.resolve("task_context.md"))).contains("jagt was restarted.");
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
       verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
@@ -143,7 +145,7 @@ class SessionTypingTest {
 
       assertThat(answer).isEqualTo("Said to the agent.");
       verify(host.tasks(), never())
-          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     }
 
     @Test
@@ -215,7 +217,7 @@ class SessionTypingTest {
 
       verify(host.input()).nudgeTaskWindow("jagt", "ABC-1", "!ls");
       verify(host.tasks(), never())
-          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
       assertThat(root.resolve("task_context.md")).doesNotExist();
     }
 

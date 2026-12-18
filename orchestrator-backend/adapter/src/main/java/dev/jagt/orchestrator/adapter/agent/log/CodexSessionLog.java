@@ -5,8 +5,6 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -15,8 +13,6 @@ import tools.jackson.databind.json.JsonMapper;
  * One JSON object per line, a turn being a {@code token_count} event with a non-null {@code info}.
  * Its input count includes the cached tokens. No price is known, so every turn is unpriced.
  */
-@Component
-@ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "codex")
 @Slf4j
 public class CodexSessionLog implements SessionLog {
 

@@ -127,7 +127,6 @@ Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig$Cadence.withDraftPo
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig$Cadence.withSubmitWait(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:246)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig$Models.withTiers(java.util.List)> does not satisfy be called from main in (ConfigFile.java:247)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig.withCacheLifetime(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:274)
-Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig.withModel(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:262)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig.withModels(java.util.List)> does not satisfy be called from main in (ConfigFile.java:266)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig.withNotesEvery(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:278)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig.withProbeSeconds(java.lang.Integer)> does not satisfy be called from main in (ConfigFile.java:270)

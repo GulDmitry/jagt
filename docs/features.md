@@ -125,7 +125,7 @@
 
 ## Runtime · [spec](../openspec/specs/runtime/spec.md)
 - **Sessions in tmux or herdr** — Each agent runs in a tmux window or a herdr tab (`orchestrator.multiplexer`), viewed in kitty
-  or Ghostty (`orchestrator.terminal`), on `orchestrator.agent.model` where the notes name none.
+  or Ghostty (`orchestrator.terminal`), on the first rung of `orchestrator.agent.tiers` where the notes name none.
   [spec](../openspec/specs/session-host/spec.md#requirement-the-session-host-is-chosen-by-a-key-tmux-the-default)
 - **Viewer detaches** — A closed viewer never stops a session. [spec](../openspec/specs/runtime/spec.md#requirement-closing-the-viewer-only-detaches)
 - **Revive after a restart** — Sessions return where they were; one that wrote while jagt was down is asked once to repeat its report.

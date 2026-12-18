@@ -7,6 +7,8 @@
 
 Accepted 2026-11-30 by the owner's order: one lift button.
 
+The ladder's shape is superseded in part by [0288](0288-a-tier-is-a-rung-of-cli-model-and-effort.md).
+
 ## Context
 
 - 0152 gave a stopped card `lift` and `escalate`: two controls for one question, against AGENTS.md "Never two controls for one question".

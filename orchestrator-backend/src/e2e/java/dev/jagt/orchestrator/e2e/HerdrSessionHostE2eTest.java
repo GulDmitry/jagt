@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
@@ -45,7 +46,7 @@ class HerdrSessionHostE2eTest {
 
   @BeforeEach
   void startHostInTheTempRoot() {
-    when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
+    when(agentRuntime.sessionCommand(any(), any(), any())).thenReturn("sleep 30");
     HerdrHostWorldModel world = new HerdrHostWorldModel(root, processes, agentRuntime);
     taskWindows = world.getTaskWindows();
     screen = world.getScreen();
@@ -59,15 +60,15 @@ class HerdrSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
 
     assertThat(taskWindows.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
   }
 
   @Test
   void readsTheAgentRunningAndThenTheWindowGoneOnceItIsKilled() {
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
 
     await()
         .atMost(TEN_SECONDS)

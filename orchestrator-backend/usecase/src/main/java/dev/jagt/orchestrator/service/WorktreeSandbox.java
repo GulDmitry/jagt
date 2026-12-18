@@ -2,11 +2,13 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.service.ConfigFile.SandboxConfig;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -19,6 +21,8 @@ final class WorktreeSandbox {
   /** A remote spoken to over ssh, which no web proxy carries. */
   static final List<String> EXCLUDED =
       List.of("git push *", "git fetch *", "git pull *", "git clone *", "git ls-remote *", "ssh *");
+
+  private static final String GITDIR = "gitdir:";
 
   private WorktreeSandbox() {}
 
@@ -52,6 +56,26 @@ final class WorktreeSandbox {
 
   static Sandbox scratch(SandboxConfig config, Path folder, Path home, Path tempDir) {
     return of(config, new LinkedHashSet<>(Set.of(real(folder))), home, tempDir);
+  }
+
+  /** Worktrees already cut: each itself and the git directory it shares, which a commit writes. */
+  static Sandbox cut(SandboxConfig config, List<Path> worktrees, Path home, Path tempDir) {
+    Set<Path> writable = new LinkedHashSet<>();
+    for (Path worktree : worktrees) {
+      writable.add(real(worktree));
+      sharedGitDirectory(worktree).ifPresent(writable::add);
+    }
+    return of(config, writable, home, tempDir);
+  }
+
+  private static Optional<Path> sharedGitDirectory(Path worktree) {
+    return FileIo.read(worktree.resolve(".git"))
+        .map(String::strip)
+        .filter(pointer -> pointer.startsWith(GITDIR))
+        .map(pointer -> Path.of(pointer.substring(GITDIR.length()).strip()))
+        .map(Path::getParent)
+        .map(Path::getParent)
+        .map(WorktreeSandbox::real);
   }
 
   private static Path expanded(String entry, Path home) {

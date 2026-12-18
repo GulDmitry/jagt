@@ -1,20 +1,19 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.Rung;
 import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 /** Claude's identity: its name and the models a session may ask for. */
-@Component
-@ConditionalOnProperty(
-    name = "orchestrator.agent.cli",
-    havingValue = "claude",
-    matchIfMissing = true)
 public class ClaudeAgentRuntime implements AgentRuntime {
 
   private static final List<String> MODELS = List.of("fable", "opus", "sonnet", "haiku");
-  private static final List<String> TIERS = List.of("sonnet", "opus");
+  private static final List<String> EFFORTS = List.of("low", "medium", "high", "xhigh", "max");
+  private static final List<Rung> TIERS =
+      List.of(
+          new Rung("claude", "sonnet", "medium"),
+          new Rung("claude", "sonnet", "high"),
+          new Rung("claude", "opus", "high"));
 
   @Override
   public String displayName() {
@@ -27,7 +26,17 @@ public class ClaudeAgentRuntime implements AgentRuntime {
   }
 
   @Override
-  public List<String> tiers() {
+  public String cli() {
+    return "claude";
+  }
+
+  @Override
+  public List<String> efforts() {
+    return EFFORTS;
+  }
+
+  @Override
+  public List<Rung> tiers() {
     return TIERS;
   }
 }

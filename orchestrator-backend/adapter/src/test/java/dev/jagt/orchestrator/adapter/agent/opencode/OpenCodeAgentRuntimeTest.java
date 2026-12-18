@@ -179,7 +179,7 @@ class OpenCodeAgentRuntimeTest {
                       AgentConfig.defaults()
                           .withSandbox(SandboxConfig.defaults().withEnabled(true))));
 
-      assertThat(new OpenCodeAgentRuntime(config).problems())
+      assertThat(new OpenCodeAgentRuntime(() -> config).problems())
           .extracting(Problem::key)
           .containsExactly("orchestrator.agent.cli");
     }
@@ -194,7 +194,7 @@ class OpenCodeAgentRuntimeTest {
                       AgentConfig.defaults()
                           .withSandbox(SandboxConfig.defaults().withEnabled(false))));
 
-      assertThat(new OpenCodeAgentRuntime(config).problems()).isEmpty();
+      assertThat(new OpenCodeAgentRuntime(() -> config).problems()).isEmpty();
     }
   }
 
@@ -208,8 +208,14 @@ class OpenCodeAgentRuntimeTest {
 
     @Test
     void namesItselfOpenCodeWhereTheBoardSaysWhichAgentRuns() {
-      assertThat(new OpenCodeAgentRuntime(mock(ConfigService.class)).displayName())
+      assertThat(new OpenCodeAgentRuntime(() -> mock(ConfigService.class)).displayName())
           .isEqualTo("OpenCode");
+    }
+
+    @Test
+    void answersTheCliNameOpencode() {
+      assertThat(new OpenCodeAgentRuntime(() -> mock(ConfigService.class)).cli())
+          .isEqualTo("opencode");
     }
 
     @Test
