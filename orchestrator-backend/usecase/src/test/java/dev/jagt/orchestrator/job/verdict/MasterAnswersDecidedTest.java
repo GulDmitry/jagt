@@ -26,6 +26,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -117,6 +118,17 @@ class MasterAnswersDecidedTest {
 
     assertThat(decided).isTrue();
     verify(sessions).writeTaskContext(eq("ABC-1"), contains("ship it"));
+  }
+
+  @Test
+  void namesTheMovesItsCasesAllowWhereTheDecisionPressedOneMoveNoCaseAllows() {
+    PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
+    when(answerPress.notAllowed(reviewPending, new Press.Move("deploy"), acting))
+        .thenReturn(Optional.of(List.of("ship")));
+
+    Optional<List<String>> allowed = answers.notAllowed(reviewPending, deploy, acting);
+
+    assertThat(allowed).contains(List.of("ship"));
   }
 
   @Test

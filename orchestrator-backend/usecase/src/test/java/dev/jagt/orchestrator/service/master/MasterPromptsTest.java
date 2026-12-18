@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -234,10 +235,43 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               true);
 
       assertThat(prompt).contains("`--no-ext-diff --no-textconv`", "`git -C <worktree>`");
+    }
+
+    @Test
+    void tellsTheMasterWhichMovesItsCasesAllowWhereItsLastPressWasRefused() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked(
+                  "keep v2?",
+                  "",
+                  List.of(),
+                  List.of(),
+                  false,
+                  Optional.of(List.of("deploy", "ship"))),
+              true);
+
+      assertThat(prompt).contains("no case allows at this status", "allow here: deploy, ship.");
+    }
+
+    @Test
+    void tellsTheMasterNoMoveIsAllowedWhereItsCasesAllowNone() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.of(List.of())),
+              true);
+
+      assertThat(prompt).contains("allow here: none.");
     }
 
     @Test
@@ -248,7 +282,8 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               false);
 
       assertThat(prompt).contains("The ticket was not read").doesNotContain("Read the ticket");
@@ -266,7 +301,8 @@ class MasterPromptsTest {
                   "",
                   List.of(),
                   List.of("ABC-7: status \"Done\", at the stage that closes work: yes"),
-                  false),
+                  false,
+                  Optional.empty()),
               false);
 
       assertThat(prompt)
@@ -282,7 +318,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new PanelAsked("keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               false);
 
       assertThat(prompt).doesNotContain("tracker_facts");
@@ -300,7 +336,8 @@ class MasterPromptsTest {
               "ABC-1",
               task,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               true);
 
       assertThat(prompt)
@@ -319,7 +356,8 @@ class MasterPromptsTest {
               "ABC-1",
               task,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               true);
 
       assertThat(prompt).contains("[/wt/ABC-1-proj/task_notes.md, /wt/ABC-1-proj/task_context.md]");
@@ -335,7 +373,8 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new PanelAsked("route A or route B?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "route A or route B?", "", List.of(), List.of(), false, Optional.empty()),
               false);
 
       assertThat(prompt).contains("which of the ticket's own routes", "no right the session lacks");
@@ -349,7 +388,8 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               false);
 
       assertThat(prompt).contains("outcome=question — keep v2?").contains("Never answer question");
@@ -368,7 +408,8 @@ class MasterPromptsTest {
                   "",
                   List.of(),
                   List.of(),
-                  false),
+                  false,
+                  Optional.empty()),
               false);
 
       assertThat(prompt)
@@ -386,7 +427,12 @@ class MasterPromptsTest {
               reviewPending,
               briefsPair,
               new PanelAsked(
-                  "outcome=question — override the gate?", "", List.of(), List.of(), true),
+                  "outcome=question — override the gate?",
+                  "",
+                  List.of(),
+                  List.of(),
+                  true,
+                  Optional.empty()),
               false);
 
       assertThat(prompt).contains("where options remain, recommend the best and take it");
@@ -400,7 +446,8 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               briefsPair,
-              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked(
+                  "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
               false);
       String review = MasterPrompts.shared("judge hard", "never commit unasked", true, true);
 
@@ -461,7 +508,7 @@ class MasterPromptsTest {
                   "ABC-1",
                   planPending,
                   new PanelBriefs("judge hard", "author"),
-                  new PanelAsked("keep v2?", "", List.of(), List.of(), false),
+                  new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
                   true))
           .contains("<role>You stand in for the human on task ABC-1.</role>")
           .endsWith("Respond directly, no preamble.");
@@ -523,7 +570,8 @@ class MasterPromptsTest {
                   "",
                   List.of("rename it everywhere"),
                   List.of(),
-                  false),
+                  false,
+                  Optional.empty()),
               false);
 
       assertThat(prompt).contains("<human_said>\nrename it everywhere\n</human_said>");

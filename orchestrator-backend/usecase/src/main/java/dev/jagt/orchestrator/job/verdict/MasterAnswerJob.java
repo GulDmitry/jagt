@@ -11,7 +11,9 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelRefused;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
+import dev.jagt.orchestrator.service.master.QuestionAnswer;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -20,6 +22,7 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -146,16 +149,48 @@ public class MasterAnswerJob implements BackgroundJob {
     String question = Objects.requireNonNull(task.standing().message());
     Optional<String> read = answers.standing(task);
     try {
-      switch (panel.answer(taskId, task, question, config, stuck)) {
-        case null -> throw new IllegalArgumentException("panel.answer");
-        case PanelUndecided undecided -> unusable(taskId, undecided.cause());
-        case PanelDecision decision
-            when !answers.decided(taskId, task, question, decision, read, config) ->
-            unusable(taskId, "the decision was refused or the session could not be told it");
-        case PanelDecision _ -> {}
-      }
+      ask(new Ask(taskId, task, question, config, stuck, read), Optional.empty());
     } catch (TaskMovedOn _) {
       log.atDebug().setMessage("answer skipped").addKeyValue("task", taskId).log();
+    }
+  }
+
+  /** {@code allowed} is set once a press no case allows sent the Master back to its cases. */
+  private void ask(Ask ask, Optional<List<String>> allowed) {
+    QuestionAnswer answer =
+        allowed.isEmpty()
+            ? panel.answer(ask.taskId(), ask.task(), ask.question(), ask.config(), ask.stuck())
+            : panel.answerAgain(
+                ask.taskId(),
+                ask.task(),
+                ask.question(),
+                ask.config(),
+                new PanelRefused(ask.stuck(), allowed.get()));
+    switch (answer) {
+      case null -> throw new IllegalArgumentException("panel.answer");
+      case PanelUndecided undecided -> unusable(ask.taskId(), undecided.cause());
+      case PanelDecision decision -> settle(ask, decision, allowed);
+    }
+  }
+
+  private void settle(Ask ask, PanelDecision decision, Optional<List<String>> told) {
+    if (answers.decided(
+        ask.taskId(), ask.task(), ask.question(), decision, ask.read(), ask.config())) {
+      return;
+    }
+    Optional<List<String>> notAllowed = answers.notAllowed(ask.task(), decision, ask.config());
+    if (notAllowed.isEmpty()) {
+      unusable(ask.taskId(), "the decision was refused or the session could not be told it");
+    } else if (told.isEmpty()) {
+      log.atInfo()
+          .setMessage("master asked again")
+          .addKeyValue("task", ask.taskId())
+          .addKeyValue("cause", "its answer pressed a move no case allows")
+          .addKeyValue("effect", "the Master is told the moves its cases allow")
+          .log();
+      ask(ask, notAllowed);
+    } else {
+      unusable(ask.taskId(), "its second answer pressed a move no case allows");
     }
   }
 
@@ -168,4 +203,12 @@ public class MasterAnswerJob implements BackgroundJob {
         .log();
     unanswered(taskId);
   }
+
+  private record Ask(
+      String taskId,
+      TaskState task,
+      String question,
+      ConfigFile.ArbiterConfig config,
+      boolean stuck,
+      Optional<String> read) {}
 }
