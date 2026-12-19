@@ -19,10 +19,9 @@ checkout (git refuses a push to it), else push within the repository.
 - **WHEN** `code <task> diff` shows files the task never touched **THEN** read against the request's target, never `deployBranch`
 
 ### Requirement: Nothing rewrites what left the machine
-`GitDeploy` (`HEAD:<target>`), `BranchSync` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push
-**one** branch, never `--force` or `-u`;
-no `commit --amend` or `reset --hard` onto a pushed commit (sub-agent rule 6). The one exception: a rebase of the task's own
-branch onto its request's target. The resume or the session pushes it under `--force-with-lease` when the target moved on.
+`GitDeploy` (`HEAD:<target>`), `BranchSync` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push **one**
+branch, never `--force` or `-u`; no `commit --amend` or `reset --hard` onto a pushed commit (sub-agent rule 6). The one exception: a rebase of the
+task's own branch onto its request's target. The resume or the session pushes it under `--force-with-lease` when the target moved on.
 
 #### Scenario: Release request
 - **WHEN** resuming a `dev` → `main` request **THEN** refused
@@ -182,6 +181,10 @@ as the least finished (`RoundMerging.merged`): approved only when all are, the *
 
 #### Scenario: Diff worktrees
 - **WHEN** `done <task>` with `jagt-diff-*` worktrees **THEN** removed, its project in `jagt.yml` or gone
+
+#### Scenario: A Master read finishing after done
+- **WHEN** done removed the worktree and a Master read finishes
+- **THEN** nothing is written, the worktree stays gone, INFO "gone"; a file unwritable in a live worktree stays ERROR
 
 ### Requirement: A code-host write goes only to the repository's own host
 `CodeHost.closeRequest` SHALL send nothing unless the request's address is on the host the repository lives on: its

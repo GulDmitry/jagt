@@ -57,7 +57,7 @@ public class MasterReview {
    */
   public boolean write(String taskId, TaskState task, StoredReview review, String markdown) {
     Path file = ReviewSeal.file(task);
-    if (file == null) {
+    if (file == null || JagtJson.gone(file)) {
       return false;
     }
     try {
