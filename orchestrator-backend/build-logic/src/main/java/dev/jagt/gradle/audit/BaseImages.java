@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import org.gradle.api.GradleException;
 import org.jspecify.annotations.Nullable;
 
 /** The base images the registry workflow publishes, as the local audit builds and scans them. */
@@ -29,14 +28,7 @@ public final class BaseImages {
   /** A base the diff cannot be read against scans, as no base does. */
   public static boolean scanNeeded(
       @Nullable String base, Function<String, List<String>> changedSince) {
-    if (base == null || base.isBlank() || base.equals("all")) {
-      return true;
-    }
-    try {
-      return changedSince.apply(base).stream().anyMatch(path -> INPUTS.matcher(path).find());
-    } catch (GradleException _) {
-      return true;
-    }
+    return ChangedScope.touches(INPUTS, base, changedSince);
   }
 
   public static String tag(Image image) {

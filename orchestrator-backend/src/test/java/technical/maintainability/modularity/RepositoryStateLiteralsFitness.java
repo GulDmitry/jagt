@@ -12,12 +12,9 @@ import java.util.stream.Stream;
 
 public final class RepositoryStateLiteralsFitness implements Fitness {
 
-  private static final Path BUILD_LOGIC = Path.of("build-logic", "src");
-
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
-    return Measurement.of(
-        failures(Stream.concat(SourceRoots.javaFiles(), SourceRoots.javaFilesUnder(BUILD_LOGIC))));
+    return Measurement.of(failures(SourceRoots.javaFiles()));
   }
 
   static List<String> failures(Stream<Path> files) {

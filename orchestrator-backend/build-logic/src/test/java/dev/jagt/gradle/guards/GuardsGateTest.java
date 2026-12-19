@@ -20,11 +20,14 @@ class GuardsGateTest {
 
   @TempDir private Path tree;
 
+  private TestGuardsTreeBuilder files;
+
   @BeforeEach
   void greenTree() throws IOException {
-    write("scripts/guards/a.sh", "#!/bin/sh\n# exits: 0 2\nexit 0\n");
-    write("fitness.yml", exceptList("../scripts/guards/*.sh"));
-    write(TESTS + "a.bats", CASES);
+    files = new TestGuardsTreeBuilder(tree);
+    files.written("scripts/guards/a.sh", "#!/bin/sh\n# exits: 0 2\nexit 0\n");
+    files.written("fitness.yml", files.exceptList("../scripts/guards/*.sh"));
+    files.written(TESTS + "a.bats", CASES);
   }
 
   @Test
@@ -42,7 +45,7 @@ class GuardsGateTest {
 
   @Test
   void contractKeyWithoutTaggedCaseOrGapIsRed() throws IOException {
-    write(TESTS + "a.bats", EXIT_0_ONLY);
+    files.written(TESTS + "a.bats", EXIT_0_ONLY);
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly(
@@ -52,15 +55,15 @@ class GuardsGateTest {
 
   @Test
   void contractKeyListedAsGapIsGreen() throws IOException {
-    write(TESTS + "a.bats", EXIT_0_ONLY);
-    write(TESTS + "contract-gaps.txt", "a.sh exit:2\n");
+    files.written(TESTS + "a.bats", EXIT_0_ONLY);
+    files.written(TESTS + "contract-gaps.txt", "a.sh exit:2\n");
 
     assertThat(GuardsGate.problems(tree)).isEmpty();
   }
 
   @Test
   void gapWhoseKeyHasTaggedCaseIsStale() throws IOException {
-    write(TESTS + "contract-gaps.txt", "a.sh exit:2\n");
+    files.written(TESTS + "contract-gaps.txt", "a.sh exit:2\n");
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly(
@@ -70,7 +73,7 @@ class GuardsGateTest {
 
   @Test
   void gapForKeyNoLongerStatedIsStale() throws IOException {
-    write(TESTS + "contract-gaps.txt", "a.sh exit:9\n");
+    files.written(TESTS + "contract-gaps.txt", "a.sh exit:9\n");
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly(
@@ -80,7 +83,7 @@ class GuardsGateTest {
 
   @Test
   void scriptWithoutContractHeaderIsRed() throws IOException {
-    write("scripts/guards/a.sh", "#!/bin/sh\nexit 0\n");
+    files.written("scripts/guards/a.sh", "#!/bin/sh\nexit 0\n");
 
     assertThat(GuardsGate.problems(tree))
         .contains("no contract: scripts/guards/a.sh has no '# exits:' header line");
@@ -88,7 +91,7 @@ class GuardsGateTest {
 
   @Test
   void optionKeyNeedsItsTaggedCaseToo() throws IOException {
-    write("scripts/guards/a.sh", "#!/bin/sh\n# exits: 0 2\n# options: --force\nexit 0\n");
+    files.written("scripts/guards/a.sh", "#!/bin/sh\n# exits: 0 2\n# options: --force\nexit 0\n");
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly(
@@ -98,14 +101,14 @@ class GuardsGateTest {
 
   @Test
   void exceptEntryNamingNoTrackedFileIsRed() throws IOException {
-    write("fitness.yml", exceptList("../scripts/guards/*.sh,gradle/gone.sh"));
+    files.written("fitness.yml", files.exceptList("../scripts/guards/*.sh,gradle/gone.sh"));
 
     assertThat(GuardsGate.problems(tree)).contains("missing script: gradle/gone.sh names no file");
   }
 
   @Test
   void globEntryListsEveryMatchingShellScript() throws IOException {
-    write("scripts/guards/b.sh", "#!/bin/sh\n# exits: 0\nexit 0\n");
+    files.written("scripts/guards/b.sh", "#!/bin/sh\n# exits: 0\nexit 0\n");
 
     assertThat(GuardsGate.scripts(tree))
         .containsExactly(
@@ -114,8 +117,8 @@ class GuardsGateTest {
 
   @Test
   void shellEntryJoiningExceptListIsLintedWithoutAnotherList() throws IOException {
-    write("orchestrator-backend/scripts/c.sh", "#!/bin/sh\nexit 0\n");
-    write("fitness.yml", exceptList("../scripts/guards/*.sh,scripts/c.sh"));
+    files.written("orchestrator-backend/scripts/c.sh", "#!/bin/sh\nexit 0\n");
+    files.written("fitness.yml", files.exceptList("../scripts/guards/*.sh,scripts/c.sh"));
 
     assertThat(GuardsGate.scripts(tree))
         .contains(tree.resolve("orchestrator-backend/scripts/c.sh"));
@@ -123,23 +126,23 @@ class GuardsGateTest {
 
   @Test
   void nonShellEntryIsNotLinted() throws IOException {
-    write("mcp_client.js", "x\n");
-    write("fitness.yml", exceptList("../scripts/guards/*.sh,../mcp_client.js"));
+    files.written("mcp_client.js", "x\n");
+    files.written("fitness.yml", files.exceptList("../scripts/guards/*.sh,../mcp_client.js"));
 
     assertThat(GuardsGate.scripts(tree)).containsExactly(tree.resolve("scripts/guards/a.sh"));
   }
 
   @Test
   void scriptOutsideGuardsWithoutCaseFileNeedsNoContract() throws IOException {
-    write("orchestrator-backend/scripts/c.sh", "#!/bin/sh\nexit 0\n");
-    write("fitness.yml", exceptList("../scripts/guards/*.sh,scripts/c.sh"));
+    files.written("orchestrator-backend/scripts/c.sh", "#!/bin/sh\nexit 0\n");
+    files.written("fitness.yml", files.exceptList("../scripts/guards/*.sh,scripts/c.sh"));
 
     assertThat(GuardsGate.problems(tree)).isEmpty();
   }
 
   @Test
   void treeWithoutExceptListIsRed() throws IOException {
-    write("fitness.yml", "rules: {}\n");
+    files.written("fitness.yml", "rules: {}\n");
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly("no list: fitness.yml has no scripts-are-java except list");
@@ -147,8 +150,8 @@ class GuardsGateTest {
 
   @Test
   void binaryResolvesToItsAbsolutePathWhenOnlyTheLastPathDirectoryHoldsIt() throws IOException {
-    write("first/shellcheck", "not executable");
-    write("second/shellcheck", "#!/bin/sh\n");
+    files.written("first/shellcheck", "not executable");
+    files.written("second/shellcheck", "#!/bin/sh\n");
     tree.resolve("second/shellcheck").toFile().setExecutable(true);
 
     Optional<Path> binary =
@@ -160,16 +163,5 @@ class GuardsGateTest {
   @Test
   void binaryIsMissingWhenNoPathDirectoryHoldsIt() {
     assertThat(GuardsGate.executable("shellcheck", tree.toString())).isEmpty();
-  }
-
-  private static String exceptList(String entries) {
-    return "      scripts-are-java: { engine: scan, per: file, except: \"" + entries
-        + "\", governs: count, max: 0 }\n";
-  }
-
-  private void write(String path, String content) throws IOException {
-    Path file = tree.resolve(path);
-    Files.createDirectories(file.getParent());
-    Files.writeString(file, content);
   }
 }

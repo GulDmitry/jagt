@@ -51,18 +51,12 @@ public abstract class FitnessRaisesTask extends DefaultTask {
   }
 
   private String mergeBase(Git git) {
-    try {
-      return git.lines("merge-base", "origin/" + getBase().get(), "HEAD").getFirst();
-    } catch (IllegalStateException _) {
-      return git.lines("merge-base", getBase().get(), "HEAD").getFirst();
-    }
+    return git.attempt("merge-base", "origin/" + getBase().get(), "HEAD")
+        .orElseGet(() -> git.lines("merge-base", getBase().get(), "HEAD"))
+        .getFirst();
   }
 
   private static List<String> showAt(Git git, String commit, String file) {
-    try {
-      return git.lines("show", commit + ":" + file);
-    } catch (IllegalStateException _) {
-      return List.of();
-    }
+    return git.attempt("show", commit + ":" + file).orElse(List.of());
   }
 }
