@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +66,20 @@ public class ShipService {
       return Outcome.nothing(
           "ship " + taskId + ": nothing to ship — no repository of this task holds" + " work");
     }
+    Optional<String> unrecorded =
+        carrying.stream()
+            .map(target -> unrecordedBase(taskId, target))
+            .flatMap(Optional::stream)
+            .findFirst();
+    if (unrecorded.isPresent()) {
+      return Outcome.nothing(
+          "ship "
+              + taskId
+              + ": HEAD holds commits of "
+              + unrecorded.get()
+              + " that the target lacks, and no base was recorded for it; rebase"
+              + " onto it and call retarget_task with it, or drop those commits");
+    }
     List<String> idle =
         targets.stream()
             .filter(target -> !carrying.contains(target))
@@ -102,6 +117,11 @@ public class ShipService {
   private boolean carries(ShipTarget target) {
     return target.hasRequest()
         || changes.holdsWork(target.project(), target.worktreePath(), target.targetBranch());
+  }
+
+  private Optional<String> unrecordedBase(String taskId, ShipTarget target) {
+    return changes.unrecordedBase(
+        target.project(), target.worktreePath(), target.targetBranch(), taskId);
   }
 
   private List<ShipTarget> targets(TaskState task, ConfigFile config) {

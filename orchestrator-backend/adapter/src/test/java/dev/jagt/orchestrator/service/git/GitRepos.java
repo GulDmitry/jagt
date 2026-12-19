@@ -54,6 +54,14 @@ public final class GitRepos {
     git(runner, worktree, "add", file);
   }
 
+  public static void pushBranchWithCommit(
+      Processes runner, Path repo, String branch, String file, String content) throws IOException {
+    git(runner, repo, "checkout", "-q", "-b", branch);
+    Files.writeString(repo.resolve(file), content);
+    commit(runner, repo, content);
+    git(runner, repo, "push", "-q", "origin", branch);
+  }
+
   public static Path emptyRepo(Processes runner, Path dir) {
     return emptyRepo(runner, dir, "repo");
   }

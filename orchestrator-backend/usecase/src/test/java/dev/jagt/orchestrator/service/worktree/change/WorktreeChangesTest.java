@@ -44,6 +44,34 @@ class WorktreeChangesTest {
     }
 
     @Test
+    void namesTheUnrecordedBaseBranchTheWorktreeStandsOn() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.unrecordedBase(Path.of("/repo"), Path.of("/wt"), "main", "ABC-42"))
+          .thenReturn(Optional.of("ABC-41"));
+
+      Optional<String> base =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .unrecordedBase("demo", "/wt", "main", "ABC-42");
+
+      assertThat(base).contains("ABC-41");
+    }
+
+    @Test
+    void namesNoBaseWhereGitCannotAnswerSoIgnoranceNeverRefusesTheShip() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.unrecordedBase(any(Path.class), any(Path.class), any(), any()))
+          .thenThrow(new Processes.CommandFailed("git for-each-ref failed"));
+
+      Optional<String> base =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .unrecordedBase("demo", "/wt", "main", "ABC-42");
+
+      assertThat(base).isEmpty();
+    }
+
+    @Test
     void keepsRepositoryGitCannotAnswerForAsHoldingWorkSoNoneIsLeftOnIgnorance() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
