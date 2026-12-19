@@ -52,6 +52,14 @@ public interface CodeHost {
   Answer<List<String>> unresolvedNotes(String project, String requestUrl);
 
   /**
+   * The host's id of every note, the first and the newest included, of each thread of the request
+   * at {@code requestUrl} that the host reports resolved. A thread the host does not report
+   * resolved, whoever wrote last, has none listed; an empty list is also what a host that reads no
+   * threads answers.
+   */
+  Answer<List<String>> resolvedNotes(String project, String requestUrl);
+
+  /**
    * What the host shows of the request at {@code requestUrl} without a model: its state, head
    * commit, checks and reviews, equal between two reads only where none of them changed. Empty
    * facts where the host gives none.

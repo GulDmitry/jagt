@@ -372,6 +372,28 @@ class GitHubCliTest {
   @Nested
   class ThreadAndFingerprint {
     @Test
+    void everyNoteOfResolvedThreadsIsResolvedAndNoNoteOfOpenOnesIs() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[
+                  {"isResolved":true,"comments":{"nodes":[{"databaseId":101},{"databaseId":102}]}},
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":103},{"databaseId":104}]}}]}}}}}
+                  """,
+                  ""));
+
+      Answer<List<String>> answer =
+          github.requests().resolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+
+      ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+      verify(processes).run(isNull(), any(Duration.class), command.capture());
+      assertThat(command.getValue()).contains("owner=acme", "name=shop", "number=7");
+      assertThat(answer.facts()).contains(List.of("101", "102"));
+    }
+
+    @Test
     void unresolvedThreadAnsweredLastByAnotherAccountGivesItsNewestNoteId() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(

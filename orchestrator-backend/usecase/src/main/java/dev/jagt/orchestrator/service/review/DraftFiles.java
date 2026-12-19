@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The replies file of a task's worktree, and what its age and its authors say about it. */
@@ -52,6 +53,11 @@ final class DraftFiles {
     } catch (IOException _) {
       return false;
     }
+  }
+
+  /** A block with no reply is none; one whose thread the host reports resolved is answered. */
+  static boolean awaiting(ReplyBlocks.Block block, Set<String> resolved) {
+    return block.posts() && (block.note().isEmpty() || !resolved.contains(block.note()));
   }
 
   static boolean postedByShip(ReplyBlocks.Block block, CodeReviewConfig config) {

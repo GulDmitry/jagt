@@ -425,6 +425,36 @@ class GitLabCliTest {
     }
 
     @Test
+    void everyNoteOfResolvedDiscussionsIsResolvedAndNoNoteOfOpenOnesIs() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  [{"individual_note":false,"notes":[
+                    {"id":201,"resolvable":true,"resolved":true},
+                    {"id":202,"resolvable":true,"resolved":true}]},
+                   {"individual_note":false,"notes":[
+                    {"id":203,"resolvable":true,"resolved":true},
+                    {"id":204,"resolvable":true,"resolved":false}]},
+                   {"individual_note":true,"notes":[
+                    {"id":205,"resolvable":false,"resolved":false}]}]
+                  """,
+                  ""));
+
+      Answer<List<String>> answer =
+          gitlab
+              .requests()
+              .resolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+
+      ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
+      verify(processes).run(isNull(), any(Duration.class), captured.capture());
+      assertThat(captured.getValue())
+          .contains("projects/shop%2Fweb/merge_requests/9/discussions?per_page=100");
+      assertThat(answer.facts()).contains(List.of("201", "202"));
+    }
+
+    @Test
     void discussionOpenedByAnAiLineNoteAwaitsAnAnswerEvenFromTheActingAccountUntilItIsReplied() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "{\"username\":\"agent\"}", ""))

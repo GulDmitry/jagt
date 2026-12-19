@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -53,7 +54,7 @@ class ReviewRepliesReportTest {
                 new FakeClock(),
                 new FlowRules(new TaskChart(Composition.builtIn()))),
             state,
-            new ReviewDrafts(config));
+            new ReviewDrafts(config, mock(CodeHost.class)));
   }
 
   @Nested

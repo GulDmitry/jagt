@@ -61,6 +61,11 @@ public class ChosenCodeHost implements CodeHost {
   }
 
   @Override
+  public Answer<List<String>> resolvedNotes(String project, String requestUrl) {
+    return ask(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl));
+  }
+
+  @Override
   public Answer<String> requestFingerprint(String project, String requestUrl) {
     return ask(project, (driver, host) -> driver.requests().requestFingerprint(host, requestUrl));
   }
