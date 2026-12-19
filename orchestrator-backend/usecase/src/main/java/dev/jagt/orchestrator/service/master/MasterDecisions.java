@@ -142,6 +142,9 @@ public class MasterDecisions {
 
   public void record(TaskState task, String decided) {
     Path file = Path.of(task.placement().worktreePath()).resolve(Artifact.DECISIONS.fileName());
+    if (JagtJson.gone(file)) {
+      return;
+    }
     try {
       Files.writeString(
           file,
