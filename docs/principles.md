@@ -13,6 +13,7 @@ Eight rules of architecture follow it. Each holds on a desktop and on a server, 
 - [Nothing new lands before the owner decides it](../openspec/specs/principles/spec.md#requirement-nothing-new-lands-before-the-owner-decides-it)
 - [A fix brings no new mechanism](../openspec/specs/principles/spec.md#requirement-a-fix-brings-no-new-mechanism)
 - [Deterministic beats judged](../openspec/specs/principles/spec.md#requirement-deterministic-beats-judged)
+- [A model rung follows fixed facts and cost](../openspec/specs/principles/spec.md#requirement-a-model-rung-follows-fixed-facts-and-cost)
 - [A unit knows what it needs, never who uses it](../openspec/specs/principles/spec.md#requirement-a-unit-knows-what-it-needs-never-who-uses-it)
 - [Composition is pinned by small tests](../openspec/specs/principles/spec.md#requirement-composition-is-pinned-by-small-tests)
 - [jagt is agnostic to everything](../openspec/specs/principles/spec.md#requirement-jagt-is-agnostic-to-everything)
