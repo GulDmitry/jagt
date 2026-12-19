@@ -76,6 +76,29 @@ class ClaudeAgentRuntimeResumeTest {
   }
 
   @Test
+  void readsTheContextOfTheLastCallOfWorktreesSessionLog(@TempDir Path worktree) throws Exception {
+    Path logs =
+        Files.createDirectories(
+            ClaudeTranscripts.projectsDir(FakeHost.machine())
+                .resolve(ClaudeTranscripts.slug(worktree)));
+    Files.writeString(
+        logs.resolve("s.jsonl"),
+        """
+        {"type":"assistant","message":{"id":"m1","usage":{"input_tokens":2,"cache_read_input_tokens":4000}}}
+        """);
+    var runtime = claudeRuntime().build(new FakeClock());
+
+    assertThat(runtime.transcript().lastContextTokens(worktree)).isEqualTo(OptionalLong.of(4_002));
+  }
+
+  @Test
+  void readsNoContextWhereWorktreeHasNoSessionLog(@TempDir Path worktree) {
+    var runtime = claudeRuntime().build(new FakeClock());
+
+    assertThat(runtime.transcript().lastContextTokens(worktree)).isEqualTo(OptionalLong.empty());
+  }
+
+  @Test
   void readsTheHumansQuestionAsTheNewestPromptOfWorktree(@TempDir Path worktree) throws Exception {
     Path logs =
         Files.createDirectories(

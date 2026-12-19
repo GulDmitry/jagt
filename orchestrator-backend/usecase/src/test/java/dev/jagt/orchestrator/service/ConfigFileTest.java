@@ -427,6 +427,16 @@ class ConfigFileTest {
     }
 
     @ParameterizedTest
+    @CsvSource({",150000", "80000,80000", "0,0"})
+    void resolvesHowMuchContextSessionMayHoldBeforePromptGoesToFreshOne(
+        Integer written, int expected) {
+      AgentConfig agent =
+          AgentConfig.defaults()
+              .withCadence(new AgentConfig.Cadence(null, null, null, null, null, written));
+      assertThat(agent.contextLimitOrDefault()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
     @CsvSource({",PT30M", "10m,PT10M", "0,PT0S"})
     void resolvesHowStaleTheNotesMayGetAtTurnEnd(String written, Duration expected) {
       assertThat(AgentConfig.defaults().withNotesEvery(written).notesEveryOrDefault())
@@ -438,7 +448,7 @@ class ConfigFileTest {
     void resolvesHowLongNudgeSitsBeforeEnterIsPressedAgain(String written, Duration expected) {
       AgentConfig agent =
           AgentConfig.defaults()
-              .withCadence(new AgentConfig.Cadence(null, null, null, written, null));
+              .withCadence(new AgentConfig.Cadence(null, null, null, written, null, null));
       assertThat(agent.submitWaitOrDefault()).isEqualTo(expected);
     }
 
@@ -447,7 +457,7 @@ class ConfigFileTest {
     void resolvesHowOftenNudgeLooksAtWindowTheHumanTypesIn(String written, Duration expected) {
       AgentConfig agent =
           AgentConfig.defaults()
-              .withCadence(new AgentConfig.Cadence(null, null, null, null, written));
+              .withCadence(new AgentConfig.Cadence(null, null, null, null, written, null));
       assertThat(agent.draftPollOrDefault()).isEqualTo(expected);
     }
   }

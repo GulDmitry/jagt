@@ -20,6 +20,7 @@ orchestrator:
   logging: console                             # logging
   agent:
     # routes: {chore: 2}  # agent.routes: docs/configuration.md#choosing-models
+    contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
     sandbox:
       enabled: false                           # agent.sandbox
   roles:

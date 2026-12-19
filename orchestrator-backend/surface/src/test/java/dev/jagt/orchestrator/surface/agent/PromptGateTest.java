@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.surface.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -11,16 +10,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
-import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.FreshReason;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.session.Session;
-import java.time.Duration;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,105 +28,65 @@ class PromptGateTest {
 
   private final SessionRelay sessions = mock(SessionRelay.class);
   private final AgentWords words = mock(AgentWords.class);
-  private final AgentTranscript transcript = mock(AgentTranscript.class);
-  private final ConfigService config = mock(ConfigService.class);
-  private final TaskState idle =
-      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .build()
-          .withWork(w ->
-              w.withSession(
-                  Session.defaults()
-                      .withMovedAt(1_000)
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
-
-  PromptGateTest() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-  }
+  private final SessionActivity activity = mock(SessionActivity.class);
+  private final PromptGate gate = new PromptGate(sessions, words, activity);
+  private final TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   @Test
   void blocksColdPromptOnlyAfterItWasRelayedToFreshSession() {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
+    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(activity.handOverClause(FreshReason.COLD_PROMPT)).thenReturn("it idled");
     when(words.blockedPrompt(anyString())).thenReturn("{\"decision\": \"block\"}");
-    when(sessions.relayUnderCold("ABC-1", "now handle empty files")).thenReturn(true);
+    when(sessions.relayUnderCold("ABC-1", "now handle empty files", FreshReason.COLD_PROMPT))
+        .thenReturn(true);
 
-    String answered =
-        new PromptGate(sessions, words, transcript, config)
-            .answer("ABC-1", idle, "now handle empty files");
+    String answered = gate.answer("ABC-1", task, "now handle empty files");
 
     assertThat(answered).isEqualTo("{\"decision\": \"block\"}");
     InOrder order = inOrder(sessions, words);
-    order.verify(sessions).relayUnderCold("ABC-1", "now handle empty files");
+    order
+        .verify(sessions)
+        .relayUnderCold("ABC-1", "now handle empty files", FreshReason.COLD_PROMPT);
     order.verify(words).blockedPrompt(anyString());
   }
 
   @Test
-  void tellsTheHumanTheMessageMovedToOneFreshSessionWorkingOnIt() {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
-    when(sessions.relayUnderCold("ABC-1", "go on")).thenReturn(true);
+  void handOverLineNamesTheContextThresholdWherePromptPassedTheContextLimit() {
+    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.CONTEXT_LIMIT));
+    when(activity.handOverClause(FreshReason.CONTEXT_LIMIT))
+        .thenReturn("this one's last call held over 150000 tokens of context");
+    when(sessions.relayUnderCold("ABC-1", "go on", FreshReason.CONTEXT_LIMIT)).thenReturn(true);
     ArgumentCaptor<String> reason = ArgumentCaptor.forClass(String.class);
 
-    new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, "go on");
+    gate.answer("ABC-1", task, "go on");
 
     verify(words).blockedPrompt(reason.capture());
     assertThat(reason.getValue())
-        .contains("fresh session", "working on it now", "idle for over 1h")
+        .contains("fresh session", "working on it now", "over 150000 tokens of context")
         .doesNotContainIgnoringCase("blocked")
         .doesNotContainIgnoringCase("refused")
         .doesNotContainIgnoringCase("failed");
   }
 
   @Test
-  void callsSessionColdFromTheStampTheRelayUses() {
-    when(transcript.pastCacheLifetime(1_000L, Duration.ofHours(1))).thenReturn(true);
+  void letsPromptThroughWhenNoFreshSessionStarted() {
+    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(sessions.relayUnderCold("ABC-1", "go on", FreshReason.COLD_PROMPT)).thenReturn(false);
 
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, "go on");
-
-    assertThat(answered).isEmpty();
-    verify(sessions, never()).relayUnderCold(anyString(), anyString());
-  }
-
-  @Test
-  void relaysPromptToFreshSessionWhenAnOpenTurnSignedNothingPastTheCacheLifetime() {
-    TaskState working = idle.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000)));
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
-
-    new PromptGate(sessions, words, transcript, config).answer("ABC-1", working, "go on");
-
-    verify(sessions).relayUnderCold("ABC-1", "go on");
-  }
-
-  @Test
-  void letsColdPromptThroughWhenNoFreshSessionStarted() {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
-    when(sessions.relayUnderCold("ABC-1", "go on")).thenReturn(false);
-
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, "go on");
+    String answered = gate.answer("ABC-1", task, "go on");
 
     assertThat(answered).isEmpty();
     verify(words, never()).blockedPrompt(anyString());
   }
 
   @Test
-  void letsPromptThroughWhenTheSessionHasSignedNothing() {
-    TaskState unsigned = idle.withWork(w -> w.withSession(Session.defaults()));
-    when(transcript.pastCacheLifetime(anyLong(), any())).thenReturn(true);
+  void letsPromptThroughWhenItCouldNotBeRelayed() {
+    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    doThrow(new IllegalStateException("tmux down"))
+        .when(sessions)
+        .relayUnderCold("ABC-1", "go on", FreshReason.COLD_PROMPT);
 
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", unsigned, "go on");
-
-    assertThat(answered).isEmpty();
-    verify(sessions, never()).relayUnderCold(anyString(), anyString());
-  }
-
-  @Test
-  void letsColdPromptThroughWhenItCouldNotBeRelayed() {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
-    doThrow(new IllegalStateException("tmux down")).when(sessions).relayUnderCold("ABC-1", "go on");
-
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, "go on");
+    String answered = gate.answer("ABC-1", task, "go on");
 
     assertThat(answered).isEmpty();
     verify(words, never()).blockedPrompt(anyString());
@@ -137,33 +94,30 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhenNoTaskOwnsTheWorktree() {
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", null, "go on");
+    String answered = gate.answer("ABC-1", null, "go on");
 
     assertThat(answered).isEmpty();
-    verify(sessions, never()).relayUnderCold(anyString(), anyString());
+    verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
   }
 
   @Test
-  void letsPromptThroughWhileTheSessionIsWithinItsCacheLifetime() {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(false);
+  void letsPromptThroughWhereNoThresholdWasPassed() {
+    when(activity.freshReason(task)).thenReturn(Optional.empty());
 
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, "go on");
+    String answered = gate.answer("ABC-1", task, "go on");
 
     assertThat(answered).isEmpty();
-    verify(sessions, never()).relayUnderCold(anyString(), anyString());
+    verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"/compact", "/clear", "look at [Image #1] please"})
-  void letsSlashCommandOrPastedImageThroughEvenInColdSession(String typed) {
-    when(transcript.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
+  void letsSlashCommandOrPastedImageThroughEvenInStaleSession(String typed) {
+    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
 
-    String answered =
-        new PromptGate(sessions, words, transcript, config).answer("ABC-1", idle, typed);
+    String answered = gate.answer("ABC-1", task, typed);
 
     assertThat(answered).isEmpty();
-    verify(sessions, never()).relayUnderCold(anyString(), anyString());
+    verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
   }
 }

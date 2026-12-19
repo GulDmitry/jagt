@@ -79,6 +79,9 @@ Widen it to whatever your tests and run configs read, knowing each copy is anoth
 sibling directory. `**/` also matches at the repository root, so `**/.env` covers both `app/.env` and a
 single-module repo's own `.env`.
 
+**`agent.contextLimit`** (default `150000`, `0` never) sends a prompt to a fresh session of the task when the session's last call
+held more tokens of context: every call resends its whole context. A session whose context is unread keeps the prompt.
+
 **`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the code default and the server starter's) or
 `herdr` (the desktop starter's).
 Startup refuses a herdr whose API protocol is not the one jagt was built against.

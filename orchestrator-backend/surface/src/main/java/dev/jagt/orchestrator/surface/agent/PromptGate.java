@@ -1,22 +1,22 @@
 package dev.jagt.orchestrator.surface.agent;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
-import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.FreshReason;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
-import java.time.Duration;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
- * A prompt typed into a session whose cache has expired is the same instruction as one jagt relays,
- * so it goes to a fresh session. The human's message is never lost: it is blocked only after it is
- * on disk and the fresh window is launched, and any failure lets it through.
+ * A prompt typed into a session whose cache has expired or whose context is large is the same
+ * instruction as one jagt relays, so it goes to a fresh session. The human's message is never lost:
+ * it is blocked only after it is on disk and the fresh window is launched, and any failure lets it
+ * through.
  */
 @Service
 @RequiredArgsConstructor
@@ -28,19 +28,22 @@ public class PromptGate {
 
   private final SessionRelay sessions;
   private final AgentWords words;
-  private final AgentTranscript transcript;
-  private final ConfigService configService;
+  private final SessionActivity activity;
 
   private static boolean notRelayable(String prompt) {
     return prompt.isBlank() || prompt.startsWith(SLASH_COMMAND) || prompt.contains(PASTED_IMAGE);
   }
 
   public String answer(String taskId, @Nullable TaskState task, String prompt) {
-    if (task == null || notRelayable(prompt) || !cold(task)) {
+    if (task == null || notRelayable(prompt)) {
+      return "";
+    }
+    Optional<FreshReason> fresh = activity.freshReason(task);
+    if (fresh.isEmpty()) {
       return "";
     }
     try {
-      if (!sessions.relayUnderCold(taskId, prompt)) {
+      if (!sessions.relayUnderCold(taskId, prompt, fresh.get())) {
         return notRelayed(taskId, "the agent's window holds an unanswered question");
       }
     } catch (IllegalStateException e) {
@@ -56,9 +59,8 @@ public class PromptGate {
         .addKeyValue("task", taskId)
         .log();
     return words.blockedPrompt(
-        ("Your message moved to a fresh session of this task, which is working on it now: this one"
-                + " stood idle for over %s, so its cache had expired.")
-            .formatted(threshold()));
+        "Your message moved to a fresh session of this task, which is working on it now: %s."
+            .formatted(activity.handOverClause(fresh.get())));
   }
 
   private String notRelayed(String taskId, String cause) {
@@ -68,17 +70,5 @@ public class PromptGate {
         .addKeyValue("cause", cause)
         .log();
     return "";
-  }
-
-  private String threshold() {
-    Duration lifetime = configService.load().agent().cacheLifetimeOrDefault();
-    return lifetime.toMinutes() % 60 == 0
-        ? lifetime.toHours() + "h"
-        : lifetime.toMinutes() + " min";
-  }
-
-  private boolean cold(TaskState task) {
-    return SessionPhase.cold(
-        task.work().session(), transcript, configService.load().agent().cacheLifetimeOrDefault());
   }
 }

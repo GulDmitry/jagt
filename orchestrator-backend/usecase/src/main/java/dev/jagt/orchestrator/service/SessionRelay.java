@@ -52,17 +52,17 @@ public class SessionRelay {
   }
 
   /**
-   * The human's own prompt, cold: a fresh session starts at once. False, with nothing written,
-   * where an open question of the old session would be lost.
+   * The human's own prompt to a session past a threshold: a fresh session starts at once. False,
+   * with nothing written, where an open question of the old session would be lost.
    */
-  public boolean relayUnderCold(String taskId, String addition) {
+  public boolean relayUnderCold(String taskId, String addition, FreshReason reason) {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
     if (freshStarts.questionOpen(id)) {
       return false;
     }
     delivery.write(id, task, instructionsUnder(id, task, addition));
-    freshStarts.startFresh(id, task, FreshReason.COLD_PROMPT.cause(), null);
+    freshStarts.startFresh(id, task, reason.cause(), null);
     return true;
   }
 
