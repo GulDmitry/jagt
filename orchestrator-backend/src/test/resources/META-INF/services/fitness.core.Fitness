@@ -40,3 +40,4 @@ technical.maintainability.testability.InstanceStateFitness
 technical.maintainability.analysability.JobCatchFitness
 technical.maintainability.modularity.ConfigKeyVendorsFitness
 technical.maintainability.modularity.WorktreeWritersFitness
+technical.maintainability.modularity.RepositoryStateLiteralsFitness
