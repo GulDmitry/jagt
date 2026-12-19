@@ -10,6 +10,7 @@
 | A task's weighted tokens are split by driver from the transcripts: cold start, reads, build waits, review and gates, rework, blocked, edits, delegation, shell | a cut is judged by its driver's share, never by feel |
 | Weight: input 1, cache write 1.25 (5 min) or 2 (1 h), cache read 0.1, output 5, times the model's price | the bill's own ratios; raw token counts hide the cache |
 | A cut is kept only if the median weighted tokens per finished task falls on the next tasks; else it is reverted | a rule in a brief is not a cut until the transcripts show it obeyed: one did not, three of five agents broke it |
+| A timed run notes its power state, AC or battery and Low Power Mode (`pmset -g batt`, `pmset -g \| grep lowpowermode`), and is compared only with runs of the same state | across power states a timing measures the machine, not the change |
 
 Measured over 120 finished tasks: shell commands 45 % of weighted tokens (file reads 56 % of that), delegation 12 %,
 review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main session 33 %.
