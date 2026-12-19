@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
+import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import dev.jagt.orchestrator.service.session.SessionStreams;
 import dev.jagt.orchestrator.surface.board.task.NaturalLanguageDispatch;
@@ -71,6 +72,10 @@ class BoardServicesModel {
   @Getter(AccessLevel.PROTECTED)
   @MockitoBean
   private CommandWindows commandWindows;
+
+  @Getter(AccessLevel.PROTECTED)
+  @MockitoBean
+  private ReviewSweepService reviewSweep;
 
   @Getter(AccessLevel.PROTECTED)
   @MockitoSpyBean
