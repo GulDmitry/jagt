@@ -69,3 +69,16 @@ Measured over one week of 84 sessions, in which one lint task spent about 45 % o
 | A check a sub-agent turns red earns a rule line only when, on the lightest routed model, the brief with the line passes first time where it fails without, at fewer tokens | duplication and line length: the light model passed without the line, which cost 31 % more |
 | Coding sub-agents run one at a time in the main checkout; parallel only where wall time is asked for | ~11.9 M tokens per agent alone or in parallel (109 agents); 13 % of parallel agents' tokens sat on branches that never landed |
 | A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |
+
+## Model routing
+
+Rules: [Deterministic beats judged](../openspec/specs/principles/spec.md#requirement-deterministic-beats-judged),
+[model rung](../openspec/specs/principles/spec.md#requirement-a-model-rung-follows-fixed-facts-and-cost).
+
+| rule | measured why |
+|---|---|
+| A procedure with one right answer is a script with exit codes; the model acts only on its exits | `ship` as prose stalled and lost its request URL ([0006](decisions/0006-the-machine-owns-every-move-a-model-only-judges.md)) |
+| A rung is chosen from fixed facts of the work, never a model's reading; a model routes only what no fact decides | no figure yet |
+| Work starts on the cheapest rung and climbs on a check's red: its own check, then effort, then the next model | no figure yet |
+| A rung is kept only while its expected cost, fallback included, stays below the next rung's on recorded runs | the light-model rung was red on 4 of its last 5 recorded runs; the free-model reader took 10 % of all tokens, 2 of 3 calls failed (measurements 2026-12-14) |
+| Context is cut before model price: a cheap model saves nothing re-reading a large context | half of task-session tokens were spent above 150 K context (JAGT-674) |
