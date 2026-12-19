@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
@@ -9,6 +11,7 @@ import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
@@ -117,6 +120,9 @@ class BoardPageContext extends BoardServicesModel {
 
   @BeforeEach
   void emptyTheBoard(BrowserContext context) throws IOException {
+    when(getReviewSweep().sweep(anyString()))
+        .thenReturn(
+            new ReviewSweepService.SweepResult(ReviewSweepService.SweepResult.Kind.UNCHANGED, ""));
     state.tasks().keySet().forEach(state::removeTask);
     BoardRootModel.reset();
     session = context;
