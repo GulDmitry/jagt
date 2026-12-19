@@ -102,6 +102,9 @@ final class JagtJson {
 
   /** Whole or not at all, so a reader never meets half a record. */
   static boolean write(Path file, byte[] bytes) {
+    if (gone(file)) {
+      return false;
+    }
     try {
       Files.createDirectories(file.getParent());
       AtomicFiles.write(file, bytes);
