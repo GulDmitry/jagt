@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -99,12 +100,33 @@ public class WorktreeChanges {
                     WorktreeRepos.projectPath(configService, project), worktree, targetBranch));
   }
 
+  /**
+   * The remote branch this repository's HEAD stands on without the task having recorded it as its
+   * base. A worktree git cannot answer for has none: ignorance never refuses a ship.
+   */
+  public Optional<String> unrecordedBase(
+      String project, String worktreePath, String targetBranch, String ownBranch) {
+    return readOr(
+        worktreePath,
+        () ->
+            branchPosition.unrecordedBase(
+                WorktreeRepos.projectPath(configService, project),
+                Path.of(worktreePath),
+                targetBranch,
+                ownBranch),
+        Optional.empty());
+  }
+
   private boolean carriedUnlessRead(String worktreePath, BooleanSupplier read) {
+    return readOr(worktreePath, read::getAsBoolean, true);
+  }
+
+  private <T> T readOr(String worktreePath, Supplier<T> read, T unread) {
     try {
-      return read.getAsBoolean();
+      return read.get();
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       WorktreeRepos.reportUnreadable(worktreePath, e);
-      return true;
+      return unread;
     }
   }
 
