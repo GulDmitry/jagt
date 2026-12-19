@@ -149,6 +149,8 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
       if (directory != null) {
         write(Path.of(directory));
       }
+      context.pages().forEach(Page::unrouteAll);
+      context.unrouteAll();
       context.close();
     }
 
