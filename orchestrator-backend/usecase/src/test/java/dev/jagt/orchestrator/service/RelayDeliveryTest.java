@@ -21,10 +21,13 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class RelayDeliveryTest {
 
@@ -142,6 +145,24 @@ class RelayDeliveryTest {
       verify(host.tasks(), never())
           .openTaskWindow(
               anyString(), anyString(), anyString(), any(), any(), eq(LaunchMode.WORK), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"150001, 1, fresh session was started", "149999, 0, nudged"})
+    void startsFreshSessionForInstructionsOnlyWhereTheLastCallPassedTheContextLimit(
+        long context, int fresh, String told) {
+      state.putTask(
+          "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
+      host.agentRunning("jagt", "ABC-1");
+      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(context));
+      when(host.input().nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
+
+      String answer = relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
+
+      assertThat(answer).contains(told);
+      verify(host.tasks(), after(300).times(fresh))
+          .openTaskWindow(
+              anyString(), anyString(), eq("ABC-1"), any(), any(), eq(LaunchMode.WORK), any());
     }
 
     @Test

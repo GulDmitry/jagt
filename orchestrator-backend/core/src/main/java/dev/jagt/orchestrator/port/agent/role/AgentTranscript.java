@@ -53,6 +53,14 @@ public interface AgentTranscript {
   OptionalLong lastSessionActivity(Path worktree);
 
   /**
+   * The tokens of context the session's last model call held; EMPTY where this runtime's record
+   * does not say.
+   */
+  default OptionalLong lastContextTokens(Path worktree) {
+    return OptionalLong.empty();
+  }
+
+  /**
    * What the conversation in {@code worktree} last said, newest kept within {@code maxChars}: the
    * human's prompts, every {@code typedByJagt} cut out, and the model's own text, never a tool's
    * input or output. Empty where this runtime keeps no record to read.

@@ -5,6 +5,8 @@ import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -30,8 +32,41 @@ public class SessionActivity {
     return stateService.task(stateService.canonicalTaskId(taskId)).filter(this::cold).isPresent();
   }
 
-  boolean coldWithoutPrompt(String taskId, TaskState task) {
-    return cold(task) && !drafts.promptOpen(windows.session(taskId), taskId);
+  private boolean contextPassed(TaskState task) {
+    int limit = configService.load().agent().contextLimitOrDefault();
+    return limit > 0
+        && roles
+                .of(task)
+                .transcript()
+                .lastContextTokens(Path.of(task.placement().worktreePath()))
+                .orElse(0)
+            > limit;
+  }
+
+  /** Why a prompt to the task's session belongs to a fresh one; empty where it does not. */
+  public Optional<FreshReason> freshReason(TaskState task) {
+    if (cold(task)) {
+      return Optional.of(FreshReason.COLD_PROMPT);
+    }
+    return contextPassed(task) ? Optional.of(FreshReason.CONTEXT_LIMIT) : Optional.empty();
+  }
+
+  Optional<FreshReason> freshReasonWithoutPrompt(String taskId, TaskState task) {
+    return drafts.promptOpen(windows.session(taskId), taskId)
+        ? Optional.empty()
+        : freshReason(task);
+  }
+
+  /** The hand-over's clause naming the threshold that sent a prompt to a fresh session. */
+  public String handOverClause(FreshReason reason) {
+    if (reason == FreshReason.CONTEXT_LIMIT) {
+      return "this one's last call held over %d tokens of context"
+          .formatted(configService.load().agent().contextLimitOrDefault());
+    }
+    Duration lifetime = configService.load().agent().cacheLifetimeOrDefault();
+    String threshold =
+        lifetime.toMinutes() % 60 == 0 ? lifetime.toHours() + "h" : lifetime.toMinutes() + " min";
+    return "this one stood idle for over %s, so its cache had expired".formatted(threshold);
   }
 
   /** Whether the human has an unsent draft in the task's window. */

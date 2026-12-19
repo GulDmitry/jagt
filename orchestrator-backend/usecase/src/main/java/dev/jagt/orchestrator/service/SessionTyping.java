@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.task.TaskState;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,9 @@ public class SessionTyping implements SessionLines {
   public String say(String taskId, String line) {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
-    if (activity.coldWithoutPrompt(id, task)) {
-      return relay.under(id, line, FreshReason.COLD_PROMPT);
+    Optional<FreshReason> fresh = activity.freshReasonWithoutPrompt(id, task);
+    if (fresh.isPresent()) {
+      return relay.under(id, line, fresh.get());
     }
     keyboard.typed(id, line);
     log.atInfo()

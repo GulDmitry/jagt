@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -63,6 +64,51 @@ class SessionActivityTest {
         .thenReturn(pastLifetime);
 
     assertThat(activity.cold("ABC-1")).isEqualTo(cold);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"150001, CONTEXT_LIMIT", "150000, NONE", "90000, NONE"})
+  void sendsPromptToFreshSessionOnlyWhereTheLastCallPassedTheContextLimit(
+      long context, String expected) {
+    state.putTask("ABC-1", inProgress);
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(150_000);
+    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(context));
+
+    Optional<FreshReason> reason = activity.freshReason(inProgress);
+
+    assertThat(reason.map(FreshReason::name).orElse("NONE")).isEqualTo(expected);
+  }
+
+  @Test
+  void relaysNothingForContextSizeWhereTheLimitIsZero() {
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(0);
+    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(900_000));
+
+    assertThat(activity.freshReason(inProgress)).isEmpty();
+  }
+
+  @Test
+  void relaysNothingWhereTheSessionsContextIsUnread() {
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(150_000);
+    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.empty());
+
+    assertThat(activity.freshReason(inProgress)).isEmpty();
+  }
+
+  @Test
+  void namesTheContextThresholdInTheHandOver() {
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(120_000);
+
+    assertThat(activity.handOverClause(FreshReason.CONTEXT_LIMIT)).contains("120000 tokens");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"PT1H, 1h", "PT2H, 2h", "PT1H30M, 90 min"})
+  void namesTheIdleThresholdInTheHandOver(Duration lifetime, String named) {
+    when(config.load().agent().cacheLifetimeOrDefault()).thenReturn(lifetime);
+
+    assertThat(activity.handOverClause(FreshReason.COLD_PROMPT))
+        .isEqualTo("this one stood idle for over " + named + ", so its cache had expired");
   }
 
   @Test

@@ -57,6 +57,13 @@ final class ClaudeTranscript implements AgentTranscript {
   }
 
   @Override
+  public OptionalLong lastContextTokens(Path worktree) {
+    Optional<Path> log =
+        ClaudeTranscripts.newestLog(ClaudeTranscripts.projectsDir(context.host()), worktree);
+    return log.isPresent() ? LastCallContext.of(log.get()) : OptionalLong.empty();
+  }
+
+  @Override
   public Optional<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
     return ClaudeTranscripts.tail(
         ClaudeTranscripts.projectsDir(context.host()),
