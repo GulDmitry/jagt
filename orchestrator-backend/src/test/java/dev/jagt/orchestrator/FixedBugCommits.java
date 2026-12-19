@@ -38,7 +38,8 @@ public final class FixedBugCommits {
   private static final Pattern CASE =
       Pattern.compile("(?m)^Case: (new \\S.*|existing \\S.*|none)$");
   private static final Pattern CASE_EXISTING = Pattern.compile("(?m)^Case: existing \\S.*$");
-  private static final Pattern MAIN_CODE = Pattern.compile("(?:^|/)src/main/");
+  private static final Pattern MAIN_CODE =
+      Pattern.compile("^(?!.*(?:^|/)build-logic/).*(?:^|/)src/main/");
 
   private FixedBugCommits() {}
 
