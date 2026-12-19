@@ -140,6 +140,24 @@ class BoardPickedSettingsTest extends BoardPageContext {
   }
 
   @Test
+  void foldersOfferedEarlierAreClearedWhenTheServerRefusesTheNextListing() throws Exception {
+    Files.createDirectories(BoardRootModel.ROOT.resolve("billing/.git"));
+    openBoard();
+    getPage().locator("#new-task").click();
+    getPage().locator("#add-project").click();
+    getPage().locator("#project-path").fill(BoardRootModel.ROOT + "/bill");
+    assertThat(getPage().locator("#project-folders option")).hasCount(1);
+    getPage()
+        .route(
+            Pattern.compile("/api/projects/dirs\\?"),
+            route -> route.fulfill(new Route.FulfillOptions().setStatus(500)));
+
+    getPage().locator("#project-path").fill(BoardRootModel.ROOT + "/billi");
+
+    assertThat(getPage().locator("#project-folders option")).hasCount(0);
+  }
+
+  @Test
   void projectPathTheServerCannotReadShowsItsRefusalAmongTheChecks() {
     openBoard();
     getPage()
