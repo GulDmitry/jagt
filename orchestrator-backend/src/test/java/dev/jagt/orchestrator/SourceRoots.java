@@ -63,7 +63,6 @@ public final class SourceRoots {
 
   private static List<Path> roots() {
     return Stream.concat(Stream.of(BACKEND), directoriesIn(BACKEND))
-        .filter(module -> !module.equals(BACKEND.resolve("build-logic")))
         .flatMap(module -> directoriesIn(module.resolve("src")))
         .map(set -> set.resolve("java"))
         .filter(Files::isDirectory)

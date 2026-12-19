@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 public final class Git {
@@ -30,7 +31,28 @@ public final class Git {
     return Stream.of(output.split(separator)).filter(entry -> !entry.isEmpty()).toList();
   }
 
+  public Optional<List<String>> attempt(String... arguments) {
+    Execution execution = execute(arguments);
+    return execution.exit() == 0
+        ? Optional.of(split(execution.output(), "\r?\n"))
+        : Optional.empty();
+  }
+
   private String run(String... arguments) {
+    Execution execution = execute(arguments);
+    if (execution.exit() != 0) {
+      throw new IllegalStateException(
+          "git failed, exit "
+              + execution.exit()
+              + ": "
+              + String.join(" ", execution.command())
+              + ": "
+              + execution.error());
+    }
+    return execution.output();
+  }
+
+  private Execution execute(String... arguments) {
     List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString()));
     command.addAll(Arrays.asList(arguments));
     try {
@@ -40,16 +62,8 @@ public final class Git {
       int exit = process.waitFor();
       byte[] error = Files.readAllBytes(errorFile);
       Files.delete(errorFile);
-      if (exit != 0) {
-        throw new IllegalStateException(
-            "git failed, exit "
-                + exit
-                + ": "
-                + String.join(" ", command)
-                + ": "
-                + new String(error, StandardCharsets.UTF_8).strip());
-      }
-      return output;
+      return new Execution(
+          command, exit, output, new String(error, StandardCharsets.UTF_8).strip());
     } catch (IOException e) {
       throw new UncheckedIOException("cannot run " + String.join(" ", command), e);
     } catch (InterruptedException e) {
@@ -57,4 +71,6 @@ public final class Git {
       throw new IllegalStateException("interrupted running git in " + directory, e);
     }
   }
+
+  private record Execution(List<String> command, int exit, String output, String error) {}
 }

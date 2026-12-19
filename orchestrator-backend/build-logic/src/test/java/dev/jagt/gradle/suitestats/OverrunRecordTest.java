@@ -9,7 +9,7 @@ import org.gradle.testkit.runner.GradleRunner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class SuiteStatsTest {
+class OverrunRecordTest {
 
   @TempDir private Path project;
 
