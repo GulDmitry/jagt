@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 
 /** Opens, closes and reads a request through {@code gh}. */
@@ -22,6 +23,11 @@ final class GitHubRequests implements RequestDriver {
           + " repository(owner:$owner,name:$name){pullRequest(number:$number)"
           + "{reviewThreads(first:100){nodes{isResolved"
           + " comments(last:1){nodes{databaseId author{login}}}}}}}}";
+  private static final String RESOLVED_QUERY =
+      "query($owner:String!,$name:String!,$number:Int!){"
+          + "repository(owner:$owner,name:$name){pullRequest(number:$number)"
+          + "{reviewThreads(first:100){nodes{isResolved"
+          + " comments(first:100){nodes{databaseId}}}}}}}";
   private static final String REQUEST_FIELDS =
       "state,updatedAt,headRefOid,reviewDecision,comments,latestReviews,statusCheckRollup";
   private static final String FINGERPRINT =
@@ -98,11 +104,19 @@ final class GitHubRequests implements RequestDriver {
   @Override
   public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
-        .map(this::unresolvedOf)
+        .map(address -> threads(address, THREADS_QUERY, GitHubRequestReplies::unresolved))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
-  private Answer<List<String>> unresolvedOf(HostAddress address) {
+  @Override
+  public Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl) {
+    return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
+        .map(address -> threads(address, RESOLVED_QUERY, GitHubRequestReplies::resolved))
+        .orElseGet(() -> HostAnswers.notRequest(requestUrl));
+  }
+
+  private Answer<List<String>> threads(
+      HostAddress address, String query, Function<String, List<String>> read) {
     return cli.parsed(
         cli.run(
             address.hostname(),
@@ -112,14 +126,14 @@ final class GitHubRequests implements RequestDriver {
                 "--hostname",
                 address.hostname(),
                 "-f",
-                "query=" + THREADS_QUERY,
+                "query=" + query,
                 "-f",
                 "owner=" + address.project().split("/", 2)[0],
                 "-f",
                 "name=" + address.project().substring(address.project().indexOf('/') + 1),
                 "-F",
                 "number=" + address.id())),
-        GitHubRequestReplies::unresolved);
+        read);
   }
 
   @Override

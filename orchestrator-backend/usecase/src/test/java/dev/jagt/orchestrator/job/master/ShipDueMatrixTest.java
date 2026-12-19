@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
@@ -14,6 +15,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeCodeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,7 +78,7 @@ class ShipDueMatrixTest {
                 .withCodeReview(
                     new ConfigFile.CodeReviewConfig(
                         null, postReplies, null, repliesToPeople, null)));
-    ReviewDrafts real = new ReviewDrafts(configService);
+    ReviewDrafts real = new ReviewDrafts(configService, new FakeCodeHost(Answer.unavailable()));
     TaskState task =
         TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.anythingNewToShip(task)).thenReturn(newWork);
