@@ -126,6 +126,7 @@ orchestrator:
       - {cli: claude, model: opus, effort: high}
     # routes: {chore: 2}  # a ticket type to its start rung, from 1; docs/configuration.md#choosing-models
     cacheLifetime: 1h     # idle past this, a prompt goes to a fresh session; 0: never (a local model)
+    contextLimit: 150000  # a prompt to a session whose last call held more tokens of context goes to a fresh session; 0: never
     notesEvery: 30m       # task_notes.md older than this at a turn end: the session rewrites it once; 0: never
     submitWait: 700ms     # a nudge left in a window's input gets Enter again after this wait, three times at most; 0: no wait
     draftPoll: 1s         # a nudge waits for the human's line in a window, looking again this often; 0: no wait

@@ -147,3 +147,24 @@ It then stops as `SILENT`: a jagt stop (`GUARD`) ending on the session's report,
 #### Scenario: The human is typing in its window
 - **WHEN** a draft sits unsent in ABC-42's window
 - **THEN** nothing is typed over it
+
+### Requirement: A prompt to a session past its context limit starts fresh
+Where the session's last call held more context than `orchestrator.agent.contextLimit` tokens (default `150000`, `0` never),
+a prompt SHALL start a fresh session. It is written under the brief in `task_context.md`.
+The hand-over line SHALL name the context threshold. A session whose context is unread SHALL keep the prompt.
+
+#### Scenario: A prompt to a session past the limit
+- **WHEN** a prompt arrives for a session whose last call passed `agent.contextLimit`
+- **THEN** a fresh session holds it, and the hand-over line names the context threshold
+
+#### Scenario: A prompt to a session below the limit
+- **WHEN** the last call's context is below `agent.contextLimit`
+- **THEN** the prompt goes to the running session
+
+#### Scenario: The limit is off
+- **WHEN** `agent.contextLimit` is `0`
+- **THEN** no prompt is relayed for context size
+
+#### Scenario: The context is unread
+- **WHEN** the session's context is unread
+- **THEN** the prompt goes to the running session and nothing is relayed

@@ -210,11 +210,23 @@ class SessionRelayTest {
     void startsFreshSessionForColdPromptWhateverTheConversationsCacheSays() {
       state.putTask("ABC-1", inProgress);
 
-      relay.relayUnderCold("ABC-1", "and handle empty files");
+      relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.COLD_PROMPT);
 
       assertThat(root.resolve("task_context.md"))
           .content()
           .startsWith("and handle empty files\n\n## Carried from the previous session");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+    }
+
+    @Test
+    void startsFreshSessionForPromptToSessionPastItsContextLimit() {
+      state.putTask("ABC-1", inProgress);
+
+      boolean started =
+          relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.CONTEXT_LIMIT);
+
+      assertThat(started).isTrue();
       verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
@@ -231,7 +243,7 @@ class SessionRelayTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))
                           .withMovedAt(5_000))));
 
-      relay.relayUnderCold("ABC-1", "and handle empty files");
+      relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.COLD_PROMPT);
 
       assertThat(state.task("ABC-1").orElseThrow().work().session())
           .isEqualTo(Session.startedOver(Session.defaults()));
@@ -248,7 +260,8 @@ class SessionRelayTest {
       when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
           .thenReturn(true);
 
-      boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
+      boolean started =
+          relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.COLD_PROMPT);
 
       assertThat(started).isTrue();
       verify(host.tasks())
@@ -264,7 +277,8 @@ class SessionRelayTest {
       when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(host.roles().screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
 
-      boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
+      boolean started =
+          relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.COLD_PROMPT);
 
       assertThat(started).isFalse();
       verify(host.tasks(), never())

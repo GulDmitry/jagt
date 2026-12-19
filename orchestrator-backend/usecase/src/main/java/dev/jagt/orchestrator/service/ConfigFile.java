@@ -373,7 +373,7 @@ public record ConfigFile(
     public static AgentConfig defaults() {
       return new AgentConfig(
           new Models(null, null, null),
-          new Cadence(null, null, null, null, null),
+          new Cadence(null, null, null, null, null, null),
           null,
           null,
           null,
@@ -402,6 +402,12 @@ public record ConfigFile(
      */
     public Duration cacheLifetimeOrDefault() {
       return duration(cadence.cacheLifetime(), Duration.ofHours(1));
+    }
+
+    /** A session whose last call held more context than this takes a prompt fresh; zero: never. */
+    public int contextLimitOrDefault() {
+      Integer written = cadence.contextLimit();
+      return written == null ? 150_000 : written;
     }
 
     /**
@@ -515,7 +521,8 @@ public record ConfigFile(
         @Nullable String cacheLifetime,
         @Nullable String notesEvery,
         @Nullable String submitWait,
-        @Nullable String draftPoll) {}
+        @Nullable String draftPoll,
+        @With(AccessLevel.NONE) @Nullable Integer contextLimit) {}
   }
 
   /** Both lists add to what jagt always allows; neither replaces it. */

@@ -24,6 +24,7 @@ import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -146,6 +147,18 @@ class SessionTypingTest {
       assertThat(answer).isEqualTo("Said to the agent.");
       verify(host.tasks(), never())
           .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
+    }
+
+    @Test
+    void relaysLineToFreshSessionWhereTheLastCallPassedTheContextLimit() {
+      state.putTask("ABC-1", inProgress);
+      host.agentRunning("jagt", "ABC-1");
+      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(200_000));
+
+      typing.say("ABC-1", "use the cache");
+
+      assertThat(root.resolve("task_context.md")).content().startsWith("use the cache");
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
