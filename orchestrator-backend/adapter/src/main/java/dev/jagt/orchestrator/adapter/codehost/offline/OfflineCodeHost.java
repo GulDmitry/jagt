@@ -56,6 +56,11 @@ abstract class OfflineCodeHost implements CodeHostDriver {
     }
 
     @Override
+    public Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl) {
+      return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+    }
+
+    @Override
     public Answer<String> requestFingerprint(HostSettings host, String requestUrl) {
       return Answer.unavailable();
     }

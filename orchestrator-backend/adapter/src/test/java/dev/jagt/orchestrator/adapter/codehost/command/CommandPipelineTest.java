@@ -257,6 +257,15 @@ class CommandPipelineTest {
     }
 
     @Test
+    void commandHostReportsNoNoteResolvedAndRunsNothing() {
+      Answer<List<String>> answer =
+          command.requests().resolvedNotes(host, "https://ci.example.invalid/requests/9");
+
+      assertThat(answer.facts()).contains(List.of());
+      verifyNoInteractions(processes);
+    }
+
+    @Test
     void theNotesCommandPrintsTheRequestsNoteIdsOnePerLine() {
       HostSettings noting =
           hostSettings()

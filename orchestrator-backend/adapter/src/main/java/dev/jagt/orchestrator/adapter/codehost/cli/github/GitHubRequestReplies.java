@@ -41,6 +41,25 @@ final class GitHubRequestReplies {
     return ids;
   }
 
+  static List<String> resolved(String output) {
+    List<String> ids = new ArrayList<>();
+    JSON.readTree(output)
+        .path("data")
+        .path("repository")
+        .path("pullRequest")
+        .path("reviewThreads")
+        .path("nodes")
+        .forEach(thread -> {
+          if (thread.path("isResolved").asBoolean(false)) {
+            thread
+                .path("comments")
+                .path("nodes")
+                .forEach(note -> ids.add(note.path("databaseId").asString("")));
+          }
+        });
+    return ids;
+  }
+
   private static boolean notFromMe(String author, String me) {
     return !(author.equalsIgnoreCase(me) && !me.isBlank());
   }

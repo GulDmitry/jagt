@@ -5,17 +5,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ReviewDraftsTest {
+
+  private final CodeHost host = mock(CodeHost.class);
 
   static Stream<Arguments> cells() {
     String person = "## http://mr/1#note_1\nAuthor: person alice\n> rename\nFIXED - Done.\n";
@@ -175,7 +181,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(3_000));
 
       boolean pending =
-          new ReviewDrafts(config)
+          new ReviewDrafts(config, host)
               .pending(roundOpenedTask(worktree).build(), TaskStatus.REVIEW_PENDING);
 
       assertThat(pending).isTrue();
@@ -194,7 +200,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(1_000));
 
       boolean pending =
-          new ReviewDrafts(config)
+          new ReviewDrafts(config, host)
               .pending(roundOpenedTask(worktree).build(), TaskStatus.REVIEW_PENDING);
 
       assertThat(pending).isFalse();
@@ -208,7 +214,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean spent = new ReviewDrafts(config).spent(roundOpenedTask(worktree).build());
+      boolean spent = new ReviewDrafts(config, host).spent(roundOpenedTask(worktree).build());
 
       assertThat(spent).isTrue();
     }
@@ -226,7 +232,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean spent = new ReviewDrafts(config).spent(roundOpenedTask(worktree).build());
+      boolean spent = new ReviewDrafts(config, host).spent(roundOpenedTask(worktree).build());
 
       assertThat(spent).isFalse();
     }
@@ -243,7 +249,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(3_000));
 
-      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
+      boolean drafted = new ReviewDrafts(config, host).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isTrue();
     }
@@ -254,7 +260,7 @@ class ReviewDraftsTest {
       when(config.load()).thenReturn(ConfigFile.defaults());
       Files.writeString(worktree.resolve("review_replies.md"), "  \n\n");
 
-      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
+      boolean drafted = new ReviewDrafts(config, host).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isFalse();
     }
@@ -268,7 +274,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
+      boolean drafted = new ReviewDrafts(config, host).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isFalse();
     }
@@ -281,7 +287,7 @@ class ReviewDraftsTest {
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
       boolean held =
-          new ReviewDrafts(configService)
+          new ReviewDrafts(configService, host)
               .heldForHuman(
                   TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                       .build());
@@ -300,7 +306,7 @@ class ReviewDraftsTest {
                   .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, true, null)));
 
       boolean held =
-          new ReviewDrafts(configService)
+          new ReviewDrafts(configService, host)
               .heldForHuman(
                   TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                       .build());
@@ -329,7 +335,7 @@ class ReviewDraftsTest {
                           null, postReplies, authors, repliesToPeople, null)));
 
       boolean held =
-          new ReviewDrafts(configService)
+          new ReviewDrafts(configService, host)
               .heldForHuman(
                   TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                       .build());
@@ -347,7 +353,7 @@ class ReviewDraftsTest {
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
       boolean drafted =
-          new ReviewDrafts(configService)
+          new ReviewDrafts(configService, host)
               .drafted(
                   TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                       .build());
@@ -366,10 +372,10 @@ class ReviewDraftsTest {
       Path file = worktree.resolve("review_replies.md");
       Files.setLastModifiedTime(
           Files.writeString(file, "> rename\n\nDone.\n"), FileTime.fromMillis(3_000));
-      String first = new ReviewDrafts(config).unspentDigest(task).orElseThrow();
+      String first = new ReviewDrafts(config, host).unspentDigest(task).orElseThrow();
       Files.writeString(file, "> rename\n\nDone.\n\n> retry\n\nKept.\n");
 
-      String second = new ReviewDrafts(config).unspentDigest(task).orElseThrow();
+      String second = new ReviewDrafts(config, host).unspentDigest(task).orElseThrow();
 
       assertThat(second).isNotEqualTo(first);
     }
@@ -382,7 +388,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      assertThat(new ReviewDrafts(config).unspentDigest(roundOpenedTask(worktree).build()))
+      assertThat(new ReviewDrafts(config, host).unspentDigest(roundOpenedTask(worktree).build()))
           .isEmpty();
     }
 
@@ -394,12 +400,110 @@ class ReviewDraftsTest {
       Files.setPosixFilePermissions(file, java.util.Set.of());
 
       assertThat(
-              new ReviewDrafts(config)
+              new ReviewDrafts(config, host)
                   .unspentDigest(
                       TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                           .round(rb -> rb.mrCreatedAt(0))
                           .build()))
           .isPresent();
+    }
+  }
+
+  @Nested
+  class ResolvedThreads {
+    private static final String TWO_THREADS =
+        """
+        ## http://mr/1#note_11
+        Author: person alice
+        > rename
+        FIXED - Renamed.
+
+        ## http://mr/1#note_12
+        Author: person alice
+        > null check
+        NO CHANGE - The caller guarantees it.
+        """;
+
+    static Stream<Arguments> hostAnswers() {
+      return Stream.of(
+          Arguments.of(
+              "every thread resolved",
+              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
+              new Answer<>(Optional.of(List.of("11", "12")), TokenUsage.NONE),
+              true,
+              false,
+              false),
+          Arguments.of(
+              "one thread resolved, the other open",
+              new Answer<>(Optional.of(List.of("12")), TokenUsage.NONE),
+              new Answer<>(Optional.of(List.of("11")), TokenUsage.NONE),
+              false,
+              true,
+              true),
+          Arguments.of(
+              "a follow-up under the linked note",
+              new Answer<>(Optional.of(List.of("13")), TokenUsage.NONE),
+              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
+              false,
+              true,
+              true),
+          Arguments.of(
+              "the thread's newest note is jagt's own and it is unresolved",
+              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
+              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
+              false,
+              true,
+              true),
+          Arguments.of(
+              "host cannot say",
+              Answer.<List<String>>failed(TokenUsage.NONE, "gh exited 1"),
+              Answer.<List<String>>failed(TokenUsage.NONE, "gh exited 1"),
+              false,
+              true,
+              true));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("hostAnswers")
+    void spendsOrKeepsTheFileAsTheHostReportsItsThreads(
+        String hostSays,
+        Answer<List<String>> unresolved,
+        Answer<List<String>> resolved,
+        boolean spent,
+        boolean drafted,
+        boolean held,
+        @TempDir Path worktree)
+        throws IOException {
+      ConfigService config = mock(ConfigService.class);
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      Files.writeString(worktree.resolve("review_replies.md"), TWO_THREADS);
+      when(host.unresolvedNotes("api", "http://mr/1")).thenReturn(unresolved);
+      when(host.resolvedNotes("api", "http://mr/1")).thenReturn(resolved);
+      TaskState task =
+          TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .mrUrl("http://mr/1")
+              .build();
+      ReviewDrafts drafts = new ReviewDrafts(config, host);
+
+      assertThat(drafts.spent(task)).as(hostSays).isEqualTo(spent);
+      assertThat(drafts.drafted(task)).as(hostSays).isEqualTo(drafted);
+      assertThat(drafts.heldForHuman(task)).as(hostSays).isEqualTo(held);
+    }
+
+    @Test
+    void countsNoBlockAsPendingWhereItSaysNoChangeAndHasNoReplyToPost(@TempDir Path worktree)
+        throws IOException {
+      ConfigService config = mock(ConfigService.class);
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      Files.writeString(
+          worktree.resolve("review_replies.md"),
+          "## http://mr/1#note_11\nAuthor: person alice\n> rename\nNO CHANGE\n");
+      TaskState task =
+          TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .mrUrl("http://mr/1")
+              .build();
+
+      assertThat(new ReviewDrafts(config, host).drafted(task)).isFalse();
     }
   }
 }

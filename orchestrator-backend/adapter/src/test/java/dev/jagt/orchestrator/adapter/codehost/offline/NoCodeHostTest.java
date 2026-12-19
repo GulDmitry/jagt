@@ -65,6 +65,15 @@ class NoCodeHostTest {
   }
 
   @Test
+  void noNoteIsResolved() {
+    assertThat(
+            none.requests()
+                .resolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
+                .facts())
+        .contains(List.of());
+  }
+
+  @Test
   void noRequestIsOpenedAndNothingFailed() {
     Answer<String> answer =
         none.requests()

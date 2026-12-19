@@ -24,8 +24,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReviewResolutions {
 
-  private static final Pattern LINK =
-      Pattern.compile("#(?:note_|discussion_r|issuecomment-|r)?(\\d+)\\b");
   private static final Pattern VERDICT = Pattern.compile("(?m)^(FIXED|NO CHANGE|QUESTION)\\b");
 
   private final StateService stateService;
@@ -39,7 +37,7 @@ public class ReviewResolutions {
     Map<String, String> answers = new LinkedHashMap<>();
     Matcher blocks = ReplyBlocks.BLOCK.matcher(text);
     while (blocks.find()) {
-      Matcher link = LINK.matcher(blocks.group(1));
+      Matcher link = ReplyBlocks.LINK.matcher(blocks.group(1));
       Matcher verdict = VERDICT.matcher(blocks.group(2));
       if (link.find() && verdict.find()) {
         answers.putIfAbsent(
@@ -49,9 +47,8 @@ public class ReviewResolutions {
     return answers;
   }
 
-  /** The note id as the host's own number, without a driver's prefix. */
   public static String number(String noteId) {
-    return noteId.replaceFirst("^\\D+-", "");
+    return ReplyBlocks.number(noteId);
   }
 
   private Optional<String> replies(LedgerRow row) {

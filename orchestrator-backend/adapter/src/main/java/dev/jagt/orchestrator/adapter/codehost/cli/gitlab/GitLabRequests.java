@@ -92,6 +92,18 @@ final class GitLabRequests implements RequestDriver {
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
+  @Override
+  public Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl) {
+    return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
+        .map(address ->
+            cli.parsed(
+                cli.run(
+                    address.hostname(),
+                    api(address, "/merge_requests/" + address.id() + "/discussions?per_page=100")),
+                GitLabRequestReplies::resolved))
+        .orElseGet(() -> HostAnswers.notRequest(requestUrl));
+  }
+
   private Answer<List<String>> unresolvedOf(HostAddress address) {
     return HostAnswers.then(
         cli.parsed(

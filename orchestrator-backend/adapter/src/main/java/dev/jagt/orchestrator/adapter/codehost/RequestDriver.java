@@ -19,5 +19,8 @@ public interface RequestDriver {
    */
   Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl);
 
+  /** Every note's id of each thread the host reports resolved. */
+  Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl);
+
   Answer<String> requestFingerprint(HostSettings host, String requestUrl);
 }

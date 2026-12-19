@@ -31,6 +31,12 @@ final class GitLabRequestReplies {
     return ids;
   }
 
+  static List<String> resolved(String output) {
+    List<String> ids = new ArrayList<>();
+    JSON.readTree(output).forEach(discussion -> collectResolved(ids, discussion));
+    return ids;
+  }
+
   static String requestState(String output) {
     JsonNode request = JSON.readTree(output);
     JsonNode pipeline = request.path("head_pipeline");
@@ -51,6 +57,20 @@ final class GitLabRequestReplies {
         .forEach(approval ->
             approvers.append(' ').append(approval.path("user").path("username").asString("")));
     return approvers.toString();
+  }
+
+  private static void collectResolved(List<String> ids, JsonNode discussion) {
+    JsonNode notes = discussion.path("notes");
+    boolean resolvable = false;
+    boolean open = false;
+    for (JsonNode note : notes) {
+      boolean noteResolvable = note.path("resolvable").asBoolean(false);
+      resolvable |= noteResolvable;
+      open |= noteResolvable && !note.path("resolved").asBoolean(false);
+    }
+    if (resolvable && !open) {
+      notes.forEach(note -> ids.add(note.path("id").asString("")));
+    }
   }
 
   private static void collectOpen(List<String> ids, JsonNode discussion, String me) {

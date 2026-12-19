@@ -88,12 +88,21 @@ Before a ship, and before the Master finds one due, an `unknown` line SHALL be r
 `replies [task]` (`command/ReviewRepliesReport`) SHALL print every block off the file, never the badge, unrecognised shape
 included. Its only button SHALL be the Drafted review tab, never the card (`CommandPlacement.aboutOneTask`).
 A line typed at it SHALL be said (`SessionTyping.say` → `nudgeTaskWindow`), never relayed: a relay overwrites `task_context.md`.
+A block SHALL be pending unless the host reports its note's thread resolved, or it has no reply.
+A host that cannot say leaves it pending.
 #### Scenario: What will be posted
 - **WHEN** you ask what will be posted
 - **THEN** `replies <task>` or the Drafted review tab shows every draft, and the card has no replies button
 #### Scenario: A drafted reply is wrong
 - **WHEN** you say so under the open `replies` report
 - **THEN** the session answers into the same report
+#### Scenario: A draft is pending only while it has something to post
+- **WHEN** the host reports every thread of the file resolved
+- **THEN** the file is spent, the task is not held for a human, and `replies` still prints it under its spent header
+- **WHEN** a block says `NO CHANGE` and has no reply text
+- **THEN** it is no pending draft
+- **WHEN** a thread is unresolved, with a follow-up under the block's note or jagt's own newest note, and its block has a reply
+- **THEN** that block stays a pending draft
 
 ### Requirement: One sweep per task
 `ReviewSweepService` SHALL guard one review sweep per task at a time, ticks queueing in `Jobs`.
@@ -106,25 +115,21 @@ A repository git cannot answer for SHALL make the sweep unreadable, naming it an
 #### Scenario: The primary repository holds no change
 - **WHEN** ABC-42's primary `api` has no request and holds only an untracked note, and `web`'s request has an open thread
 - **THEN** the sweep reads `web`'s request and relays its thread
-#### Scenario: A change with no request
+#### Scenario: A change with no request, or git cannot answer
 - **WHEN** `api` has no request and a commit its target lacks
 - **THEN** the sweep says `no request in api — ship again` and reads no request
-#### Scenario: Git cannot answer
 - **WHEN** git cannot say whether `api` holds a change
 - **THEN** the sweep is unreadable, names `api` and the cause, and the next sweep asks git again
 
 ### Requirement: Resume takes over a request
 `resume <url>` SHALL make the request's source branch the task and its target the base, leaving conflicts for the session.
-#### Scenario: Other branch convention, or target deleted
+#### Scenario: A request taken over, or refused
 - **WHEN** its branch follows another convention (`feature/x`), or its target branch was deleted since
 - **THEN** taken over as-is; it works, only the next `ship` needs a target
-#### Scenario: Branch already a task
 - **WHEN** its branch belongs to a task
 - **THEN** refused: two tasks cannot share a branch
-#### Scenario: No working MCP server
 - **WHEN** no MCP server for that host works
 - **THEN** refused as unread, never missing, naming what stopped the read on one line
-#### Scenario: No such request
 - **WHEN** the host answers there is no such request
 - **THEN** refused in those words: the one case "does not exist" is said
 
@@ -145,10 +150,9 @@ unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget the digests
 #### Scenario: A reviewer's concession is not a loop
 - **WHEN** a thread's newest note is the reviewer's and two polls read it unchanged, the copied text differing
 - **THEN** only the first poll relays, and the second says the round is unchanged
-#### Scenario: The same failure in other words
+#### Scenario: The same failure in other words, or other ids
 - **WHEN** the same job fails on the same pushed tip
 - **THEN** the round is not sent again, whatever the brief's wording
-#### Scenario: The model writes other ids
 - **WHEN** two polls of one request have the model write different note ids and the host gives the same ones
 - **THEN** the round is the same and is relayed once
 
@@ -183,7 +187,6 @@ The mark ends when the task's status moves or the verb is pressed again.
 #### Scenario: Nothing new
 - **WHEN** the human presses Check review on ABC-42 and the round reads unchanged
 - **THEN** the button wears the dashed edge and the toast says so
-#### Scenario: The card moves
 - **WHEN** ABC-42's status changes, or the human presses Check review again
 - **THEN** the dashed edge is gone
 
