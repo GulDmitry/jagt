@@ -3,7 +3,7 @@ package dev.jagt.gradle.audit;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import org.gradle.api.GradleException;
+import org.jspecify.annotations.Nullable;
 
 /** A base the diff cannot be read against scans, as no base does. */
 public final class DependencySet {
@@ -17,14 +17,8 @@ public final class DependencySet {
 
   private DependencySet() {}
 
-  public static boolean scanNeeded(String base, Function<String, List<String>> changedSince) {
-    if (base == null || base.isBlank() || base.equals("all")) {
-      return true;
-    }
-    try {
-      return changedSince.apply(base).stream().anyMatch(path -> FILES.matcher(path).find());
-    } catch (GradleException _) {
-      return true;
-    }
+  public static boolean scanNeeded(
+      @Nullable String base, Function<String, List<String>> changedSince) {
+    return ChangedScope.touches(FILES, base, changedSince);
   }
 }

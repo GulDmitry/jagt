@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.testkit.runner.GradleRunner;
 
-final class TestPitestDiffProjectBuilder {
+record TestPitestDiffProjectBuilder(Path project) {
 
   private static final String BUILD =
       """
@@ -28,12 +28,6 @@ final class TestPitestDiffProjectBuilder {
       <lineNumber>7</lineNumber><description>removed call</description><indexes><index>1</index></indexes></mutation>
       </mutations>
       """;
-
-  private final Path project;
-
-  TestPitestDiffProjectBuilder(Path project) {
-    this.project = project;
-  }
 
   GradleRunner laidOut(String changedLines) throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "");
