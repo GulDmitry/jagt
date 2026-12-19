@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -22,6 +23,24 @@ final class JagtJson {
 
   static Path in(String worktree, String name) {
     return Path.of(worktree).resolve(".jagt").resolve(name);
+  }
+
+  /**
+   * Whether the worktree holding the file was removed, which drops the write and never recreates
+   * it.
+   */
+  static boolean gone(Path file) {
+    Path dir = Objects.requireNonNull(file.toAbsolutePath().getParent());
+    boolean inRecords = ".jagt".equals(String.valueOf(dir.getFileName()));
+    if (Files.isDirectory(inRecords ? Objects.requireNonNull(dir.getParent()) : dir)) {
+      return false;
+    }
+    log.atInfo()
+        .setMessage("master write dropped")
+        .addKeyValue("file", file)
+        .addKeyValue("cause", "the worktree is gone")
+        .log();
+    return true;
   }
 
   /** Empty where none was written, or it could not be read. */

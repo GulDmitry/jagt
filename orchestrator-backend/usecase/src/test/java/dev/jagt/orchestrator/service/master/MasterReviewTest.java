@@ -5,6 +5,8 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -16,6 +18,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.Turn;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -167,6 +170,32 @@ class MasterReviewTest {
 
       assertThat(written).isFalse();
       assertThat(worktree.resolve(MasterReview.FILE)).content().isEqualTo("VERDICT: ready\n");
+    }
+
+    @Test
+    void dropsVerdictAsGoneAtInfoWhereDoneRemovedTheWorktree() {
+      Path removed = worktree.resolve("removed");
+      TaskState gone = aliasedTask("proj", removed.toString(), TaskStatus.REVIEW_PENDING).build();
+      state.putTask("a1", gone);
+      try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
+        boolean written =
+            reviews.write(
+                "a1", gone, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
+
+        assertThat(written).isFalse();
+        assertThat(removed).doesNotExist();
+        assertThat(log.events()).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
+      }
+    }
+
+    @Test
+    void logsErrorWhereTheFileInAnExistingWorktreeCannotBeWritten() throws Exception {
+      Files.createDirectory(worktree.resolve(MasterReview.FILE));
+      try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
+        stateless.write("a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
+
+        assertThat(log.events()).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
+      }
     }
 
     @Test
