@@ -78,6 +78,17 @@ class FixedBugCommitsTest {
 
       assertThat(FixedBugCommits.defect(fix)).isEmpty();
     }
+
+    @Test
+    void buildLogicSourceFixWithCaseNonePasses() {
+      Commit fix =
+          new Commit(
+              SHA,
+              "A fix\n\nDefect-family: L\nCase: none\n",
+              List.of("orchestrator-backend/build-logic/src/main/java/A.java"));
+
+      assertThat(FixedBugCommits.defect(fix)).isEmpty();
+    }
   }
 
   @Nested
