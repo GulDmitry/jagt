@@ -74,6 +74,7 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
   `AbortedConnectionFilter` (Logback predates the context). A global is a second constructor nobody sees; a hook only
   tests call sidesteps `constructors-called-from-main`. Existing offenders sit in the frozen store
   `src/test/resources/archunit/`, which only shrinks.
+- A rule grandfathering old code reads a file-based store or the last release tag's range, never a constant (fitness row `repository-state-literals`).
 - Over the ceiling, group by composition and never inheritance, or use a registry of small units
   (`surface/mcp/McpTools`, `Move.actions()`).
 - **English and UTC** ([0055](../decisions/0055-jagt-speaks-english-and-keeps-utc.md)):
