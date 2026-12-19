@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -193,6 +196,31 @@ class MasterDecisionsTest {
     decisions.record(task, "- keep v2 beside v3  ");
 
     assertThat(decisions.of(task)).isEqualTo("- keep v2 beside v3");
+  }
+
+  @Test
+  void dropsDecisionAsGoneAtInfoWhereDoneRemovedTheWorktree(@TempDir Path root) {
+    Path removed = root.resolve("removed");
+    MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
+    TaskState task =
+        TaskStateBuilder.of("proj", removed.toString(), TaskStatus.REVIEW_PENDING).build();
+    try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
+      decisions.record(task, "- keep v2 beside v3");
+
+      assertThat(log.events()).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
+    }
+  }
+
+  @Test
+  void keepsNoRoundsAndRecreatesNoWorktreeWhereDoneRemovedIt(@TempDir Path root) {
+    Path removed = root.resolve("removed");
+    MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
+    TaskState task =
+        TaskStateBuilder.of("proj", removed.toString(), TaskStatus.REVIEW_PENDING).build();
+
+    decisions.returned(task, 1, List.of());
+
+    assertThat(removed).doesNotExist();
   }
 
   @Test
