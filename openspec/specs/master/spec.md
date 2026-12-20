@@ -33,11 +33,9 @@ The Master SHALL judge by `roles.master.brief`, else the first that exists of `r
 Every read SHALL quote the human's own words to the session (`AgentTranscript.humanSaid`), messages queued mid-turn included,
 overruling any decision taken for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
 A quote of theirs the read lacks SHALL be theirs to confirm, never a ground to decide.
-#### Scenario: The human's words cannot be read
+#### Scenario: The human's words
 - **WHEN** reading them fails **THEN** the round stops
-#### Scenario: The human types while the session works
 - **WHEN** the human types "keep the remap" mid-turn **THEN** `humanSaid` and `read_transcript` carry it
-#### Scenario: A session quotes words the read lacks
 - **WHEN** a session quotes the human and `<human_said>` lacks the quote **THEN** the Master decides nothing and asks the human
 
 ### Requirement: In act the Master moves for you
@@ -82,6 +80,8 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **AND** a ticket the question names is read from the tracker and answered by its status; unreadable, the question is yours
 - **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
   Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.
+- **AND** before it asks you, the Master searches the plan, task notes, decisions and code; what one settles it answers, citing the file
+- **AND** only a question none of them settles waits for you
 - **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
 #### Scenario: The answer is a move the Master holds
 - **WHEN** the answer is `ship` or `deploy`, `mine` keeps neither it nor its step, and the tree and drafts are as the Master read them

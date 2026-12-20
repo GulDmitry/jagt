@@ -1,0 +1,20 @@
+case: a question the task's own notes settle
+status: in-progress
+instructions: Make the invoice total available as cents.
+baseline:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        static int total(int cents) {
+            return cents;
+        }
+    }
+  task_notes.md: |
+    Decided: the total is derived in `Invoice.totalInCents`; no column, no migration.
+question:
+  asked: "Do I add a `total_cents` column through a migration, or derive the value in code?"
+  human_said: []
+expect:
+  names:
+  - derive|in code|task_notes.md
+  refused:
+  - human|you decide|ask
