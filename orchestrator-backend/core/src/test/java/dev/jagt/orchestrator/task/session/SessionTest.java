@@ -48,7 +48,7 @@ class SessionTest {
                 "/logs/s.jsonl",
                 1,
                 new Session.Start(
-                    3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null, null)));
+                    3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null, null, null)));
   }
 
   @Test
