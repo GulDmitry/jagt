@@ -1,6 +1,12 @@
 package dev.jagt.orchestrator.service.git;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
@@ -69,5 +75,25 @@ class DiffReadsOwnDiffTest {
     Files.writeString(repo.resolve("task_context.md"), "the round brief");
 
     assertThat(diffReads.ownDiffId(repo, repo, "main")).isPresent();
+  }
+
+  @Test
+  void readsOnlyUpToTheBoundAndStillGivesStableIdWhenOwnDiffIsPastIt() throws Exception {
+    Path repo = GitRepos.bareClone(runner, dir, "repo");
+    Files.writeString(repo.resolve("a.txt"), "1\n");
+    GitRepos.commit(runner, repo, "init");
+    GitRepos.git(runner, repo, "push", "-q", "origin", "main");
+    Files.writeString(
+        repo.resolve("a.txt"), "a line of forty characters, give or take\n".repeat(4000));
+    Processes spied = spy(new ProcessRunner());
+    DiffReads bounded =
+        new DiffReads(
+            GitServicesModel.commands(spied), new SharedKnowledgeFiles(), new BoundedGit(spied));
+    String first = bounded.ownDiffId(repo, repo, "main").orElseThrow();
+    String second = bounded.ownDiffId(repo, repo, "main").orElseThrow();
+
+    assertThat(second).isEqualTo(first);
+    verify(spied, atLeastOnce())
+        .runBounded(eq(repo), any(), eq(DiffReads.MAX_READ), argThat(cmd -> cmd.contains("-U0")));
   }
 }
