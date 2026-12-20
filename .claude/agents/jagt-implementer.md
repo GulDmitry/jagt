@@ -26,7 +26,7 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    failure it names before the next run.
    Its trailing `read:` lines name the specs and rules governing those files: read them before you change anything.
    A review round or a one-line fix re-runs it only on the files it touched.
-   `./gradlew pitestDiff -PpitestDiff=release` runs once, at the done step; the brief's done command runs once, after the last round, never a cached green; the rule tests are the batch gate's.
+   `./gradlew pitestDiff -PpitestDiff=release` runs once, before your commit, whatever done command the brief names; the brief's done command runs once, after the last round, never a cached green; the rule tests are the batch gate's.
    The full suite is never run: the session that launched you runs its batch's modules as AGENTS.md "Tests" says.
    A `roleEval` or `promptEval` line is skipped and named in your report: each bills model calls, and the batch gate runs it once.
    One Gradle run per tree at a time: a second one rewrites the class dirs the first is reading.
