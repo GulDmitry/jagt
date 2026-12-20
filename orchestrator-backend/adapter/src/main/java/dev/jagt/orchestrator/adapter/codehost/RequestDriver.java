@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import java.util.List;
 
@@ -13,11 +14,8 @@ public interface RequestDriver {
 
   Answer<String> openRequestOf(HostSettings host, String remoteUrl, String branch);
 
-  /**
-   * The newest note's id of each unresolved thread of the request not answered last by the account
-   * the host's CLI acts as.
-   */
-  Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl);
+  /** The unresolved threads of the request, as {@code CodeHost.openThreads} words them. */
+  Answer<OpenThreads> openThreads(HostSettings host, String requestUrl);
 
   /** Every note's id of each thread the host reports resolved. */
   Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl);

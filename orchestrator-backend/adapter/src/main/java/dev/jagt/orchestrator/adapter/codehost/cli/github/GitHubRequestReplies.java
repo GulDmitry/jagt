@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.github;
 
+import dev.jagt.orchestrator.adapter.codehost.cli.ThreadText;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,24 +23,40 @@ final class GitHubRequestReplies {
     return output.strip().lines().reduce((_, second) -> second).orElse("");
   }
 
-  static List<String> unresolved(String output) {
+  static OpenThreads openThreads(String output) {
     JsonNode data = JSON.readTree(output).path("data");
     String me = data.path("viewer").path("login").asString("");
     List<String> ids = new ArrayList<>();
+    List<String> unresolved = new ArrayList<>();
     data.path("repository")
         .path("pullRequest")
         .path("reviewThreads")
         .path("nodes")
-        .forEach(thread -> {
-          JsonNode newest = thread.path("comments").path("nodes").path(0);
-          String author = newest.path("author").path("login").asString("");
-          if (!thread.path("isResolved").asBoolean(false)
-              && !newest.isMissingNode()
-              && (AiLine.opens(newest.path("body").asString("")) || notFromMe(author, me))) {
-            ids.add(newest.path("databaseId").asString(""));
-          }
-        });
-    return ids;
+        .forEach(thread -> collectOpen(ids, unresolved, thread, me));
+    return OpenThreads.of(ids, unresolved, me);
+  }
+
+  private static void collectOpen(
+      List<String> ids, List<String> unresolved, JsonNode thread, String me) {
+    JsonNode notes = thread.path("comments").path("nodes");
+    JsonNode newest = notes.path(notes.size() - 1);
+    if (thread.path("isResolved").asBoolean(false) || newest.isMissingNode()) {
+      return;
+    }
+    unresolved.add(text(notes));
+    String author = newest.path("author").path("login").asString("");
+    if (AiLine.opens(newest.path("body").asString("")) || notFromMe(author, me)) {
+      ids.add(newest.path("databaseId").asString(""));
+    }
+  }
+
+  private static String text(JsonNode notes) {
+    List<ThreadText.Note> written = new ArrayList<>();
+    notes.forEach(note ->
+        written.add(
+            new ThreadText.Note(
+                note.path("author").path("login").asString(""), note.path("body").asString(""))));
+    return ThreadText.of(notes.path(0).path("url").asString(""), written);
   }
 
   static List<String> resolved(String output) {

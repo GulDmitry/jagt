@@ -58,7 +58,7 @@ class HeadlessClaudeCodeHostAssistantTest {
       List<String> command = runner.command();
       assertThat(command)
           .anyMatch(argument ->
-              argument.contains("ONE read of the request with its discussion notes")
+              argument.contains("ONE read of the request WITHOUT its discussion notes")
                   && argument.contains("ONE read of its pipelines")
                   && argument.contains("Never read again a result you already hold"));
     }
@@ -133,141 +133,20 @@ class HeadlessClaudeCodeHostAssistantTest {
   @Nested
   class ThreadRelay {
     @Test
-    void asksForEveryNoteOfThreadSoReplyToReplyIsNotReadAsAnAnsweredComment() {
+    void asksTheModelForNoThreadSoItReadsNoDiscussionOfLargeRequest() {
 
-      assistant.readReview("https://host/mr/9");
-
-      List<String> command = runner.command();
-      assertThat(command)
-          .anyMatch(argument ->
-              argument.contains(
-                      "ONE entry per DISCUSSION THREAD still awaiting an answer, never one per"
-                          + " note")
-                  && argument.contains("keep EVERY note in it, oldest first")
-                  && argument.contains(
-                      "never drop a note because an earlier one already answers it"));
-    }
-
-    @Test
-    void readsThreadsNotesOutOfTheEnvelopeAsOneRelayableBlock() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              "{\"structured_output\":{\"exists\":true,\"approved\":false,\"pipelineStatus\":\"success\",\"openedAt\":\"\",\"threads\":[\"https://host/mr/9#note_1\\n"
-                  + "bot: quote the pattern\\n"
-                  + "dev: the rule IS a pattern\\n"
-                  + "bot: then bound the input\"]}}",
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().threads())
-          .containsExactly(
-              "https://host/mr/9#note_1\nbot: quote the pattern\n"
-                  + "dev: the rule IS a pattern\nbot: then bound the input");
-    }
-
-    @Test
-    void keepsAnOverlongThreadsNewestNotesRatherThanItsOpeningComment() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              "{\"structured_output\":{\"exists\":true,\"approved\":false,\"pipelineStatus\":"
-                  + "\"success\",\"openedAt\":\"\",\"threads\":[\"bot:"
-                  + " "
-                  + "x".repeat(3000)
-                  + "\\ndev: it is bound\\nbot: then bound the input\"]}}",
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().threads())
-          .singleElement()
-          .asString()
-          .startsWith("…")
-          .endsWith("\ndev: it is bound\nbot: then bound the input");
-    }
-
-    @Test
-    void leavesThreadTheAgentAnsweredLastToTheReviewer() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              """
-              {"type":"result","is_error":false,
-               "structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
-              "signedInAs":"lee","threads":["https://host/mr/9#note_1\\nmia: Why is this loop not bounded?\\n\
-              lee: The page size bounds it, see Paging.java"]}}\
-              """,
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().threads()).isEmpty();
-      assertThat(facts.get().discussion().awaitingReviewer())
-          .containsExactly(
-              """
-              https://host/mr/9#note_1
-              mia: Why is this loop not bounded?
-              lee: The page size bounds it, see Paging.java\
-              """);
-    }
-
-    @Test
-    void relaysThreadWhoseNewestNoteOpensWithTheAiLineEvenWhereTheAgentsAccountPostedIt() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              """
-              {"type":"result","is_error":false,
-               "structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
-              "signedInAs":"lee","threads":["https://host/mr/9#note_1\\nlee: AI review note: react with a \
-              thumbs up if it helps, a thumbs down if it does not. Unbounded loop."]}}\
-              """,
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().threads()).hasSize(1);
-      assertThat(facts.get().discussion().awaitingReviewer()).isEmpty();
-    }
-
-    @Test
-    void leavesTheNoteIdsModelWritesUnreadBecauseTheHostGivesThem() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              """
-              {"type":"result","is_error":false,
-               "structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
-              "signedInAs":"lee","newestNotes":["note_2","note_5"],\
-              "threads":["https://host/mr/9#note_1\\nmia: Why?","https://host/mr/9#note_4\\nmia: And?"]}}\
-              """,
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().newestNotes()).isEmpty();
-    }
-
-    @Test
-    void asksForTheTwentyOldestThreadsAndTheirTotalSoLargeRequestStaysReadable() {
       assistant.readReview("https://host/mr/9");
 
       assertThat(runner.command())
           .anyMatch(argument ->
-              argument.contains("only the 20 whose first note is OLDEST")
-                  && argument.contains("threadsTotal: how many threads still await an answer")
-                  && argument.contains("at most 20, the ones whose first note is OLDEST"));
+              argument.contains("Never read the threads or notes")
+                  && !argument.contains("threadsTotal")
+                  && !argument.contains("signedInAs")
+                  && !argument.contains("\"threads\""));
     }
 
     @Test
-    void countsTheThreadsTheReadLeftOutOfItsCap() {
+    void carriesNoThreadOfItsOwnWhateverTheModelAnswered() {
       runner.answering(
           new Processes.Result(
               0,
@@ -279,41 +158,8 @@ class HeadlessClaudeCodeHostAssistantTest {
 
       var facts = assistant.readReview("https://host/mr/9").facts();
 
-      assertThat(facts.orElseThrow().discussion().omitted()).isEqualTo(172);
-    }
-
-    @Test
-    void omitsNoThreadWhereTheReadListsThemAll() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              """
-              {"structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
-              "threadsTotal":1,"threads":["https://host/mr/9#note_1\\nmia: Why?"]}}\
-              """,
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
+      assertThat(facts.orElseThrow().discussion().threads()).isEmpty();
       assertThat(facts.orElseThrow().discussion().omitted()).isZero();
-    }
-
-    @Test
-    void relaysThreadOfExactlyTheLimitWhole() {
-      runner.answering(
-          new Processes.Result(
-              0,
-              "{\"structured_output\":{\"exists\":true,\"approved\":false,\"pipelineStatus\":\"su"
-                  + "ccess\","
-                  + "\"openedAt\":\"\",\"threads\":[\""
-                  + "x".repeat(2000)
-                  + "\"]}}",
-              ""));
-
-      var facts = assistant.readReview("https://host/mr/9").facts();
-
-      assertThat(facts).isPresent();
-      assertThat(facts.get().discussion().threads()).containsExactly("x".repeat(2000));
     }
   }
 

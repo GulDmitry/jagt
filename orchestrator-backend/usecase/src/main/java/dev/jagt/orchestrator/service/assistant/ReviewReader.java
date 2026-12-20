@@ -33,12 +33,11 @@ public class ReviewReader {
   /** The review round for {@code reviewRequestUrl}; any paid read is charged to {@code taskId}. */
   public Answer<ReviewFacts> read(String taskId, String reviewRequestUrl) {
     var answer =
-        PaidRead.untilUsable(
+        PaidRead.untilWithoutViolations(
             policy,
             reviewRequestUrl,
             _ -> assistants.codeHost().readReview(reviewRequestUrl),
-            ReviewRead::violations,
-            facts -> ReviewRead.violations(facts).isEmpty());
+            ReviewRead::violations);
     // Charged even when the read came back empty: every call was paid for either way.
     usage.chargeTask(taskId, answer.usage());
     return new Answer<>(

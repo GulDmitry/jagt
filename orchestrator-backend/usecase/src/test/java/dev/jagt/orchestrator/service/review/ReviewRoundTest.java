@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -54,21 +55,23 @@ class ReviewRoundTest {
           TokenUsage.NONE);
   private final Answer<String> openAtEight =
       new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
-  private final Answer<List<String>> noNotes =
-      new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+  private final Answer<OpenThreads> noNotes =
+      new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE);
 
   @BeforeEach
   void readsQuietRoundWithNoNotesUnlessTestSaysOtherwise() {
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(quietRound);
-    when(host.unresolvedNotes("proj", "http://mr/1")).thenReturn(noNotes);
+    when(host.openThreads("proj", "http://mr/1")).thenReturn(noNotes);
   }
 
   @Test
   void readsTheSameRoundTwiceWhereTheModelWroteOtherNoteIdsButTheHostGivesTheSame() {
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(renamedFirst).thenReturn(renamedSecond);
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
-    when(host.unresolvedNotes("proj", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(List.of("301")), TokenUsage.NONE));
+    when(host.openThreads("proj", "http://mr/1"))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
 
     ReviewFacts first = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
     ReviewFacts second = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
@@ -81,7 +84,7 @@ class ReviewRoundTest {
   void carriesNoNoteIdWhereTheHostCouldNotBeAsked() {
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(renamedFirst);
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
-    when(host.unresolvedNotes("proj", "http://mr/1"))
+    when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "gh exited 1"));
 
     ReviewFacts facts = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
@@ -104,7 +107,7 @@ class ReviewRoundTest {
 
     round.read("ABC-1", "proj", "http://mr/1");
 
-    verify(host, never()).unresolvedNotes("proj", "http://mr/1");
+    verify(host, never()).openThreads("proj", "http://mr/1");
   }
 
   @Test
@@ -145,9 +148,11 @@ class ReviewRoundTest {
   @Test
   void readsTheRequestAgainWhenPollFindsNewNoteUnderAnUnchangedFingerprint() {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
-    when(host.unresolvedNotes("proj", "http://mr/1"))
+    when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(noNotes)
-        .thenReturn(new Answer<>(Optional.of(List.of("301")), TokenUsage.NONE));
+        .thenReturn(
+            new Answer<>(
+                Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
 
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));

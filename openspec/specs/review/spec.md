@@ -141,7 +141,7 @@ A GitHub request with no review required SHALL count as approved once someone ap
 
 ### Requirement: An unchanged round is relayed once
 `TaskStops.round` SHALL keep a digest of each round relayed: the failing job and the pushed tip while the checks are red,
-and the sorted newest note ids. The host gives those ids (`CodeHost.unresolvedNotes`), never the model.
+and the sorted newest note ids. The host gives those ids (`CodeHost.openThreads`), never the model.
 A round equal to the last one the session answered SHALL NOT be relayed again, whatever the brief's wording,
 unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget the digests.
 #### Scenario: A ship between two equal reads

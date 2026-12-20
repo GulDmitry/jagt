@@ -11,7 +11,6 @@ import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -27,7 +26,6 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
   private static final Duration REVIEW_TIMEOUT = Duration.ofMinutes(6);
 
   private static final int MAX_RELAYED = 2000;
-  static final int MAX_THREADS = 20;
 
   private final HeadlessClaude claude;
 
@@ -63,9 +61,9 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         <role>You sweep one merge/pull request for its review state.</role>
         <task>Review sweep of the merge/pull request at %s via the matching code-host MCP tools.</task>
         <steps>
-        Take the fewest reads: ONE read of the request with its discussion notes, in a single page as large \
-        as the host allows, and ONE read of its pipelines. Never read again a result you already hold: \
-        every later turn pays for it again.
+        Take the fewest reads: ONE read of the request WITHOUT its discussion notes, and ONE read of its \
+        pipelines. Never read the threads or notes: another reader has them. Never read again a result \
+        you already hold: every later turn pays for it again.
         1. Read the request: whether it exists, whether a human reviewer APPROVED it, when it was opened.
         2. LIST this request's pipelines (or its head commit's check runs) with the host's own tool and read \
         the newest one. Its result is the status: never the merge status (mergeable, can_be_merged), never \
@@ -75,13 +73,6 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         4. Where that log only points at an external analysis (a quality gate, a scanner), read its verdict \
         with that tool's own MCP when one is available. Tools an MCP keeps behind a discovery or category \
         tool are yours to activate first.
-        5. Find every thread holding a resolvable note that is not resolved. A RESOLVED thread is CLOSED: \
-        leave it out, whatever landed in it since. Take each of them WHOLE from that one read of the \
-        request, with a further read only for a thread it cut short, and keep EVERY note in it, oldest \
-        first, bots and humans alike — never drop a note because an earlier one already answers it, an answer being what the exchange is. Count them ALL, but read \
-        only the %3$d whose first note is OLDEST: the rest wait for a later read, and listing fewer than \
-        all of them is no failure.
-        6. Read the account these tools act as with the host's current-user tool.
         </steps>
         <output_format>
         - exists: whether the request is there.
@@ -104,19 +95,8 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         open or a merged one.
         - openedAt: the request's OWN creation timestamp as the host reports it (ISO-8601; empty string if \
         it does not say).
-        - threadsTotal: how many threads still await an answer on the whole request, however many you list.
-        - threads: ONE entry per DISCUSSION THREAD still awaiting an answer, never one per note, at most %3$d, \
-        the ones whose first note is OLDEST. One string \
-        per thread: its own link (or file:line) on the first line, then one line per note as \
-        "<author>: <body>". Copy each body as the host gives it, cut at its first 60 words, never \
-        paraphrased and never summarised: a thread read twice must read the same. Empty array where no \
-        thread awaits an answer.
-        - signedInAs: that account's username exactly as a note names its author; empty string where you \
-        could not read it.
         </output_format>
         <examples>
-        threads: ["https://host.invalid/shop/merge_requests/9#note_1\\nmia: Why is this loop not bounded?\\n\
-        lee: The page size bounds it, see Paging.java"]
         pipelineFailure (a failed pipeline): "unit-tests\\nCartTest.leavesShippingOutOfTheDiscount: expected \
         60 but was 55"
         </examples>
@@ -124,7 +104,7 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         listing you could not get is pipelineStatus=unknown with failure="" and its cause in pipelineFailure.</failure>
         Respond directly, no preamble.\
         """
-            .formatted(mrUrl, (FAILURE_RULE + DATA_RULE).strip(), MAX_THREADS);
+            .formatted(mrUrl, (FAILURE_RULE + DATA_RULE).strip());
     return claude
         .read(
             prompt, ReviewRead.SCHEMA.json(), mrUrl, AssistantCallKind.REVIEW_SWEEP, REVIEW_TIMEOUT)
@@ -140,41 +120,23 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
   }
 
   static ReviewFacts review(JsonNode n) {
-    List<String> threads = new ArrayList<>();
-    n.path("threads").forEach(t -> threads.add(cappedTail(t.asString(""))));
     return new ReviewFacts(
-            new ReviewFacts.Request(
-                n.path("exists").asBoolean(false),
-                n.path("approved").asBoolean(false),
-                n.path("merged").asBoolean(false),
-                n.path("closed").asBoolean(false),
-                HostStamp.epochMillis(n.path("openedAt").asString(""))),
-            new ReviewFacts.Pipeline(
-                n.path("pipelineStatus").asString(""),
-                capped(n.path("pipelineFailure").asString("")),
-                n.path("pipelineUrl").asString("")),
-            new ReviewFacts.Discussion(
-                threads,
-                List.of(),
-                List.of(),
-                Math.max(0, n.path("threadsTotal").asInt(threads.size()) - threads.size())))
-        .answeredBy(n.path("signedInAs").asString(""));
+        new ReviewFacts.Request(
+            n.path("exists").asBoolean(false),
+            n.path("approved").asBoolean(false),
+            n.path("merged").asBoolean(false),
+            n.path("closed").asBoolean(false),
+            HostStamp.epochMillis(n.path("openedAt").asString(""))),
+        new ReviewFacts.Pipeline(
+            n.path("pipelineStatus").asString(""),
+            capped(n.path("pipelineFailure").asString("")),
+            n.path("pipelineUrl").asString("")),
+        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
   }
 
   /** Relayed into a worktree file, so a host that answered with a whole build log is cut here. */
   private static String capped(String excerpt) {
     String trimmed = excerpt.strip();
     return trimmed.length() <= MAX_RELAYED ? trimmed : trimmed.substring(0, MAX_RELAYED) + "…";
-  }
-
-  /**
-   * A thread runs oldest note first, and the round answers its NEWEST: an over-long one loses its
-   * head.
-   */
-  private static String cappedTail(String thread) {
-    String trimmed = thread.strip();
-    return trimmed.length() <= MAX_RELAYED
-        ? trimmed
-        : "…" + trimmed.substring(trimmed.length() - MAX_RELAYED);
   }
 }

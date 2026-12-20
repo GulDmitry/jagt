@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskState;
@@ -45,9 +46,9 @@ final class FaultAnswersModel {
     doAnswer(_ -> new Answer<>(Optional.empty(), TokenUsage.NONE))
         .when(ports.getCodeHost())
         .requestFingerprint(anyString(), anyString());
-    doAnswer(_ -> new Answer<>(Optional.of(List.of()), TokenUsage.NONE))
+    doAnswer(_ -> new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE))
         .when(ports.getCodeHost())
-        .unresolvedNotes(anyString(), anyString());
+        .openThreads(anyString(), anyString());
     doAnswer(_ -> scene.deploy().tip()).when(ports.getWorktrees()).pushedTips(any());
     doAnswer(_ -> false).when(ports.getWorktrees()).anythingNewToShip(any());
     doAnswer(_ -> review()).when(ports.getReader()).read(anyString(), anyString());

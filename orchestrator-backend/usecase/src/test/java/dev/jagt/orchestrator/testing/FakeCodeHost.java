@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.testing;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.util.List;
@@ -37,8 +38,8 @@ public record FakeCodeHost(Answer<List<String>> notes) implements CodeHost {
   }
 
   @Override
-  public Answer<List<String>> unresolvedNotes(String project, String requestUrl) {
-    return notes;
+  public Answer<OpenThreads> openThreads(String project, String requestUrl) {
+    return Answer.unavailable();
   }
 
   @Override

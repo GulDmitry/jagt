@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -249,10 +250,10 @@ class CommandPipelineTest {
   class NotesAndRequests {
     @Test
     void commandHostReadsNoNotesAndRunsNothing() {
-      Answer<List<String>> answer =
-          command.requests().unresolvedNotes(host, "https://ci.example.invalid/requests/9");
+      Answer<OpenThreads> answer =
+          command.requests().openThreads(host, "https://ci.example.invalid/requests/9");
 
-      assertThat(answer.facts()).contains(List.of());
+      assertThat(answer.facts()).contains(OpenThreads.NONE);
       verifyNoInteractions(processes);
     }
 
@@ -275,14 +276,15 @@ class CommandPipelineTest {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "n-7\n\n n-9 \n", ""));
 
-      Answer<List<String>> answer =
-          command.requests().unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
+      Answer<OpenThreads> answer =
+          command.requests().openThreads(noting, "https://ci.example.invalid/requests/9");
 
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
       assertThat(run.getValue())
           .containsExactly("/bin/ci-notes", "https://ci.example.invalid/requests/9");
-      assertThat(answer.facts()).contains(List.of("n-7", "n-9"));
+      assertThat(answer.facts())
+          .contains(OpenThreads.of(List.of("n-7", "n-9"), List.of("n-7", "n-9"), ""));
     }
 
     @Test
@@ -295,8 +297,8 @@ class CommandPipelineTest {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(2, "", "rate limited"));
 
-      Answer<List<String>> answer =
-          command.requests().unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
+      Answer<OpenThreads> answer =
+          command.requests().openThreads(noting, "https://ci.example.invalid/requests/9");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure())

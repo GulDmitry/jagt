@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -37,19 +38,18 @@ final class CommandRequests implements RequestDriver {
   }
 
   @Override
-  public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
+  public Answer<OpenThreads> openThreads(HostSettings host, String requestUrl) {
     if (host.host().notesCommand().isEmpty()) {
-      return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+      return new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE);
     }
     Answer<String> printed =
         run.run(host, "notesCommand", host.host().notesCommand(), Map.of("{request}", requestUrl));
     if (printed.facts().isEmpty()) {
       return HostAnswers.failureOf(printed);
     }
-    return new Answer<>(
-        Optional.of(
-            printed.facts().get().lines().map(String::strip).filter(id -> !id.isEmpty()).toList()),
-        TokenUsage.NONE);
+    List<String> ids =
+        printed.facts().get().lines().map(String::strip).filter(id -> !id.isEmpty()).toList();
+    return new Answer<>(Optional.of(OpenThreads.of(ids, ids, "")), TokenUsage.NONE);
   }
 
   @Override
