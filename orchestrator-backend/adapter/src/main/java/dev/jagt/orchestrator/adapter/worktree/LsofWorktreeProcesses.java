@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -63,12 +64,18 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
     if (reaped.isEmpty()) {
       return;
     }
-    for (Reapable r : reaped) {
-      ProcessHandle.of(Long.parseLong(r.pid())).ifPresent(ProcessHandle::destroyForcibly);
-    }
+    // A child may hold another cwd, and once its parent dies it is orphaned beyond finding.
+    List<ProcessHandle> doomed =
+        reaped.stream()
+            .flatMap(r -> ProcessHandle.of(Long.parseLong(r.pid())).stream())
+            .flatMap(handle -> Stream.concat(Stream.of(handle), handle.descendants()))
+            .distinct()
+            .toList();
+    doomed.forEach(ProcessHandle::destroyForcibly);
     log.atInfo()
         .setMessage("worktree processes reaped")
         .addKeyValue("path", worktree)
+        .addKeyValue("processes", doomed.size())
         .addKeyValue(
             "cmd",
             OneLine.clipped(String.join(",", reaped.stream().map(Reapable::command).toList())))

@@ -158,6 +158,23 @@ class SessionPhaseTest {
     }
 
     @Test
+    void isColdWhenJagtEndedItForIdlingWithinTheCacheLifetime() {
+      AgentTranscript runtime = mock(AgentTranscript.class);
+      Session ended =
+          Session.defaults()
+              .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, SessionPhase.IDLE_ENDED));
+
+      assertThat(SessionPhase.cold(ended, runtime, Duration.ofHours(1))).isTrue();
+    }
+
+    @Test
+    void isNotColdWhenItEndedForAnotherCauseWithinTheCacheLifetime() {
+      AgentTranscript runtime = mock(AgentTranscript.class);
+
+      assertThat(SessionPhase.cold(GONE, runtime, Duration.ofHours(1))).isFalse();
+    }
+
+    @Test
     void isNotColdWhenItHasSignedNothing() {
       AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(anyLong(), any())).thenReturn(true);

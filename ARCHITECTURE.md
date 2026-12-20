@@ -10,9 +10,8 @@ Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrato
 
 [The kinds](#the-kinds) · [Who decides](#who-decides) · [The rings](#the-rings) · [The flow machine](#the-flow-machine) ·
 [The artifact chain](#the-artifact-chain) · [Ports and who answers them](#ports-and-who-answers-them) ·
-[The package map](#the-package-map) · [Where a new thing goes](#where-a-new-thing-goes) ·
-[The board is two rings too](#the-board-is-two-rings-too) · [The agent system is a ring](#the-agent-system-is-a-ring) ·
-[Assembly validation](#assembly-validation) · [The build](#the-build)
+[The package map](#the-package-map) · [Where a new thing goes](#where-a-new-thing-goes) · [The board is two rings too](#the-board-is-two-rings-too) ·
+[The agent system is a ring](#the-agent-system-is-a-ring) · [Assembly validation](#assembly-validation) · [The build](#the-build)
 
 ## The kinds
 
@@ -291,6 +290,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, diff anchors, note poster |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
+| `job/idlesession` | usecase | which idle sessions end, and their ending |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
 | `job/stop` | usecase | stop reads |
 | `job/triage` | usecase | the triage role's job, panel and failure |

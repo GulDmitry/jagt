@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -13,8 +14,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Reads every open task's session each tick and alerts for the ones that have stopped in a status
- * where the agent should be working. What it finds is the session record's, written by the reducer
- * alone.
+ * where the agent should be working, and ends the ones that idle by design past their cache. What
+ * it finds is the session record's, written by the reducer alone.
  */
 @Service
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class WatchdogService implements BackgroundJob {
   private final StateService stateService;
   private final SessionVerdict verdicts;
   private final Clock clock;
+  private final SessionEndings endings;
 
   @Override
   public String id() {
@@ -36,7 +38,8 @@ public class WatchdogService implements BackgroundJob {
 
   @Override
   public String describe() {
-    return "alert when an agent has gone quiet in a status where it is supposed to be working";
+    return "alert when an agent has gone quiet in a status where it is supposed to be working, and"
+        + " end a session idle past its cache where it idles by design";
   }
 
   @Override
@@ -57,7 +60,10 @@ public class WatchdogService implements BackgroundJob {
   public void run() {
     long now = clock.millis();
     Map<String, TaskState> tasks = stateService.tasks();
-    tasks.forEach((taskId, task) -> verdicts.verdict(taskId, task, now));
+    tasks.forEach((taskId, task) -> {
+      verdicts.verdict(taskId, task, now);
+      endings.endIfIdle(taskId, task);
+    });
   }
 
   /**

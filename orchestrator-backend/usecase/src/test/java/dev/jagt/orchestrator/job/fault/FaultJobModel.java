@@ -3,10 +3,12 @@ package dev.jagt.orchestrator.job.fault;
 import static dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder.masterDeployJob;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
+import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.job.PointSweep;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.ReconcileJob;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
@@ -48,7 +50,9 @@ final class FaultJobModel {
                 CHANNEL,
                 new ChannelMessage(sent.point(), sent.taskId(), null, sent.title(), sent.body()));
     return new FaultStackModel.Jobs(
-        watchdogService().withRoot(root).build(state, ports.getProbe(), clock),
+        watchdogService()
+            .withRoot(root)
+            .build(state, ports.getProbe(), clock, mock(SessionEndings.class)),
         new ReconcileJob(
             reconciliations,
             new StepClocks(OrchestratorProperties.defaults(), config, ports.getReach()),

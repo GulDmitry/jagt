@@ -18,6 +18,9 @@ public enum SessionPhase {
   FAILED,
   GONE;
 
+  /** The cause an ended idle session carries, so a later prompt starts a fresh one. */
+  public static final String IDLE_ENDED = "idle past the cache lifetime";
+
   /** Whether an agent session is up: working, idle or quiet, not never started, failed or gone. */
   public boolean live() {
     return this == WORKING || this == IDLE || this == QUIET;
@@ -41,12 +44,24 @@ public enum SessionPhase {
   }
 
   /**
-   * Whether the session's last sign, in any phase, is past the cache lifetime; false where it
-   * signed nothing.
+   * Whether the session's last sign, in any phase, is past the cache lifetime, or jagt ended it for
+   * being so; false where it signed nothing.
    */
   public static boolean cold(Session session, AgentTranscript runtime, Duration cacheLifetime) {
     long lastSign = session.idleSince();
-    return lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime);
+    return endedIdle(session)
+        || (lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime));
+  }
+
+  private static boolean endedIdle(Session session) {
+    Session.Halt halt = session.halt();
+    return halt != null && halt.kind() == Session.Halt.Kind.GONE && IDLE_ENDED.equals(halt.cause());
+  }
+
+  /** Whether the task's status stands idle by design: not watched, or the agent reported WAIT. */
+  public static boolean idlesByDesign(TaskState task) {
+    return !StageStatuses.watched(task.standing().status())
+        || task.standing().report() == AgentReport.WAIT;
   }
 
   /**
@@ -86,8 +101,7 @@ public enum SessionPhase {
   }
 
   private static long stoppedSince(TaskState task) {
-    if (!StageStatuses.watched(task.standing().status())
-        || task.standing().report() == AgentReport.WAIT) {
+    if (idlesByDesign(task)) {
       return 0;
     }
     Session session = task.work().session();
