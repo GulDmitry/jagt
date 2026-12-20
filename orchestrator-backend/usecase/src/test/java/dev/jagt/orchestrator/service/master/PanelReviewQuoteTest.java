@@ -53,7 +53,7 @@ class PanelReviewQuoteTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(sources.quotes().round("ABC-1", reviewPending))
-        .thenReturn(Optional.of(new QuotedRound("", "", "", List.of(), "")));
+        .thenReturn(Optional.of(new QuotedRound("", "", "", "", List.of(), "")));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
   }
 
@@ -87,7 +87,7 @@ class PanelReviewQuoteTest {
                 | developer | is the code right |\
                 """));
     when(sources.quotes().round("ABC-1", reviewPending))
-        .thenReturn(Optional.of(new QuotedRound("", "+int x;\n", "", List.of(), "")));
+        .thenReturn(Optional.of(new QuotedRound("", "", "+int x;\n", "", List.of(), "")));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("stopped"));
 
     panel.review("ABC-1", reviewPending, judge);

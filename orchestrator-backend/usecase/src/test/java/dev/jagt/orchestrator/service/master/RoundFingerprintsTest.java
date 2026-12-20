@@ -5,7 +5,6 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.master.TestMasterReviewBuilder.masterReview;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -204,7 +203,7 @@ class RoundFingerprintsTest {
 
     @Test
     void readsTheRoundAnewWhenTheHumanSaidSomethingNewOverTheSameDiffAndKind() {
-      when(facts.ask(eq("ABC-1"), any())).thenReturn("Summary");
+      when(facts.request(any())).thenReturn("Brief");
       when(facts.notes(any())).thenReturn("");
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2")));
@@ -222,7 +221,7 @@ class RoundFingerprintsTest {
 
     @Test
     void readsTheRoundAnewWhenTheSessionsNotesChangedOverTheSameDiffAndKind() {
-      when(facts.ask(eq("ABC-1"), any())).thenReturn("Summary");
+      when(facts.request(any())).thenReturn("Summary");
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of()));
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
       when(facts.notes(any())).thenReturn("");

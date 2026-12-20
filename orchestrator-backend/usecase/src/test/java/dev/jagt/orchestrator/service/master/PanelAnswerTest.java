@@ -37,7 +37,7 @@ class PanelAnswerTest {
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
   private final ConfigFile.ArbiterConfig act =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
 
   private PanelAnswer panel;
   private TaskState inProgress;

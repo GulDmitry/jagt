@@ -245,7 +245,9 @@ touches, ask (rule 1) what the ticket leaves open, write `plan.md`, the whole ta
 behaviour the change touches, a mapping as one `source -> target` row each; a picture may repeat it, never hold
 what it lacks. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else yours, one `- `
 item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own` inside for
-yours. Several repositories add `## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; one
+yours. Where the request names a document as source of truth, each criterion is `<section> [here|elsewhere|wrong]`:
+a link to that document's section, never its text. Several repositories add `## Repositories`:
+`- [changed] <key>` or `- [unaffected: <why>] <key>` each; one
 it lacks, ask with `needsProject`; no repository: list every project it changes, registered or not. Then its
 checks in a fenced `probes` block jagt runs one by one, no shell: `command [repo=<key>] [exit=<n>] <argv>` in that
 repository's worktree, default the primary, never a path into another; `ref <ref>`, `artifact <path>`. A stack

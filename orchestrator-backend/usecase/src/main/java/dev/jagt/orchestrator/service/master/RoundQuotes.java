@@ -22,7 +22,8 @@ public class RoundQuotes {
         .humanSaid(task)
         .map(said ->
             new QuotedRound(
-                facts.ask(taskId, task),
+                facts.request(task),
+                facts.ticket(taskId).orElse(""),
                 facts.diff(task),
                 decisions.of(task),
                 said,
@@ -34,11 +35,18 @@ public class RoundQuotes {
         .humanSaid(task)
         .map(said ->
             new QuotedRound(
-                facts.ask(taskId, task), "", decisions.of(task), said, facts.notes(task)));
+                facts.request(task),
+                facts.ticket(taskId).orElse(""),
+                "",
+                decisions.of(task),
+                said,
+                facts.notes(task)));
   }
 
   Optional<QuotedRound> question(TaskState task) {
-    return facts.humanSaid(task).map(said -> new QuotedRound("", "", decisions.of(task), said, ""));
+    return facts
+        .humanSaid(task)
+        .map(said -> new QuotedRound("", "", "", decisions.of(task), said, ""));
   }
 
   List<NamedTickets.Fact> named(String taskId, String question) {

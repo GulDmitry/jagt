@@ -39,7 +39,7 @@ class PanelReviewRolesTest {
   private final ChargedReviews reviews = mock(ChargedReviews.class);
   private final RoleYields yields = mock(RoleYields.class);
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
   private final ConfigFile.ArbiterConfig judge =
