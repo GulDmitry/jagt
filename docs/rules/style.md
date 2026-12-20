@@ -55,6 +55,7 @@ AGENTS.md: every log line is structured. The file log is ECS JSON:
 ## Code quality
 
 Each rule below is AGENTS.md "Code" / "First priority"; only its why and details stand here.
+**Write it so the checks pass the first time**: the habit per check in [`write-clean.md`](style/write-clean.md).
 
 - **The test is the litmus of the production code**: ~5+ objects of setup or high cognitive load is a smell in the
   **production code**.
