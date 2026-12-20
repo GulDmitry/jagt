@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeIntakeCadence;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -18,6 +19,7 @@ public record TestHeadlessClaudeBuilder(
     AssistantProperties breaker,
     AssistantProperties properties,
     AssistantTurnCaps turnCaps,
+    int intakeMinutes,
     ClaudeProperties claude) {
 
   public static TestHeadlessClaudeBuilder headlessClaude() {
@@ -25,6 +27,7 @@ public record TestHeadlessClaudeBuilder(
         AssistantProperties.empty(),
         AssistantProperties.empty(),
         new AssistantTurnCaps(Map.of()),
+        10,
         ClaudeProperties.defaults());
   }
 
@@ -40,7 +43,8 @@ public record TestHeadlessClaudeBuilder(
             new HeadlessReplies(usage)),
         claude,
         properties,
-        turnCaps,
+        new AssistantCallPolicy(
+            turnCaps, new AssistantCacheTtl(new FakeIntakeCadence(intakeMinutes))),
         reads);
   }
 }

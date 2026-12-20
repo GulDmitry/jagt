@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.config.AssistantTurnCaps;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
@@ -66,6 +65,10 @@ class HeadlessClaude {
   /** The CLI's own tool carrying the answer a {@code --json-schema} asks for. */
   static final String STRUCTURED_OUTPUT = "StructuredOutput";
 
+  static final String FIVE_MINUTE_CACHE = "FORCE_PROMPT_CACHING_5M=1";
+
+  static final String HOUR_CACHE = "ENABLE_PROMPT_CACHING_1H=1";
+
   static final String RETRY_REASON =
       "\n\nYour last reply was prose without the "
           + STRUCTURED_OUTPUT
@@ -76,7 +79,7 @@ class HeadlessClaude {
   private final AssistantProcess process;
   private final ClaudeProperties claude;
   private final AssistantProperties assistant;
-  private final AssistantTurnCaps turnCaps;
+  private final AssistantCallPolicy policy;
   private final ReadOnlyTools readOnlyTools;
 
   /**
@@ -180,7 +183,7 @@ class HeadlessClaude {
     } else {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
     }
-    turnCaps
+    policy
         .maxTurnsFor(kind)
         .ifPresent(turns -> cmd.addAll(List.of("--max-turns", String.valueOf(turns))));
     if (assistant.model() != null && !assistant.model().isBlank()) {
@@ -219,9 +222,14 @@ class HeadlessClaude {
       String label) {
     String fence = UUID.randomUUID().toString();
     // A one-shot's prompt is never read again past its minutes, so the 1h TTL's double write price
-    // buys nothing.
+    // buys nothing; a polled kind outlasting five minutes is read again within the hour.
     List<String> fenced =
-        new ArrayList<>(List.of("env", "FORCE_PROMPT_CACHING_5M=1", MAX_RETRIES, AWAIT_MCP));
+        new ArrayList<>(
+            List.of(
+                "env",
+                policy.cachesForAnHour(kind) ? HOUR_CACHE : FIVE_MINUTE_CACHE,
+                MAX_RETRIES,
+                AWAIT_MCP));
     fenced.add(cmd.getFirst());
     fenced.addAll(
         List.of("--max-budget-usd", String.format(Locale.ROOT, "%.2f", assistant.maxCostUsd())));

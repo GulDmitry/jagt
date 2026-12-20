@@ -15,10 +15,16 @@ more than the common prefix from an earlier run, one of them more than 5 minutes
 Measured 2026-11-08 (`finished.jsonl`, 49 tasks, 75 gaps): a round's end to the next round's start, median 22 minutes,
 17 % under 5, 73 % under 60; a headless `-p` on a subscription writes at the 1h TTL unless forced (CLI 2.1.311).
 At about 1.5 gaps per task the 1h write breaks even near 3 rounds (estimate): the 5m TTL stays.
+Measured 2026-12-20 (live log): 70 intake polls, 10 minutes apart, each wrote its ~147K prefix again at 1.25×, the 5m
+cache expiring between polls. Under the 1h TTL a poll writes once an hour at 2× and reads the other five at 0.1×: about
+3× cheaper (estimate). This meets the first Reopen condition below.
 
 ## Decision
 
-- Every `HeadlessClaude` run, the Master's included, runs the CLI with `FORCE_PROMPT_CACHING_5M=1`: a 5m write costs 1.25×, a 1h write 2×.
+- Every `HeadlessClaude` run, the Master's included, runs with `FORCE_PROMPT_CACHING_5M=1`, bar the polled kind below:
+  a 5m write costs 1.25×, a 1h write 2×.
+- A polled kind whose configured cadence is over 5 and at most 60 minutes (today `INTAKE`, `tracker.everyMinutes`) runs with
+  `ENABLE_PROMPT_CACHING_1H=1` instead; a cadence of 5 or less, or over 60, keeps the 5m TTL.
 - Interactive sessions keep the 1h TTL: their next turn may come after five minutes.
 
 ## Rejected
