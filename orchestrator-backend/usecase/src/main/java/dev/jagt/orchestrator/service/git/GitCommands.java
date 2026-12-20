@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GitCommands {
 
-  private static final Duration GIT_TIMEOUT = Duration.ofMinutes(3);
+  static final Duration GIT_TIMEOUT = Duration.ofMinutes(3);
 
   private final ConcurrentMap<String, ReentrantLock> repoLocks = new ConcurrentHashMap<>();
   private final Processes processRunner;

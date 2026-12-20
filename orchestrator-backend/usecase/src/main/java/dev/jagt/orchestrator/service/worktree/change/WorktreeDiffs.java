@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -41,36 +42,49 @@ public class WorktreeDiffs {
   }
 
   /**
-   * Each repository's changes since its base, or why they could not be read; blank past what a
-   * prompt quotes.
+   * Each repository's changes since its base, or why they could not be read; past what a prompt
+   * quotes, each repository's totals and the whole file diffs that fit its share.
    */
   public String diff(TaskState task) {
     return diffRead(task).text();
   }
 
   public DiffRead diffRead(TaskState task) {
-    StringBuilder diff = new StringBuilder(BUILD_CAPACITY);
+    List<Object> parts = new ArrayList<>();
     List<String> failures = new ArrayList<>();
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      diff.append("# ").append(repo.project()).append('\n');
+      String project = Objects.requireNonNull(repo.project());
       try {
-        String base =
-            task.ticket()
-                .baseBranchOr(
-                    configService.project(Objects.requireNonNull(repo.project())).baseBranch());
-        diff.append(
-            diffReads.changesSince(
-                WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project())),
-                Path.of(repo.worktreePath()),
-                base));
+        String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
+        parts.add(
+            new QuotedDiff(
+                project,
+                diffReads.changesSince(
+                    WorktreeRepos.projectPath(configService, project),
+                    Path.of(repo.worktreePath()),
+                    base,
+                    MAX_QUOTED)));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
         WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
-        diff.append("jagt could not read it: ").append(e.getMessage()).append('\n');
+        parts.add("# " + project + "\njagt could not read it: " + e.getMessage() + "\n");
         failures.add(String.valueOf(e.getMessage()));
       }
     }
-    return new DiffRead(
-        diff.length() > MAX_QUOTED ? "" : diff.toString(), String.join("; ", failures));
+    return new DiffRead(quoted(parts), String.join("; ", failures));
+  }
+
+  private static String quoted(List<Object> parts) {
+    String whole =
+        parts.stream()
+            .map(part -> part instanceof QuotedDiff diff ? diff.whole() : (String) part)
+            .collect(Collectors.joining());
+    if (whole.length() <= MAX_QUOTED) {
+      return whole;
+    }
+    int share = MAX_QUOTED / parts.size();
+    return parts.stream()
+        .map(part -> part instanceof QuotedDiff diff ? diff.within(share) : (String) part)
+        .collect(Collectors.joining());
   }
 
   /**

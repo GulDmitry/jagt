@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.git.BoundedGit;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitRepos;
@@ -42,11 +43,17 @@ class WorktreeDiffsReviewKeyTest {
     WorktreeDiffs changes =
         new WorktreeDiffs(
             configService,
-            new DiffReads(GitServicesModel.commands(runner), new SharedKnowledgeFiles()),
+            new DiffReads(
+                GitServicesModel.commands(runner),
+                new SharedKnowledgeFiles(),
+                new BoundedGit(runner)),
             new ChangedFiles(
                 GitServicesModel.commands(runner),
                 new SharedKnowledgeFiles(),
-                new DiffReads(GitServicesModel.commands(runner), new SharedKnowledgeFiles())));
+                new DiffReads(
+                    GitServicesModel.commands(runner),
+                    new SharedKnowledgeFiles(),
+                    new BoundedGit(runner))));
     TaskState task =
         TaskStateBuilder.of("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
     Files.writeString(repo.resolve("a.txt"), "1\n2\n");

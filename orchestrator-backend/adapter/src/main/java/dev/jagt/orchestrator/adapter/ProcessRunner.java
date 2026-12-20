@@ -34,7 +34,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   @Override
   public Result run(
       @Nullable Path workingDir, Duration timeout, Map<String, String> env, List<String> command) {
-    return executions.execute(workingDir, timeout, env, null, command);
+    return executions.execute(workingDir, timeout, env, null, Integer.MAX_VALUE, command);
   }
 
   @Override
@@ -44,7 +44,13 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       Map<String, String> env,
       String stdin,
       List<String> command) {
-    return executions.execute(workingDir, timeout, env, stdin, command);
+    return executions.execute(workingDir, timeout, env, stdin, Integer.MAX_VALUE, command);
+  }
+
+  @Override
+  public Result runBounded(
+      @Nullable Path workingDir, Duration timeout, int maxStdoutChars, List<String> command) {
+    return executions.execute(workingDir, timeout, Map.of(), null, maxStdoutChars, command);
   }
 
   @Override
