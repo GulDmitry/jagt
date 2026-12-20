@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
@@ -81,7 +82,8 @@ class AssistantProcessTest {
               AssistantProperties.empty().withBreakerFailures(3),
               new FakeClock(),
               new ReachLedger()),
-          FakeHost.machine());
+          FakeHost.machine(),
+          new HeadlessReplies(mock(UsageTracker.class)));
 
   @Test
   void startsNoProcessOnceThreeProviderFailuresInRowOpenedIt() {
@@ -120,7 +122,8 @@ class AssistantProcessTest {
                     .withBreakerCooldown(Duration.ofMinutes(5)),
                 clock,
                 new ReachLedger()),
-            FakeHost.machine());
+            FakeHost.machine(),
+            new HeadlessReplies(mock(UsageTracker.class)));
 
     @BeforeEach
     void opened() {

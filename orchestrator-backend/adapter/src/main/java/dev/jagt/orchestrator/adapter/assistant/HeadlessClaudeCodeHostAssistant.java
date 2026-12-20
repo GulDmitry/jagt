@@ -63,6 +63,9 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         <role>You sweep one merge/pull request for its review state.</role>
         <task>Review sweep of the merge/pull request at %s via the matching code-host MCP tools.</task>
         <steps>
+        Take the fewest reads: ONE read of the request with its discussion notes, in a single page as large \
+        as the host allows, and ONE read of its pipelines. Never read again a result you already hold: \
+        every later turn pays for it again.
         1. Read the request: whether it exists, whether a human reviewer APPROVED it, when it was opened.
         2. LIST this request's pipelines (or its head commit's check runs) with the host's own tool and read \
         the newest one. Its result is the status: never the merge status (mergeable, can_be_merged), never \
@@ -73,9 +76,9 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         with that tool's own MCP when one is available. Tools an MCP keeps behind a discovery or category \
         tool are yours to activate first.
         5. Find every thread holding a resolvable note that is not resolved. A RESOLVED thread is CLOSED: \
-        leave it out, whatever landed in it since. Read each of them WHOLE with the host's discussion tool \
-        and keep EVERY note in it, oldest first, bots and humans alike — never drop a note because an \
-        earlier one already answers it, an answer being what the exchange is. Count them ALL, but read \
+        leave it out, whatever landed in it since. Take each of them WHOLE from that one read of the \
+        request, with a further read only for a thread it cut short, and keep EVERY note in it, oldest \
+        first, bots and humans alike — never drop a note because an earlier one already answers it, an answer being what the exchange is. Count them ALL, but read \
         only the %3$d whose first note is OLDEST: the rest wait for a later read, and listing fewer than \
         all of them is no failure.
         6. Read the account these tools act as with the host's current-user tool.
