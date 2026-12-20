@@ -20,8 +20,8 @@ step); its settings deny the CLI's question dialog. A question reported at CI_PO
 `AgentReport.QUESTION` SHALL make `Move.owner` whoever `Turns.next` names, from any status, and the `DashboardLine` NEEDS INPUT. `YourMoveJob` SHALL
 ping once the projection turns a task YOU, or changes its advice while YOU, a report or not, after five seconds; not one already yours at start.
 #### Scenario: A step the Master may not take
-- **WHEN** its verdict leaves a plan or a round for you (`mine` names it)
-- **THEN** you are pinged once; a step the Master presses within five seconds pings nobody
+- **WHEN** its verdict leaves a plan or a round for you (`mine` names it) **THEN** you are pinged once
+- **AND** a step the Master presses within five seconds pings nobody, as does a plan it returns with findings
 
 ### Requirement: Silence is read by the watchdog and recorded by the reducer
 Each tick `WatchdogService` SHALL emit one `SessionSign.Read` per open task: its window's process (running, a dead shell, missing), print, log (named

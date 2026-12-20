@@ -91,8 +91,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 #### Scenario: A plan in act
 - **WHEN** `mine` is unset, the task opened in `plan` mode, or `mine` holds the plan's right (`plan` a task's first, `replan` each later)
 - **THEN** it approves nothing; the plan waits for your `approve-plan`
-- **WHEN** a later plan holds and `mine: [plan]`, or a first plan and `mine: [replan]`
-- **THEN** the Master approves it and no press is asked of you
+- **WHEN** a later plan holds and `mine: [plan]`, or a first plan and `mine: [replan]` **THEN** the Master approves it, no press asked of you
 #### Scenario: A plan handed back with a question
 - **WHEN** a session hands back `PLAN_PENDING` with a question, whatever `mine` holds
 - **THEN** the Master reviews the plan; the question is answered by that review, not by an answer without the plan
@@ -124,6 +123,7 @@ until the round ceiling stops it; a finding is the same by file, anchor and kind
 - **THEN** the fix is read anew; one with an earlier round's file, anchor and kind goes back `[repeat]`, reworded or not
 - **AND** a round of only repeats is a round like any, toward the ceiling that stops the task for you, never a question
 - **AND** a verdict `ready` beside findings counts as not ready
+- **AND** a plan review returns every finding in one round; a plan still holding findings after its second round is one question to you
 - **AND** the session fixes every instance its diff holds of a finding's pattern, not only the one cited
 #### Scenario: A skipped check or an unasked removal
 - **WHEN** a round skipped the acceptance check
