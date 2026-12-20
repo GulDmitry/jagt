@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
@@ -108,7 +109,10 @@ class WatchdogServiceEndingTest {
     SessionProbe real =
         new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build());
 
-    watchdogService().withRoot(root).build(world.getState(), real, new FakeClock()).run();
+    watchdogService()
+        .withRoot(root)
+        .build(world.getState(), real, new FakeClock(), mock(SessionEndings.class))
+        .run();
 
     TaskState task = world.getState().task("ABC-42").orElseThrow();
     assertThat(SessionPhase.of(task.work().session())).isEqualTo(SessionPhase.GONE);

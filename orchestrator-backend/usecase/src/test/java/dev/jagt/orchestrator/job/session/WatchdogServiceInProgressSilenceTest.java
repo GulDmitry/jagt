@@ -6,10 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -52,7 +54,7 @@ class WatchdogServiceInProgressSilenceTest {
     WatchdogService counting =
         TestWatchdogServiceBuilder.watchdogService()
             .withRoot(root)
-            .build(counted, world.getProbe(), new FakeClock());
+            .build(counted, world.getProbe(), new FakeClock(), mock(SessionEndings.class));
 
     counting.run();
     counting.run();

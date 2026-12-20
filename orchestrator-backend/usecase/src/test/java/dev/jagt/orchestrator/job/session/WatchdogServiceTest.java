@@ -1,18 +1,21 @@
 package dev.jagt.orchestrator.job.session;
 
 import static dev.jagt.orchestrator.job.TestWatchdogTaskBuilder.watchedTask;
+import static dev.jagt.orchestrator.job.session.TestSessionVerdictBuilder.sessionVerdict;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -67,6 +70,23 @@ class WatchdogServiceTest {
   }
 
   @Test
+  void offersEveryOpenTaskToTheIdleEnding() {
+    var task = watchedTask().withStatus(TaskStatus.REVIEW_PENDING).withLastActive(0).build();
+    world.getState().putTask("ABC-1", task);
+    SessionEndings endings = mock(SessionEndings.class);
+    WatchdogService watchdog =
+        new WatchdogService(
+            world.getState(),
+            sessionVerdict().build(world.getState(), world.getProbe()),
+            new FakeClock(),
+            endings);
+
+    watchdog.run();
+
+    verify(endings).endIfIdle("ABC-1", world.getState().task("ABC-1").orElseThrow());
+  }
+
+  @Test
   void writesNothingOnTheTicksOfTaskThatKeepsMoving() {
     world.getState().putTask("ABC-1", watchedTask().withLastActive(0).build());
     AtomicInteger writes = new AtomicInteger();
@@ -74,7 +94,9 @@ class WatchdogServiceTest {
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 300_000, null));
     WatchdogService counting =
-        watchdogService().withRoot(root).build(counted, world.getProbe(), new FakeClock());
+        watchdogService()
+            .withRoot(root)
+            .build(counted, world.getProbe(), new FakeClock(), mock(SessionEndings.class));
 
     counting.run();
     counting.run();
