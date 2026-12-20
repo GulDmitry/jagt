@@ -90,11 +90,11 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **THEN** nothing is pressed and the answer is relayed; after a change the next hand-back is read anew
 #### Scenario: A plan in act
 - **WHEN** `mine` is unset, the task opened in `plan` mode, or `mine` holds the plan's right (`plan` a task's first, `replan` each later)
-- **THEN** it approves nothing; the plan waits for your `approve-plan`
+- **THEN** it approves nothing and records the plan as read; the plan waits for your `approve-plan`
 - **WHEN** a later plan holds and `mine: [plan]`, or a first plan and `mine: [replan]` **THEN** the Master approves it, no press asked of you
 #### Scenario: A plan handed back with a question
 - **WHEN** a session hands back `PLAN_PENDING` with a question, whatever `mine` holds
-- **THEN** the Master reviews the plan; the question is answered by that review, not by an answer without the plan
+- **THEN** the review, not an answer without the plan, answers it; no verdict means one more ask, then you
 - **AND** a `ready` verdict sends its findings first, then approves only where it may
 #### Scenario: A session asks for a permission
 - **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied

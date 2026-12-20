@@ -64,3 +64,9 @@ One WARN and one board-head mark name channel, point and cause `channel backed u
 - **WHEN** a point is posted while the delivery backlog is full
 - **THEN** it is not dropped; one board-head mark names the channel and the cause
 - **AND** it is retried after 10 s and delivered once the backlog accepts it
+
+### Requirement: A wait on you is told again
+`YourMoveJob` SHALL tell a question or a plan again each hour it stays yours since its last tap, its title ending "(still waiting)".
+#### Scenario: A question stays open
+- **WHEN** a question has been yours for an hour since the tap **THEN** you are pinged again
+- **AND** a round or an approval waiting on you is not

@@ -28,6 +28,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class YourMoveJobTest {
 
@@ -84,6 +86,43 @@ class YourMoveJobTest {
     job.run();
 
     verify(notifications).send(argThat(sent -> "needs input".equals(sent.title())));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"40, 1", "61, 2"})
+  void tapsYouAgainOnlyOnceQuestionHasStayedOpenAnHourSinceTheTap(int minutes, int taps) {
+    state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
+    job.run();
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withMessage("which uniqueness rule")
+            .withReport(AgentReport.QUESTION)
+            .build());
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+
+    clock.advance(Duration.ofMinutes(minutes));
+    job.run();
+
+    verify(notifications, times(taps)).send(any());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"PLAN_PENDING, 2", "REVIEW_PENDING, 1"})
+  void tapsYouAgainOnlyForPlanOrQuestionOpenAnHour(TaskStatus status, int taps) {
+    state.putTask("ABC-1", yourMoveTask().build());
+    job.run();
+    state.putTask("ABC-1", yourMoveTask().withStatus(status).build());
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+
+    clock.advance(Duration.ofMinutes(61));
+    job.run();
+
+    verify(notifications, times(taps)).send(any());
   }
 
   @Test

@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.master.RoleYields;
 import dev.jagt.orchestrator.service.master.RoundFingerprints;
 import dev.jagt.orchestrator.service.master.RoundQuotes;
 import dev.jagt.orchestrator.service.master.RoundSources;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 
 final class JobMasterModel {
 
@@ -45,7 +46,8 @@ final class JobMasterModel {
             new PanelReview(
                 charges.charged(), briefs, sources, stored, new RoleYields(base.config())),
             new PanelPlan(charges.charged(), briefs, sources, stored),
-            sources);
+            sources,
+            new TurnMarks(state));
     return new MasterReviewJob(state, base.config(), panel, stored, ruling);
   }
 }
