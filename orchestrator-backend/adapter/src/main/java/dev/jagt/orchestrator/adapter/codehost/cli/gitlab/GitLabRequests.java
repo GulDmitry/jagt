@@ -8,10 +8,12 @@ import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,8 @@ import lombok.RequiredArgsConstructor;
 final class GitLabRequests implements RequestDriver {
 
   private static final String REQUEST_MARKER = "/merge_requests/";
+  private static final int PAGE_SIZE = 100;
+  private static final int MAX_PAGES = 50;
 
   private final HostCli cli;
 
@@ -86,9 +90,9 @@ final class GitLabRequests implements RequestDriver {
   }
 
   @Override
-  public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
+  public Answer<OpenThreads> openThreads(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
-        .map(this::unresolvedOf)
+        .map(address -> openThreadsOf(address, requestUrl))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
@@ -104,17 +108,43 @@ final class GitLabRequests implements RequestDriver {
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
-  private Answer<List<String>> unresolvedOf(HostAddress address) {
+  private Answer<OpenThreads> openThreadsOf(HostAddress address, String requestUrl) {
     return HostAnswers.then(
         cli.parsed(
             cli.run(address.hostname(), List.of("api", "--hostname", address.hostname(), "user")),
             GitLabRequestReplies::username),
         me ->
-            cli.parsed(
-                cli.run(
-                    address.hostname(),
-                    api(address, "/merge_requests/" + address.id() + "/discussions?per_page=100")),
-                output -> GitLabRequestReplies.unresolved(output, me)));
+            HostAnswers.then(
+                discussionPages(address),
+                pages ->
+                    new Answer<>(
+                        Optional.of(GitLabThreads.of(pages, me, requestUrl)), TokenUsage.NONE)));
+  }
+
+  private Answer<List<String>> discussionPages(HostAddress address) {
+    List<String> pages = new ArrayList<>();
+    for (int page = 1; page <= MAX_PAGES; page++) {
+      Answer<String> read =
+          cli.run(
+              address.hostname(),
+              api(
+                  address,
+                  "/merge_requests/"
+                      + address.id()
+                      + "/discussions?per_page="
+                      + PAGE_SIZE
+                      + "&page="
+                      + page));
+      Answer<Integer> size = cli.parsed(read, GitLabThreads::size);
+      if (size.facts().isEmpty()) {
+        return HostAnswers.failureOf(size);
+      }
+      pages.add(read.facts().get());
+      if (size.facts().get() < PAGE_SIZE) {
+        break;
+      }
+    }
+    return new Answer<>(Optional.of(pages), TokenUsage.NONE);
   }
 
   @Override

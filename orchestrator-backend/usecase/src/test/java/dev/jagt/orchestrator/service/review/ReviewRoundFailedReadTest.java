@@ -8,12 +8,12 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +28,8 @@ class ReviewRoundFailedReadTest {
 
   @BeforeEach
   void hostHoldsNoNotes() {
-    when(host.unresolvedNotes("proj", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(host.openThreads("proj", "http://mr/1"))
+        .thenReturn(new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE));
   }
 
   @Test

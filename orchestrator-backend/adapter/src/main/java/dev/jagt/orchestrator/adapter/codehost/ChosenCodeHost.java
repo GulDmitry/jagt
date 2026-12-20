@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
@@ -77,13 +78,13 @@ public class ChosenCodeHost implements CodeHost {
   }
 
   @Override
-  public Answer<List<String>> unresolvedNotes(String project, String requestUrl) {
+  public Answer<OpenThreads> openThreads(String project, String requestUrl) {
     return CodeHostChoice.ask(
         configService,
         project,
         drivers,
         CodeHostDriver::kinds,
-        (driver, host) -> driver.requests().unresolvedNotes(host, requestUrl));
+        (driver, host) -> driver.requests().openThreads(host, requestUrl));
   }
 
   @Override

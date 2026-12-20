@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -22,7 +23,7 @@ final class GitHubRequests implements RequestDriver {
       "query($owner:String!,$name:String!,$number:Int!){viewer{login}"
           + " repository(owner:$owner,name:$name){pullRequest(number:$number)"
           + "{reviewThreads(first:100){nodes{isResolved"
-          + " comments(last:1){nodes{databaseId author{login}}}}}}}}";
+          + " comments(first:100){nodes{databaseId url body author{login}}}}}}}}";
   private static final String RESOLVED_QUERY =
       "query($owner:String!,$name:String!,$number:Int!){"
           + "repository(owner:$owner,name:$name){pullRequest(number:$number)"
@@ -102,9 +103,9 @@ final class GitHubRequests implements RequestDriver {
   }
 
   @Override
-  public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
+  public Answer<OpenThreads> openThreads(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
-        .map(address -> threads(address, THREADS_QUERY, GitHubRequestReplies::unresolved))
+        .map(address -> threads(address, THREADS_QUERY, GitHubRequestReplies::openThreads))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
@@ -115,8 +116,7 @@ final class GitHubRequests implements RequestDriver {
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
-  private Answer<List<String>> threads(
-      HostAddress address, String query, Function<String, List<String>> read) {
+  private <T> Answer<T> threads(HostAddress address, String query, Function<String, T> read) {
     return cli.parsed(
         cli.run(
             address.hostname(),

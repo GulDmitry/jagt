@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import dev.jagt.orchestrator.task.review.AiLine;
 import java.util.ArrayList;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
@@ -23,12 +22,6 @@ final class GitLabRequestReplies {
 
   static String username(String output) {
     return JSON.readTree(output).path("username").asString("");
-  }
-
-  static List<String> unresolved(String output, String me) {
-    List<String> ids = new ArrayList<>();
-    JSON.readTree(output).forEach(discussion -> collectOpen(ids, discussion, me));
-    return ids;
   }
 
   static List<String> resolved(String output) {
@@ -70,21 +63,6 @@ final class GitLabRequestReplies {
     }
     if (resolvable && !open) {
       notes.forEach(note -> ids.add(note.path("id").asString("")));
-    }
-  }
-
-  private static void collectOpen(List<String> ids, JsonNode discussion, String me) {
-    JsonNode notes = discussion.path("notes");
-    boolean open = false;
-    for (JsonNode note : notes) {
-      open |= note.path("resolvable").asBoolean(false) && !note.path("resolved").asBoolean(false);
-    }
-    JsonNode newest = notes.path(notes.size() - 1);
-    String author = newest.path("author").path("username").asString("");
-    boolean mine = author.equalsIgnoreCase(me) && !me.isBlank();
-    boolean opening = notes.size() == 1 && AiLine.opens(newest.path("body").asString(""));
-    if (open && (opening || !mine)) {
-      ids.add(newest.path("id").asString(""));
     }
   }
 }

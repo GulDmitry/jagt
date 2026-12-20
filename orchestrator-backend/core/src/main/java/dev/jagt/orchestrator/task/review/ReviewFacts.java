@@ -31,11 +31,6 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
     return RoundKey.of(discussion.newestNotes().stream().distinct().sorted().toList());
   }
 
-  /** The same round with {@code ids}, the host's, as its newest notes. */
-  public ReviewFacts withNewestNotes(List<String> ids) {
-    return new ReviewFacts(request, pipeline, discussion.withNewestNotes(ids));
-  }
-
   public String noteFingerprint() {
     return noteKey().stored();
   }
@@ -115,7 +110,7 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
   public record Discussion(
       @With List<String> threads,
       @With List<String> awaitingReviewer,
-      @With List<String> newestNotes,
+      List<String> newestNotes,
       int omitted) {
 
     public Discussion {

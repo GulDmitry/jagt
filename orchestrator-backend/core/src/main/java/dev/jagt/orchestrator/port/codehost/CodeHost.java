@@ -44,12 +44,13 @@ public interface CodeHost {
   Answer<String> openRequestOf(String project, String remoteUrl, String branch);
 
   /**
-   * The host's id of the newest note of each unresolved thread of the request at {@code requestUrl}
-   * whose newest note is not by the account the host's CLI acts as, or opens the thread with the AI
-   * line ({@code AiLine}) whoever posted it; none unresolved is an empty list, a host that reads no
-   * notes the same.
+   * The unresolved threads of the request at {@code requestUrl} as the host reads them: the id of
+   * the newest note of each whose newest note is not by the account the host's CLI acts as, or
+   * which opens with the AI line ({@code AiLine}) whoever posted it, and the text of the oldest
+   * {@code OpenThreads.MAX_LISTED} of them with their total. None unresolved, or a host that reads
+   * no threads, is {@code OpenThreads.NONE}.
    */
-  Answer<List<String>> unresolvedNotes(String project, String requestUrl);
+  Answer<OpenThreads> openThreads(String project, String requestUrl);
 
   /**
    * The host's id of every note, the first and the newest included, of each thread of the request

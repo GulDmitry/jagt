@@ -159,10 +159,10 @@ class ChosenCodeHostTest {
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("none").build())));
 
-    Answer<List<String>> answer =
-        host.unresolvedNotes("shop", "https://git.example.invalid/shop/web/-/merge_requests/7");
+    var answer =
+        host.openThreads("shop", "https://git.example.invalid/shop/web/-/merge_requests/7");
 
-    assertThat(answer.facts()).contains(List.of());
+    assertThat(answer.facts().orElseThrow().total()).isZero();
   }
 
   @Nested

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -17,8 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * A request's round: the model's read of it, its note ids replaced by the host's own, and kept for
- * a poll that finds the request as that read left it.
+ * A request's round: the model's read of it, its threads the host's own, and kept for a poll that
+ * finds the request as that read left it.
  */
 @Component
 @Slf4j
@@ -33,11 +34,13 @@ public class ReviewRound {
 
   public Answer<ReviewFacts> read(String taskId, String project, String reviewRequestUrl) {
     Optional<String> fingerprint = fingerprint(project, reviewRequestUrl);
-    Optional<Answer<List<String>>> notesFirst =
-        fingerprint.map(_ -> codeHost.unresolvedNotes(project, reviewRequestUrl));
+    Optional<Answer<OpenThreads>> notesFirst =
+        fingerprint.map(_ -> codeHost.openThreads(project, reviewRequestUrl));
     Optional<String> mark =
         fingerprint.flatMap(read ->
-            notesFirst.flatMap(Answer::facts).map(ids -> read + "\n" + String.join(" ", ids)));
+            notesFirst
+                .flatMap(Answer::facts)
+                .map(open -> read + "\n" + String.join(" ", open.newestNotes())));
     Optional<LastRead> kept = kept(reviewRequestUrl, mark);
     if (kept.isPresent()) {
       log.atInfo()
@@ -57,8 +60,8 @@ public class ReviewRound {
     if (read.isEmpty() || !read.get().request().exists()) {
       return answer;
     }
-    Answer<List<String>> notes =
-        notesFirst.orElseGet(() -> codeHost.unresolvedNotes(project, reviewRequestUrl));
+    Answer<OpenThreads> notes =
+        notesFirst.orElseGet(() -> codeHost.openThreads(project, reviewRequestUrl));
     if (notes.facts().isEmpty()) {
       log.atWarn()
           .setMessage("note ids not read")
@@ -66,11 +69,20 @@ public class ReviewRound {
           .addKeyValue("cause", notes.failure())
           .log();
     }
-    ReviewFacts facts = read.get().withNewestNotes(notes.facts().orElse(List.of()));
+    ReviewFacts facts = withThreads(read.get(), notes.facts().orElse(OpenThreads.NONE));
     mark.ifPresent(
         said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
     return new Answer<>(
         Optional.of(facts), answer.usage(), answer.failure(), answer.refused(), answer.reach());
+  }
+
+  private static ReviewFacts withThreads(ReviewFacts model, OpenThreads open) {
+    return new ReviewFacts(
+            model.request(),
+            model.pipeline(),
+            new ReviewFacts.Discussion(
+                open.threads(), List.of(), open.newestNotes(), open.omitted()))
+        .answeredBy(open.signedInAs());
   }
 
   private Optional<LastRead> kept(String reviewRequestUrl, Optional<String> mark) {
