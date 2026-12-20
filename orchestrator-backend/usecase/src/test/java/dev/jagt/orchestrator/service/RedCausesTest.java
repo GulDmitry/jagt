@@ -36,7 +36,7 @@ class RedCausesTest {
       new ReviewFacts(
           new ReviewFacts.Request(true, false, false, false, 0),
           new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-          new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+          new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
   @Nested
   class WhereEveryFailedJobDiedOnInfrastructure {
@@ -116,7 +116,7 @@ class RedCausesTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("failed", "unit-tests", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", unaddressed, Pipeline.RED);
 

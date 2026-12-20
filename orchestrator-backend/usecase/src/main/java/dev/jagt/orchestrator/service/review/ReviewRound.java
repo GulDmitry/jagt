@@ -38,18 +38,22 @@ public class ReviewRound {
     Optional<String> mark =
         fingerprint.flatMap(read ->
             notesFirst.flatMap(Answer::facts).map(ids -> read + "\n" + String.join(" ", ids)));
-    Optional<ReviewFacts> kept = kept(reviewRequestUrl, mark);
+    Optional<LastRead> kept = kept(reviewRequestUrl, mark);
     if (kept.isPresent()) {
       log.atInfo()
           .setMessage("review read kept")
           .addKeyValue("task", taskId)
           .addKeyValue("ref", reviewRequestUrl)
           .log();
-      return new Answer<>(kept, TokenUsage.NONE);
+      return new Answer<>(kept.get().facts(), TokenUsage.NONE, kept.get().failure());
     }
     lastReads.remove(reviewRequestUrl);
     Answer<ReviewFacts> answer = reader.read(taskId, reviewRequestUrl);
     Optional<ReviewFacts> read = answer.facts();
+    if (read.isEmpty() && !answer.refused() && answer.reach().isEmpty()) {
+      mark.ifPresent(
+          said -> lastReads.put(reviewRequestUrl, new LastRead(said, read, answer.failure())));
+    }
     if (read.isEmpty() || !read.get().request().exists()) {
       return answer;
     }
@@ -63,18 +67,18 @@ public class ReviewRound {
           .log();
     }
     ReviewFacts facts = read.get().withNewestNotes(notes.facts().orElse(List.of()));
-    mark.ifPresent(said -> lastReads.put(reviewRequestUrl, new LastRead(said, facts)));
+    mark.ifPresent(
+        said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
     return new Answer<>(
         Optional.of(facts), answer.usage(), answer.failure(), answer.refused(), answer.reach());
   }
 
-  private Optional<ReviewFacts> kept(String reviewRequestUrl, Optional<String> mark) {
+  private Optional<LastRead> kept(String reviewRequestUrl, Optional<String> mark) {
     if (mark.isEmpty() || OriginContext.current() != ActionOrigin.AUTO_REVIEW) {
       return Optional.empty();
     }
     return Optional.ofNullable(lastReads.get(reviewRequestUrl))
-        .filter(last -> last.mark().equals(mark.get()))
-        .map(LastRead::facts);
+        .filter(last -> last.mark().equals(mark.get()));
   }
 
   private Optional<String> fingerprint(String project, String reviewRequestUrl) {
@@ -90,7 +94,7 @@ public class ReviewRound {
     return read.facts().filter(said -> !said.isBlank());
   }
 
-  private record LastRead(String mark, ReviewFacts facts) {}
+  private record LastRead(String mark, Optional<ReviewFacts> facts, String failure) {}
 
   private static final class LastReads extends LinkedHashMap<String, LastRead> {
 

@@ -199,7 +199,7 @@ class RoundReadingTest {
               reviewAnswer()
                   .withDiscussion(
                       new ReviewFacts.Discussion(
-                          List.of(), List.of("mia: Why?\nagent: Because."), List.of()))
+                          List.of(), List.of("mia: Why?\nagent: Because."), List.of(), 0))
                   .build());
 
       var read = reading.read("ABC-1");
@@ -250,14 +250,20 @@ class RoundReadingTest {
               reviewAnswer()
                   .withDiscussion(
                       new ReviewFacts.Discussion(
-                          List.of("http://mr/api#note_1\nbot: tighten this"), List.of(), List.of()))
+                          List.of("http://mr/api#note_1\nbot: tighten this"),
+                          List.of(),
+                          List.of(),
+                          0))
                   .build());
       when(reviewReader.read("ABC-1", "web", "http://mr/web"))
           .thenReturn(
               reviewAnswer()
                   .withDiscussion(
                       new ReviewFacts.Discussion(
-                          List.of("http://mr/web#note_2\nbot: rename that"), List.of(), List.of()))
+                          List.of("http://mr/web#note_2\nbot: rename that"),
+                          List.of(),
+                          List.of(),
+                          0))
                   .build());
 
       var read = reading.read("ABC-1");
@@ -368,7 +374,7 @@ class RoundReadingTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, true, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of(), 0));
       when(reviewReader.read("ABC-1", "proj", "http://mr/1"))
           .thenReturn(new Answer<>(Optional.of(facts), TokenUsage.NONE));
 

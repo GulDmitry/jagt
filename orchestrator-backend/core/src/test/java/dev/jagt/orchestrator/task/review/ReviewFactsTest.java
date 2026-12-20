@@ -19,7 +19,8 @@ class ReviewFactsTest {
               new ReviewFacts.Discussion(
                   List.of("rev: fix this\nbot: done", "rev: and this"),
                   List.of("old thread"),
-                  List.of()));
+                  List.of(),
+                  0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -40,7 +41,8 @@ class ReviewFactsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/9#note_1\nbot: " + AiLine.TEXT + " Unbounded loop."),
                   List.of(),
-                  List.of()));
+                  List.of(),
+                  0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -62,7 +64,8 @@ class ReviewFactsTest {
                           + AiLine.TEXT
                           + " Bounded now."),
                   List.of(),
-                  List.of()));
+                  List.of(),
+                  0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -76,7 +79,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-              new ReviewFacts.Discussion(List.of("bot: done"), List.of(), List.of("n1")));
+              new ReviewFacts.Discussion(List.of("bot: done"), List.of(), List.of("n1"), 0));
 
       assertThat(facts.answeredBy("bot").pipeline().url()).isEqualTo("https://host.invalid/p/1");
     }
@@ -87,7 +90,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       assertThat(facts.withoutChecks().pipeline().url()).isEmpty();
     }
@@ -101,7 +104,8 @@ class ReviewFactsTest {
               new ReviewFacts.Discussion(
                   List.of("l1\nrev: a", "l2\nrev: b\nbot: done", "l3\nrev: c"),
                   List.of(),
-                  List.of("note_1", "note_3")));
+                  List.of("note_1", "note_3"),
+                  0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -122,7 +126,8 @@ class ReviewFactsTest {
                   List.of(
                       "https://host/mr/9#note_1\nrev: fix this\nbot: answered\nrev: still wrong"),
                   List.of(),
-                  List.of()));
+                  List.of(),
+                  0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -137,7 +142,7 @@ class ReviewFactsTest {
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("bot: answered\nrev: still wrong"), List.of(), List.of()));
+                  List.of("bot: answered\nrev: still wrong"), List.of(), List.of(), 0));
 
       ReviewFacts answered = facts.answeredBy("bot");
 
@@ -151,7 +156,7 @@ class ReviewFactsTest {
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("bot: first\nrev: reply\n\n"), List.of(), List.of()));
+                  List.of("bot: first\nrev: reply\n\n"), List.of(), List.of(), 0));
 
       assertThat(facts.answeredBy("bot").discussion().awaitingReviewer()).isEmpty();
     }
@@ -165,7 +170,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("rev: x\n@Bot: done"), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of("rev: x\n@Bot: done"), List.of(), List.of(), 0));
 
       assertThat(facts.answeredBy(" @bot ").discussion().awaitingReviewer()).hasSize(1);
       assertThat(facts.answeredBy("BOT").discussion().awaitingReviewer()).hasSize(1);
@@ -177,7 +182,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of(": done"), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(": done"), List.of(), List.of(), 0));
 
       assertThat(facts.answeredBy(" ").discussion().awaitingReviewer()).isEmpty();
     }
@@ -188,7 +193,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("rev: x\n: bot says"), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of("rev: x\n: bot says"), List.of(), List.of(), 0));
 
       assertThat(facts.answeredBy("bot").discussion().awaitingReviewer()).isEmpty();
     }
@@ -199,7 +204,7 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of(""), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(""), List.of(), List.of(), 0));
 
       assertThat(facts.answeredBy("bot").discussion().threads()).containsExactly("");
     }
@@ -216,7 +221,8 @@ class ReviewFactsTest {
               new ReviewFacts.Discussion(
                   List.of("l2\nrev: b", "l1\nrev: a\nbot: fine"),
                   List.of(),
-                  List.of("note_2", "note_1")));
+                  List.of("note_2", "note_1"),
+                  0));
       ReviewFacts second =
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 9),
@@ -224,7 +230,8 @@ class ReviewFactsTest {
               new ReviewFacts.Discussion(
                   List.of("l1\nrev: a\nbot: fine, agreed", "other\nrev: b"),
                   List.of(),
-                  List.of("note_1", "note_2")));
+                  List.of("note_1", "note_2"),
+                  0));
 
       assertThat(first.noteFingerprint()).isEqualTo(second.noteFingerprint());
     }
@@ -235,12 +242,12 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_1")));
+              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_1"), 0));
       ReviewFacts after =
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_2")));
+              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_2"), 0));
 
       assertThat(before.noteFingerprint()).isNotEqualTo(after.noteFingerprint());
     }
@@ -252,7 +259,7 @@ class ReviewFactsTest {
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("l1\nrev: a", "l2\nrev: b"), List.of(), List.of()));
+                  List.of("l1\nrev: a", "l2\nrev: b"), List.of(), List.of(), 0));
 
       assertThat(facts.noteFingerprint()).isEmpty();
     }
@@ -263,12 +270,14 @@ class ReviewFactsTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_1", "")));
+              new ReviewFacts.Discussion(
+                  List.of("l1\nrev: a"), List.of(), List.of("note_1", ""), 0));
       ReviewFacts second =
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 9),
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("l1\nrev: a"), List.of(), List.of("note_1", "")));
+              new ReviewFacts.Discussion(
+                  List.of("l1\nrev: a"), List.of(), List.of("note_1", ""), 0));
 
       assertThat(first.noteKey().sameAs(second.noteKey())).isFalse();
     }

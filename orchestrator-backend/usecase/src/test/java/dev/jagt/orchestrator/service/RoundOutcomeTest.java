@@ -41,7 +41,7 @@ class RoundOutcomeTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("running", "", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
@@ -61,7 +61,7 @@ class RoundOutcomeTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, true, false, false, 0),
                   new ReviewFacts.Pipeline("failed", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
               "",
               readAt);
 
@@ -94,7 +94,7 @@ class RoundOutcomeTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 0),
                   new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
               "",
               readAt);
 
@@ -112,7 +112,7 @@ class RoundOutcomeTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 0),
                   new ReviewFacts.Pipeline("unknown", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
               "",
               readAt);
 
@@ -132,7 +132,7 @@ class RoundOutcomeTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, true, false, false, 0),
                   new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
               "",
               readAt);
 
@@ -146,7 +146,7 @@ class RoundOutcomeTest {
               new ReviewFacts.Request(true, true, false, false, 0),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("coderabbit (a.kt:3): rename x"), List.of(), List.of()));
+                  List.of("coderabbit (a.kt:3): rename x"), List.of(), List.of(), 0));
       when(relay.relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "success", ""))
           .thenReturn(
               new ReviewSweepService.SweepResult(
@@ -171,7 +171,8 @@ class RoundOutcomeTest {
                       mia: Should this cache expire?
                       agent: No change: entries are immutable\
                       """),
-                  List.of()));
+                  List.of(),
+                  0));
       outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
       var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
@@ -194,7 +195,7 @@ class RoundOutcomeTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 0),
                   new ReviewFacts.Pipeline("running", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
               "",
               readAt);
 
@@ -208,7 +209,7 @@ class RoundOutcomeTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("failed", "", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
@@ -221,7 +222,7 @@ class RoundOutcomeTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
       when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
           .thenReturn(
               new RoundRecord.Recorded(
@@ -245,7 +246,7 @@ class RoundOutcomeTest {
           new ReviewFacts(
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-              new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1")));
+              new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1"), 0));
       ReviewFacts threadsOnly = facts.withoutChecks();
       when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
           .thenReturn(
