@@ -213,6 +213,15 @@ class MasterPlanVerdictsTest {
       verify(sessions, never()).writeTaskContext(anyString(), anyString());
     }
 
+    @Test
+    void recordsThePlanTheMasterMayNotApproveSoItIsNotReadAgain() throws Exception {
+      state.putTask("ABC-1", plainPlan);
+
+      verdicts.holds("ABC-1", plainPlan, planHolds, keepingPlan);
+
+      assertThat(decisions.settled(plainPlan, planHolds.round())).isTrue();
+    }
+
     @ParameterizedTest
     @CsvSource({
       "plan, replan, false, false",
