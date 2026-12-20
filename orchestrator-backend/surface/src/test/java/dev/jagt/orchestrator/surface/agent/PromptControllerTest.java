@@ -33,7 +33,7 @@ class PromptControllerTest {
   @Test
   void reportsTheSessionWorkingWhenTheGateLetsThePromptThrough() {
     when(state.findByWorktree("/wt/ABC-1-proj")).thenReturn(Optional.of(Map.entry("ABC-1", task)));
-    when(gate.answer("ABC-1", task, "go on")).thenReturn("");
+    when(gate.answer("ABC-1", task, "go on", Optional.empty())).thenReturn("");
     when(sessions.report("working", "/wt/ABC-1-proj", "3", typed)).thenReturn("");
 
     String answered =
@@ -46,7 +46,8 @@ class PromptControllerTest {
   @Test
   void answersTheGatesBlockWithoutReportingTheSessionWorking() {
     when(state.findByWorktree("/wt/ABC-1-proj")).thenReturn(Optional.of(Map.entry("ABC-1", task)));
-    when(gate.answer("ABC-1", task, "go on")).thenReturn("{\"decision\": \"block\"}");
+    when(gate.answer("ABC-1", task, "go on", Optional.empty()))
+        .thenReturn("{\"decision\": \"block\"}");
 
     String answered =
         new PromptController(state, gate, sessions).prompt("/wt/ABC-1-proj", "3", typed);
@@ -71,6 +72,27 @@ class PromptControllerTest {
         .answer(
             org.mockito.ArgumentMatchers.anyString(),
             org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.anyString());
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void handsTheGateTheLogOfTheSessionThatSentThePrompt() {
+    var fromFreshSession =
+        new SessionHookReport(
+            "/logs/fresh.jsonl",
+            null,
+            null,
+            new SessionHookReport.Ending(null, null, null),
+            new SessionHookReport.Turn("go on", null, java.util.List.of()));
+    when(state.findByWorktree("/wt/ABC-1-proj")).thenReturn(Optional.of(Map.entry("ABC-1", task)));
+    when(gate.answer(
+            "ABC-1", task, "go on", Optional.of(java.nio.file.Path.of("/logs/fresh.jsonl"))))
+        .thenReturn("{\"decision\": \"block\"}");
+
+    String answered =
+        new PromptController(state, gate, sessions).prompt("/wt/ABC-1-proj", "3", fromFreshSession);
+
+    assertThat(answered).isEqualTo("{\"decision\": \"block\"}");
   }
 }
