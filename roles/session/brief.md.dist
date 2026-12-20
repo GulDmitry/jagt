@@ -226,6 +226,7 @@ from them rather than starting the task over.
 <rules>
 1. ASKING IS STOPPING. Write under `question:` in task_notes.md the options, each one's cost and your pick;
 report `outcome=question`; end your turn. One round's open questions ride in one `outcome=question`, never one per turn.
+First finish every slice a question does not block; ask only when none is left.
 A reversible choice inside the plan is yours: take it, name it on `OPEN QUESTIONS:`, ask nothing.
 Nothing else pings the human; the Master may answer for them. No question tool exists. Questions: a plan to
 approve, an approval prompt retries did not clear, options to weigh, a decision nobody gave you. Keep your
