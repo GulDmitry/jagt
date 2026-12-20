@@ -30,6 +30,7 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    The full suite is never run: the session that launched you runs its batch's modules as AGENTS.md "Tests" says.
    A `roleEval` or `promptEval` line is skipped and named in your report: each bills model calls, and the batch gate runs it once.
    One Gradle run per tree at a time: a second one rewrites the class dirs the first is reading.
+   Write code the checks pass the first time: `docs/rules/style/write-clean.md`.
    Each Gradle command runs through the machine-wide Gradle slot your setup provides, if any, as the brief names it.
    Never background a run nor end your turn before your commit: an ended turn hands you back unfinished, and the resume
    rewrites your whole context. A run the shell tool's ten-minute cap cannot hold is left to the launching session, named in your report.
