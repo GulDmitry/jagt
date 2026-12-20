@@ -26,13 +26,6 @@ public class RoundFacts {
   private final WorktreeDiffs changes;
   private final SessionRoles roles;
 
-  /**
-   * The ticket as read, else what the task was opened with: a task nobody filed has no other ask.
-   */
-  public String ask(String taskId, TaskState task) {
-    return ticket(taskId).orElseGet(() -> request(task));
-  }
-
   /** Empty until a read of the ticket came back, and again after a restart. */
   public Optional<String> ticket(String taskId) {
     return tickets.of(taskId);

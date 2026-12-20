@@ -45,12 +45,13 @@ class RoundQuotesTest {
   }
 
   @Test
-  void quotesTheTicketTheDiffTheDecisionsTheHumanAndTheNotesOfTheRound() {
+  void quotesTheRequestTheTicketTheDiffTheDecisionsTheHumanAndTheNotesOfTheRound() {
     TaskState task =
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     MasterDecisions decisions = mock(MasterDecisions.class);
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
-    when(facts.ask("ABC-1", task)).thenReturn("Summary: accept v3 calls");
+    when(facts.request(task)).thenReturn("Build the v3 calls");
+    when(facts.ticket("ABC-1")).thenReturn(Optional.of("Summary: accept v3 calls"));
     when(facts.diff(task)).thenReturn("+int x;\n");
     when(facts.notes(task)).thenReturn("disputed: the guard is right");
     when(decisions.of(task)).thenReturn("- asked: keep v2? — decided: keep it");
@@ -61,6 +62,7 @@ class RoundQuotesTest {
     assertThat(read)
         .contains(
             new QuotedRound(
+                "Build the v3 calls",
                 "Summary: accept v3 calls",
                 "+int x;\n",
                 "- asked: keep v2? — decided: keep it",
@@ -74,7 +76,8 @@ class RoundQuotesTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     MasterDecisions decisions = mock(MasterDecisions.class);
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
-    when(facts.ask("ABC-1", task)).thenReturn("Summary: accept v3 calls");
+    when(facts.request(task)).thenReturn("Build the v4 plan");
+    when(facts.ticket("ABC-1")).thenReturn(Optional.of("Summary: accept v4 plan"));
     when(facts.notes(task)).thenReturn("disputed: the guard is right");
     when(decisions.of(task)).thenReturn("");
 
@@ -84,7 +87,8 @@ class RoundQuotesTest {
     assertThat(read)
         .contains(
             new QuotedRound(
-                "Summary: accept v3 calls",
+                "Build the v4 plan",
+                "Summary: accept v4 plan",
                 "",
                 "",
                 List.of("keep v2"),
@@ -101,7 +105,7 @@ class RoundQuotesTest {
 
     var read = new RoundQuotes(facts, decisions, mock(NamedTickets.class), findings).question(task);
 
-    assertThat(read).contains(new QuotedRound("", "", "- settled", List.of("keep v2"), ""));
+    assertThat(read).contains(new QuotedRound("", "", "", "- settled", List.of("keep v2"), ""));
   }
 
   @Test

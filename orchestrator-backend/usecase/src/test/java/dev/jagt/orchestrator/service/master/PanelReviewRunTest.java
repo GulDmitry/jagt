@@ -38,7 +38,7 @@ class PanelReviewRunTest {
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final ConfigFile.ArbiterConfig judge =
       new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
 
   @TempDir private Path worktree;
   @TempDir private Path stateRoot;
