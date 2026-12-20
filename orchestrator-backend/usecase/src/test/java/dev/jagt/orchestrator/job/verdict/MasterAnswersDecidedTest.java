@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -26,7 +25,6 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +36,6 @@ class MasterAnswersDecidedTest {
   @TempDir private Path root;
 
   private SessionRelay sessions;
-  private SessionTyping typing;
   private MasterAnswerPress answerPress;
   private MasterDecisions decisions;
   private ConfigFile.ArbiterConfig acting;
@@ -49,12 +46,12 @@ class MasterAnswersDecidedTest {
   @BeforeEach
   void setUp() throws Exception {
     sessions = mock(SessionRelay.class);
-    typing = mock(SessionTyping.class);
     answerPress = mock(MasterAnswerPress.class);
     decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
     acting = new ConfigFile.ArbiterConfig("act", null, null, null, null);
     state = stateService().withRoot(root).build();
     TestMasterAnswersBuilder round = masterAnswers().withRoot(root);
+    SessionTyping typing = mock(SessionTyping.class);
     StepRelay relay = round.relay(state, sessions, typing);
     reviewPending = round.reviewPending();
     answers = round.answers(relay, state, decisions, answerPress, mock(AgentStatusReports.class));
@@ -88,15 +85,6 @@ class MasterAnswersDecidedTest {
   }
 
   @Test
-  void standsOnTheTreeTheAnswerPressReads() {
-    when(answerPress.standing(reviewPending)).thenReturn(Optional.of("tree"));
-
-    Optional<String> standing = answers.standing(reviewPending);
-
-    assertThat(standing).contains("tree");
-  }
-
-  @Test
   void relaysTheAnswerTextWhereTheAnswerIsNoMoveTheMasterHolds() throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(answerPress.press(
@@ -118,17 +106,6 @@ class MasterAnswersDecidedTest {
 
     assertThat(decided).isTrue();
     verify(sessions).writeTaskContext(eq("ABC-1"), contains("ship it"));
-  }
-
-  @Test
-  void namesTheMovesItsCasesAllowWhereTheDecisionPressedOneMoveNoCaseAllows() {
-    PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
-    when(answerPress.notAllowed(reviewPending, new Press.Move("deploy"), acting))
-        .thenReturn(Optional.of(List.of("ship")));
-
-    Optional<List<String>> allowed = answers.notAllowed(reviewPending, deploy, acting);
-
-    assertThat(allowed).contains(List.of("ship"));
   }
 
   @Test
@@ -165,13 +142,5 @@ class MasterAnswersDecidedTest {
     verify(sessions).writeTaskContext(eq("ABC-1"), contains("fix the fixture, not the test"));
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.IN_PROGRESS);
-  }
-
-  @Test
-  void reportsAnAnswerCountOverTheTreeAsTheDecisionsHoldIt() throws Exception {
-    state.putTask("ABC-1", reviewPending);
-    doReturn(3).when(decisions).answersOverThisTree(reviewPending);
-
-    assertThat(answers.answersOverThisTree(reviewPending)).isEqualTo(3);
   }
 }

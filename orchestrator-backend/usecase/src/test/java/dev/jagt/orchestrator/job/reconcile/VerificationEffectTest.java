@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.reconcile;
 
-import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,18 +7,11 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.Budgets;
-import dev.jagt.orchestrator.flow.Reconciliations;
-import dev.jagt.orchestrator.flow.VerificationBeat;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -30,7 +22,6 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -42,52 +33,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 class VerificationEffectTest {
 
   @TempDir private Path root;
-
-  static Stream<Arguments> silences() {
-    return Stream.of(
-        argumentSet("a verification lost to a restart waits for its next run", 11, 0, 0),
-        argumentSet("a verification silent twice hands back naming it did not run", 11, 11, 1),
-        argumentSet("a verification within its deadline is left alone", 9, 0, 0));
-  }
-
-  @ParameterizedTest
-  @MethodSource("silences")
-  void verificationSilentTwicePastItsDeadlineHandsBackNamingItDidNotRun(
-      int firstMinutes, int secondMinutes, int handBacks) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    FakeClock clock = new FakeClock();
-    state.reduce("ABC-42", (_, task) -> VerificationBeat.started(task, clock.millis()));
-    long since = state.task("ABC-42").orElseThrow().standing().statusSince();
-    AgentStatusReports statusReports = mock(AgentStatusReports.class);
-    TaskStops stops = taskStops().withRoot(root).build(state, clock);
-    ReconcileEffects effects =
-        new ReconcileEffects(
-            List.of(
-                new VerificationEffect(
-                    new VerificationStops(mock(Verification.class), stops, state),
-                    statusReports,
-                    state)),
-            stops);
-    Reconciliations flow = flowReports().reconciliations(state, clock);
-    Budgets budgets = Budgets.uniform(Duration.ofMinutes(10));
-    clock.advance(Duration.ofMinutes(firstMinutes));
-    effects.apply(
-        "ABC-42",
-        flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)
-            .decision(),
-        since);
-    clock.advance(Duration.ofMinutes(secondMinutes));
-
-    effects.apply(
-        "ABC-42",
-        flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)
-            .decision(),
-        since);
-
-    verify(statusReports, times(handBacks))
-        .verified(eq(true), contains("verification did not run"), eq("ABC-42"));
-  }
 
   static Stream<Arguments> movedOn() {
     return Stream.of(

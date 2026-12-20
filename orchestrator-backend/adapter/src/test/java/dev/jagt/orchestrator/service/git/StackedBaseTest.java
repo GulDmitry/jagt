@@ -19,7 +19,7 @@ class StackedBaseTest {
   @Test
   void namesTheBranchWhoseCommitsHeadHoldsWhenTheTargetLacksThem() throws Exception {
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitRepos.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
+    GitRepos.PushedBranches.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
     Files.writeString(repo.resolve("h.txt"), "own work");
     GitRepos.commit(runner, repo, "own work");
@@ -32,7 +32,7 @@ class StackedBaseTest {
   @Test
   void namesTheBranchWhoseCommitsHeadHoldsOnlyAsCopiesUnderNewShas() throws Exception {
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitRepos.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
+    GitRepos.PushedBranches.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
     GitRepos.git(runner, repo, "checkout", "-q", "main");
     Files.writeString(repo.resolve("m.txt"), "later on main");
     GitRepos.commit(runner, repo, "later on main");
@@ -48,7 +48,7 @@ class StackedBaseTest {
   @Test
   void namesNoBranchWhenHeadHoldsOnlyTheTargetsCommitsAndItsOwn() throws Exception {
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitRepos.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
+    GitRepos.PushedBranches.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
     GitRepos.git(runner, repo, "checkout", "-q", "main");
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
     Files.writeString(repo.resolve("h.txt"), "own work");
@@ -63,7 +63,7 @@ class StackedBaseTest {
   @Test
   void namesNoBranchWhenTheRecordedBaseIsTheTarget() throws Exception {
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitRepos.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
+    GitRepos.PushedBranches.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
 
     Optional<String> base = stackedBase.unrecordedBase(repo, repo, "ABC-41", "ABC-42");

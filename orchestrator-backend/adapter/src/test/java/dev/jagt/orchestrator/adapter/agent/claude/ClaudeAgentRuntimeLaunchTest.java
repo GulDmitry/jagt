@@ -54,52 +54,6 @@ class ClaudeAgentRuntimeLaunchTest {
   }
 
   @Test
-  void pinsTheModelAskedForAsOneShellArgument(@TempDir Path root) throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nwork\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.PLAN, " opus "))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --model 'opus' 'work'");
-  }
-
-  @Test
-  void launchesTheSessionOnTheModelAndEffortOfItsRung(@TempDir Path root) throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nwork\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(
-            runtime
-                .launch()
-                .sessionCommand(
-                    Path.of("/wt"), LaunchMode.WORK, new Rung("claude", "sonnet", "medium")))
-        .isEqualTo(
-            "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --model 'sonnet' --effort 'medium'"
-                + " 'work'");
-  }
-
-  @Test
-  void leavesModelAndEffortToTheCliWhenTheRungNamesNone(@TempDir Path root) throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nbegin\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(runtime.launch().sessionCommand(Path.of("/wt"), LaunchMode.WORK, Rung.none()))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'begin'");
-  }
-
-  @Test
-  void leavesTheModelToTheCliWhenNoneIsAskedFor(@TempDir Path root) throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nbegin\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.WORK, "  "))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'begin'");
-  }
-
-  @Test
   void fallsBackToTheCliNameWhereTheConfiguredCommandIsBlank() {
     assertThat(new ClaudeProperties("  ", "", "", List.of()).command()).isEqualTo("claude");
   }

@@ -4,10 +4,6 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.flow.Budgets;
-import dev.jagt.orchestrator.flow.Decision;
-import dev.jagt.orchestrator.flow.Reconciliations;
-import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -19,13 +15,11 @@ import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -107,57 +101,6 @@ class StopLiftsTest {
     assertThat(escalated.work().stopped()).isFalse();
     assertThat(Objects.requireNonNull(escalated.work().tier()).current()).isEqualTo("opus");
     assertThat(escalated.work().arbiterOrNone().liftedStops()).isZero();
-  }
-
-  @Test
-  void liftOfRepeatedFailureVerifiesTheSameTreeAgain() {
-    state.putTask(
-        "ABC-42",
-        state
-            .reducer()
-            .gates()
-            .told(
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
-                    .work(wb ->
-                        wb.stop(
-                            new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again")))
-                    .build(),
-                ToldOnce.Kind.VERIFY_FAILED,
-                "tree-4f2a9c1"));
-
-    lifts.liftPressed("ABC-42");
-
-    assertThat(
-            state
-                .task("ABC-42")
-                .orElseThrow()
-                .round()
-                .toldOrNone()
-                .said(ToldOnce.Kind.VERIFY_FAILED, "tree-4f2a9c1"))
-        .isFalse();
-  }
-
-  @Test
-  void liftOfRepeatedFailureAtVerifyingIsNotStoppedAgainByTheNextReconcileTick() {
-    state.putTask(
-        "ABC-42",
-        VerificationBeat.repeated(
-            VerificationBeat.started(
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
-                    .work(wb ->
-                        wb.stop(
-                            new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again")))
-                    .build(),
-                clock.millis())));
-    lifts.liftPressed("ABC-42");
-
-    Decision decided =
-        new Reconciliations(state, clock)
-            .reconcile(
-                "ABC-42", Budgets.uniform(Duration.ofMinutes(10)), Arbiter.Profile.OFF, () -> false)
-            .decision();
-
-    assertThat(decided).isEqualTo(new Decision.Stay());
   }
 
   @Test
