@@ -38,7 +38,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    A defect class that can recur becomes a row of `fitness.yml` or a `Fitness` class, prose only where neither can say it;
    `./gradlew fitness -Pfitness.block=<dimension>[.<characteristic>[.<subcharacteristic>]]` runs one block of the rules.
 6. Judge every `pitestDiff` survivor on your diff: kill it or say why.
-7. One commit for the whole brief, as AGENTS.md says in "Git and committing"; write it in the style of `git log --oneline -5`.
+7. No commit while any line of a test run you made is red, pre-existing or not: fix it or name it in your report.
+   One commit for the whole brief, as AGENTS.md says in "Git and committing"; write it in the style of `git log --oneline -5`.
    Squash onto your base, `git reset --soft "$(git merge-base HEAD release)"`, never onto `release`: it moves while you work,
    and a soft reset onto a newer one reverts what landed meanwhile.
    A commit carrying `Defect-family` then runs `./gradlew -q fitness -Pfitness.block=technical.maintainability.testability`:
