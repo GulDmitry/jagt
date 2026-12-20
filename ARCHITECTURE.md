@@ -335,6 +335,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/worktree/change` | usecase | whether a task's worktrees hold work, and their changes since base |
 | `startup` | usecase | why the assembly must not start: validation and its checks |
 | `startup/role` | usecase | the role checks of startup |
+| `startup/config` | usecase | the check of `jagt.yml` as written: keys, numbers, projects |
 | `adapter` | adapter | OS-free process and host plumbing: runner, executables, host, platform and toolchain checks |
 | `adapter/agent` | adapter | the agent drivers' shared parts: wiring, session texts, hooks and endpoints |
 | `adapter/agent/claude` | adapter | the Claude driver: its runtime and one class per role it plays |
@@ -443,10 +444,9 @@ The coding agent is an adapter; the inner rings know one port — launch a sessi
 - **What a session may push is refused below the CLI as well**: `service/git/WorktreeHooks` writes a `pre-push` into the
   worktree's own `.jagt/hooks` and the launch command points that session's git at it, so a CLI with no hooks of its own
   meets it too. Nothing goes into the repository ([`git`](openspec/specs/git/spec.md)).
-- **The one-shot assistant is a separate port**: an install may run a local model for text-to-command and a vendor CLI
-  for the sessions. It is the only place jagt spends money, so it is metered.
-- **Cloud and local models alike** ([0128](docs/decisions/0128-cloud-and-local-models-alike.md)): the model behind a
-  session is the CLI's own setting; a feature built on a cloud trait (cache, limits, spend) works without it.
+- **The one-shot assistant is a separate port**, jagt's only spend, so metered: a local model may map text to commands
+  while a vendor CLI runs the sessions. **Cloud and local models alike** ([0128](docs/decisions/0128-cloud-and-local-models-alike.md)):
+  the model behind a session is the CLI's own setting; a feature built on a cloud trait (cache, limits, spend) works without it.
 
 ## Assembly validation
 
