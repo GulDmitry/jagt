@@ -10,13 +10,10 @@ With `orchestrator.agent.autoplan.enabled` on, a session SHALL report PLAN_PENDI
 The first line of its `plan.md` SHALL name autoplan, the key and the criterion. The default SHALL be off.
 #### Scenario: A large task
 - **WHEN** ABC-42 changes more files than `autoplan.files` **THEN** the session writes `plan.md`, reports PLAN_PENDING and stops
-#### Scenario: Two requirements contradict
+#### Scenario: A contradiction, an undefined term or an unasked decision
 - **WHEN** two requirements of ABC-42 contradict **THEN** the session plans first and names the contradiction
-#### Scenario: A requirement contradicts the code
 - **WHEN** a requirement of ABC-42 contradicts what the code guarantees **THEN** the session plans first and names the guarantee
-#### Scenario: An undefined term
 - **WHEN** a term ABC-42 rests on has no definition **THEN** the session plans first and names the term
-#### Scenario: A decision taken unasked
 - **WHEN** the session would settle unasked what changes the code **THEN** the session plans first and names the decision
 #### Scenario: Turned off
 - **WHEN** `autoplan.enabled` is `false` or unset **THEN** the session codes as before
@@ -25,9 +22,8 @@ The first line of its `plan.md` SHALL name autoplan, the key and the criterion. 
 With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while analysing its task, whether the task is worth a
 picture. A new or changed table, or a call between servers, services or a database, always is.
 So is logic hard to follow from its code, such as rules that combine or rows and columns that shift each other. The default SHALL be off.
-#### Scenario: A two-line fix
+#### Scenario: A two-line fix, or hard-to-follow logic
 - **WHEN** ABC-42 is a two-line bug fix and visualize is on **THEN** the session writes no `task_visual.md`
-#### Scenario: Hard-to-follow logic
 - **WHEN** ABC-42 changes how overlapping row and column ranges expand and visualize is on
 - **THEN** `task_visual.md` holds a worked example, its input and its outcome
 #### Scenario: Turned off
@@ -67,10 +63,9 @@ A session SHALL answer each of `autoplan`, `visualize` and `diagnose` that is on
 The answers go in `switches` (`protocol/plan/SwitchJudgements`) of its first `update_agent_status` report, whatever status it reports.
 jagt SHALL refuse such a report as `validation`, naming the switch and the form, when an answer is missing, lacks its why or is
 unknown; other reports need none and a later answer replaces an earlier.
-#### Scenario: A switch left unanswered
+#### Scenario: A switch left unanswered, or off
 - **WHEN** `visualize` is on and the first report of ABC-42 carries no `switches` answer for it
 - **THEN** the report is refused as `validation` naming `visualize`, and the task stays NEW
-#### Scenario: A switch that is off
 - **WHEN** `visualize` is off and the first report of ABC-42 carries no answer for it **THEN** the report is accepted
 
 ### Requirement: A plan hand-back answers its switches too
@@ -128,9 +123,8 @@ A session not running, or with the human's draft in its window, SHALL be asked n
 - **WHEN** jagt starts and ABC-42's running session holds an open turn and wrote its log while jagt was down
 - **THEN** the session is told "jagt was restarted" and to repeat its last status report, once
 - **AND** any status report is taken as its reply
-#### Scenario: Nobody holds a session turn, or it lost nothing
+#### Scenario: Nobody holds a session turn, it lost nothing, or it is not running
 - **WHEN** jagt starts and ABC-43 holds no open session turn, or its log predates the alive stamp **THEN** its session is told nothing
-#### Scenario: The session is not running
 - **WHEN** jagt starts and ABC-44 holds an open session turn but its session is down **THEN** nothing is sent and none is started
 
 ### Requirement: A carried task keeps its status until a change begins
@@ -145,23 +139,20 @@ A session beginning a change SHALL report IN_PROGRESS and hand back as the `cont
 #### Scenario: A new task
 - **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
 
-### Requirement: A verification command reruns clean
+### Requirement: A verification command reruns clean, and a revert saves first
 The session's standing rules SHALL require a verification command to set up and reset its own state.
 It SHALL pass twice in a row before the session reports `REVIEW_PENDING`; a manual step goes into the command.
+A session SHALL save uncommitted work as a patch, named in `task_notes.md`, before reverting it.
 #### Scenario: A check passing only after a manual reset
 - **WHEN** a session's check passed only after a manual database reset **THEN** it puts the reset into the command and runs it twice first
-
-### Requirement: Work is saved before it is reverted
-A session SHALL save uncommitted work as a patch, named in `task_notes.md`, before reverting it.
 #### Scenario: Told to revert
 - **WHEN** a session is told to revert its uncommitted remap **THEN** it saves the remap as a patch first
 
 ### Requirement: A change a user sees repeats the project's look
 The `context` rules SHALL tell a session to build a change a user sees from the repository's style book or design system.
 Without one it SHALL repeat the nearest element of its kind; a pattern neither holds SHALL be a question, checked by the designer.
-#### Scenario: A style book exists
+#### Scenario: A style book, or none
 - **WHEN** ABC-42 adds a table's filter row and the repository holds a style book **THEN** the session builds the row from it
-#### Scenario: No style book
 - **WHEN** ABC-42 adds a table, no style book exists and every table keeps its filters on one line **THEN** the new one does too
 
 ### Requirement: A side change rides in the ticket's own request
@@ -169,9 +160,8 @@ The `context` rules SHALL let a session fix, at its cause, a gap stopping the bu
 They SHALL let it make a small fix in a file the ticket changes; a large refactoring SHALL stay a task of its own.
 Each such side change SHALL be a `side-change:` or `agent-file:` line of `task_notes.md`, never only in `plan.md`.
 The `ship` step SHALL list each under the request's `Side changes` heading.
-#### Scenario: A defect met in a file the ticket changes
+#### Scenario: A defect met in a file the ticket changes, or a worktree gap
 - **WHEN** ABC-42 changes its price list and its session meets an empty-list throw there **THEN** it guards it, names it and hands back
-#### Scenario: A worktree gap
 - **WHEN** the project's agent file points the tests at the main checkout **THEN** the session fixes that line and names it
 
 ### Requirement: A stopped service of the worktree's own setup is the session's to restart
@@ -182,7 +172,6 @@ After its checks it SHALL stop what it started for them, by the setup's stop com
 #### Scenario: A suite dies on a stopped service
 - **WHEN** ABC-42's suite died with "connection refused: cache" and the setup's status command lists every service of its file but cache
 - **THEN** the session starts it by the setup's start command and reruns the suite, never calling it an environment error or starting a stand-in
-#### Scenario: Checks are over
 - **WHEN** ABC-42's session started a stopped service for its checks and they have run
 - **THEN** it stops that service by the setup's stop command before reporting
 
@@ -191,6 +180,17 @@ The `context` rules SHALL tell a session that each call re-sends its whole conte
 A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.
 #### Scenario: A build goes red
 - **WHEN** ABC-42's build fails on three tests **THEN** the session reads their summary in that call and fixes all three before it reruns
+
+### Requirement: A session asks once per round and checks once per change
+A session SHALL report a round's open questions in one `outcome=question`.
+It SHALL take a reversible choice inside the plan itself, naming it on `OPEN QUESTIONS:`, and answer every Master finding before it hands back.
+It SHALL run a check once per change, the full checks once at a slice's end, and write a `Next:` line in `task_notes.md`.
+#### Scenario: Three open questions in one round
+- **WHEN** a session meets three open questions in one round **THEN** it reports them in one `outcome=question`
+#### Scenario: A reversible choice inside the plan
+- **WHEN** a choice is reversible and inside the plan **THEN** the session takes it, names it on `OPEN QUESTIONS:` and does not ask
+#### Scenario: Several plan findings
+- **WHEN** the Master returns several findings of ABC-42's plan **THEN** the session answers them all before it hands back
 
 ### Requirement: Judging a review comment is told with the review round
 The `round-not-ready` and `round-threads` steps SHALL tell a session never to implement a comment it believes wrong.
