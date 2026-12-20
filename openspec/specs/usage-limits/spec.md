@@ -11,12 +11,10 @@ A `usage` job SHALL read the subscription's windows and paid usage every `usageL
 kept or refreshed. `usageLimits.enabled: false` reads, tells and shows nothing.
 
 #### Scenario: An expired login
-- **WHEN** the stored token has expired
-- **THEN** the read is unreadable, its cause naming that running the CLI refreshes it
+- **WHEN** the stored token has expired **THEN** the read is unreadable, its cause naming that running the CLI refreshes it
 
 #### Scenario: A changed answer
-- **WHEN** the endpoint answers a shape the adapter does not know
-- **THEN** the read is unreadable, logged with its cause, never zero
+- **WHEN** the endpoint answers a shape the adapter does not know **THEN** the read is unreadable, logged with its cause, never zero
 
 #### Scenario: An API key
 - **WHEN** the CLI is signed in without a subscription
@@ -117,15 +115,17 @@ cancel it.
 - **WHEN** jagt restarts with a wake pending **THEN** the wake is still due at the reset
 
 ### Requirement: A headless run has a spend ceiling
-Every headless run SHALL be held to `orchestrator.assistant.maxCostUsd`, 2.55 unless set. A run that reaches it SHALL
-come back as a failure naming the ceiling, its spend booked as for any run.
+Every headless run SHALL be held to `orchestrator.assistant.maxCostUsd`, 2.55 unless set, and to the turns `maxTurnsByKind`
+gives its kind: 8 for REVIEW_SWEEP, none for the others. A run reaching either SHALL come back as a failure.
 
 #### Scenario: A run under the ceiling
 - **WHEN** a headless read costs less than `maxCostUsd` **THEN** it answers as before
 
 #### Scenario: A run reaches the ceiling
-- **WHEN** a headless read reaches `maxCostUsd` before it answers
-- **THEN** the read fails naming the spend ceiling and no answer is read from it
+- **WHEN** a headless read reaches `maxCostUsd` before it answers **THEN** it fails naming the spend ceiling, with no answer read
+
+#### Scenario: A review sweep reaches its turn cap
+- **WHEN** a REVIEW_SWEEP read takes more than 8 turns **THEN** the CLI stops it and it fails as any failed read does
 
 ### Requirement: A usage-limit stop is a typed report
 A turn the CLI ends on an API error SHALL be reported by its own hook event, whatever the error. `hooks/<runtime>.properties`

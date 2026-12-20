@@ -51,6 +51,19 @@ class HeadlessClaudeCodeHostAssistantTest {
     }
 
     @Test
+    void asksForOneRequestReadAndOneNamedPipelineReadSoNoResultIsReadTwice() {
+
+      assistant.readReview("https://host/mr/9");
+
+      List<String> command = runner.command();
+      assertThat(command)
+          .anyMatch(argument ->
+              argument.contains("ONE read of the request with its discussion notes")
+                  && argument.contains("ONE read of its pipelines")
+                  && argument.contains("Never read again a result you already hold"));
+    }
+
+    @Test
     void readsTheJobThatFailedInsideTriggeredPipelineRatherThanTheTriggerItself() {
 
       assistant.readReview("https://host/mr/9");
