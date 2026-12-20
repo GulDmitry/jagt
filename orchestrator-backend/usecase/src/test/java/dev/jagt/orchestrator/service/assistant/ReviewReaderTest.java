@@ -55,13 +55,13 @@ class ReviewReaderTest {
   }
 
   @Test
-  void sendsReadThatCameBackWithNothingToReadAgainUpToTheLimit() {
+  void paysForOneCallOnlyWhereTheReadCameBackWithNothing() {
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
         .thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
 
-    verify(assistants.codeHost(), times(3)).readReview("https://host/g/p/-/merge_requests/7");
+    verify(assistants.codeHost(), times(1)).readReview("https://host/g/p/-/merge_requests/7");
   }
 
   @Test
@@ -82,13 +82,13 @@ class ReviewReaderTest {
   }
 
   @Test
-  void chargesEveryAttemptItPaidForEvenWhereTheReadCameBackEmpty() {
+  void chargesTheCallItPaidForEvenWhereTheReadCameBackEmpty() {
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
         .thenReturn(new Answer<>(Optional.empty(), TokenUsage.ofCall(10, 0, 1, 0.5)));
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
 
-    verify(usage).chargeTask("ABC-1", new TokenUsage(3, 30, 0, 3, 1.5));
+    verify(usage).chargeTask("ABC-1", new TokenUsage(1, 10, 0, 1, 0.5));
   }
 
   @Test

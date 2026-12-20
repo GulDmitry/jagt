@@ -428,21 +428,18 @@ class ReviewDraftsTest {
       return Stream.of(
           Arguments.of(
               "every thread resolved",
-              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
               new Answer<>(Optional.of(List.of("11", "12")), TokenUsage.NONE),
               true,
               false,
               false),
           Arguments.of(
               "one thread resolved, the other open",
-              new Answer<>(Optional.of(List.of("12")), TokenUsage.NONE),
               new Answer<>(Optional.of(List.of("11")), TokenUsage.NONE),
               false,
               true,
               true),
           Arguments.of(
               "a follow-up under the linked note",
-              new Answer<>(Optional.of(List.of("13")), TokenUsage.NONE),
               new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
               false,
               true,
@@ -450,13 +447,11 @@ class ReviewDraftsTest {
           Arguments.of(
               "the thread's newest note is jagt's own and it is unresolved",
               new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
-              new Answer<>(Optional.of(List.<String>of()), TokenUsage.NONE),
               false,
               true,
               true),
           Arguments.of(
               "host cannot say",
-              Answer.<List<String>>failed(TokenUsage.NONE, "gh exited 1"),
               Answer.<List<String>>failed(TokenUsage.NONE, "gh exited 1"),
               false,
               true,
@@ -467,7 +462,6 @@ class ReviewDraftsTest {
     @MethodSource("hostAnswers")
     void spendsOrKeepsTheFileAsTheHostReportsItsThreads(
         String hostSays,
-        Answer<List<String>> unresolved,
         Answer<List<String>> resolved,
         boolean spent,
         boolean drafted,
@@ -477,7 +471,6 @@ class ReviewDraftsTest {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
       Files.writeString(worktree.resolve("review_replies.md"), TWO_THREADS);
-      when(host.unresolvedNotes("api", "http://mr/1")).thenReturn(unresolved);
       when(host.resolvedNotes("api", "http://mr/1")).thenReturn(resolved);
       TaskState task =
           TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)

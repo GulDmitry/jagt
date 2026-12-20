@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import java.nio.file.Path;
 import java.util.List;
@@ -59,9 +60,9 @@ class NoCodeHostTest {
   void noNoteIsAwaitingAnAnswer() {
     assertThat(
             none.requests()
-                .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
+                .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
                 .facts())
-        .contains(List.of());
+        .contains(OpenThreads.NONE);
   }
 
   @Test

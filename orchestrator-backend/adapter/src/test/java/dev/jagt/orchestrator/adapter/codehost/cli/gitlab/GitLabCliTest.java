@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
@@ -407,10 +408,10 @@ class GitLabCliTest {
                   """,
                   ""));
 
-      Answer<List<String>> answer =
+      Answer<OpenThreads> answer =
           gitlab
               .requests()
-              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+              .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
 
       ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), captured.capture());
@@ -420,8 +421,88 @@ class GitLabCliTest {
               "api",
               "--hostname",
               "git.example.invalid",
-              "projects/shop%2Fweb/merge_requests/9/discussions?per_page=100");
-      assertThat(answer.facts()).contains(List.of("202"));
+              "projects/shop%2Fweb/merge_requests/9/discussions?per_page=100&page=1");
+      assertThat(answer.facts().orElseThrow().newestNotes()).containsExactly("202");
+    }
+
+    @Test
+    void threadsAreWordedWithTheirLinkAndEveryNoteOldestFirstAndResolvedOnesAreLeftOut() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "{\"username\":\"agent\"}", ""))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  [{"individual_note":false,"notes":[
+                    {"id":401,"resolvable":true,"resolved":false,"author":{"username":"mia"},
+                     "body":"Why is this loop\\n not bounded?"},
+                    {"id":402,"resolvable":true,"resolved":false,"author":{"username":"lee"},
+                     "body":"The page size bounds it."}]},
+                   {"individual_note":false,"notes":[
+                    {"id":403,"resolvable":true,"resolved":true,"author":{"username":"mia"},
+                     "body":"Done."}]}]
+                  """,
+                  ""));
+
+      Answer<OpenThreads> answer =
+          gitlab
+              .requests()
+              .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+
+      assertThat(answer.facts().orElseThrow().threads())
+          .containsExactly(
+              """
+              https://git.example.invalid/shop/web/-/merge_requests/9#note_401
+              mia: Why is this loop not bounded?
+              lee: The page size bounds it.\
+              """);
+    }
+
+    @Test
+    void requestHoldingMoreThreadsThanTheCapListsTheOldestOnesAndCountsAll() {
+      String thread =
+          "{\"notes\":[{\"id\":%d,\"resolvable\":true,\"resolved\":false,"
+              + "\"author\":{\"username\":\"mia\"},\"body\":\"b\"}]}";
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "{\"username\":\"agent\"}", ""))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  "[" + (thread.formatted(5) + ",").repeat(20) + thread.formatted(999) + "]",
+                  ""));
+
+      Answer<OpenThreads> answer =
+          gitlab
+              .requests()
+              .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+
+      OpenThreads read = answer.facts().orElseThrow();
+      assertThat(read.threads()).hasSize(20).noneMatch(text -> text.contains("note_999"));
+      assertThat(read.total()).isEqualTo(21);
+      assertThat(read.newestNotes()).hasSize(21);
+    }
+
+    @Test
+    void requestHoldingMoreThanOnePageOfDiscussionsIsReadThroughToTheLastPage() {
+      String quiet = "{\"notes\":[{\"id\":1,\"resolvable\":false}]}";
+      String open =
+          "{\"notes\":[{\"id\":777,\"resolvable\":true,\"resolved\":false,"
+              + "\"author\":{\"username\":\"mia\"},\"body\":\"late\"}]}";
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "{\"username\":\"agent\"}", ""))
+          .thenReturn(new Processes.Result(0, "[" + (quiet + ",").repeat(99) + quiet + "]", ""))
+          .thenReturn(new Processes.Result(0, "[" + open + "]", ""));
+
+      Answer<OpenThreads> answer =
+          gitlab
+              .requests()
+              .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+
+      ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
+      verify(processes, times(3)).run(isNull(), any(Duration.class), captured.capture());
+      assertThat(captured.getAllValues().get(2))
+          .contains("projects/shop%2Fweb/merge_requests/9/discussions?per_page=100&page=2");
+      assertThat(answer.facts().orElseThrow().newestNotes()).containsExactly("777");
     }
 
     @Test
@@ -479,20 +560,18 @@ class GitLabCliTest {
                   """,
                   ""));
 
-      Answer<List<String>> answer =
+      Answer<OpenThreads> answer =
           gitlab
               .requests()
-              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+              .openThreads(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
 
-      assertThat(answer.facts()).contains(List.of("302"));
+      assertThat(answer.facts().orElseThrow().newestNotes()).containsExactly("302");
     }
 
     @Test
     void addressThatIsNoRequestHasNoNotesReadAndNothingIsRun() {
-      Answer<List<String>> answer =
-          gitlab
-              .requests()
-              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/pipelines/7");
+      Answer<OpenThreads> answer =
+          gitlab.requests().openThreads(host, "https://git.example.invalid/shop/web/-/pipelines/7");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
