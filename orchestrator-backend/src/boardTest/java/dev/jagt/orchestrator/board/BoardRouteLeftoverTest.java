@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.board;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -42,7 +43,7 @@ class BoardRouteLeftoverTest {
   @Test
   @Order(1)
   void endsWhileItsRouteKeepsReceivingRequests(Page page) {
-    page.route("**/ping", route -> route.fetch());
+    page.route("**/ping", Route::fetch);
     page.setContent("<p>first</p>");
     page.evaluate(
         "url => { setInterval(() => fetch(url), 1); }",

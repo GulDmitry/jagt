@@ -37,21 +37,6 @@ public final class StandingMoves {
         : task;
   }
 
-  /** {@code task} whose verification run starts at {@code now}: its deadline counts afresh. */
-  public TaskState verificationStarted(TaskState task, long now) {
-    return VerificationBeat.started(task, now);
-  }
-
-  /** {@code task} whose verification failed again on the tree it already failed on. */
-  public TaskState verificationRepeated(TaskState task) {
-    return VerificationBeat.repeated(task);
-  }
-
-  /** {@code task} whose verification reads start afresh, a lift having ended the stop they set. */
-  public TaskState verificationLifted(TaskState task) {
-    return VerificationBeat.cleared(task);
-  }
-
   /** {@code task} with its stop lifted and its session due on the next model tier. */
   public TaskState escalated(TaskState task, long now) {
     return engine.step(task, new TaskMove.Escalated(), now);

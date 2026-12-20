@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.flow.StandingMoves;
+import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.session.StopHold;
@@ -73,7 +74,7 @@ public class StopLifts {
           TaskState lifted = nextTier ? standing.escalated(task, now) : standing.lift(task, now);
           int lifts = byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0;
           TaskState untold = reducer.gates().untold(lifted, ToldOnce.Kind.VERIFY_FAILED);
-          return reducer.standIn().arbiterLiftedStops(standing.verificationLifted(untold), lifts);
+          return reducer.standIn().arbiterLiftedStops(VerificationBeat.cleared(untold), lifts);
         });
     return nextTier;
   }

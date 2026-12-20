@@ -8,8 +8,6 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.util.List;
-import java.util.Set;
-import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -24,19 +22,32 @@ public class ChosenCodeHost implements CodeHost {
 
   @Override
   public Answer<List<FailedJob>> failedJobs(String project, String pipelineUrl) {
-    return ask(project, (driver, host) -> driver.pipelines().failedJobs(host, pipelineUrl));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.pipelines().failedJobs(host, pipelineUrl));
   }
 
   @Override
   public Answer<String> retryFailed(String project, String pipelineUrl) {
-    return ask(project, (driver, host) -> driver.pipelines().retryFailed(host, pipelineUrl));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.pipelines().retryFailed(host, pipelineUrl));
   }
 
   @Override
   public Answer<String> closeRequest(
       String project, @Nullable String remoteUrl, String requestUrl) {
-    return ask(
+    return CodeHostChoice.ask(
+        configService,
         project,
+        drivers,
+        CodeHostDriver::kinds,
         (driver, host) ->
             NoCodeHost.ID.equals(driver.id())
                 ? driver.requests().closeRequest(host, requestUrl)
@@ -47,44 +58,72 @@ public class ChosenCodeHost implements CodeHost {
 
   @Override
   public Answer<String> openRequest(String project, String remoteUrl, RequestDraft draft) {
-    return ask(project, (driver, host) -> driver.requests().openRequest(host, remoteUrl, draft));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.requests().openRequest(host, remoteUrl, draft));
   }
 
   @Override
   public Answer<String> openRequestOf(String project, String remoteUrl, String branch) {
-    return ask(project, (driver, host) -> driver.requests().openRequestOf(host, remoteUrl, branch));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.requests().openRequestOf(host, remoteUrl, branch));
   }
 
   @Override
   public Answer<List<String>> unresolvedNotes(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().unresolvedNotes(host, requestUrl));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.requests().unresolvedNotes(host, requestUrl));
   }
 
   @Override
   public Answer<List<String>> resolvedNotes(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.requests().resolvedNotes(host, requestUrl));
   }
 
   @Override
   public Answer<String> requestFingerprint(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().requestFingerprint(host, requestUrl));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.requests().requestFingerprint(host, requestUrl));
   }
 
   @Override
   public Answer<CommitPipeline> onCommit(String project, String remoteUrl, String sha) {
-    return ask(project, (driver, host) -> driver.pipelines().onCommit(host, remoteUrl, sha));
+    return CodeHostChoice.ask(
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.pipelines().onCommit(host, remoteUrl, sha));
   }
 
   @Override
   public Answer<CommitPipeline> onBranchSince(
       String project, String remoteUrl, String branch, String sha) {
-    return ask(
-        project, (driver, host) -> driver.pipelines().onBranchSince(host, remoteUrl, branch, sha));
-  }
-
-  private <T> Answer<T> ask(
-      String project, BiFunction<CodeHostDriver, HostSettings, Answer<T>> question) {
     return CodeHostChoice.ask(
-        configService, project, drivers, driver -> Set.of(driver.id()), question);
+        configService,
+        project,
+        drivers,
+        CodeHostDriver::kinds,
+        (driver, host) -> driver.pipelines().onBranchSince(host, remoteUrl, branch, sha));
   }
 }

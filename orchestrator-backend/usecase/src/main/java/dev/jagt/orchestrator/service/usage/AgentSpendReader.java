@@ -29,7 +29,7 @@ public class AgentSpendReader {
     return stateService
         .task(taskId)
         .map(task -> task.work().session().cli())
-        .flatMap(cli -> drivers.of(cli))
+        .flatMap(drivers::of)
         .map(CliDriver::log)
         .orElse(sessionLog);
   }

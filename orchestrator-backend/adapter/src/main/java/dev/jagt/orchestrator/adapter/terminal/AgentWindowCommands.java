@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
+import dev.jagt.orchestrator.port.agent.CliDriver;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
@@ -20,7 +21,7 @@ public final class AgentWindowCommands {
   public String open(Path worktreePath, LaunchMode mode, Rung rung) {
     return drivers
         .of(rung.cli())
-        .map(driver -> driver.launch())
+        .map(CliDriver::launch)
         .map(launch -> started(launch, worktreePath, mode, rung))
         .orElseGet(() -> agentRuntime.sessionCommand(worktreePath, mode, rung));
   }

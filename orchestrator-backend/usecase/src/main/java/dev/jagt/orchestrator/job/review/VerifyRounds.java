@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.review;
 
+import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -26,14 +27,11 @@ class VerifyRounds {
   private final Clock clock;
 
   void started(String taskId) {
-    stateService.reduce(
-        taskId,
-        (reducer, current) -> reducer.standing().verificationStarted(current, clock.millis()));
+    stateService.reduce(taskId, (_, current) -> VerificationBeat.started(current, clock.millis()));
   }
 
   void failedAgain(String taskId) {
-    stateService.reduce(
-        taskId, (reducer, current) -> reducer.standing().verificationRepeated(current));
+    stateService.reduce(taskId, (_, current) -> VerificationBeat.repeated(current));
   }
 
   boolean stillThisRound(String taskId, TaskState taken, Step step) {
