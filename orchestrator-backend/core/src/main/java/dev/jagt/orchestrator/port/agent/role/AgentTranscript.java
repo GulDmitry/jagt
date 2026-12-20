@@ -60,6 +60,11 @@ public interface AgentTranscript {
     return OptionalLong.empty();
   }
 
+  /** The tokens of context the call last logged to {@code sessionLog} held; EMPTY where unsaid. */
+  default OptionalLong contextTokensOf(Path sessionLog) {
+    return OptionalLong.empty();
+  }
+
   /**
    * What the conversation in {@code worktree} last said, newest kept within {@code maxChars}: the
    * human's prompts, every {@code typedByJagt} cut out, and the model's own text, never a tool's

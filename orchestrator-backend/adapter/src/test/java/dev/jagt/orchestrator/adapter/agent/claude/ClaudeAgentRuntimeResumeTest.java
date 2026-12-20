@@ -92,6 +92,19 @@ class ClaudeAgentRuntimeResumeTest {
   }
 
   @Test
+  void readsContextOfTheNamedLogWhateverIsNewestInTheWorktree(@TempDir Path logs) throws Exception {
+    Path named = logs.resolve("named.jsonl");
+    Files.writeString(
+        named,
+        """
+        {"type":"assistant","message":{"id":"m1","usage":{"input_tokens":3,"cache_read_input_tokens":500}}}
+        """);
+    var runtime = claudeRuntime().build(new FakeClock());
+
+    assertThat(runtime.transcript().contextTokensOf(named)).isEqualTo(OptionalLong.of(503));
+  }
+
+  @Test
   void readsNoContextWhereWorktreeHasNoSessionLog(@TempDir Path worktree) {
     var runtime = claudeRuntime().build(new FakeClock());
 

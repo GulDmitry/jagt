@@ -43,6 +43,21 @@ public class SessionActivity {
             > limit;
   }
 
+  /**
+   * Why a prompt from the session logging to {@code promptingLog} belongs to a fresh one; the
+   * context limit reads that log alone, so a fresh session is never judged by its predecessor.
+   */
+  public Optional<FreshReason> freshReason(TaskState task, Optional<Path> promptingLog) {
+    if (cold(task)) {
+      return Optional.of(FreshReason.COLD_PROMPT);
+    }
+    int limit = configService.load().agent().contextLimitOrDefault();
+    return promptingLog
+        .filter(
+            log -> limit > 0 && roles.of(task).transcript().contextTokensOf(log).orElse(0) > limit)
+        .map(_ -> FreshReason.CONTEXT_LIMIT);
+  }
+
   /** Why a prompt to the task's session belongs to a fresh one; empty where it does not. */
   public Optional<FreshReason> freshReason(TaskState task) {
     return cold(task) ? Optional.of(FreshReason.COLD_PROMPT) : contextReason(task);

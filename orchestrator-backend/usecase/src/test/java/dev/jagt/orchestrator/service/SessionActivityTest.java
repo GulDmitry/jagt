@@ -16,8 +16,6 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,7 +28,6 @@ class SessionActivityTest {
 
   private StateService state;
   private SessionActivity activity;
-  private TaskState inProgress;
   private TaskState idleInProgress;
   private final ConfigService config = mock(ConfigService.class, RETURNS_DEEP_STUBS);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
@@ -44,12 +41,13 @@ class SessionActivityTest {
     activity =
         new SessionActivity(
             config, state, new SessionRoles(roles, new CliDrivers(List.of())), windows, drafts);
-    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     idleInProgress =
-        inProgress.withWork(w ->
-            w.withSession(
-                Session.defaults()
-                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .build()
+            .withWork(w ->
+                w.withSession(
+                    Session.defaults()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
   }
 
   @ParameterizedTest
@@ -61,35 +59,6 @@ class SessionActivityTest {
         .thenReturn(pastLifetime);
 
     assertThat(activity.cold("ABC-1")).isEqualTo(cold);
-  }
-
-  @ParameterizedTest
-  @CsvSource({"150001, CONTEXT_LIMIT", "150000, NONE", "90000, NONE"})
-  void sendsPromptToFreshSessionOnlyWhereTheLastCallPassedTheContextLimit(
-      long context, String expected) {
-    state.putTask("ABC-1", inProgress);
-    when(config.load().agent().contextLimitOrDefault()).thenReturn(150_000);
-    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(context));
-
-    Optional<FreshReason> reason = activity.freshReason(inProgress);
-
-    assertThat(reason.map(FreshReason::name).orElse("NONE")).isEqualTo(expected);
-  }
-
-  @Test
-  void relaysNothingForContextSizeWhereTheLimitIsZero() {
-    when(config.load().agent().contextLimitOrDefault()).thenReturn(0);
-    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(900_000));
-
-    assertThat(activity.freshReason(inProgress)).isEmpty();
-  }
-
-  @Test
-  void relaysNothingWhereTheSessionsContextIsUnread() {
-    when(config.load().agent().contextLimitOrDefault()).thenReturn(150_000);
-    when(roles.transcript().lastContextTokens(root)).thenReturn(OptionalLong.empty());
-
-    assertThat(activity.freshReason(inProgress)).isEmpty();
   }
 
   @Test

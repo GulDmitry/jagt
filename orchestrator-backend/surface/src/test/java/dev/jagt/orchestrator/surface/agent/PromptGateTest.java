@@ -34,13 +34,14 @@ class PromptGateTest {
 
   @Test
   void blocksColdPromptOnlyAfterItWasRelayedToFreshSession() {
-    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(activity.freshReason(task, Optional.empty()))
+        .thenReturn(Optional.of(FreshReason.COLD_PROMPT));
     when(activity.handOverClause(FreshReason.COLD_PROMPT)).thenReturn("it idled");
     when(words.blockedPrompt(anyString())).thenReturn("{\"decision\": \"block\"}");
     when(sessions.relayUnderCold("ABC-1", "now handle empty files", FreshReason.COLD_PROMPT))
         .thenReturn(true);
 
-    String answered = gate.answer("ABC-1", task, "now handle empty files");
+    String answered = gate.answer("ABC-1", task, "now handle empty files", Optional.empty());
 
     assertThat(answered).isEqualTo("{\"decision\": \"block\"}");
     InOrder order = inOrder(sessions, words);
@@ -52,13 +53,14 @@ class PromptGateTest {
 
   @Test
   void handOverLineNamesTheContextThresholdWherePromptPassedTheContextLimit() {
-    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.CONTEXT_LIMIT));
+    when(activity.freshReason(task, Optional.empty()))
+        .thenReturn(Optional.of(FreshReason.CONTEXT_LIMIT));
     when(activity.handOverClause(FreshReason.CONTEXT_LIMIT))
         .thenReturn("this one's last call held over 150000 tokens of context");
     when(sessions.relayUnderCold("ABC-1", "go on", FreshReason.CONTEXT_LIMIT)).thenReturn(true);
     ArgumentCaptor<String> reason = ArgumentCaptor.forClass(String.class);
 
-    gate.answer("ABC-1", task, "go on");
+    gate.answer("ABC-1", task, "go on", Optional.empty());
 
     verify(words).blockedPrompt(reason.capture());
     assertThat(reason.getValue())
@@ -70,10 +72,11 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhenNoFreshSessionStarted() {
-    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(activity.freshReason(task, Optional.empty()))
+        .thenReturn(Optional.of(FreshReason.COLD_PROMPT));
     when(sessions.relayUnderCold("ABC-1", "go on", FreshReason.COLD_PROMPT)).thenReturn(false);
 
-    String answered = gate.answer("ABC-1", task, "go on");
+    String answered = gate.answer("ABC-1", task, "go on", Optional.empty());
 
     assertThat(answered).isEmpty();
     verify(words, never()).blockedPrompt(anyString());
@@ -81,12 +84,13 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhenItCouldNotBeRelayed() {
-    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(activity.freshReason(task, Optional.empty()))
+        .thenReturn(Optional.of(FreshReason.COLD_PROMPT));
     doThrow(new IllegalStateException("tmux down"))
         .when(sessions)
         .relayUnderCold("ABC-1", "go on", FreshReason.COLD_PROMPT);
 
-    String answered = gate.answer("ABC-1", task, "go on");
+    String answered = gate.answer("ABC-1", task, "go on", Optional.empty());
 
     assertThat(answered).isEmpty();
     verify(words, never()).blockedPrompt(anyString());
@@ -94,7 +98,7 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhenNoTaskOwnsTheWorktree() {
-    String answered = gate.answer("ABC-1", null, "go on");
+    String answered = gate.answer("ABC-1", null, "go on", Optional.empty());
 
     assertThat(answered).isEmpty();
     verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
@@ -102,9 +106,9 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhereNoThresholdWasPassed() {
-    when(activity.freshReason(task)).thenReturn(Optional.empty());
+    when(activity.freshReason(task, Optional.empty())).thenReturn(Optional.empty());
 
-    String answered = gate.answer("ABC-1", task, "go on");
+    String answered = gate.answer("ABC-1", task, "go on", Optional.empty());
 
     assertThat(answered).isEmpty();
     verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
@@ -113,9 +117,10 @@ class PromptGateTest {
   @ParameterizedTest
   @ValueSource(strings = {"/compact", "/clear", "look at [Image #1] please"})
   void letsSlashCommandOrPastedImageThroughEvenInStaleSession(String typed) {
-    when(activity.freshReason(task)).thenReturn(Optional.of(FreshReason.COLD_PROMPT));
+    when(activity.freshReason(task, Optional.empty()))
+        .thenReturn(Optional.of(FreshReason.COLD_PROMPT));
 
-    String answered = gate.answer("ABC-1", task, typed);
+    String answered = gate.answer("ABC-1", task, typed, Optional.empty());
 
     assertThat(answered).isEmpty();
     verify(sessions, never()).relayUnderCold(anyString(), anyString(), any());
