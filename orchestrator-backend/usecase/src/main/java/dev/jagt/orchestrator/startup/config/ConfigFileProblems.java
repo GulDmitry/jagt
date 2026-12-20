@@ -1,6 +1,8 @@
-package dev.jagt.orchestrator.service;
+package dev.jagt.orchestrator.startup.config;
 
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigRanges;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
 import java.util.Map;

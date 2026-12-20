@@ -32,9 +32,9 @@ dev.jagt.orchestrator.eval.MasterCase
 dev.jagt.orchestrator.eval.MasterCases
 dev.jagt.orchestrator.eval.MasterVerdictReport
 dev.jagt.orchestrator.eval.RoleCases
-dev.jagt.orchestrator.eval.ShippedRoot
 dev.jagt.orchestrator.eval.SessionTurnCase
 dev.jagt.orchestrator.eval.SessionTurnReader
+dev.jagt.orchestrator.eval.ShippedRoot
 dev.jagt.orchestrator.eval.StopTriageCase
 dev.jagt.orchestrator.eval.StopTriageCases
 dev.jagt.orchestrator.eval.ToollessCli
@@ -45,6 +45,5 @@ dev.jagt.orchestrator.service.KeyedTracker
 dev.jagt.orchestrator.service.NoTracker
 dev.jagt.orchestrator.service.git.GitRepos
 dev.jagt.orchestrator.service.git.ScriptedProcesses
-dev.jagt.orchestrator.startup.WorkingDirHost
 dev.jagt.orchestrator.surface.mcp.AnsweringMcpTools
 dev.jagt.orchestrator.surface.mcp.ThrowingMcpTools

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.startup;
+package dev.jagt.orchestrator.startup.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,8 +1,9 @@
-package dev.jagt.orchestrator.startup;
+package dev.jagt.orchestrator.startup.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import dev.jagt.orchestrator.startup.StartupValidation;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Files;
 import java.nio.file.Path;
