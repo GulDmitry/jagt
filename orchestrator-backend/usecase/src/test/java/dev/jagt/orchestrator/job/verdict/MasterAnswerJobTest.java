@@ -294,6 +294,20 @@ class MasterAnswerJobTest {
     }
 
     @Test
+    void keepsPlanQuestionWithTheMasterWhileThePlanReviewReadsIt() {
+      state.putTask(
+          "ABC-1",
+          askingTask()
+              .withStatus(TaskStatus.PLAN_PENDING)
+              .withMessage("plan revised, approve?")
+              .build());
+
+      job.run();
+
+      assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().unanswered()).isEmpty();
+    }
+
+    @Test
     void leavesPlanApprovalToTheHumanWhereTheMasterDoesNotHoldThePlan() {
       state.putTask(
           "ABC-1",
