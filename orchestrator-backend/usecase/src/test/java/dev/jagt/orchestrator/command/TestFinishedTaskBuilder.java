@@ -18,11 +18,11 @@ public record TestFinishedTaskBuilder(
 
   public FinishedTask build() {
     return new FinishedTask(
-        new FinishedTask.Identity(id, null, null, List.of(), null),
+        new FinishedTask.Identity(id, null, null, List.of(), null, null),
         finishedAt,
         spend,
         new FinishedTask.Course(
-            List.of(new StatusChange(status, 1L, null)), 0, null, Map.of(), List.of(), null),
+            List.of(new StatusChange(status, 1L, null)), 0, null, Map.of(), List.of(), null, null),
         List.of());
   }
 }

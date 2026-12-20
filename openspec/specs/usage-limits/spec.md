@@ -148,23 +148,23 @@ from what a window shows.
 ### Requirement: A finished task keeps what it cost
 A `finished.jsonl` row SHALL hold `costUsd` at list price: the task's agent session plus jagt's own reads attributed to it
 (`FinishedTask.of`). Where the session's spend was never read, `costUsd` is absent, never 0.
-The `stats` report SHALL end with the median `costUsd` of finished tasks that reached DEPLOYED.
-A task without one is left out, and `unknown` stands where none has one. It adds no board mark.
+A row also holds `startRung` (rung index in `agent.tiers`, and its model) and `type`, each absent where unknown.
+The `stats` report SHALL end with the median `costUsd` of finished tasks that reached DEPLOYED. It adds no board mark.
 
 #### Scenario: A task whose session was read
-- **WHEN** a task with 2.00 USD of session spend and 0.50 USD of own reads is retired
-- **THEN** its row holds `costUsd` 2.50
+- **WHEN** a task with 2.00 USD of session spend and 0.50 USD of own reads is retired **THEN** its row holds `costUsd` 2.50
 
 #### Scenario: A task whose session was never read
-- **WHEN** a task with own reads but no session spend is retired
-- **THEN** its row holds no `costUsd`
+- **WHEN** a task with own reads but no session spend is retired **THEN** its row holds no `costUsd`, never 0
 
 #### Scenario: The median
-- **WHEN** deployed tasks cost 1.00 and 4.00 and a third has no `costUsd`
-- **THEN** `stats` says the median is 2.50 over 2 of 3 deployed tasks
+- **WHEN** deployed tasks cost 1.00 and 4.00 and a third has none **THEN** the median is 2.50 over 2 of 3
 
 #### Scenario: Nothing known
 - **WHEN** no deployed task has a `costUsd` **THEN** `stats` says the median is `unknown`
+
+#### Scenario: A task started on a routed rung
+- **WHEN** a `chore` task routed to rung two is retired **THEN** its row holds `startRung` index 1 with its model, and `type` `chore`
 
 ### Requirement: Headless reads stop after repeated provider failures
 After `orchestrator.assistant.breakerFailures` (3) consecutive model-provider failures, jagt SHALL refuse every

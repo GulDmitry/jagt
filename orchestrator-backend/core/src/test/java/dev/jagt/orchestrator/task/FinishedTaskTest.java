@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.HumanWait;
@@ -263,10 +264,10 @@ class FinishedTaskTest {
     void tookNothingWhenNoStepWasEverRecorded() {
       var task =
           new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null),
+              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               6_000L,
               new FinishedTask.Spend(0, null, null, null),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null),
+              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
               List.of());
 
       assertThat(task.tookMillis()).isZero();
@@ -370,11 +371,11 @@ class FinishedTaskTest {
     void readsTheCostAsLowerBoundWhenTheOwnReadsHadAnUnpricedCall() {
       var task =
           new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null),
+              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofUnpricedCall(10, 0, 10), TokenUsage.ofCall(10, 0, 10, 1.0)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null),
+              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
@@ -384,11 +385,11 @@ class FinishedTaskTest {
     void readsTheCostAsLowerBoundWhenTheAgentSessionHadAnUnpricedCall() {
       var task =
           new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null),
+              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofCall(10, 0, 10, 1.0), TokenUsage.ofUnpricedCall(10, 0, 10)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null),
+              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
@@ -398,11 +399,11 @@ class FinishedTaskTest {
     void readsTheCostAsCompleteWhenEveryCallWasPriced() {
       var task =
           new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null),
+              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofCall(10, 0, 10, 0.5), TokenUsage.ofCall(10, 0, 10, 0.5)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null),
+              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isFalse();
@@ -412,13 +413,63 @@ class FinishedTaskTest {
     void readsNoCostAsNoBoundWhateverTheUnpricedCalls() {
       var task =
           new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null),
+              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               9L,
               new FinishedTask.Spend(0, null, TokenUsage.ofUnpricedCall(10, 0, 10), null),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null),
+              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isFalse();
+    }
+  }
+
+  @Nested
+  class StartRungAndType {
+    @Test
+    void keepsTheStartRungAndTrackerTypeOfTheChoreTask() {
+      var task =
+          FinishedTask.of(
+              "ABC-1",
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .ticket(ticket -> ticket.trackerType("chore"))
+                  .work(work ->
+                      work.session(Session.defaults().withRung(new Session.StartRung(1, "sonnet"))))
+                  .build(),
+              2L);
+
+      assertThat(task.course().startRung()).isEqualTo(new Session.StartRung(1, "sonnet"));
+      assertThat(task.identity().type()).isEqualTo("chore");
+    }
+
+    @Test
+    void writesTheRungAndTypeIntoTheRow() {
+      var task =
+          FinishedTask.of(
+              "ABC-1",
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .ticket(ticket -> ticket.trackerType("chore"))
+                  .work(work ->
+                      work.session(Session.defaults().withRung(new Session.StartRung(1, "sonnet"))))
+                  .build(),
+              2L);
+
+      String row = new JsonMapper().writeValueAsString(task);
+
+      assertThat(row)
+          .contains("\"type\":\"chore\"")
+          .contains("\"startRung\":{\"index\":1,\"model\":\"sonnet\"}");
+    }
+
+    @Test
+    void readsAnOldRowWithoutRungOrTypeAsUnknown() {
+      String oldRow =
+          "{\"id\":\"ABC-1\",\"projects\":[\"sc\"],\"finishedAt\":9,\"tokens\":0,"
+              + "\"history\":[],\"rounds\":0}";
+
+      FinishedTask task = new JsonMapper().readValue(oldRow, FinishedTask.class);
+
+      assertThat(task.identity().type()).isNull();
+      assertThat(task.course().startRung()).isNull();
     }
   }
 }

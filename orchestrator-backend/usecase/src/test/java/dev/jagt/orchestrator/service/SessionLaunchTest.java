@@ -1,11 +1,17 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAgentConfigBuilder.agentConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.Composition;
+import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
@@ -13,12 +19,16 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class SessionLaunchTest {
 
@@ -73,24 +83,32 @@ class SessionLaunchTest {
   void startsLiftedTierOnTheRungItWasCutFrom() {
     TaskState task = TaskStateBuilder.of("shop", "/wt", TaskStatus.IN_PROGRESS).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withSelection(
-                            new ConfigFile.AgentConfig.Models(
-                                null,
-                                List.of(
-                                    new Rung("", "haiku", ""),
-                                    new Rung("", "sonnet", ""),
-                                    new Rung("", "opus", "")),
-                                null))));
+    when(config.load()).thenReturn(agentConfig().build());
     SessionLaunch open =
         new SessionLaunch(config, state, runtime, _ -> null, new FakeRungProvisioning());
 
     Rung rung = open.prepare("ABC-42", Path.of("/wt"), new ModelTier(List.of("sonnet", "opus"), 0));
 
     assertThat(rung.model()).isEqualTo("sonnet");
+  }
+
+  @Test
+  void recordsTheRungTheTaskStartedOnByItsIndexAndModel() {
+    TaskState task =
+        TaskStateBuilder.of("shop", "/wt", TaskStatus.NEW)
+            .ticket(ticket -> ticket.trackerType("chore"))
+            .build();
+    when(state.task("ABC-42")).thenReturn(Optional.of(task));
+    when(config.load()).thenReturn(agentConfig().withRoutes(Map.of("chore", 2)).build());
+    SessionLaunch open =
+        new SessionLaunch(config, state, runtime, _ -> null, new FakeRungProvisioning());
+
+    open.prepare("ABC-42", Path.of("/wt"), null);
+
+    ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> update = ArgumentCaptor.captor();
+    verify(state).reduce(eq("ABC-42"), update.capture());
+    TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+    TaskState started = update.getValue().apply(reducer, task);
+    assertThat(started.work().session().rung()).isEqualTo(new Session.StartRung(1, "sonnet"));
   }
 }

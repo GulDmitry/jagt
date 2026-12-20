@@ -32,7 +32,7 @@ public record Session(
     @With @JsonUnwrapped Start start) {
 
   public static Session defaults() {
-    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null));
+    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null));
   }
 
   public boolean hasStampedAsk() {
@@ -48,11 +48,13 @@ public record Session(
   }
 
   public Session withGeneration(int generation) {
-    return withStart(new Start(generation, start.window(), start.tier(), start.cli()));
+    return withStart(
+        new Start(generation, start.window(), start.tier(), start.cli(), start.rung()));
   }
 
   public Session withWindow(@Nullable Window window) {
-    return withStart(new Start(start.generation(), window, start.tier(), start.cli()));
+    return withStart(
+        new Start(start.generation(), window, start.tier(), start.cli(), start.rung()));
   }
 
   public @Nullable ModelTier tier() {
@@ -60,7 +62,8 @@ public record Session(
   }
 
   public Session withTier(@Nullable ModelTier tier) {
-    return withStart(new Start(start.generation(), start.window(), tier, start.cli()));
+    return withStart(
+        new Start(start.generation(), start.window(), tier, start.cli(), start.rung()));
   }
 
   /** The CLI the session runs in; null where none was recorded, which is the running CLI. */
@@ -69,7 +72,18 @@ public record Session(
   }
 
   public Session withCli(@Nullable String cli) {
-    return withStart(new Start(start.generation(), start.window(), start.tier(), cli));
+    return withStart(
+        new Start(start.generation(), start.window(), start.tier(), cli, start.rung()));
+  }
+
+  /** The rung the session started on; null where none was recorded. */
+  public @Nullable StartRung rung() {
+    return start.rung();
+  }
+
+  public Session withRung(@Nullable StartRung rung) {
+    return withStart(
+        new Start(start.generation(), start.window(), start.tier(), start.cli(), rung));
   }
 
   /**
@@ -131,7 +145,16 @@ public record Session(
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Start(
-      int generation, @Nullable Window window, @Nullable ModelTier tier, @Nullable String cli) {}
+      int generation,
+      @Nullable Window window,
+      @Nullable ModelTier tier,
+      @Nullable String cli,
+      @Nullable StartRung rung) {}
+
+  /** The index of the rung in {@code agent.tiers}, and the model that rung ran. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record StartRung(int index, String model) {}
 
   /** How a session stopped, when, and why in the words a human reads. */
   @JsonIgnoreProperties(ignoreUnknown = true)
