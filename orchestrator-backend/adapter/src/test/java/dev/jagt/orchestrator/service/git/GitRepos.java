@@ -42,24 +42,10 @@ public final class GitRepos {
     return repo;
   }
 
-  public static Path cloneWithDev(Processes runner, Path dir) throws IOException {
-    Path repo = clone(runner, dir, "repo", "base");
-    git(runner, repo, "push", "-q", "origin", "main:dev");
-    return repo;
-  }
-
   public static void stage(Processes runner, Path worktree, String file, String content)
       throws IOException {
     Files.writeString(worktree.resolve(file), content);
     git(runner, worktree, "add", file);
-  }
-
-  public static void pushBranchWithCommit(
-      Processes runner, Path repo, String branch, String file, String content) throws IOException {
-    git(runner, repo, "checkout", "-q", "-b", branch);
-    Files.writeString(repo.resolve(file), content);
-    commit(runner, repo, content);
-    git(runner, repo, "push", "-q", "origin", branch);
   }
 
   public static Path emptyRepo(Processes runner, Path dir) {
@@ -80,5 +66,25 @@ public final class GitRepos {
 
   public static void addWorktree(Processes runner, Path repo, Path worktree, String branch) {
     git(runner, repo, "worktree", "add", "-q", "-b", branch, worktree.toString());
+  }
+
+  public static final class PushedBranches {
+
+    private PushedBranches() {}
+
+    public static Path cloneWithDev(Processes runner, Path dir) throws IOException {
+      Path repo = GitRepos.clone(runner, dir, "repo", "base");
+      git(runner, repo, "push", "-q", "origin", "main:dev");
+      return repo;
+    }
+
+    public static void pushBranchWithCommit(
+        Processes runner, Path repo, String branch, String file, String content)
+        throws IOException {
+      git(runner, repo, "checkout", "-q", "-b", branch);
+      Files.writeString(repo.resolve(file), content);
+      commit(runner, repo, content);
+      git(runner, repo, "push", "-q", "origin", branch);
+    }
   }
 }
