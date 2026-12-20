@@ -30,7 +30,21 @@ final class ClaudeTranscripts {
   private static final String SUFFIX = ".jsonl";
   private static final String ENTRYPOINT = "\"entrypoint\":";
 
+  /** Newest prompts quoted; a long task keeps the call's cost flat. */
+  static final int SAID_KEPT = 50;
+
+  static final int SAID_CHARS = 2_000;
+
   private ClaudeTranscripts() {}
+
+  private static String shortened(String prompt) {
+    return prompt.length() <= SAID_CHARS
+        ? prompt
+        : prompt.substring(0, SAID_CHARS)
+            + "… "
+            + (prompt.length() - SAID_CHARS)
+            + " more characters";
+  }
 
   /**
    * Relocating the whole directory is supported, so a human who did must not silently lose the
@@ -103,19 +117,33 @@ final class ClaudeTranscripts {
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     try (Stream<Path> logs = Files.list(dir)) {
-      List<String> said = new ArrayList<>();
+      Deque<String> said = new ArrayDeque<>();
+      long total = 0;
       for (Path log :
           logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
               .sorted(Comparator.comparingLong(FileStamps::modified))
               .toList()) {
-        for (String line : Files.readAllLines(log)) {
-          TranscriptEntries.typed(line)
-              .map(text -> TranscriptEntries.cut(text, typedByJagt))
-              .filter(text -> !text.isEmpty())
-              .ifPresent(said::add);
+        try (Stream<String> lines = Files.lines(log)) {
+          for (String line : (Iterable<String>) lines::iterator) {
+            Optional<String> typed =
+                TranscriptEntries.typed(line)
+                    .map(text -> TranscriptEntries.cut(text, typedByJagt))
+                    .filter(text -> !text.isEmpty());
+            if (typed.isPresent()) {
+              total++;
+              said.addLast(shortened(typed.get()));
+              if (said.size() > SAID_KEPT) {
+                said.removeFirst();
+              }
+            }
+          }
         }
       }
-      return Optional.of(said);
+      List<String> kept = new ArrayList<>(said);
+      if (total > said.size()) {
+        kept.addFirst((total - said.size()) + " older of " + total + " prompts folded");
+      }
+      return Optional.of(kept);
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atError()
           .setMessage("human words unreadable")

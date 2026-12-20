@@ -61,4 +61,37 @@ class MasterDecisionsTest {
 
     assertThat(decisions.of(task)).isEmpty();
   }
+
+  @Test
+  void quotesTheNewestSettledLinesWithTheCountOfOlderOnesFolded(@TempDir Path worktree)
+      throws Exception {
+    MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+    for (int line = 1; line <= 42; line++) {
+      decisions.record(task, "- decision " + line);
+    }
+
+    String quoted = decisions.of(task);
+
+    assertThat(quoted)
+        .startsWith("2 older of 42 settled lines folded\n- decision 3\n")
+        .endsWith("\n- decision 42")
+        .doesNotContain("- decision 2\n");
+  }
+
+  @Test
+  void foldsNothingAtFortySettledLinesAndCountsNoBlankOne(@TempDir Path worktree) {
+    MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+    for (int line = 1; line <= 38; line++) {
+      decisions.record(task, "- decision " + line);
+    }
+    decisions.record(task, "- decision 39\n\n- decision 40");
+
+    String quoted = decisions.of(task);
+
+    assertThat(quoted).startsWith("- decision 1\n").contains("- decision 39\n- decision 40");
+  }
 }

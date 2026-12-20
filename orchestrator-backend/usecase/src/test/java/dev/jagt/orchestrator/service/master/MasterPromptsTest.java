@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -654,6 +655,32 @@ class MasterPromptsTest {
               true);
 
       assertThat(prompt).contains("<session_notes>\ndisputed: the ticket row 2\n</session_notes>");
+    }
+
+    @Test
+    void quotesTheFirstTwentyWorktreesWithTheTotalOfTheRest() {
+      TaskState epic =
+          TaskStateBuilder.of("proj", "/wt/r0", TaskStatus.REVIEW_PENDING)
+              .repos(
+                  IntStream.range(0, 22).mapToObj(i -> TaskRepo.of("r" + i, "/wt/r" + i)).toList())
+              .build();
+
+      String prompt = MasterPrompts.quote("ABC-1", epic, emptyRead);
+
+      assertThat(prompt).contains("/wt/r19, ", "… 2 more of 22").doesNotContain("/wt/r20");
+    }
+
+    @Test
+    void quotesTheLastWorktreeOfTwentyWithoutFoldedCount() {
+      TaskState epic =
+          TaskStateBuilder.of("proj", "/wt/r0", TaskStatus.REVIEW_PENDING)
+              .repos(
+                  IntStream.range(0, 20).mapToObj(i -> TaskRepo.of("r" + i, "/wt/r" + i)).toList())
+              .build();
+
+      String prompt = MasterPrompts.quote("ABC-1", epic, emptyRead);
+
+      assertThat(prompt).contains("/wt/r19]").doesNotContain("more of");
     }
   }
 }

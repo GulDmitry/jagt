@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.service.AgentWindows;
+import dev.jagt.orchestrator.service.NotesDue;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
@@ -21,6 +22,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class RoundFacts {
+
+  /** About 10k tokens of plan; a longer one is quoted by its head. */
+  static final int PLAN_CHARS = 40_000;
 
   private final TicketTexts tickets;
   private final WorktreeDiffs changes;
@@ -54,16 +58,20 @@ public class RoundFacts {
 
   /** Blank where the session left none. */
   public String notes(TaskState task) {
-    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
-        .orElse("")
-        .strip();
+    return QuoteCaps.head(
+        FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
+            .orElse("")
+            .strip(),
+        NotesDue.MAX_CHARS);
   }
 
   /** Blank where the session wrote none. */
   public String plan(TaskState task) {
-    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName()))
-        .orElse("")
-        .strip();
+    return QuoteCaps.head(
+        FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName()))
+            .orElse("")
+            .strip(),
+        PLAN_CHARS);
   }
 
   /** Empty where the session's record could not be read. */

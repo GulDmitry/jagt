@@ -120,4 +120,41 @@ class RoundFactsTest {
 
     assertThat(said).contains(List.of("keep v2"));
   }
+
+  @Test
+  void quotesTheNotesOnlyUpToTheCharactersTheSessionIsAllowed(@TempDir Path worktree)
+      throws Exception {
+    Files.writeString(worktree.resolve(Artifact.NOTES.fileName()), "n".repeat(16_005));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+
+    String notes =
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build()).notes(task);
+
+    assertThat(notes).isEqualTo("n".repeat(16_000) + "\n… 5 more characters cut");
+  }
+
+  @Test
+  void quotesThePlanByItsHeadWithTheCountOfCharactersCut(@TempDir Path worktree) throws Exception {
+    Files.writeString(worktree.resolve(Artifact.PLAN.fileName()), "p".repeat(40_003));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+
+    String plan =
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build()).plan(task);
+
+    assertThat(plan).isEqualTo("p".repeat(40_000) + "\n… 3 more characters cut");
+  }
+
+  @Test
+  void quotesTheNotesWholeAtExactlyTheAllowedCharacters(@TempDir Path worktree) throws Exception {
+    Files.writeString(worktree.resolve(Artifact.NOTES.fileName()), "n".repeat(16_000));
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+
+    String notes =
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build()).notes(task);
+
+    assertThat(notes).isEqualTo("n".repeat(16_000));
+  }
 }

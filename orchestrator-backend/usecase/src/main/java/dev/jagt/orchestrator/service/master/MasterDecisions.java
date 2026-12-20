@@ -40,6 +40,9 @@ public class MasterDecisions {
   /** Past every count above, so folding older entries changes no answer. */
   static final int KEPT = 20;
 
+  /** Newest settled lines quoted; older ones are folded into a count. */
+  static final int QUOTED = 40;
+
   static final String STORED = "master-rounds.json";
   private static final char QUESTION = '\t';
 
@@ -169,7 +172,14 @@ public class MasterDecisions {
       return "";
     }
     try {
-      return Files.readString(file).strip();
+      List<String> lines = Files.readAllLines(file).stream().filter(l -> !l.isBlank()).toList();
+      return lines.size() <= QUOTED
+          ? String.join("\n", lines).strip()
+          : (lines.size() - QUOTED)
+              + " older of "
+              + lines.size()
+              + " settled lines folded\n"
+              + String.join("\n", lines.subList(lines.size() - QUOTED, lines.size()));
     } catch (IOException unreadable) {
       log.atWarn()
           .setMessage("master decisions unreadable")

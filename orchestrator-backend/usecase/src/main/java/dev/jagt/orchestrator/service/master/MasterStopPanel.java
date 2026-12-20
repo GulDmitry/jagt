@@ -67,7 +67,7 @@ public class MasterStopPanel {
         + "The task: "
         + taskId
         + ", worktrees "
-        + task.repos().stream().map(TaskRepo::worktreePath).toList()
+        + QuoteCaps.worktrees(task)
         + ", base "
         + task.ticket().baseBranchOr("the base branch")
         + ". Run no build and no test.\n"
