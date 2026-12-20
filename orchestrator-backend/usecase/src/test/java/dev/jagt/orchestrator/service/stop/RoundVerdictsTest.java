@@ -62,7 +62,8 @@ class RoundVerdictsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1", "https://host/mr/1#note_2"),
                   List.of(),
-                  List.of("note_1", "note_2")));
+                  List.of("note_1", "note_2"),
+                  0));
       rounds.round("ABC-42", round, "brief 1", "");
       rounds.round("ABC-42", round, "brief 2", "");
       rounds.round("ABC-42", round, "brief 3", "");
@@ -95,7 +96,7 @@ class RoundVerdictsTest {
                   new ReviewFacts(
                       openRequest,
                       running,
-                      new ReviewFacts.Discussion(List.of("x"), List.of(), List.of())),
+                      new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
                   "same",
                   ""))
           .isEqualTo(RoundVerdicts.Relay.RELAY);
@@ -105,7 +106,9 @@ class RoundVerdictsTest {
     void relaysTheSameRoundAgainWhereTheSessionAnsweredItWithPlan() {
       ReviewFacts round =
           new ReviewFacts(
-              openRequest, running, new ReviewFacts.Discussion(List.of("x"), List.of(), List.of()));
+              openRequest,
+              running,
+              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
       state.putTask("ABC-42", polling);
       rounds.round("ABC-42", round, "brief", "");
       state.putTask(
@@ -125,7 +128,9 @@ class RoundVerdictsTest {
       state.putTask("ABC-42", polling);
       ReviewFacts round =
           new ReviewFacts(
-              openRequest, running, new ReviewFacts.Discussion(List.of("x"), List.of(), List.of()));
+              openRequest,
+              running,
+              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
 
       RoundVerdicts.Relay first = rounds.round("ABC-42", round, "brief", "");
       RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief", "");
@@ -145,7 +150,7 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_105840")));
+                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_105840"), 0));
       rounds.round("ABC-42", round, "brief", "");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy(report)));
 
@@ -164,7 +169,7 @@ class RoundVerdictsTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of())),
+              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
           "red",
           "");
       rounds.round(
@@ -172,7 +177,7 @@ class RoundVerdictsTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("running", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of())),
+              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
           "running",
           "");
 
@@ -195,7 +200,8 @@ class RoundVerdictsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1\nmia: Why?\nbot: Fair enough."),
                   List.of(),
-                  List.of("note_7")));
+                  List.of("note_7"),
+                  0));
       ReviewFacts second =
           new ReviewFacts(
               openRequest,
@@ -203,7 +209,8 @@ class RoundVerdictsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1\nmia: Why?\nbot: Fair enough, conceded."),
                   List.of(),
-                  List.of("note_7")));
+                  List.of("note_7"),
+                  0));
 
       rounds.round("ABC-42", first, "brief with one copy", "");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_7")));
@@ -221,7 +228,7 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1\nmia: Why?"), List.of(), List.of("note_7")));
+                  List.of("https://host/mr/1#note_1\nmia: Why?"), List.of(), List.of("note_7"), 0));
       ReviewFacts second =
           new ReviewFacts(
               openRequest,
@@ -229,7 +236,8 @@ class RoundVerdictsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1\nmia: Why?\nmia: And this?"),
                   List.of(),
-                  List.of("note_8")));
+                  List.of("note_8"),
+                  0));
 
       rounds.round("ABC-42", first, "brief one", "");
       RoundVerdicts.Relay next = rounds.round("ABC-42", second, "brief two", "");
@@ -244,13 +252,13 @@ class RoundVerdictsTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed: expected 60", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
       ReviewFacts second =
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline(
                   "failed", "unit-tests\nCartTest failed: expected 60 but", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       rounds.round("ABC-42", first, "brief worded one way", "api=a1b2c3");
       state.updateTask(
@@ -269,7 +277,7 @@ class RoundVerdictsTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
       rounds.round("ABC-42", round, "same brief", "api=a1b2c3");
       RoundVerdicts.Relay next = rounds.round("ABC-42", round, "same brief", "api=d4e5f6");
@@ -293,7 +301,7 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("t1\nmia: And this?"), List.of(), List.of("note_8")));
+                  List.of("t1\nmia: And this?"), List.of(), List.of("note_8"), 0));
 
       RoundVerdicts.Relay relay = rounds.round("ABC-42", answered, "brief", "");
 
@@ -319,7 +327,9 @@ class RoundVerdictsTest {
       state.putTask("ABC-42", polling);
       ReviewFacts round =
           new ReviewFacts(
-              openRequest, running, new ReviewFacts.Discussion(List.of("x"), List.of(), List.of()));
+              openRequest,
+              running,
+              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
       rounds.round("ABC-42", round, "brief 1", "");
 
       RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief 2", "");
@@ -334,7 +344,7 @@ class RoundVerdictsTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
       rounds.round("ABC-42", round, "brief 1", "");
 
       RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief 2", "");
@@ -351,7 +361,7 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_1"))),
+                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_1"), 0)),
           "brief 1",
           "");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_1")));
@@ -360,7 +370,7 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_5")));
+                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_5"), 0));
 
       String since = rounds.sinceLast("ABC-42", next);
 

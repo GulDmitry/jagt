@@ -24,6 +24,7 @@ public final class ReviewRead {
           .field("merged", "boolean", Need.REQUIRED, null)
           .field("closed", "boolean", Need.REQUIRED, null)
           .field("openedAt", "string", Need.REQUIRED, null)
+          .field("threadsTotal", "integer", Need.REQUIRED, null)
           .texts("threads", Need.REQUIRED, null)
           .field("signedInAs", "string", Need.REQUIRED, null);
 

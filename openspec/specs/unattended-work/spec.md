@@ -52,6 +52,7 @@ next-poll stamp, window elapsed, off, or nothing). `AutoReviewScheduler.decide` 
 - **WHEN** a request is open and nothing polls it
 - **THEN** the card says `polling off` or `cannot time this`: `sweep` by hand
 - **AND** a round a poll cannot read is retried, then one desktop ping names what stopped it
+- **AND** its request is read again only when its fingerprint or notes change, or you `sweep`
 
 ### Requirement: Polling is the install's property
 Whether polling runs SHALL be said once above the grid (`Board.autoReview` → `cadence.summary()`), never per card. A card's countdown SHALL be an
@@ -182,3 +183,11 @@ status, origin. A kind and a project key after the verb filter it. A report line
 - **WHEN** the human presses `ABC-2` in a line while ABC-2 is on the board
 - **THEN** the report closes and ABC-2 opens
 - **AND** a finished task's line stays text
+
+### Requirement: A review read is bounded
+A review read SHALL list at most 20 unanswered threads, oldest first, with the total of them on the request (`HeadlessClaudeCodeHostAssistant`).
+The round brief SHALL say how many were left out; a later round brings them once these are answered.
+
+#### Scenario: More threads than the cap
+- **WHEN** a request holds 173 unanswered threads
+- **THEN** the read lists the 20 oldest and says 173, and the brief names the 153 left out

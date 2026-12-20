@@ -42,7 +42,7 @@ class ReviewSweepServiceRepositoriesTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
             new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(List.of("rename the field"), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of("rename the field"), List.of(), List.of(), 0));
     ReviewRound reviewRound = mock(ReviewRound.class);
     when(reviewRound.read("ABC-42", "web", "http://mr/web"))
         .thenReturn(new Answer<>(Optional.of(threads), TokenUsage.NONE));

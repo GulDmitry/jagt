@@ -60,7 +60,7 @@ class RoundTrailTest {
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11")));
+                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11"), 0));
 
       assertThat(RoundTrail.none().sinceLast(round)).isEmpty();
     }
@@ -156,7 +156,8 @@ class RoundTrailTest {
                       "mr#note_2\nbot: drop it",
                       "mr#note_3\nbot: rename"),
                   List.of(),
-                  List.of("12", "21", "31")));
+                  List.of("12", "21", "31"),
+                  0));
 
       String since = trail.sinceLast(round);
 
@@ -171,7 +172,7 @@ class RoundTrailTest {
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11")));
+                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11"), 0));
 
       assertThat(trail.sinceLast(round))
           .isEqualTo("Since the last round — still open, unchanged: 1.");
@@ -185,7 +186,7 @@ class RoundTrailTest {
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("mr#note_2\nbot: rename"), List.of(), List.of("12")));
+                  List.of("mr#note_2\nbot: rename"), List.of(), List.of("12"), 0));
 
       assertThat(trail.sinceLast(round)).isEqualTo("Since the last round — new notes: 1.");
     }

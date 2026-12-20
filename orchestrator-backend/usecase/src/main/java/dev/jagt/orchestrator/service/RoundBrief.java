@@ -60,6 +60,11 @@ final class RoundBrief {
           .append(since.isBlank() ? "" : since + "\n")
           .append(Outside.fence("threads", String.join("\n\n", r.discussion().threads())))
           .append('\n');
+      if (r.discussion().omitted() > 0) {
+        brief
+            .append(r.discussion().omitted())
+            .append(" more unanswered threads are not listed: a later round brings them.\n");
+      }
       if (!authors.isEmpty()) {
         brief.append(
             "Author lines, one per thread in the order above; copy each, verbatim,"

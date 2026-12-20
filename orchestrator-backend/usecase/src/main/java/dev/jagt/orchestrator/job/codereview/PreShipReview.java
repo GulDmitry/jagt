@@ -113,7 +113,8 @@ public class PreShipReview {
             new ReviewFacts.Discussion(
                 findings.stream().map(finding -> AUTHOR + CodeReviewRound.text(finding)).toList(),
                 List.of(),
-                findings.stream().map(PreShipCoverage::key).toList()));
+                findings.stream().map(PreShipCoverage::key).toList(),
+                0));
     SweepResult.Kind kind =
         relay.relay(taskId, RoundSource.TREE, TREE_LABEL, round, "none", tree).kind();
     return kind == SweepResult.Kind.RELAYED || kind == SweepResult.Kind.UNCHANGED;

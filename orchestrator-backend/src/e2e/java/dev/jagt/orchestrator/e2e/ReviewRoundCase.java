@@ -66,7 +66,7 @@ record ReviewRoundCase(
             new ReviewFacts(
                 new ReviewFacts.Request(false, false, false, false, 0),
                 new ReviewFacts.Pipeline("none", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
             TaskStatus.CI_POLLING,
             "no such request",
             false));
@@ -76,7 +76,7 @@ record ReviewRoundCase(
     return new ReviewFacts(
         new ReviewFacts.Request(true, approved, false, false, 0),
         new ReviewFacts.Pipeline(pipeline, "", ""),
-        new ReviewFacts.Discussion(threads, List.of(), List.of()));
+        new ReviewFacts.Discussion(threads, List.of(), List.of(), 0));
   }
 
   @Override

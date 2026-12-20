@@ -15,6 +15,6 @@ public record TestReviewFactsBuilder(boolean approved, String pipeline, List<Str
     return new ReviewFacts(
         new ReviewFacts.Request(true, approved, false, false, 0),
         new ReviewFacts.Pipeline(pipeline, "", ""),
-        new ReviewFacts.Discussion(threads, List.of(), List.of()));
+        new ReviewFacts.Discussion(threads, List.of(), List.of(), 0));
   }
 }

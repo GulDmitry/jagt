@@ -62,7 +62,7 @@ class RoundReadingHostMergedTest {
                     new ReviewFacts(
                         new ReviewFacts.Request(true, false, true, false, 0),
                         new ReviewFacts.Pipeline("success", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
                 TokenUsage.NONE));
 
     reading.read("ABC-1");

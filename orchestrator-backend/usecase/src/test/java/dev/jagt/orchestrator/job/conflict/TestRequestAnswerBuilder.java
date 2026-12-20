@@ -20,7 +20,7 @@ public record TestRequestAnswerBuilder(boolean closed) {
             new ReviewFacts(
                 new ReviewFacts.Request(true, false, false, closed, 0),
                 new ReviewFacts.Pipeline("none", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
         TokenUsage.NONE);
   }
 }
