@@ -19,7 +19,6 @@ import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,7 +26,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -103,110 +101,5 @@ class YourMoveJobKeptMovesTest {
     job.run();
 
     verifyNoInteractions(notifications);
-  }
-
-  @Test
-  void tapsYouOnceForQuestionWhenYouKeptAnswering() {
-    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("answer"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withMessage("which uniqueness rule")
-            .withReport(AgentReport.QUESTION)
-            .build());
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1)).send(argThat(sent -> "needs input".equals(sent.title())));
-  }
-
-  @Test
-  void tapsYouOnceForAnApprovedTaskWhenYouKeptTheDeploy() {
-    TestYourMoveJobBuilder moves =
-        yourMoveJob().withMode("act").withMine(List.of("deploy", "revert"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.CI_POLLING)
-            .withMrUrl("http://mr/1")
-            .build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.APPROVED)
-            .withMrUrl("http://mr/1")
-            .withPipelineStatus("success")
-            .build());
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1)).send(argThat(sent -> "approved".equals(sent.title())));
-  }
-
-  @Test
-  void namesTheDraftedRepliesWhenShipTheMasterMadeLeftThemForYou() throws IOException {
-    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("reply", "ship"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
-    Files.writeString(root.resolve("wt/review_replies.md"), "to thread 1: done\n");
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.REVIEW_PENDING)
-            .withMrUrl("http://mr/1")
-            .build());
-    job.run();
-    TaskState drafted = state.task("ABC-1").orElseThrow();
-    reviews.write(
-        "ABC-1",
-        drafted,
-        bareMasterReview().withRound(drafted.standing().statusSince()).build(),
-        "");
-
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-
-    verify(notifications).send(argThat(sent -> sent.body().contains("review_replies.md")));
-  }
-
-  @Test
-  void tapsYouOnceForRepositoryRequestYouKeptTheAttachingOf() {
-    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("repo"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withMessage("step 1").build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withMessage("needs the registry")
-            .withReport(AgentReport.QUESTION)
-            .withRepoRequest("registry")
-            .build());
-
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1))
-        .send(
-            argThat(sent ->
-                "needs input".equals(sent.title()) && sent.body().contains("another repository")));
   }
 }

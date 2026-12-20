@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.git;
 
+import static dev.jagt.orchestrator.service.git.GitRepos.PushedBranches.cloneWithDev;
 import static dev.jagt.orchestrator.service.git.GitRepos.bareClone;
-import static dev.jagt.orchestrator.service.git.GitRepos.cloneWithDev;
 import static dev.jagt.orchestrator.service.git.GitRepos.commit;
 import static dev.jagt.orchestrator.service.git.GitRepos.emptyRepo;
 import static dev.jagt.orchestrator.service.git.GitRepos.git;

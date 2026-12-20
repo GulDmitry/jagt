@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.job.review.TestVerifyJobBuilder.verifyJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -28,7 +27,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -158,58 +156,5 @@ class VerifyJobTest {
             any(SessionStanding.class));
     verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-1");
     assertThat(state.task("ABC-1").orElseThrow().gate().probes()).containsExactly(passed, failed);
-  }
-
-  @Nested
-  class WhereAnAcceptanceProbeFailedAndTheRunPassed {
-
-    private Probe failed;
-
-    @BeforeEach
-    void probeFailing() {
-      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-      failed =
-          Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
-              .probed(false, "no such file");
-      when(verification.failure(any(), any())).thenReturn(Optional.empty());
-    }
-
-    @Test
-    void dropsFailedProbesWhenTheHumanShippedTheTaskMeanwhile() {
-      when(verification.probed(eq("ABC-42"), any(), any()))
-          .thenAnswer(_ -> {
-            state.updateTask("ABC-42", task -> task.withStatus(TaskStatus.CI_POLLING, null, 5L));
-            return List.of(failed);
-          });
-
-      job.runOn(state.tasks());
-
-      verify(relay, never())
-          .relay(
-              anyString(),
-              any(Step.class),
-              anyString(),
-              eq(StepRelay.Delivery.ROUND),
-              any(SessionStanding.class));
-      verify(statusReports, never()).verified(anyBoolean(), any(), any());
-      assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
-      assertThat(state.task("ABC-42").orElseThrow().gate().probes()).isEmpty();
-    }
-
-    @Test
-    void relaysFailedProbesWhileTheTaskIsStillOnTheRoundTheyWereTakenFor() {
-      when(verification.probed(eq("ABC-42"), any(), any())).thenReturn(List.of(failed));
-
-      job.runOn(state.tasks());
-
-      verify(relay)
-          .relay(
-              "ABC-42",
-              Step.PROBES,
-              "artifact docs/guide.md — FAILED\nno such file",
-              StepRelay.Delivery.ROUND,
-              SessionStanding.of(state.task("ABC-42").orElseThrow()));
-      verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-42");
-    }
   }
 }

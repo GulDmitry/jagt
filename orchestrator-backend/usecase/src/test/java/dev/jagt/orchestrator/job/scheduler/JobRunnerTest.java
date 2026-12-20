@@ -36,10 +36,10 @@ class JobRunnerTest {
 
   @Test
   void announcesRunStartsWhileRunningAndRunEndsOnceStopped() {
-    List<Boolean> runningAtEachEvent = new ArrayList<>();
+    List<Boolean> runningAtEvents = new ArrayList<>();
     doAnswer(
             _ -> {
-              runningAtEachEvent.add(run.isRunning());
+              runningAtEvents.add(run.isRunning());
               return null;
             })
         .when(events)
@@ -47,16 +47,16 @@ class JobRunnerTest {
 
     runner.guarded(job, run).run();
 
-    assertThat(runningAtEachEvent).containsExactly(true, false);
+    assertThat(runningAtEvents).containsExactly(true, false);
   }
 
   @Test
   void announcesTheEndOfRunsThatThrew() {
     doThrow(new IllegalStateException("boom")).when(job).run();
-    List<Boolean> runningAtEachEvent = new ArrayList<>();
+    List<Boolean> runningAtEvents = new ArrayList<>();
     doAnswer(
             _ -> {
-              runningAtEachEvent.add(run.isRunning());
+              runningAtEvents.add(run.isRunning());
               return null;
             })
         .when(events)
@@ -64,7 +64,7 @@ class JobRunnerTest {
 
     runner.guarded(job, run).run();
 
-    assertThat(runningAtEachEvent).containsExactly(true, false);
+    assertThat(runningAtEvents).containsExactly(true, false);
   }
 
   @Test

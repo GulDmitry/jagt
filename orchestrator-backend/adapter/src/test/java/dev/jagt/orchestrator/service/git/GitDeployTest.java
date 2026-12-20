@@ -54,7 +54,7 @@ class GitDeployTest {
     @Test
     void deploysWhatWasPushedWhenTheLocalRefOfTheTaskBranchHasFallenBehindTheRemote()
         throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "push", "-q", "origin", "main:ABC-1");
       GitRepos.git(runner, repo, "branch", "ABC-1", "main");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1-metrics");
@@ -106,7 +106,7 @@ class GitDeployTest {
 
     @Test
     void refusesDeployOfWorkNobodyCanReviewBecauseTheBranchWasNeverPushed() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1");
       Files.writeString(repo.resolve("g.txt"), "work that was never shipped");
       GitRepos.commit(runner, repo, "work");
@@ -214,7 +214,7 @@ class GitDeployTest {
 
     @Test
     void deploysAgainAfterTheDeployWorktreeDirectoryWasDeletedByHand() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "fetch", "-q");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1");
       Files.writeString(repo.resolve("g.txt"), "task");
@@ -302,7 +302,7 @@ class GitDeployTest {
   class ConflictLifecycle {
     @Test
     void deployConflictLeavesDeployWorktreeAndNeverModifiesTheTaskBranch() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "fetch", "-q");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "_dev", "origin/dev");
       Files.writeString(repo.resolve("f.txt"), "dev change");

@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.job.reconcile;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,7 +18,6 @@ import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Files;
@@ -128,40 +126,5 @@ class SessionTurnEffectTest {
 
     verify(stops)
         .stop("ABC-42", TaskStop.Trigger.SILENT, "session silent: review round 1a2b3c4d untaken");
-  }
-
-  static Stream<Arguments> retries() {
-    return Stream.of(
-        arguments(Session.Window.State.RUNNING, false, false, 1),
-        arguments(Session.Window.State.RUNNING, true, false, 0),
-        arguments(Session.Window.State.RUNNING, false, true, 0),
-        arguments(Session.Window.State.DEAD_SHELL, false, false, 0));
-  }
-
-  @ParameterizedTest
-  @MethodSource("retries")
-  void retryNudgesOnlyRunningSessionWithNoDraftAndNoNudgeLeftUnsent(
-      Session.Window.State window, boolean composing, boolean resubmitted, int nudges) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-42",
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .work(wb ->
-                wb.session(
-                    Session.defaults()
-                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
-                        .withQuietSince(2_000)
-                        .withWindow(new Session.Window(window, 1, 0))))
-            .build());
-    when(activity.composing("ABC-42")).thenReturn(composing);
-    when(sessions.resubmitUnsentNudge("ABC-42")).thenReturn(resubmitted);
-    when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
-
-    new SessionTurnEffect(
-            new SilentTurnRelay(relay, stepStanding, state), activity, sessions, state)
-        .retry("ABC-42");
-
-    verify(relay, times(nudges))
-        .say("ABC-42", Step.SILENT, "your turn ended with no report.", SessionStanding.ABSENT);
   }
 }

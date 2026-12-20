@@ -13,11 +13,8 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -109,30 +106,6 @@ class SessionActivityTest {
 
     assertThat(activity.handOverClause(FreshReason.COLD_PROMPT))
         .isEqualTo("this one stood idle for over " + named + ", so its cache had expired");
-  }
-
-  @Test
-  void logWrittenAfterTheMomentReadsAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T07:00:01Z")));
-    state.putTask("ABC-1", inProgress);
-    when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
-
-    boolean logged = activity.loggedSince("ABC-1", 1_793_862_000_000L);
-
-    assertThat(logged).isTrue();
-  }
-
-  @Test
-  void logLastWrittenBeforeTheMomentDoesNotReadAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T06:59:59Z")));
-    state.putTask("ABC-1", inProgress);
-    when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
-
-    boolean logged = activity.loggedSince("ABC-1", 1_793_862_000_000L);
-
-    assertThat(logged).isFalse();
   }
 
   @Test

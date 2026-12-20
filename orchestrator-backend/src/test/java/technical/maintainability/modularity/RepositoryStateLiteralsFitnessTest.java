@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 class RepositoryStateLiteralsFitnessTest {
 
   @Test
-  void failsNamingTheFile_whenLiteralNamesRepositoryCommit(@TempDir Path dir) throws IOException {
+  void failsNamingTheFileWhenLiteralNamesRepositoryCommit(@TempDir Path dir) throws IOException {
     String head =
         new String(
                 new ProcessBuilder("git", "-C", "..", "rev-parse", "HEAD")
@@ -34,7 +34,7 @@ class RepositoryStateLiteralsFitnessTest {
   }
 
   @Test
-  void passes_whenLiteralIsInventedHash(@TempDir Path dir) throws IOException {
+  void passesWhenLiteralIsInventedHash(@TempDir Path dir) throws IOException {
     Path fixture =
         Files.writeString(
             dir.resolve("Fixture.java"), "class Fixture { String hash = \"0123456789abcdef\"; }");

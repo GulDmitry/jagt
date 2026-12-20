@@ -6,17 +6,22 @@ import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterCl
 import static dev.jagt.orchestrator.job.verdict.TestReviewPendingTaskBuilder.reviewPendingTask;
 
 import dev.jagt.orchestrator.job.master.MasterShip;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.ReviewKind;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import lombok.With;
 
 @With
@@ -40,6 +45,55 @@ public record TestMasterVerdictsBuilder(Path root) {
       AgentStatusReports statusReports) {
     return new MasterVerdicts(
         relay, ship, masterClaims().build(state, new FakeClock(), statusReports), decisions);
+  }
+
+  public MasterVerdicts verdicts(
+      StateService state,
+      SessionRelay sessions,
+      SessionTyping typing,
+      MasterShip ship,
+      MasterDecisions decisions,
+      AgentStatusReports statusReports)
+      throws IOException {
+    return verdicts(relay(state, sessions, typing), ship, state, decisions, statusReports);
+  }
+
+  public MasterVerdict guardInverted(long round) {
+    return guardInverted(ReviewKind.NOT_READY, List.of(), round);
+  }
+
+  public MasterVerdict guardInverted(ReviewKind kind, List<String> questions, long round) {
+    return new MasterVerdict(
+        kind,
+        List.of(
+            new RoleFinding(
+                "developer",
+                new Finding("Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
+        List.of(),
+        questions,
+        round,
+        "");
+  }
+
+  public MasterVerdict ready(long round) {
+    return new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), round, "");
+  }
+
+  public MasterVerdict unprovenCallerBesideGuardInverted(long round) {
+    return new MasterVerdict(
+        ReviewKind.NOT_READY,
+        List.of(
+            new RoleFinding(
+                "chaplain",
+                new Finding(
+                    "Api.java", "which caller still reads v2", "", "unproven", "", "behaviour")),
+            new RoleFinding(
+                "developer",
+                new Finding("Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
+        List.of(),
+        List.of(),
+        round,
+        "");
   }
 
   public ConfigFile.ArbiterConfig acting() {
