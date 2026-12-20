@@ -28,43 +28,51 @@ class WorktreeDiffsReviewKeyTest {
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final ConfigService configService = mock(ConfigService.class);
+  private final DiffReads diffReads =
+      new DiffReads(
+          GitServicesModel.commands(runner), new SharedKnowledgeFiles(), new BoundedGit(runner));
+  private final WorktreeDiffs changes =
+      new WorktreeDiffs(
+          configService,
+          diffReads,
+          new ChangedFiles(
+              GitServicesModel.commands(runner), new SharedKnowledgeFiles(), diffReads));
 
   @Test
   void keepsTheKeyWhenTheSessionCommitsTheChangeItHandedBackAndMovesItWhenTheChangeMoves()
       throws Exception {
-    Path repo = GitRepos.bareClone(runner, dir, "repo");
-    Files.writeString(repo.resolve("a.txt"), "1\n");
-    GitRepos.git(runner, repo, "add", ".");
-    GitRepos.git(runner, repo, "commit", "-qam", "c");
-    GitRepos.git(runner, repo, "push", "-q", "origin", "main");
+    Path repo = GitRepos.clone(runner, dir, "repo", "1\n");
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "work");
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig(repo.toString(), "main", "dev", List.of()));
-    WorktreeDiffs changes =
-        new WorktreeDiffs(
-            configService,
-            new DiffReads(
-                GitServicesModel.commands(runner),
-                new SharedKnowledgeFiles(),
-                new BoundedGit(runner)),
-            new ChangedFiles(
-                GitServicesModel.commands(runner),
-                new SharedKnowledgeFiles(),
-                new DiffReads(
-                    GitServicesModel.commands(runner),
-                    new SharedKnowledgeFiles(),
-                    new BoundedGit(runner))));
     TaskState task =
         TaskStateBuilder.of("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
-    Files.writeString(repo.resolve("a.txt"), "1\n2\n");
+    Files.writeString(repo.resolve("f.txt"), "1\n2\n");
     String handedBack = changes.reviewKey(task);
 
     GitRepos.git(runner, repo, "commit", "-qam", "ship");
     String shipped = changes.reviewKey(task);
-    Files.writeString(repo.resolve("a.txt"), "1\n2\n3\n");
+    Files.writeString(repo.resolve("f.txt"), "1\n2\n3\n");
     String edited = changes.reviewKey(task);
 
     assertThat(shipped).isEqualTo(handedBack);
     assertThat(edited).isNotEqualTo(handedBack);
+  }
+
+  @Test
+  void movesTheKeyWhenSameSizeChangeSitsInFileTheQuoteOmits() throws Exception {
+    Path repo = GitRepos.clone(runner, dir, "repo", "1\n");
+    when(configService.project("demo"))
+        .thenReturn(new ProjectConfig(repo.toString(), "main", "dev", List.of()));
+    TaskState task =
+        TaskStateBuilder.of("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
+    String body = "a line of forty characters, give or take\n".repeat(4000);
+    Files.writeString(repo.resolve("f.txt"), body + "last line A\n");
+    String before = changes.reviewKey(task);
+
+    Files.writeString(repo.resolve("f.txt"), body + "last line B\n");
+    String after = changes.reviewKey(task);
+
+    assertThat(after).isNotEqualTo(before);
   }
 }
