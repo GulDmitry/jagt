@@ -61,6 +61,26 @@ class RelayDeliveryTest {
     }
 
     @Test
+    void readsTheCacheLifetimeOnceWhenNudgingWarmSession() {
+      state.putTask(
+          "ABC-1",
+          inProgress.withWork(w ->
+              w.withSession(
+                  Session.defaults()
+                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
+      host.agentRunning("jagt", "ABC-1");
+      when(host.input().nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
+      when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(false, true);
+
+      String answer = relay.writeTaskContext("ABC-1", "new instructions");
+
+      assertThat(answer).contains("nudged");
+      verify(host.roles().transcript(), times(1))
+          .pastCacheLifetime(5_000L, java.time.Duration.ofHours(1));
+    }
+
+    @Test
     void pressesEnterAgainOnNudgeLeftUnsentAsTheSessionsTurnEnded() {
       state.putTask("ABC-1", inProgress);
       String left =

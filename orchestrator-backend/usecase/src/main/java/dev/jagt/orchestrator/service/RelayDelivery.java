@@ -26,7 +26,7 @@ public class RelayDelivery {
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
     Optional<FreshReason> fresh =
-        reason.always() || activity.cold(task) ? Optional.of(reason) : activity.freshReason(task);
+        reason.always() || activity.cold(task) ? Optional.of(reason) : activity.contextReason(task);
     if (fresh.isPresent()) {
       return relayFreshStart(taskId, task, fresh.get());
     }
