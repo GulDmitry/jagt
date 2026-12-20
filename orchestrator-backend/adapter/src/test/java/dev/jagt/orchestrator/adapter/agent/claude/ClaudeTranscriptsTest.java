@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -144,6 +146,31 @@ class ClaudeTranscriptsTest {
           ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of("Re-read the file."));
 
       assertThat(said).contains(List.of("do it"));
+    }
+
+    @Test
+    void quotesTheNewestFiftyPromptsEachCutShortWithTheCountOfOlderOnesFolded(@TempDir Path root)
+        throws Exception {
+      Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
+      String log =
+          IntStream.rangeClosed(1, 52)
+              .mapToObj(prompt ->
+                  "{\"type\":\"user\",\"entrypoint\":\"cli\",\"origin\":{\"kind\":\"human\"},"
+                      + "\"message\":{\"content\":\"say "
+                      + prompt
+                      + (prompt == 52 ? "x".repeat(2_005) : prompt == 51 ? "y".repeat(1_994) : "")
+                      + "\"}}")
+              .collect(Collectors.joining("\n"));
+      Files.writeString(logs.resolve("s.jsonl"), log);
+
+      var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of()).get();
+
+      assertThat(said)
+          .hasSize(51)
+          .contains("say 51" + "y".repeat(1_994))
+          .startsWith("2 older of 52 prompts folded", "say 3")
+          .last()
+          .isEqualTo("say 52" + "x".repeat(1_994) + "… 11 more characters");
     }
 
     @Test

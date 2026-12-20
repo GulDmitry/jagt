@@ -240,7 +240,7 @@ final class MasterPrompts {
     return "The task: "
         + taskId
         + ", worktrees "
-        + task.repos().stream().map(TaskRepo::worktreePath).toList()
+        + QuoteCaps.worktrees(task)
         + ", base "
         + task.ticket().baseBranchOr("the base branch")
         + ", ticket "
@@ -249,6 +249,7 @@ final class MasterPrompts {
         + " test.\n"
         + "The session's own files lie in each worktree, never beside it: "
         + task.repos().stream()
+            .limit(QuoteCaps.REPOS)
             .map(TaskRepo::worktreePath)
             .flatMap(worktree ->
                 Stream.of(Artifact.NOTES, Artifact.CONTEXT)
@@ -314,7 +315,7 @@ final class MasterPrompts {
     return "The round: task "
         + taskId
         + ", worktrees "
-        + task.repos().stream().map(TaskRepo::worktreePath).toList()
+        + QuoteCaps.worktrees(task)
         + ", base "
         + task.ticket().baseBranchOr("the base branch")
         + ", ticket "
