@@ -2,7 +2,7 @@
 paths:
   - "**/dev/jagt/orchestrator/config/MasterCases.java"
   - "**/dev/jagt/orchestrator/service/CaseDoor.java"
-  - "**/dev/jagt/orchestrator/startup/ConfigCheck.java"
+  - "**/dev/jagt/orchestrator/startup/config/ConfigCheck.java"
   - "roles/*/cases.md.dist"
 ---
 
