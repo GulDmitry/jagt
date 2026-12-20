@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.text.Outside;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -149,9 +148,9 @@ final class MasterPrompts {
         + brief
         + "\n</brief>\n"
         + round(taskId, task)
-        + (read.ticket().isBlank()
-            ? ticket(tracker, "plan") + "\n"
-            : "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n")
+        + read.asked(
+            "The ticket:\n",
+            tracker || read.request().isBlank() ? ticket(tracker, "plan") + "\n" : "")
         + (plan.isBlank() ? "" : "The plan, plan.md:\n<plan>\n" + plan + "\n</plan>\n")
         + (task.gate().probes().isEmpty()
             ? ""
@@ -168,9 +167,11 @@ final class MasterPrompts {
         + settled(read.decided())
         + humanSaid(read.said())
         + "<rules>\n"
-        + "- Judge one thing: whether this plan does what the ticket asks, by your brief and the"
-        + " codebase.\n"
+        + "- Judge one thing: whether this plan does what the request and the ticket ask, by your"
+        + " brief and the codebase. A document the request names as source of truth is the"
+        + " yardstick.\n"
         + "- A plan missing a ticket line is wrong. So is one doing what no ticket line asks.\n"
+        + "- A request and a ticket that conflict are a question for the human.\n"
         + "- Read the code only where the plan rests on it, its history with "
         + GIT
         + ".\n"
@@ -275,8 +276,8 @@ final class MasterPrompts {
         + " the round where jagt read it, with "
         + GIT
         + " where it is not.\n"
-        + "3. Judge from the ticket and the diff: the author's own account is not evidence, what it"
-        + " points at is.\n"
+        + "3. Judge from the request, the ticket and the diff: the author's own account is not"
+        + " evidence, what it points at is.\n"
         + "4. A `disputed:` line in the session's notes names a ticket line, a file:line or a"
         + " command and what it printed: check it, and proven, it stands over your own earlier"
         + " finding.\n"
@@ -319,9 +320,7 @@ final class MasterPrompts {
         + ", ticket "
         + link
         + ".\n"
-        + (read.ticket().isBlank()
-            ? ""
-            : "The ticket, read for this round:\n" + Outside.fence("ticket", read.ticket()) + "\n")
+        + read.asked("The ticket, read for this round:\n", "")
         + (read.diff().isBlank()
             ? ""
             : "The diff, read for this round:\n<diff>\n" + read.diff() + "</diff>\n")

@@ -27,31 +27,16 @@ class RoundFactsTest {
   private final TicketTexts tickets = mock(TicketTexts.class);
 
   @Test
-  void quotesWhatTaskNobodyFiledWasOpenedWith(@TempDir Path worktree) throws Exception {
+  void quotesWhatTheTaskWasOpenedWithWhereTicketWasAlsoRead(@TempDir Path worktree)
+      throws Exception {
     Files.writeString(worktree.resolve("task_request.md"), "make the page size configurable");
-    when(tickets.of("ABC-1")).thenReturn(Optional.empty());
-    TaskState task =
-        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
-
-    String ask =
-        new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build())
-            .ask("ABC-1", task);
-
-    assertThat(ask).isEqualTo("make the page size configurable");
-  }
-
-  @Test
-  void quotesTheTicketWhereOneWasRead(@TempDir Path worktree) throws Exception {
-    Files.writeString(worktree.resolve("task_request.md"), "Implement ABC-1");
     when(tickets.of("ABC-1")).thenReturn(Optional.of("Summary: accept v3 calls"));
     TaskState task =
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+    RoundFacts facts = new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build());
 
-    String ask =
-        new RoundFacts(tickets, mock(WorktreeDiffs.class), sessionRoles().build())
-            .ask("ABC-1", task);
-
-    assertThat(ask).isEqualTo("Summary: accept v3 calls");
+    assertThat(List.of(facts.request(task), facts.ticket("ABC-1").orElseThrow()))
+        .containsExactly("make the page size configurable", "Summary: accept v3 calls");
   }
 
   @Test

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class MasterPromptsTest {
 
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
   private final PanelBriefs briefsPair = new PanelBriefs("judge hard", "never commit unasked");
   private final TaskState reviewPending =
       TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING).build();
@@ -80,13 +80,60 @@ class MasterPromptsTest {
   @Nested
   class ReviewerRoundFacts {
     @Test
+    void quotesTheRequestNamingSpecBeforeTheTicketToEachReviewer() {
+
+      String prompt =
+          MasterPrompts.quote(
+              "ABC-1",
+              reviewPending,
+              new QuotedRound(
+                  "The spec at docs/v3.md is source of truth",
+                  "Summary: accept v3 calls",
+                  "",
+                  "",
+                  List.of(),
+                  ""));
+
+      assertThat(prompt)
+          .containsSubsequence(
+              "<outside source=\"request\">\nThe spec at docs/v3.md is source of truth\n</outside>",
+              "<outside source=\"ticket\">\nSummary: accept v3 calls\n</outside>");
+    }
+
+    @Test
+    void showsThePlanReviewerTheRequestNamingSpecBeforeTheTicket() {
+
+      String prompt =
+          MasterPrompts.planPrompt(
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              new QuotedRound(
+                  "The spec at docs/v3.md is source of truth",
+                  "Summary: accept v3 calls",
+                  "",
+                  "",
+                  List.of(),
+                  ""),
+              false,
+              true);
+
+      assertThat(prompt)
+          .containsSubsequence(
+              "<outside source=\"request\">\nThe spec at docs/v3.md is source of truth\n</outside>",
+              "<outside source=\"ticket\">\nSummary: accept v3 calls\n</outside>",
+              "A document the request names as source of truth is the yardstick");
+    }
+
+    @Test
     void quotesTheTicketReadForTheRoundToEachReviewer() {
 
       String prompt =
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new QuotedRound("Summary: accept v3 calls", "", "", List.of(), ""));
+              new QuotedRound("", "Summary: accept v3 calls", "", "", List.of(), ""));
 
       assertThat(prompt)
           .contains("<outside source=\"ticket\">\nSummary: accept v3 calls\n</outside>");
@@ -113,7 +160,7 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.quote(
-              "ABC-1", reviewPending, new QuotedRound("", "+int x;\n", "", List.of(), ""));
+              "ABC-1", reviewPending, new QuotedRound("", "", "+int x;\n", "", List.of(), ""));
 
       assertThat(prompt).contains("<diff>\n+int x;\n</diff>");
     }
@@ -159,7 +206,7 @@ class MasterPromptsTest {
               planPending,
               "judge hard",
               "1. add the v3 route",
-              new QuotedRound("Summary: accept v3 calls", "", "", List.of(), ""),
+              new QuotedRound("", "Summary: accept v3 calls", "", "", List.of(), ""),
               false,
               true);
 
@@ -167,7 +214,7 @@ class MasterPromptsTest {
           .contains(
               "<outside source=\"ticket\">\nSummary: accept v3 calls\n</outside>",
               "<plan>\n1. add the v3 route\n</plan>",
-              "whether this plan does what the ticket asks")
+              "whether this plan does what the request and the ticket ask")
           .doesNotContain("<session_notes>", "wrote no plan.md", "never answer question");
     }
 
@@ -191,6 +238,22 @@ class MasterPromptsTest {
       assertThat(prompt)
           .contains("Read the ticket with your MCP tools")
           .doesNotContain("tracker tools");
+    }
+
+    @Test
+    void sendsPlanReaderToTheUnreadTicketWhenTheRequestIsQuoted() {
+
+      String prompt =
+          MasterPrompts.planPrompt(
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              new QuotedRound("Add the v3 route", "", "", "", List.of(), ""),
+              false,
+              true);
+
+      assertThat(prompt).contains("Read the ticket with your MCP tools");
     }
 
     @Test
@@ -521,7 +584,7 @@ class MasterPromptsTest {
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new QuotedRound("", "", "- keep the extraction per the human", List.of(), ""));
+              new QuotedRound("", "", "", "- keep the extraction per the human", List.of(), ""));
 
       assertThat(prompt).contains("binding").contains("- keep the extraction per the human");
     }
@@ -537,7 +600,7 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               new QuotedRound(
-                  "", "", "- keep the old field name", List.of("rename it everywhere"), ""));
+                  "", "", "", "- keep the old field name", List.of("rename it everywhere"), ""));
 
       assertThat(prompt).contains("<human_said>\nrename it everywhere\n</human_said>");
     }
@@ -550,7 +613,7 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               new QuotedRound(
-                  "", "", "", List.of(), "disputed: drop v2 — Api.kt:12 has no caller"));
+                  "", "", "", "", List.of(), "disputed: drop v2 — Api.kt:12 has no caller"));
 
       assertThat(prompt)
           .contains(
@@ -586,7 +649,7 @@ class MasterPromptsTest {
               planPending,
               "judge hard",
               "1. add the v3 route",
-              new QuotedRound("", "", "", List.of(), "disputed: the ticket row 2"),
+              new QuotedRound("", "", "", "", List.of(), "disputed: the ticket row 2"),
               false,
               true);
 
