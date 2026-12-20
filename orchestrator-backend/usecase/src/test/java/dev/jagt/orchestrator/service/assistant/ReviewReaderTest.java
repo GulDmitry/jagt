@@ -30,7 +30,7 @@ class ReviewReaderTest {
       new ReviewReader(
           assistants, mcp, usage, new RetryPolicy(3, Duration.ZERO, Duration.ofMinutes(2)));
   private final ReviewFacts.Discussion quiet =
-      new ReviewFacts.Discussion(List.of(), List.of(), List.of());
+      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0);
 
   @Test
   void answersTheRoundWithWhatTheReadCameBackWith() {

@@ -35,7 +35,7 @@ class StopReadsTest {
                 new ReviewFacts(
                     new ReviewFacts.Request(true, false, false, false, 0),
                     new ReviewFacts.Pipeline("success", "", ""),
-                    new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                    new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
                 "",
                 new Generation(Generation.Kind.HEAD, "")));
 
@@ -65,7 +65,7 @@ class StopReadsTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, true, false, false, 0),
             new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
     when(reading.read("ABC-42"))
         .thenReturn(
             new RoundReading.Round(

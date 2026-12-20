@@ -27,7 +27,7 @@ public record TestReviewAnswerBuilder(
         "success",
         "",
         "",
-        new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
   }
 
   public Answer<ReviewFacts> build() {

@@ -36,7 +36,7 @@ class ReviewSweepServiceTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, true, false, false, 0),
             new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
     when(reading.read("ABC-1"))
         .thenReturn(
             new RoundReading.Round(

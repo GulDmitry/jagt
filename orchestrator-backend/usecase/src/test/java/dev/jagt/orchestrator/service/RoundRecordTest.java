@@ -50,7 +50,7 @@ class RoundRecordTest {
   private final ReviewFacts.Request openRequest =
       new ReviewFacts.Request(true, false, false, false, 0);
   private final ReviewFacts.Discussion noDiscussion =
-      new ReviewFacts.Discussion(List.of(), List.of(), List.of());
+      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0);
   private final ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> stamped =
       ArgumentCaptor.captor();
   private final RoundRecord roundRecord =
@@ -276,7 +276,7 @@ class RoundRecordTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
-                  List.of("reviewer: rename it"), List.of("agent: done"), List.of())),
+                  List.of("reviewer: rename it"), List.of("agent: done"), List.of(), 0)),
           "",
           readAt);
 
@@ -295,7 +295,7 @@ class RoundRecordTest {
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of())),
+              new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of(), 0)),
           "tip-1",
           readAt);
 

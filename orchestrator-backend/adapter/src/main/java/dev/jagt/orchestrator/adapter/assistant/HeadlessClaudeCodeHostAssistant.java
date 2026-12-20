@@ -27,6 +27,7 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
   private static final Duration REVIEW_TIMEOUT = Duration.ofMinutes(6);
 
   private static final int MAX_RELAYED = 2000;
+  static final int MAX_THREADS = 20;
 
   private final HeadlessClaude claude;
 
@@ -74,7 +75,9 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         5. Find every thread holding a resolvable note that is not resolved. A RESOLVED thread is CLOSED: \
         leave it out, whatever landed in it since. Read each of them WHOLE with the host's discussion tool \
         and keep EVERY note in it, oldest first, bots and humans alike — never drop a note because an \
-        earlier one already answers it, an answer being what the exchange is.
+        earlier one already answers it, an answer being what the exchange is. Count them ALL, but read \
+        only the %3$d whose first note is OLDEST: the rest wait for a later read, and listing fewer than \
+        all of them is no failure.
         6. Read the account these tools act as with the host's current-user tool.
         </steps>
         <output_format>
@@ -98,7 +101,9 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         open or a merged one.
         - openedAt: the request's OWN creation timestamp as the host reports it (ISO-8601; empty string if \
         it does not say).
-        - threads: ONE entry per DISCUSSION THREAD still awaiting an answer, never one per note. One string \
+        - threadsTotal: how many threads still await an answer on the whole request, however many you list.
+        - threads: ONE entry per DISCUSSION THREAD still awaiting an answer, never one per note, at most %3$d, \
+        the ones whose first note is OLDEST. One string \
         per thread: its own link (or file:line) on the first line, then one line per note as \
         "<author>: <body>". Copy each body as the host gives it, cut at its first 60 words, never \
         paraphrased and never summarised: a thread read twice must read the same. Empty array where no \
@@ -116,7 +121,7 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         listing you could not get is pipelineStatus=unknown with failure="" and its cause in pipelineFailure.</failure>
         Respond directly, no preamble.\
         """
-            .formatted(mrUrl, (FAILURE_RULE + DATA_RULE).strip());
+            .formatted(mrUrl, (FAILURE_RULE + DATA_RULE).strip(), MAX_THREADS);
     return claude
         .read(
             prompt, ReviewRead.SCHEMA.json(), mrUrl, AssistantCallKind.REVIEW_SWEEP, REVIEW_TIMEOUT)
@@ -145,7 +150,11 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
                 n.path("pipelineStatus").asString(""),
                 capped(n.path("pipelineFailure").asString("")),
                 n.path("pipelineUrl").asString("")),
-            new ReviewFacts.Discussion(threads, List.of(), List.of()))
+            new ReviewFacts.Discussion(
+                threads,
+                List.of(),
+                List.of(),
+                Math.max(0, n.path("threadsTotal").asInt(threads.size()) - threads.size())))
         .answeredBy(n.path("signedInAs").asString(""));
   }
 

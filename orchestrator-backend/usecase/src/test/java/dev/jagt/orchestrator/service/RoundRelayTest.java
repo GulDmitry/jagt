@@ -42,7 +42,7 @@ class RoundRelayTest {
           .withStatus("running")
           .withDiscussion(
               new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_9\nlee: why?"), List.of(), List.of()))
+                  List.of("https://host/mr/1#note_9\nlee: why?"), List.of(), List.of(), 0))
           .build()
           .facts()
           .orElseThrow();
@@ -75,7 +75,7 @@ class RoundRelayTest {
             .withStatus("running")
             .withDiscussion(
                 new ReviewFacts.Discussion(
-                    List.of("https://host/mr/1#note_1\nbot: rename x"), List.of(), List.of()))
+                    List.of("https://host/mr/1#note_1\nbot: rename x"), List.of(), List.of(), 0))
             .build()
             .facts()
             .orElseThrow();
@@ -107,7 +107,7 @@ class RoundRelayTest {
             reviewAnswer()
                 .withStatus("failed")
                 .withFailure("unit-tests\nCartTest failed")
-                .withDiscussion(new ReviewFacts.Discussion(List.of(), List.of(), List.of()))
+                .withDiscussion(new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))
                 .build()
                 .facts()
                 .orElseThrow(),

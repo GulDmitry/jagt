@@ -94,7 +94,7 @@ final class FaultAnswersModel {
             new ReviewFacts(
                 new ReviewFacts.Request(true, false, false, false, 0),
                 new ReviewFacts.Pipeline(scene.checks().nextPipeline(), "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
         TokenUsage.NONE);
   }
 

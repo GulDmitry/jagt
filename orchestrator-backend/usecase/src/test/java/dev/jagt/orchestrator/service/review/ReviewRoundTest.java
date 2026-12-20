@@ -32,7 +32,7 @@ class ReviewRoundTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 7),
                   new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
           TokenUsage.NONE);
   private final Answer<ReviewFacts> renamedFirst =
       new Answer<>(
@@ -40,7 +40,8 @@ class ReviewRoundTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 7),
                   new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of("101187")))),
+                  new ReviewFacts.Discussion(
+                      List.of("rename x"), List.of(), List.of("101187"), 0))),
           TokenUsage.NONE);
   private final Answer<ReviewFacts> renamedSecond =
       new Answer<>(
@@ -48,7 +49,8 @@ class ReviewRoundTest {
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 7),
                   new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of("101219")))),
+                  new ReviewFacts.Discussion(
+                      List.of("rename x"), List.of(), List.of("101219"), 0))),
           TokenUsage.NONE);
   private final Answer<String> openAtEight =
       new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
@@ -96,7 +98,7 @@ class ReviewRoundTest {
                     new ReviewFacts(
                         new ReviewFacts.Request(false, false, false, false, 0),
                         new ReviewFacts.Pipeline("", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
                 TokenUsage.NONE));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
 
@@ -114,7 +116,7 @@ class ReviewRoundTest {
                     new ReviewFacts(
                         new ReviewFacts.Request(true, true, false, false, 7),
                         new ReviewFacts.Pipeline("success", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of()))),
+                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
                 new TokenUsage(1, 900, 0, 40, 0.06)));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 

@@ -82,7 +82,8 @@ class RoundRelayDraftsTest {
                     new ReviewFacts.Discussion(
                         List.of("[api] http://mr/api#note_1", "[web] http://mr/web#note_2"),
                         List.of(),
-                        List.of()))
+                        List.of(),
+                        0))
                 .build()
                 .facts()
                 .orElseThrow(),
@@ -110,7 +111,8 @@ class RoundRelayDraftsTest {
                 new ReviewFacts.Discussion(
                     List.of("[api] http://mr/api#note_1", "[web] http://mr/web#note_2"),
                     List.of(),
-                    List.of()))
+                    List.of(),
+                    0))
             .build()
             .facts()
             .orElseThrow(),
@@ -133,7 +135,7 @@ class RoundRelayDraftsTest {
             .withStatus("success")
             .withDiscussion(
                 new ReviewFacts.Discussion(
-                    List.of("reviewer (a.kt:3): drop the cache"), List.of(), List.of()))
+                    List.of("reviewer (a.kt:3): drop the cache"), List.of(), List.of(), 0))
             .build()
             .facts()
             .orElseThrow();

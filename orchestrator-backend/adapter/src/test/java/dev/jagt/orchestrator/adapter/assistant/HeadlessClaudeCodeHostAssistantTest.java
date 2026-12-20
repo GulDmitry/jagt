@@ -243,6 +243,49 @@ class HeadlessClaudeCodeHostAssistantTest {
     }
 
     @Test
+    void asksForTheTwentyOldestThreadsAndTheirTotalSoLargeRequestStaysReadable() {
+      assistant.readReview("https://host/mr/9");
+
+      assertThat(runner.command())
+          .anyMatch(argument ->
+              argument.contains("only the 20 whose first note is OLDEST")
+                  && argument.contains("threadsTotal: how many threads still await an answer")
+                  && argument.contains("at most 20, the ones whose first note is OLDEST"));
+    }
+
+    @Test
+    void countsTheThreadsTheReadLeftOutOfItsCap() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
+              "threadsTotal":173,"threads":["https://host/mr/9#note_1\\nmia: Why?"]}}\
+              """,
+              ""));
+
+      var facts = assistant.readReview("https://host/mr/9").facts();
+
+      assertThat(facts.orElseThrow().discussion().omitted()).isEqualTo(172);
+    }
+
+    @Test
+    void omitsNoThreadWhereTheReadListsThemAll() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"exists":true,"approved":false,"pipelineStatus":"success","openedAt":"",\
+              "threadsTotal":1,"threads":["https://host/mr/9#note_1\\nmia: Why?"]}}\
+              """,
+              ""));
+
+      var facts = assistant.readReview("https://host/mr/9").facts();
+
+      assertThat(facts.orElseThrow().discussion().omitted()).isZero();
+    }
+
+    @Test
     void relaysThreadOfExactlyTheLimitWhole() {
       runner.answering(
           new Processes.Result(

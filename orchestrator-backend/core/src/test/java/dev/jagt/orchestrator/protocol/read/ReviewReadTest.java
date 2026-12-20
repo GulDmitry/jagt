@@ -15,7 +15,7 @@ class ReviewReadTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
             new ReviewFacts.Pipeline("success", "step 3 exited 1", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
     assertThat(ReviewRead.violations(facts))
         .extracting(Violation::field)
@@ -28,7 +28,7 @@ class ReviewReadTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
             new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
     assertThat(ReviewRead.violations(facts)).isEmpty();
   }
@@ -39,7 +39,7 @@ class ReviewReadTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
             new ReviewFacts.Pipeline("failed", "step 3 exited 1", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
     assertThat(ReviewRead.violations(facts)).isEmpty();
   }

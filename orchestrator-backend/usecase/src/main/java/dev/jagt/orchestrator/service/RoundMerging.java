@@ -70,7 +70,8 @@ final class RoundMerging {
             rounds.stream()
                 .flatMap(round -> round.discussion().awaitingReviewer().stream())
                 .toList(),
-            rounds.stream().flatMap(round -> round.discussion().newestNotes().stream()).toList()));
+            rounds.stream().flatMap(round -> round.discussion().newestNotes().stream()).toList(),
+            rounds.stream().mapToInt(round -> round.discussion().omitted()).sum()));
   }
 
   /**
