@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.session.Session.StartRung;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.util.List;
@@ -51,10 +52,14 @@ public class SessionLaunch {
                 ? rungs.get(start).withModel(noted.orElse(rungs.get(start).model()))
                 : rungs.get(liftedRung(at, rungs.size()));
     String cli = rung.cli().isEmpty() ? null : rung.cli();
+    StartRung startedOn = startedOn(rungs, rung, start, at);
     stateService.reduce(
         taskId,
         (reducer, state) ->
-            reducer.turns().sessionStartedOver(state).withWork(w -> w.withTier(tier).withCli(cli)));
+            reducer
+                .turns()
+                .sessionStartedOver(state)
+                .withWork(w -> w.withTier(tier).withCli(cli).withFirstRung(startedOn)));
     provisioning.provide(rung, worktrees(worktreePath, task));
     return rung;
   }
@@ -89,6 +94,15 @@ public class SessionLaunch {
     }
     return agent.startRungFor(
         task.map(state -> state.ticket().trackerType()).orElse(null), rungs.size());
+  }
+
+  /** The rung the session runs on, by its index in the ladder; null where the ladder is empty. */
+  private static @Nullable StartRung startedOn(
+      List<Rung> rungs, Rung rung, int start, @Nullable ModelTier at) {
+    if (rungs.isEmpty()) {
+      return null;
+    }
+    return new StartRung(at == null ? start : liftedRung(at, rungs.size()), rung.model());
   }
 
   /** A tier counts from its start rung to the top of the ladder it was cut from. */

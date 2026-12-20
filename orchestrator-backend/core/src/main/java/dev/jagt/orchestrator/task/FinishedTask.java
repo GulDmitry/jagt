@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import dev.jagt.orchestrator.task.session.Session.StartRung;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.HumanWait;
@@ -11,6 +12,7 @@ import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
+import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -46,7 +48,8 @@ public record FinishedTask(
             task.ticket().alias(),
             task.ticket().title(),
             task.placement().projects(),
-            task.ticket().ticketUrl()),
+            task.ticket().ticketUrl(),
+            task.ticket().trackerType()),
         finishedAt,
         new Spend(
             task.gate().totalUsage().total(),
@@ -61,7 +64,8 @@ public record FinishedTask(
             task.checks().read(),
             task.gate().refusals(),
             HumanWait.endedAt(task.work().waits(), finishedAt),
-            masterVerdict),
+            masterVerdict,
+            task.work().session().rung()),
         List.copyOf(task.gate().agentSpendOrNone().marks().keySet()));
   }
 
@@ -144,7 +148,9 @@ public record FinishedTask(
       @Nullable String alias,
       @Nullable String title,
       List<String> projects,
-      @Nullable String ticketUrl) {}
+      @Nullable String ticketUrl,
+      // The tracker's type for the ticket, null where the tracker named none.
+      @With(AccessLevel.NONE) @Nullable String type) {}
 
   @With
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -179,7 +185,9 @@ public record FinishedTask(
       // The stretches the human held the turn: when, until when, and why.
       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<HumanWait> waits,
       // What the unattended reviewer concluded last, or null where nothing judged this task.
-      @Nullable String masterVerdict) {
+      @Nullable String masterVerdict,
+      // The rung the session started on, or null where no start was recorded.
+      @With(AccessLevel.NONE) @Nullable StartRung startRung) {
 
     public Course {
       refusals = refusals == null ? Map.of() : Map.copyOf(refusals);

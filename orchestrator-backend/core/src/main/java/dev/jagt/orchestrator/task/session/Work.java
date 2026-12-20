@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.session.Session.StartRung;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
@@ -172,6 +173,13 @@ public record Work(
 
   public Work withCli(@Nullable String cli) {
     return toBuilder().session(session.withCli(cli)).build();
+  }
+
+  /**
+   * Routing is priced by the rung a task started on, so a later start, a lift included, keeps it.
+   */
+  public Work withFirstRung(@Nullable StartRung rung) {
+    return session.rung() != null ? this : toBuilder().session(session.withRung(rung)).build();
   }
 
   public Work withMark(String step, String value) {
