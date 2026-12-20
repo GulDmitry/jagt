@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.TurnMoves;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.task.session.Session;
@@ -40,7 +41,10 @@ public final class WatchdogWorldModel {
   public WatchdogWorldModel(Path root) {
     this.root = root;
     state = stateService().withRoot(root).build();
-    watchdog = watchdogService().withRoot(root).build(state, probe, new FakeClock());
+    watchdog =
+        watchdogService()
+            .withRoot(root)
+            .build(state, probe, new FakeClock(), mock(SessionEndings.class));
   }
 
   public void readsAsUnread() {
@@ -63,6 +67,6 @@ public final class WatchdogWorldModel {
   }
 
   public WatchdogService watchdogAt(Clock clock) {
-    return watchdogService().withRoot(root).build(state, probe, clock);
+    return watchdogService().withRoot(root).build(state, probe, clock, mock(SessionEndings.class));
   }
 }
