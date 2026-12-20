@@ -45,9 +45,10 @@ public class SessionActivity {
 
   /** Why a prompt to the task's session belongs to a fresh one; empty where it does not. */
   public Optional<FreshReason> freshReason(TaskState task) {
-    if (cold(task)) {
-      return Optional.of(FreshReason.COLD_PROMPT);
-    }
+    return cold(task) ? Optional.of(FreshReason.COLD_PROMPT) : contextReason(task);
+  }
+
+  Optional<FreshReason> contextReason(TaskState task) {
     return contextPassed(task) ? Optional.of(FreshReason.CONTEXT_LIMIT) : Optional.empty();
   }
 
