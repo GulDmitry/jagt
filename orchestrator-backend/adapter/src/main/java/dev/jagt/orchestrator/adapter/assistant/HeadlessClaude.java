@@ -2,11 +2,10 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
+import dev.jagt.orchestrator.config.AssistantTurnCaps;
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -77,8 +76,8 @@ class HeadlessClaude {
   private final AssistantProcess process;
   private final ClaudeProperties claude;
   private final AssistantProperties assistant;
+  private final AssistantTurnCaps turnCaps;
   private final ReadOnlyTools readOnlyTools;
-  private final HeadlessReplies replies;
 
   /**
    * A read that reports what stopped it comes back unreadable, never as an answer with empty facts.
@@ -181,6 +180,9 @@ class HeadlessClaude {
     } else {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
     }
+    turnCaps
+        .maxTurnsFor(kind)
+        .ifPresent(turns -> cmd.addAll(List.of("--max-turns", String.valueOf(turns))));
     if (assistant.model() != null && !assistant.model().isBlank()) {
       cmd.add("--model");
       cmd.add(assistant.model());
@@ -230,7 +232,7 @@ class HeadlessClaude {
     List<String> calls;
     boolean refused;
     try {
-      reply = booked(cwd, timeout, fenced, kind, label, promptChars(cmd));
+      reply = process.booked(cwd, timeout, fenced, kind, label, promptChars(cmd));
     } finally {
       calls = readOnlyTools.calls(fence);
       refused = readOnlyTools.refused(fence);
@@ -280,30 +282,5 @@ class HeadlessClaude {
     return appended >= 0 && appended + 1 < cmd.size()
         ? prompt + cmd.get(appended + 1).length()
         : prompt;
-  }
-
-  private HeadlessReply booked(
-      Path cwd,
-      Duration timeout,
-      List<String> cmd,
-      AssistantCallKind kind,
-      String label,
-      int promptChars) {
-    Processes.Result result;
-    try {
-      result = process.run(cwd, timeout, cmd);
-    } catch (Processes.CommandFailed e) {
-      // A timeout kills the CLI: no envelope, so the tokens already burned are unknowable, not
-      // zero.
-      log.atWarn()
-          .setMessage("assistant call did not return")
-          .addKeyValue("ref", label)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("limit", timeout)
-          .addKeyValue("effect", "token cost unmeasured")
-          .log();
-      return HeadlessReply.failed(TokenUsage.NONE, "did not return: " + e.getMessage());
-    }
-    return replies.judged(result, kind, label, promptChars);
   }
 }
