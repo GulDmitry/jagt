@@ -230,7 +230,7 @@ class HeadlessClaude {
     List<String> calls;
     boolean refused;
     try {
-      reply = booked(cwd, timeout, fenced, kind, label);
+      reply = booked(cwd, timeout, fenced, kind, label, promptChars(cmd));
     } finally {
       calls = readOnlyTools.calls(fence);
       refused = readOnlyTools.refused(fence);
@@ -273,8 +273,22 @@ class HeadlessClaude {
         .orElseGet(() -> reply.refusedByGate(refused));
   }
 
+  private static int promptChars(List<String> cmd) {
+    int flag = cmd.indexOf("-p");
+    int appended = cmd.indexOf("--append-system-prompt");
+    int prompt = flag > 0 ? cmd.get(flag - 1).length() : 0;
+    return appended >= 0 && appended + 1 < cmd.size()
+        ? prompt + cmd.get(appended + 1).length()
+        : prompt;
+  }
+
   private HeadlessReply booked(
-      Path cwd, Duration timeout, List<String> cmd, AssistantCallKind kind, String label) {
+      Path cwd,
+      Duration timeout,
+      List<String> cmd,
+      AssistantCallKind kind,
+      String label,
+      int promptChars) {
     Processes.Result result;
     try {
       result = process.run(cwd, timeout, cmd);
@@ -290,6 +304,6 @@ class HeadlessClaude {
           .log();
       return HeadlessReply.failed(TokenUsage.NONE, "did not return: " + e.getMessage());
     }
-    return replies.judged(result, kind, label);
+    return replies.judged(result, kind, label, promptChars);
   }
 }

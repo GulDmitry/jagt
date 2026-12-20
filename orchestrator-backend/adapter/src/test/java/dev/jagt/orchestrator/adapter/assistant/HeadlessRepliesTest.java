@@ -350,4 +350,64 @@ class HeadlessRepliesTest {
       assertThat(EnvelopeUsage.of(envelope).costIsLowerBound()).isTrue();
     }
   }
+
+  @Nested
+  class PromptSize {
+
+    @Test
+    void tokenLineCarriesThePromptSizeOfTheCall() {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      "{\"structured_output\":{\"exists\":false},\"num_turns\":1,"
+                          + "\"usage\":{\"input_tokens\":4,\"output_tokens\":6}}",
+                      ""));
+      try (FakeLogCapture log = new FakeLogCapture(HeadlessReplies.class)) {
+        headlessClaude()
+            .build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class))
+            .read(
+                "Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
+
+        assertThat(log.events())
+            .filteredOn(event -> "assistant call tokens".equals(event.getMessage()))
+            .flatExtracting(ILoggingEvent::getKeyValuePairs)
+            .filteredOn(pair -> "promptChars".equals(pair.key))
+            .extracting(pair -> pair.value)
+            .containsExactly(12);
+      }
+    }
+
+    @Test
+    void tokenLineSumsThePromptAndTheAppendedSystemPrompt() {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      "{\"num_turns\":1,\"usage\":{\"input_tokens\":4,\"output_tokens\":6}}",
+                      ""));
+      try (FakeLogCapture log = new FakeLogCapture(HeadlessReplies.class)) {
+        headlessClaude()
+            .build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class))
+            .run(
+                java.nio.file.Path.of("."),
+                java.time.Duration.ofMinutes(1),
+                List.of(
+                    "claude", "Review ABC-42.", "-p", "--append-system-prompt", "Rules of review."),
+                new dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope(
+                    List.of(), List.of(), false),
+                AssistantCallKind.TICKET_READ,
+                "ABC-42");
+
+        assertThat(log.events())
+            .filteredOn(event -> "assistant call tokens".equals(event.getMessage()))
+            .flatExtracting(ILoggingEvent::getKeyValuePairs)
+            .filteredOn(pair -> "promptChars".equals(pair.key))
+            .extracting(pair -> pair.value)
+            .containsExactly(30);
+      }
+    }
+  }
 }
