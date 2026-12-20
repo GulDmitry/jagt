@@ -51,6 +51,30 @@ class ProcessRunnerTest {
     }
 
     @Test
+    void stopsReadingAtTheBoundAndReportsSuccessForTheEndItForced() {
+      try (var runner = new ProcessRunner()) {
+
+        Processes.Result result =
+            runner.runBounded(
+                null, Duration.ofSeconds(30), 10, List.of("sh", "-c", "yes abcdefghij"));
+
+        assertThat(result.stdout()).isEqualTo("abcdefghij");
+        assertThat(result.exitCode()).isZero();
+      }
+    }
+
+    @Test
+    void keepsWholeOutputUnderTheBound() {
+      try (var runner = new ProcessRunner()) {
+
+        Processes.Result result =
+            runner.runBounded(null, Duration.ofSeconds(5), 100, List.of("echo", "short"));
+
+        assertThat(result.stdout()).isEqualTo("short");
+      }
+    }
+
+    @Test
     void startsCommandWhoseInputAndOutputTheCallerHolds() throws Exception {
       Process started = new ProcessRunner().start(null, List.of("cat"));
 

@@ -80,7 +80,8 @@ class BranchPositionMergedStateTest {
     Processes failing =
         ScriptedProcesses.answering(
             List.of("git", "log"), new Processes.Result(128, "", "fatal: bad revision"));
-    DiffReads failingReads = new DiffReads(GitServicesModel.commands(failing), agent);
+    DiffReads failingReads =
+        new DiffReads(GitServicesModel.commands(failing), agent, new BoundedGit(failing));
 
     assertThatThrownBy(() -> failingReads.commitsSince(repo, repo, "origin/main"))
         .isInstanceOf(IllegalStateException.class)

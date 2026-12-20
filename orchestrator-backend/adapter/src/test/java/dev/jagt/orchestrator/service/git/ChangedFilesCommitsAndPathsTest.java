@@ -19,7 +19,7 @@ class ChangedFilesCommitsAndPathsTest {
   private final Processes runner = new ProcessRunner();
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
-  private final DiffReads diffReads = new DiffReads(commands, agent);
+  private final DiffReads diffReads = new DiffReads(commands, agent, new BoundedGit(runner));
   private final ChangedFiles changedFiles = new ChangedFiles(commands, agent, diffReads);
 
   @ParameterizedTest
@@ -37,11 +37,43 @@ class ChangedFilesCommitsAndPathsTest {
     Files.writeString(repo.resolve("new.txt"), "fresh\n");
     Files.writeString(repo.resolve("task_context.md"), "the round brief");
 
-    String changes = diffReads.changesSince(repo, repo, baseBranch);
+    Changes changes = diffReads.changesSince(repo, repo, baseBranch, 100_000);
 
-    assertThat(changes)
-        .contains("+committed", "+uncommitted")
-        .endsWith("New files, not in the diff: new.txt\n");
+    assertThat(changes.patch()).contains("+committed", "+uncommitted");
+    assertThat(changes.cut()).isFalse();
+    assertThat(changes.untracked()).containsExactly("new.txt");
+  }
+
+  @Test
+  void stopsReadingThePatchAtTheBoundAndCountsAllTheChangesAnyway() throws Exception {
+    Path repo = GitRepos.bareClone(runner, dir, "repo");
+    Files.writeString(repo.resolve("wide.txt"), "start\n");
+    GitRepos.commit(runner, repo, "ABC-42 First file");
+    GitRepos.git(runner, repo, "push", "-q", "origin", "main");
+    Files.writeString(repo.resolve("wide.txt"), "x".repeat(2_000) + "\n");
+    Files.writeString(repo.resolve("extra.txt"), "added\n");
+    GitRepos.git(runner, repo, "add", "extra.txt");
+    GitRepos.git(runner, repo, "commit", "-qam", "ABC-42 Widen it");
+
+    Changes changes = diffReads.changesSince(repo, repo, "main", 500);
+
+    assertThat(changes.patch()).hasSize(500);
+    assertThat(changes.cut()).isTrue();
+    assertThat(changes.totals()).isEqualTo(new Totals(2, 2, 1));
+  }
+
+  @Test
+  void namesNoNewFileWhoseNameTheBoundCut() throws Exception {
+    Path repo = GitRepos.bareClone(runner, dir, "repo");
+    Files.writeString(repo.resolve("kept.txt"), "start\n");
+    GitRepos.commit(runner, repo, "ABC-42 Start");
+    GitRepos.git(runner, repo, "push", "-q", "origin", "main");
+    Files.writeString(repo.resolve("one.txt"), "1\n");
+    Files.writeString(repo.resolve("two.txt"), "2\n");
+
+    Changes changes = diffReads.changesSince(repo, repo, "main", 10);
+
+    assertThat(changes.untracked()).containsExactly("one.txt");
   }
 
   @Test
