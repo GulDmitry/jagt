@@ -51,20 +51,12 @@ public class DraftReads {
     return shown(session, taskId).flatMap(screenOf(taskId)::unansweredPrompt).isPresent();
   }
 
-  boolean holdsDraft(String taskId, String screen) {
-    return screenOf(taskId).holdsDraft(screen);
-  }
-
-  boolean working(String taskId, String screen) {
-    return screenOf(taskId).working(screen);
-  }
-
   boolean ownNudge(String taskId, String screen) {
     return screenOf(taskId).draft(screen).filter(DraftReads::isNudge).isPresent();
   }
 
   /** The screen reader of the CLI the task's session runs in. */
-  private AgentScreen screenOf(String taskId) {
+  AgentScreen screenOf(String taskId) {
     return stateService
         .task(taskId)
         .map(task -> roles.of(task).screen())

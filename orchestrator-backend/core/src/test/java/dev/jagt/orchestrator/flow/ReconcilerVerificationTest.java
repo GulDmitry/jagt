@@ -15,12 +15,9 @@ import org.junit.jupiter.api.Test;
 class ReconcilerVerificationTest {
 
   private final TaskChart chart = new TaskChart(Composition.builtIn());
-  private final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
   private final Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
   private final TaskState started =
-      reducer
-          .standing()
-          .verificationStarted(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), 0);
+      VerificationBeat.started(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), 0);
 
   @Test
   void verificationSilentTwiceHandsBackToTheHumanAsVerifiedLand() {
@@ -43,7 +40,7 @@ class ReconcilerVerificationTest {
   @Test
   void verificationRunStartedWithinItsDeadlineWaits() {
     FakeReducingStore store =
-        new FakeReducingStore(chart, reducer.standing().verificationStarted(started, 30_000));
+        new FakeReducingStore(chart, VerificationBeat.started(started, 30_000));
     Reconciliations reconciliations =
         new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
 
@@ -55,8 +52,7 @@ class ReconcilerVerificationTest {
 
   @Test
   void failureRepeatingTheOneRelayedIsRepeatedWhereTheVerificationStillStands() {
-    FakeReducingStore store =
-        new FakeReducingStore(chart, reducer.standing().verificationRepeated(started));
+    FakeReducingStore store = new FakeReducingStore(chart, VerificationBeat.repeated(started));
     Reconciliations reconciliations =
         new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC));
 

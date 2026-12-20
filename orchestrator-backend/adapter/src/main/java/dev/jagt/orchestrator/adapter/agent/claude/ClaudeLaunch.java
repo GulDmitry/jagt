@@ -97,22 +97,6 @@ final class ClaudeLaunch implements AgentLaunch {
   }
 
   private String base(Path worktree) {
-    return COMPACT_ENV + context.claude().command() + pinnedServers(worktree);
-  }
-
-  /**
-   * Strict drops the worktree's own `.mcp.json` too, so jagt's server is named beside the pinned
-   * ones. The flag comes after the files: `--mcp-config` takes every word up to the next option,
-   * the prompt included.
-   */
-  private String pinnedServers(Path worktree) {
-    if (context.claude().mcpConfig().isEmpty()) {
-      return "";
-    }
-    return " --mcp-config "
-        + shellQuote(worktree.resolve(".mcp.json").toString())
-        + " "
-        + shellQuote(context.claude().mcpConfig())
-        + " --strict-mcp-config";
+    return COMPACT_ENV + context.claude().commandPinningServers(worktree);
   }
 }

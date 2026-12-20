@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardProjectFormTest extends BoardPageContext {
 
+  private static final String PUT = "PUT";
+
   @Autowired
   BoardProjectFormTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
@@ -117,7 +119,7 @@ class BoardProjectFormTest extends BoardPageContext {
         .route(
             "**/api/projects/beta",
             route -> {
-              if ("PUT".equals(route.request().method())) {
+              if (PUT.equals(route.request().method())) {
                 route.abort();
               } else {
                 route.resume();
@@ -131,7 +133,7 @@ class BoardProjectFormTest extends BoardPageContext {
         getPage()
             .waitForRequest(
                 request ->
-                    request.url().endsWith("/api/projects/beta") && "PUT".equals(request.method()),
+                    request.url().endsWith("/api/projects/beta") && PUT.equals(request.method()),
                 () -> getPage().locator("#project-form button[type=submit]").click());
 
     org.assertj.core.api.Assertions.assertThat(sent.postData())

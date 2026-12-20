@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ViewerConfig;
-import dev.jagt.orchestrator.service.ConfigRanges;
+import dev.jagt.orchestrator.service.ConfigFileProblems;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;
@@ -22,7 +22,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -60,10 +59,10 @@ public class ConfigCheck implements StartupCheck {
     }
     List<Problem> problems = new ArrayList<>(retiredKeys());
     problems.addAll(viewerProblems(config));
-    problems.addAll(numberProblems(config));
+    problems.addAll(ConfigFileProblems.numbers(config));
     Map<String, ProjectConfig> projects = config.projects();
     projects.forEach((key, project) -> problems.addAll(ProjectProblems.of(key, project)));
-    problems.addAll(companionProblems(projects));
+    problems.addAll(ConfigFileProblems.companions(projects));
     return problems;
   }
 
@@ -98,25 +97,6 @@ public class ConfigCheck implements StartupCheck {
                     + paths.configFile()
                     + "."))
         .toList();
-  }
-
-  private static List<Problem> companionProblems(Map<String, ProjectConfig> projects) {
-    return projects.entrySet().stream().flatMap(entry -> companionsOf(entry, projects)).toList();
-  }
-
-  private static Stream<Problem> companionsOf(
-      Map.Entry<String, ProjectConfig> entry, Map<String, ProjectConfig> projects) {
-    return entry.getValue().companions().stream()
-        .filter(companion -> !projects.containsKey(companion))
-        .map(companion -> {
-          String key = "orchestrator.projects." + entry.getKey() + ".companions";
-          return new Problem(
-              key,
-              key
-                  + " names '"
-                  + companion
-                  + "', which is not a project. Add it under projects, or remove it.");
-        });
   }
 
   /**
@@ -186,19 +166,6 @@ public class ConfigCheck implements StartupCheck {
             shadowing
                 + " outranks jagt.yml for every key it"
                 + " names. Move what it holds into jagt.yml and delete it."));
-  }
-
-  /**
-   * A number is read as written or not at all: one outside its range is refused, never replaced.
-   */
-  private static List<Problem> numberProblems(ConfigFile config) {
-    return ConfigRanges.refusals(config).stream()
-        .map(refusal -> {
-          String key = "orchestrator." + refusal.key();
-          return new Problem(
-              key, key + " is " + refusal.value() + ": it must be " + refusal.range() + ".");
-        })
-        .toList();
   }
 
   private List<Problem> viewerProblems(ConfigFile config) {

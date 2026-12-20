@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.flow.Reconciliations;
+import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
@@ -56,8 +57,7 @@ class VerificationEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     FakeClock clock = new FakeClock();
-    state.reduce(
-        "ABC-42", (reducer, task) -> reducer.standing().verificationStarted(task, clock.millis()));
+    state.reduce("ABC-42", (_, task) -> VerificationBeat.started(task, clock.millis()));
     long since = state.task("ABC-42").orElseThrow().standing().statusSince();
     AgentStatusReports statusReports = mock(AgentStatusReports.class);
     TaskStops stops = taskStops().withRoot(root).build(state, clock);

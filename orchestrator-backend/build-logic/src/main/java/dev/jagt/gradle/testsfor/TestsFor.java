@@ -160,9 +160,12 @@ public final class TestsFor {
     for (String module : selection.projects()) {
       tasks.add(layout.prefix(module) + ":checkstyleMain");
       tasks.add(layout.prefix(module) + ":checkstyleTest");
+      tasks.add(layout.prefix(module) + ":pmdMain");
+      tasks.add(layout.prefix(module) + ":pmdTest");
     }
     for (String set : selection.otherSets()) {
       tasks.add(layout.prefix(module(set)) + ":checkstyle" + capitalised(set));
+      tasks.add(layout.prefix(module(set)) + ":pmd" + capitalised(set));
     }
     return String.join(" ", new LinkedHashSet<>(tasks));
   }

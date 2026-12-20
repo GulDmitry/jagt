@@ -89,7 +89,7 @@ public class SessionNudges {
       boolean unsent =
           drafts
               .shown(session, id)
-              .filter(shown -> !drafts.working(id, shown))
+              .filter(shown -> !drafts.screenOf(id).working(shown))
               .filter(shown -> drafts.ownNudge(id, shown))
               .isPresent();
       if (unsent && activity.cold(id)) {

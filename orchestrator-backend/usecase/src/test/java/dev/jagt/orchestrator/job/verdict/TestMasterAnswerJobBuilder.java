@@ -32,7 +32,7 @@ public record TestMasterAnswerJobBuilder(@Nullable List<String> mine) {
     return new MasterAnswerJob(
         state,
         config,
-        panel,
+        new MasterAsker(state, panel, answers),
         answers,
         new TaskTurns(
             state,

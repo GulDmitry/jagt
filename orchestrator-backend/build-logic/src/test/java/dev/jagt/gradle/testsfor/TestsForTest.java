@@ -32,7 +32,7 @@ class TestsForTest {
   private static final String GRADLE = "cd orchestrator-backend && timeout ";
 
   @Test
-  void printsCompileCheckstyleTouchedTestsThenRuleTestsInOrderWhenMainClassChanges(
+  void printsCompileLintersTouchedTestsThenRuleTestsInOrderWhenMainClassChanges(
       @TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
@@ -46,9 +46,25 @@ class TestsForTest {
     assertThat(plan.lines())
         .containsExactly(
             GRADLE + "600 ./gradlew :adapter:compileJava :adapter:compileTestJava",
-            GRADLE + "600 ./gradlew :adapter:checkstyleMain :adapter:checkstyleTest",
+            GRADLE
+                + "600 ./gradlew :adapter:checkstyleMain :adapter:checkstyleTest"
+                + " :adapter:pmdMain :adapter:pmdTest",
             GRADLE + "900 ./gradlew :adapter:test --tests '*FooTest' -x pitestDiff",
             GRADLE + "900 ./gradlew :test --tests '*PackagesTest' -x pitestDiff");
+  }
+
+  @Test
+  void analysesTheBoardTestSourceSetWhenItsTestFileChanges(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/src/boardTest/java/b/PageTest.java", "class PageTest {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/src/boardTest/java/b/PageTest.java"));
+
+    assertThat(String.join("\n", plan.lines())).contains(":pmdBoardTest");
   }
 
   @Test
@@ -154,7 +170,9 @@ class TestsForTest {
     assertThat(plan.lines())
         .startsWith(
             GRADLE + "600 ./gradlew :compileJava :compileTestJava :compileNewEvalJava",
-            GRADLE + "600 ./gradlew :checkstyleMain :checkstyleTest :checkstyleNewEval");
+            GRADLE
+                + "600 ./gradlew :checkstyleMain :checkstyleTest :pmdMain :pmdTest"
+                + " :checkstyleNewEval :pmdNewEval");
   }
 
   @Test
