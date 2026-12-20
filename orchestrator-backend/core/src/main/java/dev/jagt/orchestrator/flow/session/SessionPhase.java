@@ -59,7 +59,8 @@ public enum SessionPhase {
 
   /**
    * Since when a session whose turn ended with no report still runs its process: jagt's to nudge
-   * and relay to before any human is told; 0 otherwise.
+   * and relay to before any human is told; 0 otherwise, a turn that ended after its own report
+   * included.
    */
   public static long wakeableSince(TaskState task) {
     return wakeable(task) ? stoppedSince(task) : 0;
@@ -71,7 +72,17 @@ public enum SessionPhase {
     return of(session) == QUIET
         && halt != null
         && halt.kind() == Session.Halt.Kind.IDLE
-        && Boolean.TRUE.equals(session.alive());
+        && endedUnreportedAndRunning(session, halt.at());
+  }
+
+  private static boolean endedUnreportedAndRunning(Session session, long turnEnd) {
+    return Boolean.TRUE.equals(session.alive()) && !reportedBefore(session, turnEnd);
+  }
+
+  private static boolean reportedBefore(Session session, long turnEnd) {
+    return session.workStartedAt() > 0
+        && session.reportedAt() >= session.workStartedAt()
+        && turnEnd >= session.reportedAt();
   }
 
   private static long stoppedSince(TaskState task) {

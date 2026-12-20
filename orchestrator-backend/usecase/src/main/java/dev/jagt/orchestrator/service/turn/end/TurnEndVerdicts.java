@@ -1,12 +1,15 @@
 package dev.jagt.orchestrator.service.turn.end;
 
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NotesDue;
 import dev.jagt.orchestrator.service.role.RoleTurnEndNote;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -14,8 +17,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * A turn end, refused where the move is still the agent's, or the tree changed, and nothing was
- * reported since the turn began, or where the text holds an open question no report asked. One
- * refusal per turn: a turn the refusal itself sent on always ends.
+ * reported since the turn began, or where the text holds an open question no report asked, or where
+ * a plain progress report left the task at IN_PROGRESS with nothing running. One refusal per turn:
+ * a turn the refusal itself sent on always ends.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,6 +62,7 @@ public class TurnEndVerdicts {
     if (!unreported || !Move.endsUnreported(task.standing().status())) {
       return notes
           .reminder(task, configService.load().agent().notesEveryOrDefault())
+          .or(() -> stoppedOnProgress(taskId, task, unreported))
           .<TurnEndVerdict>map(TurnEndVerdict.Refuse::new)
           .orElseGet(() -> withTheRole(task));
     }
@@ -69,6 +74,23 @@ public class TurnEndVerdicts {
             + " on the board and nothing reported this turn. Call update_agent_status first:"
             + " REVIEW_PENDING if the work is done, outcome=question if you need the human,"
             + " IN_PROGRESS if you go on.");
+  }
+
+  private static Optional<String> stoppedOnProgress(
+      String taskId, TaskState task, boolean unreported) {
+    Session session = task.work().session();
+    if (unreported
+        || session.workStartedAt() == 0
+        || !StageStatuses.inProgress(task.standing().status())
+        || task.standing().report() != AgentReport.PLAIN) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        "Your turn is ending with "
+            + taskId
+            + " at IN_PROGRESS after a progress report, and nothing is running. Go on with the"
+            + " work, or call update_agent_status: REVIEW_PENDING if the work is done,"
+            + " outcome=question if you need the human.");
   }
 
   private static boolean unreported(Session session) {
