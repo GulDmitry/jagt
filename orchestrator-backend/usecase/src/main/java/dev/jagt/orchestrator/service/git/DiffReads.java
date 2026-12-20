@@ -21,40 +21,44 @@ public class DiffReads {
 
   private final GitCommands git;
   private final AgentFiles agentRuntime;
+  private final BoundedGit bounded;
 
   /**
-   * Everything the worktree changed since it left its base, committed and not; new files by name.
+   * Everything the worktree changed since it left its base, committed and not, its patch read up to
+   * {@code maxChars}; new files by name.
    */
-  public String changesSince(Path projectPath, Path worktree, String baseBranch) {
+  public Changes changesSince(Path projectPath, Path worktree, String baseBranch, int maxChars) {
     List<String> generated = WorktreeFiles.generated(agentRuntime);
     return git.locked(
-        projectPath, () -> diffWithNewFiles(projectPath, worktree, baseBranch, generated));
+        projectPath, () -> readChanges(projectPath, worktree, baseBranch, generated, maxChars));
   }
 
-  private String diffWithNewFiles(
-      Path projectPath, Path worktree, String baseBranch, List<String> generated) {
-    String diff =
-        git.run(
-                worktree,
-                List.of(
-                    "git",
-                    "diff",
-                    "--no-color",
-                    "--no-ext-diff",
-                    mergeBase(projectPath, worktree, baseBranch)))
+  private Changes readChanges(
+      Path projectPath, Path worktree, String baseBranch, List<String> generated, int maxChars) {
+    String base = mergeBase(projectPath, worktree, baseBranch);
+    String patch =
+        bounded
+            .run(worktree, maxChars, List.of("git", "diff", "--no-color", "--no-ext-diff", base))
             .expectSuccess("git diff in " + worktree)
             .stdout();
-    List<String> added =
-        TreeChanges.branchNames(
-                git.run(worktree, List.of("git", "ls-files", "--others", "--exclude-standard"))
-                    .expectSuccess("git ls-files in " + worktree)
+    boolean cut = patch.length() >= maxChars;
+    Totals totals =
+        cut
+            ? Totals.ofShortstat(
+                git.run(worktree, List.of("git", "diff", "--shortstat", base))
+                    .expectSuccess("git diff --shortstat in " + worktree)
                     .stdout())
-            .stream()
-            .filter(path -> !generated.contains(path))
-            .toList();
-    return added.isEmpty()
-        ? diff
-        : diff + "New files, not in the diff: " + String.join(", ", added) + "\n";
+            : Totals.NONE;
+    String untracked =
+        bounded
+            .run(worktree, maxChars, List.of("git", "ls-files", "--others", "--exclude-standard"))
+            .expectSuccess("git ls-files in " + worktree)
+            .stdout();
+    List<String> named = TreeChanges.branchNames(untracked);
+    List<String> complete =
+        untracked.length() >= maxChars ? named.subList(0, named.size() - 1) : named;
+    return new Changes(
+        patch, cut, totals, complete.stream().filter(path -> !generated.contains(path)).toList());
   }
 
   /** The commits since the worktree left its base at origin, one line each, newest first. */

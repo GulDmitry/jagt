@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.review;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import dev.jagt.orchestrator.service.git.BoundedGit;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
@@ -19,10 +20,10 @@ record JobGitModel(
     GitCommands git, WorktreeRemoval removal, WorktreeChanges changes, WorktreeDiffs diffs) {
 
   static JobGitModel of(JobStageModel stage, JobConfigModel base) {
-    GitCommands git =
-        new GitCommands(new FakeProcesses(stage.root().resolve(".fake")), _ -> Optional.empty());
+    FakeProcesses processes = new FakeProcesses(stage.root().resolve(".fake"));
+    GitCommands git = new GitCommands(processes, _ -> Optional.empty());
     WorktreeRemoval removal = new WorktreeRemoval(git, _ -> {}, mock(WorktreeContainers.class));
-    DiffReads diffReads = new DiffReads(git, base.runtime());
+    DiffReads diffReads = new DiffReads(git, base.runtime(), new BoundedGit(processes));
     WorktreeChanges changes =
         new WorktreeChanges(
             base.config(),

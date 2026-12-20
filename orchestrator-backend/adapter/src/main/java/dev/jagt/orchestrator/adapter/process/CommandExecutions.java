@@ -33,6 +33,7 @@ public final class CommandExecutions {
       Duration timeout,
       Map<String, String> env,
       @Nullable String stdin,
+      int maxStdoutChars,
       List<String> command) {
     Process process = null;
     try {
@@ -50,7 +51,7 @@ public final class CommandExecutions {
         feed(process, stdin);
       }
       // Drain both streams before waitFor to avoid pipe-buffer deadlock on chatty commands.
-      StringBuilder stdout = new StringBuilder();
+      BoundedText stdout = new BoundedText(maxStdoutChars);
       StringBuilder stderr = new StringBuilder();
       Thread outThread = Thread.startVirtualThread(new OutputDrain(process.inputReader(), stdout));
       Thread errThread = Thread.startVirtualThread(new OutputDrain(process.errorReader(), stderr));
@@ -59,7 +60,9 @@ public final class CommandExecutions {
       errThread.join(2_000);
       requireNotStopped(process, command);
       return new Processes.Result(
-          process.exitValue(), stdout.toString().trim(), stderr.toString().trim());
+          stdout.cut() ? 0 : process.exitValue(),
+          stdout.toString().trim(),
+          stderr.toString().trim());
     } catch (IOException e) {
       throw new Processes.CommandFailed("Failed to start command: " + String.join(" ", command), e);
     } catch (InterruptedException e) {
