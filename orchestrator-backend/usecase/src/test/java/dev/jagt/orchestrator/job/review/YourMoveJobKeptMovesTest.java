@@ -79,7 +79,11 @@ class YourMoveJobKeptMovesTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"plan, REVIEW_PENDING, SHIPPING", "reply, PLAN_PENDING, IN_PROGRESS"})
+  @CsvSource({
+    "plan, REVIEW_PENDING, SHIPPING",
+    "reply, PLAN_PENDING, IN_PROGRESS",
+    "plan, PLAN_PENDING, IN_PROGRESS"
+  })
   void neverTapsYouForRoundTheMasterMovesOnBeforeTheMoveSettles(
       String kept, TaskStatus judgedAt, TaskStatus movedTo) {
     TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));

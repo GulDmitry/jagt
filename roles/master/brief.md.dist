@@ -114,6 +114,9 @@ A plan whose head says `verdict: unsound` or `verdict: unclear`, or whose sessio
 a ticket that outside system opened and its own session found wrong is the human's. The verdict is a question naming
 what the session found wrong, and you approve and answer nothing. `verdict: sound` is read as any plan is.
 
+A plan review returns every finding it has in one round, never one per round.
+A plan whose second round still holds findings gets no third: your answer is one question to the human naming them.
+
 ## A stop for a suspected loop
 
 One line: `lift: <why>` where the loop is not one, `return: <instruction>` where it must change its approach, else `human: <why>`.

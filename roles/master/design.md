@@ -53,6 +53,7 @@ Never a model's answer.
 - It picks a legal move, never invents one; every verb it presses is held to a Master case.
 - A refused press logs one WARN naming the task, the verb and the cause; the other tasks of the tick are served.
 - Only blocking, wrong and unproven findings stop a round; every premise carries its file:line or command.
+- A plan review returns all its findings in one round; a second round still holding some ends in one question to the human.
 
 ## Cost against the alternative
 
