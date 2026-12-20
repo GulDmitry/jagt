@@ -1,15 +1,22 @@
 package dev.jagt.orchestrator.service.master;
 
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -20,11 +27,17 @@ class MasterPanelTest {
 
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
 
+  private final PanelPlan planning = mock(PanelPlan.class);
+  private final ConfigFile.ArbiterConfig act =
+      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+
+  private StateService state;
   private MasterPanel panel;
 
   @BeforeEach
   void wirePanel() {
-    panel = new MasterPanel(mock(PanelReview.class), mock(PanelPlan.class), sources);
+    state = stateService().withRoot(worktree).build();
+    panel = new MasterPanel(mock(PanelReview.class), planning, sources, new TurnMarks(state));
   }
 
   @ParameterizedTest
@@ -44,5 +57,45 @@ class MasterPanelTest {
     when(sources.quotes().preShipPending("ABC-1")).thenReturn(pending);
 
     assertThat(panel.preShipPending("ABC-1")).isEqualTo(pending);
+  }
+
+  @Test
+  void asksPlanReviewOnceMoreWhereTheFirstWroteNoVerdict() {
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(false);
+
+    boolean written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    TaskState after = state.task("ABC-1").orElseThrow();
+    assertThat(written).isFalse();
+    assertThat(after.work().arbiterOrNone().left()).isEmpty();
+    assertThat(panel.planAsked("ABC-1", after)).isFalse();
+  }
+
+  @Test
+  void leavesPlanToTheHumanWhereTheSecondReviewWroteNoVerdictEither() {
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(false);
+    panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    TaskState after = state.task("ABC-1").orElseThrow();
+    assertThat(after.work().arbiterOrNone().left()).isEqualTo("plan review unwritten");
+    assertThat(panel.planAsked("ABC-1", after)).isTrue();
+  }
+
+  @Test
+  void leavesNothingWhereTheReviewWroteItsVerdict() {
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(true);
+
+    boolean written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    assertThat(written).isTrue();
+    assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left()).isEmpty();
   }
 }

@@ -39,11 +39,27 @@ class MasterPlanVerdicts {
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     return OriginContext.as(
         ActionOrigin.MASTER,
-        () ->
-            config.mayApprovePlan(task)
-                && !task.gate().planGate().keptForTheHuman()
-                && !decisions.settled(task, verdict.round())
-                && go(taskId, task, verdict));
+        () -> !decisions.settled(task, verdict.round()) && decided(taskId, task, verdict, config));
+  }
+
+  private boolean decided(
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+    if (config.mayApprovePlan(task) && !task.gate().planGate().keptForTheHuman()) {
+      return go(taskId, task, verdict);
+    }
+    leave(taskId, task, verdict);
+    return false;
+  }
+
+  private void leave(String taskId, TaskState task, MasterVerdict verdict) {
+    decisions.returned(task, verdict.round(), List.of());
+    log.atInfo()
+        .setMessage("master leaves the plan")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", "the plan's approval is the human's")
+        .addKeyValue("effect", "the plan waits for the human")
+        .log();
   }
 
   private boolean go(String taskId, TaskState task, MasterVerdict verdict) {

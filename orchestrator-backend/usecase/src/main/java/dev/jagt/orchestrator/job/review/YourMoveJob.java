@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.view.Owner;
@@ -42,6 +43,10 @@ public class YourMoveJob implements BackgroundJob {
   private final Map<String, Standing> seen = new ConcurrentHashMap<>();
 
   static final Duration SETTLE = Duration.ofSeconds(5);
+
+  private static final String STILL = " (still waiting)";
+
+  static final Duration REMIND = Duration.ofHours(1);
 
   @Override
   public String id() {
@@ -89,12 +94,25 @@ public class YourMoveJob implements BackgroundJob {
     Standing standing =
         before != null && before.yours().equals(yours)
             ? before
-            : new Standing(yours, now, before == null || yours.isEmpty());
+            : new Standing(yours, now, before == null || yours.isEmpty(), now);
     boolean settled = !standing.told() && !now.isBefore(standing.since().plus(SETTLE));
-    seen.put(taskId, settled ? new Standing(yours, standing.since(), true) : standing);
-    if (settled) {
-      notifications.send(Notification.fromAgent(Point.YOUR_MOVE.id(), taskId, title, banner));
+    boolean waiting =
+        standing.told()
+            && yours.isPresent()
+            && asksOrPlans(task, round)
+            && !now.isBefore(standing.toldAt().plus(REMIND));
+    if (settled || waiting) {
+      seen.put(taskId, new Standing(yours, standing.since(), true, now));
+      notifications.send(
+          Notification.fromAgent(
+              Point.YOUR_MOVE.id(), taskId, waiting ? title + STILL : title, banner));
+      return;
     }
+    seen.put(taskId, standing);
+  }
+
+  private static boolean asksOrPlans(TaskState task, RoundState round) {
+    return round.report().asks() || StageStatuses.holdsPlan(task.standing().status());
   }
 
   private static String title(TaskStatus status, RoundState round) {
@@ -105,5 +123,5 @@ public class YourMoveJob implements BackgroundJob {
     return round.draftedReplies() ? hint + " — drafted replies wait in review_replies.md" : hint;
   }
 
-  private record Standing(Optional<String> yours, Instant since, boolean told) {}
+  private record Standing(Optional<String> yours, Instant since, boolean told, Instant toldAt) {}
 }
