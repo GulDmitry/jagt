@@ -7,19 +7,19 @@ Holds how jagt runs agent sessions, their terminals, hooks and leftovers; read i
 
 ### Requirement: The backend owns no terminal
 The backend SHALL own no terminal, and no terminal UI SHALL come back. It MUST NOT automate a GUI or keystrokes. Agent terminals SHALL be windows in
-a session host (the `port/terminal` window roles, tmux by default, herdr by key), one kitty window attached.
+a session host (the `port/terminal` window roles, tmux by default, herdr by key), one kitty window attached. Closing the viewer SHALL only detach;
+killing SHALL be explicit: `done` or `close_task_tab`.
 
-#### Scenario: An agent terminal opens
-- **WHEN** jagt starts an agent session
-- **THEN** it runs in a session-host window, viewed through the one attached kitty window
+#### Scenario: An agent terminal opens, or the viewer closes
+- **WHEN** jagt starts an agent session **THEN** it runs in a session-host window, viewed through the one attached kitty window
+- **WHEN** the viewer window is closed **THEN** the session keeps running until `done` or `close_task_tab`
 
 ### Requirement: One name is one tmux window
 Opening a window SHALL first kill any same-named one; liveness SHALL be the child processes of `#{pane_pid}`. An exited agent's window SHALL close
 after showing its tail 15s; an interactive shell MUST NEVER be left in it.
 
 #### Scenario: The agent exits
-- **WHEN** the agent process in a window exits
-- **THEN** the window shows its tail for 15s, holding no process, and closes, leaving no shell behind
+- **WHEN** the agent process in a window exits **THEN** the window shows its tail for 15s, holding no process, and closes, leaving no shell behind
 
 ### Requirement: An unreadable window list decides nothing
 A missing session or server SHALL list none; any other failed `list-windows` SHALL be unknown: a job or the watchdog decides nothing, a pressed verb
@@ -28,12 +28,6 @@ is refused. A job run SHALL list windows and the process table once for all its 
 #### Scenario: The windows cannot be listed
 - **WHEN** tmux cannot list the session's windows for any cause but a missing session or server
 - **THEN** jagt opens, closes and renames no window, logs `tmux windows unreadable` with the cause, and opens no second window beside one that exists
-
-### Requirement: Closing the viewer only detaches
-Closing the viewer SHALL only detach; killing SHALL be explicit — `done` or `close_task_tab`.
-
-#### Scenario: The human closes the kitty window
-- **WHEN** the viewer window is closed **THEN** the session keeps running until `done` or `close_task_tab`
 
 ### Requirement: What jagt revives it re-enters
 A session jagt revives SHALL re-enter (`AgentLaunch.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
@@ -46,30 +40,27 @@ human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFr
 - **THEN** the session starts fresh, since `--continue` there exits
 - **WHEN** a relay comes after the cache lifetime
 - **THEN** the session starts fresh from the current `task_notes.md`, on the model its `next-model:` line names
-- **WHEN** a review round comes within the cache lifetime, a headless run wrote after the session, or `respawn` runs
-- **THEN** the session starts fresh
+- **WHEN** a review round comes within the cache lifetime, a headless run wrote after the session, or `respawn` runs **THEN** the session starts fresh
 
 ### Requirement: A fresh start reads the notes
-A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the CLI, model and effort of
-the session's rung of `agent.tiers`, except that a `next-model: <name>` line of the notes names the model. A name outside the allowed
-models SHALL refuse the hand-back as `validation`. The allowed models are those of the rung's driver (`AgentRuntime.models()`).
+A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the CLI, model and effort of the
+session's rung of `agent.tiers`, except that a `next-model: <name>` line of the notes names the model. A name outside the allowed models SHALL
+refuse the hand-back as `validation`. The allowed models are those of the rung's driver (`AgentRuntime.models()`).
 
-#### Scenario: The notes or the config name a model
+#### Scenario: The notes or the config name a model, or another rung's CLI runs
 - **WHEN** the first rung of `agent.tiers` is `claude`, `sonnet`, `medium` and a task starts
 - **THEN** its session launches with `--model sonnet` at effort `medium`
 - **WHEN** a hand-back follows `next-model: gpt` - **THEN** it is refused as `validation`, naming the allowed models
 - **WHEN** the notes say `next-model: opus` and the rung's model is `sonnet` - **THEN** the session launches with `--model opus`
 - **WHEN** a lift restarts the session on a rung naming `codex` - **THEN** the session runs in `codex` from the same `task_notes.md`
-
-#### Scenario: A session on another rung's CLI is read by that CLI
 - **WHEN** a session runs on a rung naming `codex` while `agent.cli` is `claude`
 - **THEN** `codex`'s driver reads its transcript, screen, files, provisioning and session log
 - **WHEN** the lift writes that CLI's files - **THEN** the sandbox covers every worktree of the task and the git directory each shares
 - **WHEN** `agent.tiers` is written and the running CLI lists no models - **THEN** the written ladder stands
 
 ### Requirement: A detached launch gets its own session
-A launch SHALL leave jagt's process group, which Ctrl-C reaches, and start with SIGINT at its default: `ProcessRunner.detachedFrom`
-runs it under perl's `POSIX::setsid` with SIGINT reset, or under `setsid` without perl; both `exec`, so `destroy()` reaches the app.
+A launch SHALL leave jagt's process group, which Ctrl-C reaches, and start with SIGINT at its default: `ProcessRunner.detachedFrom` runs it under
+perl's `POSIX::setsid` with SIGINT reset, or under `setsid` without perl; both `exec`, so `destroy()` reaches the app.
 
 #### Scenario: Ctrl-C stops jagt, jagt ignores SIGINT, or a detached binary is missing
 - **WHEN** the human presses Ctrl-C in jagt's terminal, or jagt ignores SIGINT - **THEN** a detached app keeps running and stops on `kill -INT`
@@ -95,11 +86,9 @@ Claude Code's auto-mode classifier blocks calls not pre-approved: the backend SH
 sessions there. Every sub-agent worktree's generated `.claude/settings.local.json` MUST carry `enableAllProjectMcpServers: true`,
 `permissions.allow: ["mcp__jagt-orchestrator", "Bash(git:*)"]`, `agentAllowedTools` and, in `claudeMdExcludes`, each rule file above the worktree.
 
-#### Scenario: A worktree setting is missing, or the generated settings change
+#### Scenario: A worktree setting is missing, changes, or lies under another project's rule files
 - **WHEN** a worktree lacks either - **THEN** `ship` / `feedback` stall on an invisible prompt, or `git commit` freezes
 - **WHEN** they change while a worktree already exists - **THEN** it keeps its old file until patched or re-created: only `initialize_task` writes it
-
-#### Scenario: A worktree lies under another project's rule files
 - **WHEN** a folder above the worktree holds `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` - **THEN** the settings list it in `claudeMdExcludes`
 - **WHEN** no folder above the worktree holds one - **THEN** the settings carry no `claudeMdExcludes`
 
@@ -109,8 +98,7 @@ A Claude session SHALL compact at 300k tokens (`ClaudeAgentRuntime.COMPACT_AT_TO
 between a relayed answer and the session.
 
 #### Scenario: Worktree settings predate the limit
-- **WHEN** older settings lack the limit
-- **THEN** the command still sets it; the question dialog stays open there until the worktree is re-created
+- **WHEN** older settings lack the limit **THEN** the command still sets it; the question dialog stays open there until the worktree is re-created
 
 ### Requirement: The worktree is trusted
 `wireAgent` SHALL trust the worktree, replacing only `projects["<worktree>"].hasTrustDialogAccepted` in `~/.claude.json`
@@ -151,8 +139,7 @@ reported nothing (`TurnTree`), at every status but REVERTED, DEPLOY_CONFLICT and
 - **WHEN** a turn at DEPLOYED ends with the tree as the last end left it **THEN** the turn ends
 - **WHEN** a turn edits and reports, and the next turn at PLAN_PENDING only reads
 - **THEN** the next turn ends: every end, reported or sent on, records the tree the next is measured from
-- **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart
-- **THEN** the end is refused once
+- **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart **THEN** the end is refused once
 
 ### Requirement: A start after compaction is answered with the task
 After a compaction the start SHALL be answered with the task key, also its branch, the title, the board status and the last report: the open
@@ -165,40 +152,30 @@ question, else the status message.
 
 ### Requirement: jagt reaps a worktree's processes
 A session's language servers outlive its CLI. jagt SHALL reap every process whose cwd is in the worktree, and its descendants
-(`LsofWorktreeProcesses.reap`), on `done` and when `IdleSessionEndJob` ends a session: last sign past the cache lifetime, status not
-watched or report `WAIT`, no open question, no draft. `orchestrator.claude.disabledPlugins` SHALL write `enabledPlugins: {"<name>": false}`
-into worktree settings, default empty.
+(`LsofWorktreeProcesses.reap`), on `done` and when `IdleSessionEndJob` ends a session: last sign past the cache lifetime, status not watched or
+report `WAIT`, no open question, no draft. `orchestrator.claude.disabledPlugins` SHALL write `enabledPlugins: {"<name>": false}` into worktree
+settings, default empty.
 
-#### Scenario: A done task
+#### Scenario: A session ends, works on or is relayed
 - **WHEN** `done` runs **THEN** every process whose cwd is in the worktree is killed
-
-#### Scenario: A cold review wait
 - **WHEN** a REVIEW_PENDING session last signed past the cache lifetime **THEN** its window closes, its processes are reaped and no alarm shows
-
-#### Scenario: A session that still works or asks
 - **WHEN** a session is IN_PROGRESS without a `WAIT` report, is within the cache lifetime, has an open question or a draft **THEN** it runs on
-
-#### Scenario: A relay after the ending
 - **WHEN** a relay reaches a task whose session was ended **THEN** a fresh session starts from `task_notes.md`
-
-#### Scenario: A language server outside the worktree
 - **WHEN** a process the session started has another cwd **THEN** it is killed with the session
 
 ### Requirement: A line in the agent file names its gap
-A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentFiles.projectAgentFiles`). It SHALL be
-refused while `task_notes.md` holds fewer `agent-file:` lines.
+A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentFiles.projectAgentFiles`). It SHALL be refused
+while `task_notes.md` holds fewer `agent-file:` lines.
 
 #### Scenario: Two lines added, one named
-- **WHEN** a hand-back follows two added lines and one `agent-file:` line
-- **THEN** it is refused, as when git cannot count
+- **WHEN** a hand-back follows two added lines and one `agent-file:` line **THEN** it is refused, as when git cannot count
 
 ### Requirement: A waited-on command leaves no process behind
 A command jagt waits on (`ProcessRunner.run`) SHALL be killed with every descendant when its timeout passes, when the wait is interrupted and when
 jagt stops. One starting after jagt stopped SHALL be killed at its start. A detached launch SHALL be left running: it outlives jagt by design.
 
 #### Scenario: A headless run times out, or jagt stops mid-run
-- **WHEN** a command times out while a child it spawned is still running
-- **THEN** the command and the child are both killed
+- **WHEN** a command times out while a child it spawned is still running **THEN** the command and the child are both killed
 - **WHEN** jagt stops while it waits on a command, or a command starts after it stopped
 - **THEN** the command is killed, and its caller is told it was stopped (`Processes.Stopped`), never an exit code to judge
 
@@ -206,23 +183,16 @@ jagt stops. One starting after jagt stopped SHALL be killed at its start. A deta
 With `orchestrator.claude.mcpConfig` set, a session SHALL start and revive with jagt's and that file's servers alone.
 
 #### Scenario: A pinned stand
-- **WHEN** `mcpConfig` names a local host's server file
-- **THEN** the session reaches jagt and that host, and none of the human's servers
+- **WHEN** `mcpConfig` names a local host's server file **THEN** the session reaches jagt and that host alone
 
 ### Requirement: Silence recovery relays the notes' next step
-Where silence recovery restarts a session that has no untaken review round, jagt SHALL relay the `Next:` line of `task_notes.md` on the
-running or re-entered session, replacing the context file; it never relays the stale context with a fresh start. A relay identical to the
-previous one is not sent twice (`SilentTurnRelay`, `StepRelay`). A notes file with no `Next:` line, or a task with an untaken round, keeps the
-restart on a fresh session below the pending instruction.
+Where silence recovery restarts a session with no untaken review round, jagt SHALL relay the `Next:` line of `task_notes.md`. It relays on the
+running or re-entered session and replaces the context file; the stale context never goes out on a fresh start. A relay identical to the previous
+one is not sent twice (`SilentTurnRelay`, `StepRelay`). A notes file with no `Next:` line, or a task with an untaken round, keeps the restart on a
+fresh session below the pending instruction.
 
-#### Scenario: Context already applied
+#### Scenario: A silent turn after a progress report
 - **WHEN** silence recovery opens a turn after a progress report and `task_context.md` holds an answer the session already applied
 - **THEN** the `Next:` step of the notes is relayed on the running or re-entered session, the context file now holding it
-
-#### Scenario: The same relay again
-- **WHEN** the next silent turn finds the same `Next:` step as the last relay
-- **THEN** nothing is sent
-
-#### Scenario: No next step
-- **WHEN** the notes hold no `Next:` line
-- **THEN** the restart is the fresh session it was
+- **WHEN** the next silent turn finds the same `Next:` step as the last relay **THEN** nothing is sent
+- **WHEN** the notes hold no `Next:` line **THEN** the restart is the fresh session it was
