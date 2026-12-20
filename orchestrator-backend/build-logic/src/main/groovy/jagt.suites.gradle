@@ -399,3 +399,9 @@ tasks.register('hotSpots', dev.jagt.gradle.hotspots.HotSpotsTask) {
     it.repository = layout.settingsDirectory
     max = providers.gradleProperty('hotSpots.max').map { it as int }
 }
+
+tasks.register('waitReport', dev.jagt.gradle.waitreport.WaitReportTask) {
+    description = "Prints a task's wall clock, agent active time and human wait by reason: --task=<id or alias> [--state=<state.json>]."
+    group = 'verification'
+    stateFile = layout.settingsDirectory.file('../data/jagt/state.json')
+}
