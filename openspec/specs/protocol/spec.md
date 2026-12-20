@@ -188,3 +188,10 @@ ends it. The card's status tip SHALL list it.
 #### Scenario: The list is cleared or left
 - **WHEN** a later report sends `unverified: []`, or leaves the field out
 - **THEN** the task carries none, or the list as it was
+
+### Requirement: A polled read caches as long as its cadence needs
+A headless call SHALL run with the 5-minute cache TTL.
+A polled kind with a configured cadence over 5 and at most 60 minutes SHALL run with the 1-hour TTL: today the tracker intake poll alone.
+#### Scenario: Intake polls every 10 minutes
+- **WHEN** `tracker.everyMinutes` is 10 and an intake call runs **THEN** it carries `ENABLE_PROMPT_CACHING_1H=1` and no `FORCE_PROMPT_CACHING_5M`
+- **AND** an intake call at 3 minutes, or any other kind, keeps `FORCE_PROMPT_CACHING_5M=1`
