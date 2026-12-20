@@ -148,10 +148,10 @@ A diff under 100000 characters SHALL be quoted whole. Past it, each repository g
 - **WHEN** ABC-42's diff passes it **THEN** git is read only to it, and the quote names the files and lines it leaves out
 
 ### Requirement: A settled decision holds across rounds
-`master-decisions.md` in the worktree SHALL hold what earlier rounds settled.
+`master-decisions.md` SHALL hold what earlier rounds settled; a read SHALL quote every list capped, with its total or folded count.
 #### Scenario: An earlier round settled something
-- **WHEN** a later reviewer meets it
-- **THEN** only a blocking reason reopens it
+- **WHEN** a later reviewer meets it **THEN** only a blocking reason reopens it
+- **WHEN** a list passes its cap **THEN** the quote keeps the newest 40 decisions, 50 prompts, the head of notes and plan, 20 repositories
 
 ### Requirement: A task's work stays in the task
 Work a task needs SHALL be done in it, on its own branch, and the Master SHALL open no task: work its answer names as a
