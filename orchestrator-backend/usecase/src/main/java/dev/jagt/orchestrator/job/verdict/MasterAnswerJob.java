@@ -75,14 +75,16 @@ public class MasterAnswerJob implements BackgroundJob {
         Facts.Reach.defaults()
             .withRequireApproval(configService.load().deploy().requireApprovalOrDefault());
     stateService.tasks().entrySet().stream()
-        .filter(entry -> answers(entry.getValue(), profile, reach))
+        .filter(entry -> answers(entry.getValue(), profile, reach, config))
         .findFirst()
         .ifPresent(entry -> answer(entry.getKey(), entry.getValue(), config));
   }
 
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
-  private boolean answers(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
+  private boolean answers(
+      TaskState task, Arbiter.Profile profile, Facts.Reach reach, ConfigFile.ArbiterConfig config) {
     return Move.asking(task.standing().status(), task.standing().report())
+        && !planReviewAnswers(task, config)
         && turns.next(task, profile, reach) == Turn.Holder.Fixed.ARBITER
         && !task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task));
   }
@@ -93,10 +95,12 @@ public class MasterAnswerJob implements BackgroundJob {
         (reducer, task) -> reducer.standIn().arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
-  /**
-   * What no prose answer settles: a right only the human grants, a repository jagt attaches, a
-   * plan.
-   */
+  /** The plan review reads the plan and its question; leaving it unanswered here hands it over. */
+  private static boolean planReviewAnswers(TaskState task, ConfigFile.ArbiterConfig config) {
+    return StageStatuses.holdsPlan(task.standing().status()) && humans(task, config).isEmpty();
+  }
+
+  /** What no prose answer settles: a right only the human grants, a repository jagt attaches. */
   private static Optional<String> humans(TaskState task, ConfigFile.ArbiterConfig config) {
     if (task.standing().report() == AgentReport.PERMISSION) {
       return Optional.of("a permission only the human grants");
@@ -110,9 +114,7 @@ public class MasterAnswerJob implements BackgroundJob {
     if (task.gate().planGate().closed() && !config.mayApprovePlan(task)) {
       return Optional.of("a plan approval only the human grants");
     }
-    return StageStatuses.holdsPlan(task.standing().status())
-        ? Optional.of("the plan review answers it")
-        : Optional.empty();
+    return Optional.empty();
   }
 
   private void answer(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
