@@ -5,15 +5,12 @@ import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -75,8 +72,8 @@ public class ReviewDrafts {
   }
 
   private boolean answered(TaskState task) {
-    List<ReplyBlocks.Block> drafts = draftBlocks(task);
-    return !drafts.isEmpty() && awaiting(task, drafts).isEmpty();
+    List<ReplyBlocks.Block> drafts = DraftBlocks.read(task);
+    return !drafts.isEmpty() && DraftBlocks.awaiting(task, drafts, codeHost).isEmpty();
   }
 
   private List<ReplyBlocks.Block> pendingBlocks(TaskState task) {
@@ -85,44 +82,7 @@ public class ReviewDrafts {
             || !Files.isRegularFile(file)
             || DraftFiles.spent(file, task, postsEveryDraft())
         ? List.of()
-        : awaiting(task, draftBlocks(task));
-  }
-
-  private List<ReplyBlocks.Block> draftBlocks(TaskState task) {
-    try {
-      return ReplyBlocks.parse(
-              Files.readString(DraftFiles.draftsIn(task.placement().worktreePath())))
-          .blocks()
-          .stream()
-          .filter(block -> block.kind() != ReplyBlocks.Kind.REVIEWER)
-          .toList();
-    } catch (IOException _) {
-      return List.of(new ReplyBlocks.Block(ReplyBlocks.Kind.PERSON, "", "", true));
-    }
-  }
-
-  private List<ReplyBlocks.Block> awaiting(TaskState task, List<ReplyBlocks.Block> blocks) {
-    Set<String> resolved =
-        blocks.stream().anyMatch(block -> block.posts() && !block.note().isEmpty())
-            ? resolvedNotes(task)
-            : Set.of();
-    return blocks.stream().filter(block -> DraftFiles.awaiting(block, resolved)).toList();
-  }
-
-  /** What the host positively reports resolved; a request it cannot read adds nothing. */
-  private Set<String> resolvedNotes(TaskState task) {
-    Set<String> resolved = new HashSet<>();
-    for (TaskRepo repo : task.repos()) {
-      String project = repo.project();
-      String request = repo.mrUrl();
-      if (project != null && request != null && !request.isBlank()) {
-        codeHost
-            .resolvedNotes(project, request)
-            .facts()
-            .ifPresent(ids -> ids.stream().map(ReplyBlocks::number).forEach(resolved::add));
-      }
-    }
-    return resolved;
+        : DraftBlocks.awaiting(task, DraftBlocks.read(task), codeHost);
   }
 
   /**

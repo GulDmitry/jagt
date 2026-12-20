@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.worktree.change;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -10,7 +11,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +26,7 @@ public class WorktreeChanges {
   private final ConfigService configService;
   private final TreeChanges treeChanges;
   private final BranchPosition branchPosition;
+  private final StackedBase stackedBase;
 
   /**
    * ANY repository of the task, since one changed file anywhere is a diff for the human to read. A
@@ -43,25 +44,23 @@ public class WorktreeChanges {
   public Optional<Boolean> uncommitted(TaskState task) {
     boolean anyChanged = false;
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      Optional<Boolean> read = uncommitted(repo);
+      String worktree = Objects.requireNonNull(repo.worktreePath());
+      Optional<Boolean> read =
+          readOr(
+              worktree,
+              () ->
+                  Optional.of(
+                      treeChanges.hasUncommittedChanges(
+                          WorktreeRepos.projectPath(
+                              configService, Objects.requireNonNull(repo.project())),
+                          Path.of(worktree))),
+              Optional.empty());
       if (read.isEmpty()) {
         return Optional.empty();
       }
       anyChanged |= read.get();
     }
     return Optional.of(anyChanged);
-  }
-
-  private Optional<Boolean> uncommitted(TaskRepo repo) {
-    try {
-      return Optional.of(
-          treeChanges.hasUncommittedChanges(
-              WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project())),
-              Path.of(repo.worktreePath())));
-    } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
-      return Optional.empty();
-    }
   }
 
   /** Every repository's {@link TreeChanges#treeState}; EMPTY where git could not answer for one. */
@@ -91,13 +90,14 @@ public class WorktreeChanges {
    */
   public boolean holdsWork(String project, String worktreePath, String targetBranch) {
     Path worktree = Path.of(worktreePath);
-    return carriedUnlessRead(
+    return readOr(
         worktreePath,
         () ->
             treeChanges.hasUncommittedChanges(
                     WorktreeRepos.projectPath(configService, project), worktree)
                 || branchPosition.aheadOfTarget(
-                    WorktreeRepos.projectPath(configService, project), worktree, targetBranch));
+                    WorktreeRepos.projectPath(configService, project), worktree, targetBranch),
+        true);
   }
 
   /**
@@ -109,16 +109,12 @@ public class WorktreeChanges {
     return readOr(
         worktreePath,
         () ->
-            branchPosition.unrecordedBase(
+            stackedBase.unrecordedBase(
                 WorktreeRepos.projectPath(configService, project),
                 Path.of(worktreePath),
                 targetBranch,
                 ownBranch),
         Optional.empty());
-  }
-
-  private boolean carriedUnlessRead(String worktreePath, BooleanSupplier read) {
-    return readOr(worktreePath, read::getAsBoolean, true);
   }
 
   private <T> T readOr(String worktreePath, Supplier<T> read, T unread) {
@@ -155,13 +151,12 @@ public class WorktreeChanges {
   private boolean repoHasNewToShip(TaskRepo repo) {
     Path worktree = Path.of(Objects.requireNonNull(repo.worktreePath()));
     Path project = WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project()));
-    try {
-      return treeChanges.hasUncommittedChanges(project, worktree)
-          || branchPosition.unpublished(project, worktree);
-    } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
-      return true;
-    }
+    return readOr(
+        repo.worktreePath(),
+        () ->
+            treeChanges.hasUncommittedChanges(project, worktree)
+                || branchPosition.unpublished(project, worktree),
+        true);
   }
 
   /**

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitCommands;
+import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.git.WorktreeRemoval;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -24,7 +25,10 @@ record JobGitModel(
     DiffReads diffReads = new DiffReads(git, base.runtime());
     WorktreeChanges changes =
         new WorktreeChanges(
-            base.config(), new TreeChanges(git, base.runtime()), new BranchPosition(git));
+            base.config(),
+            new TreeChanges(git, base.runtime()),
+            new BranchPosition(git),
+            new StackedBase(git));
     WorktreeDiffs diffs =
         new WorktreeDiffs(
             base.config(), diffReads, new ChangedFiles(git, base.runtime(), diffReads));

@@ -9,13 +9,14 @@ import org.jspecify.annotations.Nullable;
  * its deadline afresh and keeps the attempts spent, and a failure repeating one already relayed is
  * its red read. A beat of an earlier stay at the status is not read.
  */
-final class VerificationBeat {
+public final class VerificationBeat {
 
   private static final String STEP = new ProgressStep.Verifying().id();
 
   private VerificationBeat() {}
 
-  static TaskState started(TaskState task, long now) {
+  /** {@code task} whose verification run starts at {@code now}: its deadline counts afresh. */
+  public static TaskState started(TaskState task, long now) {
     StepBeat last = current(task, task.standing().beats().get(STEP));
     String generation = generation(task);
     return task.withStanding(s ->
@@ -26,7 +27,8 @@ final class VerificationBeat {
                 : new StepBeat(last.since(), now, last.attempts(), last.reds(), generation)));
   }
 
-  static TaskState repeated(TaskState task) {
+  /** {@code task} whose verification failed again on the tree it already failed on. */
+  public static TaskState repeated(TaskState task) {
     StepBeat last = current(task, task.standing().beats().get(STEP));
     return last == null
         ? task
@@ -41,7 +43,8 @@ final class VerificationBeat {
                     last.generation())));
   }
 
-  static TaskState cleared(TaskState task) {
+  /** {@code task} whose verification reads start afresh, a lift having ended the stop they set. */
+  public static TaskState cleared(TaskState task) {
     return task.withStanding(s -> s.withoutBeat(STEP));
   }
 

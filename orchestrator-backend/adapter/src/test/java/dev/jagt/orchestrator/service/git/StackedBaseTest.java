@@ -10,12 +10,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class BranchPositionUnrecordedBaseTest {
+class StackedBaseTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final BranchPosition branchPosition =
-      new BranchPosition(GitServicesModel.commands(runner));
+  private final StackedBase stackedBase = new StackedBase(GitServicesModel.commands(runner));
 
   @Test
   void namesTheBranchWhoseCommitsHeadHoldsWhenTheTargetLacksThem() throws Exception {
@@ -25,7 +24,7 @@ class BranchPositionUnrecordedBaseTest {
     Files.writeString(repo.resolve("h.txt"), "own work");
     GitRepos.commit(runner, repo, "own work");
 
-    Optional<String> base = branchPosition.unrecordedBase(repo, repo, "main", "ABC-42");
+    Optional<String> base = stackedBase.unrecordedBase(repo, repo, "main", "ABC-42");
 
     assertThat(base).contains("ABC-41");
   }
@@ -41,7 +40,7 @@ class BranchPositionUnrecordedBaseTest {
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
     GitRepos.git(runner, repo, "cherry-pick", "origin/ABC-41");
 
-    Optional<String> base = branchPosition.unrecordedBase(repo, repo, "main", "ABC-42");
+    Optional<String> base = stackedBase.unrecordedBase(repo, repo, "main", "ABC-42");
 
     assertThat(base).contains("ABC-41");
   }
@@ -56,7 +55,7 @@ class BranchPositionUnrecordedBaseTest {
     GitRepos.commit(runner, repo, "own work");
     GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-42");
 
-    Optional<String> base = branchPosition.unrecordedBase(repo, repo, "main", "ABC-42");
+    Optional<String> base = stackedBase.unrecordedBase(repo, repo, "main", "ABC-42");
 
     assertThat(base).isEmpty();
   }
@@ -67,7 +66,7 @@ class BranchPositionUnrecordedBaseTest {
     GitRepos.pushBranchWithCommit(runner, repo, "ABC-41", "g.txt", "parent work");
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
 
-    Optional<String> base = branchPosition.unrecordedBase(repo, repo, "ABC-41", "ABC-42");
+    Optional<String> base = stackedBase.unrecordedBase(repo, repo, "ABC-41", "ABC-42");
 
     assertThat(base).isEmpty();
   }

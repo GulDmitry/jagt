@@ -13,6 +13,7 @@ final class BoardRootModel {
   static final Path ROOT = createRoot("board-root");
 
   private static final int DELETE_ATTEMPTS = 5;
+  private static final int LAST_ATTEMPT = 1;
 
   private BoardRootModel() {}
 
@@ -92,7 +93,7 @@ final class BoardRootModel {
     try {
       FileSystemUtils.deleteRecursively(entry);
     } catch (DirectoryNotEmptyException lateWrite) {
-      if (attemptsLeft <= 1) {
+      if (attemptsLeft <= LAST_ATTEMPT) {
         throw lateWrite;
       }
       deleteTree(entry, attemptsLeft - 1);

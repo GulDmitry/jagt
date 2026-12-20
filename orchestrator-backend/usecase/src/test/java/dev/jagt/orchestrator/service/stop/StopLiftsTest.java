@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.Reconciliations;
-import dev.jagt.orchestrator.flow.StandingMoves;
+import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -139,11 +139,10 @@ class StopLiftsTest {
 
   @Test
   void liftOfRepeatedFailureAtVerifyingIsNotStoppedAgainByTheNextReconcileTick() {
-    StandingMoves standing = state.reducer().standing();
     state.putTask(
         "ABC-42",
-        standing.verificationRepeated(
-            standing.verificationStarted(
+        VerificationBeat.repeated(
+            VerificationBeat.started(
                 TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
                     .work(wb ->
                         wb.stop(

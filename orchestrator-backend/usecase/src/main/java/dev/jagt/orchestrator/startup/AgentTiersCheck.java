@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.CliDriver;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -71,7 +72,7 @@ public class AgentTiersCheck implements StartupCheck {
   private Optional<AgentRuntime> driverOf(String cli) {
     return cli.isEmpty() || cli.equals(agentRuntime.cli())
         ? Optional.of(agentRuntime)
-        : drivers.of(cli).map(driver -> driver.identity());
+        : drivers.of(cli).map(CliDriver::identity);
   }
 
   private static void refuse(

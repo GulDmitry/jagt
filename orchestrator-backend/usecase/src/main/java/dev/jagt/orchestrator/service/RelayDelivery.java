@@ -53,7 +53,7 @@ public class RelayDelivery {
       return Optional.empty();
     }
     Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(shown -> drafts.holdsDraft(taskId, shown)).isPresent()) {
+    if (screen.filter(shown -> drafts.screenOf(taskId).holdsDraft(shown)).isPresent()) {
       return Optional.of(behindDraft(screen.get(), session, taskId, task));
     }
     if (!drafts.nudged(session, taskId)) {

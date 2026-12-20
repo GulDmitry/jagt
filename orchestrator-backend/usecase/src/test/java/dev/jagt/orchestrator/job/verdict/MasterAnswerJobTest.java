@@ -143,7 +143,7 @@ class MasterAnswerJobTest {
     state.putTask("ABC-1", askingTask().build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelUndecided("the worktree could not be listed"));
-    try (FakeLogCapture log = new FakeLogCapture(MasterAnswerJob.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(MasterAsker.class)) {
       job.run();
 
       ILoggingEvent unusable =
