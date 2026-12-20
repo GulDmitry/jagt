@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import java.nio.file.Path;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,11 +35,12 @@ public class PromptGate {
     return prompt.isBlank() || prompt.startsWith(SLASH_COMMAND) || prompt.contains(PASTED_IMAGE);
   }
 
-  public String answer(String taskId, @Nullable TaskState task, String prompt) {
+  public String answer(
+      String taskId, @Nullable TaskState task, String prompt, Optional<Path> promptingLog) {
     if (task == null || notRelayable(prompt)) {
       return "";
     }
-    Optional<FreshReason> fresh = activity.freshReason(task);
+    Optional<FreshReason> fresh = activity.freshReason(task, promptingLog);
     if (fresh.isEmpty()) {
       return "";
     }
