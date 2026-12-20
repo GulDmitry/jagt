@@ -87,6 +87,24 @@ class SessionPhaseTest {
     }
 
     @Test
+    void isSilentNotWakeableWhereTurnEndedAfterItsOwnReport() {
+      TaskState task =
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withWorkStartedAt(2_000)
+                          .withReportedAt(3_000)
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
+                          .withQuietSince(5_000)
+                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
+              .build();
+
+      assertThat(SessionPhase.silentSince(task)).isEqualTo(5_000);
+      assertThat(SessionPhase.wakeableSince(task)).isZero();
+    }
+
+    @Test
     void isSilentAtOnceWhereProcessDoesNotRun() {
       TaskState task =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
