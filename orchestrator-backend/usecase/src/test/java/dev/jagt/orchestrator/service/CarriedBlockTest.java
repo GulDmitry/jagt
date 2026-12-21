@@ -14,6 +14,8 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CarriedBlockTest {
 
@@ -21,6 +23,8 @@ class CarriedBlockTest {
   private final AgentTranscript runtime = mock(AgentTranscript.class);
   private final CarriedBlock block =
       new CarriedBlock(changes, sessionRoles().withTranscript(runtime).build());
+
+  private static final String ROUND = "ROUND: answer note 105840";
 
   @Test
   void carriesWhatTheBoardKnowsGitsHistoryAndTheConversationsEndBeneathTheInstructions() {
@@ -112,24 +116,27 @@ class CarriedBlockTest {
     assertThat(carried).contains("/logs/new.jsonl").doesNotContain("/logs/old.jsonl");
   }
 
-  @Test
-  void putsAnUntakenRoundAsTheInstructionAboveTheCarriedBlockWhenTheFileLostIt() {
+  @ParameterizedTest
+  @ValueSource(strings = {"an older instruction", "an older instruction\n\n" + ROUND})
+  void putsTheUntakenRoundLastOfAllWhetherTheInstructionsAlreadyCarriedIt(String instructions) {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt/ABC-42", TaskStatus.REVIEW_PENDING)
             .round(rb ->
                 rb.untaken(
                     new dev.jagt.orchestrator.task.review.Untaken(
-                        "a1b2c3d4e5f60718", java.util.List.of(), "ROUND: answer note 105840")))
+                        "a1b2c3d4e5f60718", java.util.List.of(), ROUND)))
             .build();
     when(changes.history(task, 40)).thenReturn("");
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
         .thenReturn(Optional.empty());
 
-    String carried = block.after("an older instruction", task);
+    String carried = block.after(instructions, task);
 
     assertThat(carried)
-        .startsWith("an older instruction\n\n--- TAKE THIS REVIEW ROUND NOW")
-        .contains("ROUND: answer note 105840\n\n## Carried from the previous session");
+        .startsWith("an older instruction")
+        .contains("## Carried from the previous session")
+        .endsWith(UntakenRound.HEADING + ROUND)
+        .containsOnlyOnce(ROUND);
   }
 }
