@@ -11,7 +11,6 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -22,7 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Each event once per period: a window's period ends at its reset, and a level carrying no reset
@@ -38,7 +36,6 @@ class UsageAlerts {
   private final List<Integer> paidThresholds;
   private final AlertLedger ledger;
   private final Map<String, String> firedIn = new HashMap<>();
-  private @Nullable Paid previous;
 
   UsageAlerts(List<Integer> thresholds, List<Integer> paidThresholds, Path file) {
     this.thresholds = thresholds.stream().sorted(Comparator.reverseOrder()).toList();
@@ -47,16 +44,16 @@ class UsageAlerts {
     firedIn.putAll(ledger.kept());
   }
 
-  List<Notification> after(Snapshot snapshot, Instant now) {
+  List<Notification> after(Snapshot snapshot) {
     Map<String, String> before = Map.copyOf(firedIn);
-    List<Notification> due = told(snapshot, now);
+    List<Notification> due = told(snapshot);
     if (!before.equals(firedIn)) {
       ledger.keep(firedIn);
     }
     return due;
   }
 
-  private List<Notification> told(Snapshot snapshot, Instant now) {
+  private List<Notification> told(Snapshot snapshot) {
     List<Notification> due = new ArrayList<>();
     for (Window window : snapshot.windows()) {
       String period = periodOf(window.resetsAt());
@@ -71,13 +68,12 @@ class UsageAlerts {
                           .map(at -> "resets " + AT.format(at.atZone(ZoneOffset.UTC)))
                           .orElse("no reset reported"))));
     }
-    snapshot.paid().ifPresent(paid -> alertPaid(paid, snapshot, now, due));
-    previous = snapshot.paid().orElse(null);
+    snapshot.paid().ifPresent(paid -> alertPaid(paid, snapshot, due));
     return due;
   }
 
-  private void alertPaid(Paid paid, Snapshot snapshot, Instant now, List<Notification> due) {
-    spendingSince(snapshot, paid, now)
+  private void alertPaid(Paid paid, Snapshot snapshot, List<Notification> due) {
+    spendingSince(snapshot)
         .ifPresent(period -> {
           if (!period.equals(firedIn.put(PAID_START, period))) {
             due.add(
@@ -115,22 +111,13 @@ class UsageAlerts {
     return highest;
   }
 
-  /**
-   * The period money is flowing in: until the last exhausted window resets, else this calendar
-   * month.
-   */
-  private Optional<String> spendingSince(Snapshot snapshot, Paid paid, Instant now) {
-    Optional<String> exhausted =
-        snapshot.windows().stream()
-            .filter(window -> window.percentUsed() >= 100)
-            .map(window -> periodOf(window.resetsAt()))
-            .max(Comparator.naturalOrder());
-    if (exhausted.isPresent()) {
-      return exhausted;
-    }
-    return rose(paid)
-        ? Optional.of(YearMonth.from(now.atZone(ZoneOffset.UTC)).toString())
-        : Optional.empty();
+  /** The period money is flowing in: until the last full window covering every model resets. */
+  private Optional<String> spendingSince(Snapshot snapshot) {
+    return snapshot.windows().stream()
+        .filter(window -> !window.name().contains("-"))
+        .filter(window -> window.percentUsed() >= 100)
+        .map(window -> periodOf(window.resetsAt()))
+        .max(Comparator.naturalOrder());
   }
 
   /**
@@ -141,21 +128,6 @@ class UsageAlerts {
     return resetsAt
         .map(at -> at.plus(Duration.ofMinutes(30)).truncatedTo(ChronoUnit.HOURS).toString())
         .orElse(NO_PERIOD);
-  }
-
-  private boolean rose(Paid paid) {
-    if (previous == null) {
-      return false;
-    }
-    boolean usedRose =
-        paid.used().isPresent()
-            && previous.used().isPresent()
-            && paid.used().get().compareTo(previous.used().get()) > 0;
-    boolean balanceFell =
-        paid.balance().isPresent()
-            && previous.balance().isPresent()
-            && paid.balance().get().compareTo(previous.balance().get()) < 0;
-    return usedRose || balanceFell;
   }
 
   private static Optional<Double> percentOfLimit(Paid paid) {

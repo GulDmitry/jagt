@@ -18,7 +18,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 class UsageAlertsTest {
 
-  private static final Instant NOW = Instant.parse("2026-10-10T12:00:00Z");
   private static final Optional<Instant> RESET = Optional.of(Instant.parse("2026-10-10T16:00:00Z"));
 
   @Nested
@@ -27,8 +26,7 @@ class UsageAlertsTest {
     void tellsOnlyTheHighestThresholdWindowJumpedPast(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(80, 95), List.of(), dir.resolve("usage-alerts"));
 
-      var told =
-          alerts.after(new Snapshot(List.of(new Window("5h", 96, RESET)), Optional.empty()), NOW);
+      var told = alerts.after(new Snapshot(List.of(new Window("5h", 96, RESET)), Optional.empty()));
 
       assertThat(told).extracting(Notification::title).containsExactly("5h window at 95%");
     }
@@ -36,11 +34,11 @@ class UsageAlertsTest {
     @Test
     void tellsThresholdOncePerWindowPeriodAcrossRestart(@TempDir Path dir) {
       new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"))
-          .after(new Snapshot(List.of(new Window("week", 81, RESET)), Optional.empty()), NOW);
+          .after(new Snapshot(List.of(new Window("week", 81, RESET)), Optional.empty()));
 
       var told =
           new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"))
-              .after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()), NOW);
+              .after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()));
 
       assertThat(told).isEmpty();
     }
@@ -48,10 +46,10 @@ class UsageAlertsTest {
     @Test
     void tellsThresholdOncePerWindowPeriod(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"));
-      alerts.after(new Snapshot(List.of(new Window("week", 81, RESET)), Optional.empty()), NOW);
+      alerts.after(new Snapshot(List.of(new Window("week", 81, RESET)), Optional.empty()));
 
       var told =
-          alerts.after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()), NOW);
+          alerts.after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()));
 
       assertThat(told).isEmpty();
     }
@@ -63,8 +61,7 @@ class UsageAlertsTest {
           new Snapshot(
               List.of(
                   new Window("5h", 81, Optional.of(Instant.parse("2026-10-10T16:00:00.574417Z")))),
-              Optional.empty()),
-          NOW);
+              Optional.empty()));
 
       var told =
           alerts.after(
@@ -72,8 +69,7 @@ class UsageAlertsTest {
                   List.of(
                       new Window(
                           "5h", 82, Optional.of(Instant.parse("2026-10-10T15:59:59.912003Z")))),
-                  Optional.empty()),
-              NOW);
+                  Optional.empty()));
 
       assertThat(told).isEmpty();
     }
@@ -81,14 +77,13 @@ class UsageAlertsTest {
     @Test
     void tellsTheThresholdAgainInTheNextPeriod(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"));
-      alerts.after(new Snapshot(List.of(new Window("5h", 81, RESET)), Optional.empty()), NOW);
+      alerts.after(new Snapshot(List.of(new Window("5h", 81, RESET)), Optional.empty()));
 
       var told =
           alerts.after(
               new Snapshot(
                   List.of(new Window("5h", 85, Optional.of(Instant.parse("2026-10-10T21:00:00Z")))),
-                  Optional.empty()),
-              NOW);
+                  Optional.empty()));
 
       assertThat(told).extracting(Notification::title).containsExactly("5h window at 80%");
     }
@@ -97,8 +92,7 @@ class UsageAlertsTest {
     void tellsThresholdTheWindowReadsExactly(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"));
 
-      var told =
-          alerts.after(new Snapshot(List.of(new Window("5h", 80, RESET)), Optional.empty()), NOW);
+      var told = alerts.after(new Snapshot(List.of(new Window("5h", 80, RESET)), Optional.empty()));
 
       assertThat(told).extracting(Notification::title).containsExactly("5h window at 80%");
     }
@@ -111,8 +105,7 @@ class UsageAlertsTest {
           alerts.after(
               new Snapshot(
                   List.of(new Window("5h", 81, RESET), new Window("week", 81, Optional.empty())),
-                  Optional.empty()),
-              NOW);
+                  Optional.empty()));
 
       assertThat(told)
           .extracting(Notification::body)
@@ -133,7 +126,7 @@ class UsageAlertsTest {
               Optional.empty());
 
       var told =
-          alerts.after(new Snapshot(List.of(new Window("5h", 100, RESET)), Optional.of(paid)), NOW);
+          alerts.after(new Snapshot(List.of(new Window("5h", 100, RESET)), Optional.of(paid)));
 
       assertThat(told)
           .extracting(Notification::title, Notification::body)
@@ -141,7 +134,7 @@ class UsageAlertsTest {
     }
 
     @Test
-    void tellsPaidUsageStartedWhenItsSpendRisesWithNoWindowRunOut(@TempDir Path dir) {
+    void staysSilentWhenPaidSpendRisesWhileEveryAllModelWindowIsInsideItsLimit(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(), List.of(), dir.resolve("usage-alerts"));
       alerts.after(
           new Snapshot(
@@ -151,8 +144,7 @@ class UsageAlertsTest {
                       Optional.of(new BigDecimal("3")),
                       Optional.of(new BigDecimal("500")),
                       "USD",
-                      Optional.empty()))),
-          NOW);
+                      Optional.empty()))));
 
       var told =
           alerts.after(
@@ -163,10 +155,9 @@ class UsageAlertsTest {
                           Optional.of(new BigDecimal("4")),
                           Optional.of(new BigDecimal("500")),
                           "USD",
-                          Optional.empty()))),
-              NOW);
+                          Optional.empty()))));
 
-      assertThat(told).extracting(Notification::title).containsExactly("paid usage started");
+      assertThat(told).isEmpty();
     }
 
     @Test
@@ -180,8 +171,7 @@ class UsageAlertsTest {
                       Optional.of(new BigDecimal("3")),
                       Optional.of(new BigDecimal("500")),
                       "USD",
-                      Optional.empty()))),
-          NOW);
+                      Optional.empty()))));
 
       var told =
           alerts.after(
@@ -192,39 +182,28 @@ class UsageAlertsTest {
                           Optional.of(new BigDecimal("9")),
                           Optional.of(new BigDecimal("500")),
                           "USD",
-                          Optional.empty()))),
-              NOW);
+                          Optional.empty()))));
 
       assertThat(told).isEmpty();
     }
 
     @Test
-    void tellsPaidUsageStartedWhenItsBalanceFalls(@TempDir Path dir) {
+    void staysSilentWhenOnlyOneModelScopedWindowReadsFull(@TempDir Path dir) {
       var alerts = new UsageAlerts(List.of(), List.of(), dir.resolve("usage-alerts"));
-      alerts.after(
-          new Snapshot(
-              List.of(),
-              Optional.of(
-                  new Paid(
-                      Optional.empty(),
-                      Optional.empty(),
-                      "USD",
-                      Optional.of(new BigDecimal("50"))))),
-          NOW);
+      var paid =
+          new Paid(
+              Optional.of(new BigDecimal("3")),
+              Optional.of(new BigDecimal("500")),
+              "USD",
+              Optional.empty());
 
       var told =
           alerts.after(
               new Snapshot(
-                  List.of(),
-                  Optional.of(
-                      new Paid(
-                          Optional.empty(),
-                          Optional.empty(),
-                          "USD",
-                          Optional.of(new BigDecimal("49"))))),
-              NOW);
+                  List.of(new Window("week", 40, RESET), new Window("week-opus", 100, RESET)),
+                  Optional.of(paid)));
 
-      assertThat(told).extracting(Notification::title).containsExactly("paid usage started");
+      assertThat(told).isEmpty();
     }
 
     @Test
@@ -236,15 +215,14 @@ class UsageAlertsTest {
               Optional.of(new BigDecimal("500")),
               "USD",
               Optional.empty());
-      alerts.after(new Snapshot(List.of(new Window("5h", 100, RESET)), Optional.of(paid)), NOW);
+      alerts.after(new Snapshot(List.of(new Window("5h", 100, RESET)), Optional.of(paid)));
 
       var told =
           alerts.after(
               new Snapshot(
                   List.of(
                       new Window("5h", 100, Optional.of(Instant.parse("2026-10-10T21:00:00Z")))),
-                  Optional.of(paid)),
-              NOW);
+                  Optional.of(paid)));
 
       assertThat(told).extracting(Notification::title).containsExactly("paid usage started");
     }
@@ -265,8 +243,7 @@ class UsageAlertsTest {
                           Optional.of(new BigDecimal("410")),
                           Optional.of(new BigDecimal("500")),
                           "USD",
-                          Optional.empty()))),
-              NOW);
+                          Optional.empty()))));
 
       assertThat(told)
           .extracting(Notification::title)
@@ -284,8 +261,7 @@ class UsageAlertsTest {
                       Optional.of(new BigDecimal("410")),
                       Optional.of(new BigDecimal("500")),
                       "USD",
-                      Optional.empty()))),
-          NOW);
+                      Optional.empty()))));
       alerts.after(
           new Snapshot(
               List.of(),
@@ -294,8 +270,7 @@ class UsageAlertsTest {
                       Optional.of(new BigDecimal("100")),
                       Optional.of(new BigDecimal("500")),
                       "USD",
-                      Optional.empty()))),
-          NOW);
+                      Optional.empty()))));
 
       var told =
           alerts.after(
@@ -306,8 +281,7 @@ class UsageAlertsTest {
                           Optional.of(new BigDecimal("420")),
                           Optional.of(new BigDecimal("500")),
                           "USD",
-                          Optional.empty()))),
-              NOW);
+                          Optional.empty()))));
 
       assertThat(told).extracting(Notification::title).contains("paid usage at 80% of its limit");
     }
@@ -321,9 +295,9 @@ class UsageAlertsTest {
               Optional.of(new BigDecimal("500")),
               "USD",
               Optional.of(new BigDecimal("50")));
-      alerts.after(new Snapshot(List.of(), Optional.of(paid)), NOW);
+      alerts.after(new Snapshot(List.of(), Optional.of(paid)));
 
-      var told = alerts.after(new Snapshot(List.of(), Optional.of(paid)), NOW);
+      var told = alerts.after(new Snapshot(List.of(), Optional.of(paid)));
 
       assertThat(told).isEmpty();
     }
@@ -341,8 +315,7 @@ class UsageAlertsTest {
                           Optional.of(new BigDecimal("5")),
                           Optional.of(BigDecimal.ZERO),
                           "USD",
-                          Optional.empty()))),
-              NOW);
+                          Optional.empty()))));
 
       assertThat(told).isEmpty();
     }
