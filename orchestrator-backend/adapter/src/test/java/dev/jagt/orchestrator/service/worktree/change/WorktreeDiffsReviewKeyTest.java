@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.BoundedGit;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.CommitReads;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitRepos;
 import dev.jagt.orchestrator.service.git.GitServicesModel;
@@ -36,7 +37,11 @@ class WorktreeDiffsReviewKeyTest {
           configService,
           diffReads,
           new ChangedFiles(
-              GitServicesModel.commands(runner), new SharedKnowledgeFiles(), diffReads));
+              GitServicesModel.commands(runner), new SharedKnowledgeFiles(), diffReads),
+          new RoundDiffs(
+              configService,
+              diffReads,
+              new CommitReads(GitServicesModel.commands(runner), diffReads)));
 
   @Test
   void keepsTheKeyWhenTheSessionCommitsTheChangeItHandedBackAndMovesItWhenTheChangeMoves()
