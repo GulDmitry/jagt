@@ -20,6 +20,10 @@
           },
           {
             "type": "command",
+            "command": "jq -r '.tool_input.command // empty' | \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --show-toplevel)/scripts/guards/no-change-dir-delete.sh\""
+          },
+          {
+            "type": "command",
             "command": "jq -r 'select(.agent_type == \"jagt-reviewer\") | .tool_input.command // empty' | \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --show-toplevel)/scripts/guards/reviewer-read-only.sh\""
           }
         ]
