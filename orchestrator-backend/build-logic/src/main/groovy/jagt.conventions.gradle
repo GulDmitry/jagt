@@ -60,7 +60,7 @@ allprojects {
     spotless {
         java {
             target(project == rootProject ? ['src/**/*.java', 'fitness/*/src/**/*.java'] : ['src/**/*.java'])  // 0162: the root also formats the fitness build
-            googleJavaFormat('2.0.0')
+            googleJavaFormat(rootProject.libs.versions.google.java.format.get())
         }
     }
     tasks.withType(JavaCompile).configureEach { dependsOn tasks.named('spotlessApply') }
@@ -69,7 +69,7 @@ allprojects {
     // 0143: the gate fails on a breach, so `test` waits for the check.
     apply plugin: 'checkstyle'
     checkstyle {
-        toolVersion = '14.4.0'
+        toolVersion = rootProject.libs.versions.checkstyle.get()
         configDirectory = rootProject.layout.projectDirectory.dir('gradle/checkstyle')
         ignoreFailures = providers.gradleProperty('lint.measure').isPresent()
         maxWarnings = providers.gradleProperty('lint.measure').isPresent() ? Integer.MAX_VALUE : 0
@@ -79,7 +79,7 @@ allprojects {
     // 0278: PMD is the third link of the linter chain, after jagt's rules and the compiler.
     apply plugin: 'pmd'
     pmd {
-        toolVersion = '7.29.0'
+        toolVersion = rootProject.libs.versions.pmd.get()
         ruleSets = []
         ruleSetFiles = rootProject.files('gradle/pmd/ruleset.xml')
         consoleOutput = false
@@ -89,7 +89,7 @@ allprojects {
 
     // 0181: line coverage of each module's own main code, measured by its own tests, gates `test`; its floor is a row in fitness.yml.
     apply plugin: 'jacoco'
-    jacoco { toolVersion = '0.8.16' }
+    jacoco { toolVersion = rootProject.libs.versions.jacoco.get() }
     tasks.named('jacocoTestReport') { reports { xml.required = true } }
     def filteredRun = gradle.startParameter.taskNames.contains('--tests')
     tasks.named('jacocoTestCoverageVerification') {

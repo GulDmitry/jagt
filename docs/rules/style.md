@@ -10,6 +10,7 @@
   Write to it: a line ≤ 100 columns, wrapped before a `.` or after `(`, indent 2, continuation 4; no unused import;
   overloads adjacent; no one-letter word in a name (`ofA`).
   Error Prone runs with `-Werror` on every set: `&&` inside `||` takes parentheses.
+- **`gradle/libs.versions.toml` is the only home of a build version**, read as `libs.<alias>`; `inline-dependency-versions` fails a literal one.
 - A comment is deleted on sight when it is narration of what the code does; an argument that a change
   is correct; how the code got this way; a fact whose source of truth is elsewhere.
 - **A situation is a scenario in its spec** (`openspec/specs/`): "the request does not target the base branch → …".
@@ -45,9 +46,8 @@ AGENTS.md: every log line is structured. The file log is ECS JSON:
   `effect` what jagt did instead, `fix` exactly one command or setting — never advice.
 - **Never** in a value: prose, sentences, em dashes, a trailing period, a capital first word (identifiers keep
   their case), two facts, or anything that explains, reassures or advises.
-- **ERROR** jagt could not do it · **WARN** it degraded, skipped or fell back · **INFO** a state change a
-  human wants to see · **DEBUG** internal.
-- **ERROR is for what must be fixed**: a refusal or an expected outcome is WARN or INFO, never ERROR.
+- **ERROR** jagt could not do it and it must be fixed; a refusal or an expected outcome is never ERROR · **WARN** it degraded, skipped
+  or fell back · **INFO** a state change a human wants to see · **DEBUG** internal.
 - INFO is for work nobody watched; a verb a human pressed logs nothing — `activity` reads that convention back.
 - **Above DEBUG a line stays one line**: text jagt did not write — stderr, a model's words, a command, a list —
   goes through `OneLine.clipped`; the whole of it, when worth keeping, is a DEBUG line of its own.

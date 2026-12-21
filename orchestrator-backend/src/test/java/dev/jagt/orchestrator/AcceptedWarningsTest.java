@@ -34,7 +34,9 @@ class AcceptedWarningsTest {
     String declared =
         Files.readString(BUILD_LOGIC.resolve("build.gradle"))
             + Files.readString(Path.of("gradle/wrapper/gradle-wrapper.properties"))
-                .replace("gradle-", "gradle:");
+                .replace("gradle-", "gradle:")
+            + Files.readString(Path.of("gradle/libs.versions.toml"))
+                .replaceAll("(?m)^([\\w-]+) = \"([^\"]+)\"$", "$1:$2");
     List<String> sources =
         Files.readAllLines(BUILD_LOGIC.resolve("accepted-warnings.txt")).stream()
             .filter(line -> !line.isBlank() && !line.startsWith("#"))

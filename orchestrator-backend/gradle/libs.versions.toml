@@ -1,0 +1,56 @@
+[versions]
+archunit = "1.5.1"
+assertj = "3.27.7"
+axe-core-playwright = "4.14.0"
+checkstyle = "14.4.0"
+commonmark = "0.32.0"
+commons-io = "2.22.0"
+cyclonedx = "3.6.1"
+errorprone-plugin = "5.2.0"
+google-java-format = "2.0.0"
+jackson = "3.1.7"
+jacoco = "0.8.16"
+java-diff-utils = "4.18"
+jgrapht = "1.5.2"
+jsonschema-generator = "5.0.0"
+json-schema-validator = "3.0.8"
+jspecify = "1.0.1"
+junit = "6.1.3"
+pitest-tool = "1.30.2"
+gradle-pitest-plugin = "1.19.0"
+pitest-junit5-plugin = "1.2.3"
+playwright = "1.64.0"
+pmd = "7.29.0"
+resilience4j = "2.4.0"
+snakeyaml = "2.5"
+spotless = "8.11.0"
+spring-boot = "4.1.2"
+spring-dependency-management = "1.1.7"
+
+[libraries]
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+axe-core-playwright = { module = "com.deque.html.axe-core:playwright", version.ref = "axe-core-playwright" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+commons-io = { module = "commons-io:commons-io", version.ref = "commons-io" }
+cyclonedx-gradle-plugin = { module = "org.cyclonedx:cyclonedx-gradle-plugin", version.ref = "cyclonedx" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
+java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
+jgrapht-core = { module = "org.jgrapht:jgrapht-core", version.ref = "jgrapht" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+jsonschema-generator = { module = "com.github.victools:jsonschema-generator", version.ref = "jsonschema-generator" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+pitest-entry = { module = "org.pitest:pitest-entry", version.ref = "pitest-tool" }
+pitest-gradle-plugin = { module = "info.solidsoft.gradle.pitest:gradle-pitest-plugin", version.ref = "gradle-pitest-plugin" }
+playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
+resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker", version.ref = "resilience4j" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+
+[plugins]
+errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "gradle-pitest-plugin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }

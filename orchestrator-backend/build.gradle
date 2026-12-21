@@ -6,9 +6,9 @@ buildscript {
 
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.2'
-    id 'io.spring.dependency-management' version '1.1.7'
-    id 'net.ltgt.errorprone' version '5.2.0' apply false
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+    alias(libs.plugins.errorprone) apply false
     id 'jagt.conventions' apply false
     id 'jagt.parallel-tests' apply false
     id 'jagt.pitest' apply false
@@ -35,10 +35,10 @@ dependencies {
     implementation project(':surface')
     implementation 'org.springframework.boot:spring-boot-starter-web'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'com.tngtech.archunit:archunit:1.5.1'
+    testImplementation libs.archunit
     testImplementation 'fitness:junit'
-    testImplementation 'com.networknt:json-schema-validator:3.0.8'
-    testImplementation 'com.github.victools:jsonschema-generator:5.0.0'
+    testImplementation libs.json.schema.validator
+    testImplementation libs.jsonschema.generator
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
