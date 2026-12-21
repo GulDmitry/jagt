@@ -74,6 +74,11 @@ public record Turn(
     return step + SENT;
   }
 
+  /** What the session had last reported when this turn's step was relayed. */
+  public String answered() {
+    return marks.getOrDefault(step + ANSWERS, "");
+  }
+
   /** The status the open step was sent at, unknown for a turn opened without one. */
   public @Nullable String sentAt() {
     return marks.get(sentKey(step));

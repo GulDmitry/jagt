@@ -63,7 +63,8 @@ record StoredTask(
         standing.message(),
         stored == null ? AgentReport.PLAIN : stored,
         history == null ? List.of() : history,
-        beats == null ? Map.of() : beats);
+        beats == null ? Map.of() : beats,
+        standing.pending());
   }
 
   private Round migratedRound() {
@@ -123,7 +124,8 @@ record StoredTask(
       @Nullable String message,
       @Nullable AgentReport report,
       @Nullable List<StatusChange> history,
-      @Nullable Map<String, StepBeat> beats) {}
+      @Nullable Map<String, StepBeat> beats,
+      Standing.@Nullable Pending pending) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadChecks(

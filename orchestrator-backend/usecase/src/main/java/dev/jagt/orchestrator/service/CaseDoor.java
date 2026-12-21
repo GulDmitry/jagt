@@ -96,12 +96,12 @@ public class CaseDoor {
         .addKeyValue("status", status)
         .addKeyValue("by", by.id())
         .addKeyValue("cause", "no case sends it at this status")
-        .addKeyValue("effect", "nothing relayed, the task stopped")
+        .addKeyValue("effect", "nothing relayed, the stop owed to the reconcile row")
         .addKeyValue("fix", SessionCases.FILE)
         .log();
     doors
-        .stops()
-        .stop(
+        .owed()
+        .owe(
             id,
             TaskStop.Trigger.MISS,
             "no case sends " + step.id() + " at " + status + ", set off by " + by.id());

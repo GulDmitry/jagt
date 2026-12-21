@@ -38,7 +38,7 @@ class ReconcilerProperties {
       soft.assertThat(model.stalls(run, P4)).isEmpty();
       soft.assertThat(run.offTable()).isEmpty();
       soft.assertThat(run.states()).isEqualTo(10_800);
-      soft.assertThat(ReconcilerBoundsModel.bound()).isEqualTo(11);
+      soft.assertThat(ReconcilerBoundsModel.bound()).isEqualTo(12);
     });
   }
 
@@ -72,11 +72,13 @@ class ReconcilerProperties {
   }
 
   @Example
-  void judgeRoundFliesOnlyWhereTheMasterStandsInAndDeployOnlyWhileItsPipelineLands() {
+  void judgeRoundFliesOnlyWhileOneClaimIsOpenAndDeployOnlyWhileItsPipelineLands() {
     Map<String, String> master = new HashMap<>(CHART.chart().initial().toPlain());
     master.put("lifecycle", "PLAN_PENDING");
     Map<String, String> masterLeft = new HashMap<>(master);
     masterLeft.put(Arbiter.ID, "LEFT");
+    Map<ProgressStep, Beat> claim =
+        Map.of(new ProgressStep.JudgeRound(), new Beat(new ProgressStep.JudgeRound(), 0, 0, 0, 0));
     Map<String, String> landing = new HashMap<>(CHART.chart().initial().toPlain());
     landing.putAll(Map.of("lifecycle", "DEPLOYED", "deploy", "LANDING"));
     Map<String, String> handed = new HashMap<>(landing);
@@ -89,8 +91,9 @@ class ReconcilerProperties {
                 CHART.chart().configuration(master),
                 Pipeline.UNKNOWN,
                 Pipeline.UNKNOWN,
-                Map.of(),
-                true));
+                claim,
+                true,
+                null));
     List<ProgressStep> left =
         reconciler.inFlight(
             new Stored(
@@ -98,7 +101,8 @@ class ReconcilerProperties {
                 Pipeline.UNKNOWN,
                 Pipeline.UNKNOWN,
                 Map.of(),
-                true));
+                true,
+                null));
     List<ProgressStep> landingRunning =
         reconciler.inFlight(
             new Stored(
@@ -106,7 +110,8 @@ class ReconcilerProperties {
                 Pipeline.UNKNOWN,
                 Pipeline.RUNNING,
                 Map.of(),
-                true));
+                true,
+                null));
     List<ProgressStep> landingGreen =
         reconciler.inFlight(
             new Stored(
@@ -114,7 +119,8 @@ class ReconcilerProperties {
                 Pipeline.UNKNOWN,
                 Pipeline.GREEN,
                 Map.of(),
-                true));
+                true,
+                null));
     List<ProgressStep> handedRunning =
         reconciler.inFlight(
             new Stored(
@@ -122,7 +128,8 @@ class ReconcilerProperties {
                 Pipeline.UNKNOWN,
                 Pipeline.RUNNING,
                 Map.of(),
-                true));
+                true,
+                null));
 
     assertThat(judging).containsExactly(new ProgressStep.JudgeRound());
     assertThat(left).isEmpty();
