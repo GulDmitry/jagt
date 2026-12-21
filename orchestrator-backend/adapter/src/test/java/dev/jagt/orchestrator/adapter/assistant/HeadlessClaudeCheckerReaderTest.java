@@ -99,7 +99,8 @@ class HeadlessClaudeCheckerReaderTest {
                       List.of("StructuredOutput"),
                       true,
                       List.of(),
-                      List.of("https://dev.example.test", "https://dev.example.test/version"))));
+                      List.of("https://dev.example.test", "https://dev.example.test/version"))),
+              any());
     }
 
     @Test
@@ -121,7 +122,8 @@ class HeadlessClaudeCheckerReaderTest {
                       List.of("StructuredOutput"),
                       true,
                       List.of(),
-                      List.of())));
+                      List.of())),
+              any());
     }
 
     @Test

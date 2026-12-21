@@ -22,6 +22,15 @@ class ClaudeToolGateEnvelope implements ToolGateEnvelope {
   }
 
   @Override
+  public Map<String, Object> advice(String context) {
+    return Map.of(
+        "continue",
+        true,
+        "hookSpecificOutput",
+        Map.of("hookEventName", "PreToolUse", "additionalContext", context));
+  }
+
+  @Override
   public Map<String, Object> denial(String reason) {
     return Map.of(
         "continue",

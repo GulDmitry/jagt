@@ -514,7 +514,7 @@ class HeadlessClaudeTest {
               .answering(new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
       when(reads.allowed(AssistantCallKind.TICKET_READ)).thenReturn(List.of("mcp__acme__get*"));
-      when(reads.fence(any(), any())).thenReturn(List.of("--settings", "{\"hooks\":{}}"));
+      when(reads.fence(any(), any(), any())).thenReturn(List.of("--settings", "{\"hooks\":{}}"));
 
       headlessClaude()
           .build(runner, mock(UsageTracker.class), reads)
@@ -524,7 +524,8 @@ class HeadlessClaudeTest {
       verify(reads)
           .fence(
               fence.capture(),
-              eq(new ReadScope(List.of(), List.of("mcp__acme__get*", "StructuredOutput"), false)));
+              eq(new ReadScope(List.of(), List.of("mcp__acme__get*", "StructuredOutput"), false)),
+              any());
       verify(reads).lift(fence.getValue());
       List<String> command = runner.command();
       assertThat(command).containsSequence("--settings", "{\"hooks\":{}}");
