@@ -152,7 +152,8 @@ question, else the status message.
 
 ### Requirement: jagt reaps a worktree's processes
 A session's language servers outlive its CLI. jagt SHALL reap every process whose cwd is in the worktree, and its descendants
-(`LsofWorktreeProcesses.reap`), on `done` and when `IdleSessionEndJob` ends a session: last sign past the cache lifetime, status not watched or
+(`LsofWorktreeProcesses.reap`), on `done` and when `SessionEndings.endIfIdle` ends a session: last sign past the
+cache lifetime, status not watched or
 report `WAIT`, no open question, no draft. `orchestrator.claude.disabledPlugins` SHALL write `enabledPlugins: {"<name>": false}` into worktree
 settings, default empty.
 
