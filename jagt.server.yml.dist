@@ -46,6 +46,7 @@ orchestrator:
     mcpConfig: ${JAGT_MCP_CONFIG:}   # assistant: the headless reads load these alone
   tracker:
     assignee: ${JAGT_TRACKER_USER:}            # tracker: the tracker user whose items `take` starts
+    criteriaField: ""                          # tracker: the tracker field holding acceptance criteria when it is no part of the description; blank reads none
   # notifications:
   #   channels:
   #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # notifications: the variable's NAME

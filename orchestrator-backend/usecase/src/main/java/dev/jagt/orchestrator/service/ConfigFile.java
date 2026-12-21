@@ -718,6 +718,7 @@ public record ConfigFile(
       @Nullable Integer everyMinutes,
       @Nullable List<String> projects,
       @Nullable String file,
+      @With(AccessLevel.NONE) @Nullable String criteriaField,
       @With(AccessLevel.NONE) @Nullable Intake intake) {
 
     private static final String FILE_WORKFLOW = "file";
@@ -729,7 +730,7 @@ public record ConfigFile(
         @Nullable String startStatus,
         @Nullable String doneStatus,
         @Nullable Integer everyMinutes) {
-      this(mode, workflow, assignee, startStatus, doneStatus, everyMinutes, null, null, null);
+      this(mode, workflow, assignee, startStatus, doneStatus, everyMinutes, null, null, null, null);
     }
 
     public static TrackerConfig defaults() {
@@ -741,6 +742,11 @@ public record ConfigFile(
       return projects == null
           ? List.of()
           : projects.stream().filter(p -> p != null && !p.isBlank()).map(String::strip).toList();
+    }
+
+    /** Blank where acceptance criteria sit in no field of their own. */
+    public String criteriaFieldOrBlank() {
+      return criteriaField == null ? "" : criteriaField.strip();
     }
 
     public TrackerMode modeOrOff() {

@@ -4,13 +4,17 @@ import static dev.jagt.orchestrator.adapter.assistant.TestHeadlessClaudeBuilder.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,9 +26,16 @@ class HeadlessClaudeTrackerAssistantTest {
   private final FakeProcesses runner =
       new FakeProcesses()
           .answering(new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
+  private final ConfigService configService = mock(ConfigService.class);
   private final HeadlessClaudeTrackerAssistant assistant =
       new HeadlessClaudeTrackerAssistant(
-          headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)));
+          headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)),
+          configService);
+
+  @BeforeEach
+  void configuresNoCriteriaField() {
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+  }
 
   @Nested
   class TicketReading {
@@ -75,6 +86,37 @@ class HeadlessClaudeTrackerAssistantTest {
     }
 
     @Test
+    void namesTheCustomFieldHoldingTheCriteriaWhenOneIsConfigured() {
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withTracker(
+                      new ConfigFile.TrackerConfig(
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          "Acceptance Criteria",
+                          null)));
+
+      assistant.readTicketText("ABC-42");
+
+      assertThat(String.join(" ", runner.command()))
+          .contains("The acceptance criteria sit in the tracker field \"Acceptance Criteria\"");
+    }
+
+    @Test
+    void namesNoCriteriaFieldWhenNoneIsConfigured() {
+      assistant.readTicketText("ABC-42");
+
+      assertThat(String.join(" ", runner.command())).doesNotContain("tracker field");
+    }
+
+    @Test
     void booksTheTicketTextCopyAsTicketTextCallNotMasterReview() {
       FakeProcesses runner =
           new FakeProcesses()
@@ -89,7 +131,7 @@ class HeadlessClaudeTrackerAssistantTest {
       UsageTracker usage = mock(UsageTracker.class);
       var assistant =
           new HeadlessClaudeTrackerAssistant(
-              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)));
+              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)), configService);
 
       assistant.readTicketText("ABC-42");
 

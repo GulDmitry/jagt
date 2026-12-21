@@ -12,6 +12,12 @@ import java.util.stream.Stream;
 /** The words each master read is asked in. */
 final class MasterPrompts {
 
+  /** One rule for every read: a refused read another read replaced is no failure. */
+  static final String FAILURE =
+      "- failure: blank unless a fact you needed stayed unread, then what. A read the fence"
+          + " refused (review_replies.md is fenced), or one another read replaced, is never a"
+          + " failure: decide on the code and the question.\n";
+
   private static final String RESPOND = "Respond directly, no preamble.";
 
   private static final String IDENTITY =
@@ -66,7 +72,7 @@ final class MasterPrompts {
   }
 
   static String answerPrompt(
-      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, boolean tracker) {
+      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, TicketReach tracker) {
     return GOAL
         + "<role>You stand in for the human on task "
         + taskId
@@ -90,7 +96,7 @@ final class MasterPrompts {
         + asked.allowed().map(MasterPrompts::refused).orElse("")
         + "<rules>\n"
         + "1. "
-        + ticket(tracker, "code")
+        + tracker.reading("code")
         + " Read the code, its history with "
         + GIT
         + ".\n"
@@ -131,7 +137,7 @@ final class MasterPrompts {
         + " `deploy`. jagt presses it where the human lets you and sends the session no words.\n"
         + "- premises: what it rests on, each with provenBy — the file:line or read-only command"
         + " that shows it.\n"
-        + "- failure: blank unless something stopped you reading, then what.\n"
+        + FAILURE
         + "</output_format>\n"
         + RESPOND;
   }
@@ -143,7 +149,7 @@ final class MasterPrompts {
       String plan,
       QuotedRound read,
       boolean decides,
-      boolean tracker) {
+      TicketReach tracker) {
     return GOAL
         + "<role>You judge the plan of task "
         + taskId
@@ -154,7 +160,7 @@ final class MasterPrompts {
         + round(taskId, task)
         + read.asked(
             "The ticket:\n",
-            tracker || read.request().isBlank() ? ticket(tracker, "plan") + "\n" : "")
+            tracker.mcp() || read.request().isBlank() ? tracker.reading("plan") + "\n" : "")
         + (plan.isBlank() ? "" : "The plan, plan.md:\n<plan>\n" + plan + "\n</plan>\n")
         + (task.gate().probes().isEmpty()
             ? ""
@@ -194,18 +200,9 @@ final class MasterPrompts {
         + "- question: only with verdict question, the one thing the human must decide.\n"
         + "- premises: every claim the verdict rests on, each with provenBy — the file:line, or the"
         + " read-only command and what it printed.\n"
-        + "- failure: blank unless something stopped you reading, then what.\n"
+        + FAILURE
         + "</output_format>\n"
         + RESPOND;
-  }
-
-  /** Where no MCP server loads, no ticket the round does not quote was read. */
-  private static String ticket(boolean tracker, String judged) {
-    return tracker
-        ? "Read the ticket with your MCP tools."
-        : "The ticket was not read: rule only on the "
-            + judged
-            + ", and call any premise resting on the ticket unproven.";
   }
 
   private static String settled(String decided) {
@@ -263,7 +260,7 @@ final class MasterPrompts {
   }
 
   /** Names no role and no task. */
-  static String shared(String brief, String authorBrief, boolean decides, boolean tracker) {
+  static String shared(String brief, String authorBrief, boolean decides, TicketReach tracker) {
     return GOAL
         + "The brief you judge by:\n<brief>\n"
         + brief
@@ -275,7 +272,7 @@ final class MasterPrompts {
         + "\n</author_brief>\n"
         + "<rules>\n"
         + "1. The ticket is quoted in the round where jagt read it. Elsewhere: "
-        + ticket(tracker, "diff")
+        + tracker.reading("diff")
         + "\n"
         + "2. Then read everything the task changed against its base, committed and not: quoted in"
         + " the round where jagt read it, with "
@@ -306,7 +303,7 @@ final class MasterPrompts {
         + "- premises: every claim the verdict rests on, each with provenBy — the file:line, or the"
         + " read-only command and what it printed, that shows it; blank where you only reasoned"
         + " it.\n"
-        + "- failure: blank unless something stopped you reading the round, then what.\n"
+        + FAILURE
         + "</output_format>";
   }
 

@@ -66,7 +66,7 @@ class PanelReviewQuoteTest {
       })
   void tellsReviewerWhatToDoWithTheTicketTheRoundDoesNotQuote(boolean loadsServer, String told) {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
-    when(reviews.loadsMcpServer()).thenReturn(loadsServer);
+    when(sources.ticket().now()).thenReturn(new TicketReach(loadsServer, ""));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("stopped"));
 
     panel.review("ABC-1", reviewPending, judge);

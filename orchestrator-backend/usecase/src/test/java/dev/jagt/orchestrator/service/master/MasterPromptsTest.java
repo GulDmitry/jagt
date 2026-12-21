@@ -33,21 +33,27 @@ class MasterPromptsTest {
   class ReviewerBriefing {
     @Test
     void showsEachReviewerTheBriefTheAuthorWorkedTo() {
-      String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(true, ""));
 
       assertThat(shared).contains("never commit unasked");
     }
 
     @Test
     void tellsEachReviewerTheFlagsItsGitReadsMustCarry() {
-      String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(true, ""));
 
       assertThat(shared).contains("`--no-ext-diff --no-textconv`");
     }
 
     @Test
     void tellsEachReviewerHowToReadWorktreePastTheFirst() {
-      String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(true, ""));
 
       assertThat(shared).contains("`git -C <worktree>`");
     }
@@ -62,7 +68,9 @@ class MasterPromptsTest {
               .build();
 
       String prompt = MasterPrompts.quote("ABC-1", twoRepos, emptyRead);
-      String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(true, ""));
 
       assertThat(prompt).contains("/wt/ABC-1-proj", "/wt/ABC-1-lib");
       assertThat(shared)
@@ -72,7 +80,9 @@ class MasterPromptsTest {
 
     @Test
     void letsReviewerStandingInForTheHumanDecideWhatItWouldHaveAsked() {
-      String shared = MasterPrompts.shared("judge hard", "never commit unasked", true, true);
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", true, new TicketReach(true, ""));
 
       assertThat(shared).contains("never answer question");
     }
@@ -118,7 +128,7 @@ class MasterPromptsTest {
                   List.of(),
                   ""),
               false,
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .containsSubsequence(
@@ -193,7 +203,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", task, "judge hard", "1. tag v1", emptyRead, false, true);
+              "ABC-1",
+              task,
+              "judge hard",
+              "1. tag v1",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("<probes>\nref refs/tags/v1\n</probes>");
     }
@@ -209,7 +225,7 @@ class MasterPromptsTest {
               "1. add the v3 route",
               new QuotedRound("", "Summary: accept v3 calls", "", "", List.of(), ""),
               false,
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains(
@@ -224,7 +240,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, false, false);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              false,
+              new TicketReach(false, ""));
 
       assertThat(prompt).doesNotContain("tracker tools").contains("The ticket was not read");
     }
@@ -234,7 +256,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, false, true);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains("Read the ticket with your MCP tools")
@@ -252,7 +280,7 @@ class MasterPromptsTest {
               "1. add the v3 route",
               new QuotedRound("Add the v3 route", "", "", "", List.of(), ""),
               false,
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("Read the ticket with your MCP tools");
     }
@@ -262,7 +290,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, false, true);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("`--no-ext-diff --no-textconv`", "`git -C <worktree>`");
     }
@@ -271,7 +305,8 @@ class MasterPromptsTest {
     void holdsPlanReaderToTheFactThatTheSessionWroteNoPlan() {
 
       String prompt =
-          MasterPrompts.planPrompt("ABC-1", planPending, "judge hard", "", emptyRead, false, true);
+          MasterPrompts.planPrompt(
+              "ABC-1", planPending, "judge hard", "", emptyRead, false, new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains("The session wrote no plan.md: that alone is not ready.")
@@ -283,7 +318,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, true, true);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              true,
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("never answer question");
     }
@@ -301,7 +342,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("`--no-ext-diff --no-textconv`", "`git -C <worktree>`");
     }
@@ -314,7 +355,7 @@ class MasterPromptsTest {
               inProgress,
               briefsPair,
               new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains(
@@ -337,7 +378,7 @@ class MasterPromptsTest {
                   List.of(),
                   false,
                   Optional.of(List.of("deploy", "ship"))),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("no case allows at this status", "allow here: deploy, ship.");
     }
@@ -350,7 +391,7 @@ class MasterPromptsTest {
               inProgress,
               briefsPair,
               new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.of(List.of())),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("allow here: none.");
     }
@@ -365,7 +406,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).contains("The ticket was not read").doesNotContain("Read the ticket");
     }
@@ -384,7 +425,7 @@ class MasterPromptsTest {
                   List.of("ABC-7: status \"Done\", at the stage that closes work: yes"),
                   false,
                   Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt)
           .contains(
@@ -400,7 +441,7 @@ class MasterPromptsTest {
               inProgress,
               briefsPair,
               new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).doesNotContain("tracker_facts");
     }
@@ -419,7 +460,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains(
@@ -439,7 +480,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("[/wt/ABC-1-proj/task_notes.md, /wt/ABC-1-proj/task_context.md]");
     }
@@ -456,7 +497,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "route A or route B?", "", List.of(), List.of(), false, Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).contains("which of the ticket's own routes", "no right the session lacks");
     }
@@ -471,7 +512,7 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).contains("outcome=question — keep v2?").contains("Never answer question");
     }
@@ -491,7 +532,7 @@ class MasterPromptsTest {
                   List.of(),
                   false,
                   Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt)
           .contains(
@@ -514,7 +555,7 @@ class MasterPromptsTest {
                   List.of(),
                   true,
                   Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).contains("where options remain, recommend the best and take it");
     }
@@ -529,8 +570,10 @@ class MasterPromptsTest {
               briefsPair,
               new PanelAsked(
                   "outcome=question — keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-              false);
-      String review = MasterPrompts.shared("judge hard", "never commit unasked", true, true);
+              new TicketReach(false, ""));
+      String review =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", true, new TicketReach(true, ""));
 
       assertThat(answer)
           .startsWith(
@@ -548,7 +591,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, false, true);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains(
@@ -565,7 +614,13 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.planPrompt(
-              "ABC-1", planPending, "judge hard", "1. add the v3 route", emptyRead, false, true);
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. add the v3 route",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
 
       assertThat(prompt)
           .contains(
@@ -581,7 +636,8 @@ class MasterPromptsTest {
           .startsWith("<role>You are the chaplain")
           .endsWith("</role>\nRespond directly, no preamble.");
       assertThat(
-              MasterPrompts.planPrompt("ABC-1", planPending, "judge hard", "", read, false, true))
+              MasterPrompts.planPrompt(
+                  "ABC-1", planPending, "judge hard", "", read, false, new TicketReach(true, "")))
           .contains("<role>You judge the plan of task ABC-1")
           .endsWith("Respond directly, no preamble.");
       assertThat(
@@ -590,7 +646,7 @@ class MasterPromptsTest {
                   planPending,
                   new PanelBriefs("judge hard", "author"),
                   new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
-                  true))
+                  new TicketReach(true, "")))
           .contains("<role>You stand in for the human on task ABC-1.</role>")
           .endsWith("Respond directly, no preamble.");
     }
@@ -653,7 +709,7 @@ class MasterPromptsTest {
                   List.of(),
                   false,
                   Optional.empty()),
-              false);
+              new TicketReach(false, ""));
 
       assertThat(prompt).contains("<human_said>\nrename it everywhere\n</human_said>");
     }
@@ -669,7 +725,7 @@ class MasterPromptsTest {
               "1. add the v3 route",
               new QuotedRound("", "", "", "", List.of(), "disputed: the ticket row 2"),
               false,
-              true);
+              new TicketReach(true, ""));
 
       assertThat(prompt).contains("<session_notes>\ndisputed: the ticket row 2\n</session_notes>");
     }
@@ -698,6 +754,98 @@ class MasterPromptsTest {
       String prompt = MasterPrompts.quote("ABC-1", epic, emptyRead);
 
       assertThat(prompt).contains("/wt/r19]").doesNotContain("more of");
+    }
+  }
+
+  @Nested
+  class RefusedReads {
+    @Test
+    void countsNoFencedOrReplacedReadAsFailureWhenReviewing() {
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(true, ""));
+
+      assertThat(shared)
+          .contains(
+              "review_replies.md is fenced",
+              "or one another read replaced, is never a failure: decide on the code and the"
+                  + " question");
+    }
+
+    @Test
+    void countsNoFencedOrReplacedReadAsFailureWhenJudgingPlan() {
+      String prompt =
+          MasterPrompts.planPrompt(
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. tag v1",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
+
+      assertThat(prompt)
+          .contains(
+              "review_replies.md is fenced",
+              "or one another read replaced, is never a failure: decide on the code and the"
+                  + " question");
+    }
+
+    @Test
+    void decidesFromTheCodeAndTheQuestionWhenReviewRepliesIsFencedAnsweringQuestion() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
+              new TicketReach(true, ""));
+
+      assertThat(prompt)
+          .contains(
+              "review_replies.md is fenced", "never a failure: decide on the code and the question")
+          .doesNotContain("blank unless something stopped you reading");
+    }
+  }
+
+  @Nested
+  class CriteriaField {
+    @Test
+    void namesTheFieldHoldingTheCriteriaToTheMasterReadingTheTicketItself() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
+              new TicketReach(true, "Acceptance Criteria"));
+
+      assertThat(prompt)
+          .contains("Its acceptance criteria sit in the tracker field \"Acceptance Criteria\".");
+    }
+
+    @Test
+    void namesNoFieldWhereNoneIsConfigured() {
+      String prompt =
+          MasterPrompts.planPrompt(
+              "ABC-1",
+              planPending,
+              "judge hard",
+              "1. tag v1",
+              emptyRead,
+              false,
+              new TicketReach(true, ""));
+
+      assertThat(prompt).doesNotContain("tracker field");
+    }
+
+    @Test
+    void namesNoFieldWhereNoServerLoadsAndTheTicketWasNotRead() {
+      String shared =
+          MasterPrompts.shared(
+              "judge hard", "never commit unasked", false, new TicketReach(false, "Criteria"));
+
+      assertThat(shared).contains("The ticket was not read").doesNotContain("tracker field");
     }
   }
 }
