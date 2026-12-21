@@ -27,11 +27,12 @@ public class CarriedBlock {
   private final SessionRoles roles;
 
   /**
-   * The instructions first, the block after them; a block they already end with is replaced, never
-   * doubled.
+   * The instructions first, the block after them, the untaken round last of all under its own
+   * heading, so a fresh session's read ends on the round it has to take. A block they already end
+   * with is replaced, never doubled.
    */
   String after(String instructions, TaskState task) {
-    String own = UntakenRound.in(task, without(instructions));
+    String own = without(UntakenRound.without(task, instructions));
     Path worktree = Path.of(task.placement().worktreePath());
     StringBuilder carried =
         new StringBuilder(own)
@@ -53,7 +54,7 @@ public class CarriedBlock {
                 .append("### Whole transcript, to grep as a last resort\n")
                 .append(log)
                 .append('\n'));
-    return carried.toString();
+    return UntakenRound.in(task, carried.toString());
   }
 
   static String without(String text) {

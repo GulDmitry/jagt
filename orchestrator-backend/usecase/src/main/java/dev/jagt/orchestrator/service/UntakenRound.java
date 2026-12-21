@@ -18,4 +18,16 @@ final class UntakenRound {
         ? instructions
         : instructions + HEADING + untaken.brief();
   }
+
+  /** The same text with an attached round taken out, so a caller can re-attach it last of all. */
+  static String without(TaskState task, String instructions) {
+    Untaken untaken = task.round().untaken();
+    if (untaken == null || untaken.brief().isEmpty() || !instructions.contains(untaken.brief())) {
+      return instructions;
+    }
+    String headed = HEADING + untaken.brief();
+    return instructions.contains(headed)
+        ? instructions.replace(headed, "")
+        : instructions.replace(untaken.brief(), "");
+  }
 }
