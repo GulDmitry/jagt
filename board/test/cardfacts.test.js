@@ -82,6 +82,16 @@ test("theTitleNamesTheTierAndSwitches whenBothAreSet", () => {
   assert.deepEqual(lines, ["runs on heavy", "alpha: on"]);
 });
 
+test("theTitleCountsTheRefusedMasterReads whenSomeWereRefused", () => {
+  const lines = titleLines(task({ masterRefusals: 3 }));
+
+  assert.deepEqual(lines, ["card.master-refused.tip"]);
+});
+
+test("theTitleHasNoRefusalLine whenNoMasterReadWasRefused", () => {
+  assert.deepEqual(titleLines(task({ masterRefusals: 0 })), []);
+});
+
 test("theBadgeTipListsHintAndStop whenTheTaskIsStopped", () => {
   const tip = badgeTip(
     task({ hint: "look", stop: { at: 1763370300000, evidence: "why" } }),

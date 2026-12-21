@@ -86,8 +86,7 @@ public final class HostCli {
 
   public <T> Answer<T> parsed(Answer<String> output, Function<String, T> reader) {
     if (output.facts().isEmpty()) {
-      return new Answer<>(
-          Optional.empty(), TokenUsage.NONE, output.failure(), false, output.reach());
+      return new Answer<>(Optional.empty(), TokenUsage.NONE, output.failure(), 0, output.reach());
     }
     try {
       return new Answer<>(Optional.of(reader.apply(output.facts().get())), TokenUsage.NONE);

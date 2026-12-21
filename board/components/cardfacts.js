@@ -28,6 +28,7 @@ export const verbClass = (action, quiet = false) =>
     .join(" ") || NO_CLASS;
 
 const NEWEST = -1;
+const COUNT_PLACEHOLDER = "n";
 
 /** @typedef {{ group?: string, items: { action: Action }[] }} Row */
 
@@ -65,12 +66,15 @@ export const detailClass = (task) => {
 };
 
 /** @param {CardTask} task */
-export const titleLines = (task) => {
-  if (task.tier) {
-    return [t("card.tier.tip", { model: task.tier }), ...switchLines(task)];
-  }
-  return switchLines(task);
-};
+export const titleLines = (task) =>
+  [
+    task.tier && t("card.tier.tip", { model: task.tier }),
+    ...switchLines(task),
+    task.masterRefusals &&
+      t("card.master-refused.tip", {
+        [COUNT_PLACEHOLDER]: task.masterRefusals,
+      }),
+  ].filter(Boolean);
 
 /** @param {CardTask} task */
 export const badgeTip = (task) => [task.hint, ...stopLines(task)].join("\n");

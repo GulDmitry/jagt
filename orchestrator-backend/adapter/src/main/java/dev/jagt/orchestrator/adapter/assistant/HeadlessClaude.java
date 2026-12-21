@@ -115,7 +115,8 @@ class HeadlessClaude {
         .addKeyValue("ref", label)
         .addKeyValue("cause", failure)
         .log();
-    return new Answer<>(Optional.empty(), answer.usage(), failure, answer.refused());
+    return new Answer<>(
+        Optional.empty(), answer.usage(), failure, answer.refusals(), Optional.empty());
   }
 
   Answer<JsonNode> ask(
@@ -127,7 +128,7 @@ class HeadlessClaude {
             ? SchemaAnswer.answerOf(firstEnvelope, label, schema)
             : Optional.empty();
     if (firstEnvelope == null || answer.isPresent()) {
-      return new Answer<>(answer, first.usage(), first.cause(), first.refused());
+      return new Answer<>(answer, first.usage(), first.cause(), first.refusals(), Optional.empty());
     }
     // The CLI at times hands back the model's prose without the object its schema tool validated.
     HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout);
@@ -138,7 +139,8 @@ class HeadlessClaude {
             : Optional.empty(),
         first.usage().plus(second.usage()),
         second.cause(),
-        first.refused() || second.refused());
+        first.refusals() + second.refusals(),
+        Optional.empty());
   }
 
   /**
@@ -238,12 +240,12 @@ class HeadlessClaude {
     HeadlessReply reply;
     Optional<String> unheard;
     List<String> calls;
-    boolean refused;
+    int refusals;
     try {
       reply = process.booked(cwd, timeout, fenced, kind, label, promptChars(cmd));
     } finally {
       calls = readOnlyTools.calls(fence);
-      refused = readOnlyTools.refused(fence);
+      refusals = readOnlyTools.refusals(fence);
       unheard = readOnlyTools.lift(fence);
     }
     // The schema's own call is the answer, not a source, and would print the whole reply.
@@ -278,9 +280,9 @@ class HeadlessClaude {
           .log();
       return HeadlessReply.failed(reply.usage(), "unfenced: " + unheard.get());
     }
-    return ReplyErrors.gateFailure(replied, refused, unheard)
-        .map(cause -> new HeadlessReply(null, reply.usage(), cause, true))
-        .orElseGet(() -> reply.refusedByGate(refused));
+    return ReplyErrors.gateFailure(replied, refusals > 0, unheard)
+        .map(cause -> new HeadlessReply(null, reply.usage(), cause, Math.max(refusals, 1)))
+        .orElseGet(() -> reply.refusedBy(refusals));
   }
 
   private static int promptChars(List<String> cmd) {
