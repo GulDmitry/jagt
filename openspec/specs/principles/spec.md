@@ -94,7 +94,7 @@ A composition of units SHALL be pinned by a small test building them through the
 - **WHEN** a change wires one unit into another
 - **THEN** a test builds both as production does and pins what they do together
 
-### Requirement: jagt is agnostic to everything
+### Requirement: No tracked file names its user
 No tracked file SHALL name a user's employer, project, ticket, skill, machine or local setup; such names SHALL live only in git-ignored files.
 
 #### Scenario: A tracked file names a local setup
