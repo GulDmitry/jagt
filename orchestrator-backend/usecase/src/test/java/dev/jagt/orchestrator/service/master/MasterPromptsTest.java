@@ -307,6 +307,23 @@ class MasterPromptsTest {
     }
 
     @Test
+    void tellsTheMasterAnsweringQuestionToReadOnlyWorktreesAndNotToStayUndecidedOnRefusedRead() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false, Optional.empty()),
+              true);
+
+      assertThat(prompt)
+          .contains(
+              "The task's worktrees are the only code you read.",
+              "A refused read is never by itself a ground to leave the answer undecided",
+              "name what you could not read");
+    }
+
+    @Test
     void tellsTheMasterWhichMovesItsCasesAllowWhereItsLastPressWasRefused() {
       String prompt =
           MasterPrompts.answerPrompt(
