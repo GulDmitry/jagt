@@ -16,7 +16,7 @@ Eight rules of architecture follow it. Each holds on a desktop and on a server, 
 - [A model rung follows fixed facts and cost](../openspec/specs/principles/spec.md#requirement-a-model-rung-follows-fixed-facts-and-cost)
 - [A unit knows what it needs, never who uses it](../openspec/specs/principles/spec.md#requirement-a-unit-knows-what-it-needs-never-who-uses-it)
 - [Composition is pinned by small tests](../openspec/specs/principles/spec.md#requirement-composition-is-pinned-by-small-tests)
-- [jagt is agnostic to everything](../openspec/specs/principles/spec.md#requirement-jagt-is-agnostic-to-everything)
+- [No tracked file names its user](../openspec/specs/principles/spec.md#requirement-no-tracked-file-names-its-user)
 - [A check holds for all code](../openspec/specs/principles/spec.md#requirement-a-check-holds-for-all-code)
 - [Each sphere's industry standard is jagt's floor](../openspec/specs/principles/spec.md#requirement-each-spheres-industry-standard-is-jagts-floor)
 - [Agent-work practices carry their proof](../openspec/specs/principles/spec.md#requirement-agent-work-practices-carry-their-proof)

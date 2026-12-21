@@ -136,6 +136,26 @@ It posts on requests jagt's own tasks hold; on another person's request only wit
 To change that or the largest diff it reads, copy `roles/code-reviewer/review.yml.dist` to `review.yml`.
 While it is on and a code host is chosen, the Master leaves code review to it.
 
+## A task on a schedule
+
+jagt has no scheduler of its own. Your OS scheduler starts the task, for example a `launchd` job with
+`StartCalendarInterval`, which also runs a missed slot when the Mac wakes. `maxTasks` holds either way.
+
+With the file tracker (`tracker.workflow: file`, `tracker.mode: take` or `both`, `tracker.startStatus: open`),
+the job adds an item to the file `tracker.file` names. Intake opens it on its next read, under its own limits.
+Each run needs a new key:
+
+```sh
+echo "- [ ] **WEEK-$(date +%G%V) — Review the flaky-test register**" >> "$HOME/tasks.md"
+```
+
+With any other tracker, the job starts the task as you would, on loopback where `auth` is `none`:
+
+```sh
+curl -s -X POST localhost:8290/api/tasks -H 'Content-Type: application/json' \
+  -d '{"project":"app","notes":"Review the flaky-test register"}'
+```
+
 ## Notes on the tricky ones
 
 **`ship`** is the agent's own work, with its own code-host tools: commit (title from `mrTitlePattern`), push
