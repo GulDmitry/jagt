@@ -72,7 +72,7 @@ public record TestMasterStopJobBuilder(
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false),
+            new ReachOffers(() -> false, () -> false, _ -> null),
             _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))));
   }

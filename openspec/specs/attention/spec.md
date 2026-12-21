@@ -8,18 +8,15 @@ Holds whose move it is, what interrupts and what each clock means; read it befor
 ### Requirement: A question is reported first
 An agent MUST write its question, options and pick in `task_notes.md`, report `outcome=question` and end its turn (rule 1 of the brief's `context`
 step); its settings deny the CLI's question dialog. A question reported at CI_POLLING SHALL be refused, naming REVIEW_PENDING.
-#### Scenario: An agent stops to ask
+`AgentReport.QUESTION` SHALL make `Move.owner` whoever `Turns.next` names, from any status, and the `DashboardLine` NEEDS INPUT. `YourMoveJob` SHALL
+ping once the projection turns a task YOU, or changes its advice while YOU, a report or not, after five seconds; not one already yours at start.
+#### Scenario: An agent stops to ask, a step the Master may not take
 - **WHEN** an agent asks **THEN** NEEDS INPUT, one desktop ping the first time
 - **AND** where the Master answers it in `act`, the card shows the Master at work and nobody is pinged until it gives up
 - **WHEN** the task breaks a code guarantee **THEN** the agent asks before the code picks a side; "the ticket wins" is yours
 - **WHEN** a session would ask with the CLI's question dialog, or ABC-42 stands at CI_POLLING and reports `outcome=question`
 - **THEN** it is refused: the dialog, with question, options and pick in `task_notes.md` before the report; CI_POLLING, naming REVIEW_PENDING
 - **WHEN** you `focus <task>` **THEN** an `OPEN QUESTIONS:` line ends its output
-
-### Requirement: A question pings whoever's move it is
-`AgentReport.QUESTION` SHALL make `Move.owner` whoever `Turns.next` names, from any status, and the `DashboardLine` NEEDS INPUT. `YourMoveJob` SHALL
-ping once the projection turns a task YOU, or changes its advice while YOU, a report or not, after five seconds; not one already yours at start.
-#### Scenario: A step the Master may not take
 - **WHEN** its verdict leaves a plan or a round for you (`mine` names it) **THEN** you are pinged once
 - **AND** a step the Master presses within five seconds pings nobody, as does a plan it returns with findings
 
@@ -70,14 +67,11 @@ answered with nothing, so the CLI shows its own dialog. The stop SHALL be the re
 ### Requirement: Owner is a projection
 `Phase` and `Owner` SHALL be an unpersisted projection of `TaskStatus`, the SSOT, never a second state machine. `Owner` means an action of theirs
 exists. Liveness MUST be no input: `SHIPPING` is offered SHIP, the gate refusing at execution if the agent is alive.
-#### Scenario: Who owns the move
-- **WHEN** pressed **THEN** the gate refuses
-
-### Requirement: A review round or an unread plan waits on the agent or the reviewer
 Beyond `Move.ownerOf`, a `REVIEW_PENDING` round changing nothing and drafting no reply SHALL wait on the reviewer, one whose poll
 `AutoReviewWatch.stopped()` on the human. A plan or round the Master has not read (`RoundState.arbiterReading`, `StandInStatuses.readByTheArbiter`)
 SHALL be AGENT: `master review`, no badge.
-#### Scenario: An unread plan or round
+#### Scenario: Who owns the move
+- **WHEN** pressed **THEN** the gate refuses
 - **WHEN** the plan or round is unread **THEN** the chip says `master review`
 
 ### Requirement: A reviewed, approved or deployed task has a fixed owner
@@ -114,14 +108,11 @@ A question back with its round SHALL badge `review the round`, hint `focus`, at 
 The board SHALL render `TaskStatus.label()` (`out for review`, `not shipped`, `awaiting approval`), a state, never a move; the enum name is the wire
 value `state.json` carries. `RoundRecord.record` SHALL stamp `Round.approved` with the pipeline, null until read: an empty ring beside the request
 until it lands.
-#### Scenario: A new round
-- **WHEN** it opens **THEN** approval drops
-
-### Requirement: The board orders its tasks
 `TaskViews` SHALL put the tasks waiting on the human first, then the rest in project order, each group in registration order. A phase is a count above
 the grid, zeros included. One order control, `board/ui/order.js`, MUST offer registration or alias; all else narrows: a filter over alias, id and
 title, typed in the filter box alone. An alias is the lowest free number, so alias order puts a new task where a retired one sat.
-#### Scenario: A status changes
+#### Scenario: A new round, a status change
+- **WHEN** it opens **THEN** approval drops
 - **WHEN** a task's tier changes to waiting on the human
 - **THEN** its row moves into the band on top; where no tier changes, rows keep their place, in project order
 - **WHEN** the human types in the filter box **THEN** rows narrow by alias, id or title, and no checkbox narrows them by tier
@@ -129,13 +120,10 @@ title, typed in the filter box alone. An alias is the lowest free number, so ali
 ### Requirement: Three clocks answer three questions
 `statusSince` SHALL be time in this status, restarting on every real transition. `lastActiveTimestamp` is watchdog liveness from any MCP call,
 keep-alives included, shown nowhere; window activity MUST never stand in: a window waiting on a question repaints every 10-30s, so nothing is stamped.
-#### Scenario: A transition
-- **WHEN** status changes **THEN** `statusSince` restarts
-
-### Requirement: The MR chip counts from the request's opening
 `TaskState.requestOpenedAt` SHALL be the `MR <age>` chip: a floor at `TaskState.relinked`, replaced on each review read by the request's creation time
 (`ReviewFacts.openedAt`, both readers); a read that cannot say MUST pass 0, `withRequestOpenedAt` keeping what is there.
-#### Scenario: A read passes 0
+#### Scenario: A transition, a read that passes 0
+- **WHEN** status changes **THEN** `statusSince` restarts
 - **WHEN** it lands **THEN** the age stays
 
 ### Requirement: The human's waits are recorded
@@ -161,10 +149,28 @@ older than a brief change keeps the old wording.
 - **WHEN** a session uses old wording **THEN** answer in the window, or recreate the task
 
 ### Requirement: A lost reach is nobody's move
-A failure of jagt's own reach of a code host SHALL NOT make a card a problem, a badge or an interruption. It SHALL NOT stop a task; the header says it
-once. A failure of a task's own work still stops its card.
-#### Scenario: Two deploys, one signed-out CLI
+A failure of jagt's own reach of a seam SHALL NOT make a card a problem, a badge or an interruption, nor stop a task;
+the header says it once. Each seam's port SHALL state whether the cycle needs it. While a needed seam (code host, agent)
+stands lost, every step needing it SHALL be held: ship, sweep and deploy are not relayed for that host, and the card
+says it waits. Any other seam only shows the mark. A task's own failed work still stops its card.
+#### Scenario: A held step, a rejected credential
 - **WHEN** one signed-out code-host CLI leaves ABC-42 and ABC-43 unread **THEN** neither card wears a badge or a stop
+- **WHEN** a code host's lost reach stands and ship, sweep or deploy is due on that host
+- **THEN** the step is not relayed and the card says it waits on the reach
+- **WHEN** a read through the code host succeeds while its lost reach holds a step
+- **THEN** the mark clears and the step is relayed on its next attempt, with no restart
+- **WHEN** a needed code-host reach stands, a ship holds on it and no other read goes through that host
+- **THEN** a background read of the host's CLI sign-in state runs every minute; its first success clears the mark, the ship runs next
+- **WHEN** no needed code-host reach stands **THEN** no such read runs; a failed one keeps the mark
+- **WHEN** a verify probe fails on a line that fetches from a package registry and says 401 or 403, twice on an unchanged tree
+- **THEN** the check is listed unverified and the task is not stopped
+- **WHEN** a verify command fails on a test assertion line saying 403 and no line fetches from a registry
+- **THEN** the failure is relayed as the tree's own
+- **WHEN** one repository's verify fails on a rejected registry credential and another's on a test
+- **THEN** the first is listed unverified and the second is relayed as a failure
+- **WHEN** the poll's read fails on a rejected credential
+- **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
+- **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
 
 ### Requirement: A window jagt opens unasked never takes focus
 Any session-host window and viewer tab jagt opens unasked SHALL open without taking focus: the window detached, the kitty tab with `--keep-focus`, the
@@ -181,20 +187,13 @@ selects its own window, and a window replacing the one in front takes its place 
 A turn that ends at `IN_PROGRESS` with a plain report since the turn began and no tool running SHALL be sent back once (`TurnEndVerdicts`). It goes
 on, or reports a hand-back status. A turn the refusal sent on ends: the same turn end is never refused twice in a row. A report that asks, waits or
 reports no changes is a report the turn may end on.
-
-#### Scenario: A progress report and a turn end
+A session at an agent-owned status that ended its turn, after its own report or not, with its process running SHALL be woken first.
+The chain of [`cold-prompts`](../cold-prompts/spec.md) wakes it. It is silent only where that chain ends or a wake fails:
+its card reads NEEDS YOU and one notification is sent per silence (`SessionPhase`, `SilenceAlert`, `PointCatalogue`).
+#### Scenario: A turn end, a silence
 - **WHEN** a session reports `IN_PROGRESS` with outcome `progress` and ends its turn with no tool running
 - **THEN** the turn end is refused once, telling it to go on or to report a hand-back status
 - **WHEN** the turn the refusal sent on ends at `IN_PROGRESS` with the same report **THEN** it ends, nothing is refused
 - **WHEN** a session reports `IN_PROGRESS` with outcome `question` and ends its turn **THEN** the turn end is not refused
-
-### Requirement: A session silent after its own report is the human's
-A session at an agent-owned status that ended its turn, after its own report or not, with its process running SHALL be woken first.
-The chain of [`cold-prompts`](../cold-prompts/spec.md) wakes it. It is silent only where that chain ends or a wake fails:
-its card reads NEEDS YOU and one notification is sent per silence (`SessionPhase`, `SilenceAlert`, `PointCatalogue`).
-
-#### Scenario: Silence after a turn
-- **WHEN** a session at `IN_PROGRESS` reported, ended its turn and its process runs
-- **THEN** it is woken first and the card shows nothing new
-- **WHEN** the chain ends in the `SILENT` stop or a wake fails
-- **THEN** the card shows NEEDS YOU and exactly one notification is sent
+- **WHEN** a session at `IN_PROGRESS` reported, ended its turn and its process runs **THEN** it is woken first and the card shows nothing new
+- **WHEN** the chain ends in the `SILENT` stop or a wake fails **THEN** the card shows NEEDS YOU and exactly one notification is sent

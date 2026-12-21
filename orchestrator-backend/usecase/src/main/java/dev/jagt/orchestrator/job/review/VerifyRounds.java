@@ -11,7 +11,9 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -32,6 +34,17 @@ class VerifyRounds {
 
   void failedAgain(String taskId) {
     stateService.reduce(taskId, (_, current) -> VerificationBeat.repeated(current));
+  }
+
+  void unverified(String taskId, List<String> names) {
+    stateService.updateTask(
+        taskId,
+        current ->
+            current.withChecks(checks ->
+                checks.withUnverified(
+                    Stream.concat(checks.unverified().stream(), names.stream())
+                        .distinct()
+                        .toList())));
   }
 
   boolean stillThisRound(String taskId, TaskState taken, Step step) {

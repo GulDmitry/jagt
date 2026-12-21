@@ -48,7 +48,7 @@ class ReviewRepliesReportTest {
                 new Rounds(
                     config,
                     _ -> false,
-                    new ReachOffers(() -> false, () -> false),
+                    new ReachOffers(() -> false, () -> false, _ -> null),
                     _ -> null,
                     new Checkers(new TaskChart(Composition.builtIn()))),
                 new FakeClock(),

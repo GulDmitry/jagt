@@ -40,4 +40,34 @@ class ReachLedgerTest {
 
     assertThat(reach.standing()).containsExactly(lost);
   }
+
+  @Test
+  void twoProjectsLosingOneDriverOnOneHostStandApartAndEndApart() {
+    reach.lost(
+        new ReachLost("registry", "npm.example.invalid", List.of(), "token rejected")
+            .withProject("alpha"));
+    reach.lost(
+        new ReachLost("registry", "npm.example.invalid", List.of(), "token rejected")
+            .withProject("beta"));
+
+    reach.reached("alpha", "registry", "npm.example.invalid");
+
+    assertThat(reach.standing()).extracting(lost -> lost.scope().project()).containsExactly("beta");
+  }
+
+  @Test
+  void markedLossLeavesWhenItsOwnConditionNoLongerStands() {
+    reach.marked(
+        new ReachLost("notification", "team", List.of(), "team tells nothing"), () -> false);
+
+    assertThat(reach.standing()).isEmpty();
+  }
+
+  @Test
+  void markedLossStandsWhileItsOwnConditionStands() {
+    ReachLost lost = new ReachLost("notification", "team", List.of(), "team tells nothing");
+    reach.marked(lost, () -> true);
+
+    assertThat(reach.standing()).containsExactly(lost);
+  }
 }

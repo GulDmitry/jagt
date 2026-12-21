@@ -20,28 +20,30 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class VerifyJobBeatsTest {
 
   @TempDir private Path root;
 
-  @Test
-  void runOfTwoCommandsAndTwoProbesEachTakingMostOfTheTimeoutIsNotTakenForSilent() {
+  @ParameterizedTest
+  @ValueSource(longs = {0, 15})
+  void runOfCommandsAndProbesEachTakingMostOfTheTimeoutIsNotTakenForSilent(long firstGap) {
     FakeClock clock = new FakeClock();
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     Verification verification = mock(Verification.class);
-    when(verification.failure(any(), any()))
+    when(verification.failures(any(), any()))
         .thenAnswer(call -> {
           Runnable beforeEach = call.getArgument(1);
+          clock.advance(Duration.ofMinutes(firstGap));
           beforeEach.run();
           clock.advance(Duration.ofMinutes(15));
           beforeEach.run();
           clock.advance(Duration.ofMinutes(15));
-          return Optional.empty();
+          return List.of();
         });
     when(verification.probed(any(), any(), any()))
         .thenAnswer(call -> {

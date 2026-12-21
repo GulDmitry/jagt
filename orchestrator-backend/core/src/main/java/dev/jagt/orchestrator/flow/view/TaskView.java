@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
@@ -188,6 +189,13 @@ public record TaskView(
     return delivery.deployed();
   }
 
+  private static boolean due(TaskState task, Move move) {
+    return StageStatuses.checkedWhereItLanded(task.standing().status())
+        || move.primary() == TaskAction.SHIP
+        || move.primary() == TaskAction.SWEEP
+        || move.primary() == TaskAction.DEPLOY;
+  }
+
   public static TaskView of(
       FlowRules rules,
       String id,
@@ -209,7 +217,11 @@ public record TaskView(
             watch);
     boolean deployed = Facts.deployLive(task);
     DashboardLine.Line line =
-        DashboardLine.forTask(task, webLink(task.placement().mrUrl()), round.reach().sessionHeld());
+        DashboardLine.forTask(
+            task,
+            webLink(task.placement().mrUrl()),
+            round.reach().sessionHeld(),
+            due(task, move) ? round.reach().waitsOn() : null);
     List<ActionView> actions =
         move.actions().stream()
             .filter(action -> !action.typed())

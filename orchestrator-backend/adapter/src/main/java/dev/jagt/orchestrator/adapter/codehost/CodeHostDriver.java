@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
+import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Problem;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +19,9 @@ public interface CodeHostDriver {
   PipelineDriver pipelines();
 
   RequestDriver requests();
+
+  /** Whether this driver's account is signed in on {@code hostname}; empty where it cannot say. */
+  Answer<String> signedIn(HostSettings host, String hostname);
 
   /** What this driver needs for {@code host} and does not have, without asking the network. */
   List<Problem> problems(HostSettings host);

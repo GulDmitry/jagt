@@ -11,6 +11,6 @@ public record TestReachOffersBuilder(boolean scenarios) {
   }
 
   public ReachOffers build() {
-    return new ReachOffers(() -> scenarios, () -> false);
+    return new ReachOffers(() -> scenarios, () -> false, _ -> null);
   }
 }

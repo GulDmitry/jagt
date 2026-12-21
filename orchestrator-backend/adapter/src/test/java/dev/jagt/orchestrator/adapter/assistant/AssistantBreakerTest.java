@@ -50,12 +50,8 @@ class AssistantBreakerTest {
         .isEqualTo("529 overloaded");
     assertThat(reach.standing())
         .containsExactly(
-            new ReachLost(
-                "assistant",
-                "local",
-                List.of(),
-                "assistant unavailable: 529 overloaded",
-                301_000L));
+            new ReachLost("assistant", "local", List.of(), "assistant unavailable: 529 overloaded")
+                .withRetryAt(301_000L));
   }
 
   @Test
@@ -108,12 +104,8 @@ class AssistantBreakerTest {
 
     assertThat(reach.standing())
         .containsExactly(
-            new ReachLost(
-                "assistant",
-                "local",
-                List.of(),
-                "assistant unavailable: 503 unavailable",
-                600_001L));
+            new ReachLost("assistant", "local", List.of(), "assistant unavailable: 503 unavailable")
+                .withRetryAt(600_001L));
   }
 
   @Test

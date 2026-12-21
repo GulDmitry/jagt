@@ -63,7 +63,7 @@ class HumanWaitRecorderTest {
                 new Rounds(
                     config,
                     _ -> false,
-                    new ReachOffers(() -> false, () -> false),
+                    new ReachOffers(() -> false, () -> false, _ -> null),
                     _ -> null,
                     checkers().build()),
                 clock,

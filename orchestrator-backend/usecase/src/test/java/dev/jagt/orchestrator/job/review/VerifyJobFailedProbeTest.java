@@ -23,7 +23,6 @@ import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,7 +49,7 @@ class VerifyJobFailedProbeTest {
     failed =
         Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
             .probed(false, "no such file");
-    when(verification.failure(any(), any())).thenReturn(Optional.empty());
+    when(verification.failures(any(), any())).thenReturn(List.of());
   }
 
   @Test

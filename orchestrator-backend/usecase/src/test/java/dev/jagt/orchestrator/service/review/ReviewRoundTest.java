@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -17,24 +16,16 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 class ReviewRoundTest {
 
-  private final ReviewReader reader = mock(ReviewReader.class);
-  private final CodeHost host = mock(CodeHost.class);
-  private final ReviewRound round = new ReviewRound(reader, host);
-  private final Answer<ReviewFacts> quietRound =
-      new Answer<>(
-          Optional.of(
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 7),
-                  new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
-          TokenUsage.NONE);
+  private final ReviewRoundWorldModel world = ReviewRoundWorldModel.of();
+  private final ReviewReader reader = world.reader();
+  private final CodeHost host = world.host();
+  private final ReviewRound round = world.round();
   private final Answer<ReviewFacts> renamedFirst =
       new Answer<>(
           Optional.of(
@@ -57,12 +48,6 @@ class ReviewRoundTest {
       new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
   private final Answer<OpenThreads> noNotes =
       new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE);
-
-  @BeforeEach
-  void readsQuietRoundWithNoNotesUnlessTestSaysOtherwise() {
-    when(reader.read("ABC-1", "http://mr/1")).thenReturn(quietRound);
-    when(host.openThreads("proj", "http://mr/1")).thenReturn(noNotes);
-  }
 
   @Test
   void readsTheSameRoundTwiceWhereTheModelWroteOtherNoteIdsButTheHostGivesTheSame() {

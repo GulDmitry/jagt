@@ -20,10 +20,16 @@ public final class DashboardLine {
   private DashboardLine() {}
 
   public static Line forTask(
-      TaskState task, @Nullable String usableRequestLink, @Nullable String held) {
+      TaskState task,
+      @Nullable String usableRequestLink,
+      @Nullable String held,
+      @Nullable String waitsOn) {
     Line outranking = outranking(task);
     if (outranking != null) {
       return outranking;
+    }
+    if (waitsOn != null) {
+      return new Line(Kind.NOTE, "WAITS ON " + waitsOn);
     }
     String message = task.standing().message();
     return switch (task.standing().status()) {

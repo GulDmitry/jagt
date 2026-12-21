@@ -138,17 +138,19 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
 
   /**
    * What the configuration lets jagt offer, whatever the task is; {@code sessionHeld} is why the
-   * task's session cannot start, null where nothing holds it.
+   * task's session cannot start, null where nothing holds it; {@code waitsOn} is the lost reach of
+   * its code host that holds its ship, sweep or deploy, null where none does.
    */
   @With
   public record Reach(
       boolean scenarios,
       boolean shellEscape,
       boolean requireApproval,
-      @Nullable String sessionHeld) {
+      @Nullable String sessionHeld,
+      @Nullable String waitsOn) {
 
     public static Reach defaults() {
-      return new Reach(false, false, false, null);
+      return new Reach(false, false, false, null, null);
     }
   }
 }

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -161,5 +163,21 @@ class ShipServiceTest {
         .hasMessageContaining("No task ABC-9")
         .extracting("code")
         .isEqualTo(Refusal.Code.NO_SUCH_TASK);
+  }
+
+  @Test
+  void saysItWaitsOnTheLostReachWhereTheRelayHoldsTheShip() {
+    world
+        .state()
+        .putTask("ABC-42", TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+    when(world.relay().write(anyString(), eq(Step.SHIP), anyString(), any(SessionStanding.class)))
+        .thenReturn(false);
+    when(world.standing().waitingOn("ABC-42", Step.SHIP))
+        .thenReturn(Optional.of("gh at git.example.test: token rejected"));
+
+    Outcome outcome = world.ships().ship("ABC-42");
+
+    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.NOTHING);
+    assertThat(outcome.message()).contains("waits on gh at git.example.test: token rejected");
   }
 }

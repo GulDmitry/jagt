@@ -3,15 +3,21 @@ package dev.jagt.orchestrator.service.review;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
+import dev.jagt.orchestrator.port.reach.CredentialRejection;
+import dev.jagt.orchestrator.port.reach.Reach;
+import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +25,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * A request's round: the model's read of it, its threads the host's own, and kept for a poll that
- * finds the request as that read left it.
+ * finds the request as that read left it. A read refused for its credential loses the code host's
+ * reach for the project; the next read that succeeds ends it.
  */
 @Component
 @Slf4j
@@ -27,9 +34,11 @@ import org.springframework.stereotype.Component;
 public class ReviewRound {
 
   private static final int KEPT = 64;
+  private static final String REACH_DRIVER = "review read";
 
   private final ReviewReader reader;
   private final CodeHost codeHost;
+  private final Reach reach;
   private final Map<String, LastRead> lastReads = Collections.synchronizedMap(new LastReads());
 
   public Answer<ReviewFacts> read(String taskId, String project, String reviewRequestUrl) {
@@ -52,6 +61,7 @@ public class ReviewRound {
     }
     lastReads.remove(reviewRequestUrl);
     Answer<ReviewFacts> answer = reader.read(taskId, reviewRequestUrl);
+    settleReach(project, reviewRequestUrl, answer);
     Optional<ReviewFacts> read = answer.facts();
     if (read.isEmpty() && !answer.refused() && answer.reach().isEmpty()) {
       mark.ifPresent(
@@ -83,6 +93,24 @@ public class ReviewRound {
             new ReviewFacts.Discussion(
                 open.threads(), List.of(), open.newestNotes(), open.omitted()))
         .answeredBy(open.signedInAs());
+  }
+
+  private void settleReach(String project, String reviewRequestUrl, Answer<ReviewFacts> answer) {
+    String host = URI.create(reviewRequestUrl).getHost();
+    if (host == null) {
+      return;
+    }
+    if (answer.facts().isPresent()) {
+      reach.reached(project, REACH_DRIVER, host);
+    } else if (CredentialRejection.in(answer.failure())) {
+      reach.lost(
+          new ReachLost(
+                  REACH_DRIVER,
+                  host,
+                  List.of(),
+                  Objects.requireNonNullElse(OneLine.clipped(answer.failure()), ""))
+              .withProject(project));
+    }
   }
 
   private Optional<LastRead> kept(String reviewRequestUrl, Optional<String> mark) {

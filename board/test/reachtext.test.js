@@ -8,6 +8,9 @@ serveFiles({
     "header.reach.clears": "the next read that succeeds clears this",
     "header.reach.fix": "fix: {fix}",
     "header.reach.next": "next read to probe: {next}",
+    "header.reach.row": "{project} · {driver} · {host}",
+    "header.reach.variable":
+      "credential read from {variable} at start, so a restart applies the renewed value",
   },
 });
 const TEN_MINUTES = 600_000;
@@ -58,5 +61,47 @@ test("everyLostReachIsInTheText whenTwoAreLost", () => {
   assert.equal(
     text,
     "feed unreadable: a.example.invalid\nCLI signed out: b.example.invalid\nthe next read that succeeds clears this",
+  );
+});
+
+test("eachRowNamesProjectSeamAndHost whenTwoProjectsLoseReaches", () => {
+  const text = reachText([
+    {
+      driver: "glab",
+      fix: ["glab", "auth", "login"],
+      host: "a.example.invalid",
+      said: "token rejected",
+      scope: { need: "NEEDED", project: "alpha", variable: "" },
+    },
+    {
+      driver: "npm",
+      fix: [],
+      host: "b.example.invalid",
+      said: "registry refused",
+      scope: { need: "OPTIONAL", project: "beta", variable: "" },
+    },
+  ]);
+
+  assert.equal(
+    text,
+    "alpha · glab · a.example.invalid\ntoken rejected\nfix: glab auth login\n" +
+      "beta · npm · b.example.invalid\nregistry refused\nthe next read that succeeds clears this",
+  );
+});
+
+test("theVariableIsNamed whenTheCredentialCameFromTheEnvironment", () => {
+  const text = reachText([
+    {
+      driver: "glab",
+      fix: [],
+      host: "a.example.invalid",
+      said: "token rejected",
+      scope: { need: "NEEDED", project: "alpha", variable: "EXAMPLE_TOKEN" },
+    },
+  ]);
+
+  assert.match(
+    text,
+    /\ncredential read from EXAMPLE_TOKEN at start, so a restart applies the renewed value\n/u,
   );
 });

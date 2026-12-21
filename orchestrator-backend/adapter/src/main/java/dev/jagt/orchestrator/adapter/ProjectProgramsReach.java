@@ -27,6 +27,7 @@ public class ProjectProgramsReach implements BackgroundJob {
   private final RoleKits kits;
   private final Reach reach;
   private final CredentialChecks credentials;
+  private final CodeHostReachProbe codeHosts;
 
   @Override
   public String id() {
@@ -36,7 +37,7 @@ public class ProjectProgramsReach implements BackgroundJob {
   @Override
   public String describe() {
     return "reads whether each verify, setup and flows program is installed, and each credential"
-        + " check passes";
+        + " check passes, and whether a code host whose reach is lost is signed in again";
   }
 
   @Override
@@ -54,6 +55,7 @@ public class ProjectProgramsReach implements BackgroundJob {
           read("setupCommand", name, project.setupCommand());
         });
     credentials.runDue();
+    codeHosts.readStanding();
     kits.all().forEach(kit -> flows(kit.settings().role().id(), kit.settings().load()));
   }
 

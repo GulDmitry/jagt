@@ -52,7 +52,7 @@ class VerifyJobTest {
   @Test
   void handsTheRoundToTheHumanOnceTheProjectsOwnCommandPassed() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any(), any())).thenReturn(Optional.empty());
+    when(verification.failures(any(), any())).thenReturn(List.of());
 
     job.runOn(state.tasks());
 
@@ -69,8 +69,8 @@ class VerifyJobTest {
   @Test
   void sendsFailingRunBackToTheAgentWithItsOutputInsteadOfToTheHuman() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any(), any()))
-        .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
+    when(verification.failures(any(), any()))
+        .thenReturn(List.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
 
     job.runOn(state.tasks());
 
@@ -95,7 +95,7 @@ class VerifyJobTest {
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any(), any());
+    verify(verification, never()).failures(any(), any());
     verify(relay, never())
         .relay(
             anyString(),
@@ -109,8 +109,8 @@ class VerifyJobTest {
   void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failure(any(), any()))
-        .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
+    when(verification.failures(any(), any()))
+        .thenReturn(List.of("a".repeat(4_001) + "b".repeat(5_999)));
     when(relay.relay(
             eq("ABC-1"),
             eq(Step.VERIFY),
@@ -132,7 +132,7 @@ class VerifyJobTest {
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any(), any());
+    verify(verification, never()).failures(any(), any());
   }
 
   @Test
@@ -142,7 +142,7 @@ class VerifyJobTest {
     Probe failed =
         Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
             .probed(false, "no such file");
-    when(verification.failure(any(), any())).thenReturn(Optional.empty());
+    when(verification.failures(any(), any())).thenReturn(List.of());
     when(verification.probed(eq("ABC-1"), any(), any())).thenReturn(List.of(passed, failed));
 
     job.runOn(state.tasks());
@@ -156,5 +156,21 @@ class VerifyJobTest {
             any(SessionStanding.class));
     verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-1");
     assertThat(state.task("ABC-1").orElseThrow().gate().probes()).containsExactly(passed, failed);
+  }
+
+  @Test
+  void listsProbeUnverifiedAndHandsOnWhenItsRegistryRejectsTheToken() {
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+    Probe rejected =
+        Probe.specified(Probe.Kind.COMMAND, List.of("npm", "ci"), 0)
+            .probed(false, "exit 1\nnpm error 403 Forbidden");
+    when(verification.failures(any(), any())).thenReturn(List.of());
+    when(verification.probed(eq("ABC-1"), any(), any())).thenReturn(List.of(rejected));
+
+    job.runOn(state.tasks());
+
+    verify(statusReports).verified(true, "verified", "ABC-1");
+    assertThat(state.task("ABC-1").orElseThrow().checks().unverified())
+        .containsExactly("command npm ci");
   }
 }
