@@ -11,7 +11,8 @@ plugins {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = providers.fileContents(layout.settingsDirectory.file('../../.tool-versions')).asText
+            .map { JavaLanguageVersion.of((it =~ /(?m)^java\s+(\d+)/)[0][1]) }
     }
 }
 

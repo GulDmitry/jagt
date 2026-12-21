@@ -35,17 +35,18 @@ subprojects {
 
     java {
         toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
+            languageVersion = providers.fileContents(layout.settingsDirectory.file('../../.tool-versions')).asText
+                .map { JavaLanguageVersion.of((it =~ /(?m)^java\s+(\d+)/)[0][1]) }
         }
     }
 
     dependencies {
-        api platform("org.junit:junit-bom:${junitVersion}")
-        implementation "org.jspecify:jspecify:${jspecifyVersion}"
+        api platform(rootProject.libs.junit.bom)
+        implementation rootProject.libs.jspecify
         testImplementation 'org.junit.jupiter:junit-jupiter'
-        testImplementation "org.assertj:assertj-core:${assertjVersion}"
+        testImplementation rootProject.libs.assertj.core
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-        errorprone "com.google.errorprone:error_prone_core:${errorProneVersion}"
+        errorprone rootProject.libs.errorprone.core
     }
 
     tasks.withType(JavaCompile).configureEach {
@@ -60,8 +61,8 @@ subprojects {
     def changedLines = rootProject.layout.projectDirectory.file(providers.gradleProperty('pitestChangedLines').get()).asFile
     def ownSources = layout.projectDirectory.dir('src/main/java').asFile
     pitest {
-        pitestVersion = pitestToolVersion
-        junit5PluginVersion = pitestJunit5PluginVersion
+        pitestVersion = rootProject.libs.versions.pitest.tool.get()
+        junit5PluginVersion = rootProject.libs.versions.pitest.junit5.plugin.get()
         targetClasses = providers.gradleProperty('pitestTargets').map { it.split(',').toList() }.orElse(providers.provider {
             def listed = changedLines.exists() ? changedLines.readLines().collect { it.split(':')[0] } as Set : [] as Set
             def types = ownSources.exists() ? fileTree(ownSources).files.collect { ownSources.toPath().relativize(it.toPath()).toString() } : []
