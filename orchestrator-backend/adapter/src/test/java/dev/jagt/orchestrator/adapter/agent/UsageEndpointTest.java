@@ -26,8 +26,10 @@ class UsageEndpointTest {
           HttpClient.newHttpClient(),
           Clock.fixed(Instant.parse("2026-10-10T12:00:00Z"), ZoneOffset.UTC));
 
-  @Test
-  void holdsTheNextCallBackForAsLongAsA429AskedWithoutSendingIt() throws Exception {
+  @ParameterizedTest
+  @CsvSource({"600, 2026-10-10T12:10:00Z", "0, 2026-10-10T12:05:00Z", "30, 2026-10-10T12:05:00Z"})
+  void holdsTheNextCallBackWithoutSendingItForTheLongerOfRetryAfterAndFiveMinutes(
+      String retryAfter, Instant until) throws Exception {
     AtomicInteger calls = new AtomicInteger();
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -35,7 +37,7 @@ class UsageEndpointTest {
         "/usage",
         exchange -> {
           calls.incrementAndGet();
-          exchange.getResponseHeaders().add("Retry-After", "120");
+          exchange.getResponseHeaders().add("Retry-After", retryAfter);
           exchange.sendResponseHeaders(429, -1);
           exchange.close();
         });
@@ -46,10 +48,7 @@ class UsageEndpointTest {
 
       var second = endpoint.get(uri, Map.of());
 
-      assertThat(second)
-          .isEqualTo(
-              new UsageEndpoint.Refused(
-                  UsageEndpoint.NOT_SENT, "rate limited until 2026-10-10T12:02:00Z"));
+      assertThat(second).isEqualTo(new UsageEndpoint.RateLimited(until, false));
       assertThat(calls).hasValue(1);
     } finally {
       server.stop(0);
@@ -125,7 +124,7 @@ class UsageEndpointTest {
       var first = endpoint.get(uri, Map.of());
 
       assertThat(first)
-          .isEqualTo(new UsageEndpoint.Refused(429, "rate limited until 2026-10-10T12:05:00Z"));
+          .isEqualTo(new UsageEndpoint.RateLimited(Instant.parse("2026-10-10T12:05:00Z"), true));
     } finally {
       server.stop(0);
     }
