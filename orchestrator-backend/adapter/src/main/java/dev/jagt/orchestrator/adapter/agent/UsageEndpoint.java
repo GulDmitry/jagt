@@ -33,7 +33,7 @@ public class UsageEndpoint {
   Reply get(URI uri, Map<String, String> headers) {
     Instant until = coolingUntil.get(uri);
     if (until != null && clock.instant().isBefore(until)) {
-      return new Refused(NOT_SENT, "rate limited until " + until);
+      return new RateLimited(until, false);
     }
     HttpRequest.Builder request = HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET();
     headers.forEach(request::header);
@@ -43,7 +43,7 @@ public class UsageEndpoint {
       if (response.statusCode() == TOO_MANY_REQUESTS) {
         Instant next = clock.instant().plus(retryAfter(response));
         coolingUntil.put(uri, next);
-        return new Refused(TOO_MANY_REQUESTS, "rate limited until " + next);
+        return new RateLimited(next, true);
       }
       if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return new Refused(response.statusCode(), "http " + response.statusCode());
@@ -63,6 +63,7 @@ public class UsageEndpoint {
         .firstValue("Retry-After")
         .filter(value -> value.strip().matches("\\d+"))
         .map(value -> Duration.ofSeconds(Long.parseLong(value.strip())))
+        .filter(asked -> asked.compareTo(DEFAULT_COOLDOWN) >= 0)
         .orElse(DEFAULT_COOLDOWN);
   }
 
@@ -71,4 +72,10 @@ public class UsageEndpoint {
   record Body(String json) implements Reply {}
 
   record Refused(int status, String cause) implements Reply {}
+
+  record RateLimited(Instant until, boolean first) implements Reply {
+    String cause() {
+      return "rate limited until " + until;
+    }
+  }
 }

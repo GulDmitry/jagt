@@ -22,7 +22,7 @@ kept or refreshed. `usageLimits.enabled: false` reads, tells and shows nothing.
 
 #### Scenario: Rate limited
 - **WHEN** the endpoint answers 429
-- **THEN** no call is sent until its `Retry-After`, else 5 minutes, has passed
+- **THEN** no call is sent until its `Retry-After` or 5 minutes, whichever is longer, has passed, logged as one WARN per cooldown
 
 ### Requirement: A limit is told once per period, never gated
 The job SHALL send a `USAGE` banner (`job/usage/UsageAlerts`) once per window period and SHALL never refuse or slow a task.
