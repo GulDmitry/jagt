@@ -89,7 +89,7 @@ class HerdrWindowInputTest {
   @Test
   void countsNoWindowClosedWhereTheServerRefusesTheClose() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
-    world.getHerdr().refusing("tab.close", "tab_not_found");
+    world.getHerdr().refusing("tab.close", "internal_error");
 
     assertThat(world.getTaskWindows().killTaskWindows("jagt", "ABC-1")).isZero();
   }
