@@ -43,7 +43,7 @@ public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
             new Rounds(
                 configService,
                 _ -> false,
-                new ReachOffers(() -> false, () -> false),
+                new ReachOffers(() -> false, () -> false, _ -> null),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             configService),

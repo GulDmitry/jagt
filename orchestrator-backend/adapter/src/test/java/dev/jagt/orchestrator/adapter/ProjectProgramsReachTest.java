@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.flows.TestAcceptanceRoleSettingsBuilder;
@@ -31,6 +32,7 @@ class ProjectProgramsReachTest {
 
   private final ConfigService configService = mock(ConfigService.class);
   private final ReachLedger reach = new ReachLedger();
+  private final CodeHostReachProbe codeHosts = mock(CodeHostReachProbe.class);
   private final CredentialChecks credentials =
       new CredentialChecks(configService, mock(Processes.class), reach, new FakeClock());
 
@@ -46,7 +48,8 @@ class ProjectProgramsReachTest {
                             .withVerifyCommand(List.of("no-such-build-tool", "test"))
                             .build())));
 
-    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials).run();
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
 
     assertThat(reach.standing())
         .singleElement()
@@ -67,7 +70,8 @@ class ProjectProgramsReachTest {
                         "shop",
                         shopProject().withSetupCommand(List.of("no-such-installer")).build())));
 
-    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials).run();
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
 
     assertThat(reach.standing())
         .singleElement()
@@ -91,7 +95,8 @@ class ProjectProgramsReachTest {
                         "shop",
                         shopProject().withVerifyCommand(List.of("git", "status")).build())));
     ProjectProgramsReach programs =
-        new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials);
+        new ProjectProgramsReach(
+            configService, new RoleKits(List.of()), reach, credentials, codeHosts);
     programs.run();
 
     programs.run();
@@ -113,7 +118,8 @@ class ProjectProgramsReachTest {
                         "bare",
                         shopProject().build())));
 
-    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials).run();
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
 
     assertThat(reach.standing()).isEmpty();
   }
@@ -130,7 +136,7 @@ class ProjectProgramsReachTest {
         "flows: {driver: playwright, path: /f, command: [no-such-npx, playwright, test]}\n");
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    new ProjectProgramsReach(configService, kits, reach, credentials).run();
+    new ProjectProgramsReach(configService, kits, reach, credentials, codeHosts).run();
 
     assertThat(reach.standing())
         .singleElement()
@@ -152,7 +158,7 @@ class ProjectProgramsReachTest {
     Files.writeString(root.resolve("roles/acceptance/role.yml"), written + "\n");
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    new ProjectProgramsReach(configService, kits, reach, credentials).run();
+    new ProjectProgramsReach(configService, kits, reach, credentials, codeHosts).run();
 
     assertThat(reach.standing()).isEmpty();
   }
@@ -180,11 +186,22 @@ class ProjectProgramsReachTest {
             configService,
             new RoleKits(List.of()),
             reach,
-            new CredentialChecks(configService, processes, reach, new FakeClock()))
+            new CredentialChecks(configService, processes, reach, new FakeClock()),
+            codeHosts)
         .run();
 
     assertThat(reach.standing())
         .singleElement()
         .satisfies(lost -> assertThat(lost.said()).contains("shop", "npm registry", "npm login"));
+  }
+
+  @Test
+  void readsTheCodeHostWhoseReachIsLost() {
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
+
+    verify(codeHosts).readStanding();
   }
 }

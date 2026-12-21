@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.RepliesInstruction;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -32,7 +32,7 @@ public class ShipService {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final StepRelay relay;
+  private final StepDoors doors;
   private final WorktreeChanges changes;
   private final RepliesInstruction replyInstruction;
 
@@ -85,17 +85,14 @@ public class ShipService {
             .filter(target -> !carrying.contains(target))
             .map(ShipTarget::project)
             .toList();
-    if (!relay.write(
-        taskId,
-        Step.SHIP,
-        ShipFacts.of(title, taskId, carrying, targets.size() > 1, repliesStep(taskId, config)),
-        SessionStanding.of(task))) {
-      return Outcome.nothing(
-          "ship "
-              + taskId
-              + ": no case sends ship at "
-              + task.standing().status()
-              + ", so the session was not told; see misses.jsonl");
+    if (!doors
+        .relay()
+        .write(
+            taskId,
+            Step.SHIP,
+            ShipFacts.of(title, taskId, carrying, targets.size() > 1, repliesStep(taskId, config)),
+            SessionStanding.of(task))) {
+      return notSent(taskId, task);
     }
     boolean requests = carrying.stream().anyMatch(ShipTarget::hosted);
     return Outcome.relayed(
@@ -108,6 +105,26 @@ public class ShipService {
                 ? ""
                 : "; review_replies.md is yours to post (postReviewReplies=false)"),
         "shipping");
+  }
+
+  private Outcome notSent(String taskId, TaskState task) {
+    return doors
+        .standing()
+        .waitingOn(taskId, Step.SHIP)
+        .map(reach ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": waits on "
+                    + reach
+                    + "; it runs again once a read through that seam succeeds"))
+        .orElseGet(() ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": no case sends ship at "
+                    + task.standing().status()
+                    + ", so the session was not told; see misses.jsonl"));
   }
 
   /**

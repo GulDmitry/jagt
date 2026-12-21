@@ -32,10 +32,19 @@ const renderJobs = () => {
   });
 };
 
+/** @param {import("../core/store.js").Reach[]} lost */
+const reachLabel = (lost) => {
+  const [first, second] = lost;
+  if (second) {
+    return t("header.reach.count", { count: lost.length });
+  }
+  return first?.said ?? "";
+};
+
 const renderReach = () => {
   const lost = store.reach();
   reachChip.hidden = !lost.length;
-  reachChip.textContent = lost.map((one) => one.said).join(" · ");
+  reachChip.textContent = reachLabel(lost);
   reachChip.dataset.tip = reachText(lost);
 };
 

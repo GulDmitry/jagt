@@ -31,7 +31,7 @@ public record TestPaletteContextBuilder() {
             new Rounds(
                 config,
                 _ -> false,
-                new ReachOffers(() -> false, () -> false),
+                new ReachOffers(() -> false, () -> false, _ -> null),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
