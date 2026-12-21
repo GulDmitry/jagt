@@ -87,39 +87,26 @@ A task SHALL open only from a command or tracker intake. A third party SHALL be 
 - **WHEN** a model's answer would open a task
 - **THEN** `task-opening-doors` fails; `SeamSelectionTest` and `VendorNamesTest` hold the seams; the brief stays in `session-brief-step-lines`
 
+### Requirement: An outside contributor works only on an issue they hold
+An outside contributor SHALL work only on a `help wanted` issue assigned to them. `take.yml` SHALL assign a `/take` commenter
+only to an unassigned issue and SHALL comment the holder. `/drop` SHALL unassign the commenter
+([decision 0286](../../../docs/decisions/0286-outside-work-comes-through-a-taken-issue.md)).
+#### Scenario: A free issue is taken
+- **WHEN** a commenter writes `/take` on a `help wanted` issue with no assignee
+- **THEN** the commenter is assigned, and the issue gains a comment `Held by <login>. /drop releases it.` (`take.yml`, job `take`)
+#### Scenario: A taken issue is refused
+- **WHEN** a commenter writes `/take` on a `help wanted` issue that has an assignee
+- **THEN** the issue gains the comment `Already taken. Pick an issue with no assignee.` and its assignee is unchanged
+#### Scenario: The holder drops the issue
+- **WHEN** the assignee writes `/drop` on the issue
+- **THEN** the assignee is unassigned (`take.yml`, job `drop`)
+
 ### Requirement: A write to the board carries its origin
 A write to the board SHALL carry the page's Origin, a peer other than loopback SHALL authenticate, and an agent door SHALL resolve its caller.
 #### Scenario: A foreign page writes
 - **WHEN** a request without the board's Origin, or a remote peer with no login, writes **THEN** `NotThePageTest` and `OriginFilterTest` refuse it
 #### Scenario: An agent calls a tool
 - **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceCallerTest` refuse it; `ToolGateTest` gates tools
-
-### Requirement: Identity is a password hash or an issuer
-A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.
-Logout, a back-off on guessed passwords and one structured line per login SHALL stay [board-security](../board-security/spec.md)'s requirements.
-#### Scenario: Auth is none off loopback
-- **WHEN** `auth` is `none` on a non-loopback bind
-- **THEN** `AuthCheckTest` fails the start; `OidcLoginOnTomcatTest` holds the issuer login, `MasterTokenTest` the token comparison
-#### Scenario: Logout, back-off and audit
-- **WHEN** an owner logs out, a peer guesses, or a login succeeds or fails
-- **THEN** `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest` and `PasswordLoginOutcomeTest` hold the board-security scenarios
-
-### Requirement: Headers, cookies and transport are set for a hostile network
-The board's CSP SHALL name its origin; the server starter SHALL set a secure cookie, session timeout and forwarded headers, the Ingress a tls block.
-#### Scenario: A response leaves the board
-- **WHEN** any response leaves the board **THEN** `BoardAssetsTest` and `BoardVendorLoadTest` hold the policy and the vendored files
-#### Scenario: A server is started behind TLS
-- **WHEN** the server starter or the Ingress is read **THEN** `ServerStarterTest` and `KubernetesManifestsTest` hold the cookie, timeout and tls block
-
-### Requirement: Management is exposed as little as possible
-Only the health probes SHALL be public, metrics and build info SHALL answer the owner, a secret SHALL be named by its environment key.
-#### Scenario: A secret reaches a log
-- **WHEN** a log line would carry a password, a secret or a token
-- **THEN** `LogbackTargetTest` and `failure-cause-from-message` hold the log shape; no secret key is logged in main (grep, 2026-11-16)
-#### Scenario: The owner reads the running process
-- **WHEN** the owner reads `/actuator/metrics` or `/actuator/info` **THEN** `BoardOnTomcatTest` pins both
-#### Scenario: The web surface changes
-- **WHEN** a filter or a route is added **THEN** `ThreatModelTest` fails on one `docs/threat-model.md` omits (V15)
 
 ### Requirement: Liveness, readiness and shutdown are probed
 The process SHALL answer a startup, a liveness and a readiness probe, and SHALL stop gracefully on a signal.
@@ -197,4 +184,3 @@ Every test run SHALL end in mutants on the diff, each survivor judged. The same 
 A gate no stack meets yet SHALL be listed here by what is missing, never silent, each gap once. The work closing it SHALL write the gate above.
 #### Scenario: The open gaps
 - **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit; a board JS line gets Stryker on demand, never per diff: gaps
-
