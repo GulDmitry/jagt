@@ -19,6 +19,12 @@ class AssistantCallKindTest {
   }
 
   @Test
+  void asksOnlyTheMasterReviewToAnswerNowAfterTwelveCalls() {
+    assertThat(AssistantCallKind.MASTER_REVIEW.answerNowAfterCalls()).hasValue(12);
+    assertThat(AssistantCallKind.MASTER_PLAN.answerNowAfterCalls()).isEmpty();
+  }
+
+  @Test
   void readsToolsForTicketRead() {
     assertThat(AssistantCallKind.TICKET_READ.readsTools()).isTrue();
   }

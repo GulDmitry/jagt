@@ -18,6 +18,7 @@ class ReadGateControllerTest {
 
   ReadGateControllerTest() {
     when(envelope.denial(any())).thenReturn(Map.of("hookSpecificOutput", "deny"));
+    when(envelope.advice(any())).thenReturn(Map.of("hookSpecificOutput", "advice"));
   }
 
   @Test
@@ -69,6 +70,36 @@ class ReadGateControllerTest {
             .gate("f1", new ReadGateController.ToolCall("mcp__acme__get_issue", Map.of(), "/tmp"));
 
     assertThat(answered.getBody()).isNull();
+  }
+
+  @Test
+  void adviceAnsweringNowGoesToTheCallReachingTheCountAndToNoOtherCall() {
+    ReadScopes scopes = new ReadScopes();
+    scopes.open("f1", new ReadScope(List.of(), List.of("Read"), false));
+    scopes.answerNowAfter("f1", 2);
+    ReadGateController gate = new ReadGateController(scopes, envelope);
+    var call = new ReadGateController.ToolCall("Read", Map.of(), "/tmp");
+
+    var first = gate.gate("f1", call);
+    var second = gate.gate("f1", call);
+    var third = gate.gate("f1", call);
+
+    assertThat(first.getBody()).isNull();
+    assertThat(second.getBody()).containsEntry("hookSpecificOutput", "advice");
+    assertThat(third.getBody()).isNull();
+  }
+
+  @Test
+  void refusesTheCallReachingTheCountInsteadOfAdvisingIt() {
+    ReadScopes scopes = new ReadScopes();
+    scopes.open("f1", new ReadScope(List.of(), List.of("Read"), false));
+    scopes.answerNowAfter("f1", 1);
+
+    var answered =
+        new ReadGateController(scopes, envelope)
+            .gate("f1", new ReadGateController.ToolCall("WebFetch", Map.of(), "/tmp"));
+
+    assertThat(answered.getBody()).containsEntry("hookSpecificOutput", "deny");
   }
 
   @Test

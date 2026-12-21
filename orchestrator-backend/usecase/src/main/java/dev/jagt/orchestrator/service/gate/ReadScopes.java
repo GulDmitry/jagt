@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.With;
@@ -20,20 +19,32 @@ public class ReadScopes {
   static final int MAX_LINE = 200;
 
   private final Map<String, ReadScope> open = new ConcurrentHashMap<>();
-  private final Set<String> asked = ConcurrentHashMap.newKeySet();
+  private final Map<String, Boolean> refusedByAsked = new ConcurrentHashMap<>();
   private final Map<String, List<String>> heard = new ConcurrentHashMap<>();
-  private final Set<String> refused = ConcurrentHashMap.newKeySet();
+  private final Map<String, Integer> answerNowAfter = new ConcurrentHashMap<>();
 
   public void open(String fence, ReadScope scope) {
     open.put(fence, scope);
+  }
+
+  public void answerNowAfter(String fence, int calls) {
+    answerNowAfter.put(fence, calls);
+  }
+
+  /** True once per fence: on the call that reaches the count its run was to answer by. */
+  public boolean answerNow(String fence) {
+    Integer limit = answerNowAfter.get(fence);
+    return limit != null
+        && heard.getOrDefault(fence, List.of()).size() >= limit
+        && answerNowAfter.remove(fence, limit);
   }
 
   /** False where no call ever asked under the fence: its hook never ran. */
   public boolean close(String fence) {
     open.remove(fence);
     heard.remove(fence);
-    refused.remove(fence);
-    return asked.remove(fence);
+    answerNowAfter.remove(fence);
+    return refusedByAsked.remove(fence) != null;
   }
 
   /**
@@ -54,12 +65,12 @@ public class ReadScopes {
   /** The run under {@code fence} was refused a tool: asking it again meets the same refusal. */
   public void refuse(String fence) {
     if (open.containsKey(fence)) {
-      refused.add(fence);
+      refusedByAsked.put(fence, true);
     }
   }
 
   public boolean refused(String fence) {
-    return refused.contains(fence);
+    return refusedByAsked.getOrDefault(fence, false);
   }
 
   public List<String> heard(String fence) {
@@ -72,7 +83,7 @@ public class ReadScopes {
       return Optional.empty();
     }
     Optional<ReadScope> scope = Optional.ofNullable(open.get(fence));
-    scope.ifPresent(_ -> asked.add(fence));
+    scope.ifPresent(_ -> refusedByAsked.putIfAbsent(fence, false));
     return scope;
   }
 

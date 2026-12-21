@@ -234,7 +234,7 @@ class HeadlessClaude {
     fenced.addAll(
         List.of("--max-budget-usd", String.format(Locale.ROOT, "%.2f", assistant.maxCostUsd())));
     fenced.addAll(cmd.subList(1, cmd.size()));
-    fenced.addAll(readOnlyTools.fence(fence, scope));
+    fenced.addAll(readOnlyTools.fence(fence, scope, kind.answerNowAfterCalls()));
     HeadlessReply reply;
     Optional<String> unheard;
     List<String> calls;

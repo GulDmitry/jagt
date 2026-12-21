@@ -40,6 +40,19 @@ class ReadScopesTest {
   }
 
   @Test
+  void holdsFenceRefusedOnlyOnceToolWasRefusedUnderIt() {
+    ReadScopes scopes = new ReadScopes();
+    scopes.open("f1", new ReadScope(List.of(), List.of(), false));
+    scopes.open("f2", new ReadScope(List.of(), List.of(), false));
+    scopes.ask("f1");
+
+    scopes.refuse("f1");
+
+    assertThat(scopes.refused("f1")).isTrue();
+    assertThat(scopes.refused("f2")).isFalse();
+  }
+
+  @Test
   void handsOutTheScopeOpenedUnderFenceAndCountsTheAsk() {
     ReadScopes scopes = new ReadScopes();
     ReadScope scope = new ReadScope(List.of(), List.of("Read"), false);

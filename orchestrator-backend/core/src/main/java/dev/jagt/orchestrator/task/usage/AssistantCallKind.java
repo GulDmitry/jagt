@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.task.usage;
 
 import java.util.Map;
+import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -48,6 +49,11 @@ public enum AssistantCallKind {
   /** A mapping of text onto a command and a branch's name read nothing outside their prompt. */
   public boolean readsTools() {
     return this != COMMAND_MAP && this != BRANCH_NAME;
+  }
+
+  /** The tool calls after which a read is told once to answer from what it has read. */
+  public OptionalInt answerNowAfterCalls() {
+    return this == MASTER_REVIEW ? OptionalInt.of(12) : OptionalInt.empty();
   }
 
   /** Whether the Master made the call. */
