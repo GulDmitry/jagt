@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeHost;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,26 @@ class IntakeHistoryTest {
     history.turnAway("ABC-42", "nothing routes it");
 
     verify(notifications, times(1)).send(any(Notification.class));
+  }
+
+  @Test
+  void tellsPauseOnceWhileItStandsAndAgainAfterItEnded() {
+    history.pauseOn(3, 3);
+    history.pauseOn(4, 3);
+    history.pauseOff();
+    history.pauseOn(3, 3);
+
+    verify(notifications, times(2))
+        .send(argThat(sent -> "intake waits on your reviews".equals(sent.title())));
+  }
+
+  @Test
+  void keepsNoPauseBesideTheTurnedAwayKeys() throws Exception {
+    history.pauseOn(3, 3);
+    history.turnAway("ABC-42", "nothing routes it");
+
+    assertThat(Files.readAllLines(paths.markerPaths().intakeTurnedAway()))
+        .containsExactly("ABC-42");
   }
 
   @Test

@@ -41,7 +41,8 @@ public final class ConfigRanges {
               c -> c.autoReview().maxIntervalMinutesOrDefault(),
               NO_CEILING,
               c -> c.autoReview().waitMaxMinutes()),
-          new Ranged("tracker.everyMinutes", NO_CEILING, c -> c.tracker().everyMinutes()));
+          new Ranged("tracker.everyMinutes", NO_CEILING, c -> c.tracker().everyMinutes()),
+          new Ranged("tracker.intake.maxYours", NO_CEILING, c -> c.tracker().maxYours()));
 
   private ConfigRanges() {}
 

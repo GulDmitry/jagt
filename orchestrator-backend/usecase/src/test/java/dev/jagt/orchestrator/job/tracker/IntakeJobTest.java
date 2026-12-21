@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 class IntakeJobTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final IntakeCandidates candidates = mock(IntakeCandidates.class);
+  private final IntakeQueue queue = mock(IntakeQueue.class);
   private final IntakeStart starts = mock(IntakeStart.class);
-  private final IntakeJob job = new IntakeJob(configService, candidates, starts);
+  private final IntakeJob job = new IntakeJob(configService, queue, starts);
 
   @Test
   void takesNothingOffTheTrackerWhileIntakeIsOff() {
@@ -32,7 +32,7 @@ class IntakeJobTest {
 
     job.run();
 
-    verify(candidates, never()).waiting(any());
+    verify(queue, never()).waiting(any());
   }
 
   @Test
@@ -49,7 +49,7 @@ class IntakeJobTest {
 
     job.run();
 
-    verify(candidates, never()).waiting(any());
+    verify(queue, never()).waiting(any());
   }
 
   @Test
@@ -64,7 +64,7 @@ class IntakeJobTest {
                 .withTracker(
                     new TrackerConfig(
                         "both", "jira", "jdoe", "In Progress", "Ready for Stage", null)));
-    when(candidates.waiting(any())).thenReturn(Optional.of(List.of(first, second)));
+    when(queue.waiting(any())).thenReturn(Optional.of(List.of(first, second)));
     when(starts.start(first)).thenReturn(false);
 
     job.run();
@@ -82,7 +82,7 @@ class IntakeJobTest {
                 .withTracker(
                     new TrackerConfig(
                         "both", "jira", "jdoe", "In Progress", "Ready for Stage", null)));
-    when(candidates.waiting(any())).thenReturn(Optional.of(List.of(ready)));
+    when(queue.waiting(any())).thenReturn(Optional.of(List.of(ready)));
     AtomicReference<ActionOrigin> openedBy = new AtomicReference<>();
     when(starts.start(ready))
         .thenAnswer(_ -> {
