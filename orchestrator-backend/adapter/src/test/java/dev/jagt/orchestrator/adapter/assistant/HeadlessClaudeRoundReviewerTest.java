@@ -16,6 +16,8 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.OptionalInt;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -84,5 +86,28 @@ class HeadlessClaudeRoundReviewerTest {
             kind));
 
     verify(usage).record(eq(kind), any());
+  }
+
+  @Test
+  void tellsTheMasterReviewToAnswerNowAfterTwelveCalls() {
+    ReadOnlyTools reads = mock(ReadOnlyTools.class);
+    FakeProcesses runner =
+        new FakeProcesses().answering(new Processes.Result(0, "{\"structured_output\":{}}", ""));
+    HeadlessClaudeRoundReviewer reviewer =
+        new HeadlessClaudeRoundReviewer(
+            headlessClaude().build(runner, mock(UsageTracker.class), reads),
+            ClaudeProperties.defaults(),
+            AssistantProperties.empty());
+
+    reviewer.review(
+        new RoundReviewer.Round(
+            "",
+            "Read the round.",
+            List.of(worktree),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW));
+
+    verify(reads).fence(any(), any(), eq(OptionalInt.of(12)));
   }
 }
