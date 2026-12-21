@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class RoundFacts {
   private final TicketTexts tickets;
   private final WorktreeDiffs changes;
   private final SessionRoles roles;
+  private final ReviewedRounds reviewed;
 
   /** Empty until a read of the ticket came back, and again after a restart. */
   public Optional<String> ticket(String taskId) {
@@ -43,8 +45,14 @@ public class RoundFacts {
         .strip();
   }
 
+  /** The changes since the base, or since the last reviewed round's commits where they stand. */
   public String diff(TaskState task) {
-    return changes.diff(task);
+    return changes.diff(task, reviewed.judgedHeads(task));
+  }
+
+  /** Each repository's HEAD, by project. */
+  public Map<String, String> heads(TaskState task) {
+    return changes.heads(task);
   }
 
   /** Every repository's changed paths; empty where git could not answer for one. */

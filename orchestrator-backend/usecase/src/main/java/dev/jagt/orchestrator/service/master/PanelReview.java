@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -75,6 +76,7 @@ public class PanelReview {
     String shared =
         MasterPrompts.shared(
             brief, briefs.author(), config.may(MasterRight.ANSWER), reviews.loadsMcpServer());
+    Map<String, String> heads = sources.quotes().heads(task);
     Optional<QuotedRound> read = sources.quotes().round(taskId, task);
     List<Judgement> judgements = new ArrayList<>();
     if (read.isEmpty()) {
@@ -104,6 +106,9 @@ public class PanelReview {
     List<RoleRead> reads = MasterVerdictFile.reads(roles, judgements);
     boolean allRead = judgements.stream().allMatch(judgement -> judgement.failure().isBlank());
     StoredReview review = StoredReview.of(task, allRead ? diffRead.orElse("") : "", inputs, reads);
+    if (allRead) {
+      sources.reviewed().reviewed(task, heads);
+    }
     return stored.write(
         taskId,
         task,

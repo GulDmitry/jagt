@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.master.NamedTickets;
 import dev.jagt.orchestrator.service.master.PanelPlan;
 import dev.jagt.orchestrator.service.master.PanelReview;
 import dev.jagt.orchestrator.service.master.ReviewSeal;
+import dev.jagt.orchestrator.service.master.ReviewedRounds;
 import dev.jagt.orchestrator.service.master.RoleYields;
 import dev.jagt.orchestrator.service.master.RoundFingerprints;
 import dev.jagt.orchestrator.service.master.RoundQuotes;
@@ -40,7 +41,8 @@ final class JobMasterModel {
                 new MasterDecisions(git.changes()),
                 mock(NamedTickets.class),
                 mock(UnansweredFindings.class)),
-            new RoundFingerprints(charges.facts(), stored));
+            new RoundFingerprints(charges.facts(), stored),
+            new ReviewedRounds());
     MasterPanel panel =
         new MasterPanel(
             new PanelReview(

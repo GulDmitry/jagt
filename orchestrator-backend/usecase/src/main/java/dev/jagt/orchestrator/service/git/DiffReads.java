@@ -31,14 +31,17 @@ public class DiffReads {
    * {@code maxChars}; new files by name.
    */
   public Changes changesSince(Path projectPath, Path worktree, String baseBranch, int maxChars) {
-    List<String> generated = WorktreeFiles.generated(agentRuntime);
     return git.locked(
-        projectPath, () -> readChanges(projectPath, worktree, baseBranch, generated, maxChars));
+        projectPath,
+        () -> changesFrom(worktree, mergeBase(projectPath, worktree, baseBranch), maxChars));
   }
 
-  private Changes readChanges(
-      Path projectPath, Path worktree, String baseBranch, List<String> generated, int maxChars) {
-    String base = mergeBase(projectPath, worktree, baseBranch);
+  /**
+   * What the worktree changed since {@code base}, committed and not, its patch read up to {@code
+   * maxChars}; new files by name. The caller holds the repository's lock.
+   */
+  Changes changesFrom(Path worktree, String base, int maxChars) {
+    List<String> generated = WorktreeFiles.generated(agentRuntime);
     String patch =
         bounded
             .run(worktree, maxChars, List.of("git", "diff", "--no-color", "--no-ext-diff", base))

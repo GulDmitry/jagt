@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
+import dev.jagt.orchestrator.service.master.ReviewedRounds;
 import dev.jagt.orchestrator.service.master.RoundFacts;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -29,7 +30,8 @@ record JobChargesModel(RoundFacts facts, ChargedReviews charged) {
         new RoundFacts(
             new TicketTexts(models, usage, new KeptTicketTexts(base.paths())),
             git.diffs(),
-            sessionRoles().withTranscript(base.runtime()).build());
+            sessionRoles().withTranscript(base.runtime()).build(),
+            new ReviewedRounds());
     ChargedReviews charged =
         new ChargedReviews(
             new RoundReader(models),

@@ -203,5 +203,32 @@ class PanelReviewTest {
           .get()
           .returns("", MasterVerdict::ownDiff);
     }
+
+    @Test
+    void recordsTheCommitsTheRoundWasReadOverWhereEveryReviewerReadIt() {
+      when(briefs.master(eq("ABC-1"), any()))
+          .thenReturn(Optional.of("| QA | is it tested right |"));
+      when(sources.quotes().heads(reviewPending)).thenReturn(Map.of("proj", "abc1234"));
+      when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+      when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
+      state.putTask("ABC-1", reviewPending);
+
+      panel.review("ABC-1", reviewPending, act);
+
+      verify(sources.reviewed()).reviewed(reviewPending, Map.of("proj", "abc1234"));
+    }
+
+    @Test
+    void recordsNoCommitsWhereReviewerCouldNotReadTheRound() {
+      when(briefs.master(eq("ABC-1"), any()))
+          .thenReturn(Optional.of("| QA | is it tested right |"));
+      when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+      when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("no tracker tool"));
+      state.putTask("ABC-1", reviewPending);
+
+      panel.review("ABC-1", reviewPending, act);
+
+      verify(sources.reviewed(), never()).reviewed(any(), any());
+    }
   }
 }

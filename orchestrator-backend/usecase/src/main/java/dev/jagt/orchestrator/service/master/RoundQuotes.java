@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,10 @@ public class RoundQuotes {
 
   List<NamedTickets.Fact> named(String taskId, String question) {
     return named.of(taskId, question);
+  }
+
+  Map<String, String> heads(TaskState task) {
+    return facts.heads(task);
   }
 
   boolean preShipPending(String taskId) {
