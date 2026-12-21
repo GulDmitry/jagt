@@ -3,8 +3,8 @@ plugins {
 }
 
 dependencies {
-    compileOnly 'org.pitest:pitest-entry:1.30.2'
-    testImplementation 'org.pitest:pitest-entry:1.30.2'
+    compileOnly libs.pitest.entry
+    testImplementation libs.pitest.entry
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.junit.jupiter:junit-jupiter-params'
     testImplementation 'org.assertj:assertj-core'
