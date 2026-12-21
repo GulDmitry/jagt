@@ -1,8 +1,8 @@
 import java.time.Duration
 
 plugins {
-    id 'info.solidsoft.pitest' version '1.19.0' apply false
-    id 'net.ltgt.errorprone' version '5.2.0' apply false
+    alias(libs.plugins.pitest) apply false
+    alias(libs.plugins.errorprone) apply false
 }
 
 apply plugin: 'base'

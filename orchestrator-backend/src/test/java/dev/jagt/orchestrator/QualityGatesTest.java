@@ -24,7 +24,7 @@ class QualityGatesTest {
         "Checkstyle" + CONVENTIONS + "dependsOn tasks.withType.Checkstyle",
         "Error Prone" + CONVENTIONS + "apply plugin: 'net.ltgt.errorprone'",
         "Error Prone as errors" + CONVENTIONS + "'-Werror'",
-        "ArchUnit|build.gradle|testImplementation 'com.tngtech.archunit:archunit",
+        "ArchUnit|build.gradle|testImplementation libs.archunit",
         "dependency vulnerability scan in the scan gate"
             + SUITES
             + "gateScan: \\[.*'vulnerabilityScan'",
