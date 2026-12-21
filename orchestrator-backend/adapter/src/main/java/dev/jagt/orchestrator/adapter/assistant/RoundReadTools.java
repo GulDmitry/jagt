@@ -30,8 +30,10 @@ final class RoundReadTools {
   /**
    * The human's own allow rules still load with their MCP servers, so what must never run is denied
    * as well. Git takes {@code --ou} for {@code --output}, which writes a file, and {@code -c} for
-   * any config, an external diff included. {@code find} and {@code rg} each have a form that runs
-   * or writes; a shell read of the fenced file is refused as its own read is.
+   * any config, an external diff included. A writing verb behind {@code git -C <dir>} is refused as
+   * the bare one is, and a shell redirect writes a file whatever command precedes it. {@code find}
+   * and {@code rg} each have a form that runs or writes; a shell read of the fenced file is refused
+   * as its own read is.
    */
   static final List<String> REFUSED_SHELL =
       List.of(
@@ -42,6 +44,13 @@ final class RoundReadTools {
           "git stash*",
           "git restore*",
           "git clean*",
+          "git -C * push*",
+          "git -C * commit*",
+          "git -C * reset*",
+          "git -C * checkout*",
+          "git -C * stash*",
+          "git -C * restore*",
+          "git -C * clean*",
           "git * --ou*",
           "git -c*",
           "git --config-env*",
@@ -53,6 +62,7 @@ final class RoundReadTools {
           "find * -ok*",
           "rg --pre*",
           "rg * --pre*",
+          "*>*",
           "*review_replies.md*");
 
   static final List<String> REFUSED_READ = List.of("**/review_replies.md");

@@ -94,6 +94,11 @@ class OpenCodeRoundReviewerTest {
         .contains(
             "local/qwen-4b",
             "\"git diff*\":\"allow\"",
+            "\"git -C*\":\"allow\"",
+            "\"git -C * push*\":\"deny\"",
+            "\"git -C * commit*\":\"deny\"",
+            "\"git -C * reset*\":\"deny\"",
+            "\"*>*\":\"deny\"",
             "\"./gradlew*\":\"deny\"",
             "\"webfetch\":\"deny\"");
     assertThat(reviewer.loadsMcpServer()).isFalse();
