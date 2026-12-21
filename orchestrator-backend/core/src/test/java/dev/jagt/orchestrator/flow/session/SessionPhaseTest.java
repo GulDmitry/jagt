@@ -70,13 +70,17 @@ class SessionPhaseTest {
       assertThat(SessionPhase.silent(task)).isFalse();
     }
 
-    @Test
-    void isWakeableNotSilentWhereTurnEndedWithNoReportAndProcessRuns() {
+    @ParameterizedTest
+    @CsvSource({"0, 0", "2000, 3000"})
+    void isWakeableNotSilentWhereTurnEndedWithOrWithoutItsOwnReportAndProcessRuns(
+        long workStartedAt, long reportedAt) {
       TaskState task =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb ->
                   wb.session(
                       Session.defaults()
+                          .withWorkStartedAt(workStartedAt)
+                          .withReportedAt(reportedAt)
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
                           .withQuietSince(5_000)
                           .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
@@ -84,24 +88,6 @@ class SessionPhaseTest {
 
       assertThat(SessionPhase.silentSince(task)).isZero();
       assertThat(SessionPhase.wakeableSince(task)).isEqualTo(5_000);
-    }
-
-    @Test
-    void isSilentNotWakeableWhereTurnEndedAfterItsOwnReport() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withWorkStartedAt(2_000)
-                          .withReportedAt(3_000)
-                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                          .withQuietSince(5_000)
-                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
-              .build();
-
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(5_000);
-      assertThat(SessionPhase.wakeableSince(task)).isZero();
     }
 
     @Test
