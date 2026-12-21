@@ -35,16 +35,22 @@ class SessionTurnEffectRetryTest {
 
   static Stream<Arguments> retries() {
     return Stream.of(
-        arguments(Session.Window.State.RUNNING, false, false, 1),
-        arguments(Session.Window.State.RUNNING, true, false, 0),
-        arguments(Session.Window.State.RUNNING, false, true, 0),
-        arguments(Session.Window.State.DEAD_SHELL, false, false, 0));
+        arguments(Session.Window.State.RUNNING, false, false, 1, 200L, 500L),
+        arguments(Session.Window.State.RUNNING, false, false, 1, 0L, 0L),
+        arguments(Session.Window.State.RUNNING, true, false, 0, 0L, 0L),
+        arguments(Session.Window.State.RUNNING, false, true, 0, 0L, 0L),
+        arguments(Session.Window.State.DEAD_SHELL, false, false, 0, 0L, 0L));
   }
 
   @ParameterizedTest
   @MethodSource("retries")
-  void retryNudgesOnlyRunningSessionWithNoDraftAndNoNudgeLeftUnsent(
-      Session.Window.State window, boolean composing, boolean resubmitted, int nudges) {
+  void retryNudgesOnlyRunningSessionWithNoDraftAndNoNudgeLeftUnsentWhateverItsReport(
+      Session.Window.State window,
+      boolean composing,
+      boolean resubmitted,
+      int nudges,
+      long workStartedAt,
+      long reportedAt) {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
@@ -52,6 +58,8 @@ class SessionTurnEffectRetryTest {
             .work(wb ->
                 wb.session(
                     Session.defaults()
+                        .withWorkStartedAt(workStartedAt)
+                        .withReportedAt(reportedAt)
                         .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
                         .withQuietSince(2_000)
                         .withWindow(new Session.Window(window, 1, 0))))

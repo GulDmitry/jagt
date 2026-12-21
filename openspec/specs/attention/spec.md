@@ -189,12 +189,12 @@ reports no changes is a report the turn may end on.
 - **WHEN** a session reports `IN_PROGRESS` with outcome `question` and ends its turn **THEN** the turn end is not refused
 
 ### Requirement: A session silent after its own report is the human's
-A session at an agent-owned status whose turn ended after its own report, and which stays silent past `watchdog.staleAfter`, SHALL be silent, not
-wakeable: its card reads NEEDS YOU and one notification is sent per silence (`SessionPhase`, `SilenceAlert`, `PointCatalogue`). A session whose turn
-ended with no report stays wakeable first.
+A session at an agent-owned status that ended its turn, after its own report or not, with its process running SHALL be woken first.
+The chain of [`cold-prompts`](../cold-prompts/spec.md) wakes it. It is silent only where that chain ends or a wake fails:
+its card reads NEEDS YOU and one notification is sent per silence (`SessionPhase`, `SilenceAlert`, `PointCatalogue`).
 
 #### Scenario: Silence after a turn
-- **WHEN** a session at `IN_PROGRESS` reported, ended its turn and nothing moved past `watchdog.staleAfter`
+- **WHEN** a session at `IN_PROGRESS` reported, ended its turn and its process runs
+- **THEN** it is woken first and the card shows nothing new
+- **WHEN** the chain ends in the `SILENT` stop or a wake fails
 - **THEN** the card shows NEEDS YOU and exactly one notification is sent
-- **WHEN** a session at `IN_PROGRESS` ended its turn with no report and its process runs
-- **THEN** it is woken first and the human is told only where the wake fails
