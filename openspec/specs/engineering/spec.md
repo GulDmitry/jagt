@@ -153,13 +153,15 @@ A dependency with a known vulnerability SHALL fail the `test` job of CI, found b
 - **AND** a base image's scan fails only on a finding with a published fix; the image upgrades its packages when built
 
 ### Requirement: Every source set is formatted, linted and analysed
-Spotless, Checkstyle and Error Prone with NullAway SHALL cover every source set of every module, tests included, with no warning allowed.
+Spotless, Checkstyle, PMD and Error Prone with NullAway SHALL cover every source set of every module, tests included, with no warning allowed.
 #### Scenario: Code is unformatted
 - **WHEN** a source set is not in google-java-format **THEN** `spotlessApply` rewrites it before `compileJava`; board JS: Prettier
 #### Scenario: Code breaks a style rule
 - **WHEN** a source set breaks a Checkstyle rule **THEN** `test` waits for the check and fails; board JS: ESLint, `tsc`
 #### Scenario: Code breaks an analysis
 - **WHEN** any source set breaks Error Prone or NullAway **THEN** its compile fails; `unmarked-packages` holds every package marked
+#### Scenario: A touched source set is analysed by PMD
+- **WHEN** a file of a source set changes **THEN** `testsFor` lists that source set's `pmd` task beside its Checkstyle task
 
 ### Requirement: Every module keeps a coverage floor
 A module SHALL keep 80 percent line coverage, the root's floor its measured ratio.
@@ -184,3 +186,11 @@ Every test run SHALL end in mutants on the diff, each survivor judged. The same 
 A gate no stack meets yet SHALL be listed here by what is missing, never silent, each gap once. The work closing it SHALL write the gate above.
 #### Scenario: The open gaps
 - **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit; a board JS line gets Stryker on demand, never per diff: gaps
+
+### Requirement: A task's wait is reported by reason
+`waitReport --task=<id or alias>` SHALL print the task's wall clock, agent active time and human wait by reason, and write nothing.
+#### Scenario: A task has waits and session logs
+- **WHEN** `waitReport` runs on a task whose record holds waits **THEN** it prints each reason with its count and hours; a wait still open ends now
+- **AND** agent active time counts model gaps up to 5 min, tool calls up to 30 min once (shell calls apart), naming each missing log
+- **AND** the unaccounted time is the wall clock less agent active time and human wait
+- **AND** it prints ids, durations and reasons only

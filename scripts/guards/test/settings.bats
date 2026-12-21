@@ -9,7 +9,7 @@ run_hook() {
 }
 
 @test "every guard has exactly one settings entry" {
-  for g in no-poll-loop no-shared-kill reviewer-read-only read-first; do
+  for g in no-poll-loop no-shared-kill no-change-dir-delete reviewer-read-only read-first; do
     [ "$(hook_for "$g" | wc -l)" -eq 1 ]
   done
 }

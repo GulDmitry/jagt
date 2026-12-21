@@ -31,19 +31,17 @@ The Master SHALL judge by `roles.master.brief`, else the first that exists of `r
 - **WHEN** no brief is copied **THEN** the shipped one judges
 
 ### Requirement: The human's own word stands over the Master
-Every read SHALL quote the human's own words to the session (`AgentTranscript.humanSaid`), messages queued mid-turn included,
-overruling any decision taken for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
-A quote of theirs the read lacks SHALL be theirs to confirm, never a ground to decide.
+Every read SHALL quote the human's words to the session (`AgentTranscript.humanSaid`), mid-turn messages included, overruling decisions taken for them
+([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)). A quote it lacks is theirs to confirm, never a ground to decide.
 #### Scenario: The human's words
 - **WHEN** reading them fails **THEN** the round stops
 - **WHEN** the human types "keep the remap" mid-turn **THEN** `humanSaid` and `read_transcript` carry it
 - **WHEN** a session quotes the human and `<human_said>` lacks the quote **THEN** the Master decides nothing and asks the human
 
 ### Requirement: In act the Master moves for you
-With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a plan that holds as `approve-plan` does, and answer a question. It
-SHALL press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`).
-It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md));
-`mine: [lift]` keeps it yours. Unset, the mode is `act`.
+With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a held plan as `approve-plan` does and answer questions. It SHALL press
+`add-repo` for a session's repository (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`). It SHALL not deploy while
+unrun checks stand. It SHALL decide a suspected loop's stop ([task-stops](../task-stops/spec.md)); `mine: [lift]` keeps it yours. Unset: `act`.
 #### Scenario: What it presses in act
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
 - **THEN** the Master deploys it, never reverts, unless `mine: [deploy]`; unset is `mine: [plan, replan, deploy, revert]`, `[]` hands it the press
@@ -55,8 +53,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; a standing cause logs once
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
-- **WHEN** replies are drafted
-- **THEN** it ships or holds as P1 to P5 and B1 of [review-actors](../review-actors/spec.md) say, never by a rule of its own
+- **WHEN** replies are drafted **THEN** it ships or holds as P1 to P5 and B1 of [review-actors](../review-actors/spec.md) say, never by its own rule
 
 ### Requirement: The human keeps what mine and humanPaths name
 `roles.master.mine` SHALL name the steps (`task/master/MasterRight`) and verbs the human keeps, any `TaskAction` or `GlobalCommand` id.
@@ -108,10 +105,9 @@ at most, then be reported failed, and five more while idle, per turn. It SHALL n
 - **AND** a nudge left in the input gets Enter again, even once idle; after three the relay says it failed; a line that is yours, never
 
 ### Requirement: Only blocking, wrong and unproven stop a round
-A plan or round SHALL be ready unless a finding is blocking, wrong or unproven, the last a `show:` request. Only
-correctness or a stated requirement SHALL stop one; wording, glossary and style SHALL be noise. Advice SHALL be a `#`
-line in `master-review.md`. Its findings SHALL go back to the session, in any mode, and the task to `IN_PROGRESS`,
-until the round ceiling stops it; a finding is the same by file, anchor and kind (`MasterDecisions`).
+A plan or round SHALL be ready unless a finding is blocking, wrong or unproven (a `show:` request). Only correctness or a stated requirement stops
+one; wording, glossary and style SHALL be noise. Advice is a `#` line in `master-review.md`. Its findings SHALL go back to the session, in any mode,
+and the task to `IN_PROGRESS`, until the round ceiling stops it; a finding is the same by file, anchor and kind (`MasterDecisions`).
 #### Scenario: Only advice
 - **WHEN** findings are only unguarded, noise or an unproven premise **THEN** the round is ready
 #### Scenario: A bug test red for another reason
@@ -131,21 +127,29 @@ until the round ceiling stops it; a finding is the same by file, anchor and kind
 - **WHEN** one is unnamed, or elsewhere and fixing no gap stopping the build or checks **THEN** it is `unasked scope`
 
 ### Requirement: A verdict rests on proof
-The Master SHALL read the ticket (else `task_request.md`) and the diff, or a `PLAN_PENDING` task's `plan.md` in one read
-(`MasterPanel.plan`). It SHALL prove each premise by a run, never from the author; an unread ticket proves nothing.
-A diff under 100000 characters SHALL be quoted whole. Past it, each repository gives totals, whole file diffs in path order, `omitted:`.
+The Master SHALL read `task_request.md` first, the ticket beside it and the diff, or a `PLAN_PENDING` task's `plan.md` in one read
+(`MasterPanel.plan`). The request's named source of truth SHALL be the yardstick; a request-ticket conflict is a question for the human.
+It SHALL prove each premise by a run, never the author; an unread ticket proves nothing. A diff under 100000 characters SHALL be quoted whole.
+Past it, each repository gives totals, whole file diffs in path order, `omitted:`.
 #### Scenario: An unprovable finding
-- **WHEN** it cannot prove one
-- **THEN** it asks the session to `show:` it, settling nothing
+- **WHEN** it cannot prove one **THEN** it asks the session to `show:` it, settling nothing
 #### Scenario: The session disputes a finding
-- **WHEN** it disagrees
-- **THEN** it writes `disputed:` with evidence in `task_notes.md`; proven, it reopens even a settled decision
+- **WHEN** it disagrees **THEN** it writes `disputed:` with evidence in `task_notes.md`; proven, it reopens even a settled decision
 #### Scenario: The diff is past the cap
 - **WHEN** ABC-42's diff passes it **THEN** git is read only to it, and the quote names the files and lines it leaves out
 #### Scenario: A round follows a reviewed round
 - **WHEN** an earlier round's commit is still an ancestor of HEAD **THEN** it quotes the diff since it, capped, and the whole diff's per-repo stat
 - **WHEN** ABC-42 has no earlier reviewed round, or a rebase or reset removed its commit **THEN** the whole diff is quoted
 - **AND** each reviewed round keeps its per-repo commit in `master-rounds.json`; the review key still digests the whole diff
+#### Scenario: A ticket and a request both exist
+- **WHEN** ABC-42 has a ticket and a `task_request.md` **THEN** the plan and diff reviews quote both, the request first
+#### Scenario: The request names a source-of-truth document
+- **WHEN** `task_request.md` names `docs/v3.md` as the source of truth
+- **THEN** `plan.md` links each criterion to a section of it, and a dropped criterion is one that document holds
+#### Scenario: A review meets a spec point
+- **WHEN** a review needs a point of the named document **THEN** it reads its entry file and only the linked sections, never the whole document
+#### Scenario: The request and the ticket conflict
+- **WHEN** the request asks what the ticket forbids **THEN** the verdict is a question for the human
 
 ### Requirement: A settled decision holds across rounds
 `master-decisions.md` SHALL hold what earlier rounds settled; a read SHALL quote every list capped, with its total or folded count.
@@ -154,9 +158,8 @@ A diff under 100000 characters SHALL be quoted whole. Past it, each repository g
 - **WHEN** a list passes its cap **THEN** the quote keeps the newest 40 decisions, 50 prompts, the head of notes and plan, 20 repositories
 
 ### Requirement: A task's work stays in the task
-Work a task needs SHALL be done in it, on its own branch, and the Master SHALL open no task: work its answer names as a
-new task opens nothing, the session told only you open a task. A repository the task lacks is asked for and attached,
-never opened as a task: [repo-attach](../repo-attach/spec.md#requirement-a-running-task-gains-a-repository).
+Work a task needs SHALL be done in it on its own branch; the Master SHALL open no task: a task its answer names opens nothing; only you open a task.
+A missing repository is asked for, attached, never opened as one: [repo-attach](../repo-attach/spec.md#requirement-a-running-task-gains-a-repository).
 #### Scenario: The Master's answer holds a `do` line
 - **WHEN** in `act` it answers a session naming `do proj drop the old keys` as a new task **THEN** no task opens; the session does it itself
 
@@ -180,21 +183,18 @@ It answers the hand-back in front; a question, an unread round or an untracked f
 Three tasks in a row the Master moved in `act` ending silent, in a deploy conflict or reverted SHALL stop `act`
 (`MasterBrake`). A silence counts after its own last move; a deploy resets the count, a restart does not.
 #### Scenario: Three tasks it moved end badly in a row
-- **WHEN** the third one is stamped silent, conflicts on deploy or is reverted
-- **THEN** it only judges, across restarts, until you press the header's `act stopped`
+- **WHEN** the third is stamped silent, conflicts on deploy or is reverted **THEN** it only judges, across restarts, until you press `act stopped`
 - **AND** a strike counts when the Master ships ABC-42 and its session falls silent, none where you converse in its window and it idles
 
 ### Requirement: Every Master step is seen in the role's log on the board
-The Master's steps SHALL be lines of its feed, shown by the board's
-[role log](../board/spec.md#requirement-every-enabled-model-roles-log-opens-in-the-boards-pane).
+The Master's steps SHALL be lines of the board's [role log](../board/spec.md#requirement-every-enabled-model-roles-log-opens-in-the-boards-pane).
 Each start rolls `jagt-master.log` into `.1`.
 #### Scenario: You want to know why a window opened or closed
 - **WHEN** the Master answers, asks, returns, starts, ships, deploys or stops `act`
 - **THEN** the Master's log shows it with the task, and an answer with its question and decision
 
 ### Requirement: A Master read is charged under the kind of call it was
-Each read SHALL be metered and logged by its kind: a round `MASTER_REVIEW`, a plan `MASTER_PLAN`, an answer `MASTER_ANSWER`.
-A stopped task SHALL be `MASTER_STOP`, a stop triage `STOP_TRIAGE`, the code reviewer's read of a request `REVIEW_SWEEP`.
-The `master` spend line SHALL sum every Master kind.
+Each read SHALL be metered and logged by its kind: a round `MASTER_REVIEW`, a plan `MASTER_PLAN`, an answer `MASTER_ANSWER`. A stopped task SHALL be
+`MASTER_STOP`, a stop triage `STOP_TRIAGE`, the code reviewer's read of a request `REVIEW_SWEEP`. The `master` spend line SHALL sum every Master kind.
 #### Scenario: A plan is read
 - **WHEN** the Master reads the plan of ABC-42 **THEN** it is charged and logged as `MASTER_PLAN`, never as `MASTER_REVIEW`
