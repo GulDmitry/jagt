@@ -97,10 +97,10 @@ dependencies {
     boardTestImplementation rootProject.libs.playwright
     // The accessibility checker runs in the page from the test's classpath: the board ships none of it.
     boardTestImplementation rootProject.libs.axe.core.playwright
-    boardTestCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-    boardTestAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
-    e2eCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-    e2eAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+    boardTestCompileOnly rootProject.libs.lombok
+    boardTestAnnotationProcessor rootProject.libs.lombok
+    e2eCompileOnly rootProject.libs.lombok
+    e2eAnnotationProcessor rootProject.libs.lombok
 }
 
 tasks.register('playwrightChromium', JavaExec) {

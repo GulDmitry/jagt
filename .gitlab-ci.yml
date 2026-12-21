@@ -15,6 +15,7 @@ workflow:
 default:
   image: eclipse-temurin:25-jdk@sha256:b8705e936964c228dfce359e63dbf08f6c69cb380ed1d576b1f6b1064f15567d
   before_script:
+    - export NODE_VERSION="$(sed -n 's/^nodejs  *//p' .tool-versions)"
     - cd orchestrator-backend
     - export ORG_GRADLE_PROJECT_timed=false
     - export GRADLE_USER_HOME="$CI_PROJECT_DIR/.gradle-home"
@@ -36,9 +37,9 @@ test:
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   script:
-    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz
     - echo "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8  /tmp/node.tar.xz" | sha256sum -c -
-    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v22.23.5-linux-x64/bin:$PATH"
+    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v${NODE_VERSION}-linux-x64/bin:$PATH"
     - ./gradlew --no-daemon gateTest
   artifacts:
     when: on_failure
@@ -60,9 +61,9 @@ audit:
           - board/package-lock.json
         compare_to: refs/heads/main
   script:
-    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz
     - echo "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8  /tmp/node.tar.xz" | sha256sum -c -
-    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v22.23.5-linux-x64/bin:$PATH"
+    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v${NODE_VERSION}-linux-x64/bin:$PATH"
     - ./gradlew --no-daemon gateScan
 
 heavy:
@@ -78,9 +79,9 @@ heavy:
   script:
     - sh scripts/linux-test-deps.sh
     - apt-get install -y --no-install-recommends docker.io docker-compose-v2 curl
-    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz
     - echo "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8  /tmp/node.tar.xz" | sha256sum -c -
-    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v22.23.5-linux-x64/bin:$PATH"
+    - tar -xJf /tmp/node.tar.xz -C /opt && export PATH="/opt/node-v${NODE_VERSION}-linux-x64/bin:$PATH"
     - git config --global user.email "ci@example.com"
     - git config --global user.name "jagt ci"
     - scripts/with-linux-desktop.sh ./gradlew --no-daemon gateHeavy

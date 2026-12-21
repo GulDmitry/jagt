@@ -4,13 +4,13 @@ allprojects {
     apply plugin: 'java'
     apply plugin: 'net.ltgt.errorprone'
 
-    // Versions come from gradle.properties, which every project reads on its own. The centre is IN here: a
+    // Versions come from gradle/libs.versions.toml. The centre is IN here: a
     // ring pinned below the versions the jar ships would have its tests pass against a library nothing runs.
     dependencies {
-        implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+        implementation platform(rootProject.libs.spring.boot.dependencies)
         implementation 'org.jspecify:jspecify'
-        errorprone "com.google.errorprone:error_prone_core:${errorProneVersion}"
-        errorprone "com.uber.nullaway:nullaway:${nullAwayVersion}"
+        errorprone rootProject.libs.errorprone.core
+        errorprone rootProject.libs.nullaway
     }
 
     // A tool writing its state relative to the working directory lands it in a resources folder, gitignored
@@ -28,7 +28,8 @@ allprojects {
 
     java {
         toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
+            languageVersion = providers.fileContents(rootProject.layout.projectDirectory.file('../.tool-versions')).asText
+                .map { JavaLanguageVersion.of((it =~ /(?m)^java\s+(\d+)/)[0][1]) }
         }
     }
 
@@ -183,9 +184,9 @@ allprojects {
 // resolves outside the platform, so its version is named here.
 allprojects {
     dependencies {
-        compileOnly "org.projectlombok:lombok:${lombokVersion}"
-        annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
-        testCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-        testAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+        compileOnly rootProject.libs.lombok
+        annotationProcessor rootProject.libs.lombok
+        testCompileOnly rootProject.libs.lombok
+        testAnnotationProcessor rootProject.libs.lombok
     }
 }
