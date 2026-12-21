@@ -13,6 +13,13 @@ editor and diagram libraries inject style, so `style-src` also admits inline sty
 - **WHEN** the board answers any request
 - **THEN** its `Content-Security-Policy` names `'self'` for `default-src` and `script-src`, no `unsafe-eval` and no host
 
+### Requirement: Headers, cookies and transport are set for a hostile network
+The board's CSP SHALL name its origin; the server starter SHALL set a secure cookie, session timeout and forwarded headers, the Ingress a tls block.
+#### Scenario: A response leaves the board
+- **WHEN** any response leaves the board **THEN** `BoardAssetsTest` and `BoardVendorLoadTest` hold the policy and the vendored files
+#### Scenario: A server is started behind TLS
+- **WHEN** the server starter or the Ingress is read **THEN** `ServerStarterTest` and `KubernetesManifestsTest` hold the cookie, timeout and tls block
+
 ### Requirement: The owner logs out
 `orchestrator.auth.mode` `password` or `oidc` SHALL end the session on `POST /logout`, which carries the page's Origin like every write,
 and delete its cookie. The gear menu SHALL offer `log out` only on a board behind a login (`login` of `GET /api/session`); it replaces no mark.
@@ -72,6 +79,16 @@ The board's title SHALL name that version in its hover.
 - **WHEN** the owner hovers the board's title
 - **THEN** the hover reads `jagt` and the running version
 
+### Requirement: Management is exposed as little as possible
+Only the health probes SHALL be public, metrics and build info SHALL answer the owner, a secret SHALL be named by its environment key.
+#### Scenario: A secret reaches a log
+- **WHEN** a log line would carry a password, a secret or a token
+- **THEN** `LogbackTargetTest` and `failure-cause-from-message` hold the log shape; no secret key is logged in main (grep, 2026-11-16)
+#### Scenario: The owner reads the running process
+- **WHEN** the owner reads `/actuator/metrics` or `/actuator/info` **THEN** `BoardOnTomcatTest` pins both
+#### Scenario: The web surface changes
+- **WHEN** a filter or a route is added **THEN** `ThreatModelTest` fails on one `docs/threat-model.md` omits (V15)
+
 ### Requirement: The policy hashes the import map the board serves
 The `script-src` hashes SHALL be those of the import maps of the folder the board is served from: `orchestrator.board.dir` when set, else the jar's.
 #### Scenario: A board folder with its own import map
@@ -99,6 +116,15 @@ off loopback or forwarded, they answer 401 without the Master token.
 #### Scenario: A second machine
 - **WHEN** `auth` is `none` and `server.address` is not loopback, or `server.publicUrl` is `https://jagt.example.com`
 - **THEN** the start is refused naming `auth`
+
+### Requirement: Identity is a password hash or an issuer
+A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.
+#### Scenario: Auth is none off loopback
+- **WHEN** `auth` is `none` on a non-loopback bind
+- **THEN** `AuthCheckTest` fails the start; `OidcLoginOnTomcatTest` holds the issuer login, `MasterTokenTest` the token comparison
+#### Scenario: Logout, back-off and audit
+- **WHEN** an owner logs out, a peer guesses, or a login succeeds or fails
+- **THEN** `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest` and `PasswordLoginOutcomeTest` hold the board-security scenarios
 
 ### Requirement: A foreign request is refused
 The refused-request door SHALL refuse a foreign Host or Origin unless the host is the `publicUrl`'s or in `auth.allowedHosts`.

@@ -29,6 +29,7 @@ jobs:
       - id: free
         run: gh issue view "$ISSUE" --json assignees --jq 'if (.assignees | length) == 0 then "free" else error("taken") end'
       - run: gh issue edit "$ISSUE" --add-assignee "$WHO"
+      - run: gh issue comment "$ISSUE" --body "Held by $WHO. /drop releases it."
       - if: failure() && steps.free.outcome == 'failure'
         run: gh issue comment "$ISSUE" --body "Already taken. Pick an issue with no assignee."
   drop:
