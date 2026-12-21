@@ -261,6 +261,8 @@ orchestrator:
     startStatus: ""       # `take`: the stage an item must stand in before a machine may start it
     projects: []          # `take`: the tracker projects (boards) work is taken from, by key; empty takes from all
     doneStatus: ""        # `close`: the stage that says the work landed; reaching it closes the task
+    intake:
+      maxYours: 3         # `take`: no item is started while this many open tasks wait on you; unset has no cap
     everyMinutes: 10      # a task the tracker has not moved is then asked about ever less often,
                           # doubling to twice a day, so a deploy nobody finishes stops costing reads
   # It writes what placed an item no label could place to `memory/routing.md`, one rule per line, each with

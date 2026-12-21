@@ -107,8 +107,8 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-validation-reports-every-violation-at-once)
 - **Tickets through your MCP** — Tracker and code host are read through your own MCP servers; jagt holds no token.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-ticket-is-read-through-the-humans-mcp-servers)
-- **Tracker intake and close** — Ready tickets open tasks, done ones close them, Markdown files too. Key: `orchestrator.tracker.mode`, off by default.
-  [spec](../openspec/specs/protocol/spec.md#requirement-tracker-stages-open-and-close-tasks)
+- **Tracker intake and close** — Ready tickets open tasks, done ones close them, Markdown files too; `tracker.mode`, off by default.
+  `tracker.intake.maxYours` caps it on your reviews. [spec](../openspec/specs/unattended-work/spec.md#requirement-three-jobs-read-the-tracker)
 - **Says why** — A session's report and a new task each give one sentence why, read in the step's hover.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
 

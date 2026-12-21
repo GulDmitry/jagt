@@ -717,7 +717,8 @@ public record ConfigFile(
       @Nullable String doneStatus,
       @Nullable Integer everyMinutes,
       @Nullable List<String> projects,
-      @Nullable String file) {
+      @Nullable String file,
+      @With(AccessLevel.NONE) @Nullable Intake intake) {
 
     private static final String FILE_WORKFLOW = "file";
 
@@ -728,7 +729,7 @@ public record ConfigFile(
         @Nullable String startStatus,
         @Nullable String doneStatus,
         @Nullable Integer everyMinutes) {
-      this(mode, workflow, assignee, startStatus, doneStatus, everyMinutes, null, null);
+      this(mode, workflow, assignee, startStatus, doneStatus, everyMinutes, null, null, null);
     }
 
     public static TrackerConfig defaults() {
@@ -748,6 +749,11 @@ public record ConfigFile(
 
     public int everyMinutesOrDefault() {
       return everyMinutes == null ? 10 : everyMinutes;
+    }
+
+    /** Null where intake is not capped by the human's reviews. */
+    public @Nullable Integer maxYours() {
+      return intake == null ? null : intake.maxYours();
     }
 
     /**
@@ -775,5 +781,9 @@ public record ConfigFile(
     private static boolean blank(@Nullable String value) {
       return value == null || value.isBlank();
     }
+
+    /** {@code maxYours}: the open tasks waiting on the human past which intake starts none. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Intake(@Nullable Integer maxYours) {}
   }
 }

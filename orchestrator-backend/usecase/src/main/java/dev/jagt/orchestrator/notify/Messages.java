@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.notify.template.MessageTemplate;
 import dev.jagt.orchestrator.notify.template.TaskFields;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
+import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Arrays;

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 public class IntakeJob implements BackgroundJob {
 
   private final ConfigService configService;
-  private final IntakeCandidates candidates;
+  private final IntakeQueue queue;
   private final IntakeStart starts;
 
   @Override
@@ -50,7 +50,7 @@ public class IntakeJob implements BackgroundJob {
     }
     // Stamped as the tracker's so the record says who chose each repository, which is what a later
     // routing may learn from and what it must not.
-    for (IntakeCandidates.Ready ready : candidates.waiting(starts.held()).orElse(List.of())) {
+    for (IntakeCandidates.Ready ready : queue.waiting(tracker).orElse(List.of())) {
       if (!OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready))) {
         return;
       }
