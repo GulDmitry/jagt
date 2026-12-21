@@ -1,1 +1,2 @@
 983e9e8e1c7e7b5bef34ea0ab4e28f57b6793ec6 pushed with Case: new where the stand replay scenario exists; no force-push rewrites it
+5ca7a6601b5eca99aaeb12587ed10338779fc72f pushed with Case: new before its scenario existed; the scenario landed by change jagt-760
