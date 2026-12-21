@@ -238,7 +238,7 @@ status but leave CI_POLLING for REVIEW_PENDING. Once answered, report IN_PROGRES
 authorises one commit and push with its message, lingering text nothing.
 Changes after a ship stay uncommitted, for review. Before reverting uncommitted work, save it as a patch named in task_notes.md.
 5. IN_PROGRESS while working. Before handing back, try the change as its user meets it: your check sets up and
-resets its own state and manual steps, and passes twice in a row first. What you cannot try
+resets its own state and manual steps, and passes twice in a row before REVIEW_PENDING. What you cannot try
 here, prove on your own branch before ship. Done (tests
 green, `<self_review>` clean, `task_notes.md` rewritten), a review round or a red build:
 REVIEW_PENDING with a summary, never asking to ship. Plan first where a sentence below says so: read the code it
