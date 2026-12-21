@@ -28,6 +28,7 @@ public class HerdrApi {
 
   private static final String SERVER_DOWN = "server_not_running";
   private static final String PANE_GONE = "pane_not_found";
+  private static final String TAB_GONE = "tab_not_found";
 
   private static final int START_TRIES = 100;
   private static final Duration START_POLL = Duration.ofMillis(100);
@@ -74,6 +75,16 @@ public class HerdrApi {
       throw unreadable(failed);
     } catch (IllegalStateException failed) {
       throw unreadable(failed);
+    }
+  }
+
+  public void closeTab(String session, String tabId) {
+    try {
+      call(session, "tab.close", Map.of("tab_id", tabId));
+    } catch (Failed failed) {
+      if (!TAB_GONE.equals(failed.code())) {
+        throw failed;
+      }
     }
   }
 
