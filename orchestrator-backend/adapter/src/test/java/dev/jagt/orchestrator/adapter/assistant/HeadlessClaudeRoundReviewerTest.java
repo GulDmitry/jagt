@@ -48,11 +48,34 @@ class HeadlessClaudeRoundReviewerTest {
         .isEqualTo(offersPress);
     assertThat(argv.get(argv.indexOf("--tools") + 1)).isEqualTo("Read,Grep,Glob,Bash");
     assertThat(argv.subList(argv.indexOf("--allowedTools"), argv.size()))
-        .contains("Bash(git diff:*)", "Bash(git log:*)")
+        .contains(
+            "Bash(git diff:*)",
+            "Bash(git log:*)",
+            "Bash(grep:*)",
+            "Bash(rg:*)",
+            "Bash(cat:*)",
+            "Bash(head:*)",
+            "Bash(tail:*)",
+            "Bash(ls:*)",
+            "Bash(wc:*)",
+            "Bash(find:*)",
+            "Bash(git ls-tree:*)",
+            "Bash(git cat-file:*)")
         .noneMatch(tool -> tool.startsWith("Write") || tool.startsWith("Edit"))
         .noneMatch(tool -> tool.startsWith("Bash(git push") || tool.startsWith("Bash(curl"));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
-        .contains("Write", "Edit", "Bash(git push:*)", "Bash(git commit:*)");
+        .contains(
+            "Write",
+            "Edit",
+            "Bash(git push:*)",
+            "Bash(git commit:*)",
+            "Bash(find * -exec*)",
+            "Bash(find * -delete*)",
+            "Bash(find * -fprint*)",
+            "Bash(find * -ok*)",
+            "Bash(rg * --pre*)",
+            "Bash(*review_replies.md*)",
+            "Read(**/review_replies.md)");
   }
 
   @ParameterizedTest

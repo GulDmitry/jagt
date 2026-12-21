@@ -64,7 +64,7 @@ public class PanelPlan {
                         sources.quotes().planFile(task),
                         read.get(),
                         config.may(MasterRight.ANSWER),
-                        reviews.loadsMcpServer()),
+                        sources.ticket().now()),
                     RoundSources.worktrees(task),
                     config.modelOrInherited(),
                     RoundReviewer.Round.Reader.DECIDER,
