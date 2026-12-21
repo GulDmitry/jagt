@@ -77,7 +77,8 @@ final class Applying {
       case null -> throw new IllegalArgumentException("effect");
       case TaskEffect.Lands lands -> task.withStatus(lands.to(), message, event, now);
       case TaskEffect.Stops stops ->
-          task.withWork(w -> w.withStop(stops.stop().countedOn(task.placement().requests())));
+          task.withWork(w -> w.withStop(stops.stop().countedOn(task.placement().requests())))
+              .withStanding(s -> s.withPendingStop(null));
       case TaskEffect.ClearsStop _ -> task.lifted(now);
       case TaskEffect.Lifts _ -> task.lifted(now).withWork(w -> w.withTier(lowered(task)));
       case TaskEffect.Escalates _ -> task.lifted(now).withWork(w -> w.withTier(raised(task)));

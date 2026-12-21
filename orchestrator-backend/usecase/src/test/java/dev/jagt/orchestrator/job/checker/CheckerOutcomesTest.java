@@ -132,7 +132,9 @@ class CheckerOutcomesTest {
 
     checker.unread("ABC-42", "ticket");
 
-    TaskStop stop = Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().stop());
+    assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
+    TaskStop stop =
+        Objects.requireNonNull(state.task("ABC-42").orElseThrow().standing().pendingStop());
     assertThat(stop.trigger()).isEqualTo(TaskStop.Trigger.ACCEPTANCE_UNREAD);
     assertThat(stop.evidence()).isEqualTo("no ticket to check against");
   }

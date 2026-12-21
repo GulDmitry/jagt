@@ -142,7 +142,7 @@ class CaseDoorTest {
     }
 
     @Test
-    void stopsTheTaskWhereHumanSetsOffStepNoCaseNamesAtItsStatus() throws Exception {
+    void owesTheMissToTheRowWhereHumanSetsOffStepNoCaseNamesAtItsStatus() throws Exception {
       Files.createDirectories(root.resolve("roles/session"));
       Files.writeString(
           root.resolve("roles/session/cases.md"),
@@ -161,7 +161,8 @@ class CaseDoorTest {
           OriginContext.as(ActionOrigin.BOARD, () -> door.opens("ABC-42", Step.ACCEPTANCE_ROUND));
 
       assertThat(result.admitted()).isFalse();
-      assertThat(state.task("ABC-42").orElseThrow().work().stop())
+      assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
+      assertThat(state.task("ABC-42").orElseThrow().standing().pendingStop())
           .extracting(TaskStop::trigger)
           .isEqualTo(TaskStop.Trigger.MISS);
     }

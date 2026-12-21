@@ -54,11 +54,7 @@ class VerificationEffectSilenceTest {
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     ReconcileEffects effects =
         new ReconcileEffects(
-            List.of(
-                new VerificationEffect(
-                    new VerificationStops(mock(Verification.class), stops, state),
-                    statusReports,
-                    state)),
+            List.of(new VerificationEffect(mock(Verification.class), stops, statusReports, state)),
             stops);
     Reconciliations flow = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(10));

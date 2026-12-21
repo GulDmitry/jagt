@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.time.Clock;
 import java.time.Duration;
@@ -38,7 +39,7 @@ class ReconcilerRetriesAndStopsTest {
         arguments(new ProgressStep.Verifying(), 1, 0),
         arguments(new ProgressStep.HostRead(), 0, 0),
         arguments(new ProgressStep.InfraRerun(), 2, 0),
-        arguments(new ProgressStep.JudgeRound(), 0, 0),
+        arguments(new ProgressStep.JudgeRound(), 1, 0),
         arguments(new ProgressStep.Deploy(), 0, 0));
   }
 
@@ -58,6 +59,29 @@ class ReconcilerRetriesAndStopsTest {
         arguments(new ProgressStep.HostRead(), TaskStop.Trigger.CHECKS),
         arguments(new ProgressStep.InfraRerun(), TaskStop.Trigger.INFRA),
         arguments(new ProgressStep.Deploy(), TaskStop.Trigger.DEPLOY_UNREAD));
+  }
+
+  static Stream<Arguments> owed() {
+    return Stream.of(
+        arguments(TaskStop.Trigger.MISS),
+        arguments(TaskStop.Trigger.ACCEPTANCE_FAILED),
+        arguments(TaskStop.Trigger.ACCEPTANCE_UNREAD));
+  }
+
+  @ParameterizedTest
+  @MethodSource("owed")
+  void aStopFactIsWrittenByTheRowAsTheMissesAndAcceptanceStopsAre(TaskStop.Trigger trigger) {
+    TaskStop owed = new TaskStop(trigger, 5L, "the fact's own words");
+    TaskState task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.pending(new Standing.Pending(null, owed)))
+            .build();
+    Reconciler reconciler =
+        new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
+
+    Decision decided = reconciler.decide(Stored.of(chart, task), 60_000L);
+
+    assertThat(decided).isEqualTo(new Decision.Stop(new ProgressStep.JudgeRound(), owed));
   }
 
   @ParameterizedTest

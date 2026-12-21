@@ -15,7 +15,6 @@ import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -36,6 +35,9 @@ import org.jspecify.annotations.Nullable;
 public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets budgets) {
 
   Decision decide(Stored task, long now) {
+    if (task.pendingStop() != null) {
+      return new Decision.Stop(new ProgressStep.JudgeRound(), task.pendingStop());
+    }
     Optional<TaskMove.Ticked> ticked = ticked(task);
     if (ticked.isPresent()) {
       ProgressStep step =
@@ -43,6 +45,15 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
       return new Decision.Land(step, ticked.get());
     }
     List<ProgressStep> steps = inFlight(task);
+    Optional<Decision> claim =
+        steps.stream()
+            .filter(ProgressStep.JudgeRound.class::isInstance)
+            .map(step -> missed(step, task.beats().get(step), now))
+            .flatMap(Optional::stream)
+            .findFirst();
+    if (claim.isPresent()) {
+      return claim.get();
+    }
     Optional<Decision> red =
         steps.stream().filter(step -> redRead(step, task)).findFirst().map(Reconciler::red);
     if (red.isPresent()) {
@@ -108,8 +119,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
           chart.get(REQUEST) == RequestPhase.OPEN
               && (HandOverStatuses.waitsOnTheHost(status) || StatusSets.READ.contains(status));
       case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
-      case ProgressStep.JudgeRound round ->
-          holder == Holder.Fixed.ARBITER && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
+      case ProgressStep.JudgeRound round -> task.beats().containsKey(step);
       case ProgressStep.Deploy deploy -> deploying(chart) && task.deploy() != Pipeline.GREEN;
     };
   }

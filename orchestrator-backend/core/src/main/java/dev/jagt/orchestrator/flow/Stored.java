@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.statechart.Configuration;
 import java.util.HashMap;
@@ -9,19 +10,24 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The stored facts a decision reads: the chart, the last pipeline reads, the beats, and whether the
- * last listed read counted every thread resolved.
+ * The stored facts a decision reads: the chart, the last pipeline reads, the beats, whether the
+ * last listed read counted every thread resolved, and any stop fact the row still owes.
  */
 record Stored(
     Configuration chart,
     Pipeline checks,
     Pipeline deploy,
     Map<ProgressStep, Beat> beats,
-    boolean resolved) {
+    boolean resolved,
+    @Nullable TaskStop pendingStop) {
 
   private static @Nullable StepBeat storedBeat(ProgressStep step, TaskState task) {
     StepBeat stored = task.standing().beats().get(step.id());
-    return step instanceof ProgressStep.Verifying ? VerificationBeat.current(task, stored) : stored;
+    return switch (step) {
+      case ProgressStep.Verifying _ -> VerificationBeat.current(task, stored);
+      case ProgressStep.JudgeRound _ -> JudgeRoundBeat.current(task, stored);
+      case null, default -> stored;
+    };
   }
 
   /** A beat stored under an id no step has is not read. */
@@ -40,6 +46,7 @@ record Stored(
         Pipeline.of(task.checks().read()),
         task.work().deploymentOrNone().heldByRedPipeline() ? Pipeline.RED : Pipeline.UNKNOWN,
         beats,
-        task.checks().resolved());
+        task.checks().resolved(),
+        task.standing().pendingStop());
   }
 }

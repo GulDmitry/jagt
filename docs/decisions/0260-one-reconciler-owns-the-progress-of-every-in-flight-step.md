@@ -28,7 +28,7 @@ Accepted 2026-11-26.
 | VERIFICATION (status VERIFYING) | wait for the job's next run · none · hand-back to the human naming that it did not run |
 | HOST_READ (request open) | none · none · CHECKS past `checksMinutes`, ending on the read (WAIT froze it: S3); red keeps the loop guards |
 | INFRA_RERUN (`InfraPhase` armed) | rerun the failed jobs twice · none · INFRA |
-| JUDGE_ROUND (a claim open) | none · none · turn to the human |
+| JUDGE_ROUND (a claim open) | undo and claim once more · none · turn to the human |
 | DEPLOY (in flight until the post-merge pipeline and the acceptance check are green; the session may not leave) | finish from recorded steps; red once · none · DEPLOY_CONFLICT or DEPLOY_UNREAD |
 
 - **A lost reach of jagt's own** suspends the row's clock and marks the board's head, never a card. An exhausted policy logs one ERROR, sets one

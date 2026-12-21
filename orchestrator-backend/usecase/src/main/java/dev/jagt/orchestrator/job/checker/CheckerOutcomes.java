@@ -63,7 +63,7 @@ public class CheckerOutcomes {
       return notStanding(taskId);
     }
     if (!decline.failure().isBlank()) {
-      doors.stops().stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, decline.failure());
+      doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, decline.failure());
       return AcceptanceEnding.FAILED;
     }
     if (decline.dispute().isBlank()) {
@@ -179,8 +179,8 @@ public class CheckerOutcomes {
   /** The round cannot start without {@code input}: the stop ends on a read that finds it. */
   public void unread(String taskId, String input) {
     doors
-        .stops()
-        .stop(taskId, TaskStop.Trigger.ACCEPTANCE_UNREAD, "no " + input + " to check against");
+        .owed()
+        .owe(taskId, TaskStop.Trigger.ACCEPTANCE_UNREAD, "no " + input + " to check against");
     log.atWarn()
         .setMessage("acceptance input unread")
         .addKeyValue("task", taskId)
@@ -193,7 +193,7 @@ public class CheckerOutcomes {
   }
 
   private void failed(String taskId, AcceptanceVerdict verdict) {
-    doors.stops().stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, verdict.failure());
+    doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, verdict.failure());
     log.atWarn()
         .setMessage("acceptance check failed")
         .addKeyValue("task", taskId)

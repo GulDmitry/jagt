@@ -35,7 +35,7 @@ final class ReconcilerFlightModel {
     if (world.deployReds() > 0) {
       beats.put(deploy, new Beat(deploy, 0, lastAt, last.attempts(), world.deployReds()));
     }
-    return new Stored(world.chart(), world.checks(), world.deploy(), beats, true);
+    return new Stored(world.chart(), world.checks(), world.deploy(), beats, true, null);
   }
 
   ReconcilerWorldModel reflight(ReconcilerWorldModel world) {

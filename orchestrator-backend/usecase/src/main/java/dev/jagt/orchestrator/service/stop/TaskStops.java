@@ -143,7 +143,7 @@ public class TaskStops {
       AtomicReference<@Nullable TaskState> stoppedTask) {
     if (task.work().stopped()) {
       standing.set(task.work().stop());
-      return task;
+      return task.withStanding(s -> s.withPendingStop(null));
     }
     TaskState recorded = record.apply(task);
     Optional<TaskStop> stop = check.apply(recorded);
