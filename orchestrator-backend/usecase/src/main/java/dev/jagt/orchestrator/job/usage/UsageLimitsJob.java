@@ -59,7 +59,7 @@ public class UsageLimitsJob implements BackgroundJob {
         .ifPresent(reading -> {
           if (reading.answer()
               instanceof SubscriptionUsage.Read(SubscriptionUsage.Snapshot snapshot)) {
-            alerts.after(snapshot, reading.at()).forEach(notifications::send);
+            alerts.after(snapshot).forEach(notifications::send);
           }
         });
   }

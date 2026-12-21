@@ -32,12 +32,17 @@ The job SHALL send a `USAGE` banner (`job/usage/UsageAlerts`) once per window pe
 - **THEN** one banner says `week window at 95%`, and no later poll before its reset, nor a restart, repeats it
 
 #### Scenario: Money starts flowing
-- **WHEN** a window reads 100% while paid usage is enabled, or paid usage rises
-- **THEN** one banner says `paid usage started`, with what is spent of the limit
+- **WHEN** a window covering every model (`5h`, `week`) reads 100% while paid usage is enabled
+- **THEN** one banner says `paid usage started`, with what is spent of the limit, until that window resets
+
+#### Scenario: Spend rises inside every window
+- **WHEN** paid spend rises while every window covering every model reads below 100% **THEN** no `paid usage started` banner is sent
+
+#### Scenario: A model window fills
+- **WHEN** only a model-scoped window (`week-<model>`) reads 100% **THEN** no `paid usage started` banner is sent
 
 #### Scenario: Paid usage nears its limit
-- **WHEN** paid usage reaches a `paidThresholds` share of its monthly limit
-- **THEN** one banner says so, until it reads below that share again
+- **WHEN** paid usage reaches a `paidThresholds` share of its monthly limit **THEN** one banner says so, until it reads below that share again
 
 ### Requirement: Stats shows the limits
 `stats` SHALL open with the last read (`UsageStatsRenderer`): each window's use and reset, and paid usage spent of its
@@ -46,8 +51,7 @@ Its cost line gives the median and p90 cost of deployed tasks, each also as a sh
 the weekly window's used % over the cost of the tasks finished in that window, times the cost.
 
 #### Scenario: A failed read
-- **WHEN** the last read failed
-- **THEN** `stats` says `could not read` with its cause, never that no limit applies
+- **WHEN** the last read failed **THEN** `stats` says `could not read` with its cause, never that no limit applies
 
 #### Scenario: Nothing read yet
 - **WHEN** no read has run **THEN** `stats` carries no limits section
@@ -57,8 +61,7 @@ the weekly window's used % over the cost of the tasks finished in that window, t
 - **THEN** the cost line shows median 20 USD (4 % of a week) and p90 30 USD (6 % of a week)
 
 #### Scenario: The window is unread
-- **WHEN** the weekly window or its recorded spend is unread
-- **THEN** the share reads unknown and the USD figures stay
+- **WHEN** the weekly window or its recorded spend is unread **THEN** the share reads unknown and the USD figures stay
 
 ### Requirement: jagt's own spend outlives a restart
 Every metered call SHALL add to `usage-by-day.jsonl` beside `state.json`, one line per period and kind (`UsageLedger`):
@@ -79,8 +82,7 @@ It adds no board mark.
 - **THEN** the line sums them to 0.35 and its `maxCallCostUsd` is 0.30
 
 #### Scenario: A line written before the maximum was kept
-- **WHEN** a call is metered into a line without `maxCallCostUsd`
-- **THEN** the line reads and its `maxCallCostUsd` is that call's cost
+- **WHEN** a call is metered into a line without `maxCallCostUsd` **THEN** its `maxCallCostUsd` is that call's cost
 
 ### Requirement: A stop on a full window arms one wake
 With `usageLimits.wakeOnReset: true` (default false, and off when `usageLimits.enabled` is false), a usage-limit stop SHALL
@@ -159,8 +161,6 @@ The `stats` report SHALL end with the median `costUsd` of finished tasks that re
 
 #### Scenario: The median
 - **WHEN** deployed tasks cost 1.00 and 4.00 and a third has none **THEN** the median is 2.50 over 2 of 3
-
-#### Scenario: Nothing known
 - **WHEN** no deployed task has a `costUsd` **THEN** `stats` says the median is `unknown`
 
 #### Scenario: A task started on a routed rung
