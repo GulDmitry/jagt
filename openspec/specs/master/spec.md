@@ -69,8 +69,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
 - **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`
 #### Scenario: A command is closed to the Master
-- **WHEN** the Master runs `do`, `resume`, `act` or `jobs`
-- **THEN** the first three are refused with their own reason, `jobs` runs as the Master's
+- **WHEN** the Master runs `do`, `resume`, `act` or `jobs` **THEN** the first three are refused with their own reason, `jobs` runs as its own
 #### Scenario: A session asks for a repository, or it is kept for you
 - **WHEN** a session names a configured project it lacks and the Master holds `repo`
 - **THEN** it presses `add-repo` once per request, answers in no prose, pings nobody; with `mine: [repo]` it presses nothing, you are pinged once
@@ -80,8 +79,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **AND** a ticket the question names is read from the tracker and answered by its status; unreadable, the question is yours
 - **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
   Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.
-- **AND** before it asks you, the Master searches the plan, task notes, decisions and code; what one settles it answers, citing the file
-- **AND** only a question none of them settles waits for you
+- **AND** before it asks you, it searches the plan, notes, decisions and code and answers what one settles, citing the file; else you
 - **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
 #### Scenario: The answer is a move the Master holds
 - **WHEN** the answer is `ship` or `deploy`, `mine` keeps neither it nor its step, and the tree and drafts are as the Master read them
@@ -105,8 +103,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 A nudge SHALL wait while the human types in the window; one left in the input SHALL get Enter again, three times
 at most, then be reported failed, and five more while idle, per turn. It SHALL name no author. Waits: `agent.submitWait`, `agent.draftPoll`.
 #### Scenario: You are typing
-- **WHEN** instructions arrive mid-line
-- **THEN** they wait for your line
+- **WHEN** instructions arrive mid-line **THEN** they wait for your line
 - **AND** a nudge left in the input gets Enter again, even once idle; after three the relay says it failed; a line that is yours, never
 
 ### Requirement: Only blocking, wrong and unproven stop a round
@@ -126,10 +123,8 @@ until the round ceiling stops it; a finding is the same by file, anchor and kind
 - **AND** a plan review returns every finding in one round; a plan still holding findings after its second round is one question to you
 - **AND** the session fixes every instance its diff holds of a finding's pattern, not only the one cited
 #### Scenario: A skipped check or an unasked removal
-- **WHEN** a round skipped the acceptance check
-- **THEN** it is not ready, or a question where it cannot be
-- **WHEN** it removes an endpoint or version unasked
-- **THEN** it is a question, not a verdict
+- **WHEN** a round skipped the acceptance check **THEN** it is not ready, or a question where it cannot be
+- **WHEN** it removes an endpoint or version unasked **THEN** it is a question, not a verdict
 #### Scenario: A side change
 - **WHEN** a fix in a file ABC-42 changes is named on a `side-change:` line of `task_notes.md` **THEN** it is no `unasked scope`
 - **WHEN** one is unnamed, or elsewhere and fixing no gap stopping the build or checks **THEN** it is `unasked scope`
@@ -146,6 +141,10 @@ A diff under 100000 characters SHALL be quoted whole. Past it, each repository g
 - **THEN** it writes `disputed:` with evidence in `task_notes.md`; proven, it reopens even a settled decision
 #### Scenario: The diff is past the cap
 - **WHEN** ABC-42's diff passes it **THEN** git is read only to it, and the quote names the files and lines it leaves out
+#### Scenario: A round follows a reviewed round
+- **WHEN** an earlier round's commit is still an ancestor of HEAD **THEN** it quotes the diff since it, capped, and the whole diff's per-repo stat
+- **WHEN** ABC-42 has no earlier reviewed round, or a rebase or reset removed its commit **THEN** the whole diff is quoted
+- **AND** each reviewed round keeps its per-repo commit in `master-rounds.json`; the review key still digests the whole diff
 
 ### Requirement: A settled decision holds across rounds
 `master-decisions.md` SHALL hold what earlier rounds settled; a read SHALL quote every list capped, with its total or folded count.

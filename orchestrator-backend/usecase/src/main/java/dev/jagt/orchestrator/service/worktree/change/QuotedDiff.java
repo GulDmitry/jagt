@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
 import dev.jagt.orchestrator.service.git.Changes;
+import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.Totals;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * One repository's changes as a prompt quotes them: whole, or as git's totals with the whole file
@@ -14,6 +16,29 @@ record QuotedDiff(String project, Changes changes) {
   private static final String FILE_START = "diff --git ";
 
   private static final String NEW_FILES = "New files, not in the diff: ";
+
+  static String capped(String lines, int maxLines) {
+    List<String> all = lines.lines().toList();
+    String kept = all.stream().limit(maxLines).collect(Collectors.joining("\n", "", "\n"));
+    return all.size() > maxLines
+        ? kept + "... " + (all.size() - maxLines) + " more lines\n"
+        : all.isEmpty() ? "(none)\n" : kept;
+  }
+
+  /** The parts, whole while they fit one read, else each repository within its share. */
+  static String fit(List<Object> parts) {
+    String whole =
+        parts.stream()
+            .map(part -> part instanceof QuotedDiff diff ? diff.whole() : (String) part)
+            .collect(Collectors.joining());
+    if (whole.length() <= DiffReads.MAX_READ) {
+      return whole;
+    }
+    int share = DiffReads.MAX_READ / parts.size();
+    return parts.stream()
+        .map(part -> part instanceof QuotedDiff diff ? diff.within(share) : (String) part)
+        .collect(Collectors.joining());
+  }
 
   String whole() {
     String patch = changes.patch();

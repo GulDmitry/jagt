@@ -6,11 +6,13 @@ import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.git.BoundedGit;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.CommitReads;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitCommands;
 import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.git.WorktreeRemoval;
+import dev.jagt.orchestrator.service.worktree.change.RoundDiffs;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.testing.FakeProcesses;
@@ -32,7 +34,10 @@ record JobGitModel(
             new StackedBase(git));
     WorktreeDiffs diffs =
         new WorktreeDiffs(
-            base.config(), diffReads, new ChangedFiles(git, base.runtime(), diffReads));
+            base.config(),
+            diffReads,
+            new ChangedFiles(git, base.runtime(), diffReads),
+            new RoundDiffs(base.config(), diffReads, new CommitReads(git, diffReads)));
     return new JobGitModel(git, removal, changes, diffs);
   }
 }

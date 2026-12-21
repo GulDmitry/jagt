@@ -32,7 +32,7 @@ class PanelPlanLogTest {
         new PanelPlan(
             mock(ChargedReviews.class),
             briefs,
-            new RoundSources(quotes, fingerprints),
+            new RoundSources(quotes, fingerprints, new ReviewedRounds()),
             mock(MasterReview.class));
     try (FakeLogCapture log = new FakeLogCapture(PanelPlan.class)) {
 
