@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
@@ -124,11 +125,7 @@ public class CheckerOutcomes {
                     "acceptance: not met; relayed",
                     opensTheTurn),
             opened -> reports.undoClaim(taskId, task, opened));
-    boolean sent =
-        OriginContext.asChecker(
-            role.id(),
-            () ->
-                relay.relay(taskId, Step.ACCEPTANCE_ROUND, facts, StepRelay.Delivery.ROUND, claim));
+    boolean sent = relayed(taskId, facts, claim);
     if (sent) {
       String digest =
           Objects.requireNonNull(Objects.requireNonNull(task.work().deployment()).askedDigest());
@@ -144,6 +141,17 @@ public class CheckerOutcomes {
         .addKeyValue("sent", sent)
         .log();
     return sent;
+  }
+
+  private boolean relayed(String taskId, String facts, StepRelay.Claim claim) {
+    try {
+      return OriginContext.asChecker(
+          role.id(),
+          () -> relay.relay(taskId, Step.ACCEPTANCE_ROUND, facts, StepRelay.Delivery.ROUND, claim));
+    } catch (TaskMovedOn _) {
+      log.atDebug().setMessage("round dropped").addKeyValue("task", taskId).log();
+      return false;
+    }
   }
 
   private void unprovable(String taskId, AcceptanceVerdict verdict) {
