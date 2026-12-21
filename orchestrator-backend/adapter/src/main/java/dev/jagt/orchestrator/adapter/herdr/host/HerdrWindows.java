@@ -70,7 +70,7 @@ public class HerdrWindows {
 
   boolean close(String session, String tabId) {
     try {
-      api.call(session, "tab.close", Map.of("tab_id", tabId));
+      api.closeTab(session, tabId);
       return true;
     } catch (IllegalStateException failed) {
       log.atWarn()

@@ -50,6 +50,10 @@ last activity SHALL be the time jagt last saw its screen change, which herdr doe
 - **WHEN** a screen is first read, then read again unchanged, then changed
 - **THEN** its activity is the first read's time, unchanged, then the changing read's time
 
+#### Scenario: closing an absent tab is a quiet success
+- **WHEN** herdr refuses `tab.close` because the tab is already gone (`tab_not_found`)
+- **THEN** jagt counts the window closed and logs no warning
+
 ### Requirement: A renamed key reads as its old name until a release drops it
 `sessionHost`, `tmuxCommand`, `tmuxSocket`, `viewer.tmuxSession`, `kittyCommand` and `kittyFontSize` SHALL read as `multiplexer`,
 `tmux.command`, `tmux.socket`, `viewer.session`, `kitty.command` and `kitty.fontSize` until release 0.32.0 drops them;
