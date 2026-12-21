@@ -1,4 +1,4 @@
 dependencies {
     api project(':core')
-    implementation "net.sourceforge.pmd:pmd-java:${pmdVersion}"
+    implementation libs.pmd.java
 }

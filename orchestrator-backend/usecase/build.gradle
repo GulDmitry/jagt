@@ -11,12 +11,12 @@ dependencies {
     // itself — the config is re-read on every access, which Spring's own one-shot binding cannot do.
     implementation 'org.yaml:snakeyaml'
     implementation libs.commons.io
-    testFixturesImplementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    testFixturesImplementation platform(libs.spring.boot.dependencies)
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter'
-    testFixturesCompileOnly platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    testFixturesCompileOnly platform(libs.spring.boot.dependencies)
     testFixturesCompileOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation "net.jqwik:jqwik:${jqwikVersion}"
+    testImplementation libs.jqwik
     testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
