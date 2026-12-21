@@ -44,8 +44,8 @@ class OpenCodeGate {
     return Map.of(URL_VARIABLE, hooks.readGateUrl(fence));
   }
 
-  boolean refused(String fence) {
-    return tools.refused(fence);
+  int refusals(String fence) {
+    return tools.refusals(fence);
   }
 
   int heardCalls(String fence) {

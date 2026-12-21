@@ -141,7 +141,7 @@ class HeadlessClaudeTest {
                           + "\"StructuredOutput\",\"error\":\"curl: not found\"}]}",
                       ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
-      when(reads.refused(any())).thenReturn(true);
+      when(reads.refusals(any())).thenReturn(1);
       when(reads.lift(any())).thenReturn(Optional.of("no call reached the read gate"));
 
       var answer =
@@ -177,16 +177,16 @@ class HeadlessClaudeTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true,false,true", "false,true,true", "false,false,false"})
+    @CsvSource({"1,0,true", "0,2,true", "0,0,false"})
     void saysRetriedReadWasRefusedWhenEitherAttemptWasRefusedAtTheGate(
-        boolean first, boolean second, boolean expected) {
+        int first, int second, boolean expected) {
       FakeProcesses runner =
           new FakeProcesses()
               .answeringInTurn(
                   new Processes.Result(0, "{\"result\":\"The request is open.\"}", ""),
                   new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
-      when(reads.refused(any())).thenReturn(first, second);
+      when(reads.refusals(any())).thenReturn(first, second);
 
       var answer =
           headlessClaude()

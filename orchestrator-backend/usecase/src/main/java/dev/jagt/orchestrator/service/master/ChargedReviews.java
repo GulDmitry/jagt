@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
+import dev.jagt.orchestrator.service.gate.GateRefusals;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.reach.SessionReach;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -24,6 +25,7 @@ public class ChargedReviews {
   private final UsageTracker usage;
   private final TrustedGitState trusted;
   private final SessionReach reach;
+  private final GateRefusals refusals;
 
   /** Why git must not run for the task, parked on it; empty where it may. */
   public Optional<String> distrust(String taskId) {
@@ -37,6 +39,7 @@ public class ChargedReviews {
     }
     var read = rounds.read(round.reaching(reach.beside()));
     usage.chargeTask(taskId, read.usage());
+    refusals.readGate(taskId, read.refusals());
     log.atInfo()
         .setMessage("master call charged")
         .addKeyValue("task", taskId)

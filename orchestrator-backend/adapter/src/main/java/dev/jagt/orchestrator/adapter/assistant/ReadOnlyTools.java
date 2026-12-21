@@ -183,9 +183,9 @@ class ReadOnlyTools {
     return scopes.heard(fence);
   }
 
-  /** Whether the fence refused a call of the run, asked before {@link #lift} forgets it. */
-  boolean refused(String fence) {
-    return scopes.refused(fence);
+  /** How many calls the fence refused, asked before {@link #lift} forgets them. */
+  int refusals(String fence) {
+    return scopes.refusals(fence);
   }
 
   /**

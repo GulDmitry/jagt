@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.session.Wake;
+import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -233,7 +234,8 @@ public record TaskView(
             webLink(task.ticket().ticketUrl()),
             task.work().tier() != null && task.work().tier().raised()
                 ? task.work().tier().current()
-                : null),
+                : null,
+            task.gate().refusals().getOrDefault(RefusalKind.READ_GATE, 0)),
         new Standing(
             task.standing().status(),
             statusLabel(task, round),
@@ -334,7 +336,9 @@ public record TaskView(
       @Nullable String project,
       @Nullable String title,
       @Nullable String ticketUrl,
-      @Nullable String tier) {}
+      @Nullable String tier,
+      // The calls of a Master read for this task the read gate refused.
+      int masterRefusals) {}
 
   public record Standing(
       TaskStatus status,

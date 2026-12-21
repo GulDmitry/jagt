@@ -9,18 +9,14 @@ import java.util.function.Function;
  * One question to a model plus what it cost. Empty {@code facts} = unavailable or failed; the usage
  * is reported all the same, a call that failed having been paid for. {@code failure} is the read's
  * own sentence for what stopped it, blank where none was given. {@code refused} marks a read
- * stopped by a tool the read gate refused: the same question is refused again. {@code reach} is set
- * where the failure is jagt's own lost reach.
+ * stopped by a tool the read gate refused: the same question is refused again; {@code refusals}
+ * counts the calls it refused. {@code reach} is set where the failure is jagt's own lost reach.
  */
 public record Answer<T>(
-    Optional<T> facts,
-    TokenUsage usage,
-    String failure,
-    boolean refused,
-    Optional<ReachLost> reach) {
+    Optional<T> facts, TokenUsage usage, String failure, int refusals, Optional<ReachLost> reach) {
 
   public Answer(Optional<T> facts, TokenUsage usage, String failure, boolean refused) {
-    this(facts, usage, failure, refused, Optional.empty());
+    this(facts, usage, failure, refused ? 1 : 0, Optional.empty());
   }
 
   public Answer(Optional<T> facts, TokenUsage usage, String failure) {
@@ -29,6 +25,10 @@ public record Answer<T>(
 
   public Answer(Optional<T> facts, TokenUsage usage) {
     this(facts, usage, "");
+  }
+
+  public boolean refused() {
+    return refusals > 0;
   }
 
   public static <T> Answer<T> failed(TokenUsage usage, String failure) {
@@ -40,7 +40,7 @@ public record Answer<T>(
    * task's.
    */
   public static <T> Answer<T> unreached(ReachLost lost) {
-    return new Answer<>(Optional.empty(), TokenUsage.NONE, lost.said(), false, Optional.of(lost));
+    return new Answer<>(Optional.empty(), TokenUsage.NONE, lost.said(), 0, Optional.of(lost));
   }
 
   /** Never happened, so it cost nothing. */
@@ -50,6 +50,6 @@ public record Answer<T>(
 
   /** Shapes the facts while carrying the cost through untouched. */
   public <R> Answer<R> map(Function<? super T, ? extends R> mapper) {
-    return new Answer<>(facts.map(mapper), usage, failure, refused, reach);
+    return new Answer<>(facts.map(mapper), usage, failure, refusals, reach);
   }
 }

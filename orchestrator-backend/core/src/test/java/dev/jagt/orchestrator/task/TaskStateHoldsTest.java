@@ -26,6 +26,17 @@ class TaskStateHoldsTest {
   }
 
   @Test
+  void addsTheTimesGivenToTheKindsCountAcrossRefusals() {
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+
+    TaskState refused =
+        task.withGate(g -> g.refused(RefusalKind.READ_GATE, 2))
+            .withGate(g -> g.refused(RefusalKind.READ_GATE, 3));
+
+    assertThat(refused.gate().refusals()).containsEntry(RefusalKind.READ_GATE, 5);
+  }
+
+  @Test
   void addsMeteredUsageToWhatWasMeteredBefore() {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
