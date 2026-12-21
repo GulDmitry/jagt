@@ -5,6 +5,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
@@ -122,12 +124,14 @@ class ReconcilerHostReadsTest {
             0L,
             new Decision.Stay()),
         arguments(
-            "the judge round the master holds waits on a missed beat",
+            "the judge round past its claim leaves it to the human",
             Map.of("lifecycle", "PLAN_PENDING"),
             Pipeline.UNKNOWN,
             Map.of(round, new Beat(round, 0, 0, 1, 0)),
-            60_000L,
-            new Decision.Stay()),
+            60_600L,
+            new Decision.Land(
+                round,
+                new TaskMove.MasterNoted(new MasterNote.Left("judge round"), MasterPhase.LEFT))),
         arguments(
             "a second red deploy read lands the conflict",
             Map.of("lifecycle", "DEPLOYED", "deploy", "LANDING"),
@@ -162,7 +166,8 @@ class ReconcilerHostReadsTest {
       Decision expected) {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(regions);
-    Stored task = new Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true);
+    Stored task =
+        new Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true, null);
 
     Decision decided = reconciler.decide(task, now);
 
@@ -175,7 +180,12 @@ class ReconcilerHostReadsTest {
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "READ"));
     Stored task =
         new Stored(
-            chart.chart().configuration(plain), Pipeline.RUNNING, Pipeline.UNKNOWN, Map.of(), true);
+            chart.chart().configuration(plain),
+            Pipeline.RUNNING,
+            Pipeline.UNKNOWN,
+            Map.of(),
+            true,
+            null);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
@@ -186,7 +196,12 @@ class ReconcilerHostReadsTest {
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "UNREAD"));
     Stored task =
         new Stored(
-            chart.chart().configuration(plain), Pipeline.GREEN, Pipeline.UNKNOWN, Map.of(), true);
+            chart.chart().configuration(plain),
+            Pipeline.GREEN,
+            Pipeline.UNKNOWN,
+            Map.of(),
+            true,
+            null);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
@@ -229,6 +244,11 @@ class ReconcilerHostReadsTest {
     TaskState bare = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     String generation = String.valueOf(bare.standing().statusSince());
     TaskState task = bare.withStanding(s -> s.withBeat(id, new StepBeat(1, 2, 3, 4, generation)));
+    if (step instanceof ProgressStep.JudgeRound) {
+      Standing.PendingClaim.Saved saved = Standing.PendingClaim.Saved.of(task);
+      Turn none = task.work().turnOrNone();
+      task = task.withStanding(s -> s.withClaim(new Standing.PendingClaim(saved, saved, none)));
+    }
 
     Stored stored = Stored.of(chart, task);
 

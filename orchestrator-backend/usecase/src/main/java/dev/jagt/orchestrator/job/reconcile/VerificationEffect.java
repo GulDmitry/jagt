@@ -3,7 +3,15 @@ package dev.jagt.orchestrator.job.reconcile;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.plan.Probe;
+import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,9 +25,12 @@ public class VerificationEffect implements StepEffect {
 
   static final String NOT_RUN = "verification did not run: no verdict came within its deadline";
 
-  private final VerificationStops stops;
+  private final Verification verification;
+  private final TaskStops stops;
   private final AgentStatusReports statusReports;
   private final StateService state;
+
+  private static final int MAX_FILES = 10;
 
   @Override
   public ProgressStep step() {
@@ -31,7 +42,7 @@ public class VerificationEffect implements StepEffect {
 
   @Override
   public void repeated(String taskId) {
-    stops.stopOnRepeat(taskId);
+    state.task(taskId).ifPresent(task -> stopOnRepeat(taskId, task));
   }
 
   @Override
@@ -48,5 +59,42 @@ public class VerificationEffect implements StepEffect {
             StageStatuses.awaitingVerification(task.standing().status())
                 && task.standing().statusSince() == statusSince)
         .ifPresent(_ -> statusReports.verified(true, NOT_RUN, taskId));
+  }
+
+  private void stopOnRepeat(String taskId, TaskState task) {
+    List<String> base =
+        verification.failingOutsideTheDiff(
+            task, task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT));
+    if (base.isEmpty()) {
+      stops.stop(
+          taskId,
+          TaskStop.Trigger.UNCHANGED_FAILURE,
+          "handed back the tree its verification failed on: "
+              + standing(task)
+              + failedOutput(task));
+      return;
+    }
+    String more = base.size() > MAX_FILES ? ", +" + (base.size() - MAX_FILES) + " more" : "";
+    stops.stop(
+        taskId,
+        TaskStop.Trigger.BASE_RED,
+        "verification fails only in files the task did not change: "
+            + String.join(", ", base.stream().limit(MAX_FILES).toList())
+            + more
+            + failedOutput(task));
+  }
+
+  private static String failedOutput(TaskState task) {
+    String output = task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT);
+    return output.isEmpty() ? "" : "\n" + output;
+  }
+
+  private static String standing(TaskState task) {
+    String probes =
+        task.gate().probes().stream()
+            .filter(Probe::failed)
+            .map(Probe::toString)
+            .collect(Collectors.joining("; "));
+    return probes.isEmpty() ? "the project's verify command" : probes;
   }
 }

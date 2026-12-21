@@ -54,7 +54,7 @@ class ReportEffectsTest {
     state = stateService().withRoot(dir).build();
     realStops = taskStops().withRoot(dir).build(state, clock);
     StopDoors real = taskStops().withRoot(dir).doors(state, clock);
-    stopDoors = new StopDoors(stops, real.endings(), real.lifts(), real.rounds());
+    stopDoors = new StopDoors(stops, real.endings(), real.lifts(), real.rounds(), real.owed());
     turns = new TurnDoors(taskTurns().build(state, clock), new TurnMarks(state));
     effects =
         new ReportEffects(

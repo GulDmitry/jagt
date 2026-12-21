@@ -49,10 +49,8 @@ class VerificationEffectTest {
     AgentStatusReports statusReports = mock(AgentStatusReports.class);
     VerificationEffect effect =
         new VerificationEffect(
-            new VerificationStops(
-                mock(Verification.class),
-                taskStops().withRoot(root).build(state, new FakeClock()),
-                state),
+            mock(Verification.class),
+            taskStops().withRoot(root).build(state, new FakeClock()),
             statusReports,
             state);
 
@@ -110,10 +108,7 @@ class VerificationEffectTest {
     Verification verification = mock(Verification.class);
     when(verification.failingOutsideTheDiff(any(), anyString())).thenReturn(files);
     VerificationEffect effect =
-        new VerificationEffect(
-            new VerificationStops(verification, stops, state),
-            mock(AgentStatusReports.class),
-            state);
+        new VerificationEffect(verification, stops, mock(AgentStatusReports.class), state);
 
     effect.repeated("ABC-42");
 

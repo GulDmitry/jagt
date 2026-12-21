@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
 import java.util.Optional;
@@ -20,7 +21,7 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
       case ProgressStep.HostRead read -> new StepPolicy(read, deadline, 0, 0, 1);
       case ProgressStep.InfraRerun rerun ->
           new StepPolicy(rerun, deadline, ProgressStep.InfraRerun.RERUNS, 0, 2);
-      case ProgressStep.JudgeRound round -> new StepPolicy(round, deadline, 0, 0, 0);
+      case ProgressStep.JudgeRound round -> new StepPolicy(round, deadline, 1, 0, 0);
       case ProgressStep.Deploy deploy -> new StepPolicy(deploy, deadline, 0, 0, 1);
     };
   }
@@ -33,7 +34,11 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
           Optional.of(new Decision.Land(step, new TaskMove.Verified(true)));
       case ProgressStep.HostRead read -> stopped(TaskStop.Trigger.CHECKS, now);
       case ProgressStep.InfraRerun rerun -> stopped(TaskStop.Trigger.INFRA, now);
-      case ProgressStep.JudgeRound round -> Optional.empty();
+      case ProgressStep.JudgeRound round ->
+          Optional.of(
+              new Decision.Land(
+                  step,
+                  new TaskMove.MasterNoted(new MasterNote.Left("judge round"), MasterPhase.LEFT)));
       case ProgressStep.Deploy deploy -> stopped(TaskStop.Trigger.DEPLOY_UNREAD, now);
     };
   }
