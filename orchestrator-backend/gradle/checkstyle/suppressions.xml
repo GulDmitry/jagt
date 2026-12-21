@@ -3,6 +3,6 @@
         "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <suppressions>
     <!-- 0143: each line names its reason and estimated cost (weekly points, estimate); zero is the target. -->
-    <!-- TrackerConfig holds the nine keys of one yml section; a flat key cannot move into a group without renaming it in every user's jagt.yml. Cost: 1 point, estimate. -->
+    <!-- TrackerConfig holds the ten keys of one yml section; a flat key cannot move into a group without renaming it in every user's jagt.yml. Cost: 1 point, estimate. -->
     <suppress checks="RecordComponentNumber" files="ConfigFile\.java"/>
 </suppressions>

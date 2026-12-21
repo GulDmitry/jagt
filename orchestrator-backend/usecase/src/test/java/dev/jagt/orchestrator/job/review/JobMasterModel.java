@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.master.RoleYields;
 import dev.jagt.orchestrator.service.master.RoundFingerprints;
 import dev.jagt.orchestrator.service.master.RoundQuotes;
 import dev.jagt.orchestrator.service.master.RoundSources;
+import dev.jagt.orchestrator.service.master.TicketReaches;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 
 final class JobMasterModel {
@@ -42,7 +43,8 @@ final class JobMasterModel {
                 mock(NamedTickets.class),
                 mock(UnansweredFindings.class)),
             new RoundFingerprints(charges.facts(), stored),
-            new ReviewedRounds());
+            new ReviewedRounds(),
+            new TicketReaches(charges.charged(), base.config()));
     MasterPanel panel =
         new MasterPanel(
             new PanelReview(

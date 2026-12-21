@@ -75,7 +75,7 @@ public class PanelReview {
     List<PanelRole> roles = applying.isEmpty() ? named : applying;
     String shared =
         MasterPrompts.shared(
-            brief, briefs.author(), config.may(MasterRight.ANSWER), reviews.loadsMcpServer());
+            brief, briefs.author(), config.may(MasterRight.ANSWER), sources.ticket().now());
     Map<String, String> heads = sources.quotes().heads(task);
     Optional<QuotedRound> read = sources.quotes().round(taskId, task);
     List<Judgement> judgements = new ArrayList<>();

@@ -250,6 +250,20 @@ class ConfigFileTest {
     }
 
     @Test
+    void readsNoCriteriaFieldWhereNoneIsConfigured() {
+      assertThat(ConfigFile.TrackerConfig.defaults().criteriaFieldOrBlank()).isEmpty();
+    }
+
+    @Test
+    void namesTheConfiguredCriteriaFieldWithoutItsSurroundingSpaces() {
+      ConfigFile.TrackerConfig tracker =
+          new ConfigFile.TrackerConfig(
+              null, null, null, null, null, null, null, null, " Acceptance Criteria ", null);
+
+      assertThat(tracker.criteriaFieldOrBlank()).isEqualTo("Acceptance Criteria");
+    }
+
+    @Test
     void takesWorkFromEveryTrackerProjectWhereNoneIsNamed() {
       assertThat(ConfigFile.TrackerConfig.defaults().projectsOrAll()).isEmpty();
     }

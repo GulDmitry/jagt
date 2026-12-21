@@ -87,7 +87,7 @@ public class MasterStopPanel {
         + " `return: <the instruction to the session>` or"
         + " `human: <why>`.\n"
         + "- premises: what it rests on, each with provenBy.\n"
-        + "- failure: blank unless something stopped you reading, then what.\n"
+        + MasterPrompts.FAILURE
         + "</output_format>\n"
         + "Respond directly, no preamble.";
   }

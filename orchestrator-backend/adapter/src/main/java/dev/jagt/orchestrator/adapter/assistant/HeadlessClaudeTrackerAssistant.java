@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.TicketSearch;
 import dev.jagt.orchestrator.protocol.read.TicketText;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
 
   private final HeadlessClaude claude;
+  private final ConfigService configService;
 
   @Override
   public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
@@ -69,6 +71,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + "\" with the matching MCP tool; if it is a URL, follow it.</task>\n"
             + "<rules>Answer text with its summary, description, acceptance criteria and every"
             + " comment, each under its own heading, VERBATIM: never summarise, shorten or add."
+            + criteria(configService.load().tracker().criteriaFieldOrBlank())
             + FAILURE_RULE
             + DATA_RULE
             + "</rules>\n"
@@ -127,6 +130,14 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
 
   static String text(JsonNode n) {
     return n.path("text").asString("").strip();
+  }
+
+  private static String criteria(String field) {
+    return field.isEmpty()
+        ? ""
+        : " The acceptance criteria sit in the tracker field \""
+            + field
+            + "\": read that field and copy its value under the acceptance criteria heading.";
   }
 
   /** What the last answer got wrong, appended so the next one is not the same answer. */

@@ -76,7 +76,7 @@ public class PanelAnswer {
                         tracker.stream().map(NamedTickets.Fact::line).toList(),
                         stuck,
                         allowed),
-                    reviews.loadsMcpServer()),
+                    sources.ticket().now()),
                 RoundSources.worktrees(task),
                 config.modelOrInherited(),
                 RoundReviewer.Round.Reader.DECIDER,
