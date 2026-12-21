@@ -8,12 +8,17 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.reach.ReachHold;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +32,7 @@ class RoundsTest {
       new Rounds(
           configService,
           _ -> false,
-          new ReachOffers(() -> false, () -> false),
+          new ReachOffers(() -> false, () -> false, _ -> null),
           _ -> null,
           new Checkers(new TaskChart(Composition.builtIn())));
 
@@ -120,7 +125,7 @@ class RoundsTest {
         new Rounds(
                 configService,
                 standing -> Objects.equals(standing, task),
-                new ReachOffers(() -> false, () -> false),
+                new ReachOffers(() -> false, () -> false, _ -> null),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn())))
             .of(task, ConfigFile.defaults());
@@ -151,11 +156,32 @@ class RoundsTest {
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false),
+            new ReachOffers(() -> false, () -> false, _ -> null),
             _ -> "credential check fails",
             new Checkers(new TaskChart(Composition.builtIn())));
 
     assertThat(held.of(task, ConfigFile.defaults()).reach().sessionHeld())
         .isEqualTo("credential check fails");
+  }
+
+  @Test
+  void roundCarriesTheLostReachTheTasksCodeHostWaitsOn() {
+    ReachLedger ledger = new ReachLedger();
+    ledger.lost(new ReachLost("gh", "git.example.test", List.of(), "token rejected"));
+    TaskState task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+            .repos(
+                List.of(new TaskRepo("proj", "/wt", "https://git.example.test/team/app.git", null)))
+            .build();
+    Rounds waiting =
+        new Rounds(
+            configService,
+            _ -> false,
+            new ReachOffers(() -> false, () -> false, new ReachHold(ledger)),
+            _ -> null,
+            new Checkers(new TaskChart(Composition.builtIn())));
+
+    assertThat(waiting.of(task, ConfigFile.defaults()).reach().waitsOn())
+        .isEqualTo("gh at git.example.test: token rejected");
   }
 }

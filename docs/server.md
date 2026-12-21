@@ -185,7 +185,7 @@ The board is the person's view and needs a browser login: it has no view of the 
 
 | question | command |
 |----------|---------|
-| what is stuck, what is every task doing | `list_tasks`; with a login, `GET /state` |
+| what is stuck, what is every task doing, which seam is lost | `list_tasks`, ending with each lost reach and the tasks it holds; with a login, `GET /state` |
 | why a task stopped | `read_record` `stops`, then `stops-reviewed`; the cause of a failure is in `backend-log` |
 | what jagt itself did or failed at | `read_record` `backend-log`, `master-log` (under `logging: console` the two are what stdout carried) |
 | what a session said and did | `read_transcript` with the task id |

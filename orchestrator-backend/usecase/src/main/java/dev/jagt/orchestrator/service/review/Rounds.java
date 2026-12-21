@@ -44,7 +44,7 @@ public class Rounds implements PhaseProfiles {
         .withRequestless(requestless.stands(task))
         .withReach(
             offers
-                .facts()
+                .facts(task)
                 .withRequireApproval(config.deploy().requireApprovalOrDefault())
                 .withSessionHeld(hold.held(task)));
   }

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.review;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.job.TaskJob;
+import dev.jagt.orchestrator.port.reach.CredentialRejection;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -14,6 +15,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -71,14 +73,26 @@ public class VerifyJob implements TaskJob {
       rounds.failedAgain(taskId);
       return;
     }
-    Optional<String> failure = verification.failure(task, () -> rounds.started(taskId));
-    if (failure.isPresent()) {
+    List<String> failures = verification.failures(task, () -> rounds.started(taskId));
+    List<String> refused = failures.stream().filter(CredentialRejection::inBuildLog).toList();
+    List<String> real = failures.stream().filter(said -> !refused.contains(said)).toList();
+    if (!real.isEmpty()) {
       if (rounds.stillThisRound(taskId, task, Step.VERIFY)) {
         rounds.returned(
-            taskId, task, key, Step.VERIFY, failure.get(), "verification failed; relayed");
+            taskId,
+            task,
+            key,
+            Step.VERIFY,
+            String.join("\n\n", real),
+            "verification failed; relayed");
       }
       return;
     }
+    probeRound(taskId, task, key, refused);
+  }
+
+  private void probeRound(
+      String taskId, TaskState task, Optional<String> key, List<String> refusedCommands) {
     List<Probe> probed = verification.probed(taskId, task, () -> rounds.started(taskId));
     if (!rounds.stillThisRound(taskId, task, Step.PROBES)) {
       return;
@@ -86,7 +100,17 @@ public class VerifyJob implements TaskJob {
     if (!probed.isEmpty()) {
       stateService.updateTask(taskId, current -> current.withGate(g -> g.withProbes(probed)));
     }
-    List<Probe> failed = probed.stream().filter(Probe::failed).toList();
+    List<Probe> failing = probed.stream().filter(Probe::failed).toList();
+    List<Probe> rejected = failing.stream().filter(VerifyJob::refused).toList();
+    List<String> unverified =
+        Stream.concat(
+                refusedCommands.stream().map(said -> said.lines().findFirst().orElse(said)),
+                rejected.stream().map(Probe::toString))
+            .toList();
+    if (!unverified.isEmpty()) {
+      rounds.unverified(taskId, unverified);
+    }
+    List<Probe> failed = failing.stream().filter(probe -> !rejected.contains(probe)).toList();
     if (failed.isEmpty()) {
       statusReports.verified(true, "verified", taskId);
       return;
@@ -98,5 +122,9 @@ public class VerifyJob implements TaskJob {
         Step.PROBES,
         failed.stream().map(Probe::result).collect(Collectors.joining("\n\n")),
         "plan probe failed; relayed");
+  }
+
+  private static boolean refused(Probe probe) {
+    return probe.excerpt() != null && CredentialRejection.inBuildLog(probe.excerpt());
   }
 }

@@ -11,9 +11,11 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,13 +26,24 @@ class HostCliTest {
   private final Processes processes = mock(Processes.class);
   private final ReachLedger reach = new ReachLedger();
   private final HostCli cli =
-      new HostCli(processes, reach, "sh", host -> List.of("auth", "login", "--hostname", host));
+      new HostCli(
+          processes,
+          reach,
+          "sh",
+          host -> List.of("auth", "login", "--hostname", host),
+          new TokenVariables(_ -> Optional.empty(), List.of()));
 
   @Nested
   class LostReachCause {
     @Test
     void startupRefusesSelectedCliMissingFromPathNamingTheKey() {
-      HostCli missing = new HostCli(processes, reach, "no-such-host-cli", _ -> List.of());
+      HostCli missing =
+          new HostCli(
+              processes,
+              reach,
+              "no-such-host-cli",
+              _ -> List.of(),
+              new TokenVariables(_ -> Optional.empty(), List.of()));
 
       assertThat(missing.missing("orchestrator.codeHost"))
           .extracting(Problem::key)
@@ -39,7 +52,13 @@ class HostCliTest {
 
     @Test
     void cliMissingFromPathIsLostReachWithNoCommandToFixIt() {
-      HostCli missing = new HostCli(processes, reach, "no-such-host-cli", _ -> List.of());
+      HostCli missing =
+          new HostCli(
+              processes,
+              reach,
+              "no-such-host-cli",
+              _ -> List.of(),
+              new TokenVariables(_ -> Optional.empty(), List.of()));
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenThrow(new IllegalStateException("Failed to start"));
 
@@ -67,7 +86,13 @@ class HostCliTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"HTTP 401: Bad credentials", "HTTP 403: Forbidden"})
+    @ValueSource(
+        strings = {
+          "HTTP 401: Bad credentials",
+          "HTTP 403: Forbidden",
+          "error: your token has expired",
+          "the token has been revoked"
+        })
     void hostRefusingTheLoginIsLostReachWithTheClisLoginAsTheFix(String refusal) {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(1, "", refusal));
@@ -86,6 +111,82 @@ class HostCliTest {
       Answer<String> answer = cli.run("git.example.invalid", List.of("api"));
 
       assertThat(answer.reach().orElseThrow().fix()).isEmpty();
+    }
+  }
+
+  @Nested
+  class SignInRead {
+    private final ReachLost rejected =
+        new ReachLost("sh", "git.example.invalid", List.of(), "token rejected");
+
+    @Test
+    void signedInCliEndsTheLostReachOfItsHost() {
+      reach.lost(rejected);
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "ok", ""));
+
+      Answer<String> answer = cli.authenticated("git.example.invalid");
+
+      assertThat(answer.facts()).isPresent();
+      assertThat(reach.standing()).isEmpty();
+    }
+
+    @Test
+    void signedOutCliKeepsTheLostReachOfItsHost() {
+      reach.lost(rejected);
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", "The token is invalid"));
+
+      Answer<String> answer = cli.authenticated("git.example.invalid");
+
+      assertThat(answer.facts()).isEmpty();
+      assertThat(reach.standing()).containsExactly(rejected);
+    }
+
+    @Test
+    void cliThatDoesNotRunKeepsTheLostReachOfItsHost() {
+      reach.lost(rejected);
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenThrow(new IllegalStateException("Failed to start"));
+
+      Answer<String> answer = cli.authenticated("git.example.invalid");
+
+      assertThat(answer.facts()).isEmpty();
+      assertThat(reach.standing()).containsExactly(rejected);
+    }
+  }
+
+  @Nested
+  class RejectedCredential {
+    @Test
+    void rejectedTokenFromEnvironmentNamesItsVariableOnTheLostReach() {
+      HostCli withToken =
+          new HostCli(
+              processes,
+              reach,
+              "sh",
+              _ -> List.of("auth", "login"),
+              new TokenVariables(
+                  name -> "HOST_TOKEN".equals(name) ? Optional.of("x") : Optional.empty(),
+                  List.of("OTHER_TOKEN", "HOST_TOKEN")));
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", "HTTP 401: Bad credentials"));
+
+      Answer<String> answer = withToken.run("git.example.invalid", List.of("api"));
+
+      assertThat(answer.reach().orElseThrow().scope())
+          .isEqualTo(new ReachLost.Scope(ReachNeed.NEEDED, "", "HOST_TOKEN"));
+    }
+
+    @Test
+    void rejectedStoredLoginNamesNoVariable() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", "HTTP 401: Bad credentials"));
+
+      Answer<String> answer = cli.run("git.example.invalid", List.of("api"));
+
+      assertThat(answer.reach().orElseThrow().scope())
+          .isEqualTo(new ReachLost.Scope(ReachNeed.NEEDED, "", ""));
     }
   }
 

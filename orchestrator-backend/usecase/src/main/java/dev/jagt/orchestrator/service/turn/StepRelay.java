@@ -26,8 +26,9 @@ import org.springframework.stereotype.Service;
  * A step's facts are jagt's and come first; what the session is asked to do with them is the
  * brief's. Every relay opens the session's turn. Each answers false where no case sends the step at
  * the task's status, or where the session still holds the turn this step opened with the same
- * facts. The turn is recorded before the session is told, and put back where telling it fails. A
- * step the brief leaves empty sends its facts alone.
+ * facts, or where a lost reach of the code host holds the step. The turn is recorded before the
+ * session is told, and put back where telling it fails. A step the brief leaves empty sends its
+ * facts alone.
  */
 @Service
 @RequiredArgsConstructor
@@ -43,6 +44,9 @@ public class StepRelay {
   public boolean relay(
       String taskId, Step step, String facts, Delivery delivery, SessionStanding read) {
     standing.requireStanding(taskId, step.id(), read);
+    if (standing.held(taskId, step)) {
+      return false;
+    }
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     admission.ifPresent(opened ->
         recorded(
@@ -56,6 +60,9 @@ public class StepRelay {
 
   public boolean relay(String taskId, Step step, String facts, Delivery delivery, Claim claim) {
     standing.requireStanding(taskId, step, claim);
+    if (standing.held(taskId, step)) {
+      return false;
+    }
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     if (admission.isEmpty()) {
       return false;
@@ -114,6 +121,9 @@ public class StepRelay {
       SessionStanding read) {
     String step = Step.joined(steps);
     standing.requireStanding(taskId, step, read);
+    if (steps.stream().anyMatch(held -> standing.held(taskId, held))) {
+      return false;
+    }
     String digest = Turn.digestOf(text);
     if (turns.of(taskId).holds(step, digest) || !door.roundDue(taskId, step)) {
       return false;
@@ -125,6 +135,9 @@ public class StepRelay {
   private boolean sent(
       String taskId, Step step, String facts, SessionStanding read, Consumer<String> send) {
     standing.requireStanding(taskId, step.id(), read);
+    if (standing.held(taskId, step)) {
+      return false;
+    }
     CaseDoor.Admission admission = door.opens(taskId, step);
     if (!admission.admitted()) {
       return false;

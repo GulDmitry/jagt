@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.reach.CredentialRejection;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
@@ -84,13 +85,19 @@ public final class CommandRun {
 
   private Answer<String> answered(HostSettings host, String name, Processes.Result result) {
     if (result.exitCode() == 0) {
-      reach.reached(id, host.project());
+      reach.reached(host.project(), id, host.project());
       return new Answer<>(Optional.of(result.stdout()), TokenUsage.NONE);
     }
     if (result.exitCode() == SIGNED_OUT) {
       return unreached(host, host.host().loginCommand(), host.key(name) + " says it is signed out");
     }
     String said = OneLine.clipped(result.stderr().isBlank() ? result.stdout() : result.stderr());
+    if (said != null && CredentialRejection.in(said)) {
+      return unreached(
+          host,
+          host.host().loginCommand(),
+          host.key(name) + " exited " + result.exitCode() + ": " + said);
+    }
     return Answer.failed(
         TokenUsage.NONE,
         host.key(name)
@@ -100,7 +107,7 @@ public final class CommandRun {
   }
 
   private Answer<String> unreached(HostSettings host, List<String> fix, String said) {
-    ReachLost lost = new ReachLost(id, host.project(), fix, said);
+    ReachLost lost = new ReachLost(id, host.project(), fix, said).withProject(host.project());
     reach.lost(lost);
     return Answer.unreached(lost);
   }

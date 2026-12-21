@@ -517,11 +517,11 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     void reachLostWithNothingToFixOpensItsErrorWithNoLoginAndItsHoverNamesTheNextProbe() {
       reach.lost(
           new ReachLost(
-              "local-model",
-              "model.example.invalid",
-              List.of(),
-              "local-model cannot reach model.example.invalid",
-              System.currentTimeMillis() + Duration.ofMinutes(10).toMillis()));
+                  "local-model",
+                  "model.example.invalid",
+                  List.of(),
+                  "local-model cannot reach model.example.invalid")
+              .withRetryAt(System.currentTimeMillis() + Duration.ofMinutes(10).toMillis()));
       openBoard();
 
       assertThat(getPage().locator("#reach-lost"))
@@ -623,6 +623,41 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
       assertThat(getPage().locator("#title"))
           .hasAttribute("data-tip", Pattern.compile("^jagt \\d+\\.\\d+\\.\\d+"));
+    }
+  }
+
+  @Nested
+  class LostReachCount {
+    @Test
+    void oneMarkCountsThreeReachesAndDropsTheOneThatReadsGreen() {
+      reach.lost(
+          new ReachLost("glab", "a.example.invalid", List.of(), "glab token rejected")
+              .withProject("alpha")
+              .withVariable("EXAMPLE_TOKEN"));
+      reach.lost(
+          new ReachLost("npm", "b.example.invalid", List.of(), "npm token rejected")
+              .withProject("alpha"));
+      reach.lost(
+          new ReachLost("glab", "c.example.invalid", List.of(), "glab token rejected")
+              .withProject("beta"));
+      openBoard();
+
+      assertThat(getPage().locator("#reach-lost")).hasCount(1);
+      assertThat(getPage().locator("#reach-lost")).hasText("3 lost reaches");
+      assertThat(getPage().locator("#reach-lost"))
+          .hasAttribute(
+              "data-tip",
+              Pattern.compile(
+                  "alpha · glab · a.example.invalid\\nglab token rejected\\n.*EXAMPLE_TOKEN.*"
+                      + "beta · glab · c.example.invalid",
+                  Pattern.DOTALL));
+      reach.reached("beta", "glab", "c.example.invalid");
+      assertThat(getPage().locator("#reach-lost")).hasText("2 lost reaches");
+      assertThat(getPage().locator("#reach-lost"))
+          .not()
+          .hasAttribute("data-tip", Pattern.compile("beta"));
+      reach.reached("alpha", "glab", "a.example.invalid");
+      reach.reached("alpha", "npm", "b.example.invalid");
     }
   }
 

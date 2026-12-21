@@ -22,8 +22,18 @@ export const nextRun = (at) => {
 /** @param {import("./store.js").Reach} one */
 const reachLine = (one) => {
   let line = one.said;
+  if (one.scope?.project) {
+    line = `${t("header.reach.row", {
+      driver: one.driver,
+      host: one.host,
+      project: one.scope.project,
+    })}\n${line}`;
+  }
   if (one.fix.length) {
     line += `\n${t("header.reach.fix", { fix: one.fix.join(" ") })}`;
+  }
+  if (one.scope?.variable) {
+    line += `\n${t("header.reach.variable", { variable: one.scope.variable })}`;
   }
   if (one.retryAt) {
     line += `\n${t("header.reach.next", { next: nextRun(one.retryAt) })}`;

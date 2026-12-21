@@ -13,6 +13,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
@@ -28,7 +29,9 @@ class IntakeCandidatesTest {
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
   private final TicketReader tickets = mock(TicketReader.class);
   private final TrackerWorkflow workflow = mock(TrackerWorkflow.class);
-  private final IntakeCandidates candidates = new IntakeCandidates(assistants, tickets, workflow);
+  private final Reach reach = mock(Reach.class);
+  private final IntakeCandidates candidates =
+      new IntakeCandidates(assistants, tickets, workflow, reach);
 
   @Test
   void answersNothingAtAllWhenTheSearchNeverReachedTheTracker() {

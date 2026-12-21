@@ -28,7 +28,7 @@ record JobNotificationsModel(Notifications notifications) {
             new Rounds(
                 base.config(),
                 _ -> false,
-                new ReachOffers(() -> false, () -> false),
+                new ReachOffers(() -> false, () -> false, _ -> null),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             base.config());

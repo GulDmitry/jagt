@@ -43,7 +43,17 @@ class DashboardLineTest {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", status).standing(sb -> sb.message(message)).build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text()).isEmpty();
+      assertThat(DashboardLine.forTask(task, null, null, null).text()).isEmpty();
+    }
+
+    @Test
+    void saysTheTaskWaitsOnTheLostReachHoldingItsStep() {
+      TaskState task = TaskStateBuilder.of("p", "/wt", TaskStatus.APPROVED).build();
+
+      DashboardLine.Line line =
+          DashboardLine.forTask(task, null, null, "gh at git.example.test: token rejected");
+
+      assertThat(line.text()).isEqualTo("WAITS ON gh at git.example.test: token rejected");
     }
 
     @ParameterizedTest
@@ -56,7 +66,8 @@ class DashboardLineTest {
               .mrUrl("https://gitlab/x/-/merge_requests/9")
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://gitlab/x/-/merge_requests/9", null).text())
+      assertThat(
+              DashboardLine.forTask(task, "https://gitlab/x/-/merge_requests/9", null, null).text())
           .isEmpty();
     }
 
@@ -65,7 +76,7 @@ class DashboardLineTest {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED).mrUrl("javascript:alert(1)").build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("PROBLEM: review request link unusable: javascript:alert(1)");
     }
 
@@ -73,7 +84,7 @@ class DashboardLineTest {
     void saysNothingAboutRequestReviewedTaskDoesNotHaveYet() {
       TaskState task = TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED).build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text()).isEmpty();
+      assertThat(DashboardLine.forTask(task, null, null, null).text()).isEmpty();
     }
 
     @Test
@@ -85,7 +96,7 @@ class DashboardLineTest {
                   sb -> sb.message("every comment already handled").report(AgentReport.NO_CHANGES))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://host/mr/440", null).text())
+      assertThat(DashboardLine.forTask(task, "https://host/mr/440", null, null).text())
           .isEqualTo(
               "ANSWERED: every comment already handled"
                   + " — the open threads are the reviewer's to close");
@@ -100,7 +111,7 @@ class DashboardLineTest {
               .checks(cb -> cb.pipelineStatus(pipelineStatus))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://host/mr/501", null).text()).isEmpty();
+      assertThat(DashboardLine.forTask(task, "https://host/mr/501", null, null).text()).isEmpty();
     }
   }
 
@@ -123,7 +134,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message(message).report(report))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).kind()).isEqualTo(kind);
+      assertThat(DashboardLine.forTask(task, null, null, null).kind()).isEqualTo(kind);
     }
 
     @Test
@@ -134,7 +145,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message("trigger_commons failed"))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://mr", null).text())
+      assertThat(DashboardLine.forTask(task, "https://mr", null, null).text())
           .startsWith("PROBLEM: ")
           .contains("trigger_commons");
     }
@@ -146,7 +157,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message("FE or BE decision").report(AgentReport.QUESTION))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("NEEDS INPUT: FE or BE decision");
     }
 
@@ -166,7 +177,7 @@ class DashboardLineTest {
                                   Session.Halt.Kind.GONE, 1_000, "waiting for input"))))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("NEEDS YOU: session silent: the session ended: waiting for input");
     }
 
@@ -178,7 +189,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://host/mr/425", null).text())
+      assertThat(DashboardLine.forTask(task, "https://host/mr/425", null, null).text())
           .isEqualTo("NEEDS INPUT: cache or index?");
     }
 
@@ -193,7 +204,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://host/mr/425", null).text())
+      assertThat(DashboardLine.forTask(task, "https://host/mr/425", null, null).text())
           .isEqualTo("NEEDS INPUT: cache or index?");
     }
   }
@@ -207,7 +218,7 @@ class DashboardLineTest {
               .standing(sb -> sb.message("resolve conflict in /repos/ABC-1-deploy"))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .startsWith("NEEDS YOU: ")
           .contains("ABC-1-deploy");
     }
@@ -243,7 +254,7 @@ class DashboardLineTest {
                           + "/src/ABC-42-deploy, unchanged since 1970-01-01T00:00:00Z"),
                   1_201_000);
 
-      assertThat(DashboardLine.forTask(stalled, null, null).text())
+      assertThat(DashboardLine.forTask(stalled, null, null, null).text())
           .isEqualTo(
               "NEEDS YOU: the deploy conflict stopped moving: 7 paths unmerged, 0 staged in"
                   + " /src/ABC-42-deploy, unchanged since 1970-01-01T00:00:00Z");
@@ -289,11 +300,13 @@ class DashboardLineTest {
               .deployStepped(red, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
       TaskState stalled =
           REDUCER.deploys().deployStepped(seen, new DeployStep.Told("pipeline red"), 1_201_000);
-      assertThat(DashboardLine.forTask(stalled, null, null).text()).contains("stopped moving");
+      assertThat(DashboardLine.forTask(stalled, null, null, null).text())
+          .contains("stopped moving");
 
       TaskState left = REDUCER.repos().repoLeft(stalled, "beta", 1_300_000);
 
-      assertThat(DashboardLine.forTask(left, null, null).text()).doesNotContain("stopped moving");
+      assertThat(DashboardLine.forTask(left, null, null, null).text())
+          .doesNotContain("stopped moving");
     }
 
     @Test
@@ -305,7 +318,7 @@ class DashboardLineTest {
                       GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null))
+      assertThat(DashboardLine.forTask(task, null, null, null))
           .isEqualTo(
               new DashboardLine.Line(
                   DashboardLine.Kind.YOURS, "NEEDS YOU: core.fsmonitor in /r/.git/config added"));
@@ -335,7 +348,7 @@ class DashboardLineTest {
       TaskState stalled =
           REDUCER.deploys().deployStepped(seen, new DeployStep.Told("7 paths unmerged"), 1_201_000);
 
-      assertThat(DashboardLine.forTask(stalled, null, null).text())
+      assertThat(DashboardLine.forTask(stalled, null, null, null).text())
           .isEqualTo("NEEDS YOU: the revert conflict stopped moving: 7 paths unmerged");
     }
   }
@@ -354,7 +367,7 @@ class DashboardLineTest {
                           .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null)).isEqualTo(DashboardLine.Line.NONE);
+      assertThat(DashboardLine.forTask(task, null, null, null)).isEqualTo(DashboardLine.Line.NONE);
     }
 
     @Test
@@ -364,7 +377,7 @@ class DashboardLineTest {
               .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo(
               "NEEDS YOU: session silent: the agent never reported — check that the CLI started");
     }
@@ -381,7 +394,7 @@ class DashboardLineTest {
                                   Session.Halt.Kind.GONE, 1_000, "waiting for input"))))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("NEEDS YOU: session silent: the session ended: waiting for input");
     }
 
@@ -392,7 +405,7 @@ class DashboardLineTest {
               .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("NEEDS YOU: session silent: nothing has moved in its session");
     }
 
@@ -404,7 +417,7 @@ class DashboardLineTest {
               .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
-      assertThat(DashboardLine.forTask(task, null, null).text())
+      assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("NEEDS INPUT: FE or BE decision");
     }
 
@@ -416,7 +429,7 @@ class DashboardLineTest {
               .standing(sb -> sb.report(AgentReport.QUESTION))
               .build();
 
-      assertThat(DashboardLine.forTask(task, "https://host/mr/441", null).text())
+      assertThat(DashboardLine.forTask(task, "https://host/mr/441", null, null).text())
           .isEqualTo("NEEDS INPUT: the agent is waiting on you");
     }
 
@@ -424,7 +437,8 @@ class DashboardLineTest {
     void notesWhyNoSessionStartsWhereCredentialFails() {
       TaskState task = TaskStateBuilder.of("p", "/wt", TaskStatus.NEW).build();
 
-      DashboardLine.Line line = DashboardLine.forTask(task, null, "credential check 'npm' fails");
+      DashboardLine.Line line =
+          DashboardLine.forTask(task, null, "credential check 'npm' fails", null);
 
       assertThat(line.kind()).isEqualTo(DashboardLine.Kind.NOTE);
       assertThat(line.text()).contains("npm");

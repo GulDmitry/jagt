@@ -1,12 +1,11 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import dev.jagt.orchestrator.adapter.codehost.CodeHostDriver;
-import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostCliDriver;
+import dev.jagt.orchestrator.adapter.codehost.cli.TokenVariables;
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
@@ -17,7 +16,7 @@ import org.springframework.stereotype.Component;
  * the configured name gives.
  */
 @Component
-public class GitLabCli implements CodeHostDriver {
+public class GitLabCli extends HostCliDriver {
 
   public static final String ID = "gitlab";
 
@@ -26,6 +25,7 @@ public class GitLabCli implements CodeHostDriver {
   private final RequestDriver requests;
 
   public GitLabCli(Processes processes, Reach reach) {
+    super();
     cli = cli(processes, reach);
     pipelines = new GitLabPipelines(cli);
     requests = new GitLabRequests(cli);
@@ -33,7 +33,12 @@ public class GitLabCli implements CodeHostDriver {
 
   /** The {@code glab} every driver of this host asks through. */
   public static HostCli cli(Processes processes, Reach reach) {
-    return new HostCli(processes, reach, "glab", GitLabCli::login);
+    return new HostCli(
+        processes,
+        reach,
+        "glab",
+        GitLabCli::login,
+        TokenVariables.ofEnvironment(System.getenv(), "GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN"));
   }
 
   private static List<String> login(String hostname) {
@@ -62,7 +67,7 @@ public class GitLabCli implements CodeHostDriver {
   }
 
   @Override
-  public List<Problem> problems(HostSettings host) {
-    return cli.missing(host.selectedBy());
+  protected HostCli hostCli() {
+    return cli;
   }
 }

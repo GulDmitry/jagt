@@ -21,6 +21,11 @@ import java.util.Optional;
 abstract class OfflineCodeHost implements CodeHostDriver {
 
   @Override
+  public Answer<String> signedIn(HostSettings host, String hostname) {
+    return Answer.unavailable();
+  }
+
+  @Override
   public List<Problem> problems(HostSettings host) {
     return List.of();
   }

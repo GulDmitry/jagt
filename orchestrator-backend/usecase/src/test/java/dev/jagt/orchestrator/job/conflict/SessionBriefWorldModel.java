@@ -71,7 +71,7 @@ public final class SessionBriefWorldModel {
     return new ShipService(
         state,
         config,
-        relay(),
+        stepRelay().withRoot(root).doors(state, sessionRelay, (_, _) -> "said", new FakeClock()),
         changes,
         new ReplyRight(
             door, state, new UnknownAuthors(new ThreadAuthors(state, mock(RequestNotes.class)))));

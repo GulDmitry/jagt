@@ -6,16 +6,13 @@ import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
-import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import tools.jackson.core.JacksonException;
@@ -24,29 +21,26 @@ import tools.jackson.core.JacksonException;
 public final class HostCli {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
-  private static final Set<String> NOT_SIGNED_IN =
-      Set.of("401", "403", "not logged in", "auth login");
-  private static final String RATE_LIMITED = "rate limit";
-  private static final Set<String> UNREACHABLE =
-      Set.of(
-          "no such host",
-          "could not resolve",
-          "connection refused",
-          "network is unreachable",
-          "dial tcp");
 
   private final Processes processes;
   private final Reach reach;
   private final String cli;
-  private final Function<String, List<String>> login;
+  private final HostSignIn signIn;
 
-  /** {@code login} gives the whole command of the CLI's own interactive login on a host. */
+  /**
+   * {@code login} gives the whole command of the CLI's own interactive login on a host; {@code
+   * tokens} the environment variables the CLI reads a token from instead.
+   */
   public HostCli(
-      Processes processes, Reach reach, String cli, Function<String, List<String>> login) {
+      Processes processes,
+      Reach reach,
+      String cli,
+      Function<String, List<String>> login,
+      TokenVariables tokens) {
     this.processes = processes;
     this.reach = reach;
     this.cli = cli;
-    this.login = login;
+    this.signIn = new HostSignIn(processes, reach, cli, login, tokens);
   }
 
   public Answer<String> run(String hostname, List<String> arguments) {
@@ -71,17 +65,21 @@ public final class HostCli {
             Optional.of(result.stdout().isBlank() ? result.stderr() : result.stdout()),
             TokenUsage.NONE);
       }
-      if (result.stderr().contains("404") && !signedIn(hostname)) {
-        return signedOut(hostname);
+      if (result.stderr().contains("404") && !signIn.signedIn(hostname)) {
+        return signIn.signedOut(hostname);
       }
-      return refusal(hostname, result);
+      return signIn.refusal(hostname, result);
     } catch (IllegalStateException e) {
       if (Executables.unresolved(Executables.resolve(cli))) {
-        return unreached(hostname, List.of(), cli + " is not installed");
+        return signIn.unreached(hostname, List.of(), cli + " is not installed");
       }
       return Answer.failed(
           TokenUsage.NONE, cli + " did not run: " + OneLine.clipped(e.getMessage()));
     }
+  }
+
+  public Answer<String> authenticated(String hostname) {
+    return signIn.authenticated(hostname);
   }
 
   public <T> Answer<T> parsed(Answer<String> output, Function<String, T> reader) {
@@ -118,42 +116,5 @@ public final class HostCli {
                     + "`, which is not on PATH nor in the usual"
                     + " install directories. Install it, or choose another codeHost."))
         : List.of();
-  }
-
-  // A host hides a private project from a CLI signed out of it behind the same 404 as one that does
-  // not exist.
-  private boolean signedIn(String hostname) {
-    return processes
-            .run(
-                null,
-                TIMEOUT,
-                List.of(Executables.resolve(cli), "auth", "status", "--hostname", hostname))
-            .exitCode()
-        == 0;
-  }
-
-  private <T> Answer<T> signedOut(String hostname) {
-    return unreached(hostname, login.apply(hostname), cli + " not logged in to " + hostname);
-  }
-
-  private <T> Answer<T> unreached(String hostname, List<String> fix, String said) {
-    ReachLost lost = new ReachLost(cli, hostname, fix, said);
-    reach.lost(lost);
-    return Answer.unreached(lost);
-  }
-
-  private Answer<String> refusal(String hostname, Processes.Result result) {
-    String said = OneLine.clipped(result.stderr().isBlank() ? result.stdout() : result.stderr());
-    String lower = said == null ? "" : said.toLowerCase(Locale.ROOT);
-    if (NOT_SIGNED_IN.stream().anyMatch(lower::contains) && !lower.contains(RATE_LIMITED)) {
-      return signedOut(hostname);
-    }
-    if (UNREACHABLE.stream().anyMatch(lower::contains)) {
-      return unreached(hostname, List.of(), cli + " cannot reach " + hostname + ": " + said);
-    }
-    reach.reached(cli, hostname);
-    return Answer.failed(
-        TokenUsage.NONE,
-        cli + " exited " + result.exitCode() + (lower.isEmpty() ? "" : ": " + said));
   }
 }

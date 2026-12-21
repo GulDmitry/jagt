@@ -47,10 +47,13 @@ public class ReachLedger implements Reach {
   }
 
   @Override
-  public void reached(String driver, String host) {
-    if (standing.remove(driver + "@" + host) != null) {
+  public void reached(String project, String driver, String host) {
+    // The log line alone depends on the removal's result: no outcome tests it.
+    if (standing.remove(new ReachLost(driver, host, List.of(), "").withProject(project).key())
+        != null) {
       log.atInfo()
           .setMessage("reach restored")
+          .addKeyValue("project", project)
           .addKeyValue("driver", driver)
           .addKeyValue("host", host)
           .log();
@@ -61,7 +64,8 @@ public class ReachLedger implements Reach {
   public List<ReachLost> standing() {
     standing.values().stream()
         .filter(one -> !one.stands().getAsBoolean())
-        .forEach(one -> reached(one.lost().driver(), one.lost().host()));
+        .forEach(
+            one -> reached(one.lost().scope().project(), one.lost().driver(), one.lost().host()));
     return standing.values().stream()
         .map(Standing::lost)
         .sorted(Comparator.comparing(ReachLost::key))

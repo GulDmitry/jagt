@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.Causes;
 import java.util.List;
 import java.util.Map;
@@ -112,10 +113,11 @@ public class ChannelPosts {
     }
     reach.marked(
         new ReachLost(
-            DRIVER,
-            hostOf(address, message),
-            List.of(),
-            address.name() + " cannot tell " + message.point() + ": " + cause));
+                DRIVER,
+                hostOf(address, message),
+                List.of(),
+                address.name() + " cannot tell " + message.point() + ": " + cause)
+            .withNeed(ReachNeed.OPTIONAL));
     var _ = retries.schedule(() -> submit(key, attempt + 1), backoff(attempt), TimeUnit.SECONDS);
   }
 

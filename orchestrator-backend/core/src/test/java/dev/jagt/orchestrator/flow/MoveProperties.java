@@ -76,7 +76,8 @@ class MoveProperties {
                     changed, requested, several, false, Optional::empty, Optional::empty));
     Arbitrary<Facts.Reach> reach =
         Combinators.combine(flag, flag, flag)
-            .as((scenarios, shell, approval) -> new Facts.Reach(scenarios, shell, approval, null));
+            .as((scenarios, shell, approval) ->
+                new Facts.Reach(scenarios, shell, approval, null, null));
     return Combinators.combine(delivery, hold, workspace, reach).as(Facts::new);
   }
 

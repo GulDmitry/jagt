@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
+import dev.jagt.orchestrator.service.reach.LostReaches;
 import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.surface.mcp.ToolHandler;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -25,7 +26,10 @@ class TaskLifecycleToolsScopeTest {
   void offersNoToolThatClosesTask() {
     FakeToolRegistry registered = new FakeToolRegistry();
     new TaskLifecycleTools(
-            mock(TaskProvisioning.class), mock(TaskViews.class), mock(ConfigService.class))
+            mock(TaskProvisioning.class),
+            mock(TaskViews.class),
+            mock(ConfigService.class),
+            mock(LostReaches.class))
         .declare(registered);
     Map<String, ToolHandler> tools = registered.handlers();
 
@@ -36,7 +40,8 @@ class TaskLifecycleToolsScopeTest {
   void refusesSubAgentCreatingTask() {
     TaskProvisioning provisioning = mock(TaskProvisioning.class);
     FakeToolRegistry registered = new FakeToolRegistry();
-    new TaskLifecycleTools(provisioning, mock(TaskViews.class), mock(ConfigService.class))
+    new TaskLifecycleTools(
+            provisioning, mock(TaskViews.class), mock(ConfigService.class), mock(LostReaches.class))
         .declare(registered);
     ToolHandler handler = registered.handlers().get("initialize_task");
 
@@ -73,7 +78,8 @@ class TaskLifecycleToolsScopeTest {
                             new ProjectConfig.Verify(List.of(), null),
                             ProjectConfig.Setup.NONE))));
     FakeToolRegistry registered = new FakeToolRegistry();
-    new TaskLifecycleTools(mock(TaskProvisioning.class), mock(TaskViews.class), config)
+    new TaskLifecycleTools(
+            mock(TaskProvisioning.class), mock(TaskViews.class), config, mock(LostReaches.class))
         .declare(registered);
     ToolHandler handler = registered.handlers().get("list_projects");
 
@@ -86,14 +92,17 @@ class TaskLifecycleToolsScopeTest {
   void listsEveryTaskForTheMaster() {
     TaskViews taskViews = mock(TaskViews.class);
     when(taskViews.listing()).thenReturn("ABC-1 IN_PROGRESS");
+    LostReaches lostReaches = mock(LostReaches.class);
+    when(lostReaches.section()).thenReturn("\nproject=app seam=gh");
     FakeToolRegistry registered = new FakeToolRegistry();
-    new TaskLifecycleTools(mock(TaskProvisioning.class), taskViews, mock(ConfigService.class))
+    new TaskLifecycleTools(
+            mock(TaskProvisioning.class), taskViews, mock(ConfigService.class), lostReaches)
         .declare(registered);
     ToolHandler handler = registered.handlers().get("list_tasks");
 
     String answered = Objects.requireNonNull(handler).call(new JsonMapper().readTree("{}"), null);
 
-    assertThat(answered).isEqualTo("ABC-1 IN_PROGRESS");
+    assertThat(answered).isEqualTo("ABC-1 IN_PROGRESS\nproject=app seam=gh");
   }
 
   @Test
@@ -101,7 +110,8 @@ class TaskLifecycleToolsScopeTest {
     TaskProvisioning provisioning = mock(TaskProvisioning.class);
     when(provisioning.initializeTask(any())).thenReturn("ABC-2 initialized");
     FakeToolRegistry registered = new FakeToolRegistry();
-    new TaskLifecycleTools(provisioning, mock(TaskViews.class), mock(ConfigService.class))
+    new TaskLifecycleTools(
+            provisioning, mock(TaskViews.class), mock(ConfigService.class), mock(LostReaches.class))
         .declare(registered);
     ToolHandler handler = registered.handlers().get("initialize_task");
 
@@ -121,7 +131,11 @@ class TaskLifecycleToolsScopeTest {
   void refusesSubAgentListingEveryTask() {
     TaskViews taskViews = mock(TaskViews.class);
     FakeToolRegistry registered = new FakeToolRegistry();
-    new TaskLifecycleTools(mock(TaskProvisioning.class), taskViews, mock(ConfigService.class))
+    new TaskLifecycleTools(
+            mock(TaskProvisioning.class),
+            taskViews,
+            mock(ConfigService.class),
+            mock(LostReaches.class))
         .declare(registered);
     ToolHandler handler = registered.handlers().get("list_tasks");
 

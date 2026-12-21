@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.RoundRecord;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -92,7 +93,7 @@ final class FaultServicesModel {
         state,
         reports,
         claims,
-        new ReviewRound(ports.getReader(), ports.getCodeHost()),
+        new ReviewRound(ports.getReader(), ports.getCodeHost(), new ReachLedger()),
         new RoundOutcome(new RoundRecord(state, clock, causes), ports.getRelay(), config),
         jobs.build(state, config, stops, flowReports().reconciliations(state, clock)));
   }

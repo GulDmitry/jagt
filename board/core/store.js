@@ -23,7 +23,7 @@ import { bothNames } from "./format.js";
  * @typedef {{ id: string, part?: string, aliases?: string[], takesTask?: boolean, takesProject?: boolean, hint?: string, report?: boolean, aboutOneTask?: boolean, confirmation?: string }} Verb
  * @typedef {{ id: string, hint: string }} BranchStrategy
  * @typedef {{ id: string, label: string }} Phase
- * @typedef {{ said: string, fix: string[], retryAt?: number }} Reach
+ * @typedef {{ said: string, fix: string[], retryAt?: number, driver?: string, host?: string, scope?: { need: string, project: string, variable: string } }} Reach
  * @typedef {{ failing: string[], count: number, nextRunAt?: number }} Jobs
  * @typedef {{ key: string, verb: string | null, kind: "NOTE" | "PAUSED" | "STALLED" | "BAD", at: number | null, detail?: string }} Chip
  * @typedef {{ summary: string | null, enabled: boolean }} AutoReview

@@ -17,7 +17,9 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.master.ReplyRight;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -30,6 +32,7 @@ public record ShipWorldModel(
     StateService state,
     ConfigService config,
     StepRelay relay,
+    StepStanding standing,
     WorktreeChanges changes,
     RequestNotes notes,
     ShipService ships) {
@@ -38,6 +41,7 @@ public record ShipWorldModel(
     StateService state = stateService().withRoot(root).build();
     ConfigService config = mock(ConfigService.class);
     StepRelay relay = mock(StepRelay.class);
+    StepStanding standing = mock(StepStanding.class);
     WorktreeChanges changes = mock(WorktreeChanges.class);
     RequestNotes notes = mock(RequestNotes.class);
     when(config.load()).thenReturn(configured());
@@ -57,10 +61,10 @@ public record ShipWorldModel(
         new ShipService(
             state,
             config,
-            relay,
+            new StepDoors(relay, standing),
             changes,
             new ReplyRight(door, state, new UnknownAuthors(new ThreadAuthors(state, notes))));
-    return new ShipWorldModel(state, config, relay, changes, notes, ships);
+    return new ShipWorldModel(state, config, relay, standing, changes, notes, ships);
   }
 
   public ShipTasksModel tasks() {

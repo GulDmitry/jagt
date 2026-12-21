@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -21,7 +22,7 @@ class ReviewRoundThreadsTest {
 
   private final ReviewReader reader = mock(ReviewReader.class);
   private final CodeHost host = mock(CodeHost.class);
-  private final ReviewRound round = new ReviewRound(reader, host);
+  private final ReviewRound round = new ReviewRound(reader, host, new ReachLedger());
 
   @BeforeEach
   void modelReadsRequestWithNoThreadAndHostHasNoFingerprint() {

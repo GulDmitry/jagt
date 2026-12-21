@@ -20,7 +20,7 @@ public final class FakeReach implements Reach {
   public void marked(ReachLost lost, BooleanSupplier stands) {}
 
   @Override
-  public void reached(String driver, String host) {}
+  public void reached(String project, String driver, String host) {}
 
   @Override
   public List<ReachLost> standing() {

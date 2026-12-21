@@ -73,3 +73,11 @@ Each call the read gate refuses SHALL add one to the `read gate` refusal count o
 The count lives and ends with that task; every refusal path of a run's calls counts.
 #### Scenario: Calls outside the worktrees are refused
 - **WHEN** the Master reading for ABC-42 is refused two calls; **THEN** ABC-42's `read gate` refusals are 2, whatever the read answered
+
+### Requirement: The task listing ends with the lost reaches and the tasks each holds
+`list_tasks` SHALL end with one line per lost reach, as the head mark's hover lists it. The line SHALL give project, seam,
+host, need, cause, fix, the credential's environment variable and the ids of the tasks it holds. It SHALL add no line while
+no reach stands lost.
+#### Scenario: Two reaches stand, one holds a task
+- **WHEN** a needed code-host reach of project `app` and an optional tracker reach stand, and ABC-42 lives on that host
+- **THEN** the listing ends with both rows, `holds=ABC-42` on the code host's and `holds=-` on the tracker's

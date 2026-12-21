@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -90,17 +92,84 @@ class CommandPipelineTest {
   }
 
   @Nested
+  class SignInRead {
+    private final ReachLost standing =
+        new ReachLost("command", "shop", List.of(), "token expired").withProject("shop");
+
+    @Test
+    void greenPipelineCommandOnTheHeadCommitEndsTheLostReach() {
+      reach.lost(standing);
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(0, "0123abc\n", ""), new Processes.Result(0, "none\n", ""));
+
+      Answer<String> answer = command.signedIn(host, "shop");
+
+      ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
+      verify(processes, times(2)).run(any(Path.class), any(Duration.class), run.capture());
+      assertThat(run.getAllValues().getLast()).containsExactly("/bin/ci-state", "0123abc");
+      assertThat(answer.facts()).isPresent();
+      assertThat(reach.standing()).isEmpty();
+    }
+
+    @Test
+    void redPipelineCommandKeepsTheLostReach() {
+      reach.lost(standing);
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(0, "0123abc\n", ""),
+              new Processes.Result(3, "", "token expired"));
+
+      Answer<String> answer = command.signedIn(host, "shop");
+
+      assertThat(answer.facts()).isEmpty();
+      assertThat(reach.standing()).hasSize(1);
+    }
+
+    @Test
+    void projectWithoutPipelineCommandHasNoReadToRun() {
+      HostSettings bare = hostSettings().withKey("orchestrator.codeHost").build();
+
+      assertThat(command.signedIn(bare, "shop").facts()).isEmpty();
+      verifyNoInteractions(processes);
+    }
+
+    @Test
+    void unreadHeadCommitIsFailedReadAndRunsNoPipelineCommand() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(128, "", "not a git repository"));
+
+      Answer<String> answer = command.signedIn(host, "shop");
+
+      assertThat(answer.failure()).contains("git HEAD unread");
+      verify(processes).run(any(Path.class), any(Duration.class), anyList());
+    }
+  }
+
+  @Nested
   class CommandFailureLostReach {
     @Test
     void commandExitingNonZeroSaysWhatItSaid() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(3, "", "HTTP 500"));
+
+      Answer<CommitPipeline> answer =
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+
+      assertThat(answer.failure())
+          .isEqualTo("orchestrator.projects.shop.pipelineCommand exited 3: HTTP 500");
+    }
+
+    @Test
+    void commandSayingItsTokenExpiredIsLostReachOfItsProjectAndNoCardFailure() {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(3, "", "token expired"));
 
       Answer<CommitPipeline> answer =
           command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
-      assertThat(answer.failure())
-          .isEqualTo("orchestrator.projects.shop.pipelineCommand exited 3: token expired");
+      assertThat(answer.reach().orElseThrow().scope())
+          .isEqualTo(new ReachLost.Scope(ReachNeed.NEEDED, "shop", ""));
     }
 
     @Test

@@ -1,11 +1,10 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.github;
 
-import dev.jagt.orchestrator.adapter.codehost.CodeHostDriver;
-import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
-import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostCliDriver;
+import dev.jagt.orchestrator.adapter.codehost.cli.TokenVariables;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Component;
  * so an Enterprise host answers.
  */
 @Component
-public class GitHubCli implements CodeHostDriver {
+public class GitHubCli extends HostCliDriver {
 
   public static final String ID = "github";
 
@@ -25,6 +24,7 @@ public class GitHubCli implements CodeHostDriver {
   private final RequestDriver requests;
 
   public GitHubCli(Processes processes, Reach reach) {
+    super();
     cli = cli(processes, reach);
     pipelines = new GitHubPipelines(cli);
     requests = new GitHubRequests(cli);
@@ -38,7 +38,13 @@ public class GitHubCli implements CodeHostDriver {
         "gh",
         hostname ->
             List.of(
-                "env", "GH_BROWSER=true", "gh", "auth", "login", "--hostname", hostname, "--web"));
+                "env", "GH_BROWSER=true", "gh", "auth", "login", "--hostname", hostname, "--web"),
+        TokenVariables.ofEnvironment(
+            System.getenv(),
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN"));
   }
 
   @Override
@@ -57,7 +63,7 @@ public class GitHubCli implements CodeHostDriver {
   }
 
   @Override
-  public List<Problem> problems(HostSettings host) {
-    return cli.missing(host.selectedBy());
+  protected HostCli hostCli() {
+    return cli;
   }
 }

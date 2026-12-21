@@ -80,8 +80,8 @@ class VerificationTest {
     void runsNothingForProjectTheConfigurationNoLongerNames() {
       when(config.load()).thenReturn(ConfigFile.defaults().withProjects(Map.of()));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("gone", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isEmpty();
@@ -103,11 +103,11 @@ class VerificationTest {
       when(processes.run(Path.of("/wt"), Duration.ofMinutes(5), List.of("./gradlew", "test")))
           .thenReturn(new Processes.Result(1, "", "red"));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
-      assertThat(failure).isPresent();
+      assertThat(failure).isNotEmpty();
     }
 
     @Test
@@ -116,11 +116,11 @@ class VerificationTest {
       when(processes.run(Path.of("/wt"), Duration.ofMinutes(20), List.of("./gradlew", "test")))
           .thenReturn(new Processes.Result(1, "", "red"));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
-      assertThat(failure).isPresent();
+      assertThat(failure).isNotEmpty();
     }
 
     @Test
@@ -129,8 +129,8 @@ class VerificationTest {
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(2, "2 tests failed", ""));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).contains("[proj] `npm test` exited 2\n2 tests failed");
@@ -142,27 +142,28 @@ class VerificationTest {
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(0, "ok", ""));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isEmpty();
     }
 
     @Test
-    void reportsOnlyTheFirstOfTwoFailingRepositories() {
+    void reportsEveryFailingRepository() {
       when(config.load()).thenReturn(npmProjectAndWeb);
       when(processes.run(any(), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(1, "", "red"));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of(null, null, TaskStatus.VERIFYING)
                   .repos(List.of(TaskRepo.of("proj", "/wt"), TaskRepo.of("web", "/wt-web")))
                   .build(),
               () -> {});
 
-      assertThat(failure).contains("[proj] `npm test` exited 1\nred");
+      assertThat(failure)
+          .containsExactly("[proj] `npm test` exited 1\nred", "[web] `npm test` exited 1\nred");
     }
 
     @Test
@@ -172,7 +173,7 @@ class VerificationTest {
           .thenReturn(new Processes.Result(0, "", ""));
       List<String> signals = new ArrayList<>();
 
-      verification.failure(
+      verification.failures(
           TaskStateBuilder.of(null, null, TaskStatus.VERIFYING)
               .repos(List.of(TaskRepo.of("proj", "/wt"), TaskRepo.of("web", "/wt-web")))
               .build(),
@@ -192,12 +193,13 @@ class VerificationTest {
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("./gradlew", "test"))))
           .thenReturn(new Processes.Result(1, "out", errors));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure)
-          .hasValueSatisfying(text ->
+          .singleElement()
+          .satisfies(text ->
               assertThat(text)
                   .startsWith("[proj] `./gradlew test` exited 1\ne6\n")
                   .endsWith("\ne45")
@@ -212,12 +214,13 @@ class VerificationTest {
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("./gradlew", "test"))))
           .thenReturn(new Processes.Result(1, "", errors));
 
-      Optional<String> failure =
-          verification.failure(
+      List<String> failure =
+          verification.failures(
               TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure)
-          .hasValueSatisfying(text -> assertThat(text).contains("exited 1\ne1\ne2\n"));
+          .singleElement()
+          .satisfies(text -> assertThat(text).contains("exited 1\ne1\ne2\n"));
     }
 
     @Test

@@ -51,17 +51,17 @@ public class Verification {
   }
 
   /**
-   * The first failure the commands reported: empty means every one of them passed, or none is
-   * configured. {@code beforeEach} runs before each command.
+   * Each failure the commands reported, one per failing repository: empty means every one of them
+   * passed, or none is configured. {@code beforeEach} runs before each command.
    */
-  public Optional<String> failure(TaskState task, Runnable beforeEach) {
+  public List<String> failures(TaskState task, Runnable beforeEach) {
     return task.repos().stream()
         .map(repo -> {
           beforeEach.run();
           return failureOf(repo);
         })
         .flatMap(Optional::stream)
-        .findFirst();
+        .toList();
   }
 
   /**
