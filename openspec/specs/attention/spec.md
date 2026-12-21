@@ -6,10 +6,10 @@ Holds whose move it is, what interrupts and what each clock means; read it befor
 ## Requirements
 
 ### Requirement: A question is reported first
-An agent MUST write its question, options and pick in `task_notes.md`, report `outcome=question` and end its turn (rule 1 of the brief's `context`
-step); its settings deny the CLI's question dialog. A question reported at CI_POLLING SHALL be refused, naming REVIEW_PENDING.
-`AgentReport.QUESTION` SHALL make `Move.owner` whoever `Turns.next` names, from any status, and the `DashboardLine` NEEDS INPUT. `YourMoveJob` SHALL
-ping once the projection turns a task YOU, or changes its advice while YOU, a report or not, after five seconds; not one already yours at start.
+An agent MUST write its question, options and pick in `task_notes.md`, report `outcome=question` and end its turn (`context` rule 1); settings deny
+the CLI dialog. One at CI_POLLING SHALL be refused, naming REVIEW_PENDING. `AgentReport.QUESTION` SHALL make `Move.owner` whoever `Turns.next` names,
+any status, and the `DashboardLine` NEEDS INPUT. `YourMoveJob` SHALL ping once the projection turns a task YOU, or changes its advice while YOU,
+report or not, after 5s; not one already yours.
 #### Scenario: An agent stops to ask, a step the Master may not take
 - **WHEN** an agent asks **THEN** NEEDS INPUT, one desktop ping the first time
 - **AND** where the Master answers it in `act`, the card shows the Master at work and nobody is pinged until it gives up
@@ -65,11 +65,10 @@ answered with nothing, so the CLI shows its own dialog. The stop SHALL be the re
 - **WHEN** work starts again **THEN** a permission the prompt raised clears; one the session said stays, also after it reported
 
 ### Requirement: Owner is a projection
-`Phase` and `Owner` SHALL be an unpersisted projection of `TaskStatus`, the SSOT, never a second state machine. `Owner` means an action of theirs
-exists. Liveness MUST be no input: `SHIPPING` is offered SHIP, the gate refusing at execution if the agent is alive.
-Beyond `Move.ownerOf`, a `REVIEW_PENDING` round changing nothing and drafting no reply SHALL wait on the reviewer, one whose poll
-`AutoReviewWatch.stopped()` on the human. A plan or round the Master has not read (`RoundState.arbiterReading`, `StandInStatuses.readByTheArbiter`)
-SHALL be AGENT: `master review`, no badge.
+`Phase` and `Owner` SHALL be an unpersisted projection of `TaskStatus`, the SSOT, never a second machine; `Owner` means an action of theirs exists.
+Liveness MUST be no input: `SHIPPING` offers SHIP, the gate refusing at execution if it lives. Beyond `Move.ownerOf`, a `REVIEW_PENDING` round
+unchanged, no reply drafted, waits on the reviewer, poll `AutoReviewWatch.stopped()` on the human. A plan or round the Master has not read is AGENT:
+`master review`, no badge.
 #### Scenario: Who owns the move
 - **WHEN** pressed **THEN** the gate refuses
 - **WHEN** the plan or round is unread **THEN** the chip says `master review`
@@ -105,12 +104,10 @@ A question back with its round SHALL badge `review the round`, hint `focus`, at 
 - **WHEN** asked at `REVIEW_PENDING` WATCHING **THEN** `NEEDS` is not red
 
 ### Requirement: The board says, never infers
-The board SHALL render `TaskStatus.label()` (`out for review`, `not shipped`, `awaiting approval`), a state, never a move; the enum name is the wire
-value `state.json` carries. `RoundRecord.record` SHALL stamp `Round.approved` with the pipeline, null until read: an empty ring beside the request
-until it lands.
-`TaskViews` SHALL put the tasks waiting on the human first, then the rest in project order, each group in registration order. A phase is a count above
-the grid, zeros included. One order control, `board/ui/order.js`, MUST offer registration or alias; all else narrows: a filter over alias, id and
-title, typed in the filter box alone. An alias is the lowest free number, so alias order puts a new task where a retired one sat.
+The board SHALL render `TaskStatus.label()`, a state never a move; `state.json` carries the enum name. `RoundRecord.record` SHALL stamp
+`Round.approved` with the pipeline, null until read: an empty ring. `TaskViews` SHALL put human-waiting tasks first, then project order, registration
+per group; a phase counts above the grid, zeros included. One order control, `board/ui/order.js`, MUST offer registration or alias; the filter narrows
+by alias, id and title. An alias is the lowest free number.
 #### Scenario: A new round, a status change
 - **WHEN** it opens **THEN** approval drops
 - **WHEN** a task's tier changes to waiting on the human
@@ -118,10 +115,10 @@ title, typed in the filter box alone. An alias is the lowest free number, so ali
 - **WHEN** the human types in the filter box **THEN** rows narrow by alias, id or title, and no checkbox narrows them by tier
 
 ### Requirement: Three clocks answer three questions
-`statusSince` SHALL be time in this status, restarting on every real transition. `lastActiveTimestamp` is watchdog liveness from any MCP call,
-keep-alives included, shown nowhere; window activity MUST never stand in: a window waiting on a question repaints every 10-30s, so nothing is stamped.
-`TaskState.requestOpenedAt` SHALL be the `MR <age>` chip: a floor at `TaskState.relinked`, replaced on each review read by the request's creation time
-(`ReviewFacts.openedAt`, both readers); a read that cannot say MUST pass 0, `withRequestOpenedAt` keeping what is there.
+`statusSince` SHALL be time in this status, restarting on each real transition. `lastActiveTimestamp` is watchdog liveness from any MCP call,
+keep-alives included, unseen; window activity MUST never stand in: a question-waiting window repaints every 10-30s. `TaskState.requestOpenedAt` SHALL
+be the `MR <age>` chip: floored at `TaskState.relinked`, replaced per review read by the request's creation time, both readers; a read that cannot say
+MUST pass 0, `withRequestOpenedAt` keeping the rest.
 #### Scenario: A transition, a read that passes 0
 - **WHEN** status changes **THEN** `statusSince` restarts
 - **WHEN** it lands **THEN** the age stays
@@ -184,12 +181,10 @@ selects its own window, and a window replacing the one in front takes its place 
 - **THEN** `a2`'s new window is in front, never a neighbour of the closed one
 
 ### Requirement: A turn end after a progress report is sent back once
-A turn that ends at `IN_PROGRESS` with a plain report since the turn began and no tool running SHALL be sent back once (`TurnEndVerdicts`). It goes
-on, or reports a hand-back status. A turn the refusal sent on ends: the same turn end is never refused twice in a row. A report that asks, waits or
-reports no changes is a report the turn may end on.
-A session at an agent-owned status that ended its turn, after its own report or not, with its process running SHALL be woken first.
-The chain of [`cold-prompts`](../cold-prompts/spec.md) wakes it. It is silent only where that chain ends or a wake fails:
-its card reads NEEDS YOU and one notification is sent per silence (`SessionPhase`, `SilenceAlert`, `PointCatalogue`).
+A turn ending at `IN_PROGRESS` on a plain report since it began, no tool running, SHALL be sent back once (`TurnEndVerdicts`); it goes on or hands
+back, the same end is never refused twice. A report that asks, waits or reports no changes may end the turn. A session at an agent-owned status, turn
+ended, its process running, is woken first by the [`cold-prompts`](../cold-prompts/spec.md) chain; silent where that chain ends or a wake fails, its
+card reads NEEDS YOU, one notification per silence.
 #### Scenario: A turn end, a silence
 - **WHEN** a session reports `IN_PROGRESS` with outcome `progress` and ends its turn with no tool running
 - **THEN** the turn end is refused once, telling it to go on or to report a hand-back status
