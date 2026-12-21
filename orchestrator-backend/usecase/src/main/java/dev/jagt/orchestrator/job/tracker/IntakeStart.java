@@ -12,15 +12,11 @@ import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/**
- * One tracker item placed in a project and started, or turned away; and the keys intake holds
- * already.
- */
+/** One tracker item placed in a project and started, or turned away. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -30,10 +26,6 @@ public class IntakeStart {
   private final IntakeHistory history;
   private final TaskLauncher launcher;
   private final JobFaults faults;
-
-  public Set<String> held() {
-    return history.held();
-  }
 
   /**
    * False where the poll should stop: the rest of the list would get the same answer once per

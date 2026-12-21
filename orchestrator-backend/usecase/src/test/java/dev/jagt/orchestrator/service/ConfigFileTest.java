@@ -262,6 +262,23 @@ class ConfigFileTest {
 
       assertThat(tracker.projectsOrAll()).containsExactly("ABC", "XYZ");
     }
+
+    @Test
+    void readsTheIntakeCapBesideTrackerProjects() {
+      ConfigFile config =
+          new JsonMapper()
+              .readValue(
+                  "{\"tracker\":{\"projects\":[\"ABC\"],\"intake\":{\"maxYours\":3}}}",
+                  ConfigFile.class);
+
+      assertThat(config.tracker().projectsOrAll()).containsExactly("ABC");
+      assertThat(config.tracker().maxYours()).isEqualTo(3);
+    }
+
+    @Test
+    void capsIntakeOnNothingWhereMaxYoursIsUnset() {
+      assertThat(ConfigFile.TrackerConfig.defaults().maxYours()).isNull();
+    }
   }
 
   @Nested

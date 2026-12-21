@@ -31,6 +31,8 @@ public class IntakeHistory {
   private final FinishedTasks finished;
   private final Notifications notifications;
   private final MarkerPaths markers;
+  private static final String PAUSE = "";
+
   private final Set<String> told = ConcurrentHashMap.newKeySet();
   private final AtomicBoolean loaded = new AtomicBoolean();
 
@@ -61,6 +63,27 @@ public class IntakeHistory {
             cause + " — start it with the board's `do " + key + " <project>`"));
   }
 
+  /** Said once per pause: the poll after it reads fewer tasks than {@code max} ends the pause. */
+  public void pauseOn(long yours, int max) {
+    if (!told.add(PAUSE)) {
+      return;
+    }
+    log.atInfo()
+        .setMessage("intake paused on the human's reviews")
+        .addKeyValue("yours", yours)
+        .addKeyValue("max", max)
+        .log();
+    notifications.send(
+        Notification.housekeeping(
+            Point.HOUSEKEEPING.id(),
+            "intake waits on your reviews",
+            yours + " open tasks wait on you; intake starts none until fewer than " + max));
+  }
+
+  public void pauseOff() {
+    told.remove(PAUSE);
+  }
+
   private List<String> kept() {
     try {
       return Files.isRegularFile(markers.intakeTurnedAway())
@@ -79,7 +102,9 @@ public class IntakeHistory {
 
   private void keep() {
     try {
-      Files.writeString(markers.intakeTurnedAway(), String.join("\n", told) + "\n");
+      Files.writeString(
+          markers.intakeTurnedAway(),
+          String.join("\n", told.stream().filter(key -> !PAUSE.equals(key)).toList()) + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys not kept")
