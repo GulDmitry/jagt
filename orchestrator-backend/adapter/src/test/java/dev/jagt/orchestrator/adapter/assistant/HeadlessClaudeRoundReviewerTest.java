@@ -60,7 +60,8 @@ class HeadlessClaudeRoundReviewerTest {
             "Bash(wc:*)",
             "Bash(find:*)",
             "Bash(git ls-tree:*)",
-            "Bash(git cat-file:*)")
+            "Bash(git cat-file:*)",
+            "Bash(git -C:*)")
         .noneMatch(tool -> tool.startsWith("Write") || tool.startsWith("Edit"))
         .noneMatch(tool -> tool.startsWith("Bash(git push") || tool.startsWith("Bash(curl"));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
@@ -69,6 +70,10 @@ class HeadlessClaudeRoundReviewerTest {
             "Edit",
             "Bash(git push:*)",
             "Bash(git commit:*)",
+            "Bash(git -C * push*)",
+            "Bash(git -C * commit*)",
+            "Bash(git -C * reset*)",
+            "Bash(*>*)",
             "Bash(find * -exec*)",
             "Bash(find * -delete*)",
             "Bash(find * -fprint*)",
