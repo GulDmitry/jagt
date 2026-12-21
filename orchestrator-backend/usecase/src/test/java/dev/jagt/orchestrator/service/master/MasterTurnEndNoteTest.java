@@ -7,7 +7,11 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
 import org.junit.jupiter.api.Test;
 
 class MasterTurnEndNoteTest {
@@ -51,5 +55,23 @@ class MasterTurnEndNoteTest {
             new MasterTurnEndNote(config)
                 .noteFor(aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build()))
         .isEmpty();
+  }
+
+  @Test
+  void saysItIsTheHumansMoveWhereTheMasterLeftTheQuestionToThem() {
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+    var task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.alias("a1"))
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("which database?"))
+            .work(
+                wb -> wb.master(Master.defaults().withUnanswered(Turn.digestOf("which database?"))))
+            .build();
+
+    assertThat(new MasterTurnEndNote(config).noteFor(task))
+        .contains("→ your move · the Master left this to you");
   }
 }
