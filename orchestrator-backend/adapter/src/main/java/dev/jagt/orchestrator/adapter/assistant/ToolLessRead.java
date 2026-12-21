@@ -42,7 +42,7 @@ class ToolLessRead {
         cloud.facts(),
         answer.usage().plus(cloud.usage()),
         cloud.failure(),
-        cloud.refused(),
+        cloud.refusals(),
         cloud.reach());
   }
 }

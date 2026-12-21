@@ -38,6 +38,20 @@ public class GateRefusals {
     return PlanFirst.refusal(owner, file).map(reason -> refuseWrite(taskId, file, reason));
   }
 
+  /** The calls of a read made for {@code taskId} that the read gate refused; none is no write. */
+  public void readGate(String taskId, int refused) {
+    if (refused > 0) {
+      stateService.updateTask(
+          stateService.canonicalTaskId(taskId),
+          task -> task.withGate(g -> g.refused(RefusalKind.READ_GATE, refused)));
+      log.atInfo()
+          .setMessage("read calls refused")
+          .addKeyValue("task", taskId)
+          .addKeyValue("refused", refused)
+          .log();
+    }
+  }
+
   private String refuseWrite(String taskId, @Nullable String file, String reason) {
     stateService.updateTask(taskId, task -> task.withGate(g -> g.refused(RefusalKind.PLAN_FIRST)));
     log.atInfo()

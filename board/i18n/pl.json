@@ -131,6 +131,7 @@
   "card.flag": "oznacz jako ważne",
   "card.flag.tip": "ważne — zapamiętane tylko w tej przeglądarce",
   "card.tier.tip": "sesja działa o poziom modelu wyżej, na {model}",
+  "card.master-refused.tip": "Odmówione odczyty Mastera: {n}",
   "meta.next-poll": "następne odpytanie {when}",
   "request": "request",
   "assistant": "asystent niedostępny",

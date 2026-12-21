@@ -73,7 +73,7 @@ public class ReviewRound {
     mark.ifPresent(
         said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
     return new Answer<>(
-        Optional.of(facts), answer.usage(), answer.failure(), answer.refused(), answer.reach());
+        Optional.of(facts), answer.usage(), answer.failure(), answer.refusals(), answer.reach());
   }
 
   private static ReviewFacts withThreads(ReviewFacts model, OpenThreads open) {

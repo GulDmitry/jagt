@@ -57,7 +57,7 @@ class ReadGateControllerTest {
     new ReadGateController(scopes, envelope)
         .gate("f1", new ReadGateController.ToolCall("WebFetch", Map.of(), "/tmp"));
 
-    assertThat(scopes.refused("f1")).isTrue();
+    assertThat(scopes.refusals("f1")).isEqualTo(1);
   }
 
   @Test

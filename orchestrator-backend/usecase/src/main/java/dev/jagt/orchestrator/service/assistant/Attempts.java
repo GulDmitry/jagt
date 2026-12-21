@@ -14,6 +14,7 @@ final class Attempts<T> {
   private int number;
   private Answer<T> last = Answer.unavailable();
   private TokenUsage spent = TokenUsage.NONE;
+  private int refusals;
   private List<String> corrections = List.of();
 
   Answer<T> attempt(
@@ -26,6 +27,7 @@ final class Attempts<T> {
     number++;
     Answer<T> answer = ask.apply(corrections);
     spent = spent.plus(answer.usage());
+    refusals += answer.refusals();
     last = answer;
     if (answer.facts().filter(usable).isPresent() || (!retryEmpty && answer.facts().isEmpty())) {
       return answer;
@@ -46,7 +48,7 @@ final class Attempts<T> {
   }
 
   Answer<T> spend() {
-    return new Answer<>(last.facts(), spent, last.failure(), last.refused());
+    return new Answer<>(last.facts(), spent, last.failure(), refusals, last.reach());
   }
 
   private String cause(Answer<?> answer) {

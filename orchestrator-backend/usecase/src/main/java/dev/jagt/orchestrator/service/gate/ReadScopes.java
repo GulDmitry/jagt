@@ -19,7 +19,7 @@ public class ReadScopes {
   static final int MAX_LINE = 200;
 
   private final Map<String, ReadScope> open = new ConcurrentHashMap<>();
-  private final Map<String, Boolean> refusedByAsked = new ConcurrentHashMap<>();
+  private final Map<String, Integer> refusalsByAsked = new ConcurrentHashMap<>();
   private final Map<String, List<String>> heard = new ConcurrentHashMap<>();
   private final Map<String, Integer> answerNowAfter = new ConcurrentHashMap<>();
 
@@ -44,7 +44,7 @@ public class ReadScopes {
     open.remove(fence);
     heard.remove(fence);
     answerNowAfter.remove(fence);
-    return refusedByAsked.remove(fence) != null;
+    return refusalsByAsked.remove(fence) != null;
   }
 
   /**
@@ -65,12 +65,12 @@ public class ReadScopes {
   /** The run under {@code fence} was refused a tool: asking it again meets the same refusal. */
   public void refuse(String fence) {
     if (open.containsKey(fence)) {
-      refusedByAsked.put(fence, true);
+      refusalsByAsked.merge(fence, 1, Integer::sum);
     }
   }
 
-  public boolean refused(String fence) {
-    return refusedByAsked.getOrDefault(fence, false);
+  public int refusals(String fence) {
+    return refusalsByAsked.getOrDefault(fence, 0);
   }
 
   public List<String> heard(String fence) {
@@ -83,7 +83,7 @@ public class ReadScopes {
       return Optional.empty();
     }
     Optional<ReadScope> scope = Optional.ofNullable(open.get(fence));
-    scope.ifPresent(_ -> refusedByAsked.putIfAbsent(fence, false));
+    scope.ifPresent(_ -> refusalsByAsked.putIfAbsent(fence, 0));
     return scope;
   }
 

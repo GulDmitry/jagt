@@ -9,7 +9,7 @@ import { bothNames } from "./format.js";
  *   id: string, alias?: string, title?: string, project: string, repos?: TaskRepo[], phase?: string,
  *   confirmations?: Record<string, string>, repliesWrittenAt?: number,
  *   owner: string, attention: string, ask?: string, hint?: string, detail?: string, detailKind?: string,
- *   tier?: string, ticketUrl?: string, status?: string, statusLabel: string, statusSince: number,
+ *   tier?: string, masterRefusals?: number, ticketUrl?: string, status?: string, statusLabel: string, statusSince: number,
  *   actions?: Action[], history?: Step[], switches?: Record<string, string>,
  *   stop?: { kind?: string, reason?: string, evidence?: string, next?: string, at: number, triage?: string },
  *   reviewRequestUrl?: string, requestOpenedAt?: number, approved?: boolean | null,

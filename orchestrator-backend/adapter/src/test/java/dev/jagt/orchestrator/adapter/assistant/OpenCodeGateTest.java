@@ -90,4 +90,24 @@ class OpenCodeGateTest {
     assertThat(before).isFalse();
     assertThat(gate.heard("fence-1")).isTrue();
   }
+
+  @Test
+  void countsTheCallsTheFenceRefused(@TempDir Path root) {
+    OpenCodeGate gate =
+        new OpenCodeGate(
+            new OrchestratorPaths(
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
+            tools,
+            hooks);
+    gate.open("fence-1", new ReadScope(List.of(root), List.of(), true));
+
+    scopes.refuse("fence-1");
+    scopes.refuse("fence-1");
+
+    assertThat(gate.refusals("fence-1")).isEqualTo(2);
+  }
 }

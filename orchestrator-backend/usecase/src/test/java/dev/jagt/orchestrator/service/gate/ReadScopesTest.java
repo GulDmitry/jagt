@@ -48,8 +48,22 @@ class ReadScopesTest {
 
     scopes.refuse("f1");
 
-    assertThat(scopes.refused("f1")).isTrue();
-    assertThat(scopes.refused("f2")).isFalse();
+    assertThat(scopes.refusals("f1")).isEqualTo(1);
+    assertThat(scopes.refusals("f2")).isZero();
+  }
+
+  @Test
+  void countsEachToolRefusedUnderFenceApartFromAnotherFences() {
+    ReadScopes scopes = new ReadScopes();
+    scopes.open("f1", new ReadScope(List.of(), List.of(), false));
+    scopes.open("f2", new ReadScope(List.of(), List.of(), false));
+
+    scopes.refuse("f1");
+    scopes.refuse("f1");
+    scopes.refuse("f2");
+
+    assertThat(scopes.refusals("f1")).isEqualTo(2);
+    assertThat(scopes.refusals("f2")).isEqualTo(1);
   }
 
   @Test

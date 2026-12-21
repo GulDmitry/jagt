@@ -21,8 +21,7 @@ public final class HostAnswers {
 
   /** What {@code stopped} read nothing of, carried on as the failure of another read. */
   public static <T, R> Answer<R> failureOf(Answer<T> stopped) {
-    return new Answer<>(
-        Optional.empty(), TokenUsage.NONE, stopped.failure(), false, stopped.reach());
+    return new Answer<>(Optional.empty(), TokenUsage.NONE, stopped.failure(), 0, stopped.reach());
   }
 
   public static <T> Answer<T> notPipeline(String url) {

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.assistant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Duration;
@@ -33,6 +34,20 @@ class PaidReadTest {
     assertThat(Thread.interrupted()).isTrue();
     assertThat(asked).hasValue(1);
     assertThat(answer.facts()).isEmpty();
+  }
+
+  @Test
+  void keepsEveryCallTheReadGateRefusedOnTheAnswerTheReadEnds() {
+    RetryPolicy policy = new RetryPolicy(3, Duration.ofMillis(1), Duration.ofMinutes(2));
+
+    Answer<String> answer =
+        PaidRead.untilWithoutViolations(
+            policy,
+            "ABC-1",
+            _ -> new Answer<>(Optional.of("x"), TokenUsage.NONE, "", 2, Optional.empty()),
+            _ -> List.of(new Violation("f", "bad")));
+
+    assertThat(answer.refusals()).isEqualTo(2);
   }
 
   @Test

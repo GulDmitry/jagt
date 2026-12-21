@@ -63,9 +63,13 @@ public record Holds(
   }
 
   public Holds refused(RefusalKind kind) {
+    return refused(kind, 1);
+  }
+
+  public Holds refused(RefusalKind kind, int times) {
     Map<RefusalKind, Integer> counted = new EnumMap<>(RefusalKind.class);
     counted.putAll(refusals);
-    counted.merge(kind, 1, Integer::sum);
+    counted.merge(kind, times, Integer::sum);
     return new Holds(
         planGate, probes, switches, gitTrust, counted, usage, agentSpend, planApproved);
   }

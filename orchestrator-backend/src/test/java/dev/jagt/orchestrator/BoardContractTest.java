@@ -44,7 +44,7 @@ class BoardContractTest {
     TaskView view =
         new TaskView(
             new TaskView.Identity(
-                "t-1", "alias", "demo", "A title", "https://example.test/ABC-42", "high"),
+                "t-1", "alias", "demo", "A title", "https://example.test/ABC-42", "high", 0),
             new TaskView.Standing(
                 TaskStatus.IN_PROGRESS,
                 "agent working",

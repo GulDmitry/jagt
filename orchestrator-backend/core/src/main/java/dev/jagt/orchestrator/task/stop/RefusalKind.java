@@ -12,7 +12,9 @@ public enum RefusalKind {
   /** Git config or a hook that changed since a human trusted them. */
   GIT_STATE,
   /** A write to a file the plan has not been approved for. */
-  PLAN_FIRST;
+  PLAN_FIRST,
+  /** A tool call of a model read that the read gate refused. */
+  READ_GATE;
 
   public String label() {
     return name().toLowerCase(Locale.ROOT).replace('_', ' ');

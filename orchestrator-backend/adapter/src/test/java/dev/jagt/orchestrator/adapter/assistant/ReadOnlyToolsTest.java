@@ -279,7 +279,7 @@ class ReadOnlyToolsTest {
     }
 
     @Test
-    void sayswhetherTheFenceRefusedCallOfTheRun() {
+    void countsTheCallsTheFenceRefusedOfTheRun() {
       ReadScopes scopes = new ReadScopes();
       ReadOnlyTools tools =
           new ReadOnlyTools(
@@ -291,9 +291,10 @@ class ReadOnlyToolsTest {
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
       tools.fence("f2", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
       scopes.refuse("f1");
+      scopes.refuse("f1");
 
-      assertThat(tools.refused("f1")).isTrue();
-      assertThat(tools.refused("f2")).isFalse();
+      assertThat(tools.refusals("f1")).isEqualTo(2);
+      assertThat(tools.refusals("f2")).isZero();
     }
   }
 }

@@ -7,6 +7,8 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
+import dev.jagt.orchestrator.service.gate.GateRefusals;
+import dev.jagt.orchestrator.service.gate.ToolGate;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
@@ -38,7 +40,8 @@ record JobChargesModel(RoundFacts facts, ChargedReviews charged) {
             usage,
             new TrustedGitState(
                 state, new RepositoryReads(git.git(), FakeHost.machine(), git.removal())),
-            List::of);
+            List::of,
+            new GateRefusals(state, new ToolGate(List.of())));
     return new JobChargesModel(facts, charged);
   }
 }
