@@ -33,7 +33,7 @@ import org.mockito.ArgumentCaptor;
 class FlowEngineTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   private final ReducingStore stateService = mock(ReducingStore.class);
 

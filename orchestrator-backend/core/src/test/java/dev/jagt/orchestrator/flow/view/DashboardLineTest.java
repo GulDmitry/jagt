@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class DashboardLineTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   @Nested
   class LineVisibility {

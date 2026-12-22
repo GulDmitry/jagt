@@ -11,6 +11,6 @@ public record TestTaskReducerBuilder() {
   }
 
   public TaskReducer build() {
-    return new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+    return new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
   }
 }

@@ -8,15 +8,19 @@ import org.jspecify.annotations.Nullable;
 /**
  * The one place a task's status, stop, plan gate, report, turn, deployment, session, git trust,
  * repository request, review requests, checks, approval and infrastructure re-runs are written: the
- * chart's step, every effect applied in order. Each family of moves is reached by its accessor.
+ * chart's step, every effect applied in order. Each family of moves is reached by its accessor. A
+ * step breaking an invariant of the write is applied and told to {@code violated}, never thrown.
  */
 public final class TaskReducer {
 
   private final Reduction engine;
 
   public TaskReducer(
-      TaskChart chart, Consumer<Generation.Stale> dropped, Consumer<Unclassified> unclassified) {
-    engine = new Reduction(chart, dropped, unclassified);
+      TaskChart chart,
+      Consumer<Generation.Stale> dropped,
+      Consumer<Unclassified> unclassified,
+      Consumer<Violation> violated) {
+    engine = new Reduction(chart, new Watch(dropped, unclassified, violated));
   }
 
   /** {@code move} applied to {@code task}; where the chart has no edge for it the status stays. */

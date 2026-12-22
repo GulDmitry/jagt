@@ -27,7 +27,7 @@ public record TestStateServiceBuilder(OrchestratorProperties properties) {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine())
             .layout(),
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}),
         _ -> {});
   }
 }

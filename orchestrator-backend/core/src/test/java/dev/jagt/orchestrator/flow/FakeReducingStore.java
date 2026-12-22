@@ -11,7 +11,7 @@ final class FakeReducingStore implements ReducingStore {
   private TaskState held;
 
   FakeReducingStore(TaskChart chart, TaskState held) {
-    this.reducer = new TaskReducer(chart, _ -> {}, _ -> {});
+    this.reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {});
     this.held = held;
   }
 

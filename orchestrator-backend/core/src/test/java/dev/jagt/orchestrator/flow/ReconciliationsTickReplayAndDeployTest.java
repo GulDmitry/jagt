@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ReconciliationsTickReplayAndDeployTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
   private final ReducingStore store = mock(ReducingStore.class);
   private final Reconciliations reconciliations =
       TestFlowReportsBuilder.reports().withMillis(5_000_000).reconciliations(store);

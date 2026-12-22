@@ -19,7 +19,7 @@ class TaskReducerInvariantsProperties {
 
   private static final TaskChart CHART = new TaskChart(Composition.builtIn());
   private static final FlowRules RULES = new FlowRules(CHART);
-  private static final TaskReducer REDUCER = new TaskReducer(CHART, _ -> {}, _ -> {});
+  private static final TaskReducer REDUCER = new TaskReducer(CHART, _ -> {}, _ -> {}, _ -> {});
 
   @Property
   void mergedRequestNeverLetsShipRun(

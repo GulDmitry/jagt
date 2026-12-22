@@ -37,7 +37,7 @@ class PlanBaselineTest {
         new StateService(
             new JsonMapper(),
             paths.layout(),
-            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}),
             _ -> {});
     state.putTask(
         "ABC-42", TaskStateBuilder.of("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());

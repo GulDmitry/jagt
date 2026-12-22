@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class DeployMovesTest {
 
   private static final DeployMoves DEPLOYS =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).deploys();
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}).deploys();
 
   private final TaskState conflicted =
       DEPLOYS.deployStepped(

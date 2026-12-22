@@ -24,9 +24,19 @@ sealed interface TaskEffect {
     return false;
   }
 
+  /** Whether applying the effect writes the task's status. */
+  default boolean landsStatus() {
+    return false;
+  }
+
   record Lands(TaskStatus to) implements TaskEffect {
     @Override
     public boolean readsTime() {
+      return true;
+    }
+
+    @Override
+    public boolean landsStatus() {
       return true;
     }
   }
@@ -137,6 +147,11 @@ sealed interface TaskEffect {
   record DeclinesRound(String role) implements TaskEffect {
     @Override
     public boolean readsTime() {
+      return true;
+    }
+
+    @Override
+    public boolean landsStatus() {
       return true;
     }
   }
