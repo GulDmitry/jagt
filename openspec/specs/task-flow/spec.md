@@ -19,8 +19,7 @@ command; `REVIEW_PENDING` back with the human; `SHIPPING` a push in flight; `CI_
 unresolved, CI green, unapproved; `APPROVED` by a human; `DEPLOY_CONFLICT` resolved in the deploy worktree; `DEPLOYED` live on the deploy branch;
 `REVERTED` deploy out, branch and commits kept; `DONE` closed.
 #### Scenario: Nothing reported
-- **WHEN** the agent has reported nothing
-- **THEN** the task is `NEW`
+- **WHEN** the agent has reported nothing **THEN** the task is `NEW`
 
 ### Requirement: The Master in act presses every verb but those mine names
 The Master SHALL press every `TaskAction` where `roles.master.mode` is `act` and a Master case allows it ([master](../master/spec.md)); only
@@ -32,8 +31,7 @@ The Master SHALL press every `TaskAction` where `roles.master.mode` is `act` and
 ### Requirement: Door one runs an action
 `flow/FlowEngine.run` SHALL check the rules, run the action's `flow/capability/TaskCapability`, write the table's status for `capability/Outcome`.
 #### Scenario: A verb runs
-- **WHEN** an allowed action finishes
-- **THEN** its outcome sets the status
+- **WHEN** an allowed action finishes **THEN** its outcome sets the status
 
 ### Requirement: Door two takes a reported status
 `flow/FlowReports` SHALL take a status a session reports over MCP, refused unless `ReportRules.refusedReport` allows it. `REVIEWED` and `APPROVED`
