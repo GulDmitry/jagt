@@ -12,12 +12,14 @@ import java.util.List;
  */
 final class WriteDoorInvariants {
 
+  private static final long ONE_FIRED_EDGE = 1;
+
   private WriteDoorInvariants() {}
 
   static List<InvariantBreak> broken(TaskState task, TaskMove move, List<TaskEffect> effects) {
     long landings = effects.stream().filter(TaskEffect::landsStatus).count();
     List<InvariantBreak> broken = new ArrayList<>();
-    if (landings > 1) {
+    if (landings > ONE_FIRED_EDGE) {
       broken.add(violation("S1", task, move, landings + " statuses land in one step"));
     }
     if (landings > 0 && move instanceof TaskMove.Ticked tick) {
