@@ -2,11 +2,13 @@ package dev.jagt.orchestrator.surface.mcp.refusal;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.util.DisconnectedClientHelper;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -25,7 +27,16 @@ public class McpFailures {
   }
 
   @ExceptionHandler(RuntimeException.class)
-  public ResponseEntity<JsonNode> unexpected(RuntimeException e, HttpServletRequest request) {
+  public @Nullable ResponseEntity<JsonNode> unexpected(
+      RuntimeException e, HttpServletRequest request) {
+    if (DisconnectedClientHelper.isClientDisconnectedException(e)) {
+      log.atDebug()
+          .setMessage("state reader gone")
+          .addKeyValue("cause", e.toString())
+          .setCause(e)
+          .log();
+      return null;
+    }
     if (!(request.getAttribute(MESSAGE) instanceof JsonNode message)) {
       log.atError()
           .setMessage("state read failed")
