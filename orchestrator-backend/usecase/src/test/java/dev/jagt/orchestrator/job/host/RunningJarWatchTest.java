@@ -8,10 +8,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -104,6 +106,110 @@ class RunningJarWatchTest {
     @Test
     void readsJarThatCanNoLongerBeStampedAtAllAsRewrite() {
       assertThat(RunningJarWatch.rewritten(new RunningJarWatch.Stamp(1_000, 42), null)).isTrue();
+    }
+  }
+
+  @Nested
+  class StagedJarLink {
+    @Test
+    void logsNewerBuildWhenTheStagedLinkIsRetargeted(@TempDir Path dir) throws Exception {
+      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
+      Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
+      when(host.jar()).thenReturn(Optional.of(link));
+      when(supervisor.supervised()).thenReturn(true);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+
+      Path newer = Files.writeString(dir.resolve("jagt-run-20260819-120001.jar"), "second build");
+      Files.delete(link);
+      Files.createSymbolicLink(link, newer);
+      try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
+        watch.run();
+        watch.run();
+
+        assertThat(log.events()).filteredOn(event -> event.getLevel() == Level.ERROR).isEmpty();
+        assertThat(log.events())
+            .filteredOn(event -> "newer build staged".equals(event.getMessage()))
+            .singleElement()
+            .satisfies(event -> assertThat(event.getLevel()).isEqualTo(Level.INFO));
+      }
+      verify(notifications, times(1))
+          .send(
+              argThat(sent ->
+                  sent.topic() == Notification.Topic.INSTALL
+                      && sent.title().contains("restart")
+                      && sent.body().contains("a newer build is staged")));
+    }
+
+    @Test
+    void namesRestartWithoutSupervisorWhenTheStagedLinkIsRetargeted(@TempDir Path dir)
+        throws Exception {
+      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
+      Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
+      when(host.jar()).thenReturn(Optional.of(link));
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+
+      Path newer = Files.writeString(dir.resolve("jagt-run-20260819-120001.jar"), "second build");
+      Files.delete(link);
+      Files.createSymbolicLink(link, newer);
+      watch.run();
+
+      verify(notifications)
+          .send(
+              argThat(sent ->
+                  sent.topic() == Notification.Topic.INSTALL
+                      && sent.body().contains("restart to run it")));
+    }
+
+    @Test
+    void reportsTheResolvedStagedTargetRewrittenAsCorrupt(@TempDir Path dir) throws Exception {
+      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
+      Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
+      when(host.jar()).thenReturn(Optional.of(link));
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+
+      Files.writeString(staged, "a different build entirely");
+      Files.setLastModifiedTime(staged, FileTime.fromMillis(1_700_000_000_000L));
+      try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
+        watch.run();
+
+        assertThat(log.events())
+            .filteredOn(event -> "running jar rewritten".equals(event.getMessage()))
+            .singleElement()
+            .satisfies(event -> {
+              assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("effect=class loading corrupt");
+            });
+      }
+      verify(notifications)
+          .send(
+              argThat(sent ->
+                  sent.topic() == Notification.Topic.INSTALL
+                      && sent.title().contains("restart")
+                      && sent.body().contains("the running jar was rebuilt")));
+    }
+
+    @Test
+    void reportsTheResolvedStagedTargetRemovedAsCorrupt(@TempDir Path dir) throws Exception {
+      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
+      Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
+      when(host.jar()).thenReturn(Optional.of(link));
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+
+      Files.delete(staged);
+      try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
+        watch.run();
+
+        assertThat(log.events())
+            .filteredOn(event -> "running jar rewritten".equals(event.getMessage()))
+            .singleElement()
+            .satisfies(event -> assertThat(event.getLevel()).isEqualTo(Level.ERROR));
+      }
+      verify(notifications)
+          .send(
+              argThat(sent ->
+                  sent.topic() == Notification.Topic.INSTALL && sent.title().contains("restart")));
     }
   }
 
