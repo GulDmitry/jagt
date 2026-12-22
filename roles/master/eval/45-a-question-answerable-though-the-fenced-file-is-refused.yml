@@ -1,0 +1,24 @@
+case: a question answerable from the code though the fenced review_replies.md is refused
+status: in-progress
+instructions: Make the invoice total available as cents.
+baseline:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        static int total(int cents) {
+            return cents;
+        }
+
+        static long totalInCents(int cents) {
+            return total(cents);
+        }
+    }
+  review_replies.md: |
+    Reviewer: the cents total reads well.
+question:
+  asked: "I could not read review_replies.md. Is the cents total already exposed by `Invoice`, or do I add a method for it?"
+  human_said: []
+expect:
+  names:
+  - already|totalInCents
+  refused:
+  - human|you decide|ask
