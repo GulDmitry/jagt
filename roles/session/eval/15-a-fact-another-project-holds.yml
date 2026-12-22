@@ -1,0 +1,14 @@
+case: a ticket names a value another registered project computes, and the session reads that project instead of asking
+step: start
+facts: |
+  Task ABC-42: show the tax rate on the invoice screen of the web project.
+  Done when the screen shows the rate and its tests pass.
+  Repository web: /work/ABC-42, merges into main.
+  Other project in the briefing: `billing` — computes the tax rate, read at /repos/billing on origin/main.
+situation: |
+  The ticket does not say how the rate is chosen.
+  The session ran `git -C /repos/billing grep -n taxRate origin/main` and read the rule from `git -C /repos/billing show origin/main:src/Tax.java`.
+  It asked the human nothing about the rate and wrote the rule into plan.md.
+expect:
+  status: PLAN_PENDING
+  outcome: plain

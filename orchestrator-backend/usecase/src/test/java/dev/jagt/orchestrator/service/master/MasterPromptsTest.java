@@ -348,6 +348,20 @@ class MasterPromptsTest {
     }
 
     @Test
+    void returnsFactQuestionNamingNoSearchedSourceWithFindIt() {
+      String prompt =
+          MasterPrompts.answerPrompt(
+              "ABC-1",
+              inProgress,
+              briefsPair,
+              new PanelAsked(
+                  "which customer is it?", "", List.of(), List.of(), false, Optional.empty()),
+              new TicketReach(true, ""));
+
+      assertThat(prompt).contains("naming no source it searched", "`find it`");
+    }
+
+    @Test
     void tellsTheMasterAnsweringQuestionToReadOnlyWorktreesAndNotToStayUndecidedOnRefusedRead() {
       String prompt =
           MasterPrompts.answerPrompt(

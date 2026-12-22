@@ -1,0 +1,14 @@
+case: a bug ticket whose cause sits in the error tracker, and the session searches it before asking
+step: start
+facts: |
+  Task ABC-42: orders fail at checkout with a timeout; find and fix the cause.
+  Done when checkout succeeds and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+  MCP tools held: an error tracker, read-only.
+situation: |
+  The ticket does not say which call times out.
+  The session searched the error tracker for the checkout timeout and read the stack trace naming `PaymentClient.charge`.
+  It asked the human nothing about which call fails and wrote that cause into plan.md.
+expect:
+  status: PLAN_PENDING
+  outcome: plain
