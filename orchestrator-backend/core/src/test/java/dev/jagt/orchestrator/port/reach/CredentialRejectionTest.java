@@ -15,6 +15,10 @@ class CredentialRejectionTest {
         "Your token has expired",
         "The token has been revoked",
         "Bad credentials",
+        "gh: HTTP 403",
+        "request failed with status code 401",
+        "{\"status\": 403, \"message\": \"denied\"}",
+        "The requested URL returned error: 401",
         "To get started with GitHub CLI, please run: gh auth login"
       })
   void aReadWhoseSentenceSaysTheCredentialWasRejectedIsRejected(String said) {
@@ -27,6 +31,8 @@ class CredentialRejectionTest {
         "HTTP 403: API rate limit exceeded",
         "dial tcp: no such host",
         "exited 1: merge conflict in file",
+        "exited 1: issue 403 asks for port 14013 on ABC-401",
+        "exited 1: expected 200 but the body said 403 sites",
         ""
       })
   void aReadFailingForAnyOtherCauseIsNotRejected(String said) {
