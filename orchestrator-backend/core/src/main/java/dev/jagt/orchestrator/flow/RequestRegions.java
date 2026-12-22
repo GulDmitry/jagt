@@ -143,8 +143,8 @@ final class RequestRegions {
 
   private static TaskEffect mergesRequest(TaskMove move) {
     return move instanceof HostMove.MergedByGit git
-        ? new TaskEffect.MergesRequest(git.project(), git.merged())
-        : new TaskEffect.MergesRequestByHost(((HostMove.MergedByHost) move).project());
+        ? new TaskEffect.MergesRequest(git.project().value(), git.merged())
+        : new TaskEffect.MergesRequestByHost(((HostMove.MergedByHost) move).project().value());
   }
 
   private static TaskEffect leavesRepo(TaskMove move) {
