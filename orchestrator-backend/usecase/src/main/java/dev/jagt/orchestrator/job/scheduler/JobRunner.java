@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.scheduler;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,14 +23,14 @@ public class JobRunner {
   private final JobExecution execution;
   private final ApplicationEventPublisher events;
 
-  Runnable guarded(BackgroundJob job, JobRun run) {
+  Runnable guarded(ScheduledJob job, JobRun run) {
     return TaskUtils.decorateTaskWithErrorHandler(
         () -> execute(job, run),
         failure -> run.failures().fail(job.id(), failure, clock.millis()),
         true);
   }
 
-  @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
+  @Nullable Instant next(ScheduledJob job, JobRun run, TriggerContext context) {
     Instant started = context.lastActualExecution();
     if (started == null) {
       return clock.instant();
@@ -44,7 +44,7 @@ public class JobRunner {
     return next.get();
   }
 
-  private void execute(BackgroundJob job, JobRun run) {
+  private void execute(ScheduledJob job, JobRun run) {
     if (!execution.admitted() || !run.begin(clock.millis())) {
       return;
     }

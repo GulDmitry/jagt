@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.job.scheduler;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -29,7 +31,7 @@ record JobSchedulerWorldModel(
     JobScheduler jobs) {
 
   static JobSchedulerWorldModel of() {
-    BackgroundJob job = mock(BackgroundJob.class);
+    BackgroundJob job = mock(BackgroundJob.class, CALLS_REAL_METHODS);
     when(job.id()).thenReturn("poll-reviews");
     TaskScheduler scheduler = mock(TaskScheduler.class);
     StateService state = mock(StateService.class);
@@ -52,11 +54,11 @@ record JobSchedulerWorldModel(
         clock, new JobExecution(stop, book, state), mock(ApplicationEventPublisher.class));
   }
 
-  JobScheduler scheduling(BackgroundJob... declared) {
+  JobScheduler scheduling(ScheduledJob... declared) {
     return scheduling(new FakeClock(), new JobFaultBook(), declared);
   }
 
-  JobScheduler scheduling(Clock clock, JobFaultBook book, BackgroundJob... declared) {
+  JobScheduler scheduling(Clock clock, JobFaultBook book, ScheduledJob... declared) {
     return new JobScheduler(
         new JobScheduler.Catalog(List.of(declared), List.of()),
         scheduler,
