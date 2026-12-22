@@ -131,14 +131,79 @@ class FixedBugCommitsTest {
     }
 
     @Test
-    void defectFamilyCommitWithKindHoldsAndPreventsPasses() {
+    void defectFamilyCommitWithEveryInvestigationTrailerPasses() {
+      Commit fix =
+          new Commit(
+              SHA,
+              """
+              A fix
+
+              Defect-family: B
+              Kind: core
+              Holds: today
+              Prevents: a rule test
+              Spec: gap openspec/specs/board/spec.md#A card shows its owner
+              Class: stop writers
+              """,
+              List.of("build.gradle"));
+
+      assertThat(FixedBugCommits.investigation(fix)).isEmpty();
+    }
+
+    @Test
+    void defectFamilyCommitWithoutSpecOrClassNamesEach() {
       Commit fix =
           new Commit(
               SHA,
               "A fix\n\nDefect-family: B\nKind: core\nHolds: today\nPrevents: a rule test\n",
               List.of("build.gradle"));
 
-      assertThat(FixedBugCommits.investigation(fix)).isEmpty();
+      assertThat(FixedBugCommits.investigation(fix))
+          .contains("no Spec trailer")
+          .contains("no Class trailer");
+    }
+
+    @Test
+    void specTrailerWithoutVerdictNamesTheCommit() {
+      Commit fix =
+          new Commit(
+              SHA,
+              """
+              A fix
+
+              Defect-family: B
+              Kind: core
+              Holds: today
+              Prevents: a rule test
+              Spec: openspec/specs/board/spec.md#A card shows its owner
+              Class: x
+              """,
+              List.of("build.gradle"));
+
+      assertThat(FixedBugCommits.investigation(fix))
+          .isEqualTo(
+              "012345678 has a Spec trailer that is not gap, weak or broken and an openspec"
+                  + " requirement link");
+    }
+
+    @Test
+    void specTrailerNamingNoRequirementNamesTheCommit() {
+      Commit fix =
+          new Commit(
+              SHA,
+              """
+              A fix
+
+              Defect-family: B
+              Kind: core
+              Holds: today
+              Prevents: a rule test
+              Spec: broken board
+              Class: x
+              """,
+              List.of("build.gradle"));
+
+      assertThat(FixedBugCommits.investigation(fix)).contains("has a Spec trailer");
     }
 
     @Test
