@@ -72,6 +72,10 @@ record ReviewRoundCase(
             false));
   }
 
+  List<String> threads() {
+    return round == null ? List.of() : round.discussion().threads();
+  }
+
   private static ReviewFacts facts(boolean approved, String pipeline, List<String> threads) {
     return new ReviewFacts(
         new ReviewFacts.Request(true, approved, false, false, 0),

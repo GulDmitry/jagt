@@ -4,11 +4,14 @@ import static dev.jagt.orchestrator.e2e.TestNewTaskBuilder.newTask;
 import static dev.jagt.orchestrator.e2e.TestReviewFactsBuilder.reviewFacts;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.assistant.Assistants;
@@ -122,6 +125,12 @@ public final class ReviewWorldModel {
                 + "\", \"web\": \""
                 + flow.paths().webRequest()
                 + "\"}");
+  }
+
+  void theHostReadsThreads(CodeHost codeHost, List<String> threads) {
+    doReturn(new Answer<>(Optional.of(OpenThreads.of(List.of(), threads, "")), TokenUsage.NONE))
+        .when(codeHost)
+        .openThreads(any(), eq(flow.paths().request()));
   }
 
   void theTrackerKnowsTheTicket(Assistants assistants) {
