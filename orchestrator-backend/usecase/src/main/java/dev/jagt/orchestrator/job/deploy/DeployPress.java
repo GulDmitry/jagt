@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -43,7 +44,7 @@ public class DeployPress {
         .ifPresent(arrival -> {
           stateService.updateTask(
               taskId, current -> current.withWork(w -> w.withMark(MARK, arrival)));
-          press(taskId, ActionOrigin.CODE_HOST, "deploy on approval refused");
+          press(taskId, ActionOrigin.CODE_HOST);
         });
   }
 
@@ -63,19 +64,19 @@ public class DeployPress {
             .filter(targets -> targets.stream().anyMatch(target -> !target.landed()))
             .isPresent();
     if (unfinished) {
-      press(taskId, ActionOrigin.JAGT, "deploy finish refused");
+      press(taskId, ActionOrigin.JAGT);
     }
   }
 
-  private void press(String taskId, ActionOrigin origin, String refusal) {
+  private void press(String taskId, ActionOrigin origin) {
     try {
       OriginContext.as(origin, () -> commands.execute(taskId, TaskAction.DEPLOY));
     } catch (IllegalArgumentException | IllegalStateException refused) {
-      log.atWarn()
-          .setMessage(refusal)
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", Causes.of(refused))
-          .log();
+      LoggingEventBuilder event =
+          origin == ActionOrigin.CODE_HOST
+              ? log.atWarn().setMessage("deploy on approval refused")
+              : log.atWarn().setMessage("deploy finish refused");
+      event.addKeyValue("task", taskId).addKeyValue("cause", Causes.of(refused)).log();
     }
   }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -92,11 +93,11 @@ class AssistantBreaker {
         new ReachLost(DRIVER, HOST, List.of(), "assistant unavailable: " + cause)
             .withRetryAt(clock.instant().toEpochMilli() + cooldownMillis),
         () -> breaker.getState() != CircuitBreaker.State.CLOSED);
-    log.atWarn()
-        .setMessage(
-            from == CircuitBreaker.State.HALF_OPEN
-                ? "assistant breaker reopened"
-                : "assistant breaker opened")
+    LoggingEventBuilder event =
+        from == CircuitBreaker.State.HALF_OPEN
+            ? log.atWarn().setMessage("assistant breaker reopened")
+            : log.atWarn().setMessage("assistant breaker opened");
+    event
         .addKeyValue("cause", cause)
         .addKeyValue("limit", threshold)
         .addKeyValue("effect", "headless reads refused until the next probe")
