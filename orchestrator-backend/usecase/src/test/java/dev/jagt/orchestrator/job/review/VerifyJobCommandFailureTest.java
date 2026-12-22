@@ -110,6 +110,33 @@ class VerifyJobCommandFailureTest {
   }
 
   @Test
+  void listsTheCheckUnverifiedNamingTheToolErrorWhenTheBuildToolCrashedOnItsOwnFiles() {
+    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    when(verification.failures(any(), any()))
+        .thenReturn(
+            List.of(
+                "[proj] `./gradlew test` exited 1\n"
+                    + "> java.nio.file.NoSuchFileException: /wt/build/test-results/x.bin"));
+
+    job.runOn(state.tasks());
+
+    TaskState task = state.task("ABC-1").orElseThrow();
+    assertThat(task.checks().unverified())
+        .containsExactly(
+            "[proj] `./gradlew test` exited 1: java.nio.file.NoSuchFileException:"
+                + " /wt/build/test-results/x.bin");
+    assertThat(task.work().stop()).isNull();
+    verify(relay, never())
+        .relay(
+            anyString(),
+            any(Step.class),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class));
+    verify(statusReports).verified(eq(true), any(), eq("ABC-1"));
+  }
+
+  @Test
   void relaysTestOutputMentioningForbiddenCodeAsFailureWhenNoLineFetchesFromTheRegistry() {
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
     when(verification.failures(any(), any()))

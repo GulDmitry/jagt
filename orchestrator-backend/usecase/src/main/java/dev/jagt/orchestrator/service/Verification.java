@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.plan.BuildToolCrash;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
@@ -30,9 +31,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class Verification {
-
-  /** The tail a failing run relays: a whole build log is not a brief. */
-  private static final int LINES = 40;
 
   private final ConfigService configService;
   private final Processes processes;
@@ -117,8 +115,7 @@ public class Verification {
     if (project == null || command.isEmpty()) {
       return Optional.empty();
     }
-    Processes.Result result =
-        processes.run(Path.of(repo.worktreePath()), project.verifyTimeoutOrDefault(), command);
+    Processes.Result result = run(repo, project, command);
     if (result.exitCode() == 0) {
       return Optional.empty();
     }
@@ -136,7 +133,21 @@ public class Verification {
             + "` exited "
             + result.exitCode()
             + "\n"
-            + tail(result.stderr().isBlank() ? result.stdout() : result.stderr()));
+            + BuildOutput.tail(result));
+  }
+
+  private Processes.Result run(TaskRepo repo, ProjectConfig project, List<String> command) {
+    Path worktree = Path.of(repo.worktreePath());
+    Processes.Result result = processes.run(worktree, project.verifyTimeoutOrDefault(), command);
+    if (result.exitCode() == 0 || !BuildToolCrash.in(BuildOutput.tail(result))) {
+      return result;
+    }
+    log.atInfo()
+        .setMessage("verification run again")
+        .addKeyValue("project", repo.project())
+        .addKeyValue("cause", BuildToolCrash.error(BuildOutput.tail(result)).orElse(""))
+        .log();
+    return processes.run(worktree, project.verifyTimeoutOrDefault(), command);
   }
 
   /**
@@ -145,12 +156,5 @@ public class Verification {
    */
   static List<String> command(@Nullable ProjectConfig project) {
     return project == null || project.verifyCommand() == null ? List.of() : project.verifyCommand();
-  }
-
-  static String tail(String output) {
-    String[] lines = output.strip().split("\n");
-    return lines.length <= LINES
-        ? output.strip()
-        : String.join("\n", List.of(lines).subList(lines.length - LINES, lines.length));
   }
 }
