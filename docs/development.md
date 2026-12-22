@@ -42,6 +42,11 @@ path rather than sitting at a prompt nobody sees.
 A slotted run takes 0.3 of the cores in JUnit threads (`ORG_GRADLE_PROJECT_testFactor` overrides), as the figures in the
 measurement notes of JAGT-387 show it no slower alone and faster beside others than 1. The count stays below the machine's
 memory: a run's daemon holds about 1.3 GB and its test JVM 0.25 GB, and 11 runs at once left a 32 GB laptop 13 GB in swap.
+A slotted run starts at most 2 Gradle worker JVMs at once (`GRADLE_WORKERS` overrides): the checkstyle and PMD workers are
+what a run holds most (8 workers at 0.4-0.5 GB each, 3.9 GB, against 1.3 GB for 2 in the same wall time, JAGT-833).
+An idle daemon holds 0.7-0.9 GB, so `org.gradle.daemon.idletimeout` ends it after 10 minutes; a cold daemon costs about 10 s.
+Every worktree shares one daemon pool and one local build cache, so a task unchanged in another worktree reads
+`FROM-CACHE` in the plain console, tests included.
 A finished run logs its slot, wait, run seconds and exit on one line.
 
 ## Testing Linux from a Mac
