@@ -355,6 +355,27 @@ class RoundBriefTest {
     }
 
     @Test
+    void quotesTheNewestHundredLinesOfFailingLogAndCountsTheEarlierOnes() throws Exception {
+      Files.writeString(root.resolve("roles/session/brief.md"), "## round-checks-done\nDone.\n");
+      ReviewFacts.Pipeline longLog =
+          new ReviewFacts.Pipeline("failed", "first\n" + "x\n".repeat(99) + "last", "");
+
+      String brief =
+          RoundBrief.of(
+              "http://mr/1",
+              new ReviewFacts(open, longLog, silent),
+              "failed",
+              "",
+              List.of(),
+              sessionBrief);
+
+      assertThat(brief)
+          .contains("<outside source=\"checks\">\n… 1 earlier lines\nx\n")
+          .contains("x\nlast\n</outside>")
+          .doesNotContain("first");
+    }
+
+    @Test
     void tellsEachThreadsAuthorLineOutsideTheFence() throws Exception {
       Files.writeString(root.resolve("roles/session/brief.md"), "## round-threads-done\nDone.\n");
 
