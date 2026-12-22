@@ -197,4 +197,4 @@ A gate no stack meets yet SHALL be listed here by what is missing, never silent,
 #### Scenario: A task has waits and session logs
 - **WHEN** `waitReport` runs on a task whose record holds waits **THEN** it prints each reason with its count and hours; a wait still open ends now
 - **AND** agent active time counts model gaps up to 5 min, tool calls up to 30 min once (shell calls apart), naming each missing log
-- **AND** the unaccounted time is the wall clock less agent active time and human wait; it prints ids, durations and reasons only
+- **AND** unaccounted time is the wall clock less agent active time, human wait and downtime; it prints ids, durations and reasons only
