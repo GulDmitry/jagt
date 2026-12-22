@@ -16,13 +16,16 @@ import org.springframework.stereotype.Service;
 
 /**
  * Stamps every minute that jagt is alive, and keeps the stamp the previous process left: when jagt
- * went down. Its first run appends that stretch, down to now, to the downtimes file.
+ * went down. Its first run appends that stretch, down to now, to the downtimes file; so does a
+ * later run that finds the stamp far older than its interval, as after a sleep.
  */
 @Service
 @Slf4j
 public class AliveStamp implements BackgroundJob {
 
   private static final String DOWNTIMES = "downtimes";
+  private static final Duration INTERVAL = Duration.ofMinutes(1);
+  private static final Duration GAP_LIMIT = INTERVAL.multipliedBy(5);
 
   private final MarkerPaths markers;
   private final Path file;
@@ -48,7 +51,7 @@ public class AliveStamp implements BackgroundJob {
 
   @Override
   public Duration every() {
-    return Duration.ofMinutes(1);
+    return INTERVAL;
   }
 
   /**
@@ -61,8 +64,12 @@ public class AliveStamp implements BackgroundJob {
 
   @Override
   public void run() {
-    if (lastAliveBefore > 0 && read(file) == lastAliveBefore) {
-      noteDowntime();
+    long previous = read(file);
+    long now = clock.millis();
+    if (lastAliveBefore > 0 && previous == lastAliveBefore) {
+      noteDowntime(lastAliveBefore, now);
+    } else if (previous > 0 && now - previous > GAP_LIMIT.toMillis()) {
+      noteDowntime(previous, now);
     }
     try {
       Files.writeString(file, clock.instant().toString());
@@ -76,12 +83,12 @@ public class AliveStamp implements BackgroundJob {
     }
   }
 
-  private void noteDowntime() {
+  private void noteDowntime(long from, long to) {
     Path downtimes = markers.beside(DOWNTIMES);
     try {
       Files.writeString(
           downtimes,
-          lastAliveBefore + " " + clock.millis() + "\n",
+          from + " " + to + "\n",
           StandardCharsets.UTF_8,
           StandardOpenOption.CREATE,
           StandardOpenOption.APPEND);
