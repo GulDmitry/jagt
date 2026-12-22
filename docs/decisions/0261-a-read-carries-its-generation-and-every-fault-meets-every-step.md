@@ -16,8 +16,8 @@ Accepted 2026-11-26.
 
 ## Decision
 
-- **A read carries the generation it was taken at**, the task's state revision when it started. One landing older than the state it
-  would move is dropped, logged `read.stale`, and read again next tick. S6, checked with S1-S5 in the commit gate: no read moves a newer state.
+- **A read carries the generation it was taken at**, the task's state revision when it started. A landing older than the state it would move
+  is dropped (`read.stale`), reread next tick. Beside S1-S5: S6 no read moves a newer state, S7 none replaces an unfinished report or unshipped work.
 - **Fault by step is total**: every pair is retry (r), restart (R), stop (S) or ignored (i), each with its why; the model check fails on an unlisted
   pair. The table adds no step: a step's own row stays in 0260.
 - **DEPLOY is in flight until the post-merge pipeline and the acceptance check are green**: the tick between the green read and the acceptance check
@@ -35,7 +35,7 @@ Accepted 2026-11-26.
 | checks flaky | i | r | r | r | i | r | rerun or reread; the beat's attempts bound it |
 | checks slow | i | r | S | r | i | S | a missed beat; HOST_READ waits past `checksMinutes`, DEPLOY ends DEPLOY_UNREAD |
 | checks unread | i | i | r | i | i | S | jagt's reach: clock suspended, head marked; HOST_READ rereads, DEPLOY_UNREAD after its budget |
-| restart, effect unrecorded | i | r | r | r | r | R | S4: the beat is stored, so a rerun or reread repeats no effect; DEPLOY finishes from recorded steps |
+| restart, effect unrecorded | i | r | r | r | r | R | S4: the beat is stored, a rerun repeats no effect; DEPLOY finishes from recorded steps |
 | token stale | i | i | i | i | i | i | a lost reach: the head names it, no card stops |
 | read lands late | i | i | i | i | i | i | dropped by generation, no beat consumed |
 | job throws every tick | i | i | i | i | i | i | jagt's own failure: one ERROR, the head marks it, the other jobs' ticks run on |
