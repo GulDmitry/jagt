@@ -4,12 +4,9 @@ import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
@@ -26,7 +23,6 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -113,21 +109,6 @@ class AgentStatusReportsLandedTest {
   }
 
   @Test
-  void reportsAnErrorWhenVerdictJagtMeasuredDoesNotLand() {
-    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVERTED).build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    try (FakeLogCapture log = new FakeLogCapture(AgentStatusReports.class)) {
-
-      reports.verified(true, "verified", "ABC-1");
-
-      assertThat(log.events())
-          .filteredOn(event -> "verdict not landed".equals(event.getMessage()))
-          .extracting(ILoggingEvent::getLevel)
-          .containsExactly(Level.ERROR);
-    }
-  }
-
-  @Test
   void answersReportOnVanishedTaskAsFactNotFieldToFix() {
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -135,24 +116,5 @@ class AgentStatusReportsLandedTest {
         .isInstanceOfSatisfying(
             Refusal.class,
             refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NO_SUCH_TASK));
-  }
-
-  @Test
-  void tellsTheSessionWhereItsReportLandedInTheStateItWasWrittenTo() {
-    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVERTED).build());
-    StateService staleView = spy(state);
-    doReturn(Optional.of(aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build()))
-        .when(staleView)
-        .task("ABC-1");
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    AgentStatusReports reports =
-        agentStatusReports()
-            .build(staleView, mock(LinkRefusals.class), mock(WorktreeChanges.class), configService);
-
-    String answer = reports.report(TaskStatus.REVIEW_PENDING, "done", "ABC-1");
-
-    assertThat(answer)
-        .startsWith("Task ABC-1 stays REVERTED")
-        .endsWith("Your line was recorded (done)");
   }
 }

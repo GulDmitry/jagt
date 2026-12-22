@@ -79,7 +79,9 @@ final class MovePrimaries {
       // Nothing polling means nothing will read the threads this round waits on, so the read is the
       // move.
       case NO_CHANGES ->
-          draftedReplies || !hasReviewRequest ? TaskAction.SHIP : polled ? null : TaskAction.SWEEP;
+          hasReviewRequest
+              ? draftedReplies ? TaskAction.SHIP : polled ? null : TaskAction.SWEEP
+              : TaskAction.DONE;
       // A question never reaches here: it is answered above, from whatever status it was asked.
       case QUESTION, PERMISSION, PLAIN, WAIT -> TaskAction.SHIP;
     };

@@ -102,6 +102,7 @@ stateDiagram-v2
     %% data repo requested
     %% data several repos
     %% data request merged
+    %% data nothing to ship
     %% data shipped without request
     %% data revert conflict
     %% data scenarios ready

@@ -68,6 +68,8 @@ final class TaskOffers {
 
   private static final DataId<Fact> REQUEST_MERGED = new DataId<>("request merged", Fact.class);
 
+  private static final DataId<Fact> NOTHING_TO_SHIP = new DataId<>("nothing to ship", Fact.class);
+
   private static final DataId<Fact> NO_REQUEST_SHIP =
       new DataId<>("shipped without request", Fact.class);
 
@@ -163,7 +165,7 @@ final class TaskOffers {
 
   private static final List<Offer> OFFERS =
       List.of(
-          offer(TaskAction.SHIP, WRITTEN, no(GIT_CHANGED), no(REQUEST_MERGED)),
+          offer(TaskAction.SHIP, WRITTEN, no(GIT_CHANGED), no(REQUEST_MERGED), no(NOTHING_TO_SHIP)),
           offer(
               TaskAction.SHIP,
               EnumSet.of(SHIPPING),
@@ -250,6 +252,9 @@ final class TaskOffers {
     chart
         .states()
         .datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
+    chart
+        .states()
+        .datum(NOTHING_TO_SHIP, facts -> Fact.of(facts.facts().workspace().nothingToShip()));
     chart
         .states()
         .datum(NO_REQUEST_SHIP, facts -> Fact.of(facts.facts().delivery().shippedNoRequest()));
