@@ -38,7 +38,11 @@ directory nobody has trusted: run `claude` there once and accept. The suite chec
 path rather than sitting at a prompt nobody sees.
 
 `orchestrator-backend/scripts/gradle-slot.sh <command>` caps concurrent Gradle runs on one machine
-(`GRADLE_SLOTS`, default 3) and refuses a second run on a tree that already has one.
+(`GRADLE_SLOTS`, default 3, `GRADLE_PACE=turbo` 4) and refuses a second run on a tree that already has one.
+A slotted run takes 0.3 of the cores in JUnit threads (`ORG_GRADLE_PROJECT_testFactor` overrides), as the figures in the
+measurement notes of JAGT-387 show it no slower alone and faster beside others than 1. The count stays below the machine's
+memory: a run's daemon holds about 1.3 GB and its test JVM 0.25 GB, and 11 runs at once left a 32 GB laptop 13 GB in swap.
+A finished run logs its slot, wait, run seconds and exit on one line.
 
 ## Testing Linux from a Mac
 
