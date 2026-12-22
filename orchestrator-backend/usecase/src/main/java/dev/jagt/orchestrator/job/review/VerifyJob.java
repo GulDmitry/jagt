@@ -31,6 +31,7 @@ public class VerifyJob implements TaskJob {
   private final Verification verification;
   private final AgentStatusReports statusReports;
   private final VerifyRounds rounds;
+  private final TaskStacks stacks;
 
   @Override
   public String id() {
@@ -61,7 +62,11 @@ public class VerifyJob implements TaskJob {
 
   @Override
   public void run(String taskId, TaskState task) {
-    verify(taskId, task);
+    try {
+      verify(taskId, task);
+    } finally {
+      stacks.suspend(task);
+    }
   }
 
   private void verify(String taskId, TaskState task) {

@@ -26,4 +26,7 @@ public class NoWorktreeContainers implements WorktreeContainers {
 
   @Override
   public void stop(Path worktree) {}
+
+  @Override
+  public void suspend(Path worktree) {}
 }

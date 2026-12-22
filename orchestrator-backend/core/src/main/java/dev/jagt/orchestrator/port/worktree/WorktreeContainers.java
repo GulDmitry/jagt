@@ -24,5 +24,9 @@ public interface WorktreeContainers {
   /** Writes the name of the worktree's stack into it, for the commands to read. */
   void writeStackName(Path worktree);
 
+  /** Takes the worktree's stacks down with their volumes, before its directory is deleted. */
   void stop(Path worktree);
+
+  /** Stops the worktree's stacks and keeps their volumes, so the next check starts them again. */
+  void suspend(Path worktree);
 }

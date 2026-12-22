@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.review;
 
+import dev.jagt.orchestrator.service.FakeWorktreeContainers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -30,6 +31,7 @@ public record TestVerifyJobBuilder(Path root) {
             state,
             relay,
             statusReports,
-            Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)));
+            Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
+        new TaskStacks(new FakeWorktreeContainers()));
   }
 }

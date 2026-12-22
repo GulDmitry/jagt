@@ -1,0 +1,38 @@
+package dev.jagt.orchestrator.service;
+
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public final class FakeWorktreeContainers implements WorktreeContainers {
+
+  private final List<Path> suspended = new ArrayList<>();
+
+  public List<Path> suspended() {
+    return List.copyOf(suspended);
+  }
+
+  @Override
+  public Map<String, String> environment(Path worktree) {
+    return Map.of();
+  }
+
+  @Override
+  public Optional<Path> installCommands(Path worktree) {
+    return Optional.empty();
+  }
+
+  @Override
+  public void writeStackName(Path worktree) {}
+
+  @Override
+  public void stop(Path worktree) {}
+
+  @Override
+  public void suspend(Path worktree) {
+    suspended.add(worktree);
+  }
+}
