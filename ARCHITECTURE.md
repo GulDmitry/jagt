@@ -271,7 +271,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
 | `config/role/brief` | usecase | a role's session cases and session brief |
-| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `TaskJob`, the points sweep |
+| `job` | usecase | unattended work with no feature of its own: `ScheduledJob` with its `BackgroundJob` and `TaskJob`, the points sweep |
 | `job/scheduler` | usecase | `JobScheduler` and what runs one job: its run state, books, guarded run and the event of its start and end |
 | `job/housekeeping` | usecase | the project clones and the orphan-worktree scan |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |

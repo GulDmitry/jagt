@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.job.scheduler.JobExecution;
 import dev.jagt.orchestrator.job.scheduler.JobFaultBook;
 import dev.jagt.orchestrator.job.scheduler.JobRunner;
@@ -28,7 +28,7 @@ public final class BoardApiWorldModel {
   private final TaskViews taskViews;
   private final TaskEventStream stream;
   private final List<GlobalCommand> commands;
-  private final List<BackgroundJob> jobs;
+  private final List<ScheduledJob> jobs;
   private final ReachLedger reach;
   private final List<HeaderChips> chips;
 
@@ -36,7 +36,7 @@ public final class BoardApiWorldModel {
       TaskViews taskViews,
       TaskEventStream stream,
       List<GlobalCommand> commands,
-      List<BackgroundJob> jobs,
+      List<ScheduledJob> jobs,
       ReachLedger reach,
       List<HeaderChips> chips) {
     this.taskViews = taskViews;
@@ -60,7 +60,7 @@ public final class BoardApiWorldModel {
     return new BoardApiWorldModel(taskViews, stream, commands, jobs, reach, chips);
   }
 
-  public BoardApiWorldModel withJobs(List<BackgroundJob> jobs) {
+  public BoardApiWorldModel withJobs(List<ScheduledJob> jobs) {
     return new BoardApiWorldModel(taskViews, stream, commands, jobs, reach, chips);
   }
 

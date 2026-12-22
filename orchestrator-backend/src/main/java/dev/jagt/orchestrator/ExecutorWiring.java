@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobSource;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.job.scheduler.TickScheduler;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
 import java.time.Clock;
@@ -65,7 +65,7 @@ public class ExecutorWiring {
   /** One thread per job, which holds it for the whole run, and one for the board's heartbeat. */
   @Bean
   public TaskScheduler taskScheduler(
-      List<BackgroundJob> jobs, List<JobSource> sources, Clock clock, ReadScope reads) {
+      List<ScheduledJob> jobs, List<JobSource> sources, Clock clock, ReadScope reads) {
     ThreadPoolTaskScheduler scheduler = new TickScheduler(reads);
     scheduler.setPoolSize(
         jobs.size() + sources.stream().mapToInt(source -> source.jobs().size()).sum() + 1);

@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.scheduler;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.TaskJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
@@ -12,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-/** One run of a {@link BackgroundJob}: whether the board admits it, and its body with its books. */
+/** One run of a {@link ScheduledJob}: whether the board admits it, and its body with its books. */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -26,7 +25,7 @@ public class JobExecution {
     return !boardStop.stopped();
   }
 
-  void run(BackgroundJob job, JobRun run) {
+  void run(ScheduledJob job, JobRun run) {
     try {
       JobFaultBook.Booking booking = new JobFaultBook.Booking();
       run.failures().booked(booking);
@@ -55,11 +54,7 @@ public class JobExecution {
     }
   }
 
-  private void body(BackgroundJob job) {
-    if (job instanceof TaskJob taskJob) {
-      taskJob.runOn(stateService.tasks());
-    } else {
-      job.run();
-    }
+  private void body(ScheduledJob job) {
+    job.runOn(stateService.tasks());
   }
 }

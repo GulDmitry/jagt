@@ -1,43 +1,16 @@
 package dev.jagt.orchestrator.job;
 
-import java.time.Duration;
-import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
+import dev.jagt.orchestrator.task.TaskState;
+import java.util.Map;
 
-/**
- * Work that runs with nobody watching; declared rather than annotated so it can be listed and
- * validated.
- */
-public interface BackgroundJob {
-
-  /** Short, stable, lowercase. */
-  String id();
-
-  /** One line. */
-  String describe();
-
-  /** {@code null} means once, as soon as the application is up. */
-  @Nullable Duration every();
-
-  default Serves serves() {
-    return Serves.HOUSEKEEPING;
-  }
+/** Work that runs with nobody watching and needs no task. */
+public interface BackgroundJob extends ScheduledJob {
 
   /** A run never overlaps itself, but every job shares one pool. */
   void run();
 
-  /** Whom a job works for. */
-  @RequiredArgsConstructor
-  enum Serves {
-    TASKS("your tasks"),
-    ARBITER("the arbiter"),
-    TRACKER("the tracker"),
-    HOUSEKEEPING("housekeeping");
-
-    private final String label;
-
-    public String label() {
-      return label;
-    }
+  @Override
+  default void runOn(Map<String, TaskState> tasks) {
+    run();
   }
 }

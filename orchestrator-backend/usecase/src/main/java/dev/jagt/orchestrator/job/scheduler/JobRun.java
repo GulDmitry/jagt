@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.scheduler;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
@@ -75,7 +75,7 @@ final class JobRun {
     return every;
   }
 
-  JobScheduler.Status status(BackgroundJob job, long now, @Nullable Duration interval) {
+  JobScheduler.Status status(ScheduledJob job, long now, @Nullable Duration interval) {
     // Never behind the present: a job that has not run yet is due at the tick about to
     // happen.
     Long next = nextAt == Long.MAX_VALUE ? null : Math.max(nextAt, now);
@@ -87,6 +87,6 @@ final class JobRun {
         failures.cause(),
         next,
         running.get(),
-        Objects.requireNonNullElse(job.serves(), BackgroundJob.Serves.HOUSEKEEPING).label());
+        Objects.requireNonNullElse(job.serves(), ScheduledJob.Serves.HOUSEKEEPING).label());
   }
 }

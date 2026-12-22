@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.scheduler;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -28,7 +29,7 @@ class JobSchedulerFailuresTest {
 
   @Test
   void booksFailedRunAgainstItsOwnJobAndStillRunsTheRest() {
-    BackgroundJob failing = mock(BackgroundJob.class);
+    BackgroundJob failing = mock(BackgroundJob.class, CALLS_REAL_METHODS);
     when(failing.id()).thenReturn("archive-logs");
     doThrow(new IllegalStateException("disk full")).when(failing).run();
     JobScheduler both = world.scheduling(failing, world.job());
