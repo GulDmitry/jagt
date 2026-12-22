@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -40,16 +41,14 @@ class ReviewSweepServiceTest {
     when(reading.read("ABC-1"))
         .thenReturn(
             new RoundReading.Round(
-                "ABC-1",
-                "shop",
+                new TaskProject("ABC-1", "shop"),
                 "http://mr/1",
                 facts,
                 "",
                 new Generation(Generation.Kind.HEAD, "")));
     when(outcome.settle(
             new RoundReading.Round(
-                "ABC-1",
-                "shop",
+                new TaskProject("ABC-1", "shop"),
                 "http://mr/1",
                 facts,
                 "",

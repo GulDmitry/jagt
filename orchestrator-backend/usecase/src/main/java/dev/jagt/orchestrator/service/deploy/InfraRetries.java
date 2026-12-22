@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import java.time.Clock;
@@ -32,10 +33,12 @@ public class InfraRetries {
    * every wait was spent.
    */
   public Optional<InfraRetry> arm(
-      String taskId, String project, String pipelineUrl, String jobs, String reason) {
+      TaskProject taskProject, String pipelineUrl, String jobs, String reason) {
     AtomicReference<Optional<InfraRetry>> armed = new AtomicReference<>(Optional.empty());
     stateService.reduce(
-        taskId, (reducer, task) -> armOn(reducer, task, project, pipelineUrl, jobs, reason, armed));
+        taskProject.taskId(),
+        (reducer, task) ->
+            armOn(reducer, task, taskProject.project(), pipelineUrl, jobs, reason, armed));
     return armed.get();
   }
 

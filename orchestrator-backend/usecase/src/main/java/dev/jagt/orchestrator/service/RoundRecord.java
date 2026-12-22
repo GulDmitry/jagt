@@ -29,7 +29,7 @@ public class RoundRecord {
   private final RedCauses causes;
 
   public Recorded record(RoundReading.Round round) {
-    String taskId = round.taskId();
+    String taskId = round.task().taskId();
     ReviewFacts facts = round.facts();
     Generation readAt = round.readAt();
     if (movedPast(taskId, readAt)) {

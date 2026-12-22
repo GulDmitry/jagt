@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.task.TaskProject;
 import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.stream.Stream;
@@ -71,8 +72,7 @@ final class FaultTicksModel {
             .outcome()
             .settle(
                 new RoundReading.Round(
-                    scene.task().id(),
-                    scene.task().project(),
+                    new TaskProject(scene.task().id(), scene.task().project()),
                     scene.task().request(),
                     read.facts().facts().get(),
                     read.tip(),
@@ -85,7 +85,10 @@ final class FaultTicksModel {
     Generation at =
         Generation.of(Generation.Kind.HEAD, stack.state().task(scene.task().id()).orElseThrow());
     return new FaultReadModel(
-        stack.round().read(scene.task().id(), scene.task().project(), scene.task().request()),
+        stack
+            .round()
+            .read(
+                new TaskProject(scene.task().id(), scene.task().project()), scene.task().request()),
         scene.deploy().tip(),
         at);
   }

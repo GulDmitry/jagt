@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -58,7 +59,10 @@ class InfraRerunEffectStopsAfterRerunsTest {
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(10)).withInfraRerun(Duration.ZERO);
 
     retries.arm(
-        "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+        new TaskProject("ABC-42", "shop"),
+        "https://host.invalid/p/1",
+        "unit-tests",
+        "runner_system_failure");
     clock.advance(Duration.ofMinutes(6));
     effects.apply(
         "ABC-42",
@@ -66,7 +70,10 @@ class InfraRerunEffectStopsAfterRerunsTest {
             .decision(),
         0);
     retries.arm(
-        "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+        new TaskProject("ABC-42", "shop"),
+        "https://host.invalid/p/1",
+        "unit-tests",
+        "runner_system_failure");
     clock.advance(Duration.ofMinutes(16));
     effects.apply(
         "ABC-42",
@@ -74,7 +81,10 @@ class InfraRerunEffectStopsAfterRerunsTest {
             .decision(),
         0);
     retries.arm(
-        "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+        new TaskProject("ABC-42", "shop"),
+        "https://host.invalid/p/1",
+        "unit-tests",
+        "runner_system_failure");
     effects.apply(
         "ABC-42",
         flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)

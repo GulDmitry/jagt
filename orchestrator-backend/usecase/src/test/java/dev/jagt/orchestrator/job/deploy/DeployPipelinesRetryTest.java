@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
@@ -53,7 +53,7 @@ class DeployPipelinesRetryTest {
     deploys = deployPipelines().build(pipelines, causes, fixes, state, CLOCK);
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", URL)), TokenUsage.NONE));
-    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
+    Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))
         .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, ""));
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
@@ -122,7 +122,7 @@ class DeployPipelinesRetryTest {
             .withTargets(
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
-    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
+    Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))
         .thenReturn(
             new RedCauses.Verdict(RedCause.CODE, false, "", "verifyBuild (script_failure)"));
 
@@ -164,7 +164,7 @@ class DeployPipelinesRetryTest {
             .withTargets(
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
-    TaskState task = state.task("ABC-42").orElseThrow();
+    var task = state.task("ABC-42").orElseThrow();
     Mockito.when(fixes.open(task, "ABC-42", "shop"))
         .thenReturn(Optional.of("the path holds another checkout"));
 
