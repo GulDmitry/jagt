@@ -156,7 +156,7 @@ class VerifyJobCommandFailureTest {
 
     job.runOn(state.tasks());
 
-    TaskState task = state.task("ABC-1").orElseThrow();
+    var task = state.task("ABC-1").orElseThrow();
     assertThat(task.checks().unverified())
         .containsExactly(
             "[proj] `./gradlew test` exited 1: java.nio.file.NoSuchFileException:"
