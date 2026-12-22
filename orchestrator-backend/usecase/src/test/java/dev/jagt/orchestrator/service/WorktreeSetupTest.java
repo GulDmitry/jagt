@@ -318,7 +318,7 @@ class WorktreeSetupTest {
                   .withPath(project.toString())
                   .withSetup(
                       new ProjectConfig.Setup(
-                          List.of("seed", "{worktree}"), null, List.of(), List.of()))
+                          List.of("seed", "{worktree}"), null, List.of(), List.of(), null))
                   .build(),
               project,
               worktree,

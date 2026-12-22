@@ -77,6 +77,13 @@ class ConfigCheckProjectsTest {
         Arguments.of(
             """
             orchestrator:
+              projects:
+                demo: { path: $ROOT/repo, baseBranch: origin/main, approvedDesign: "[" }
+            """,
+            "orchestrator.projects.demo.approvedDesign"),
+        Arguments.of(
+            """
+            orchestrator:
               viewer: { viewMode: one-per-task }
               projects: { demo: { path: $ROOT/repo, baseBranch: origin/main } }
             """,

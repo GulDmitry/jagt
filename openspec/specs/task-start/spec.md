@@ -25,10 +25,10 @@ A message opening a task SHALL carry `mode` `auto` or `plan`, `branchStrategy` `
 - **THEN** it is refused naming `mode`, `branchStrategy` or `ticketUrl`, and nothing is cut
 
 ### Requirement: Plan first is a gate jagt holds
-A task opened or reopened in `plan` mode, or with `agent.autoplan.enabled` on, SHALL hold its plan gate closed (`TaskState.planGate`): a session's
+A task opened or reopened in `plan` mode, or with `agent.autoplan.enabled` on, SHALL hold its plan gate closed: a session's
 write to any file but `plan.md`, `task_visual.md` and `task_notes.md` is refused (`PlanFirst`). `approve-plan` at `PLAN_PENDING`, and the Master's
-`go` on a gate autoplan closed, SHALL open it and start the session.
-While it is closed the flow also refuses `ship` and a report of `REVIEW_PENDING`, `SHIPPING` or `CI_POLLING`.
+`go` on a gate autoplan closed, SHALL open it and start the session. A ticket label matching `approvedDesign` SHALL start its task open.
+A closed gate refuses `ship` and a report of `REVIEW_PENDING`, `SHIPPING` or `CI_POLLING`.
 #### Scenario: A source file before approval
 - **WHEN** a session in `plan` mode writes `src/Foo.java` before its plan is approved
 - **THEN** the write is refused with `plan first`, and `plan.md` and `task_visual.md` are still written
@@ -43,9 +43,10 @@ While it is closed the flow also refuses `ship` and a report of `REVIEW_PENDING`
 - **THEN** it reports a question naming why; the Master in act never approves, and answers only where `mine` omits `scope`
 - **AND** unset, the question waits for you
 - **WHEN** the session judges ABC-42 sound **THEN** the Master in act approves the plan as for any plan-first task
+#### Scenario: A ticket whose design is approved
+- **WHEN** `approvedDesign` is `design-approved` **THEN** intake's ABC-42 so labelled starts open, `design-approved-later` or key unset, gated
 #### Scenario: A plan lists its files
-- **WHEN** a session plans first
-- **THEN** `plan.md` lists every file it will create after approval: spec delta, code, tests
+- **WHEN** a session plans first **THEN** `plan.md` lists every file it will create after approval: spec delta, code, tests
 - **WHEN** a session writes a file through the shell before approval
 - **THEN** the write is not refused ([guards](../../../docs/rules/guards.md)), but its `REVIEW_PENDING` report and `ship` are, naming the plan
 - **WHEN** a review round is relayed to a task at `REVIEW_PENDING` whose gate is closed
@@ -56,8 +57,7 @@ While it is closed the flow also refuses `ship` and a report of `REVIEW_PENDING`
 - **WHEN** an autoplan session reports `IN_PROGRESS` with `outcome=no_plan`
 - **THEN** the gate opens, and in `plan` mode or on an outside-opened task the report is refused
 #### Scenario: A ratified probe is replaced
-- **WHEN** a session at `IN_PROGRESS` reports `PLAN_PENDING` with a new probes block
-- **THEN** the probes are read anew and the plan waits for approval
+- **WHEN** a session at `IN_PROGRESS` reports `PLAN_PENDING` with a new probes block **THEN** the probes are read anew and the plan waits for approval
 - **AND** from `VERIFYING` the report is refused, naming `IN_PROGRESS` first
 #### Scenario: A task reopened in plan mode
 - **WHEN** a task whose gate is open is reopened with `mode=plan`

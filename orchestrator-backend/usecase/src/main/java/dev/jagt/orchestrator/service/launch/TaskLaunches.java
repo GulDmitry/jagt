@@ -148,6 +148,7 @@ public class TaskLaunches {
                 .title(f.title())
                 .ticketUrl(f.url())
                 .trackerType(f.type())
+                .labels(f.labels())
                 .build());
     placement.created(f.key(), chosen, read.usage());
     return Launched.created(f.key(), result);

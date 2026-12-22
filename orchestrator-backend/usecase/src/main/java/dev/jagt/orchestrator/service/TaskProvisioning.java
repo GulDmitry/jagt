@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.text.Blank;
@@ -170,9 +171,7 @@ public class TaskProvisioning {
         reducer
             .gates()
             .planAsked(
-                autoplan(config) || born.ticket().openedOutside()
-                    ? reducer.gates().autoplanned(born)
-                    : born,
+                plansFirst(request, config, born) ? reducer.gates().autoplanned(born) : born,
                 AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
 
@@ -200,8 +199,12 @@ public class TaskProvisioning {
             : "");
   }
 
-  private static boolean autoplan(ConfigFile config) {
-    return config.agent().autoplanOrDefault().enabledOrDefault();
+  private static boolean plansFirst(NewTask request, ConfigFile config, TaskState born) {
+    String key = request.projectKey();
+    ProjectConfig project = key == null ? null : config.projects().get(key);
+    boolean designApproved = project != null && project.approvesDesignOf(request.labels());
+    return !designApproved
+        && (config.agent().autoplanOrDefault().enabledOrDefault() || born.ticket().openedOutside());
   }
 
   private static String alsoIn(List<NewRepo> repos) {

@@ -59,14 +59,21 @@ class NewTaskTest {
                 "plan",
                 "resume",
                 "release",
-                new NewTask.Issue("Widget layout is off", "https://tracker/ABC-42", null)));
+                new NewTask.Issue(
+                    "Widget layout is off", "https://tracker/ABC-42", null, List.of())));
   }
 
   @Test
   void namesNoProjectWhenItWasBuiltWithoutAny() {
     NewTask task =
         new NewTask(
-            "ABC-42", List.of(), null, null, null, null, new NewTask.Issue(null, null, null));
+            "ABC-42",
+            List.of(),
+            null,
+            null,
+            null,
+            null,
+            new NewTask.Issue(null, null, null, List.of()));
 
     assertThat(task.projectKey()).isNull();
   }
