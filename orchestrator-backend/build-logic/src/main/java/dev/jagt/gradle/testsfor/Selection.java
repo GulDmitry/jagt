@@ -12,7 +12,8 @@ final class Selection {
     BOARD,
     FITNESS,
     BUILD_LOGIC,
-    SIZE_ROWS
+    SIZE_ROWS,
+    DOCS_EVAL
   }
 
   private final Set<String> projects = new LinkedHashSet<>();

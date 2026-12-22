@@ -27,6 +27,7 @@ public final class MainMembers {
         "are never called from main nor by a framework",
         method ->
             !isInternal(method)
+                && !SuiteKinds.location(method.getOwner()).contains(SuiteKinds.EVAL_SUPPORT)
                 && method.getAccessesToSelf().isEmpty()
                 && !isDeclaredForFramework(method));
   }

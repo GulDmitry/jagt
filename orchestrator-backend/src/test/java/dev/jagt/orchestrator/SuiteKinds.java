@@ -9,6 +9,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 public final class SuiteKinds {
 
   static final String CLASSES = "/build/classes/java/";
+  static final String EVAL_SUPPORT = CLASSES + "evalSupport/";
   static final String ROOT_TEST_SET = "orchestrator-backend/build/classes/java/test/";
 
   private SuiteKinds() {}
@@ -28,7 +29,8 @@ public final class SuiteKinds {
         type ->
             type.isTopLevelClass()
                 && !"package-info".equals(type.getSimpleName())
-                && !location(type).contains(CLASSES + "main/"));
+                && !location(type).contains(CLASSES + "main/")
+                && !location(type).contains(EVAL_SUPPORT));
   }
 
   static String location(JavaClass type) {
