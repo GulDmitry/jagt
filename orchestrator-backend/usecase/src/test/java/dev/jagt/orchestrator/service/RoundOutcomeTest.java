@@ -11,6 +11,8 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,12 +48,22 @@ class RoundOutcomeTest {
 
       outcome.settle(
           new RoundReading.Round(
-              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+              new TaskProject("ABC-1", "shop"),
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "",
+              readAt));
 
       verify(roundRecord)
           .record(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt));
     }
 
     @Test
@@ -68,6 +80,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Request(true, true, false, false, 0),
                       new ReviewFacts.Pipeline("failed", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   readAt));
 
@@ -101,6 +114,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Request(true, false, false, false, 0),
                       new ReviewFacts.Pipeline("success", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   readAt));
 
@@ -119,6 +133,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Request(true, false, false, false, 0),
                       new ReviewFacts.Pipeline("unknown", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   readAt));
 
@@ -139,6 +154,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Request(true, true, false, false, 0),
                       new ReviewFacts.Pipeline("success", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  RoundIds.unread(Observation.Cause.CAPPED),
                   "",
                   readAt));
 
@@ -153,7 +169,13 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(
                   List.of("coderabbit (a.kt:3): rename x"), List.of(), List.of(), 0));
-      when(relay.relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "success", ""))
+      when(relay.relay(
+              "ABC-1",
+              RoundSource.REQUEST,
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "success"))
           .thenReturn(
               new ReviewSweepService.SweepResult(
                   ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
@@ -161,7 +183,12 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
     }
@@ -184,12 +211,22 @@ class RoundOutcomeTest {
                   0));
       outcome.settle(
           new RoundReading.Round(
-              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+              new TaskProject("ABC-1", "shop"),
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "",
+              readAt));
 
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message()).contains("waiting on the reviewer");
@@ -210,6 +247,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Request(true, false, false, false, 0),
                       new ReviewFacts.Pipeline("running", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   readAt));
 
@@ -227,9 +265,21 @@ class RoundOutcomeTest {
 
       outcome.settle(
           new RoundReading.Round(
-              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+              new TaskProject("ABC-1", "shop"),
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "",
+              readAt));
 
-      verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
+      verify(relay)
+          .relay(
+              "ABC-1",
+              RoundSource.REQUEST,
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "failed");
     }
 
     @Test
@@ -241,7 +291,12 @@ class RoundOutcomeTest {
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
       when(roundRecord.record(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt)))
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -253,7 +308,12 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message())
@@ -271,7 +331,12 @@ class RoundOutcomeTest {
       ReviewFacts threadsOnly = facts.withoutChecks();
       when(roundRecord.record(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt)))
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -282,9 +347,21 @@ class RoundOutcomeTest {
 
       outcome.settle(
           new RoundReading.Round(
-              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+              new TaskProject("ABC-1", "shop"),
+              "http://mr/1",
+              facts,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "",
+              readAt));
 
-      verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
+      verify(relay)
+          .relay(
+              "ABC-1",
+              RoundSource.REQUEST,
+              "http://mr/1",
+              threadsOnly,
+              RoundIds.unread(Observation.Cause.FAILED),
+              "failed");
     }
   }
 }

@@ -19,6 +19,8 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -80,6 +82,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);
@@ -111,6 +114,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);
@@ -131,6 +135,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
+                  RoundIds.unread(Observation.Cause.CAPPED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);
@@ -153,6 +158,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   unaddressed,
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);
@@ -189,6 +195,7 @@ class RedCausesTest {
               new TaskProject("ABC-42", "shop"),
               "http://mr/1",
               red,
+              RoundIds.unread(Observation.Cause.FAILED),
               "",
               new Generation(Generation.Kind.HEAD, "")),
           Pipeline.GREEN);
@@ -212,6 +219,7 @@ class RedCausesTest {
               new TaskProject("ABC-42", "shop"),
               "http://mr/1",
               red,
+              RoundIds.unread(Observation.Cause.FAILED),
               "",
               new Generation(Generation.Kind.HEAD, "")),
           Pipeline.RUNNING);
@@ -228,6 +236,7 @@ class RedCausesTest {
               new TaskProject("ABC-42", "shop"),
               "http://mr/1",
               red,
+              RoundIds.unread(Observation.Cause.FAILED),
               "",
               new Generation(Generation.Kind.HEAD, "")),
           Pipeline.GREEN);
@@ -249,6 +258,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);
@@ -267,6 +277,7 @@ class RedCausesTest {
                   new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
+                  RoundIds.unread(Observation.Cause.FAILED),
                   "",
                   new Generation(Generation.Kind.HEAD, "")),
               Pipeline.RED);

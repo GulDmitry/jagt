@@ -79,10 +79,11 @@ class RoundRelayTest {
             .build()
             .facts()
             .orElseThrow();
-    relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", round, "running", "");
+    var ids = dev.jagt.orchestrator.task.observe.RoundIds.forTree("thread_1");
+    relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", round, ids, "running");
 
     SweepResult again =
-        relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", round, "running", "");
+        relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", round, ids, "running");
 
     assertThat(again.kind()).isEqualTo(SweepResult.Kind.UNCHANGED);
     verify(sessions, times(1)).relayFresh(eq("ABC-42"), anyString());
@@ -111,8 +112,9 @@ class RoundRelayTest {
                 .build()
                 .facts()
                 .orElseThrow(),
-            "failed",
-            "");
+            dev.jagt.orchestrator.task.observe.RoundIds.unread(
+                dev.jagt.orchestrator.task.observe.Observation.Cause.FAILED),
+            "failed");
 
     assertThat(result.kind()).isEqualTo(SweepResult.Kind.PENDING);
     verify(sessions, never()).relayFresh(anyString(), anyString());
@@ -131,7 +133,13 @@ class RoundRelayTest {
             .build());
 
     SweepResult result =
-        relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", noted, "running", "");
+        relay.relay(
+            "ABC-42",
+            RoundSource.REQUEST,
+            "https://host/mr/1",
+            noted,
+            dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+            "running");
 
     assertThat(result.kind()).isEqualTo(SweepResult.Kind.STOPPED);
     verify(sessions, never()).relayFresh(anyString(), anyString());
@@ -145,7 +153,13 @@ class RoundRelayTest {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build());
 
     SweepResult result =
-        relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", noted, "running", "");
+        relay.relay(
+            "ABC-42",
+            RoundSource.REQUEST,
+            "https://host/mr/1",
+            noted,
+            dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+            "running");
 
     assertThat(result.kind()).isEqualTo(SweepResult.Kind.REFUSED);
     verify(sessions, never()).relayFresh(anyString(), anyString());

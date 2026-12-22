@@ -60,10 +60,10 @@ class RoundRelayDraftsTest {
             door,
             brief,
             authors);
-    when(relayingStops.round(anyString(), any(), anyString(), anyString()))
+    when(relayingStops.round(anyString(), any(), any(), anyString()))
         .thenReturn(RoundVerdicts.Relay.RELAY);
     when(relayingStops.sinceLast(anyString(), any())).thenReturn("");
-    when(relayingStops.tag(any(), anyString())).thenReturn("");
+    when(relayingStops.tag(any())).thenReturn("");
   }
 
   @Test
@@ -87,8 +87,8 @@ class RoundRelayDraftsTest {
                 .build()
                 .facts()
                 .orElseThrow(),
-            "success",
-            "");
+            dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+            "success");
 
     assertThat(result.message()).contains("2 thread(s) relayed");
     verify(sessions).relayFresh(eq("ABC-42"), contains("review_replies.md"));
@@ -116,8 +116,8 @@ class RoundRelayDraftsTest {
             .build()
             .facts()
             .orElseThrow(),
-        "failed",
-        "");
+        dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+        "failed");
 
     verify(sessions)
         .relayFresh(
@@ -139,10 +139,11 @@ class RoundRelayDraftsTest {
             .build()
             .facts()
             .orElseThrow();
-    relay.relay("ABC-42", RoundSource.REQUEST, "http://mr/1", round, "success", "");
+    var ids = dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1");
+    relay.relay("ABC-42", RoundSource.REQUEST, "http://mr/1", round, ids, "success");
 
     SweepResult again =
-        relay.relay("ABC-42", RoundSource.REQUEST, "http://mr/1", round, "success", "");
+        relay.relay("ABC-42", RoundSource.REQUEST, "http://mr/1", round, ids, "success");
 
     assertThat(again.kind()).isEqualTo(SweepResult.Kind.UNCHANGED);
     assertThat(again.message()).contains("unchanged since the last round the agent answered");

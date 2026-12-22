@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.review;
 
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
@@ -10,6 +11,8 @@ import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -87,6 +90,20 @@ public class ReviewRound {
         said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
     return new Answer<>(
         Optional.of(facts), answer.usage(), answer.failure(), answer.refusals(), answer.reach());
+  }
+
+  /**
+   * The ids the host names for {@code facts}' round, the failing jobs of its pipeline read only
+   * while the checks are red; unread where red checks name no failing job.
+   */
+  public RoundIds roundIds(TaskProject taskProject, String reviewRequestUrl, ReviewFacts facts) {
+    boolean red = Pipeline.of(facts.pipeline().status()) == Pipeline.RED;
+    RoundIds ids =
+        codeHost.roundIds(
+            taskProject.project(), reviewRequestUrl, red ? facts.pipeline().url() : "");
+    return red && ids instanceof RoundIds.Read read && read.failingJobs().isEmpty()
+        ? RoundIds.unread(Observation.Cause.UNPARSED)
+        : ids;
   }
 
   private static ReviewFacts withThreads(ReviewFacts model, OpenThreads open) {

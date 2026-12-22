@@ -1,11 +1,19 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** The facts of several requests read into one round, and the words a failed read carries. */
 final class RoundMerging {
@@ -14,6 +22,28 @@ final class RoundMerging {
   private static final int CAUSE_LIMIT = 200;
 
   private RoundMerging() {}
+
+  static RoundReading.Round round(
+      String taskId,
+      List<TaskRepo> kept,
+      List<ReviewFacts> read,
+      List<RoundIds.Read> ids,
+      String tip,
+      Generation head) {
+    List<ReviewFacts> rounds =
+        kept.size() == ONE_ROUND
+            ? read
+            : IntStream.range(0, kept.size())
+                .mapToObj(i -> named(Objects.requireNonNull(kept.get(i).project()), read.get(i)))
+                .toList();
+    return new RoundReading.Round(
+        new TaskProject(taskId, checkedProject(kept, rounds)),
+        kept.stream().map(TaskRepo::mrUrl).collect(Collectors.joining(", ")),
+        merged(rounds),
+        mergedIds(kept, ids),
+        tip,
+        head);
+  }
 
   static String checkedProject(List<TaskRepo> kept, List<ReviewFacts> rounds) {
     return Objects.toString(kept.get(rounds.indexOf(worstChecks(rounds))).project(), "");
@@ -72,6 +102,37 @@ final class RoundMerging {
                 .toList(),
             rounds.stream().flatMap(round -> round.discussion().newestNotes().stream()).toList(),
             rounds.stream().mapToInt(round -> round.discussion().omitted()).sum()));
+  }
+
+  /**
+   * The ids of several repositories as one round, each id told by its project; the heads, where
+   * there are several, joined into one.
+   */
+  static RoundIds mergedIds(List<TaskRepo> kept, List<RoundIds.Read> ids) {
+    if (ids.size() == ONE_ROUND) {
+      return ids.get(0);
+    }
+    List<RoundIds.OpenThread> threads = new ArrayList<>();
+    List<HostId> jobs = new ArrayList<>();
+    List<String> heads = new ArrayList<>();
+    for (int i = 0; i < ids.size(); i++) {
+      String project = Objects.toString(kept.get(i).project(), "");
+      for (RoundIds.OpenThread open : ids.get(i).threads()) {
+        threads.add(
+            new RoundIds.OpenThread(
+                told(project, open.thread()), told(project, open.newestNote())));
+      }
+      ids.get(i).head().ifPresent(head -> heads.add(project + ":" + head.value()));
+      ids.get(i).failingJobs().forEach(job -> jobs.add(told(project, job)));
+    }
+    return new RoundIds.Read(
+        threads,
+        heads.isEmpty() ? Optional.empty() : Optional.of(new HostId(String.join(",", heads))),
+        jobs);
+  }
+
+  private static HostId told(String project, HostId id) {
+    return new HostId(project + ":" + id.value());
   }
 
   /**

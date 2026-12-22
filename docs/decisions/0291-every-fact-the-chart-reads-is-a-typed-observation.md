@@ -34,7 +34,7 @@ never the brief or the model's failure line. Amends [0080](0080-a-repeating-roun
   from the chart and the cases in the report tool's schema, refused in the turn (`reply-set-owner`).
 - Three refused replies in one turn owe the MISS stop through `OwedStops`; `ShipService` refuses an unreadable repository.
 - A round's head commit is the host driver's read, not git's `origin/<branch>`; a command-driver host keys a round on
-  its threads, its coverage naming head and jobs unread.
+  its threads, its coverage naming head and jobs unread. `ports` is 60: `HostPipelines` splits the pipeline role off `CodeHost`.
 - The refusal in the turn is the one gate, the narrowed tool schema a hint. Next application: `WorktreeChanges.state()`.
 
 ## Rejected

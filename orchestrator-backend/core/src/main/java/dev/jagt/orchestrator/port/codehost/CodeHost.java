@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.port.codehost;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -11,18 +11,7 @@ import org.jspecify.annotations.Nullable;
  * request still await an answer. {@code project} is the key in {@code jagt.yml} whose code host
  * answers.
  */
-public interface CodeHost {
-
-  /**
-   * The failed jobs of the pipeline at {@code pipelineUrl}, each told apart as infrastructure or
-   * code; the failure says what stopped a read.
-   */
-  Answer<List<FailedJob>> failedJobs(String project, String pipelineUrl);
-
-  /**
-   * Re-runs only what failed; the failure carries the host's or the tool's own words for a refusal.
-   */
-  Answer<String> retryFailed(String project, String pipelineUrl);
+public interface CodeHost extends HostPipelines {
 
   /**
    * Closes the open request at {@code requestUrl} unmerged, where it is on the host the repository
@@ -68,14 +57,9 @@ public interface CodeHost {
   Answer<String> requestFingerprint(String project, String requestUrl);
 
   /**
-   * The pipeline the host ran for {@code sha} in the repository at {@code remoteUrl}; the worst of
-   * several, none read as {@code none}.
+   * The round of the request at {@code requestUrl} as the host names it: open threads with their
+   * newest notes, the head commit and, where {@code pipelineUrl} is not blank, the failing jobs of
+   * that pipeline; unread, naming the cause, wherever a part could not be read in full.
    */
-  Answer<CommitPipeline> onCommit(String project, String remoteUrl, String sha);
-
-  /**
-   * The newest finished pipeline on {@code branch} whose commit has {@code sha} as an ancestor or
-   * is it; none read as {@code none}.
-   */
-  Answer<CommitPipeline> onBranchSince(String project, String remoteUrl, String branch, String sha);
+  RoundIds roundIds(String project, String requestUrl, String pipelineUrl);
 }

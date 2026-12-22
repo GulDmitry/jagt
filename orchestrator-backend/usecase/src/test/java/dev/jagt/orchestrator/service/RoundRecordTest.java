@@ -72,6 +72,7 @@ class RoundRecordTest {
                   openRequest,
                   new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
                   noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -90,6 +91,7 @@ class RoundRecordTest {
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -109,6 +111,7 @@ class RoundRecordTest {
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -128,14 +131,24 @@ class RoundRecordTest {
           new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting");
       when(causes.judge(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt),
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+                  "",
+                  readAt),
               Pipeline.RED))
           .thenReturn(infrastructure);
 
       RoundRecord.Recorded answer =
           roundRecord.record(
               new RoundReading.Round(
-                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
+                  new TaskProject("ABC-1", "shop"),
+                  "http://mr/1",
+                  facts,
+                  dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+                  "",
+                  readAt));
 
       assertThat(answer.red()).isEqualTo(infrastructure);
     }
@@ -198,6 +211,7 @@ class RoundRecordTest {
               "http://mr/1",
               new ReviewFacts(
                   approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -217,6 +231,7 @@ class RoundRecordTest {
                   new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
                   new ReviewFacts.Pipeline("running", "", ""),
                   noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -241,6 +256,7 @@ class RoundRecordTest {
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
               "",
               readAt));
 
@@ -265,6 +281,7 @@ class RoundRecordTest {
                   new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
                   new ReviewFacts.Pipeline("running", "", ""),
                   noDiscussion),
+              dev.jagt.orchestrator.task.observe.RoundIds.forTree("t2"),
               "",
               readAt));
 
@@ -377,6 +394,7 @@ class RoundRecordTest {
                   "http://mr/1",
                   new ReviewFacts(
                       openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
+                  dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
                   "tip-1",
                   readAt));
 

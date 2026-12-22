@@ -8,7 +8,10 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -17,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -36,6 +40,17 @@ class RoundVerdictsTest {
 
   private final ReviewFacts.Pipeline running = new ReviewFacts.Pipeline("running", "", "");
 
+  private final ReviewFacts.Pipeline green = new ReviewFacts.Pipeline("success", "", "");
+
+  private final ReviewFacts.Discussion oneThread =
+      new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0);
+
+  private final RoundIds threadT1 =
+      new RoundIds.Read(
+          List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_7"))),
+          Optional.empty(),
+          List.of());
+
   @TempDir private Path root;
 
   private StateService state;
@@ -54,22 +69,32 @@ class RoundVerdictsTest {
 
     @Test
     void stopsTaskWhoseRoundsResolveNothing() {
-      state.putTask("ABC-42", polling);
+      String key = "thread note_1 note_1\nthread note_2 note_2\nhead c0ffee\njob unit-tests";
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .round(rb ->
+                  rb.trail(
+                      RoundTrail.none()
+                          .withRound(new RoundTrail.Round(1, 2, "first", RoundKey.stored(key)))
+                          .withRound(new RoundTrail.Round(2, 2, "second", RoundKey.stored(key)))
+                          .withRound(new RoundTrail.Round(3, 2, "third", RoundKey.stored(key)))))
+              .build());
       ReviewFacts round =
           new ReviewFacts(
               openRequest,
               new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1", "https://host/mr/1#note_2"),
-                  List.of(),
-                  List.of("note_1", "note_2"),
-                  0));
-      rounds.round("ABC-42", round, "brief 1", "");
-      rounds.round("ABC-42", round, "brief 2", "");
-      rounds.round("ABC-42", round, "brief 3", "");
+              oneThread);
+      RoundIds ids =
+          new RoundIds.Read(
+              List.of(
+                  new RoundIds.OpenThread(new HostId("note_1"), new HostId("note_1")),
+                  new RoundIds.OpenThread(new HostId("note_2"), new HostId("note_2"))),
+              Optional.of(new HostId("c0ffee")),
+              List.of(new HostId("unit-tests")));
 
-      RoundVerdicts.Relay fourth = rounds.round("ABC-42", round, "brief 4", "");
-      RoundVerdicts.Relay fifth = rounds.round("ABC-42", round, "brief 5", "");
+      RoundVerdicts.Relay fourth = rounds.round("ABC-42", round, ids, "brief 4");
+      RoundVerdicts.Relay fifth = rounds.round("ABC-42", round, ids, "brief 5");
 
       assertThat(fourth).isEqualTo(RoundVerdicts.Relay.STOPPED);
       assertThat(fifth).isEqualTo(RoundVerdicts.Relay.STOPPED);
@@ -84,33 +109,28 @@ class RoundVerdictsTest {
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .round(rb ->
-                  rb.trail(RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "same", ""))))
+                  rb.trail(
+                      RoundTrail.none()
+                          .withRound(
+                              new RoundTrail.Round(
+                                  1, 2, "same", RoundKey.stored("thread t1 note_7")))))
               .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds")))
               .build());
 
       lifts.lift("ABC-42");
 
-      assertThat(
-              rounds.round(
-                  "ABC-42",
-                  new ReviewFacts(
-                      openRequest,
-                      running,
-                      new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
-                  "same",
-                  ""))
-          .isEqualTo(RoundVerdicts.Relay.RELAY);
+      RoundVerdicts.Relay relay =
+          rounds.round(
+              "ABC-42", new ReviewFacts(openRequest, running, oneThread), threadT1, "same");
+
+      assertThat(relay).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
 
     @Test
     void relaysTheSameRoundAgainWhereTheSessionAnsweredItWithPlan() {
-      ReviewFacts round =
-          new ReviewFacts(
-              openRequest,
-              running,
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
+      ReviewFacts round = new ReviewFacts(openRequest, running, oneThread);
       state.putTask("ABC-42", polling);
-      rounds.round("ABC-42", round, "brief", "");
+      rounds.round("ABC-42", round, threadT1, "brief");
       state.putTask(
           "ABC-42",
           state
@@ -118,25 +138,21 @@ class RoundVerdictsTest {
               .orElseThrow()
               .withStatus(TaskStatus.PLAN_PENDING, null, Long.MAX_VALUE));
 
-      RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief", "");
+      RoundVerdicts.Relay again = rounds.round("ABC-42", round, threadT1, "brief");
 
       assertThat(again).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
 
     @Test
-    void answersRoundTheLastRelayedOneRepeatsAsUnchanged() {
+    void relaysRoundTheLastRelayedOneRepeatsWhileTheSessionNeverNamedIt() {
       state.putTask("ABC-42", polling);
-      ReviewFacts round =
-          new ReviewFacts(
-              openRequest,
-              running,
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
+      ReviewFacts round = new ReviewFacts(openRequest, running, oneThread);
 
-      RoundVerdicts.Relay first = rounds.round("ABC-42", round, "brief", "");
-      RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief", "");
+      RoundVerdicts.Relay first = rounds.round("ABC-42", round, threadT1, "brief");
+      RoundVerdicts.Relay again = rounds.round("ABC-42", round, threadT1, "brief");
 
       assertThat(first).isEqualTo(RoundVerdicts.Relay.RELAY);
-      assertThat(again).isEqualTo(RoundVerdicts.Relay.UNCHANGED);
+      assertThat(again).isEqualTo(RoundVerdicts.Relay.RELAY);
       assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds()).hasSize(1);
     }
 
@@ -145,45 +161,81 @@ class RoundVerdictsTest {
     void relaysTheRoundAgainUnlessTheSessionsReportNamedIt(
         String report, RoundVerdicts.Relay expected) {
       state.putTask("ABC-42", polling);
-      ReviewFacts round =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_105840"), 0));
-      rounds.round("ABC-42", round, "brief", "");
+      ReviewFacts round = new ReviewFacts(openRequest, green, oneThread);
+      RoundIds ids =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_105840"))),
+              Optional.empty(),
+              List.of());
+      rounds.round("ABC-42", round, ids, "brief");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy(report)));
 
-      RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief", "");
+      RoundVerdicts.Relay again = rounds.round("ABC-42", round, ids, "brief");
 
       assertThat(again).isEqualTo(expected);
       assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds()).hasSize(1);
     }
 
     @Test
-    void recordsTheFirstLineOfTheFailureOnlyForRedRound() {
+    void keysTheHeadCommitOfEveryRoundAndTheFailingJobOfRedRound() {
       state.putTask("ABC-42", polling);
+      RoundIds redIds =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t101"), new HostId("101"))),
+              Optional.of(new HostId("c0ffee")),
+              List.of(new HostId("unit-tests")));
+      RoundIds greenIds =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t101"), new HostId("101"))),
+              Optional.of(new HostId("c0ffee")),
+              List.of());
 
       rounds.round(
           "ABC-42",
           new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
-          "red",
-          "");
-      rounds.round(
-          "ABC-42",
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("running", "unit-tests\nCartTest failed", ""),
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0)),
-          "running",
-          "");
+              openRequest, new ReviewFacts.Pipeline("failed", "unit-tests", ""), oneThread),
+          redIds,
+          "red");
+      rounds.round("ABC-42", new ReviewFacts(openRequest, running, oneThread), greenIds, "running");
 
       assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds())
-          .extracting(RoundTrail.Round::failing)
-          .containsExactly("unit-tests", "");
+          .extracting(round -> round.key().stored())
+          .containsExactly(
+              "thread t101 101\nhead c0ffee\njob unit-tests", "thread t101 101\nhead c0ffee");
+    }
+
+    @Test
+    void leavesGreenRoundNamingOnlyItsHeadUnchangedWhereTheHeadIsTheSame() {
+      state.putTask("ABC-42", polling);
+      ReviewFacts round =
+          new ReviewFacts(
+              openRequest, green, new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
+      RoundIds headOnly =
+          new RoundIds.Read(List.of(), Optional.of(new HostId("c0ffee")), List.of());
+
+      rounds.round("ABC-42", round, headOnly, "brief");
+      state.updateTask(
+          "ABC-42", task -> task.withRound(r -> r.answeredBy("round " + rounds.tag(headOnly))));
+      RoundVerdicts.Relay again = rounds.round("ABC-42", round, headOnly, "brief");
+
+      assertThat(again).isEqualTo(RoundVerdicts.Relay.UNCHANGED);
+    }
+
+    @Test
+    void relaysGreenRoundNamingOnlyItsHeadOnceNewHeadIsPushed() {
+      state.putTask("ABC-42", polling);
+      ReviewFacts round =
+          new ReviewFacts(
+              openRequest, green, new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
+      RoundIds first = new RoundIds.Read(List.of(), Optional.of(new HostId("c0ffee")), List.of());
+      RoundIds second = new RoundIds.Read(List.of(), Optional.of(new HostId("beef01")), List.of());
+
+      rounds.round("ABC-42", round, first, "brief");
+      state.updateTask(
+          "ABC-42", task -> task.withRound(r -> r.answeredBy("round " + rounds.tag(first))));
+      RoundVerdicts.Relay next = rounds.round("ABC-42", round, second, "brief");
+
+      assertThat(next).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
   }
 
@@ -196,25 +248,26 @@ class RoundVerdictsTest {
       ReviewFacts first =
           new ReviewFacts(
               openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
+              green,
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1\nmia: Why?\nbot: Fair enough."),
                   List.of(),
-                  List.of("note_7"),
+                  List.of(),
                   0));
       ReviewFacts second =
           new ReviewFacts(
               openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
+              green,
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1\nmia: Why?\nbot: Fair enough, conceded."),
                   List.of(),
-                  List.of("note_7"),
+                  List.of(),
                   0));
 
-      rounds.round("ABC-42", first, "brief with one copy", "");
+      rounds.round("ABC-42", first, threadT1, "brief with one copy");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_7")));
-      RoundVerdicts.Relay again = rounds.round("ABC-42", second, "brief with another copy", "");
+      RoundVerdicts.Relay again =
+          rounds.round("ABC-42", second, threadT1, "brief with another copy");
 
       assertThat(again).isEqualTo(RoundVerdicts.Relay.UNCHANGED);
       assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds()).hasSize(1);
@@ -223,24 +276,15 @@ class RoundVerdictsTest {
     @Test
     void relaysRoundWhereNewNoteCameOnTheSameThread() {
       state.putTask("ABC-42", polling);
-      ReviewFacts first =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1\nmia: Why?"), List.of(), List.of("note_7"), 0));
-      ReviewFacts second =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1\nmia: Why?\nmia: And this?"),
-                  List.of(),
-                  List.of("note_8"),
-                  0));
+      ReviewFacts round = new ReviewFacts(openRequest, green, oneThread);
+      RoundIds newer =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_8"))),
+              Optional.empty(),
+              List.of());
 
-      rounds.round("ABC-42", first, "brief one", "");
-      RoundVerdicts.Relay next = rounds.round("ABC-42", second, "brief two", "");
+      rounds.round("ABC-42", round, threadT1, "brief one");
+      RoundVerdicts.Relay next = rounds.round("ABC-42", round, newer, "brief two");
 
       assertThat(next).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
@@ -259,13 +303,14 @@ class RoundVerdictsTest {
               new ReviewFacts.Pipeline(
                   "failed", "unit-tests\nCartTest failed: expected 60 but", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
+      RoundIds ids =
+          new RoundIds.Read(
+              List.of(), Optional.of(new HostId("a1b2c3")), List.of(new HostId("job_9")));
 
-      rounds.round("ABC-42", first, "brief worded one way", "api=a1b2c3");
+      rounds.round("ABC-42", first, ids, "brief worded one way");
       state.updateTask(
-          "ABC-42",
-          task -> task.withRound(r -> r.answeredBy("round " + rounds.tag(first, "api=a1b2c3"))));
-      RoundVerdicts.Relay again =
-          rounds.round("ABC-42", second, "brief worded another way", "api=a1b2c3");
+          "ABC-42", task -> task.withRound(r -> r.answeredBy("round " + rounds.tag(ids))));
+      RoundVerdicts.Relay again = rounds.round("ABC-42", second, ids, "brief worded another way");
 
       assertThat(again).isEqualTo(RoundVerdicts.Relay.UNCHANGED);
     }
@@ -278,9 +323,15 @@ class RoundVerdictsTest {
               openRequest,
               new ReviewFacts.Pipeline("failed", "unit-tests\nCartTest failed", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
+      RoundIds before =
+          new RoundIds.Read(
+              List.of(), Optional.of(new HostId("a1b2c3")), List.of(new HostId("job_9")));
+      RoundIds after =
+          new RoundIds.Read(
+              List.of(), Optional.of(new HostId("d4e5f6")), List.of(new HostId("job_9")));
 
-      rounds.round("ABC-42", round, "same brief", "api=a1b2c3");
-      RoundVerdicts.Relay next = rounds.round("ABC-42", round, "same brief", "api=d4e5f6");
+      rounds.round("ABC-42", round, before, "same brief");
+      RoundVerdicts.Relay next = rounds.round("ABC-42", round, after, "same brief");
 
       assertThat(next).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
@@ -294,16 +345,18 @@ class RoundVerdictsTest {
               .round(rb ->
                   rb.trail(
                       RoundTrail.none()
-                          .withRound(new RoundTrail.Round(1, 1, "", "a", "t1 note_7"))))
+                          .withRound(
+                              new RoundTrail.Round(
+                                  1, 1, "a", RoundKey.stored("thread t1 note_7")))))
               .build());
-      ReviewFacts answered =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("t1\nmia: And this?"), List.of(), List.of("note_8"), 0));
+      RoundIds newer =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_8"))),
+              Optional.empty(),
+              List.of());
 
-      RoundVerdicts.Relay relay = rounds.round("ABC-42", answered, "brief", "");
+      RoundVerdicts.Relay relay =
+          rounds.round("ABC-42", new ReviewFacts(openRequest, green, oneThread), newer, "brief");
 
       assertThat(relay).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
@@ -323,31 +376,13 @@ class RoundVerdictsTest {
     }
 
     @Test
-    void relaysRoundWithOpenThreadsAndNoNoteWhateverTheBriefsWording() {
+    void relaysRoundTheHostsIdsNameNothingEveryTime() {
       state.putTask("ABC-42", polling);
-      ReviewFacts round =
-          new ReviewFacts(
-              openRequest,
-              running,
-              new ReviewFacts.Discussion(List.of("x"), List.of(), List.of(), 0));
-      rounds.round("ABC-42", round, "brief 1", "");
+      ReviewFacts round = new ReviewFacts(openRequest, green, oneThread);
+      RoundIds nothing = new RoundIds.Read(List.of(), Optional.of(new HostId("a1b2c3")), List.of());
+      rounds.round("ABC-42", round, nothing, "brief");
 
-      RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief 2", "");
-
-      assertThat(again).isEqualTo(RoundVerdicts.Relay.RELAY);
-    }
-
-    @Test
-    void relaysRoundWithNoThreadsAndGreenChecksWhateverTheBriefsWording() {
-      state.putTask("ABC-42", polling);
-      ReviewFacts round =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
-      rounds.round("ABC-42", round, "brief 1", "");
-
-      RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief 2", "");
+      RoundVerdicts.Relay again = rounds.round("ABC-42", round, nothing, "brief");
 
       assertThat(again).isEqualTo(RoundVerdicts.Relay.RELAY);
     }
@@ -357,20 +392,18 @@ class RoundVerdictsTest {
       state.putTask("ABC-42", polling);
       rounds.round(
           "ABC-42",
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_1"), 0)),
-          "brief 1",
-          "");
+          new ReviewFacts(openRequest, green, oneThread),
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_1"))),
+              Optional.empty(),
+              List.of()),
+          "brief 1");
       state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_1")));
-      ReviewFacts next =
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("https://host/mr/1#note_1"), List.of(), List.of("note_5"), 0));
+      RoundIds next =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_5"))),
+              Optional.empty(),
+              List.of());
 
       String since = rounds.sinceLast("ABC-42", next);
 

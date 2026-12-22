@@ -15,6 +15,8 @@ import dev.jagt.orchestrator.service.RoundRecord;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,7 @@ class StopReadsTest {
                     new ReviewFacts.Request(true, false, false, false, 0),
                     new ReviewFacts.Pipeline("success", "", ""),
                     new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                RoundIds.unread(Observation.Cause.UNPARSED),
                 "",
                 new Generation(Generation.Kind.HEAD, "")));
 
@@ -73,6 +76,7 @@ class StopReadsTest {
                 new TaskProject("ABC-42", "shop"),
                 "http://mr/1",
                 green,
+                RoundIds.unread(Observation.Cause.FAILED),
                 "",
                 new Generation(Generation.Kind.HEAD, "")));
 
