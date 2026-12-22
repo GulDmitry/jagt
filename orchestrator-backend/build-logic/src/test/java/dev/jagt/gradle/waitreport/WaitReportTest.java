@@ -43,7 +43,8 @@ class WaitReportTest {
     Files.writeString(state, STATE);
     AgentActivity agent = new AgentActivity(2 * HOUR, HOUR, 1, 0);
 
-    List<String> lines = new WaitReport(TaskRecord.read(state, "p1"), agent, NOW).lines();
+    List<String> lines =
+        new WaitReport(TaskRecord.read(state, "p1"), agent, new Downtimes(List.of()), NOW).lines();
 
     assertThat(lines)
         .containsExactly(
@@ -53,7 +54,54 @@ class WaitReportTest {
             "human wait    7.5 h",
             "  QUESTION 3 waits  3.5 h",
             "  STOP 1 waits  4.0 h",
+            "jagt down     0.0 h  (0 restarts, 0 fresh starts)",
             "unaccounted   14.5 h");
+  }
+
+  @Test
+  void aWaitLosesTheTimeJagtWasDownInsideIt(@TempDir Path dir) throws Exception {
+    Path state = dir.resolve("state.json");
+    Files.writeString(state, STATE);
+    AgentActivity agent = new AgentActivity(2 * HOUR, HOUR, 1, 0);
+    Downtimes downtimes =
+        new Downtimes(
+            List.of(new Downtimes.Stretch(OPENED + 3 * HOUR / 2, OPENED + 5 * HOUR / 2)));
+
+    List<String> lines =
+        new WaitReport(TaskRecord.read(state, "p1"), agent, downtimes, NOW).lines();
+
+    assertThat(lines)
+        .contains(
+            "human wait    7.0 h",
+            "  QUESTION 3 waits  3.0 h",
+            "jagt down     1.0 h  (1 restarts, 0 fresh starts)",
+            "unaccounted   14.0 h");
+  }
+
+  @Test
+  void aRestartBeforeTheTaskOpenedCountsNothing(@TempDir Path dir) throws Exception {
+    Path state = dir.resolve("state.json");
+    Files.writeString(state, STATE);
+    AgentActivity agent = new AgentActivity(2 * HOUR, HOUR, 1, 0);
+    Downtimes downtimes =
+        new Downtimes(List.of(new Downtimes.Stretch(OPENED - 3 * HOUR, OPENED - 2 * HOUR)));
+
+    List<String> lines =
+        new WaitReport(TaskRecord.read(state, "p1"), agent, downtimes, NOW).lines();
+
+    assertThat(lines)
+        .contains("jagt down     0.0 h  (0 restarts, 0 fresh starts)", "unaccounted   14.5 h");
+  }
+
+  @Test
+  void freshStartsAreTheSessionGenerationOfTheTask(@TempDir Path dir) throws Exception {
+    Path state = dir.resolve("state.json");
+    Files.writeString(
+        state, "{\"tasks\": {\"ABC-42\": {\"alias\": \"p1\", \"session\": {\"generation\": 7}}}}");
+
+    TaskRecord record = TaskRecord.read(state, "p1");
+
+    assertThat(record.freshStarts()).isEqualTo(7);
   }
 
   @Test

@@ -3,8 +3,10 @@ package dev.jagt.orchestrator.job.session;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,17 +16,21 @@ import org.springframework.stereotype.Service;
 
 /**
  * Stamps every minute that jagt is alive, and keeps the stamp the previous process left: when jagt
- * went down.
+ * went down. Its first run appends that stretch, down to now, to the downtimes file.
  */
 @Service
 @Slf4j
 public class AliveStamp implements BackgroundJob {
 
+  private static final String DOWNTIMES = "downtimes";
+
+  private final MarkerPaths markers;
   private final Path file;
   private final Clock clock;
   private final long lastAliveBefore;
 
   public AliveStamp(MarkerPaths markers, Clock clock) {
+    this.markers = markers;
     this.file = markers.alive();
     this.clock = clock;
     this.lastAliveBefore = read(file);
@@ -55,6 +61,9 @@ public class AliveStamp implements BackgroundJob {
 
   @Override
   public void run() {
+    if (lastAliveBefore > 0 && read(file) == lastAliveBefore) {
+      noteDowntime();
+    }
     try {
       Files.writeString(file, clock.instant().toString());
     } catch (IOException e) {
@@ -63,6 +72,25 @@ public class AliveStamp implements BackgroundJob {
           .addKeyValue("path", file)
           .addKeyValue("cause", e.toString())
           .addKeyValue("effect", "the next start reads jagt down since the last stamp written")
+          .log();
+    }
+  }
+
+  private void noteDowntime() {
+    Path downtimes = markers.beside(DOWNTIMES);
+    try {
+      Files.writeString(
+          downtimes,
+          lastAliveBefore + " " + clock.millis() + "\n",
+          StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
+    } catch (IOException e) {
+      log.atWarn()
+          .setMessage("downtime not recorded")
+          .addKeyValue("path", downtimes)
+          .addKeyValue("cause", e.toString())
+          .addKeyValue("effect", "the wait report counts this stop as time jagt was up")
           .log();
     }
   }

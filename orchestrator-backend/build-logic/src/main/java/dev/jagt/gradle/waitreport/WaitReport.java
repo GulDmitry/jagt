@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** One task's wall clock against the time its agent worked and the time the human held its turn. */
-record WaitReport(TaskRecord task, AgentActivity agent, Instant now) {
+record WaitReport(TaskRecord task, AgentActivity agent, Downtimes downtimes, Instant now) {
 
   List<String> lines() {
     Map<String, long[]> byReason = new TreeMap<>();
@@ -17,7 +17,7 @@ record WaitReport(TaskRecord task, AgentActivity agent, Instant now) {
       long end = wait.open() ? now.toEpochMilli() : wait.until();
       long[] total = byReason.computeIfAbsent(wait.why(), _ -> new long[2]);
       total[0]++;
-      total[1] += end - wait.since();
+      total[1] += end - wait.since() - downtimes.overlap(wait.since(), end);
     }
     long waited = byReason.values().stream().mapToLong(total -> total[1]).sum();
     long wall = now.toEpochMilli() - task.openedAt();
@@ -38,7 +38,16 @@ record WaitReport(TaskRecord task, AgentActivity agent, Instant now) {
     byReason.forEach(
         (reason, total) ->
             lines.add("  " + reason + " " + total[0] + " waits  " + hours(total[1])));
-    lines.add("unaccounted   " + hours(wall - agent.activeMillis() - waited));
+    long down = downtimes.overlap(task.openedAt(), now.toEpochMilli());
+    lines.add(
+        "jagt down     "
+            + hours(down)
+            + "  ("
+            + downtimes.restartsIn(task.openedAt(), now.toEpochMilli())
+            + " restarts, "
+            + task.freshStarts()
+            + " fresh starts)");
+    lines.add("unaccounted   " + hours(wall - agent.activeMillis() - waited - down));
     return lines;
   }
 
