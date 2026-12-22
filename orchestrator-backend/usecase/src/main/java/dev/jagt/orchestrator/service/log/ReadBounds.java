@@ -11,6 +11,7 @@ import java.util.List;
 public final class ReadBounds {
 
   private static final int RECORD_BYTES = 64 * 1024;
+  private static final int DESCRIPTION_CHARS = 300;
 
   private ReadBounds() {}
 
@@ -38,6 +39,11 @@ public final class ReadBounds {
             + (lines.size() - maxLines)
             + " earlier lines\n"
             + String.join("\n", lines.subList(lines.size() - maxLines, lines.size()));
+  }
+
+  /** A description written by a human, cut at 300 characters. */
+  public static String description(String text) {
+    return oldest(text, DESCRIPTION_CHARS);
   }
 
   public static String oldest(String text, int maxChars) {

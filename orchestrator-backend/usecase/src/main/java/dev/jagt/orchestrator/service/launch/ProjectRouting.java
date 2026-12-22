@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.protocol.ProjectRead;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.launch.routing.RoutingMemory;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.launch.RoutingAnswer;
@@ -212,7 +213,8 @@ public class ProjectRouting {
 
   private static Map<String, String> aboutEach(Map<String, ProjectConfig> projects) {
     Map<String, String> about = new LinkedHashMap<>();
-    projects.forEach((key, project) -> about.put(key, project.aboutOrPath()));
+    projects.forEach(
+        (key, project) -> about.put(key, ReadBounds.description(project.aboutOrPath())));
     return about;
   }
 
