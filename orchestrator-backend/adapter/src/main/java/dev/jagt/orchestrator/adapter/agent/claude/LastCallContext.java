@@ -1,11 +1,8 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
+import dev.jagt.orchestrator.adapter.agent.log.SessionLogEnd;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.OptionalLong;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -25,7 +22,7 @@ final class LastCallContext {
   static OptionalLong of(Path sessionLog) {
     String[] lines;
     try {
-      lines = tail(sessionLog).split("\n");
+      lines = SessionLogEnd.lastLines(sessionLog, TAIL_BYTES).split("\n");
     } catch (IOException e) {
       log.atDebug()
           .setMessage("session log unread")
@@ -41,16 +38,6 @@ final class LastCallContext {
       }
     }
     return OptionalLong.empty();
-  }
-
-  private static String tail(Path sessionLog) throws IOException {
-    try (FileChannel channel = FileChannel.open(sessionLog, StandardOpenOption.READ)) {
-      long start = Math.max(0, channel.size() - TAIL_BYTES);
-      ByteBuffer buffer = ByteBuffer.allocate((int) (channel.size() - start));
-      channel.read(buffer, start);
-      String text = new String(buffer.array(), StandardCharsets.UTF_8);
-      return start == 0 ? text : text.substring(text.indexOf('\n') + 1);
-    }
   }
 
   private static OptionalLong contextOf(String line) {
