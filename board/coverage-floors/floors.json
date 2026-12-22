@@ -311,6 +311,10 @@
     "lines": 96,
     "branches": 91
   },
+  "ui/projectorder.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/projects.js": {
     "lines": 100,
     "branches": 95
