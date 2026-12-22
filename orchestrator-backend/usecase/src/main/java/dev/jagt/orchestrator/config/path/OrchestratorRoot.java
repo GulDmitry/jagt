@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.config.path;
 
 import dev.jagt.orchestrator.config.home.InstalledJar;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.port.host.layout.Instance;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -37,10 +38,13 @@ public final class OrchestratorRoot {
     if (override != null && !override.isBlank()) {
       return Path.of(override).toAbsolutePath().normalize();
     }
-    return rootOutside(args, host).resolve("jagt.yml");
+    Instance instance = InstanceHome.named(args, host);
+    return instance.isLive()
+        ? rootOutside(args, host).resolve("jagt.yml")
+        : InstanceHome.of(host.home(), instance).resolve("jagt.yml");
   }
 
-  private static @Nullable String named(String[] args, String flag) {
+  static @Nullable String named(String[] args, String flag) {
     for (String arg : args) {
       if (arg.startsWith(flag)) {
         return arg.substring(flag.length());
@@ -51,7 +55,10 @@ public final class OrchestratorRoot {
 
   /** Answered WITHOUT a Spring context, as {@link #configFileOutside}. */
   public static Path dataOutside(String[] args, HostMachine host) {
-    return defaultData(rootOutside(args, host), host.home());
+    Instance instance = InstanceHome.named(args, host);
+    return instance.isLive()
+        ? liveData(rootOutside(args, host), host.home())
+        : InstanceHome.of(host.home(), instance).resolve("data");
   }
 
   static Path underHome(Path home) {
@@ -59,7 +66,7 @@ public final class OrchestratorRoot {
   }
 
   /** An existing {@code <root>/data} with a state stays in use; else the home's. */
-  private static Path defaultData(Path root, Path home) {
+  public static Path liveData(Path root, Path home) {
     Path inRoot = root.resolve("data");
     return Files.exists(inRoot.resolve("jagt").resolve("state.json")) ? inRoot : underHome(home);
   }

@@ -90,6 +90,7 @@ the ideology in the [principles](../../docs/principles.md).
 | [readiness](readiness/spec.md) | Holds the probes a container platform asks before sending traffic; read it before changing readiness or liveness. |
 | [server-environment](server-environment/spec.md) | Holds jagt's image, the organisation's image and the server setup; read it before changing the image or a server volume. |
 | [shutdown](shutdown/spec.md) | Holds what a stop of jagt leaves for the next start; read it before changing how jagt ends its sessions on stop. |
+| [instances](instances/spec.md) | Holds how several jagt instances run at once without sharing a file, a port or a repository; read it before changing a path or a port. |
 | [guards](guards/spec.md) | Holds what a refusal leaves on its task and how its logs stay bounded; read it before changing a guard or a log's roll. |
 | [debug-reads](debug-reads/spec.md) | Holds how a running jagt is read from outside and never changed; read it before adding a debug read or widening one. |
 

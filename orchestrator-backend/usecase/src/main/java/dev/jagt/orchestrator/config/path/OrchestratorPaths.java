@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.config.path;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Path;
@@ -17,10 +18,14 @@ public class OrchestratorPaths implements TaskFolders {
   private final Path configFile;
   private final PathComponents components;
   private final Path homeData;
+  private final Path liveData;
+  private final Instance instance;
 
   public OrchestratorPaths(OrchestratorProperties properties, HostMachine host) {
     root = OrchestratorRoot.chosen(properties.root(), () -> OrchestratorRoot.findRoot(host));
     homeData = OrchestratorRoot.underHome(host.home());
+    liveData = OrchestratorRoot.liveData(root, host.home());
+    instance = Instance.of(properties.instance());
     configFile = OrchestratorRoot.chosen(properties.configFile(), () -> root.resolve("jagt.yml"));
     Path data = OrchestratorRoot.chosen(properties.data(), () -> root.resolve("data"));
     components =
@@ -65,6 +70,15 @@ public class OrchestratorPaths implements TaskFolders {
   /** Where the data folder lies by default, outside any checkout. */
   public Path homeData() {
     return homeData;
+  }
+
+  public Instance instance() {
+    return instance;
+  }
+
+  /** Where the live instance writes by default: the folder a copy must never share. */
+  public Path liveData() {
+    return liveData;
   }
 
   public Path root() {

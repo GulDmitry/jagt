@@ -78,7 +78,7 @@ public class DataFolderStart {
   }
 
   private Optional<Path> olderFolder() {
-    if (Files.exists(paths.layout().stateFile())) {
+    if (!paths.instance().isLive() || Files.exists(paths.layout().stateFile())) {
       return Optional.empty();
     }
     List<Path> folders = new ArrayList<>(List.of(paths.layout().data()));

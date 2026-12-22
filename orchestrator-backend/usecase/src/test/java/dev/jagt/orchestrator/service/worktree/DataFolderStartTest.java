@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
+import static dev.jagt.orchestrator.config.path.TestInstancePropertiesBuilder.instanceProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -122,6 +123,27 @@ class DataFolderStartTest {
       assertThat(previous.resolve("state.json")).doesNotExist();
       assertThat(previous.resolve("worktrees/api/ABC-1")).isDirectory();
       assertThat(previous.resolve("scratch/ABC-2")).isDirectory();
+    }
+
+    @Test
+    void leavesOlderStateInThePreviousDefaultDataFolderWhereItIsWhenTheInstanceIsCopy()
+        throws Exception {
+      Path previous = Files.createDirectories(root.resolve("home/.jagt"));
+      Files.writeString(previous.resolve("state.json"), "tasks");
+      OrchestratorPaths paths =
+          new OrchestratorPaths(
+              instanceProperties()
+                  .withRoot(root.toString())
+                  .withInstance("t1")
+                  .withData(root.resolve("data").toString())
+                  .build(),
+              FakeHost.machine());
+
+      new DataFolderStart(paths, processes, previous.toString()).prepare();
+
+      assertThat(previous.resolve("state.json")).hasContent("tasks");
+      assertThat(root.resolve("data/jagt/state.json")).doesNotExist();
+      assertThat(root.resolve("data/tasks")).isDirectory();
     }
 
     @Test

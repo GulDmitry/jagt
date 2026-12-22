@@ -128,11 +128,11 @@
   or Ghostty (`orchestrator.terminal`), on the first rung of `orchestrator.agent.tiers` where the notes name none.
   [spec](../openspec/specs/session-host/spec.md#requirement-the-session-host-is-chosen-by-a-key-tmux-the-default)
 - **Viewer detaches** — A closed viewer never stops a session. [spec](../openspec/specs/runtime/spec.md#requirement-the-backend-owns-no-terminal)
+- **Copies** — `instance start <name>`: a copy beside the live jagt. [spec](../openspec/specs/instances/spec.md#requirement-copies-are-isolated)
 - **Revive after a restart** — Sessions return where they were; one that wrote while jagt was down is asked once to repeat its report.
   [spec](../openspec/specs/runtime/spec.md#requirement-what-jagt-revives-it-re-enters)
   [spec](../openspec/specs/session-brief/spec.md#requirement-a-restart-asks-for-the-report-it-may-have-lost)
-- **Stop ends sessions as gone** — with `onStop: end`, SIGTERM ends every live session as gone, windows closed; the next start goes on from the notes.
-  [spec](../openspec/specs/shutdown/spec.md)
+- **Stop ends sessions** — SIGTERM with `onStop: end` ends each live session as gone; next start goes on. [spec](../openspec/specs/shutdown/spec.md)
 - **Cold prompts** — Past the cache lifetime or the context limit, a typed prompt starts fresh. [spec](../openspec/specs/cold-prompts/spec.md)
 - **Open in your editor** — Open a worktree or diff in your editor. [spec](../openspec/specs/platform/spec.md#requirement-the-editor-is-a-launcher)
 - **Pinned servers** — A session loads jagt's MCP server and the ones you pin, none of yours. Keys: `claude.mcpConfig`, `disabledPlugins`.

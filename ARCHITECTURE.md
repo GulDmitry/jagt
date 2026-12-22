@@ -40,10 +40,9 @@ implementations. **If something fits no kind, the kind is missing. Add a kind, n
 **A new kind names its sphere's standard and the check pinning it before its first code.** The gates of testing, QA,
 operations and supply chain have one inventory, `openspec/specs/engineering/spec.md`; [`docs/practices.md`](docs/practices.md) copies them.
 
-`service/` is the rest: work kinds share — git, the state file, config, worktrees, agent sessions —
-because a class two kinds use belongs to neither; the Master's reading is `service/master/`. So does a rule one
-surface asks (`OwnStatusReports`, `HandBackDue`): a surface never decides. `KindsTest` asserts it.
-`FitnessTest` ratchets each kind's count to `fitness.yml` ([0176](docs/decisions/0176-every-kind-has-a-ceiling.md)). The board renders
+`service/` is the rest: work kinds share — git, the state file, config, worktrees, agent sessions — because a class two kinds use belongs to neither;
+the Master's reading is `service/master/`. So does a rule one surface asks (`OwnStatusReports`, `HandBackDue`): a surface never decides. `KindsTest`
+asserts it. `FitnessTest` ratchets each kind's count to `fitness.yml` ([0176](docs/decisions/0176-every-kind-has-a-ceiling.md)). The board renders
 `flow/view/TaskView`; a report is text from the `GlobalCommand` that owns it.
 
 ## Who decides
@@ -226,7 +225,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `port/channel` | core | the channel driver port and what it carries |
 | `port/codehost` | core | the code host port and its commands |
 | `port/codehost/review` | core | the request notes port: requests awaiting review, a change, notes, a posted note, reactions |
-| `port/host` | core | the host: processes, keep-awake, supervisor, startup checks, the data layout, the release feed |
+| `port/host` | core | the host: processes, keep-awake, supervisor, startup checks, the data layout, the instance, the release feed |
 | `port/host/layout` | core | the data layout's parts: task, scratch, record, code-review and marker paths, older placements |
 | `port/reach` | core | what jagt's reach loss is told in |
 | `port/terminal` | core | terminal, editor and session-host ports |
@@ -334,6 +333,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/worktree/code` | usecase | a task's code read for the board: tree, file, search |
 | `service/worktree/change` | usecase | whether a task's worktrees hold work, and their changes since base |
 | `startup` | usecase | why the assembly must not start: validation and its checks |
+| `startup/instance` | usecase | what a copy may not share with the live instance: its files, its host, a repository's lock |
 | `startup/role` | usecase | the role checks of startup |
 | `startup/config` | usecase | the check of `jagt.yml` as written: keys, numbers, projects |
 | `adapter` | adapter | OS-free process and host plumbing: runner, executables, host, platform and toolchain checks |
@@ -362,6 +362,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/macos` | adapter | macOS notifier, terminal drivers, keep-awake and supervisor |
 | `adapter/replay` | adapter | a stand recording played back: runtime, sessions, moves, reads |
 | `adapter/process` | adapter | the one owner of child processes: spawn, end each tree, reap; exposed to `stand` |
+| `adapter/instance` | adapter | the `instance start` and `instance stop` commands: one isolated copy by its folder and pid file |
 | `adapter/host` | adapter | the machine jagt runs on: `SystemHost`, the one reader of host properties, and `Executables`; exposed to `stand` |
 | `adapter/release` | adapter | the release feed drivers: GitHub releases, none |
 | `adapter/terminal` | adapter | the kitty base, editor driver, kitty options and the session-host base |
@@ -451,10 +452,9 @@ The coding agent is an adapter; the inner rings know one port — launch a sessi
 
 ## Assembly validation
 
-At startup, **one report of everything wrong**, never first-failure, because a half-valid assembly boots and then does
-nothing: `port/host/StartupCheck` implementations are collected by `startup/StartupValidation`, which throws
-`Misconfigured` once with every problem. Some live in `startup/`, the rest at the edge, which can name the
-key that fixes it. The composition half, and what of it exists:
+At startup, **one report of everything wrong**, never first-failure, because a half-valid assembly boots and then does nothing:
+`port/host/StartupCheck` implementations are collected by `startup/StartupValidation`, which throws `Misconfigured` once with every problem. Some
+live in `startup/`, the rest at the edge, which can name the key that fixes it. The composition half, and what of it exists:
 
 | # | check | state |
 |---|-------|-------|
