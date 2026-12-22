@@ -1,10 +1,14 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions;
+import dev.jagt.orchestrator.flow.Pressed;
+import dev.jagt.orchestrator.flow.capability.Outcome;
+import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
@@ -162,5 +166,18 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
     assertThat(page.locator("#pane .diff .removed")).hasText("-old\n");
     assertThat(page.locator("#pane .diff p.muted"))
         .hasText("The diff is cut here; the rest is not shown.");
+  }
+
+  @Test
+  void typedCodeVerbOpensTheCodeTabWhenItsToastSaysTheEditorOpened() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getCommands().press("ABC-1", TaskAction.CODE, null))
+        .thenReturn(new Pressed("Opened ABC-1 in the editor.", Outcome.Kind.OK));
+    openLiveBoard();
+
+    ask(getPage(), "code a1");
+
+    assertThat(getPage().locator("#pane .tabs button[data-tab=code]"))
+        .hasAttribute("aria-selected", "true");
   }
 }
