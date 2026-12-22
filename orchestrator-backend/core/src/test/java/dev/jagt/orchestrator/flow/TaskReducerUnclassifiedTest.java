@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.ProjectName;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,12 @@ class TaskReducerUnclassifiedTest {
     Generation readAt = new Generation(Generation.Kind.HEAD, "");
 
     TaskState after =
-        reducer.reduce(task, new HostMove.MergedByHost(readAt, "api", false), null, false, 10L);
+        reducer.reduce(
+            task,
+            new HostMove.MergedByHost(readAt, new ProjectName("api"), false),
+            null,
+            false,
+            10L);
 
     assertThat(after.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
     assertThat(found)

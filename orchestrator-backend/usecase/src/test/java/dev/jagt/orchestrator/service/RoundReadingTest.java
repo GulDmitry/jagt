@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestChangeUnreadBuilder.changeUnread;
 import static dev.jagt.orchestrator.service.TestReviewAnswerBuilder.reviewAnswer;
 import static dev.jagt.orchestrator.service.TestWebWithoutRequestTaskBuilder.webWithoutRequestTask;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,7 +13,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
@@ -98,8 +98,7 @@ class RoundReadingTest {
     @Test
     void readsNoRoundButNamesRepositoryWhoseChangesGitCannotRead() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(webWithoutRequestTask(api).build()));
-      when(owed.owingRequest(any()))
-          .thenThrow(new ChangeUnread("web", new IllegalStateException("not a git repository")));
+      when(owed.owingRequest(any())).thenThrow(changeUnread().build());
 
       var read = reading.read("ABC-1");
 
@@ -109,7 +108,7 @@ class RoundReadingTest {
               refused -> {
                 assertThat(refused.result().kind())
                     .isEqualTo(ReviewSweepService.SweepResult.Kind.UNREADABLE);
-                assertThat(refused.result().message()).contains("web", "not a git repository");
+                assertThat(refused.result().message()).contains("web", "FAILED");
               });
       verifyNoInteractions(reviewReader);
     }

@@ -6,9 +6,14 @@ import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.ProjectName;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -29,6 +34,42 @@ public class WorktreeChanges {
   private final StackedBase stackedBase;
 
   /**
+   * Every placed repository of the task, read once each, by project. A repository git cannot answer
+   * for is {@link RepoChange.Unreadable}, never a guess either way.
+   */
+  public Map<String, RepoChange> snapshot(TaskState task) {
+    Map<String, RepoChange> changes = new LinkedHashMap<>();
+    for (TaskRepo repo : WorktreeRepos.placed(task)) {
+      String project = Objects.requireNonNull(repo.project());
+      changes.put(
+          project,
+          snapshot(
+              project,
+              Objects.requireNonNull(repo.worktreePath()),
+              TargetBranch.of(task, configService.project(project))));
+    }
+    return changes;
+  }
+
+  /** One repository's change against its target. */
+  public RepoChange snapshot(String project, String worktreePath, String targetBranch) {
+    Path worktree = Path.of(worktreePath);
+    return readOr(
+        worktreePath,
+        () -> {
+          Path projectPath = WorktreeRepos.projectPath(configService, project);
+          boolean trackedChanged = treeChanges.hasTrackedChanges(projectPath, worktree);
+          return new RepoChange.Read(
+              new ProjectName(project),
+              trackedChanged,
+              !trackedChanged && treeChanges.hasUncommittedChanges(projectPath, worktree),
+              branchPosition.aheadOfTarget(projectPath, worktree, targetBranch),
+              branchPosition.unpublished(projectPath, worktree));
+        },
+        new RepoChange.Unreadable(new ProjectName(project), RepoChange.Cause.FAILED));
+  }
+
+  /**
    * ANY repository of the task, since one changed file anywhere is a diff for the human to read. A
    * worktree git cannot answer for counts as CLEAN here: a failed probe must not invert an agent's
    * own report.
@@ -42,25 +83,13 @@ public class WorktreeChanges {
    * answer for some worktree, which is a third answer and never the same as finding nothing there.
    */
   public Optional<Boolean> uncommitted(TaskState task) {
-    boolean anyChanged = false;
-    for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      String worktree = Objects.requireNonNull(repo.worktreePath());
-      Optional<Boolean> read =
-          readOr(
-              worktree,
-              () ->
-                  Optional.of(
-                      treeChanges.hasUncommittedChanges(
-                          WorktreeRepos.projectPath(
-                              configService, Objects.requireNonNull(repo.project())),
-                          Path.of(worktree))),
-              Optional.empty());
-      if (read.isEmpty()) {
-        return Optional.empty();
-      }
-      anyChanged |= read.get();
+    Collection<RepoChange> changes = snapshot(task).values();
+    if (changes.stream().anyMatch(RepoChange.Unreadable.class::isInstance)) {
+      return Optional.empty();
     }
-    return Optional.of(anyChanged);
+    return Optional.of(
+        changes.stream()
+            .anyMatch(change -> change instanceof RepoChange.Read read && read.uncommitted()));
   }
 
   /** Every repository's {@link TreeChanges#treeState}; EMPTY where git could not answer for one. */
@@ -89,15 +118,8 @@ public class WorktreeChanges {
    * ignorance.
    */
   public boolean holdsWork(String project, String worktreePath, String targetBranch) {
-    Path worktree = Path.of(worktreePath);
-    return readOr(
-        worktreePath,
-        () ->
-            treeChanges.hasUncommittedChanges(
-                    WorktreeRepos.projectPath(configService, project), worktree)
-                || branchPosition.aheadOfTarget(
-                    WorktreeRepos.projectPath(configService, project), worktree, targetBranch),
-        true);
+    return !(snapshot(project, worktreePath, targetBranch) instanceof RepoChange.Read read)
+        || read.holdsWork();
   }
 
   /**
@@ -127,36 +149,13 @@ public class WorktreeChanges {
   }
 
   /**
-   * Whether a request from this repository would carry anything: a commit its target lacks, or a
-   * changed tracked file. An untracked file alone is the session's own. Throws where git cannot
-   * answer.
-   */
-  public boolean holdsChange(String project, String worktreePath, String targetBranch) {
-    Path worktree = Path.of(worktreePath);
-    return treeChanges.hasTrackedChanges(
-            WorktreeRepos.projectPath(configService, project), worktree)
-        || branchPosition.aheadOfTarget(
-            WorktreeRepos.projectPath(configService, project), worktree, targetBranch);
-  }
-
-  /**
    * Whether some repository holds work no ship has carried yet: uncommitted changes, or a HEAD its
    * remote branch lacks. A worktree git cannot answer for counts as holding it, as in {@link
    * #holdsWork}.
    */
   public boolean anythingNewToShip(TaskState task) {
-    return WorktreeRepos.placed(task).stream().anyMatch(this::repoHasNewToShip);
-  }
-
-  private boolean repoHasNewToShip(TaskRepo repo) {
-    Path worktree = Path.of(Objects.requireNonNull(repo.worktreePath()));
-    Path project = WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project()));
-    return readOr(
-        repo.worktreePath(),
-        () ->
-            treeChanges.hasUncommittedChanges(project, worktree)
-                || branchPosition.unpublished(project, worktree),
-        true);
+    return snapshot(task).values().stream()
+        .anyMatch(change -> !(change instanceof RepoChange.Read read) || read.newToShip());
   }
 
   /**

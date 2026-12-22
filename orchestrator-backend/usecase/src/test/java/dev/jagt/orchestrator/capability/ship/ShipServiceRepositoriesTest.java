@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.ship;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -46,7 +47,8 @@ class ShipServiceRepositoriesTest {
   @Test
   void leavesOutTheRepositoryHoldingNothingSoNoEmptyRequestIsOpened() {
     world.tasks().holdsTwoRepositories("Widget layout is off");
-    when(world.changes().holdsWork("web", "/wt-web", "master")).thenReturn(false);
+    when(world.changes().snapshot("web", "/wt-web", "master"))
+        .thenReturn(repoChange("web").build());
 
     Outcome outcome = world.ships().ship("ABC-42");
 
@@ -83,12 +85,32 @@ class ShipServiceRepositoriesTest {
             TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
                 .ticket(tb -> tb.title("t"))
                 .build());
-    when(world.changes().holdsWork("demo", "/wt", "main")).thenReturn(false);
+    when(world.changes().snapshot("demo", "/wt", "main")).thenReturn(repoChange("demo").build());
 
     Outcome outcome = world.ships().ship("ABC-42");
 
     assertThat(outcome.kind()).isEqualTo(Outcome.Kind.NOTHING);
     assertThat(outcome.message()).contains("nothing to ship");
+    verify(world.relay(), never())
+        .write(anyString(), any(Step.class), anyString(), any(SessionStanding.class));
+  }
+
+  @Test
+  void refusesToShipWhereGitCannotReadOneRepositoryAndRelaysNothing() {
+    world
+        .state()
+        .putTask(
+            "ABC-42",
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+                .ticket(tb -> tb.title("t"))
+                .build());
+    when(world.changes().snapshot("demo", "/wt", "main"))
+        .thenReturn(repoChange("demo").unreadable());
+
+    Outcome outcome = world.ships().ship("ABC-42");
+
+    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.NOTHING);
+    assertThat(outcome.message()).contains("git cannot read demo");
     verify(world.relay(), never())
         .write(anyString(), any(Step.class), anyString(), any(SessionStanding.class));
   }
@@ -109,7 +131,6 @@ class ShipServiceRepositoriesTest {
                             "https://code.example/demo/-/merge_requests/1")))
                 .ticket(tb -> tb.title("t"))
                 .build());
-    when(world.changes().holdsWork("demo", "/wt", "main")).thenReturn(false);
 
     Outcome outcome = world.ships().ship("ABC-42");
 

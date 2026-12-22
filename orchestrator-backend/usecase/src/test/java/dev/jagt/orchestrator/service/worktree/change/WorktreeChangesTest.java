@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -16,9 +17,11 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -143,6 +146,78 @@ class WorktreeChangesTest {
               new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
                   .holdsWork("demo", "/wt", "main"))
           .isTrue();
+    }
+  }
+
+  @Nested
+  class Snapshots {
+    @Test
+    void readsEveryQuestionOnceForOneRepository() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+      when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
+
+      RepoChange change =
+          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              .snapshot("demo", "/wt", "main");
+
+      assertThat(change)
+          .isEqualTo(repoChange("demo").withUntracked(true).withAheadOfTarget(true).build());
+    }
+
+    @Test
+    void readsTrackedChangeApartFromAnUntrackedFile() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasTrackedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+
+      RepoChange change =
+          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              .snapshot("demo", "/wt", "main");
+
+      assertThat(change).isEqualTo(repoChange("demo").withTrackedChanged(true).build());
+    }
+
+    @Test
+    void isUnreadableWhereGitFailsForTheRepository() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasTrackedChanges(any(Path.class), any(Path.class)))
+          .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
+
+      RepoChange change =
+          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              .snapshot("demo", "/wt", "main");
+
+      assertThat(change).isEqualTo(repoChange("demo").unreadable());
+    }
+
+    @Test
+    void readsEachPlacedRepositoryOfTheTaskByProjectAndSkipsOneStillInItsScratchFolder() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(configService.project("web"))
+          .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
+      when(branchPosition.unpublished(Path.of("/web"), Path.of("/wt-web"))).thenReturn(true);
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(
+                  List.of(
+                      TaskRepo.of("demo", "/wt"),
+                      TaskRepo.of("web", "/wt-web"),
+                      TaskRepo.of(null, "/scratch")))
+              .build();
+
+      Map<String, RepoChange> changes =
+          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              .snapshot(task);
+
+      assertThat(changes)
+          .containsOnlyKeys("demo", "web")
+          .containsEntry("demo", repoChange("demo").build())
+          .containsEntry("web", repoChange("web").withUnpublished(true).build());
     }
   }
 

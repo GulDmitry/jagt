@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.observe.ProjectName;
 import java.util.Map;
 
 /** What a read of the host said of a task's requests, checks and approval. */
@@ -34,7 +35,9 @@ public final class HostMoves {
     return engine.step(
         task,
         Resolving.resolved(
-            task, new HostMove.MergedByGit(Resolving.round(task), project, merged, false)));
+            task,
+            new HostMove.MergedByGit(
+                Resolving.round(task), new ProjectName(project), merged, false)));
   }
 
   /**
@@ -44,7 +47,9 @@ public final class HostMoves {
   public TaskState mergedByHost(TaskState task, String project) {
     return engine.step(
         task,
-        Resolving.resolved(task, new HostMove.MergedByHost(Resolving.round(task), project, false)));
+        Resolving.resolved(
+            task,
+            new HostMove.MergedByHost(Resolving.round(task), new ProjectName(project), false)));
   }
 
   /** {@code task} that has seen {@code tip} pushed, where it is not the head it already had. */

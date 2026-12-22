@@ -11,14 +11,18 @@ import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.turn.Step;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -54,14 +58,14 @@ public class ShipService {
   private Outcome shipExclusively(String taskId) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     ConfigFile config = configService.load();
-    String title =
-        task.ticket().ticketUrl() == null
-            ? null
-            : ReviewRequestTitle.expand(
-                config.codeReview().mrTitlePatternOrDefault(), taskId, task.ticket().title());
-
     List<ShipTarget> targets = targets(task, config);
-    List<ShipTarget> carrying = targets.stream().filter(this::carries).toList();
+    Map<ShipTarget, RepoChange> changes = readChanges(targets);
+    Optional<Outcome> unreadable = unreadableRefusal(taskId, changes);
+    if (unreadable.isPresent()) {
+      return unreadable.get();
+    }
+    List<ShipTarget> carrying =
+        targets.stream().filter(target -> carries(target, changes)).toList();
     if (carrying.isEmpty()) {
       return Outcome.nothing(
           "ship " + taskId + ": nothing to ship — no repository of this task holds" + " work");
@@ -85,6 +89,7 @@ public class ShipService {
             .filter(target -> !carrying.contains(target))
             .map(ShipTarget::project)
             .toList();
+    String title = requestTitle(task, config, taskId);
     if (!doors
         .relay()
         .write(
@@ -131,9 +136,51 @@ public class ShipService {
    * One already in review stays in whatever it holds: a later commit and the drafted replies both
    * go there.
    */
-  private boolean carries(ShipTarget target) {
-    return target.hasRequest()
-        || changes.holdsWork(target.project(), target.worktreePath(), target.targetBranch());
+  private static boolean carries(ShipTarget target, Map<ShipTarget, RepoChange> changes) {
+    if (target.hasRequest()) {
+      return true;
+    }
+    return switch (changes.get(target)) {
+      case RepoChange.Read read -> read.holdsWork();
+      case RepoChange.Unreadable unreadable -> true;
+      case null -> throw new IllegalStateException("no snapshot of " + target.project());
+    };
+  }
+
+  private static @Nullable String requestTitle(TaskState task, ConfigFile config, String taskId) {
+    return task.ticket().ticketUrl() == null
+        ? null
+        : ReviewRequestTitle.expand(
+            config.codeReview().mrTitlePatternOrDefault(), taskId, task.ticket().title());
+  }
+
+  private static Optional<Outcome> unreadableRefusal(
+      String taskId, Map<ShipTarget, RepoChange> changes) {
+    return changes.values().stream()
+        .filter(RepoChange.Unreadable.class::isInstance)
+        .map(RepoChange.Unreadable.class::cast)
+        .findFirst()
+        .map(unreadable ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": git cannot read "
+                    + unreadable.project().value()
+                    + " ("
+                    + unreadable.cause()
+                    + "); nothing is relayed until it answers"));
+  }
+
+  private Map<ShipTarget, RepoChange> readChanges(List<ShipTarget> targets) {
+    Map<ShipTarget, RepoChange> changes = new LinkedHashMap<>();
+    for (ShipTarget target : targets) {
+      if (!target.hasRequest()) {
+        changes.put(
+            target,
+            this.changes.snapshot(target.project(), target.worktreePath(), target.targetBranch()));
+      }
+    }
+    return changes;
   }
 
   private Optional<String> unrecordedBase(String taskId, ShipTarget target) {

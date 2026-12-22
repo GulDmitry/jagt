@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
-import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 
 /** Git could not say whether {@code project} holds a change. */
 public final class ChangeUnread extends RuntimeException {
@@ -9,9 +9,9 @@ public final class ChangeUnread extends RuntimeException {
 
   private final String project;
 
-  public ChangeUnread(String project, IllegalStateException cause) {
-    super(Causes.of(cause), cause);
-    this.project = project;
+  public ChangeUnread(RepoChange.Unreadable unreadable) {
+    super("git could not read " + unreadable.project().value() + ": " + unreadable.cause());
+    project = unreadable.project().value();
   }
 
   public String project() {

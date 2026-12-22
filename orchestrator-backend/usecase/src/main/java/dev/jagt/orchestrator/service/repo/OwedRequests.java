@@ -6,10 +6,12 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -54,21 +56,21 @@ public class OwedRequests {
   }
 
   private boolean holdsChange(TaskState task, TaskRepo repo, String project) {
-    String target = TargetBranch.of(task, configService.project(project));
-    try {
-      return worktreeChanges.holdsChange(
-          project, Objects.requireNonNull(repo.worktreePath()), target);
-    } catch (IllegalStateException unanswered) {
-      throw new ChangeUnread(project, unanswered);
-    }
+    RepoChange change =
+        worktreeChanges.snapshot(
+            project,
+            Objects.requireNonNull(repo.worktreePath()),
+            TargetBranch.of(task, configService.project(project)));
+    return switch (change) {
+      case RepoChange.Read read -> read.holdsChange();
+      case RepoChange.Unreadable unreadable -> throw new ChangeUnread(unreadable);
+      case null -> throw new IllegalStateException("no snapshot of " + project);
+    };
   }
 
-  boolean holdsWork(TaskState task, TaskRepo repo) {
-    String project = Objects.requireNonNull(repo.project());
-    return worktreeChanges.holdsWork(
-        project,
-        Objects.requireNonNull(repo.worktreePath()),
-        TargetBranch.of(task, configService.project(project)));
+  /** Each placed repository's change, read once. */
+  Map<String, RepoChange> changes(TaskState task) {
+    return worktreeChanges.snapshot(task);
   }
 
   Path projectPath(String project) {
