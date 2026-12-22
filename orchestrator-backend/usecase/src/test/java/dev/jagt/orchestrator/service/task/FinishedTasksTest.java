@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 class FinishedTasksTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   @TempDir private Path root;
 

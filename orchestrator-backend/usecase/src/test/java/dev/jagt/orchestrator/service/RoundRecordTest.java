@@ -33,7 +33,7 @@ import org.mockito.ArgumentCaptor;
 class RoundRecordTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   private final Generation readAt = new Generation(Generation.Kind.HEAD, "");
   private final StateService stateService = mock(StateService.class);

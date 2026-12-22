@@ -19,7 +19,8 @@ public record TestConflictedTaskBuilder(Deployment.Cause cause, String worktree)
   }
 
   public TaskState build() {
-    TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+    TaskReducer reducer =
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
     TaskState conflicted =
         TaskStateBuilder.of("web", worktree, TaskStatus.DEPLOY_CONFLICT)
             .standing(sb -> sb.lastActiveAt(1_000))

@@ -25,7 +25,7 @@ Accepted 2026-11-27.
 - **An edge names its kind** (`onMatching(region, from, kind, label, matches)`); a supertype stands for every leaf under it, so an edge on any move
   (a checker's read closing when the deployed change leaves) takes every kind where it stands.
 - **Reads answer empty where the chart ignores them**: `readLands` and `deployReadLands` return `Optional`, no `.orElse(from)`.
-- **In production** a fact move with no class logs `move unclassified` and marks the board's head (`UnclassifiedMoves`), jagt's own reach failing
+- **In production** a fact move with no class logs `move unclassified` and marks the board's head (`ReducerFaults`), jagt's own reach failing
   being the board's; a claim or a press (`TaskMove.Asked`) is refused. The mark ends on restart, the chart being read again.
   After the build check the case is unreachable but for a kind outside `TaskMove`; the guard stays so a missed one is loud.
 - **The explorer asserts it** on every reachable configuration and every move.

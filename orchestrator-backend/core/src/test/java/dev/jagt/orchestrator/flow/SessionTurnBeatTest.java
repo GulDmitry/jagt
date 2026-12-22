@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SessionTurnBeatTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   @Test
   void openedTurnCountsItsDeadlineAgainKeepingTheAttemptsSpent() {
@@ -71,7 +71,7 @@ class SessionTurnBeatTest {
     when(chart.effects(any(), any())).thenReturn(List.of(answer));
 
     TaskState answered =
-        new TaskReducer(chart, _ -> {}, _ -> {})
+        new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {})
             .reduce(stopped, new TaskMove.Lifted(), null, false, 9_000);
 
     assertThat(answered.standing().beats().get("SESSION_TURN"))
@@ -89,7 +89,7 @@ class SessionTurnBeatTest {
     when(chart.effects(any(), any())).thenReturn(List.of(new TaskEffect.ResetsApproval()));
 
     TaskState written =
-        new TaskReducer(chart, _ -> {}, _ -> {})
+        new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {})
             .reduce(restarted, new TaskMove.Lifted(), null, false, 9_000);
 
     assertThat(written.standing().beats().get("SESSION_TURN"))

@@ -29,7 +29,7 @@ class FlowReportsRedPipelineTest {
   private final DeployReports deploys = TestFlowReportsBuilder.reports().deploys(stateService);
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   @Test
   void leavesDeployAlreadyStandingInConflictAsItIs() {
