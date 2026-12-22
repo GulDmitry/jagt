@@ -90,3 +90,39 @@ teardown() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"slot 2"* ]]
 }
+
+@test "a finished run logs its slot, its wait, its run seconds and its exit on one line" {
+  run "$script" sh -c 'exit 7'
+  [[ "$output" == *"slot 1 waited 0s ran 0s exit 7"* ]]
+}
+
+@test "with no count named a slot count is 3, and turbo is 4" {
+  unset GRADLE_SLOTS GRADLE_PACE
+  for i in 1 2 3; do mkdir "$dir/$i"; echo $$ > "$dir/$i/pid"; echo "/held$i" > "$dir/$i/tree"; done
+  GRADLE_SLOT_WAIT=1 run "$script" true
+  [ "$status" -eq 75 ]
+  GRADLE_PACE=turbo run "$script" true
+  [[ "$output" == *"slot 4"* ]]
+  mkdir "$dir/4"; echo $$ > "$dir/4/pid"; echo "/held4" > "$dir/4/tree"
+  GRADLE_PACE=turbo GRADLE_SLOT_WAIT=1 run "$script" true
+  [ "$status" -eq 75 ]
+}
+
+@test "a count named in GRADLE_SLOTS wins over the pace" {
+  export GRADLE_PACE=turbo GRADLE_SLOTS=1
+  mkdir "$dir/1"
+  echo $$ > "$dir/1/pid"
+  echo /held > "$dir/1/tree"
+  GRADLE_SLOT_WAIT=1 run "$script" true
+  [ "$status" -eq 75 ]
+}
+
+@test "a run gets 0.3 of the cores in JUnit threads" {
+  run "$script" sh -c 'echo factor=$ORG_GRADLE_PROJECT_testFactor'
+  [[ "$output" == *"factor=0.3"* ]]
+}
+
+@test "a factor the caller sets is kept" {
+  ORG_GRADLE_PROJECT_testFactor=2 run "$script" sh -c 'echo factor=$ORG_GRADLE_PROJECT_testFactor'
+  [[ "$output" == *"factor=2"* ]]
+}
