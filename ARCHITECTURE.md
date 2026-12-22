@@ -110,6 +110,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 | `FlowEngine` | door one: `rules.allows?` → `capability.run` → `rules.next(outcome)` → ONE status write |
 | `FlowReports` | door two: a task's report (`ReportRules`, `ReportLandings.reportable`), the host's reads (`DeployReports`) and the tick landing them (`Reconciliations`) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
 | `Generation` | the counter a read was taken at; a landing on a state that moved past it is dropped ([0261](docs/decisions/0261-a-read-carries-its-generation-and-every-fault-meets-every-step.md)) |
+| `task/observe/Observation` | a fact read from outside, typed, naming its coverage and its unread variant with a cause; text never becomes one unparsed ([0291](docs/decisions/0291-every-fact-the-chart-reads-is-a-typed-observation.md)) |
 | `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked, no production caller yet |
 | `ProgressStep` | a piece of work in flight jagt waits on, one of six, derived from the stored facts, never stored |
 | `StepPolicy` | one step's row: the retries and restarts a missed beat earns, the red reads, then its named stop |
@@ -123,11 +124,9 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 | `RoundState` | what the last round left behind: that report, plus whether drafted replies are waiting |
 | `DashboardLine` | the one contextual line under a card, empty whenever status and next move already answer |
 | `Refusal` | a refusal a caller must act on rather than only show |
-| `Turns` | who holds a task's turn, from its status, its report and the Master's profile |
+| `Turns` | who holds a task's turn, from its status, its report and the Master's profile; `Owner` names whose |
 | `task/turn/Turn` | that turn on the task: holder, the step that opened it, its digest, since when, each step's last mark |
-| `Move` | what can be done to this task, whose turn it is, how loudly it asks |
-| `Owner` | whose turn |
-| `Attention` | whether the card is an interruption — one value for the badge, the count and the filter |
+| `Move` | what can be done to this task, whose turn it is, how loudly it asks; `Attention` is that loudness: one value for the badge, the count and the filter |
 | `TaskView` | what the board renders, built by `service/task/TaskViews` |
 
 - The lifecycle's legal moves are `flow/TaskChart`, each region drawn as the `flow/` row of [the kinds](#the-kinds) names.
@@ -243,6 +242,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `task/deploy` | core | the deployment record, its conflicts, failed jobs and infra retries |
 | `task/launch` | core | what a task is born from: request, name, routing question |
 | `task/master` | core | what the Master leaves on a task: mode, rights, the record |
+| `task/observe` | core | a fact read from outside: its coverage, its unread variant and the cause |
 | `task/plan` | core | the plan gate, its artifacts and probes |
 | `task/repo` | core | a task's repositories: remotes, branch strategy, trust, project config |
 | `task/review` | core | review rounds, loop breaker and the merge-request facts |
