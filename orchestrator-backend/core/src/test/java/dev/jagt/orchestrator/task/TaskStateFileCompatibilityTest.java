@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,6 +24,30 @@ class TaskStateFileCompatibilityTest {
     TaskState read = mapper.readValue(mapper.writeValueAsString(task), TaskState.class);
 
     assertThat(read.round().toldOrNone().saidPoint("deployed", "abc")).isTrue();
+  }
+
+  @Test
+  void stopsOwedSurviveWriteAndReadOldestFirst() {
+    TaskStop miss = new TaskStop(TaskStop.Trigger.MISS, 1, "no case");
+    TaskStop failed = new TaskStop(TaskStop.Trigger.ACCEPTANCE_FAILED, 2, "row 3");
+    TaskState task =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.pending(new Standing.Pending(null, List.of(miss, failed))))
+            .build();
+    JsonMapper mapper = new JsonMapper();
+
+    TaskState read = mapper.readValue(mapper.writeValueAsString(task), TaskState.class);
+
+    assertThat(read.standing().owedStops()).containsExactly(miss, failed);
+  }
+
+  @Test
+  void aPendingWithoutOwedStopsReadsAsNoneOwed() {
+    JsonMapper mapper = new JsonMapper();
+
+    Standing.Pending read = mapper.readValue("{}", Standing.Pending.class);
+
+    assertThat(read.owedStops()).isEmpty();
   }
 
   @Test

@@ -128,4 +128,36 @@ class JudgeRoundEffectTest {
 
     assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
   }
+
+  @Test
+  void theOldestOwedStopIsWrittenAndTheNextStaysOwed() {
+    StateService state = stateService().withRoot(root).build();
+    FakeClock clock = new FakeClock();
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    OwedStops owed = new OwedStops(state, clock);
+    owed.owe("ABC-42", TaskStop.Trigger.MISS, "no case sends it");
+    owed.owe("ABC-42", TaskStop.Trigger.ACCEPTANCE_FAILED, "row 3 unmet");
+    TaskStops stops = taskStops().withRoot(root).build(state, clock);
+    StandingClaims claims = new StandingClaims(state, clock, flowReports().build(state, clock));
+    ReconcileEffects effects =
+        new ReconcileEffects(List.of(new JudgeRoundEffect(claims, state)), stops);
+    Decision due =
+        flowReports()
+            .reconciliations(state, clock)
+            .reconcile(
+                "ABC-42",
+                Budgets.uniform(Duration.ofMinutes(5)),
+                ConfigFile.defaults().arbiter().profile(),
+                () -> false)
+            .decision();
+
+    effects.apply("ABC-42", due, state.task("ABC-42").orElseThrow().standing().statusSince());
+
+    TaskState reconciled = state.task("ABC-42").orElseThrow();
+    assertThat(Objects.requireNonNull(reconciled.work().stop()).trigger())
+        .isEqualTo(TaskStop.Trigger.MISS);
+    assertThat(reconciled.standing().owedStops())
+        .extracting(TaskStop::trigger)
+        .containsExactly(TaskStop.Trigger.ACCEPTANCE_FAILED);
+  }
 }

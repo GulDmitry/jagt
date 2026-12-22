@@ -245,7 +245,7 @@ class ReconcilerHostReadsTest {
     String generation = String.valueOf(bare.standing().statusSince());
     TaskState task = bare.withStanding(s -> s.withBeat(id, new StepBeat(1, 2, 3, 4, generation)));
     if (step instanceof ProgressStep.JudgeRound) {
-      Standing.PendingClaim.Saved saved = Standing.PendingClaim.Saved.of(task);
+      Standing.PendingClaim.Saved saved = task.saved();
       Turn none = task.work().turnOrNone();
       task = task.withStanding(s -> s.withClaim(new Standing.PendingClaim(saved, saved, none)));
     }

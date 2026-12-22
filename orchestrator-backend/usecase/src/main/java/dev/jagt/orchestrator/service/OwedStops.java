@@ -5,7 +5,7 @@ import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Records a stop a writer owes the reconcile row, which writes it on its next tick. */
+/** Records a stop the task owes; every stop owed stays until it is written. */
 @Service
 @RequiredArgsConstructor
 public class OwedStops {
@@ -19,6 +19,6 @@ public class OwedStops {
         id,
         task ->
             task.withStanding(
-                s -> s.withPendingStop(new TaskStop(trigger, clock.millis(), evidence))));
+                s -> s.withOwedStop(new TaskStop(trigger, clock.millis(), evidence))));
   }
 }
