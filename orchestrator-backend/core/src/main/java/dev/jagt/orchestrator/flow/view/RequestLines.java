@@ -40,6 +40,13 @@ final class RequestLines {
 
   static Line reviewPendingLine(
       TaskState task, @Nullable String message, @Nullable String usableRequestLink) {
+    if (Facts.nothingToShip(task)) {
+      return new Line(
+          Kind.NOTE,
+          "ANSWERED: "
+              + DashboardLine.orDefault(message, "nothing to change")
+              + " — no code changed; done closes the task");
+    }
     return switch (task.standing().report()) {
       // The one round that leaves no highlighted button, so this line has to say whose move
       // it is.

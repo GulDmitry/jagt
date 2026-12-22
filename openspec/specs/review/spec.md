@@ -9,17 +9,14 @@ Holds how a review round is relayed, answered and drafted, and a request taken o
 `RoundBrief.of` SHALL route each thread: fix, change nothing and say why — beyond the ticket is a task of its own —
 or ask via `outcome=question`. It SHALL send a question to REVIEW_PENDING, never CI_POLLING.
 #### Scenario: The comment is right
-- **WHEN** a comment is right
-- **THEN** the agent fixes it, uncommitted, never pushing on its own
+- **WHEN** a comment is right **THEN** the agent fixes it, uncommitted, never pushing on its own
 #### Scenario: The comment is wrong
-- **WHEN** a comment is wrong
-- **THEN** the agent changes nothing and replies with the one technical reason
+- **WHEN** a comment is wrong **THEN** the agent changes nothing and replies with the one technical reason
 #### Scenario: Unclear, a design decision, or against the code
 - **WHEN** a comment is unclear, forces a design decision or contradicts what the code enforces
 - **THEN** the agent asks, before the code picks a side: NEEDS INPUT on the board
 #### Scenario: Already handled
-- **WHEN** a comment was already handled
-- **THEN** the agent says so; nothing highlighted, no ship advised
+- **WHEN** a comment was already handled **THEN** the agent says so; nothing highlighted, no ship advised
 
 ### Requirement: The outcome is a field
 `update_agent_status` SHALL take `outcome` (`question` | `no_changes` | `progress`) and `reviewRequestUrl`, the brief ending
@@ -27,17 +24,13 @@ all three at REVIEW_PENDING. What a report means SHALL be the task's `task/turn/
 line; an outcome typed into the message is words. A `state.json` from before SHALL read it once from the line's marker.
 Over uncommitted work `no_changes` SHALL become a round with a diff (`WorktreeChanges`, one `git status` per report).
 #### Scenario: A marker typed into the message
-- **WHEN** a session reports `outcome=question: which branch?` as its message and no `outcome`
-- **THEN** the line reads as written, and nobody is asked
-- **WHEN** jagt starts on a `state.json` whose line reads `awaiting: which database`
-- **THEN** the card reads `NEEDS INPUT: which database`
+- **WHEN** a session reports `outcome=question: which branch?` as its message and no `outcome` **THEN** the line reads as written, and nobody is asked
+- **WHEN** jagt starts on a `state.json` whose line reads `awaiting: which database` **THEN** the card reads `NEEDS INPUT: which database`
 #### Scenario: A round comes back clean or approved
-- **WHEN** a round comes back clean, unapproved
-- **THEN** REVIEWED, nothing asked of you
-- **WHEN** an approval arrives
-- **THEN** you are tapped, the one time: it is yours to deploy
-- **WHEN** the agent says it changed nothing but files changed
-- **THEN** not believed: the round has a diff
+- **WHEN** a round comes back clean, unapproved **THEN** REVIEWED, nothing asked of you
+- **WHEN** an approval arrives **THEN** you are tapped, the one time: it is yours to deploy
+- **WHEN** the agent says it changed nothing but files changed, or a commit its target lacks
+- **THEN** not believed: the round has a diff, ship stays legal
 
 ### Requirement: The command driver reads note ids from its notesCommand
 The `command` code-host driver SHALL read a request's unresolved note ids from `notesCommand`, `{request}` replaced, one a line; unset, none.
@@ -51,8 +44,7 @@ The `command` code-host driver SHALL read a request's unresolved note ids from `
 A round reading no listing SHALL write nothing, the last word standing flagged. The third such round running since the `lift`
 SHALL stop the task, its evidence the reads' words for why; a listing counts anew.
 #### Scenario: No checks dot while the host shows a failed run
-- **WHEN** no checks dot shows while the host shows a failed run
-- **THEN** nobody read one yet; `none` means the host listed none
+- **WHEN** no checks dot shows while the host shows a failed run **THEN** nobody read one yet; `none` means the host listed none
 - **WHEN** a third poll running cannot list ABC-42's pipelines, `list_pipelines: 403 Forbidden`
 - **THEN** jagt stops it, and the hover says `3 reads running could not list the checks: list_pipelines: 403 Forbidden`
 
@@ -198,3 +190,9 @@ The Master SHALL read a plan again only once the plan, its quoted texts or the g
 - **THEN** the Master neither reads it again nor asks you again
 - **WHEN** you then press `trust`, or type to the session
 - **THEN** the plan is read again
+
+### Requirement: A hand-back with nothing to ship is NO_CHANGES
+A REVIEW_PENDING hand-back with no outcome, no repository holding work and no request open SHALL be NO_CHANGES, whatever the session said.
+Ship is not legal.
+#### Scenario: Nothing to ship
+- **WHEN** ABC-42 is handed back with no outcome, no work held and no request open **THEN** NO_CHANGES: ship is illegal, the act is `close the task`

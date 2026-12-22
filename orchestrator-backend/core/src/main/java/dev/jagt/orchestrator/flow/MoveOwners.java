@@ -130,7 +130,7 @@ final class MoveOwners {
       case NO_CHANGES ->
           hasReviewRequest
               ? round.draftedReplies() ? "post the drafted replies" : "read the review"
-              : "open the review request";
+              : "close the task";
       case QUESTION, PERMISSION, PLAIN, WAIT -> "review and ship";
     };
   }

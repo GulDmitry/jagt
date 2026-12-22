@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.job.master;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -12,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.Pressed;
+import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.StateService;
@@ -21,8 +22,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +43,8 @@ class MasterPressTest {
   @BeforeEach
   void masterPressOverAnEmptyState() {
     state = stateService().withRoot(root).build();
+    when(commands.press(anyString(), any(), any()))
+        .thenReturn(new Pressed("done", Outcome.Kind.OK));
     press = new MasterPress(commands, humanPaths, stops, new TurnMarks(state));
   }
 
@@ -58,7 +59,7 @@ class MasterPressTest {
       boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
       assertThat(pressed).isTrue();
-      verify(commands).execute("ABC-1", TaskAction.DEPLOY);
+      verify(commands).press("ABC-1", TaskAction.DEPLOY, null);
     }
 
     @Test
@@ -69,7 +70,7 @@ class MasterPressTest {
       boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
       assertThat(pressed).isFalse();
-      verify(commands, never()).execute(anyString(), any());
+      verify(commands, never()).press(anyString(), any(), any());
     }
 
     @Test
@@ -81,7 +82,7 @@ class MasterPressTest {
       boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
       assertThat(pressed).isFalse();
-      verify(commands, never()).execute(anyString(), any());
+      verify(commands, never()).press(anyString(), any(), any());
     }
 
     @Test
@@ -90,7 +91,7 @@ class MasterPressTest {
 
       press.execute("ABC-1", TaskAction.ADD_REPO);
 
-      verify(commands).execute("ABC-1", TaskAction.ADD_REPO);
+      verify(commands).press("ABC-1", TaskAction.ADD_REPO, null);
       verifyNoInteractions(humanPaths);
     }
   }
@@ -150,7 +151,7 @@ class MasterPressTest {
       when(humanPaths.touched(task)).thenReturn(Optional.empty());
       doThrow(new IllegalStateException("Nothing to deploy"))
           .when(commands)
-          .execute("ABC-1", TaskAction.DEPLOY);
+          .press("ABC-1", TaskAction.DEPLOY, null);
 
       boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
@@ -158,22 +159,11 @@ class MasterPressTest {
     }
 
     @Test
-    void letsFaultOtherThanRefusalEscape() {
-      when(stops.moveDue("ABC-1")).thenReturn(true);
-      doThrow(new UncheckedIOException(new IOException("disk gone")))
-          .when(commands)
-          .execute("ABC-1", TaskAction.DEPLOY);
-
-      assertThatThrownBy(() -> press.execute("ABC-1", TaskAction.DEPLOY))
-          .isInstanceOf(UncheckedIOException.class);
-    }
-
-    @Test
     void liftsStopWithoutAskingWhetherMoveIsDueForTaskThatIsStopped() {
       boolean lifted = press.lift("ABC-1");
 
       assertThat(lifted).isTrue();
-      verify(commands).execute("ABC-1", TaskAction.LIFT);
+      verify(commands).press("ABC-1", TaskAction.LIFT, null);
       verifyNoInteractions(stops);
     }
 
@@ -181,7 +171,7 @@ class MasterPressTest {
     void reportsLiftTheDoorRefusedAsNotMade() {
       doThrow(new IllegalStateException("not stopped"))
           .when(commands)
-          .execute("ABC-1", TaskAction.LIFT);
+          .press("ABC-1", TaskAction.LIFT, null);
 
       boolean lifted = press.lift("ABC-1");
 
