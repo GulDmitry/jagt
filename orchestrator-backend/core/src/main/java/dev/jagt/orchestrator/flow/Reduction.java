@@ -28,7 +28,16 @@ final class Reduction {
     return task.withStatus(task.standing().status(), message, event, now);
   }
 
-  List<TaskEffect> effectsOf(TaskState task, TaskMove move) {
+  /** The effects of {@code move}, told to {@code applied} where there are any. */
+  List<TaskEffect> landing(TaskState task, TaskMove move, long now) {
+    List<TaskEffect> effects = effectsOf(task, move);
+    if (!effects.isEmpty()) {
+      watch.applied().accept(new AppliedMove(task.ticket().alias(), move, now));
+    }
+    return effects;
+  }
+
+  private List<TaskEffect> effectsOf(TaskState task, TaskMove move) {
     Phases phases = Phases.of(task);
     List<String> gaps = chart.unclassified(phases, move);
     if (!gaps.isEmpty()) {
@@ -46,10 +55,6 @@ final class Reduction {
     return effects;
   }
 
-  private List<TaskEffect> landing(TaskState task, TaskMove move) {
-    return stale(task, move) ? List.of() : effectsOf(task, move);
-  }
-
   private boolean stale(TaskState task, TaskMove move) {
     return move instanceof TaskMove.Observed read && movedPast(task, read.readAt());
   }
@@ -62,11 +67,12 @@ final class Reduction {
   }
 
   TaskState step(TaskState task, TaskMove move, long now) {
-    return applied(task, landing(task, move), null, false, now);
+    return applied(
+        task, stale(task, move) ? List.of() : landing(task, move, now), null, false, now);
   }
 
   TaskState step(TaskState task, TaskMove move) {
-    List<TaskEffect> effects = landing(task, move);
+    List<TaskEffect> effects = stale(task, move) ? List.of() : landing(task, move, TIMELESS);
     effects.stream()
         .filter(TaskEffect::readsTime)
         .findFirst()

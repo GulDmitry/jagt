@@ -16,5 +16,14 @@ stateDiagram-v2
         plan_REQUIRED --> plan_REQUIRED : approval asked
         plan_REQUIRED --> plan_OPEN : plan approved
         plan_CLOSED --> plan_OPEN : round past the plan
+        plan_OPEN --> plan_OPEN : told
+        plan_CLOSED --> plan_CLOSED : told
+        plan_REQUIRED --> plan_REQUIRED : told
+        plan_OPEN --> plan_OPEN : told point
+        plan_CLOSED --> plan_CLOSED : told point
+        plan_REQUIRED --> plan_REQUIRED : told point
+        plan_OPEN --> plan_OPEN : untold
+        plan_CLOSED --> plan_CLOSED : untold
+        plan_REQUIRED --> plan_REQUIRED : untold
     }
 ```

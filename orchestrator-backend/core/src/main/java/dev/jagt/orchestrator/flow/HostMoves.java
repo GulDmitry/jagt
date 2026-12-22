@@ -83,7 +83,7 @@ public final class HostMoves {
 
   /** {@code task} with the unresolved threads a listed read counted. */
   public TaskState threadsRead(TaskState task, int unresolved) {
-    return task.withChecks(c -> c.withUnresolvedThreads(unresolved));
+    return engine.step(task, new TaskMove.ThreadsRead(unresolved));
   }
 
   /** {@code task} with the approval the host last said. */

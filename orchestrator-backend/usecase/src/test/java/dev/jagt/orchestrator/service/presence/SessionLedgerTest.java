@@ -91,7 +91,8 @@ class SessionLedgerTest {
   void dropsTheSignReadOnTheSessionThatStartedOver() {
     state.updateTask(
         "ABC-1",
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}).turns()
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {})
+                .turns()
             ::sessionStartedOver);
 
     new SessionLedger(state, new FakeClock())

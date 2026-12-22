@@ -30,5 +30,9 @@ stateDiagram-v2
         checks_READ --> checks_READ : head seen, reads of it
         checks_STALE --> checks_STALE : head seen, reads of another
         checks_STALE --> checks_READ : head seen, reads of it
+        checks_NONE --> checks_NONE : threads read
+        checks_READ --> checks_READ : threads read
+        checks_STALE --> checks_STALE : threads read
+        checks_UNREAD --> checks_UNREAD : threads read
     }
 ```

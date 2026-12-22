@@ -17,7 +17,8 @@ class TaskReducerStaleReadTest {
   void dropsSignReadBeforeTheSessionStartedOverWithItsReasonNamed() {
     List<Generation.Stale> dropped = new ArrayList<>();
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, _ -> {}, _ -> {});
+        new TaskReducer(
+            new TaskChart(Composition.builtIn()), dropped::add, _ -> {}, _ -> {}, _ -> {});
     TaskState task =
         TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
             .ticket(tb -> tb.alias("ABC-42"))
@@ -37,7 +38,8 @@ class TaskReducerStaleReadTest {
   void landsSignReadOnTheSessionStillRunning() {
     List<Generation.Stale> dropped = new ArrayList<>();
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), dropped::add, _ -> {}, _ -> {});
+        new TaskReducer(
+            new TaskChart(Composition.builtIn()), dropped::add, _ -> {}, _ -> {}, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     Generation readAt = new Generation(Generation.Kind.SESSION_START, "0");
 
@@ -50,7 +52,7 @@ class TaskReducerStaleReadTest {
   @Test
   void headGenerationIsTheNewestTipSeen() {
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
 
     Generation head = Generation.of(Generation.Kind.HEAD, reducer.hosts().headSeen(task, "abc"));
@@ -61,7 +63,7 @@ class TaskReducerStaleReadTest {
   @Test
   void roundGenerationIsTheRequestsLinked() {
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState linked =
         reducer.hosts().requestLinked(task, Map.of(), "https://host.example/1", false, 1_000);

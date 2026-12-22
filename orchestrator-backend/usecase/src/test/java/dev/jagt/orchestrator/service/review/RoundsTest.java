@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class RoundsTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final ConfigService configService = mock(ConfigService.class);
   private final Rounds rounds =

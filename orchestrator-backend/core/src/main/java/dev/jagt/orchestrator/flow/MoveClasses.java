@@ -79,6 +79,13 @@ final class MoveClasses {
     chart.classes().addressed(TaskMove.Ticked.class, LIFECYCLE);
     chart.classes().addressed(TaskMove.TurnRestored.class, TURN);
     chart.classes().addressed(TaskMove.Verified.class, LIFECYCLE, REPORT);
+    chart.classes().addressed(TaskMove.StopTriaged.class, STOP);
+    chart.classes().addressed(TaskMove.Told.class, PLAN);
+    chart.classes().addressed(TaskMove.ToldPoint.class, PLAN);
+    chart.classes().addressed(TaskMove.Untold.class, PLAN);
+    chart.classes().addressed(TaskMove.ThreadsRead.class, CHECKS);
+    chart.classes().addressed(TaskMove.HolderFirst.class, REPO);
+    chart.classes().addressed(TaskMove.TrustNarrowed.class, GIT);
     chart.classes().ownedByRole(TaskMove.MasterNoted.class, RegionRole.Kind.ARBITER.name());
     chart.classes().ownedByRole(TaskMove.Checked.ReadEnded.class, RegionRole.Kind.CHECKER.name());
     chart.classes().ownedByRole(TaskMove.Checked.Passed.class, RegionRole.Kind.CHECKER.name());

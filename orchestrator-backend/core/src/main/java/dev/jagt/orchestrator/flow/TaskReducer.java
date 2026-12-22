@@ -19,14 +19,15 @@ public final class TaskReducer {
       TaskChart chart,
       Consumer<Generation.Stale> dropped,
       Consumer<Unclassified> unclassified,
-      Consumer<InvariantBreak> violated) {
-    engine = new Reduction(chart, new ReducerOutlets(dropped, unclassified, violated));
+      Consumer<InvariantBreak> violated,
+      Consumer<AppliedMove> applied) {
+    engine = new Reduction(chart, new ReducerOutlets(dropped, unclassified, violated, applied));
   }
 
   /** {@code move} applied to {@code task}; where the chart has no edge for it the status stays. */
   TaskState reduce(
       TaskState task, TaskMove move, @Nullable String message, boolean event, long now) {
-    List<TaskEffect> effects = engine.effectsOf(task, move);
+    List<TaskEffect> effects = engine.landing(task, move, now);
     return effects.isEmpty()
         ? stayed(task, message, event, now)
         : Reduction.applied(task, effects, message, event, now);
