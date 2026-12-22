@@ -32,6 +32,7 @@ public final class ProgressOwnerFitness implements Fitness {
 
   private static final Set<String> HUMAN_PRESSES =
       Set.of(
+          "dev.jagt.orchestrator.capability.stop.LiftRerunsRedDeploy",
           "dev.jagt.orchestrator.capability.stop.PauseCapability",
           "dev.jagt.orchestrator.service.plan.PlanApproval");
 

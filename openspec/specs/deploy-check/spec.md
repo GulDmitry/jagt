@@ -169,6 +169,7 @@ later green too.
 - **THEN** the read ends its conflict and the next tick lands ABC-42 on `DEPLOYED`, a question standing on the conflict cleared
 - **AND** its session is asked to check the change once, as after any green deploy
 - **AND** a later read stands on that green, not on the deploy commit's red, re-running nothing and opening no worktree
+- **AND** the deploy commit's own pipeline, its failed jobs run again by anyone, ends it once it reads green
 
 #### Scenario: A later green exists before the re-run
 - **WHEN** the pipeline on ABC-42's deploy commit is red on the code, not yet re-run, and a later one on `dev` containing it is green

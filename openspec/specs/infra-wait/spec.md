@@ -156,3 +156,11 @@ A session SHALL report a request's pipeline that is still running as CI_POLLING 
 #### Scenario: The pipeline is still running
 - **WHEN** ABC-42's session finds its request's pipeline still running
 - **THEN** it reports CI_POLLING with the request link, and no wait counts toward the `WAIT` stop
+
+### Requirement: A lift re-runs a red deploy
+A human's `lift` of a task held at `DEPLOY_CONFLICT` by a red pipeline SHALL run the failed jobs of that deploy commit's pipeline
+again. The answer names it.
+
+#### Scenario: A lift on a red deploy
+- **WHEN** a human lifts ABC-42, held at `DEPLOY_CONFLICT` by a red pipeline
+- **THEN** the failed jobs of the pipeline on its deploy commit run again and the answer names the re-run

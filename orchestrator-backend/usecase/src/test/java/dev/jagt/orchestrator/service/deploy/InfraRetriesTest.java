@@ -114,6 +114,25 @@ class InfraRetriesTest {
     }
 
     @Test
+    void armsTheSecondRetryFifteenMinutesOutAfterTheFirstWasSent() {
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST)))
+              .build());
+
+      Optional<InfraRetry> armed =
+          retries.arm(
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
+
+      assertThat(armed.orElseThrow().at()).isEqualTo(NOW.plusSeconds(15 * 60).toEpochMilli());
+      assertThat(armed.orElseThrow().attempt()).isEqualTo(2);
+    }
+
+    @Test
     void armsTheThirdRetryDueAtOnceAfterTwoWereSent() {
       state.putTask(
           "ABC-42",
