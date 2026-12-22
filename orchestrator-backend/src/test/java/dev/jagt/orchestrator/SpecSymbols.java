@@ -23,7 +23,7 @@ public final class SpecSymbols {
   private static final Pattern JOB_ID =
       Pattern.compile("String id\\(\\)\\s*\\{\\s*return \"([^\"]+)\";");
   private static final Set<String> OTHER_PARTIES =
-      Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion");
+      Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion", "JsonNode");
   private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.ScheduledJob";
   private static final String HOST_JOBS = SourceRoots.BASE_PACKAGE + ".job.host";
 

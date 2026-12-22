@@ -186,7 +186,7 @@ its official source, the version jagt uses and the date checked. A refresh re-ch
 - **THEN** `TechnologySourcesTest` fails naming it
 
 ### Requirement: A spec changes only by its change
-A commit editing a spec's body under `openspec/specs/` SHALL carry the archived change that did it (`SpecEditCommits`).
+A commit editing a spec's body under `openspec/specs/` SHALL carry the archived change that did it (`SpecEditByChangeFitness`).
 A Purpose edit needs none. A size limit is met inside a delta, never by a direct edit.
 `SpecsValidTest` SHALL fail naming each spec or change that `openspec validate --strict` refuses.
 `testsFor` SHALL name it for any `openspec/` file. A missing or older CLI fails it, naming the install.
