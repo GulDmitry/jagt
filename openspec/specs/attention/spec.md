@@ -168,6 +168,11 @@ says it waits. Any other seam only shows the mark. A task's own failed work stil
 - **WHEN** the poll's read fails on a rejected credential
 - **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
 - **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
+#### Scenario: A git transport failure
+- **WHEN** a git fetch, push or ls-remote fails on its code host's transport, as `Could not read from remote repository` says
+- **THEN** the board's head marks that host's reach lost and ship, sweep and deploy of the tasks on it wait
+- **WHEN** a git fetch fails on the repository itself, such as a missing branch **THEN** no reach is marked
+- **WHEN** a git fetch or push on that host succeeds, or the CLI sign-in read of that host holds **THEN** the mark clears
 
 ### Requirement: A window jagt opens unasked never takes focus
 Any session-host window and viewer tab jagt opens unasked SHALL open without taking focus: the window detached, the kitty tab with `--keep-focus`, the

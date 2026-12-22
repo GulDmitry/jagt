@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.port.worktree.WorktreeProcesses;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -54,7 +55,9 @@ class WorktreeDisposalRemovalTest {
     when(runner.run(any(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "", ""));
     WorktreeContainers containers = mock(WorktreeContainers.class);
-    GitCommands commands = new GitCommands(runner, _ -> java.util.Optional.empty());
+    GitCommands commands =
+        new GitCommands(
+            runner, _ -> java.util.Optional.empty(), new TransportReach(new ReachLedger(), runner));
     WorktreeDisposal disposal =
         new WorktreeDisposal(
             commands,

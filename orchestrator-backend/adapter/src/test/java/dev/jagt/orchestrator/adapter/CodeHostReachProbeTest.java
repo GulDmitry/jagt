@@ -62,6 +62,17 @@ class CodeHostReachProbeTest {
   }
 
   @Test
+  void aSignInThatHoldsEndsTheGitTransportLoss() {
+    ledger.lost(new ReachLost("git", "git.example.test", List.of(), "could not read"));
+    when(signIn.signedIn("proj", "git.example.test"))
+        .thenReturn(new Answer<>(Optional.of("signed in"), TokenUsage.NONE));
+
+    probe.readStanding();
+
+    assertThat(ledger.standing()).isEmpty();
+  }
+
+  @Test
   void aFailedReadKeepsTheReach() {
     ledger.lost(rejected);
     when(signIn.signedIn("proj", "git.example.test")).thenReturn(Answer.unavailable());
