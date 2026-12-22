@@ -60,8 +60,7 @@ A relayed turn SHALL close once its session halted, went quiet or passed `staleA
 ### Requirement: A hand-back waits at VERIFYING
 `ReportRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.
 `VerifyJob` runs the command: green reaches the human, red MUST go back to the session with the output. `StageStatuses.awaitingVerification` keeps the
-watchdog off that silence. A run's start SHALL be the beat of the reconcile job's verification row, its deadline the longest project's `verifyMinutes`
-plus one watchdog wait.
+watchdog off that silence. A run's start SHALL be the verification row's beat; its deadline, the longest `verifyMinutes` plus one watchdog wait.
 #### Scenario: A verification run
 - **WHEN** `verifyCommand` and the probes run on a task at `VERIFYING`
 - **THEN** green lands `REVIEW_PENDING` and runs no more; red goes to the session, not you
