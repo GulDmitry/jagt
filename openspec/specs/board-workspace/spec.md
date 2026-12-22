@@ -70,8 +70,8 @@ browser alone; a task met for the first time counts as seen.
 
 ### Requirement: Keys walk the list
 `j` and `k` SHALL move the open task down and up the list. `n` SHALL open the next task waiting on the human. `f` SHALL run Focus on the
-open task. A key does nothing while the human types into a field or a dialog is open. A shortcut's label SHALL name the modifier of the
-human's platform: `⌘K` on Apple, `Ctrl+K` elsewhere.
+open task. `o` and `g` SHALL select its Code and Diff tabs. A key does nothing while the human types into a field or a dialog is open.
+A shortcut's label SHALL name the modifier of the human's platform: `⌘K` on Apple, `Ctrl+K` elsewhere.
 
 #### Scenario: The next task waiting
 - **WHEN** a1 and a3 wait on the human, a1 is open and the human presses `n`
@@ -80,6 +80,10 @@ human's platform: `⌘K` on Apple, `Ctrl+K` elsewhere.
 #### Scenario: A shortcut on Linux
 - **WHEN** the board opens in a browser on Linux
 - **THEN** the palette's button reads `Ctrl+K`
+
+#### Scenario: Code and Diff by key
+- **WHEN** a1 is open and the human presses `o`, then `g`
+- **THEN** the Code tab is selected, then the Diff tab, and a1's card shows no Code or Diff button
 
 ### Requirement: A page follows a restart
 The push stream's first event SHALL name the run that serves it. A page that reconnects to a different run SHALL load itself again, so it
@@ -155,8 +159,8 @@ router is asked only where no label matched and several projects are configured;
 
 ### Requirement: The open task has its six tabs
 The open task SHALL have the tabs Overview, Drafted review, Artifacts, Code, Diff and Session, in that order, in one row.
-The selected one is underlined, the card's verbs apart. Overview: status history, newest first. Session: the live terminal
-(`session-stream`) and the Keys row. Drafted review: drafted replies, or that none are. Artifacts: the worktree's
+The selected one is underlined, the card's verbs apart; Code and Diff have no button. Overview: status history, newest first.
+Session: the live terminal (`session-stream`) and the Keys row. Drafted review: the drafted replies. Artifacts: the worktree's
 documents (`Artifact`) now, in declared order, the picked one rendered. Code: the worktree. Diff: the change (`board-diff`).
 #### Scenario: The views read as tabs
 - **WHEN** ABC-42's pane is open

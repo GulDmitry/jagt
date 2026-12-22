@@ -30,6 +30,9 @@ export const verbClass = (action, quiet = false) =>
 const NEWEST = -1;
 const COUNT_PLACEHOLDER = "n";
 
+/** @type {Set<string | undefined>} */
+const UNDRAWN = new Set(["session", "tab"]);
+
 /** @typedef {{ group?: string, items: { action: Action }[] }} Row */
 
 /** @param {CardTask} task */
@@ -37,7 +40,7 @@ export const actionRows = (task) => {
   /** @type {Row[]} */
   const grouped = [];
   for (const action of (task.actions || []).filter(
-    (each) => each.group !== "session",
+    (each) => !UNDRAWN.has(each.group),
   )) {
     let row = grouped.at(NEWEST);
     if (!row || row.group !== action.group) {

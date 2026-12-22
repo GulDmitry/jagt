@@ -227,6 +227,10 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/letters.js": {
+    "lines": 100,
+    "branches": 90
+  },
   "ui/legend/card.js": {
     "lines": 100,
     "branches": 100

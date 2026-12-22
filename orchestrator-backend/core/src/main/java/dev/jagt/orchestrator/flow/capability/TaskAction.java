@@ -103,14 +103,14 @@ public enum TaskAction {
   FOCUS(70, Group.TOOL, "focus", "Focus", "open the agent's terminal window"),
   CODE(
       50,
-      Group.TOOL,
+      Group.TAB,
       "code",
       "Code",
       "open every worktree in the editor; its uncommitted-changes view is the live diff",
       "code <ticket> [diff]"),
   DIFF(
       60,
-      Group.TOOL,
+      Group.TAB,
       "diff",
       "Diff",
       "show every repository's diff against the branch its request targets"),
@@ -152,7 +152,7 @@ public enum TaskAction {
    * One letter a key runs the verb by on an open task; a verb that cannot be taken back has none.
    */
   private static final Map<TaskAction, String> KEYS =
-      Map.of(SWEEP, "r", SHIP, "s", DEPLOY, "d", REVERT, "v", FOCUS, "f", CODE, "o", DIFF, "g");
+      Map.of(SWEEP, "r", SHIP, "s", DEPLOY, "d", REVERT, "v", FOCUS, "f");
 
   /** Spellings a verb was renamed from: accepted wherever one is typed, advertised nowhere. */
   private static final Map<String, TaskAction> RENAMED = Map.of("review", SWEEP, "ide", CODE);
@@ -303,12 +303,14 @@ public enum TaskAction {
   /**
    * Which half of a card an action belongs to: FLOW moves the task along its life, closing it
    * included; TOOL only looks at what is already there, or starts the same agent again; SESSION is
-   * drawn on the Session tab, never on a card.
+   * drawn on the Session tab, never on a card; TAB is what a tab of the open task already shows, so
+   * only a typed command and the palette run it.
    */
   public enum Group {
     FLOW("flow"),
     TOOL("tool"),
-    SESSION("session");
+    SESSION("session"),
+    TAB("tab");
 
     private final String id;
 

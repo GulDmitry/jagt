@@ -104,6 +104,7 @@
     "ui/keyverb.js": "imports DOM or browser-global modules, so node cannot load it; covered by boardTest",
     "ui/launch.js": "uses DOM or browser globals; covered by boardTest, not loadable in node",
     "ui/legend.js": "builds DOM nodes with document at call time; covered by boardTest, not runnable in node",
+    "ui/letters.js": "imports DOM or browser-global modules, so node cannot load it; covered by boardTest",
     "ui/legend/card.js": "builds DOM nodes with document at call time; covered by boardTest, not runnable in node",
     "ui/legend/page.js": "uses DOM or browser globals; covered by boardTest, not loadable in node",
     "ui/links.js": "uses DOM or browser globals; covered by boardTest, not loadable in node",

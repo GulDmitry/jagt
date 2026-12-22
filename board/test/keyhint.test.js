@@ -7,7 +7,7 @@ test("hintListsOnlyTheFixedKeys whenTheRowHasNoVerb", () => {
 
   assert.equal(
     said(absent),
-    "keys.walk · keys.open · keys.next · keys.new · keys.filter · keys.command",
+    "keys.walk · keys.open · keys.next · keys.tabs · keys.new · keys.filter · keys.command",
   );
 });
 
@@ -16,7 +16,7 @@ test("hintNamesTheRowVerbKey whenTheRowOffersOne", () => {
 
   assert.equal(
     said(verb),
-    "keys.walk · keys.open · keys.next · d deploy · keys.new · keys.filter · keys.command",
+    "keys.walk · keys.open · keys.next · d deploy · keys.tabs · keys.new · keys.filter · keys.command",
   );
 });
 
@@ -25,6 +25,6 @@ test("hintSkipsTheRowVerb whenItHasNoKey", () => {
 
   assert.equal(
     said(verb),
-    "keys.walk · keys.open · keys.next · keys.new · keys.filter · keys.command",
+    "keys.walk · keys.open · keys.next · keys.tabs · keys.new · keys.filter · keys.command",
   );
 });

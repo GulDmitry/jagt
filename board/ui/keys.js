@@ -1,6 +1,6 @@
 import * as filters from "./filters.js";
 import * as palette from "./palette.js";
-import { enterKey, letterKey, letters } from "./keyletter.js";
+import { enterKey, letterKey } from "./keyletter.js";
 import { escapeKey } from "./keyclose.js";
 import { verbKey } from "./keyverb.js";
 
@@ -43,7 +43,7 @@ document.addEventListener("keydown", (event) => {
   }
   const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
   [
-    () => verbKey(event, plain, letters[event.key]),
+    () => verbKey(event, plain),
     () => letterKey(event, plain),
     () => enterKey(event),
     () => escapeKey(event),

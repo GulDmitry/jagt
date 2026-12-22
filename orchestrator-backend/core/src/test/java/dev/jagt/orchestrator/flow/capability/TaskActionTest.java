@@ -47,6 +47,17 @@ class TaskActionTest {
   }
 
   @Nested
+  class TabVerbs {
+    @ParameterizedTest
+    @CsvSource({"CODE,tab,''", "DIFF,tab,''", "FOCUS,tool,f", "SHIP,flow,s"})
+    void givesCodeAndDiffNoKeyAndTheTabGroupSoNoCardDrawsThem(
+        TaskAction action, String group, String key) {
+      assertThat(action.group().id()).isEqualTo(group);
+      assertThat(action.key()).isEqualTo(key);
+    }
+  }
+
+  @Nested
   class VerbTyping {
     @ParameterizedTest
     @CsvSource({

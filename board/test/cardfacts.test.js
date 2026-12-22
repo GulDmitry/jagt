@@ -55,6 +55,23 @@ test("verbsGroupInOrderAndApartEndsTheRow whenGroupsAlternate", () => {
   );
 });
 
+test("noVerbIsDrawn whenItsGroupIsTheTabsOrTheSessions", () => {
+  const rows = actionRows(
+    task({
+      actions: [
+        { group: "tool", id: "focus" },
+        { group: "tab", id: "code" },
+        { group: "session", id: "run" },
+      ],
+    }),
+  );
+
+  assert.deepEqual(
+    rows.flatMap((row) => row.items.map((item) => item.action.id)),
+    ["focus"],
+  );
+});
+
 test("aProblemIsBroken whateverTheTierSays", () => {
   assert.equal(
     detailClass(task({ attention: "OPTIONAL", detailKind: "PROBLEM" })),

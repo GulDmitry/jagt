@@ -7,6 +7,7 @@ export const said = (rowVerb) =>
     t("keys.open"),
     t("keys.next"),
     rowVerb?.key && `${rowVerb.key} ${rowVerb.label.toLowerCase()}`,
+    t("keys.tabs"),
     t("keys.new"),
     t("keys.filter"),
     t("keys.command"),

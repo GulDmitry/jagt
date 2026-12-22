@@ -1,14 +1,10 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions;
-import dev.jagt.orchestrator.flow.Pressed;
-import dev.jagt.orchestrator.flow.capability.Outcome;
-import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
@@ -95,18 +91,20 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
   }
 
   @Test
-  void codeVerbStillOpensTheViewerWhenAnEditorIsConfigured() {
+  void cardOffersNoCodeOrDiffButtonWhileKeysSelectTheirTabs() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getCommands().press("ABC-1", TaskAction.CODE, null))
-        .thenReturn(new Pressed("Opened /wt as a project in the editor", Outcome.Kind.OK));
     openBoard();
 
-    getPage().locator("#pane button[data-action=code]").click();
+    assertThat(getPage().locator("#pane button[data-action=code]")).hasCount(0);
+    assertThat(getPage().locator("#pane button[data-action=diff]")).hasCount(0);
 
+    getPage().keyboard().press("o");
     assertThat(getPage().locator("#pane .tabs button[data-tab=code]"))
         .hasAttribute("aria-selected", "true");
-    assertThat(getPage().locator("#toasts .toast"))
-        .hasText("Opened /wt as a project in the editor");
+
+    getPage().keyboard().press("g");
+    assertThat(getPage().locator("#pane .tabs button[data-tab=diff]"))
+        .hasAttribute("aria-selected", "true");
   }
 
   @Test
