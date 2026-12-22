@@ -122,7 +122,7 @@ sealed interface TaskEffect {
   /** A write that lands in place, whatever state its region stands in. */
   sealed interface Written extends TaskEffect {
 
-    record WritesTriage(String key, StopTriage read) implements Written {}
+    record WritesStopRead(String key, StopTriage read) implements Written {}
 
     record Tells(ToldOnce.Kind kind, String key) implements Written {}
 

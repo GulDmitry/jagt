@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.report;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.MissLog;
+import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;

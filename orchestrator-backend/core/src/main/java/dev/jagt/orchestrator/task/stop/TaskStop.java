@@ -25,7 +25,7 @@ public record TaskStop(
     this(trigger, at, evidence, null, null);
   }
 
-  public TaskStop withTriage(StopTriage read) {
+  public TaskStop withRead(StopTriage read) {
     return new TaskStop(trigger, at, evidence, request, read);
   }
 

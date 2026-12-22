@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;

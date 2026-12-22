@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -19,6 +20,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** What can happen to a task's status, named by the door it came through. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, property = "type")
 public sealed interface TaskMove
     permits TaskMove.Observed,
         TaskMove.Asked,

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.log;
+package dev.jagt.orchestrator.service.journal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

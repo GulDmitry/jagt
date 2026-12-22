@@ -12,9 +12,9 @@ final class Writing {
   static TaskState apply(TaskState task, TaskEffect.Written effect) {
     return switch (effect) {
       case null -> throw new IllegalArgumentException("effect");
-      case TaskEffect.Written.WritesTriage triages ->
+      case TaskEffect.Written.WritesStopRead stopRead ->
           task.withWork(w ->
-              w.withStop(Objects.requireNonNull(task.work().stop()).withTriage(triages.read())));
+              w.withStop(Objects.requireNonNull(task.work().stop()).withRead(stopRead.read())));
       case TaskEffect.Written.Tells tells ->
           task.withRound(
               r -> r.withTold(task.round().toldOrNone().with(tells.kind(), tells.key())));
