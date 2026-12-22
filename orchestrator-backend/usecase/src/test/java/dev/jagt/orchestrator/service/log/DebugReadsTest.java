@@ -125,6 +125,19 @@ class DebugReadsTest {
   }
 
   @Test
+  void keepsTheStartOfThreadDumpPastItsCapAndCountsTheRest() {
+    ThreadDump dump = mock(ThreadDump.class);
+    when(dump.read()).thenReturn("t".repeat(DebugReads.MAX_THREAD_CHARS + 5));
+
+    String read =
+        new DebugReads(
+                mock(RecordPaths.class), mock(StateService.class), sessionRoles().build(), dump)
+            .threads();
+
+    assertThat(read).isEqualTo("t".repeat(DebugReads.MAX_THREAD_CHARS) + "… 5 more characters");
+  }
+
+  @Test
   void returnsTheConversationTailOfTheTasksWorktree(@TempDir Path root) {
     TaskState task = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     StateService state = mock(StateService.class);

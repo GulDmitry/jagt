@@ -115,6 +115,24 @@ class TaskViewsTest {
     }
 
     @Test
+    void cutsTitleAndMessagePastTheirCapsSayingHowManyCharactersWentMissing() {
+      TaskState task =
+          TaskStateBuilder.of("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.message("m".repeat(TaskViews.MAX_MESSAGE + 7)))
+              .ticket(tb -> tb.title("t".repeat(TaskViews.MAX_TITLE + 3)))
+              .build();
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
+
+      assertThat(views.listing())
+          .contains(
+              "t".repeat(TaskViews.MAX_TITLE)
+                  + "… 3 more characters — "
+                  + "m".repeat(TaskViews.MAX_MESSAGE)
+                  + "… 7 more characters");
+    }
+
+    @Test
     void listsScenariosAmongTheLegalVerbsWhereAcceptanceIsReady() {
       TaskState task = TaskStateBuilder.of("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build();
       when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
