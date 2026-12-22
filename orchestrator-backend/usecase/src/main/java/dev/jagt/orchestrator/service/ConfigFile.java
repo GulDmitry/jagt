@@ -605,6 +605,7 @@ public record ConfigFile(
     public List<String> mineOrDefault() {
       return mine == null
           ? List.of(
+              MasterRight.SCOPE.id(),
               MasterRight.PLAN.id(),
               MasterRight.REPLAN.id(),
               MasterRight.DEPLOY.id(),
@@ -628,6 +629,11 @@ public record ConfigFile(
     /** Whether the Master may approve the plan that waits on this task, first or later. */
     public boolean mayApprovePlan(TaskState task) {
       return profile().mayApprovePlan(task);
+    }
+
+    /** Whether the Master may answer the question waiting on this task, its plan gate closed. */
+    public boolean mayAnswerBeforeThePlan(TaskState task) {
+      return profile().mayAnswerBeforeThePlan(task);
     }
 
     /** The file it judges by. Named here so an install that copied the shipped one sets nothing. */
