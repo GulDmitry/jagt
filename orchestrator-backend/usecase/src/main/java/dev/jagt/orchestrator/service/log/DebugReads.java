@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DebugReads {
 
+  static final int MAX_THREAD_CHARS = 200_000;
+
   private final RecordPaths records;
   private final StateService state;
   private final SessionRoles roles;
@@ -29,7 +31,7 @@ public class DebugReads {
   }
 
   public String threads() {
-    return threadDump.read();
+    return ReadBounds.oldest(threadDump.read(), MAX_THREAD_CHARS);
   }
 
   public String stopsReviewed(int lines) {

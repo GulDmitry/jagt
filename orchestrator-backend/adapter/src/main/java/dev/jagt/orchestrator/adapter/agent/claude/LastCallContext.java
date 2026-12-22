@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
-import dev.jagt.orchestrator.adapter.agent.log.SessionLogEnd;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.OptionalLong;
@@ -22,7 +22,7 @@ final class LastCallContext {
   static OptionalLong of(Path sessionLog) {
     String[] lines;
     try {
-      lines = SessionLogEnd.lastLines(sessionLog, TAIL_BYTES).split("\n");
+      lines = ReadBounds.lastLines(sessionLog, TAIL_BYTES).split("\n");
     } catch (IOException e) {
       log.atDebug()
           .setMessage("session log unread")

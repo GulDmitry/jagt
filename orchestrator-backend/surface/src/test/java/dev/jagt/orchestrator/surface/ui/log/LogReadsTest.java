@@ -118,6 +118,19 @@ class LogReadsTest {
   }
 
   @Test
+  void keepsTheNewestCharactersOfRecordPastItsCap() {
+    DebugReads reads = mock(DebugReads.class);
+    when(reads.stops(3)).thenReturn("a".repeat(LogReads.MAX_CHARS) + "end");
+
+    String read =
+        new LogReads(new LoggerContext(), new MockEnvironment(), reads, List.of())
+            .read(new RecordTail("stops", 3));
+
+    assertThat(read)
+        .isEqualTo("… 3 earlier characters\n" + "a".repeat(LogReads.MAX_CHARS - 3) + "end");
+  }
+
+  @Test
   void readsTheReviewedStopRecordForStopsReviewed() {
     DebugReads reads = mock(DebugReads.class);
     when(reads.stopsReviewed(3)).thenReturn("reviewed");
