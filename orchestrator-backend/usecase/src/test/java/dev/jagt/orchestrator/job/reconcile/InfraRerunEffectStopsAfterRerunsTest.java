@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.job.reconcile.TestInfraHostBuilder.infraHost;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,8 +50,10 @@ class InfraRerunEffectStopsAfterRerunsTest {
     InfraRetries retries = new InfraRetries(state, InfraWaitProperties.defaults(), clock);
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     ReconcileEffects effects =
-        new ReconcileEffects(
-            List.of(new InfraRerunEffect(retries, new InfraRetryReads(state), host, stops)), stops);
+        reconcileEffects(state)
+            .build(
+                List.of(new InfraRerunEffect(retries, new InfraRetryReads(state), host, stops)),
+                stops);
     Reconciliations flow = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(10)).withInfraRerun(Duration.ZERO);
 

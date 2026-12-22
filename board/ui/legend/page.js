@@ -120,6 +120,7 @@ export const pageRows = () => [
     span("chip bad", t("offline")),
     span("chip bad", t("assistant")),
     span("chip bad", "code host CLI not logged in"),
+    span("chip bad", t("tasks-stuck")),
   ),
   row("links", make("button", "link", "edit"), make("a", "task-link", "alpha")),
   row("stale", span("stale", "board")),

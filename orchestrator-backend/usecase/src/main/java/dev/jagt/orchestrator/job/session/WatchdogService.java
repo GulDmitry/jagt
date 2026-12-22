@@ -1,11 +1,9 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
@@ -13,9 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Reads every open task's session each tick and alerts for the ones that have stopped in a status
- * where the agent should be working, and ends the ones that idle by design past their cache. What
- * it finds is the session record's, written by the reducer alone.
+ * Reads every open task's session each tick and ends the ones that idle by design past their cache.
+ * What it finds is the session record's, written by the reducer alone.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,22 +35,13 @@ public class WatchdogService implements BackgroundJob {
 
   @Override
   public String describe() {
-    return "alert when an agent has gone quiet in a status where it is supposed to be working, and"
-        + " end a session idle past its cache where it idles by design";
+    return "record what each session's window shows, and end a session idle past its cache where it"
+        + " idles by design";
   }
 
   @Override
   public Duration every() {
     return verdicts.every();
-  }
-
-  /**
-   * The statuses where the agent is EXPECTED to be doing something, so silence means death — NEW
-   * included, for an agent that died before its first status update. Every other status idles BY
-   * DESIGN and stays unwatched.
-   */
-  static boolean watches(TaskStatus status) {
-    return StageStatuses.watched(status);
   }
 
   @Override

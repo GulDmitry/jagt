@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,7 +48,7 @@ class ReconcileJobSilentTurnTest {
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             mock(WorktreeChanges.class),
-            new ReconcileEffects(List.of(turn), stops));
+            reconcileEffects(state).build(List.of(turn), stops));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)

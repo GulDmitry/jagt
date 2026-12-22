@@ -107,7 +107,7 @@ public record ToldOnce(Map<Kind, String> entries, Map<String, String> points) {
     PRE_SHIP_TREE("preShipTree", "PRE_SHIP_TREE"),
     PRE_SHIP_FAILED("preShipFailed", "PRE_SHIP_FAILED"),
     PRE_SHIP_COVERED("preShipCovered", "PRE_SHIP_COVERED"),
-    SILENCE("silence", "SILENCE"),
+    EXHAUSTED("exhausted", "EXHAUSTED"),
     VERIFY_FAILED("verifyFailed", "VERIFY_FAILED"),
     VERIFY_OUTPUT("verifyOutput", "VERIFY_OUTPUT");
 
