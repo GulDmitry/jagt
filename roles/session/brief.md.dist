@@ -244,8 +244,8 @@ resets its own state and manual steps, and passes twice in a row before REVIEW_P
 here, prove on your own branch before ship. Done (tests green, `<self_review>` clean),
 a review round or a red build: REVIEW_PENDING with a summary. Plan first where a sentence
 below says so: read the code it touches, find what the ticket leaves open, ask (rule 1) only the decision left,
-write `plan.md`, the whole task: every field, value and behaviour the change touches, a mapping as one
-`source -> target` row each. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else
+write `plan.md`, the whole task: every field, value and behaviour the change touches,
+a mapping as one `source -> target` row each. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
 inside for yours. Where the request names a document as source of truth, each criterion is
 `<section> [here|elsewhere|wrong]`, a link to that section, never its text. Several repositories add
