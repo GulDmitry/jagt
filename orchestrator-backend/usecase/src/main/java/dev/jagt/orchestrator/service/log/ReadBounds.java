@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /** What a read of a growing record returns, kept within a byte or character bound. */
 public final class ReadBounds {
@@ -20,6 +21,16 @@ public final class ReadBounds {
       int firstWhole = text.indexOf('\n') + 1;
       return start == 0 ? text : firstWhole == 0 ? "" : text.substring(firstWhole);
     }
+  }
+
+  public static String newestLines(String text, int maxLines) {
+    List<String> lines = text.lines().toList();
+    return lines.size() <= maxLines
+        ? text
+        : "… "
+            + (lines.size() - maxLines)
+            + " earlier lines\n"
+            + String.join("\n", lines.subList(lines.size() - maxLines, lines.size()));
   }
 
   public static String oldest(String text, int maxChars) {

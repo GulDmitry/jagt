@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.text.Outside;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -9,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class RoundBrief {
+
+  static final int MAX_FAILURE_LINES = 100;
 
   private static final int BRIEF_CAPACITY = 256;
 
@@ -50,7 +53,11 @@ final class RoundBrief {
     if (steps.contains(Step.ROUND_CHECKS)) {
       brief.append("Checks: ").append(said).append(" — find out why and fix it.\n");
       if (!r.pipeline().failure().isBlank()) {
-        brief.append(Outside.fence("checks", r.pipeline().failure())).append('\n');
+        brief
+            .append(
+                Outside.fence(
+                    "checks", ReadBounds.newestLines(r.pipeline().failure(), MAX_FAILURE_LINES)))
+            .append('\n');
       }
       brief.append(section(sessionBrief, Step.ROUND_CHECKS));
     }

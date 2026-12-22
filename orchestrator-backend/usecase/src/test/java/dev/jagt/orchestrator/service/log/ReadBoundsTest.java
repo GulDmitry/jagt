@@ -45,4 +45,14 @@ class ReadBoundsTest {
 
     assertThat(ReadBounds.lastLines(file, 5)).isEmpty();
   }
+
+  @Test
+  void keepsTheNewestLinesOfTextAndCountsTheEarlierOnes() {
+    assertThat(ReadBounds.newestLines("a\nb\nc\nd", 2)).isEqualTo("… 2 earlier lines\nc\nd");
+  }
+
+  @Test
+  void keepsAllLinesOfTextThatFitsItsCap() {
+    assertThat(ReadBounds.newestLines("a\nb", 2)).isEqualTo("a\nb");
+  }
 }
