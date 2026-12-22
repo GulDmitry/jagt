@@ -47,4 +47,43 @@ class AliveStampTest {
 
     assertThat(lastAlive).isZero();
   }
+
+  @Test
+  void aRestartAppendsTheStretchFromTheLastStampOnItsFirstRunOnly(@TempDir Path root)
+      throws Exception {
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults()
+                .withRoot(root.toString())
+                .withStateFile(root.resolve("state.json").toString()),
+            FakeHost.machine());
+    new AliveStamp(
+            paths.markerPaths(), Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC))
+        .run();
+    AliveStamp restarted =
+        new AliveStamp(
+            paths.markerPaths(),
+            Clock.fixed(Instant.parse("2026-11-05T09:30:00Z"), ZoneOffset.UTC));
+
+    restarted.run();
+    String afterFirstRun = Files.readString(root.resolve("downtimes"));
+    restarted.run();
+
+    assertThat(afterFirstRun).isEqualTo("1793862000000 1793871000000\n");
+    assertThat(Files.readString(root.resolve("downtimes"))).isEqualTo(afterFirstRun);
+  }
+
+  @Test
+  void aFirstStartWithNoStampAppendsNoDowntime(@TempDir Path root) {
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults()
+                .withRoot(root.toString())
+                .withStateFile(root.resolve("state.json").toString()),
+            FakeHost.machine());
+
+    new AliveStamp(paths.markerPaths(), new FakeClock()).run();
+
+    assertThat(root.resolve("downtimes")).doesNotExist();
+  }
 }
