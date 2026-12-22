@@ -124,6 +124,11 @@ public record Deployment(
     return landedTargets().stream().anyMatch(target -> !target.greenTip());
   }
 
+  /** A red the code owns is read on some target, and its one re-run is not yet sent. */
+  public boolean redPending() {
+    return targets.stream().anyMatch(Target::redPending);
+  }
+
   /** A recorded merge is one no revert has taken out yet. */
   public boolean live() {
     return targets.stream().anyMatch(Target::landed);
@@ -274,7 +279,23 @@ public record Deployment(
      * owes its own.
      */
     public Target withRetried(String tip) {
-      return new Target(project, deployBranch, landing, revertCommit, progress.withRetried(tip));
+      return new Target(
+          project, deployBranch, landing, revertCommit, progress.withRetried(tip).withRed(null));
+    }
+
+    /** A pipeline red on the code, at {@code url}, still owed its one re-run. */
+    public Target withRedRead(String url) {
+      return new Target(project, deployBranch, landing, revertCommit, progress.withRed(url));
+    }
+
+    @JsonIgnore
+    public @Nullable String redUrl() {
+      return progress.red();
+    }
+
+    @JsonIgnore
+    public boolean redPending() {
+      return progress.red() != null && !retriedTip();
     }
 
     /** The pipeline on its tip read green; a new push owes its own read. */
@@ -322,10 +343,11 @@ public record Deployment(
         @Nullable Integer unread,
         @Nullable String retried,
         @JsonProperty("conflicted") @Nullable Conflict conflict,
-        @Nullable String green) {
+        @Nullable String green,
+        @Nullable String red) {
 
       public static Progress defaults() {
-        return new Progress(null, null, null, null, null, null);
+        return new Progress(null, null, null, null, null, null, null);
       }
     }
   }

@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 public class DeployCheckJob implements TaskJob {
 
   private static final Step STEP = Step.DEPLOY;
-  private static final Duration READ_EVERY = Duration.ofMinutes(1);
+  public static final Duration READ_EVERY = Duration.ofMinutes(1);
 
   private final ConfigService configService;
   private final StepDoors steps;

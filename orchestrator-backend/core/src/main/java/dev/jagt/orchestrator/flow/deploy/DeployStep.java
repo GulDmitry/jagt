@@ -170,6 +170,14 @@ public sealed interface DeployStep {
     }
   }
 
+  /** A red the code owns read in {@code project}'s pipeline at {@code url}, its re-run owed. */
+  record RedRead(String project, String url) implements DeployStep {
+    @Override
+    public Deployment applyTo(Deployment deployment, long now) {
+      return deployment.withTarget(project, target -> target.withRedRead(url));
+    }
+  }
+
   /** The pipeline of {@code tip} in {@code project} re-run once. */
   record Retried(String project, String tip) implements DeployStep {
     @Override

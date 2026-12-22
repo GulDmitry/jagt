@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.job.deploy.DeployOnApprovalJob;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
@@ -39,7 +38,6 @@ public final class ReviewWorldModel {
   private final StateService stateService;
   private final TaskStops stops;
   private final TaskViews views;
-  private final DeployOnApprovalJob deployOnApproval;
   private final OrchestratorPaths paths;
   private final TmuxProperties properties;
   private final FlowHarness flow;
@@ -49,7 +47,6 @@ public final class ReviewWorldModel {
     stateService = context.getBean(StateService.class);
     stops = context.getBean(TaskStops.class);
     views = context.getBean(TaskViews.class);
-    deployOnApproval = context.getBean(DeployOnApprovalJob.class);
     paths = context.getBean(OrchestratorPaths.class);
     properties = context.getBean(TmuxProperties.class);
     flow = FlowHarness.forTask(context, workspace, TASK, port);

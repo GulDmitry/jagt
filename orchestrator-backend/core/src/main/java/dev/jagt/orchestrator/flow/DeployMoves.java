@@ -81,7 +81,8 @@ public final class DeployMoves {
    * dropped.
    */
   public TaskState deployStepped(TaskState task, DeployStep step, long now) {
-    return engine.step(task, new TaskMove.DeployStepped(step), now);
+    return DeployBeat.stepped(
+        task, engine.step(task, new TaskMove.DeployStepped(step), now), step, now);
   }
 
   /**

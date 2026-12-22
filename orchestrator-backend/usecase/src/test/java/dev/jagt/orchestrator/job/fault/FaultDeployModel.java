@@ -5,6 +5,8 @@ final class FaultDeployModel {
   private String tip = "c0ffee";
   private boolean partial;
   private boolean deployed;
+  private int stoppedPartly;
+  private boolean resumeDue;
 
   void pushed() {
     tip = tip + "+";
@@ -24,6 +26,14 @@ final class FaultDeployModel {
 
   void completePartial() {
     partial = false;
+    stoppedPartly++;
+    resumeDue = true;
+  }
+
+  String takePressName() {
+    String name = resumeDue ? "resumed after stop " + stoppedPartly : "pressed";
+    resumeDue = false;
+    return name;
   }
 
   void markDeployed() {

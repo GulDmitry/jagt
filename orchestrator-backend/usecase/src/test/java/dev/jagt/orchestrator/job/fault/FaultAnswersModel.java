@@ -114,7 +114,11 @@ final class FaultAnswersModel {
     scene
         .trace()
         .tell(
-            action.id() + " pressed on the arrival at " + standing.task().standing().statusSince());
+            action.id()
+                + " "
+                + scene.deploy().takePressName()
+                + " on the arrival at "
+                + standing.task().standing().statusSince());
     scene.trace().add(scene.trace().stamp("master-deploy") + " pressed " + action.id());
     if (action != TaskAction.DEPLOY) {
       return "pressed";
@@ -130,6 +134,8 @@ final class FaultAnswersModel {
       deployStepped(new DeployStep.Merged(scene.task().project(), deploy.tip()));
       throw new PortFailure("deploy " + scene.task().id() + " stopped part way: lib not merged");
     }
+    deployStepped(new DeployStep.Merged(scene.task().project(), deploy.tip()));
+    deployStepped(new DeployStep.Green());
     deploy.markDeployed();
     return "pressed";
   }
