@@ -126,6 +126,8 @@ final class MasterPrompts {
         + " ground to leave the answer undecided: answer from what you read and the rules, and"
         + " name what you could not read. Only a fact or decision the human holds stays the"
         + " human's.\n"
+        + "10. A question asking a fact and naming no source it searched is never the human's:"
+        + " the decision is `find it`, naming the sources the session's rule 1 lists.\n"
         + "</rules>\n"
         + "<output_format>\n"
         + "- verdict: ready.\n"
