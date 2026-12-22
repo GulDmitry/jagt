@@ -140,16 +140,16 @@ public final class DeployReports {
   }
 
   /**
-   * The pipeline of {@code project}'s tip re-run, recorded before it is sent so a restart never
-   * sends it again.
+   * A pipeline red on the code in {@code project}, at {@code url}, recorded so the re-run it is
+   * owed is sent once, by the reconcile job.
    */
-  public void deployRetried(String taskId, String project, String tip) {
+  public void deployRedRead(String taskId, String project, String url) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
             reducer
                 .deploys()
-                .deployStepped(task, new DeployStep.Retried(project, tip), clock.millis()));
+                .deployStepped(task, new DeployStep.RedRead(project, url), clock.millis()));
   }
 
   public void deployGreen(String taskId, Generation readAt) {

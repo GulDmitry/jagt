@@ -4,9 +4,7 @@ import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -79,27 +77,15 @@ class DeployReadCounts {
   }
 
   /**
-   * The reads running that could not list a pipeline; at the ceiling the task stops for the human.
-   * A read that never reached the host is no read of it, so it neither counts nor resets.
+   * The reads running that could not list a pipeline, the row's own beat counting them; a read that
+   * never reached the host is no read of it, so it neither counts nor resets.
    */
   private int counted(String taskId, TaskState task, DeployPipelines.Reading reading) {
     if (reading.kind() == DeployPipelines.Kind.UNREACHED) {
       return unreadOf(task);
     }
     boolean unread = reading.kind() == DeployPipelines.Kind.UNREAD;
-    if (!unread && unreadOf(task) == 0) {
-      return 0;
-    }
-    int running = reports.deployReadOn(taskId, readAt(task), unread ? reading.project() : null);
-    if (running >= ChecksUnread.CEILING && !task.work().stopped()) {
-      doors
-          .stops()
-          .stop(
-              taskId,
-              TaskStop.Trigger.DEPLOY_UNREAD,
-              running + " reads running could not list the deploy pipeline: " + reading.said());
-    }
-    return running;
+    return reports.deployReadOn(taskId, readAt(task), unread ? reading.project() : null);
   }
 
   private static int unreadOf(TaskState task) {

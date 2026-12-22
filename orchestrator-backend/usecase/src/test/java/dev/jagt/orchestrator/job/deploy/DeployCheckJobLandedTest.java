@@ -7,7 +7,6 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
 import java.util.List;
@@ -53,26 +52,6 @@ class DeployCheckJobLandedTest {
       world.runJob();
 
       assertThat(world.deployment().heldByRedPipeline()).isTrue();
-    }
-
-    @Test
-    void stopsTheTaskOnTheThirdReadRunningThatCannotListItsDeployPipeline() {
-      world.pipelineReads(
-          new DeployPipelines.Reading(
-              DeployPipelines.Kind.UNREAD,
-              "proj 01234567: pipeline unread, glab not logged in",
-              "proj",
-              "",
-              List.of()));
-      world.runJob();
-      world.runJob();
-
-      world.runJob();
-
-      assertThat(
-              Objects.requireNonNull(world.state().task("ABC-42").orElseThrow().work().stop())
-                  .trigger())
-          .isEqualTo(TaskStop.Trigger.DEPLOY_UNREAD);
     }
 
     @Test

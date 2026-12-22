@@ -24,6 +24,9 @@ public interface StepEffect {
    */
   default void handBack(String taskId, long statusSince) {}
 
+  /** What a task standing as its facts say calls for from the step's kind, whatever its beat. */
+  default void settled(String taskId) {}
+
   /** The evidence {@code stop} is written with, its row's own words where the step adds none. */
   default String evidence(String taskId, TaskStop stop) {
     return stop.evidence();

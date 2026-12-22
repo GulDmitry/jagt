@@ -192,8 +192,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
             new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
     flow.agent().act("sweep");
     flow.awaits().awaitRun("reconcile");
-
-    world.getDeployOnApproval().runOn(world.getStateService().tasks());
+    flow.awaits().awaitRun("reconcile");
 
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOYED);
     assertThat(flow.awaits().task().standing().history())

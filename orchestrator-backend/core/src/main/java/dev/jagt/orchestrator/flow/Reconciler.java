@@ -120,8 +120,14 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
               && (HandOverStatuses.waitsOnTheHost(status) || StatusSets.READ.contains(status));
       case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
       case ProgressStep.JudgeRound round -> task.beats().containsKey(step);
-      case ProgressStep.Deploy deploy -> deploying(chart) && task.deploy() != Pipeline.GREEN;
+      case ProgressStep.Deploy deploy ->
+          (deploying(chart) || partlyPressed(status, task)) && task.deploy() != Pipeline.GREEN;
     };
+  }
+
+  private static boolean partlyPressed(TaskStatus status, Stored task) {
+    return StatusSets.WAITING_DEPLOY.contains(status)
+        && task.beats().containsKey(new ProgressStep.Deploy());
   }
 
   private static boolean deploying(Configuration chart) {
@@ -186,7 +192,9 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
   private Optional<Decision> missed(ProgressStep step, @Nullable Beat last, long now) {
     StepPolicy policy = StepPolicy.of(step, budgets);
-    boolean held = budgets.reachLost() && step instanceof ProgressStep.InfraRerun;
+    boolean held =
+        budgets.reachLost()
+            && (step instanceof ProgressStep.InfraRerun || step instanceof ProgressStep.Deploy);
     if (held || last == null || now - last.lastAt() < policy.deadline().toMillis()) {
       return Optional.empty();
     }

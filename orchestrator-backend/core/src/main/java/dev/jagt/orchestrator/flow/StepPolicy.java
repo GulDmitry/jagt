@@ -22,7 +22,7 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
       case ProgressStep.InfraRerun rerun ->
           new StepPolicy(rerun, deadline, ProgressStep.InfraRerun.RERUNS, 0, 2);
       case ProgressStep.JudgeRound round -> new StepPolicy(round, deadline, 1, 0, 0);
-      case ProgressStep.Deploy deploy -> new StepPolicy(deploy, deadline, 0, 0, 1);
+      case ProgressStep.Deploy deploy -> new StepPolicy(deploy, deadline, 1, 0, 1);
     };
   }
 

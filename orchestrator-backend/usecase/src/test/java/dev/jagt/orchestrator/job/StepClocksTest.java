@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.reconcile;
+package dev.jagt.orchestrator.job;
 
 import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
 import static org.assertj.core.api.Assertions.assertThat;

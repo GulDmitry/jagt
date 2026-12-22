@@ -36,9 +36,11 @@ stateDiagram-v2
         deploy_LANDING --> deploy_LANDING : read
         deploy_LANDING --> deploy_LANDING : read green
         deploy_LANDING --> deploy_LANDING : retried
+        deploy_LANDING --> deploy_LANDING : red read
         deploy_CHECK_ASKED --> deploy_CHECK_ASKED : settled bare
         deploy_CHECK_ASKED --> deploy_CHECK_ASKED : read
         deploy_CHECK_ASKED --> deploy_CHECK_ASKED : read green
         deploy_CHECK_ASKED --> deploy_CHECK_ASKED : retried
+        deploy_CHECK_ASKED --> deploy_CHECK_ASKED : red read
     }
 ```

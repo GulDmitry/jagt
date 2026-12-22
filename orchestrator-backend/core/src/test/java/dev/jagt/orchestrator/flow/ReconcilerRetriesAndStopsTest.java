@@ -40,7 +40,7 @@ class ReconcilerRetriesAndStopsTest {
         arguments(new ProgressStep.HostRead(), 0, 0),
         arguments(new ProgressStep.InfraRerun(), 2, 0),
         arguments(new ProgressStep.JudgeRound(), 1, 0),
-        arguments(new ProgressStep.Deploy(), 0, 0));
+        arguments(new ProgressStep.Deploy(), 1, 0));
   }
 
   @ParameterizedTest

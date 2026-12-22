@@ -69,25 +69,25 @@ class DeployPipelinesRetryTest {
   }
 
   @Test
-  void redPipelineIsReRunOnceBeforeItIsHandedBack() {
+  void redPipelineIsRecordedForItsOneReRunBeforeItIsHandedBack() {
     state.putTask(
         "ABC-42",
         deployedTask()
             .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
             .build());
-    Mockito.when(pipelines.retryFailed("shop", URL))
-        .thenReturn(new Answer<>(Optional.of("re-run"), TokenUsage.NONE));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.WAITING);
+    Mockito.verify(pipelines, Mockito.never())
+        .retryFailed(ArgumentMatchers.any(), ArgumentMatchers.any());
     Mockito.verify(fixes, Mockito.never())
         .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     assertThat(
             Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
                 .targets()
                 .getFirst()
-                .retriedTip())
+                .redPending())
         .isTrue();
   }
 
@@ -154,21 +154,6 @@ class DeployPipelinesRetryTest {
         .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     Mockito.verify(pipelines, Mockito.never())
         .retryFailed(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
-  }
-
-  @Test
-  void redPipelineIsHandedBackAsItStandsWhereTheHostRefusesTheReRun() {
-    state.putTask(
-        "ABC-42",
-        deployedTask()
-            .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
-            .build());
-    Mockito.when(pipelines.retryFailed("shop", URL))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "glab exited 1: 403"));
-
-    DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
-
-    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.RED);
   }
 
   @Test

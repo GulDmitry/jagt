@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.statechart.Configuration;
@@ -30,6 +31,10 @@ record Stored(
     };
   }
 
+  private static boolean redDeploy(Deployment deployment) {
+    return deployment.heldByRedPipeline() || deployment.redPending();
+  }
+
   /** A beat stored under an id no step has is not read. */
   static Stored of(TaskChart chart, TaskState task) {
     Map<ProgressStep, Beat> beats = new HashMap<>();
@@ -44,7 +49,7 @@ record Stored(
     return new Stored(
         chart.configuration(task),
         Pipeline.of(task.checks().read()),
-        task.work().deploymentOrNone().heldByRedPipeline() ? Pipeline.RED : Pipeline.UNKNOWN,
+        redDeploy(task.work().deploymentOrNone()) ? Pipeline.RED : Pipeline.UNKNOWN,
         beats,
         task.checks().resolved(),
         task.standing().pendingStop());
