@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -117,5 +118,40 @@ class FinishedTasksTest {
                 .doesNotContain("\"ABC-3\"");
           }
         });
+  }
+
+  @Test
+  void readsTheLogAgainOnlyAfterItChanged() throws Exception {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+    finished.record("ABC-1");
+    Path log = root.resolve("records/finished.jsonl");
+    FileTime stamp = Files.getLastModifiedTime(log);
+    String text = Files.readString(log);
+    assertThat(finished.all()).hasSize(1);
+
+    Files.writeString(log, text.replace("ABC-1", "ABC-9"));
+    Files.setLastModifiedTime(log, stamp);
+
+    assertThat(finished.all())
+        .singleElement()
+        .satisfies(task -> assertThat(task.identity().id()).isEqualTo("ABC-1"));
+  }
+
+  @Test
+  void showsTheTaskRecordedAfterTheLogWasRead() {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+    state.putTask(
+        "ABC-2",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a2"))
+            .build());
+    finished.record("ABC-1");
+    finished.all();
+
+    finished.record("ABC-2");
+
+    assertThat(finished.all())
+        .extracting(task -> task.identity().id())
+        .containsExactly("ABC-2", "ABC-1");
   }
 }
