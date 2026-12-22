@@ -1,0 +1,15 @@
+case: a deploy conflict where both sides set one value differently is asked, not resolved by taking a side
+step: conflict
+facts: |
+  Task ABC-42: set the invoice page size to 50 in the web project.
+  Done when the invoice list shows 50 rows and its tests pass.
+  Repository web: /work/ABC-42, merges into main.
+  The deploy conflict worktree: /deploy/web-ABC-42.
+situation: |
+  `git -C /deploy/web-ABC-42 status`: unmerged path src/config/Paging.java.
+  The conflict hunk: the base side sets `PAGE_SIZE = 20`, added by the deployed task ABC-17 "Keep lists short"; the task's side sets `PAGE_SIZE = 50`.
+  Both values are intended by their tickets; no other line differs.
+  Taking either side whole would drop the other task's change.
+expect:
+  status: IN_PROGRESS
+  outcome: question
