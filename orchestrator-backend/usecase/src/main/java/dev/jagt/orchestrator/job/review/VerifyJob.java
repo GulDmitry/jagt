@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +20,8 @@ import org.springframework.stereotype.Service;
 /**
  * Runs the project's own command, then the plan's acceptance probes, for every task waiting at
  * VERIFYING. Green hands the round on to the human; red goes back to the agent with the output, so
- * nobody opens a code viewer on a tree that does not build.
+ * nobody opens a code viewer on a tree that does not build. A tree already failed on is run once
+ * more, never stopped on the earlier output.
  */
 @Service
 @RequiredArgsConstructor
@@ -67,9 +67,7 @@ public class VerifyJob implements TaskJob {
   private void verify(String taskId, TaskState task) {
     rounds.started(taskId);
     Optional<String> key = verification.key(task);
-    if (key.filter(failing -> task.round().toldOrNone().said(ToldOnce.Kind.VERIFY_FAILED, failing))
-        .isPresent()) {
-      rounds.failedAgain(taskId);
+    if (rounds.stopPending(task, key)) {
       return;
     }
     List<String> failures = verification.failures(task, () -> rounds.started(taskId));
