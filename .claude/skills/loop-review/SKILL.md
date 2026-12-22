@@ -24,10 +24,10 @@ Input: the lines of `stops.jsonl` (beside `state.json`) with no line of their ow
    - Master → `master-lesson`.
    - session → the brief or the rule it broke, proven by `promptEval`.
    - case → `cases` spec plus a case.
-   - jagt → a regression test verified RED, a `Defect-family` trailer, the [investigation](../../../docs/defect-investigation.md).
+   - jagt → a regression test verified RED, a `Defect-family` trailer, the [investigation](../../../docs/defect-investigation.md); when the spec never stated the rule the fix starts with its spec delta.
    - A stop that rightly stopped (the human really had to decide) gets no fix, with one clause why.
 5. **Append one line to `stops-reviewed.jsonl`**: `{"at":…, "task":…, "trigger":…, "who":…,
-   "origin":{"at":…, "who":…, "step":…}, "class":…, "fix":"<sha or why none>", "lift":"<safe, or what must be true first>"}`.
+   "origin":{"at":…, "who":…, "step":…}, "class":…, "spec":"spec gap|against spec: <spec#requirement>", "fix":"<sha or why none>", "lift":"<safe, or what must be true first>"}`.
    A stop of a class already in the file reuses its class and lift verdict.
 6. First establish every lift precondition a command can (a running build, a stale output to delete); then tell the
    human which stops may be lifted now, and what changed for each. The human gets results, never a check to run. No lift is advised before its line exists.
