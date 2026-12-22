@@ -20,6 +20,7 @@ Eight rules of architecture follow it. Each holds on a desktop and on a server, 
 - [A check holds for all code](../openspec/specs/principles/spec.md#requirement-a-check-holds-for-all-code)
 - [Each sphere's industry standard is jagt's floor](../openspec/specs/principles/spec.md#requirement-each-spheres-industry-standard-is-jagts-floor)
 - [Agent-work practices carry their proof](../openspec/specs/principles/spec.md#requirement-agent-work-practices-carry-their-proof)
+- [A configured behaviour is no defect](../openspec/specs/principles/spec.md#requirement-a-configured-behaviour-is-no-defect)
 
 ## What jagt is and is not
 
