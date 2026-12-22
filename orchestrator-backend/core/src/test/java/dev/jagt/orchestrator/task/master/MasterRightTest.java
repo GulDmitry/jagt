@@ -45,7 +45,8 @@ class MasterRightTest {
     assertThat(MasterRight.of(null)).isEmpty();
     assertThat(MasterRight.ids())
         .containsExactly(
-            "ship", "deploy", "revert", "reply", "answer", "plan", "replan", "repo", "lift");
+            "ship", "deploy", "revert", "reply", "answer", "scope", "plan", "replan", "repo",
+            "lift");
   }
 
   @ParameterizedTest
@@ -68,6 +69,26 @@ class MasterRightTest {
     Arbiter.Profile profile = new Arbiter.Profile(MasterMode.ACT, Set.of(first, later));
 
     assertThat(profile.mayApprovePlan(task)).isEqualTo(may);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "PLAN_PENDING, plan, false, false",
+    "PLAN_PENDING, replan, false, true",
+    "PLAN_PENDING, replan, true, false",
+    "PLAN_PENDING, scope, false, true",
+    "IN_PROGRESS, scope, false, false",
+    "IN_PROGRESS, scope, true, false",
+    "IN_PROGRESS, plan, false, true",
+    "IN_PROGRESS, replan, true, true"
+  })
+  void masterMayAnswerBeforeThePlanByTheRightOfWhatWaits(
+      TaskStatus status, String mine, boolean laterPlan, boolean may) {
+    TaskState task =
+        TaskStateBuilder.of("api", "/wt", status).gate(gb -> gb.planApproved(laterPlan)).build();
+
+    assertThat(new Arbiter.Profile(MasterMode.ACT, Set.of(mine)).mayAnswerBeforeThePlan(task))
+        .isEqualTo(may);
   }
 
   @ParameterizedTest

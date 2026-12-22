@@ -5,6 +5,7 @@
 ## Status
 
 Accepted 2026-11-25. Amends [0214](0214-the-master-acts-by-default.md)'s default `mine`; [0064](0064-a-plan-the-human-asked-for-is-theirs.md) stands.
+Amended by [0292](0292-a-question-before-the-plan-is-the-scope-right.md): a question before the plan is the `scope` right.
 
 ## Decision
 

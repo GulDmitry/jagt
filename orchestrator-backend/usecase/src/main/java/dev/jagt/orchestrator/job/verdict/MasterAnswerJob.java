@@ -99,8 +99,8 @@ public class MasterAnswerJob implements BackgroundJob {
     if (task.work().asksForRepository()) {
       return Optional.of("a repository jagt attaches");
     }
-    if (task.gate().planGate().closed() && !config.mayApprovePlan(task)) {
-      return Optional.of("a plan approval only the human grants");
+    if (task.gate().planGate().closed() && !config.mayAnswerBeforeThePlan(task)) {
+      return Optional.of("a question the human keeps while the plan gate is closed");
     }
     return Optional.empty();
   }
