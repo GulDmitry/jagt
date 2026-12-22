@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.adapter.agent.log.ConversationTail;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -288,6 +289,25 @@ class ClaudeTranscriptsTest {
           ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 30, Set.of()).orElseThrow();
 
       assertThat(tail).isEqualTo(" words\nassistant: newest words");
+    }
+
+    @Test
+    void readsNoFurtherBackThanItsByteCeilingWhereTheLogIsLarger(@TempDir Path root)
+        throws Exception {
+      Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
+      Files.writeString(
+          logs.resolve("session.jsonl"),
+          """
+          {"type":"assistant","message":{"content":[{"type":"text","text":"beyond the ceiling"}]}}
+          {"type":"user","entrypoint":"cli","message":{"content":[{"type":"tool_result","content":"%s"}]}}
+          {"type":"assistant","message":{"content":[{"type":"text","text":"within the ceiling"}]}}
+          """
+              .formatted("x".repeat(ConversationTail.TAIL_BYTES)));
+
+      String tail =
+          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+
+      assertThat(tail).isEqualTo("assistant: within the ceiling");
     }
 
     @Test
