@@ -14,9 +14,11 @@ gateUrl
 herdr
 hookUrl
 infraWait
+instance
 interactionLog
 keepAwake
 kitty
+livePort
 logging
 mcpUrl
 multiplexer

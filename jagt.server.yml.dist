@@ -4,6 +4,8 @@
 # Each key is described in jagt.desktop.yml.dist under the same name, and nowhere else.
 orchestrator:
   # data: default ~/.jagt/data, outside the checkout; /data in the container (jagt.desktop.yml.dist)
+  # instance: live                              # instance: argument or ORCHESTRATOR_INSTANCE only
+  # livePort: 8290                              # the live board's port (jagt.desktop.yml.dist)
   projects:
     my-project:
       url: https://example.com/team/repo.git   # projects: cloned into the data folder; replace this placeholder, it cannot clone
