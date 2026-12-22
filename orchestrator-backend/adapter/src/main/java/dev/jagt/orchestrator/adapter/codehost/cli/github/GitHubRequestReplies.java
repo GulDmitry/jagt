@@ -23,17 +23,27 @@ final class GitHubRequestReplies {
     return output.strip().lines().reduce((_, second) -> second).orElse("");
   }
 
-  static OpenThreads openThreads(String output) {
-    JsonNode data = JSON.readTree(output).path("data");
-    String me = data.path("viewer").path("login").asString("");
+  /** The cursor of the next page of review threads, or {@code ""} where this is the last. */
+  static String nextCursor(String output) {
+    JsonNode page = threads(JSON.readTree(output)).path("pageInfo");
+    return page.path("hasNextPage").asBoolean(false) ? page.path("endCursor").asString("") : "";
+  }
+
+  static OpenThreads openThreads(List<String> pages) {
+    String me =
+        JSON.readTree(pages.getFirst()).path("data").path("viewer").path("login").asString("");
     List<String> ids = new ArrayList<>();
     List<String> unresolved = new ArrayList<>();
-    data.path("repository")
-        .path("pullRequest")
-        .path("reviewThreads")
-        .path("nodes")
-        .forEach(thread -> collectOpen(ids, unresolved, thread, me));
+    for (String page : pages) {
+      threads(JSON.readTree(page))
+          .path("nodes")
+          .forEach(thread -> collectOpen(ids, unresolved, thread, me));
+    }
     return OpenThreads.of(ids, unresolved, me);
+  }
+
+  private static JsonNode threads(JsonNode root) {
+    return root.path("data").path("repository").path("pullRequest").path("reviewThreads");
   }
 
   private static void collectOpen(
@@ -59,22 +69,20 @@ final class GitHubRequestReplies {
     return ThreadText.of(notes.path(0).path("url").asString(""), written);
   }
 
-  static List<String> resolved(String output) {
+  static List<String> resolved(List<String> pages) {
     List<String> ids = new ArrayList<>();
-    JSON.readTree(output)
-        .path("data")
-        .path("repository")
-        .path("pullRequest")
-        .path("reviewThreads")
-        .path("nodes")
-        .forEach(thread -> {
-          if (thread.path("isResolved").asBoolean(false)) {
-            thread
-                .path("comments")
-                .path("nodes")
-                .forEach(note -> ids.add(note.path("databaseId").asString("")));
-          }
-        });
+    for (String page : pages) {
+      threads(JSON.readTree(page))
+          .path("nodes")
+          .forEach(thread -> {
+            if (thread.path("isResolved").asBoolean(false)) {
+              thread
+                  .path("comments")
+                  .path("nodes")
+                  .forEach(note -> ids.add(note.path("databaseId").asString("")));
+            }
+          });
+    }
     return ids;
   }
 

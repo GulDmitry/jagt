@@ -420,6 +420,35 @@ class GitHubCliTest {
     }
 
     @Test
+    void readsTheNextPageOfThreadsWhereTheFirstNamesCursor() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"viewer":{"login":"agent"},"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"nodes":[
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":101,"author":{"login":"mia"}}]}}]}}}}}
+                  """,
+                  ""))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"viewer":{"login":"agent"},"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":"c2"},"nodes":[
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":102,"author":{"login":"mia"}}]}}]}}}}}
+                  """,
+                  ""));
+
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+
+      ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+      verify(processes, times(2)).run(isNull(), any(Duration.class), command.capture());
+      assertThat(command.getAllValues().get(1)).contains("after=c1");
+      assertThat(answer.facts().orElseThrow().total()).isEqualTo(2);
+    }
+
+    @Test
     void threadWhoseNewestNoteOpensWithTheAiLineAwaitsAnAnswerEvenFromTheActingAccount() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(

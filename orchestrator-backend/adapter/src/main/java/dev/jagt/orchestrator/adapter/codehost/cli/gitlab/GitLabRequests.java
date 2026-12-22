@@ -17,9 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /** Opens, closes and reads a request through {@code glab}. */
 @RequiredArgsConstructor
+@Slf4j
 final class GitLabRequests implements RequestDriver {
 
   private static final String REQUEST_MARKER = "/merge_requests/";
@@ -141,9 +143,16 @@ final class GitLabRequests implements RequestDriver {
       }
       pages.add(read.facts().get());
       if (size.facts().get() < PAGE_SIZE) {
-        break;
+        return new Answer<>(Optional.of(pages), TokenUsage.NONE);
       }
     }
+    log.atWarn()
+        .setMessage("request discussions capped")
+        .addKeyValue("request", address.id())
+        .addKeyValue("pages", MAX_PAGES)
+        .addKeyValue("cause", "the request holds more discussions than the pages read")
+        .addKeyValue("effect", "the thread count is a floor")
+        .log();
     return new Answer<>(Optional.of(pages), TokenUsage.NONE);
   }
 
