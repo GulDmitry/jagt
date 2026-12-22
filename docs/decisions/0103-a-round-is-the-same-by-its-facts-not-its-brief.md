@@ -6,6 +6,7 @@
 
 Accepted 2026-10-28. Amends [0061](0061-jagt-stops-a-task-it-suspects-it-is-looping.md): the digest it keeps is of the
 round's facts, not of the brief.
+Superseded in part by [0291](0291-every-fact-the-chart-reads-is-a-typed-observation.md): the key is the host's ids.
 
 ## Context
 
