@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 
 @With
@@ -33,6 +34,6 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
             AutoplanConfig.defaults(),
             VisualizeConfig.defaults(),
             DiagnoseConfig.defaults(),
-            List.of());
+            Map.of());
   }
 }
