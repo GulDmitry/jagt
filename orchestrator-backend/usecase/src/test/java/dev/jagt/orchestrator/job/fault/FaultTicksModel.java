@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.fault;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
+import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import java.io.UncheckedIOException;
 import java.time.Duration;
@@ -69,12 +70,13 @@ final class FaultTicksModel {
             .current()
             .outcome()
             .settle(
-                scene.task().id(),
-                scene.task().project(),
-                scene.task().request(),
-                read.facts().facts().get(),
-                read.tip(),
-                read.at());
+                new RoundReading.Round(
+                    scene.task().id(),
+                    scene.task().project(),
+                    scene.task().request(),
+                    read.facts().facts().get(),
+                    read.tip(),
+                    read.at()));
     trace.add(trace.stamp("auto-review") + " " + result.kind());
   }
 

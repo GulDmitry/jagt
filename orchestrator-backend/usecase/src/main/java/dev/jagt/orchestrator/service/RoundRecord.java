@@ -28,21 +28,21 @@ public class RoundRecord {
   private final Clock clock;
   private final RedCauses causes;
 
-  public Recorded record(
-      String taskId, String project, ReviewFacts facts, String tip, Generation readAt) {
+  public Recorded record(RoundReading.Round round) {
+    String taskId = round.taskId();
+    ReviewFacts facts = round.facts();
+    Generation readAt = round.readAt();
     if (movedPast(taskId, readAt)) {
       return new Recorded(RedCauses.Verdict.CODE, true);
     }
     if (gotNoListing(facts.pipeline().status())) {
       long now = clock.millis();
       stateService.reduce(
-          taskId, (reducer, task) -> observedRed(reducer, task, readAt, facts, tip, now));
+          taskId, (reducer, task) -> observedRed(reducer, task, readAt, facts, round.tip(), now));
       return new Recorded(RedCauses.Verdict.CODE, false);
     }
-    recordListed(taskId, facts, tip, readAt);
-    return new Recorded(
-        causes.judge(taskId, project, facts, Pipeline.of(orUnknown(facts.pipeline().status()))),
-        false);
+    recordListed(taskId, facts, round.tip(), readAt);
+    return new Recorded(causes.judge(round, Pipeline.of(round.said())), false);
   }
 
   private TaskState observedRed(

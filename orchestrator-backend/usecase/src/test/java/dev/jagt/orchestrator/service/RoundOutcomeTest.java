@@ -29,7 +29,7 @@ class RoundOutcomeTest {
   @BeforeEach
   void theRoundRecordsNothingUnusual() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(roundRecord.record(any(), any(), any(), any(), any()))
+    when(roundRecord.record(any()))
         .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, false));
   }
 
@@ -43,27 +43,29 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("running", "", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
-      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
-      verify(roundRecord).record("ABC-1", "shop", facts, "", readAt);
+      verify(roundRecord)
+          .record(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
     }
 
     @Test
     void neitherRelaysNorStopsOnReadTakenBeforeTheTaskMovedOn() {
-      when(roundRecord.record(any(), any(), any(), any(), any()))
+      when(roundRecord.record(any()))
           .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, true));
 
       var result =
           outcome.settle(
-              "ABC-1",
-              "shop",
-              "http://mr/1",
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, true, false, false, 0),
-                  new ReviewFacts.Pipeline("failed", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
-              "",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      new ReviewFacts.Request(true, true, false, false, 0),
+                      new ReviewFacts.Pipeline("failed", "", ""),
+                      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.UNCHANGED);
       verifyNoInteractions(relay);
@@ -88,15 +90,16 @@ class RoundOutcomeTest {
 
       var result =
           outcome.settle(
-              "ABC-1",
-              "shop",
-              "http://mr/1",
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 0),
-                  new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
-              "",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      new ReviewFacts.Request(true, false, false, false, 0),
+                      new ReviewFacts.Pipeline("success", "", ""),
+                      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);
       assertThat(result.message()).isEqualTo(line);
@@ -106,15 +109,16 @@ class RoundOutcomeTest {
     void leavesGreenThisSweepCouldNotReReadOutOfTheReviewedDecision() {
       var result =
           outcome.settle(
-              "ABC-1",
-              "shop",
-              "http://mr/1",
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 0),
-                  new ReviewFacts.Pipeline("unknown", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
-              "",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      new ReviewFacts.Request(true, false, false, false, 0),
+                      new ReviewFacts.Pipeline("unknown", "", ""),
+                      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
     }
@@ -126,15 +130,16 @@ class RoundOutcomeTest {
     void advancesToApprovedOnceHumanApprovedAndNoThreadIsLeftOpen() {
       var result =
           outcome.settle(
-              "ABC-1",
-              "shop",
-              "http://mr/1",
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, true, false, false, 0),
-                  new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
-              "",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      new ReviewFacts.Request(true, true, false, false, 0),
+                      new ReviewFacts.Pipeline("success", "", ""),
+                      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.APPROVED);
     }
@@ -152,7 +157,8 @@ class RoundOutcomeTest {
               new ReviewSweepService.SweepResult(
                   ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
 
-      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      var result =
+          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
     }
@@ -173,9 +179,10 @@ class RoundOutcomeTest {
                       """),
                   List.of(),
                   0));
-      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
-      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      var result =
+          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message()).contains("waiting on the reviewer");
@@ -189,15 +196,16 @@ class RoundOutcomeTest {
     void holdsTaskBackWhileItsChecksAreStillRunning() {
       var result =
           outcome.settle(
-              "ABC-1",
-              "shop",
-              "http://mr/1",
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 0),
-                  new ReviewFacts.Pipeline("running", "", ""),
-                  new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
-              "",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      new ReviewFacts.Request(true, false, false, false, 0),
+                      new ReviewFacts.Pipeline("running", "", ""),
+                      new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
+                  "",
+                  readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message()).contains("checks running");
@@ -211,7 +219,7 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("failed", "", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
-      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
     }
@@ -223,7 +231,8 @@ class RoundOutcomeTest {
               new ReviewFacts.Request(true, false, false, false, 0),
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
-      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
+      when(roundRecord.record(
+              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -232,7 +241,8 @@ class RoundOutcomeTest {
                       "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC"),
                   false));
 
-      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      var result =
+          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message())
@@ -248,7 +258,8 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
               new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1"), 0));
       ReviewFacts threadsOnly = facts.withoutChecks();
-      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
+      when(roundRecord.record(
+              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -257,7 +268,7 @@ class RoundOutcomeTest {
                       "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC"),
                   false));
 
-      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
     }

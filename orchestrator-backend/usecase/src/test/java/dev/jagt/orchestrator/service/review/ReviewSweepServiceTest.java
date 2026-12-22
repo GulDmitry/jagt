@@ -40,9 +40,20 @@ class ReviewSweepServiceTest {
     when(reading.read("ABC-1"))
         .thenReturn(
             new RoundReading.Round(
-                "shop", "http://mr/1", facts, "", new Generation(Generation.Kind.HEAD, "")));
+                "ABC-1",
+                "shop",
+                "http://mr/1",
+                facts,
+                "",
+                new Generation(Generation.Kind.HEAD, "")));
     when(outcome.settle(
-            "ABC-1", "shop", "http://mr/1", facts, "", new Generation(Generation.Kind.HEAD, "")))
+            new RoundReading.Round(
+                "ABC-1",
+                "shop",
+                "http://mr/1",
+                facts,
+                "",
+                new Generation(Generation.Kind.HEAD, ""))))
         .thenReturn(
             new ReviewSweepService.SweepResult(
                 ReviewSweepService.SweepResult.Kind.APPROVED, "approved"));

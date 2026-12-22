@@ -30,6 +30,7 @@ class StopReadsTest {
     when(reading.read("ABC-42"))
         .thenReturn(
             new RoundReading.Round(
+                "ABC-42",
                 "shop",
                 "http://mr/1",
                 new ReviewFacts(
@@ -69,7 +70,12 @@ class StopReadsTest {
     when(reading.read("ABC-42"))
         .thenReturn(
             new RoundReading.Round(
-                "shop", "http://mr/1", green, "", new Generation(Generation.Kind.HEAD, "")));
+                "ABC-42",
+                "shop",
+                "http://mr/1",
+                green,
+                "",
+                new Generation(Generation.Kind.HEAD, "")));
 
     reads.probe("ABC-42");
 

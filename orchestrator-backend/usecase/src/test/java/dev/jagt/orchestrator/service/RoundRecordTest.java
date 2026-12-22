@@ -68,14 +68,16 @@ class RoundRecordTest {
     void keepsTheReadsOwnWordsForWhyItCouldNotListTheChecks() {
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(
-              openRequest,
-              new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-              noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  openRequest,
+                  new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
+                  noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).checks().checksUnread())
@@ -87,11 +89,14 @@ class RoundRecordTest {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(failing));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       TaskState after = stamped.getValue().apply(reducer, failing);
@@ -104,11 +109,14 @@ class RoundRecordTest {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineStatus())
@@ -124,9 +132,14 @@ class RoundRecordTest {
               noDiscussion);
       RedCauses.Verdict infrastructure =
           new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting");
-      when(causes.judge("ABC-1", "shop", facts, Pipeline.RED)).thenReturn(infrastructure);
+      when(causes.judge(
+              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt),
+              Pipeline.RED))
+          .thenReturn(infrastructure);
 
-      RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "", readAt);
+      RoundRecord.Recorded answer =
+          roundRecord.record(
+              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
 
       assertThat(answer.red()).isEqualTo(infrastructure);
     }
@@ -184,12 +197,14 @@ class RoundRecordTest {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(
-              approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).round().approved()).isTrue();
@@ -200,14 +215,16 @@ class RoundRecordTest {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
-              new ReviewFacts.Pipeline("running", "", ""),
-              noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
+                  new ReviewFacts.Pipeline("running", "", ""),
+                  noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
@@ -225,11 +242,14 @@ class RoundRecordTest {
                       .build()));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
+              "",
+              readAt));
 
       verify(stateService, never()).reduce(eq("ABC-1"), any());
     }
@@ -245,14 +265,16 @@ class RoundRecordTest {
                       .build()));
 
       roundRecord.record(
-          "ABC-1",
-          "shop",
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
-              new ReviewFacts.Pipeline("running", "", ""),
-              noDiscussion),
-          "",
-          readAt);
+          new RoundReading.Round(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
+                  new ReviewFacts.Pipeline("running", "", ""),
+                  noDiscussion),
+              "",
+              readAt));
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
@@ -358,12 +380,14 @@ class RoundRecordTest {
 
       RoundRecord.Recorded recorded =
           roundRecord.record(
-              "ABC-1",
-              "shop",
-              new ReviewFacts(
-                  openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
-              "tip-1",
-              readAt);
+              new RoundReading.Round(
+                  "ABC-1",
+                  "shop",
+                  "http://mr/1",
+                  new ReviewFacts(
+                      openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
+                  "tip-1",
+                  readAt));
 
       assertThat(recorded.stale()).isTrue();
       verify(stateService, never()).reduce(any(), any());
