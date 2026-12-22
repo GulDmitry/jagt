@@ -8,7 +8,8 @@ context: |
 
 rules:
   specs:
-    - A behaviour added to an existing requirement is MODIFIED under that requirement's exact name, never ADDED
+    - A widened rule is MODIFIED under its one requirement's exact name, never ADDED
+    - A new concern is ADDED as its own requirement
     - "A MODIFIED block replaces the whole requirement: copy every scenario it keeps"
   proposal:
     - At most 150 words
