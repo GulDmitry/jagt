@@ -8,6 +8,9 @@ and is created at priority high at least.
 A fix's commit carries `Kind`, `Holds` and the bug's four, one trailer each.
 A bug's notes hold its plan before the fix is built: `Cause:` with each code site, `Plan:` with its steps, the heavy
 model's verdict on them. `arch-review-before-board.sh` refuses a bug created without a field and one started without them.
+A bug's notes also hold `Thin:` before its fix: `no`, or `yes <concept>; Structure: <single writer, typed table, derived value or
+event log>` when its concept is in `harness/skills/refresh/defect-stats.sh --hotspots`; a thin-place bug gets that structural
+analysis before its fix, and the guard refuses a start without the line.
 A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <name>`) and
 `Principle:` (a decision, a `P<n>` of its register, or `new <proposal>`, which the owner decides first).
 Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
