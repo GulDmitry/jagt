@@ -58,7 +58,7 @@ class TicketTextsTest {
   }
 
   @Test
-  void keepsReadTextForEveryLaterStintAndAfterRestart() {
+  void keepsReadTextAfterRestartInsideStint() {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(new Answer<>(Optional.of("Widget layout is off"), TokenUsage.NONE));

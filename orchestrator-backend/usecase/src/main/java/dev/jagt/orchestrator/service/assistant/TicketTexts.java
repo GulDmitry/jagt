@@ -7,8 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Each task's ticket as first read, kept beside `state.json`: the model's copy is not byte-stable,
- * so a second read would change the round's inputs.
+ * Each task's ticket as last read, kept beside `state.json`: the model's copy is not byte-stable,
+ * so it is read once per stint, never inside one.
  */
 @Component
 @RequiredArgsConstructor

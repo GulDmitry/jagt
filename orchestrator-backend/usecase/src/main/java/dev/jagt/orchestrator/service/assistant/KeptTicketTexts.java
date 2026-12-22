@@ -28,7 +28,22 @@ public class KeptTicketTexts {
   }
 
   public boolean readSince(String taskId, long since) {
-    return Files.isRegularFile(file(taskId)) || reads.getOrDefault(taskId, -1L) >= since;
+    return Math.max(reads.getOrDefault(taskId, -1L), keptAt(taskId)) >= since;
+  }
+
+  private long keptAt(String taskId) {
+    try {
+      Path file = file(taskId);
+      return Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() : -1L;
+    } catch (IOException e) {
+      log.atWarn()
+          .setMessage("ticket text age read failed")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "the ticket is read again")
+          .log();
+      return -1L;
+    }
   }
 
   public void keep(String taskId, String text) {
