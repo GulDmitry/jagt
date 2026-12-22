@@ -61,4 +61,18 @@ class ConflictHandOffTest {
 
     world.verifyFinished("ABC-42", Path.of("/src/ABC-42-deploy"));
   }
+
+  @Test
+  void finishesTheDeployOfHandedConflictOnceTheResolutionIsStagedInFull() {
+    world.alreadyHanded("ABC-42");
+
+    world.handle(
+        "ABC-42",
+        waitingConflict()
+            .withStagedInFull(true)
+            .withProgress(new Conflict.Progress(0, 7, "d"))
+            .build());
+
+    world.verifyFinished("ABC-42", Path.of("/src/ABC-42-deploy"));
+  }
 }

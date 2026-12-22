@@ -33,6 +33,11 @@ public record Conflict(
     return progress != null;
   }
 
+  /** Handed to its session and its worktree still holds unmerged paths. */
+  public boolean unmerged() {
+    return progress != null && progress.unmerged() > 0;
+  }
+
   public Conflict seen(Progress now, long at) {
     return now.equals(progress) ? this : new Conflict(cause, since, now, at, asked, told, hold);
   }
