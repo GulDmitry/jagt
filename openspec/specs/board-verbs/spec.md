@@ -166,9 +166,9 @@ Its hover is `key.tip`, then `detail`; a `verb` makes it a button running it; th
 ### Requirement: The editor verb is `code`
 The verb opening a task's worktrees in the configured editor SHALL be `code`, its MCP tool `open_code`, its capability `capability/code`.
 The retired spelling `ide` still answers, unadvertised (`TaskAction.RENAMED`). It launches the external editor (`editorCommand`), and with none
-configured launches nothing and says the viewer holds the code. Pressed on the board it selects the Code tab.
+configured launches nothing and says the viewer holds the code. Typed, it selects the Code tab; no card draws a button for it.
 #### Scenario: The old spelling is typed
-- **WHEN** the human types `ide ABC-42` **THEN** it runs `code ABC-42`, and the card's button reads `Code`
+- **WHEN** the human types `ide ABC-42` **THEN** it runs `code ABC-42`
 
 ### Requirement: Upgrade is offered while a newer verified release is kept
 `upgrade`, a `GlobalCommand` declaring itself `available`, SHALL be listed only while the release check holds a kept, verified release

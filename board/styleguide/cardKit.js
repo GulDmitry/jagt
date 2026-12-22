@@ -30,8 +30,8 @@ export const verb = (id, label, group, extra) => ({
   ...extra,
 });
 export const tools = [
-  verb("code", "Code", "tool", { key: "o" }),
-  verb("diff", "Diff", "tool", { key: "g" }),
+  verb("code", "Code", "tab"),
+  verb("diff", "Diff", "tab"),
   verb("focus", "Focus", "tool", { key: "f", onRow: true }),
   verb("respawn", "Restart agent", "tool"),
 ];

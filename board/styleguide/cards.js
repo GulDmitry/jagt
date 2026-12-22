@@ -8,7 +8,7 @@ const head = [
     actions: [
       verb("done", "Done", "flow"),
       verb("focus", "Focus", "tool", { key: "f", onRow: true, primary: true }),
-      verb("code", "Code", "tool"),
+      verb("code", "Code", "tab"),
     ],
     alias: "a1",
     ask: "NEEDS INPUT",

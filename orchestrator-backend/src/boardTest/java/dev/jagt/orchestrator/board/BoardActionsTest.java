@@ -191,8 +191,6 @@ class BoardActionsTest extends BoardPageContext {
 
       try {
         assertThat(button(getPage(), "Focus")).isEnabled();
-        assertThat(button(getPage(), "Code")).isEnabled();
-        assertThat(button(getPage(), "Diff")).isEnabled();
         assertThat(button(getPage(), "Ship")).isDisabled();
         assertThat(button(getPage(), "Restart agent")).isDisabled();
       } finally {
@@ -202,8 +200,8 @@ class BoardActionsTest extends BoardPageContext {
 
     @Test
     void lookOnlyClickThatFinishesLeavesTheLockOfTheMoveStillRunning() throws Exception {
-      when(getCommands().press("ABC-1", TaskAction.DIFF, null))
-          .thenReturn(new Pressed("Opened the diff for ABC-1.", Outcome.Kind.OK));
+      when(getCommands().press("ABC-1", TaskAction.FOCUS, null))
+          .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
 
       openLiveBoard();
       button(getPage(), "Check review").click();
@@ -214,7 +212,7 @@ class BoardActionsTest extends BoardPageContext {
                 response ->
                     response.url().endsWith("/api/tasks")
                         && "GET".equals(response.request().method()),
-                () -> button(getPage(), "Diff").click());
+                () -> button(getPage(), "Focus").click());
 
         assertThat(button(getPage(), "Ship")).isDisabled();
       } finally {

@@ -168,6 +168,7 @@
   "keys.walk": "j k walk",
   "keys.open": "↵ open",
   "keys.next": "n next yours",
+  "keys.tabs": "o code · g diff",
   "keys.new": "t new task",
   "keys.filter": "/ filter",
   "keys.command": "{mod}K command",
