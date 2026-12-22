@@ -60,10 +60,7 @@ public class FreshWorktree {
           processes.run(repo.worktreePath(), repo.config().setupTimeoutOrDefault(), command);
       return result.exitCode() == 0
           ? null
-          : "exited "
-              + result.exitCode()
-              + "\n"
-              + Verification.tail(result.stderr().isBlank() ? result.stdout() : result.stderr());
+          : "exited " + result.exitCode() + "\n" + BuildOutput.tail(result);
     } catch (IllegalStateException e) {
       return "did not finish: " + OneLine.clipped(e.getMessage());
     }

@@ -63,6 +63,19 @@ public class PlanProbing {
   private Probe run(Path worktree, Probe probe, List<String> command) {
     Map<String, String> env = new HashMap<>(WorktreeHooks.gitEnvironment(worktree));
     env.putAll(containers.environment(worktree));
+    Probe first = attempt(worktree, probe, command, env);
+    if (!first.failed() || first.excerpt() == null || !BuildToolCrash.in(first.excerpt())) {
+      return first;
+    }
+    log.atInfo()
+        .setMessage("probe run again")
+        .addKeyValue("cmd", probe.toString())
+        .addKeyValue("cause", BuildToolCrash.error(first.excerpt()).orElse(""))
+        .log();
+    return attempt(worktree, probe, command, env);
+  }
+
+  private Probe attempt(Path worktree, Probe probe, List<String> command, Map<String, String> env) {
     try {
       Processes.Result result = processes.run(worktree, LIMIT, env, command);
       boolean passed = result.exitCode() == probe.exit();
