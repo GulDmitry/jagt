@@ -11,12 +11,14 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ScreenReads {
 
+  static final int MAX_CHARS = 100_000;
+
   private final SessionScreens sessions;
 
   public String screen(ScreenRead request) {
     return sessions
         .screen(request.taskId())
-        .map(shown -> lastLines(shown, request.count()))
+        .map(shown -> ReadBounds.newest(lastLines(shown, request.count()), MAX_CHARS))
         .orElse(request.taskId() + " has no screen");
   }
 

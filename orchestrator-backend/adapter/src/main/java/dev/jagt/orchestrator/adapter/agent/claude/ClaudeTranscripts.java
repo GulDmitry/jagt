@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
 import dev.jagt.orchestrator.adapter.agent.log.ConversationTail;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -42,15 +43,6 @@ final class ClaudeTranscripts {
   static final int TAIL_BYTES = 4 * 1024 * 1024;
 
   private ClaudeTranscripts() {}
-
-  private static String shortened(String prompt) {
-    return prompt.length() <= SAID_CHARS
-        ? prompt
-        : prompt.substring(0, SAID_CHARS)
-            + "… "
-            + (prompt.length() - SAID_CHARS)
-            + " more characters";
-  }
 
   /**
    * Relocating the whole directory is supported, so a human who did must not silently lose the
@@ -137,7 +129,7 @@ final class ClaudeTranscripts {
                     .filter(text -> !text.isEmpty());
             if (typed.isPresent()) {
               total++;
-              said.addLast(shortened(typed.get()));
+              said.addLast(ReadBounds.oldest(typed.get(), SAID_CHARS));
               if (said.size() > SAID_KEPT) {
                 said.removeFirst();
               }

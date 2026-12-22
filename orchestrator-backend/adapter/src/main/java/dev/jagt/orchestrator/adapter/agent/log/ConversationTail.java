@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.log;
 
 import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -26,7 +27,7 @@ public final class ConversationTail {
     Deque<String> kept = new ArrayDeque<>();
     int left = maxChars;
     try {
-      List<String> lines = SessionLogEnd.lastLines(sessionLog, TAIL_BYTES).lines().toList();
+      List<String> lines = ReadBounds.lastLines(sessionLog, TAIL_BYTES).lines().toList();
       for (int at = lines.size() - 1; at >= 0 && left > 0; at--) {
         Optional<String> entry = TranscriptEntries.spoken(lines.get(at), typedByJagt);
         if (entry.isPresent()) {

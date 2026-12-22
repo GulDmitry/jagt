@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
@@ -30,6 +31,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class TaskViews {
+
+  static final int MAX_TITLE = 200;
+  static final int MAX_MESSAGE = 500;
 
   private final StateService stateService;
   private final ConfigService configService;
@@ -89,10 +93,12 @@ public class TaskViews {
   }
 
   private static String tailOf(TaskState t) {
-    return (t.ticket().title() == null ? "" : " " + t.ticket().title())
+    return (t.ticket().title() == null
+            ? ""
+            : " " + ReadBounds.oldest(t.ticket().title(), MAX_TITLE))
         + (t.standing().message() == null || t.standing().message().isBlank()
             ? ""
-            : " — " + t.standing().message())
+            : " — " + ReadBounds.oldest(t.standing().message(), MAX_MESSAGE))
         + (t.standing().report() == AgentReport.PLAIN
             ? ""
             : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))

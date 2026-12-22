@@ -29,6 +29,15 @@ class ScreenReadsTest {
   }
 
   @Test
+  void keepsTheNewestCharactersOfScreenPastItsCap() {
+    when(sessions.screen("ABC-42"))
+        .thenReturn(Optional.of("a".repeat(ScreenReads.MAX_CHARS) + "tail"));
+
+    assertThat(reads.screen(new ScreenRead("ABC-42", null)))
+        .isEqualTo("… 4 earlier characters\n" + "a".repeat(ScreenReads.MAX_CHARS - 4) + "tail");
+  }
+
+  @Test
   void saysTaskHasNoScreenWhereNoWindowHoldsIt() {
     when(sessions.screen("ABC-42")).thenReturn(Optional.empty());
 
