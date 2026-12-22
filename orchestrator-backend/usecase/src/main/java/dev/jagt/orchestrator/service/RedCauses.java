@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import java.util.List;
@@ -42,7 +43,7 @@ public class RedCauses {
   }
 
   public Verdict judge(RoundReading.Round round, Pipeline checks) {
-    String taskId = round.taskId();
+    String taskId = round.task().taskId();
     if (checks != Pipeline.RED) {
       clearRetries(taskId, checks);
       return Verdict.CODE;
@@ -51,14 +52,14 @@ public class RedCauses {
     if (url.isBlank() || !reads.applies(taskId)) {
       return Verdict.CODE;
     }
-    return judgeRed(taskId, round.project(), url);
+    return judgeRed(round.task(), url);
   }
 
   /**
    * The same ask of the pipeline a deploy commit ran, which no round of the review request carries.
    */
-  public Verdict judgeDeploy(String taskId, String project, String pipelineUrl) {
-    return pipelineUrl.isBlank() ? Verdict.CODE : judgeRed(taskId, project, pipelineUrl);
+  public Verdict judgeDeploy(TaskProject taskProject, String pipelineUrl) {
+    return pipelineUrl.isBlank() ? Verdict.CODE : judgeRed(taskProject, pipelineUrl);
   }
 
   /** The deploy's pipeline went green: no retry is owed for it. */
@@ -66,11 +67,12 @@ public class RedCauses {
     retries.clearAll(taskId);
   }
 
-  private Verdict judgeRed(String taskId, String project, String pipelineUrl) {
+  private Verdict judgeRed(TaskProject taskProject, String pipelineUrl) {
+    String taskId = taskProject.taskId();
     if (!properties.waits()) {
       return Verdict.CODE;
     }
-    Answer<List<FailedJob>> failed = codeHost.failedJobs(project, pipelineUrl);
+    Answer<List<FailedJob>> failed = codeHost.failedJobs(taskProject.project(), pipelineUrl);
     if (failed.facts().isEmpty()) {
       log.atWarn()
           .setMessage("failed jobs unreadable")
@@ -90,15 +92,15 @@ public class RedCauses {
                   job.reason().isEmpty() ? job.name() : job.name() + " (" + job.reason() + ")")
               .collect(Collectors.joining(", ")));
     }
-    return waitOut(taskId, project, pipelineUrl, failed.facts().get());
+    return waitOut(taskProject, pipelineUrl, failed.facts().get());
   }
 
-  private Verdict waitOut(
-      String taskId, String project, String pipelineUrl, List<FailedJob> failed) {
+  private Verdict waitOut(TaskProject taskProject, String pipelineUrl, List<FailedJob> failed) {
+    String taskId = taskProject.taskId();
     String jobs = failed.stream().map(FailedJob::name).collect(Collectors.joining(", "));
     String reasons =
         failed.stream().map(FailedJob::reason).distinct().collect(Collectors.joining(", "));
-    Optional<InfraRetry> armed = retries.arm(taskId, project, pipelineUrl, jobs, reasons);
+    Optional<InfraRetry> armed = retries.arm(taskProject, pipelineUrl, jobs, reasons);
     return armed.isPresent()
         ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId))
         : Verdict.CODE;

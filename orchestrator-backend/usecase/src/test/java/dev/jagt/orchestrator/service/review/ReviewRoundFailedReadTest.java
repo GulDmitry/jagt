@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -24,6 +25,7 @@ class ReviewRoundFailedReadTest {
   private final ReviewReader reader = mock(ReviewReader.class);
   private final CodeHost host = mock(CodeHost.class);
   private final ReviewRound round = new ReviewRound(reader, host, new ReachLedger());
+  private final TaskProject task = new TaskProject("ABC-1", "proj");
   private final Answer<String> openAtEight =
       new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
 
@@ -40,11 +42,9 @@ class ReviewRoundFailedReadTest {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 
     Answer<ReviewFacts> first =
-        OriginContext.as(
-            ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+        OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
     Answer<ReviewFacts> second =
-        OriginContext.as(
-            ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+        OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(1)).read("ABC-1", "http://mr/1");
     assertThat(first.failure()).isEqualTo("lists 23 of 173");

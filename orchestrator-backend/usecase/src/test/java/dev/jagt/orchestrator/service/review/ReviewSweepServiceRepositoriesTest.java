@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -43,13 +44,13 @@ class ReviewSweepServiceRepositoriesTest {
             new ReviewFacts.Pipeline("success", "", ""),
             new ReviewFacts.Discussion(List.of("rename the field"), List.of(), List.of(), 0));
     ReviewRound reviewRound = mock(ReviewRound.class);
-    when(reviewRound.read("ABC-42", "web", "http://mr/web"))
+    when(reviewRound.read(new TaskProject("ABC-42", "web"), "http://mr/web"))
         .thenReturn(new Answer<>(Optional.of(threads), TokenUsage.NONE));
     RoundOutcome outcome = mock(RoundOutcome.class);
     when(outcome.settle(
             argThat(round ->
-                "ABC-42".equals(round.taskId())
-                    && "web".equals(round.project())
+                "ABC-42".equals(round.task().taskId())
+                    && "web".equals(round.task().project())
                     && "http://mr/web".equals(round.mrUrl())
                     && round.facts().equals(threads))))
         .thenReturn(

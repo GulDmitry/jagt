@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachHold;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -23,6 +24,7 @@ class ReviewRoundReachTest {
   private final CodeHost host = world.host();
   private final ReachHold hold = new ReachHold(world.ledger());
   private final ReviewRound round = world.round();
+  private final TaskProject taskProject = new TaskProject("ABC-1", "proj");
   private final TaskState task =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
           .repos(List.of(new TaskRepo("proj", "/wt", "https://mr/team/app.git", null)))
@@ -36,7 +38,7 @@ class ReviewRoundReachTest {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(rejected);
 
-    round.read("ABC-1", "proj", "http://mr/1");
+    round.read(taskProject, "http://mr/1");
 
     assertThat(hold.waitingOn(task)).contains("review read at mr");
   }
@@ -47,7 +49,7 @@ class ReviewRoundReachTest {
     when(reader.read("ABC-1", "http://mr/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "timed out"));
 
-    round.read("ABC-1", "proj", "http://mr/1");
+    round.read(taskProject, "http://mr/1");
 
     assertThat(hold.waitingOn(task)).isNull();
   }
@@ -57,9 +59,9 @@ class ReviewRoundReachTest {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(rejected).thenReturn(quietRound);
 
-    round.read("ABC-1", "proj", "http://mr/1");
+    round.read(taskProject, "http://mr/1");
     assertThat(hold.waitingOn(task)).isNotNull();
-    round.read("ABC-1", "proj", "http://mr/1");
+    round.read(taskProject, "http://mr/1");
 
     assertThat(hold.waitingOn(task)).isNull();
   }

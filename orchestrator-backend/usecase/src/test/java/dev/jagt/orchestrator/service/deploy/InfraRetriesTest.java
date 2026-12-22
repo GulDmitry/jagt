@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -65,7 +66,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> armed =
           retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(armed.orElseThrow().at()).isEqualTo(NOW.plusSeconds(300).toEpochMilli());
       assertThat(state.task("ABC-42").orElseThrow().checks().infraRetries())
@@ -78,7 +82,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> armed =
           retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(armed.orElseThrow().attempt()).isEqualTo(1);
       assertThat(armed.orElseThrow().of()).isEqualTo(2);
@@ -90,8 +97,7 @@ class InfraRetriesTest {
       InfraRetry first =
           retries
               .arm(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "https://host.invalid/p/1",
                   "unit-tests",
                   "runner_system_failure")
@@ -99,7 +105,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> again =
           retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(again).contains(first);
     }
@@ -114,7 +123,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> armed =
           retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(armed.orElseThrow().at()).isEqualTo(NOW.toEpochMilli());
     }
@@ -128,7 +140,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> armed =
           none.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(armed).isEmpty();
     }
@@ -148,7 +163,10 @@ class InfraRetriesTest {
 
       Optional<InfraRetry> armed =
           single.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure");
 
       assertThat(armed.orElseThrow().at()).isEqualTo(NOW.plusSeconds(7 * 60).toEpochMilli());
     }

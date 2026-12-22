@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,10 +44,14 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("running", "", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
-      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+      outcome.settle(
+          new RoundReading.Round(
+              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       verify(roundRecord)
-          .record(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+          .record(
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
     }
 
     @Test
@@ -57,8 +62,7 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       new ReviewFacts.Request(true, true, false, false, 0),
@@ -91,8 +95,7 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       new ReviewFacts.Request(true, false, false, false, 0),
@@ -110,8 +113,7 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       new ReviewFacts.Request(true, false, false, false, 0),
@@ -131,8 +133,7 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       new ReviewFacts.Request(true, true, false, false, 0),
@@ -158,7 +159,9 @@ class RoundOutcomeTest {
                   ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
 
       var result =
-          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+          outcome.settle(
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
     }
@@ -179,10 +182,14 @@ class RoundOutcomeTest {
                       """),
                   List.of(),
                   0));
-      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+      outcome.settle(
+          new RoundReading.Round(
+              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       var result =
-          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+          outcome.settle(
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message()).contains("waiting on the reviewer");
@@ -197,8 +204,7 @@ class RoundOutcomeTest {
       var result =
           outcome.settle(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       new ReviewFacts.Request(true, false, false, false, 0),
@@ -219,7 +225,9 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("failed", "", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
-      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+      outcome.settle(
+          new RoundReading.Round(
+              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
     }
@@ -232,7 +240,8 @@ class RoundOutcomeTest {
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
       when(roundRecord.record(
-              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt)))
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -242,7 +251,9 @@ class RoundOutcomeTest {
                   false));
 
       var result =
-          outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+          outcome.settle(
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
       assertThat(result.message())
@@ -259,7 +270,8 @@ class RoundOutcomeTest {
               new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1"), 0));
       ReviewFacts threadsOnly = facts.withoutChecks();
       when(roundRecord.record(
-              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt)))
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt)))
           .thenReturn(
               new RoundRecord.Recorded(
                   new RedCauses.Verdict(
@@ -268,7 +280,9 @@ class RoundOutcomeTest {
                       "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC"),
                   false));
 
-      outcome.settle(new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+      outcome.settle(
+          new RoundReading.Round(
+              new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
     }

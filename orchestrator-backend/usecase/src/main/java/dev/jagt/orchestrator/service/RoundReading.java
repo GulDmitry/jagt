@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -95,9 +96,7 @@ public class RoundReading {
     List<TaskRepo> kept = new ArrayList<>();
     List<ReviewFacts> rounds = new ArrayList<>();
     for (TaskRepo repo : reviewed) {
-      Answer<ReviewFacts> answer =
-          reviewRound.read(
-              taskId, Objects.requireNonNull(repo.project()), Objects.requireNonNull(repo.mrUrl()));
+      Answer<ReviewFacts> answer = readRequest(taskId, repo);
       Optional<ReviewFacts> read = answer.facts();
       if (read.isEmpty()) {
         return unreadable(repo, answer);
@@ -120,6 +119,12 @@ public class RoundReading {
     return kept.isEmpty()
         ? noRequest(taskId)
         : roundOf(taskId, kept, rounds, tip, Generation.of(Generation.Kind.HEAD, started));
+  }
+
+  private Answer<ReviewFacts> readRequest(String taskId, TaskRepo repo) {
+    return reviewRound.read(
+        new TaskProject(taskId, Objects.requireNonNull(repo.project())),
+        Objects.requireNonNull(repo.mrUrl()));
   }
 
   private static Refused unreadable(TaskRepo repo, Answer<ReviewFacts> answer) {
@@ -163,8 +168,7 @@ public class RoundReading {
                     RoundMerging.named(Objects.requireNonNull(kept.get(i).project()), read.get(i)))
                 .toList();
     return new Round(
-        taskId,
-        RoundMerging.checkedProject(kept, rounds),
+        new TaskProject(taskId, RoundMerging.checkedProject(kept, rounds)),
         kept.stream().map(TaskRepo::mrUrl).collect(Collectors.joining(", ")),
         RoundMerging.merged(rounds),
         tip,
@@ -185,11 +189,11 @@ public class RoundReading {
   }
 
   /**
-   * {@code project} is the repository whose pipeline the round's checks and failed jobs are; {@code
+   * {@code task} names the repository whose pipeline the round's checks and failed jobs are; {@code
    * readAt} the head the task had when the read began.
    */
   public record Round(
-      String taskId, String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
+      TaskProject task, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
       implements ReadOutcome {
 
     /** What the round's own read says of the checks: the word the sweep decides and relays by. */

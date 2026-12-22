@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -23,6 +24,7 @@ class ReviewRoundThreadsTest {
   private final ReviewReader reader = mock(ReviewReader.class);
   private final CodeHost host = mock(CodeHost.class);
   private final ReviewRound round = new ReviewRound(reader, host, new ReachLedger());
+  private final TaskProject task = new TaskProject("ABC-1", "proj");
 
   @BeforeEach
   void modelReadsRequestWithNoThreadAndHostHasNoFingerprint() {
@@ -49,7 +51,7 @@ class ReviewRoundThreadsTest {
                         List.of("301"), List.of("http://mr/1#note_1\nrev: fix this"), 173, "bot")),
                 TokenUsage.NONE));
 
-    ReviewFacts facts = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
+    ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 
     assertThat(facts.discussion().threads()).containsExactly("http://mr/1#note_1\nrev: fix this");
     assertThat(facts.discussion().omitted()).isEqualTo(172);
@@ -71,7 +73,7 @@ class ReviewRoundThreadsTest {
                         "bot")),
                 TokenUsage.NONE));
 
-    ReviewFacts facts = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
+    ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 
     assertThat(facts.discussion().threads()).isEmpty();
     assertThat(facts.discussion().awaitingReviewer())

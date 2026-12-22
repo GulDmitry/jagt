@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -41,7 +42,9 @@ public class ReviewRound {
   private final Reach reach;
   private final Map<String, LastRead> lastReads = Collections.synchronizedMap(new LastReads());
 
-  public Answer<ReviewFacts> read(String taskId, String project, String reviewRequestUrl) {
+  public Answer<ReviewFacts> read(TaskProject taskProject, String reviewRequestUrl) {
+    String taskId = taskProject.taskId();
+    String project = taskProject.project();
     Optional<String> fingerprint = fingerprint(project, reviewRequestUrl);
     Optional<Answer<OpenThreads>> notesFirst =
         fingerprint.map(_ -> codeHost.openThreads(project, reviewRequestUrl));

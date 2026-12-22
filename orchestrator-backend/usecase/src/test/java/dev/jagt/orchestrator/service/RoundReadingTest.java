@@ -11,13 +11,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,6 +55,9 @@ class RoundReadingTest {
   private final OwedRequests owed = mock(OwedRequests.class);
   private final RoundReading reading =
       new RoundReading(stateService, reviewReader, mergedRequests, owed);
+  private final TaskProject apiProject = new TaskProject("ABC-1", "api");
+  private final TaskProject webProject = new TaskProject("ABC-1", "web");
+  private final TaskProject oneProject = new TaskProject("ABC-1", "proj");
 
   @Nested
   class NoRequestAndUnreadable {
@@ -121,7 +124,7 @@ class RoundReadingTest {
                       .ticket(tb -> tb.alias("a1"))
                       .build()));
       when(owed.owingRequest(any())).thenReturn(List.of());
-      when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(UNREADABLE);
+      when(reviewReader.read(apiProject, "http://mr/api")).thenReturn(UNREADABLE);
 
       var read = reading.read("ABC-1");
 
@@ -136,7 +139,7 @@ class RoundReadingTest {
     @Test
     void reportsAnUnreadableReviewInsteadOfTreatingItAsClean() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(oneRepository));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1")).thenReturn(UNREADABLE);
+      when(reviewReader.read(oneProject, "http://mr/1")).thenReturn(UNREADABLE);
 
       var read = reading.read("ABC-1");
 
@@ -151,7 +154,7 @@ class RoundReadingTest {
     @Test
     void namesWhatStoppedAnUnreadableReviewOnOneLine() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(oneRepository));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1"))
+      when(reviewReader.read(oneProject, "http://mr/1"))
           .thenReturn(
               new Answer<>(
                   Optional.empty(),
@@ -176,9 +179,9 @@ class RoundReadingTest {
     @Test
     void failsTheWholeSweepWhenOneRepositoriesRequestCannotBeRead() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api"))
+      when(reviewReader.read(apiProject, "http://mr/api"))
           .thenReturn(reviewAnswer().withApproved(true).build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web")).thenReturn(UNREADABLE);
+      when(reviewReader.read(webProject, "http://mr/web")).thenReturn(UNREADABLE);
 
       var read = reading.read("ABC-1");
 
@@ -193,8 +196,8 @@ class RoundReadingTest {
     @Test
     void keepsThreadWaitingOnTheReviewerInOneOfSeveralRepositories() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(reviewAnswer().build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web"))
+      when(reviewReader.read(apiProject, "http://mr/api")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(webProject, "http://mr/web"))
           .thenReturn(
               reviewAnswer()
                   .withDiscussion(
@@ -215,8 +218,8 @@ class RoundReadingTest {
     @Test
     void holdsTaskBackWhileOneOfItsRepositoriesIsStillBuilding() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(reviewAnswer().build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web"))
+      when(reviewReader.read(apiProject, "http://mr/api")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(webProject, "http://mr/web"))
           .thenReturn(reviewAnswer().withStatus("running").build());
 
       var read = reading.read("ABC-1");
@@ -230,9 +233,9 @@ class RoundReadingTest {
     @Test
     void isApprovedOnlyWhenEveryRepositoryIs() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api"))
+      when(reviewReader.read(apiProject, "http://mr/api"))
           .thenReturn(reviewAnswer().withApproved(true).build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(webProject, "http://mr/web")).thenReturn(reviewAnswer().build());
 
       var read = reading.read("ABC-1");
 
@@ -245,7 +248,7 @@ class RoundReadingTest {
     @Test
     void namesTheRepositoryEachThreadCameFrom() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api"))
+      when(reviewReader.read(apiProject, "http://mr/api"))
           .thenReturn(
               reviewAnswer()
                   .withDiscussion(
@@ -255,7 +258,7 @@ class RoundReadingTest {
                           List.of(),
                           0))
                   .build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web"))
+      when(reviewReader.read(webProject, "http://mr/web"))
           .thenReturn(
               reviewAnswer()
                   .withDiscussion(
@@ -281,8 +284,8 @@ class RoundReadingTest {
     @Test
     void quotesTheLogOfTheRepositoryThatFailedRatherThanOfTheGreenOne() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(reviewAnswer().build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web"))
+      when(reviewReader.read(apiProject, "http://mr/api")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(webProject, "http://mr/web"))
           .thenReturn(
               reviewAnswer()
                   .withStatus("failed")
@@ -302,8 +305,8 @@ class RoundReadingTest {
     @Test
     void carriesTheProjectWhosePipelineTheRoundsChecksAre() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(reviewAnswer().build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/web"))
+      when(reviewReader.read(apiProject, "http://mr/api")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(webProject, "http://mr/web"))
           .thenReturn(
               reviewAnswer()
                   .withStatus("failed")
@@ -315,7 +318,8 @@ class RoundReadingTest {
 
       assertThat(read)
           .isInstanceOfSatisfying(
-              RoundReading.Round.class, round -> assertThat(round.project()).isEqualTo("web"));
+              RoundReading.Round.class,
+              round -> assertThat(round.task().project()).isEqualTo("web"));
     }
   }
 
@@ -326,7 +330,7 @@ class RoundReadingTest {
       when(stateService.task("ABC-1"))
           .thenReturn(Optional.of(oneRepository.withChecks(c -> c.withHead("proj=aaa"))))
           .thenReturn(Optional.of(oneRepository.withChecks(c -> c.withHead("proj=bbb"))));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1")).thenReturn(reviewAnswer().build());
+      when(reviewReader.read(oneProject, "http://mr/1")).thenReturn(reviewAnswer().build());
 
       var read = reading.read("ABC-1");
 
@@ -334,8 +338,7 @@ class RoundReadingTest {
           .isInstanceOfSatisfying(
               RoundReading.Round.class,
               round ->
-                  assertThat(round.readAt())
-                      .isEqualTo(new Generation(Generation.Kind.HEAD, "proj=aaa")));
+                  assertThat(round.readAt()).hasToString("Generation[kind=HEAD, at=proj=aaa]"));
     }
 
     @ParameterizedTest
@@ -352,9 +355,9 @@ class RoundReadingTest {
                               TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")))
                       .ticket(tb -> tb.alias("a1"))
                       .build()));
-      when(reviewReader.read("ABC-1", "api", "http://mr/1"))
+      when(reviewReader.read(apiProject, "http://mr/1"))
           .thenReturn(reviewAnswer().withOpenedAt(apiOpenedAt).withStatus("running").build());
-      when(reviewReader.read("ABC-1", "web", "http://mr/2"))
+      when(reviewReader.read(webProject, "http://mr/2"))
           .thenReturn(
               reviewAnswer().withOpenedAt(1_700_000_000_000L).withStatus("running").build());
 
@@ -375,7 +378,7 @@ class RoundReadingTest {
               new ReviewFacts.Request(true, true, false, false, 7),
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of(), 0));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1"))
+      when(reviewReader.read(oneProject, "http://mr/1"))
           .thenReturn(new Answer<>(Optional.of(facts), TokenUsage.NONE));
 
       var read = reading.read("ABC-1");
@@ -395,7 +398,7 @@ class RoundReadingTest {
     @Test
     void refusesRoundWhoseRequestTheHostSaysDoesNotExist() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(oneRepository));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1"))
+      when(reviewReader.read(oneProject, "http://mr/1"))
           .thenReturn(reviewAnswer().withExists(false).withStatus("").build());
 
       var read = reading.read("ABC-1");
@@ -414,7 +417,7 @@ class RoundReadingTest {
     @Test
     void callsRequestClosedOnTheHostGoneAndNamesIt() {
       when(stateService.task("ABC-1")).thenReturn(Optional.of(oneRepository));
-      when(reviewReader.read("ABC-1", "proj", "http://mr/1"))
+      when(reviewReader.read(oneProject, "http://mr/1"))
           .thenReturn(reviewAnswer().withClosed(true).withStatus("none").build());
 
       var read = reading.read("ABC-1");
@@ -432,9 +435,9 @@ class RoundReadingTest {
     @Test
     void judgesTheRemainingRepositoriesWhereOneRequestWasClosedAndLeftTheTask() {
       when(stateService.task("ABC-42")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-42", "api", "http://mr/api"))
+      when(reviewReader.read(new TaskProject("ABC-42", "api"), "http://mr/api"))
           .thenReturn(reviewAnswer().withApproved(true).build());
-      when(reviewReader.read("ABC-42", "web", "http://mr/web"))
+      when(reviewReader.read(new TaskProject("ABC-42", "web"), "http://mr/web"))
           .thenReturn(reviewAnswer().withClosed(true).withStatus("none").build());
       when(mergedRequests.hostSaidClosed("ABC-42", web)).thenReturn(true);
 
@@ -444,7 +447,7 @@ class RoundReadingTest {
           .isInstanceOfSatisfying(
               RoundReading.Round.class,
               round -> {
-                assertThat(round.project()).isEqualTo("api");
+                assertThat(round.task().project()).isEqualTo("api");
                 assertThat(round.mrUrl()).isEqualTo("http://mr/api");
                 assertThat(round.facts().request().approved()).isTrue();
               });
@@ -453,7 +456,7 @@ class RoundReadingTest {
     @Test
     void callsRequestTheHostSaysDoesNotExistGoneWhateverElseTheTaskHolds() {
       when(stateService.task("ABC-42")).thenReturn(Optional.of(bothRepos));
-      when(reviewReader.read("ABC-42", "api", "http://mr/api"))
+      when(reviewReader.read(new TaskProject("ABC-42", "api"), "http://mr/api"))
           .thenReturn(reviewAnswer().withExists(false).withStatus("").build());
 
       var read = reading.read("ABC-42");
@@ -476,7 +479,7 @@ class RoundReadingTest {
                       .repos(List.of(api, new TaskRepo("docs", "/docs-wt", null, null)))
                       .ticket(tb -> tb.alias("a1"))
                       .build()));
-      when(reviewReader.read("ABC-42", "api", "http://mr/api"))
+      when(reviewReader.read(new TaskProject("ABC-42", "api"), "http://mr/api"))
           .thenReturn(reviewAnswer().withClosed(true).withStatus("none").build());
       when(mergedRequests.hostSaidClosed("ABC-42", api)).thenReturn(true);
 

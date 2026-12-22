@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -26,6 +27,7 @@ class ReviewRoundTest {
   private final ReviewReader reader = world.reader();
   private final CodeHost host = world.host();
   private final ReviewRound round = world.round();
+  private final TaskProject task = new TaskProject("ABC-1", "proj");
   private final Answer<ReviewFacts> renamedFirst =
       new Answer<>(
           Optional.of(
@@ -58,8 +60,8 @@ class ReviewRoundTest {
             new Answer<>(
                 Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
 
-    ReviewFacts first = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
-    ReviewFacts second = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
+    ReviewFacts first = round.read(task, "http://mr/1").facts().orElseThrow();
+    ReviewFacts second = round.read(task, "http://mr/1").facts().orElseThrow();
 
     assertThat(first.noteKey().sameAs(second.noteKey())).isTrue();
     assertThat(first.discussion().newestNotes()).containsExactly("301");
@@ -72,7 +74,7 @@ class ReviewRoundTest {
     when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "gh exited 1"));
 
-    ReviewFacts facts = round.read("ABC-1", "proj", "http://mr/1").facts().orElseThrow();
+    ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 
     assertThat(facts.discussion().newestNotes()).isEmpty();
   }
@@ -90,7 +92,7 @@ class ReviewRoundTest {
                 TokenUsage.NONE));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
 
-    round.read("ABC-1", "proj", "http://mr/1");
+    round.read(task, "http://mr/1");
 
     verify(host, never()).openThreads("proj", "http://mr/1");
   }
@@ -108,10 +110,9 @@ class ReviewRoundTest {
                 new TokenUsage(1, 900, 0, 40, 0.06)));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
     Answer<ReviewFacts> second =
-        OriginContext.as(
-            ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+        OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(1)).read("ABC-1", "http://mr/1");
     assertThat(second.facts().orElseThrow().request().approved()).isTrue();
@@ -124,8 +125,8 @@ class ReviewRoundTest {
         .thenReturn(openAtEight)
         .thenReturn(new Answer<>(Optional.of("OPEN 2026-11-09T08:30:00Z abc123"), TokenUsage.NONE));
 
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(2)).read("ABC-1", "http://mr/1");
   }
@@ -139,8 +140,8 @@ class ReviewRoundTest {
             new Answer<>(
                 Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
 
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(2)).read("ABC-1", "http://mr/1");
   }
@@ -151,8 +152,8 @@ class ReviewRoundTest {
     when(host.requestFingerprint("proj", "http://mr/1"))
         .thenReturn(new Answer<>(Optional.ofNullable(fingerprint), TokenUsage.NONE));
 
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(2)).read("ABC-1", "http://mr/1");
   }
@@ -161,8 +162,8 @@ class ReviewRoundTest {
   void readsAnUnchangedRequestAgainWhenHumanAsksForTheSweep() {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 
-    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read("ABC-1", "proj", "http://mr/1"));
-    OriginContext.as(ActionOrigin.BOARD, () -> round.read("ABC-1", "proj", "http://mr/1"));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
+    OriginContext.as(ActionOrigin.BOARD, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(2)).read("ABC-1", "http://mr/1");
   }

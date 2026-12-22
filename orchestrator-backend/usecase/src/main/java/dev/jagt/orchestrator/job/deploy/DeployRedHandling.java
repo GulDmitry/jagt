@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.job.deploy.DeployPipelines.Kind;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines.Reading;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.RedCauses;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.DeployRedLine;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -50,7 +51,7 @@ class DeployRedHandling {
       String at,
       String url) {
     String project = landed.project();
-    RedCauses.Verdict verdict = causes.judgeDeploy(taskId, project, url);
+    RedCauses.Verdict verdict = causes.judgeDeploy(new TaskProject(taskId, project), url);
     if (verdict.cause() == RedCause.INFRASTRUCTURE) {
       return Reading.waiting(at + "red on infrastructure, " + verdict.waiting());
     }

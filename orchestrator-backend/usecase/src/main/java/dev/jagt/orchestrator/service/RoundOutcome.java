@@ -26,7 +26,7 @@ public class RoundOutcome {
     // THIS round's own read is what decides and what is relayed; the word the CARD carries is the
     // last one a round managed to read, and a green nobody looked at must not mark the task
     // REVIEWED.
-    String taskId = round.taskId();
+    String taskId = round.task().taskId();
     String said = round.said();
     ReviewFacts r = round.facts();
     RoundRecord.Recorded recorded = roundRecord.record(round);
@@ -64,7 +64,7 @@ public class RoundOutcome {
   }
 
   private SweepResult open(RoundReading.Round round, ReviewFacts r, boolean held, String waiting) {
-    String taskId = round.taskId();
+    String taskId = round.task().taskId();
     String said = round.said();
     if (held
         && r.discussion().threads().isEmpty()
