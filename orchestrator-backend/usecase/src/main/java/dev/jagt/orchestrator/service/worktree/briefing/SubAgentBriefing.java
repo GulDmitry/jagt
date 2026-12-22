@@ -10,10 +10,11 @@ import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,7 +44,7 @@ public class SubAgentBriefing {
       AutoplanConfig autoplan,
       VisualizeConfig visualize,
       DiagnoseConfig diagnose,
-      Collection<String> projects) {
+      Map<String, ProjectConfig> projects) {
     String taskId = request.taskId();
     String switches = switches(request, autoplan, visualize, diagnose);
     return task(
@@ -76,13 +77,13 @@ public class SubAgentBriefing {
       AutoplanConfig autoplan,
       VisualizeConfig visualize,
       DiagnoseConfig diagnose,
-      Collection<String> projects) {
+      Map<String, ProjectConfig> projects) {
     String switches = switches(request, autoplan, visualize, diagnose);
     return scratch(
             request.taskId(),
             request.taskId(),
             boardUrl.ofTask(request.taskId()),
-            BriefingRepos.keys(projects))
+            BriefingRepos.keys(projects.keySet()))
         + brief
             .section(Step.CONTEXT)
             .filter(context -> !context.isBlank())

@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.worktree.briefing;
 
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -11,14 +13,31 @@ final class BriefingRepos {
 
   private BriefingRepos() {}
 
-  static String askable(Collection<String> projects, List<NewRepo> repos) {
+  static String askable(Map<String, ProjectConfig> projects, List<NewRepo> repos) {
     List<String> held = repos.stream().map(NewRepo::project).toList();
-    List<String> others = projects.stream().filter(key -> !held.contains(key)).toList();
+    String others =
+        projects.entrySet().stream()
+            .filter(project -> !held.contains(project.getKey()))
+            .map(project -> "\n  - " + described(project.getKey(), project.getValue()))
+            .collect(Collectors.joining());
     return others.isEmpty()
         ? "No other project is configured: there is no repository to ask for."
-        : "Other projects, by key: "
-            + keys(others)
-            + ". Their code is reached by asking for one (hard_safety), never by a clone on disk.";
+        : "Other projects, with where each is read:"
+            + others
+            + "\n  Their code is reached by asking for one (hard_safety), never by a clone on"
+            + " disk.";
+  }
+
+  private static String described(String key, ProjectConfig project) {
+    String about = project.about();
+    return "`"
+        + key
+        + "` — "
+        + (about == null || about.isBlank() ? "" : about + ", ")
+        + "read at "
+        + project.path()
+        + " on "
+        + project.baseBranch();
   }
 
   static String keys(Collection<String> projects) {
