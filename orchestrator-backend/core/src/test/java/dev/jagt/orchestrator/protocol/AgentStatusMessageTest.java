@@ -428,7 +428,9 @@ class AgentStatusMessageTest {
 
       assertThat(
               said.violations(
-                  MessageContext.NONE.withSwitchesOn(List.of("visualize")).withVisualMissing(true)))
+                  MessageContext.NONE
+                      .withSwitchesOn(List.of("visualize"))
+                      .withVisualProblem(() -> "write task_visual.md first")))
           .singleElement()
           .satisfies(violation -> assertThat(violation.expected()).contains("task_visual.md"));
     }
@@ -465,7 +467,9 @@ class AgentStatusMessageTest {
 
       assertThat(
               said.violations(
-                  MessageContext.NONE.withSwitchesOn(List.of("visualize")).withVisualMissing(true)))
+                  MessageContext.NONE
+                      .withSwitchesOn(List.of("visualize"))
+                      .withVisualProblem(() -> "write task_visual.md first")))
           .isEmpty();
     }
 

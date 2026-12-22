@@ -6,10 +6,16 @@ dependencies {
     api project(':usecase')
     implementation 'org.springframework.boot:spring-boot-starter'
     implementation 'tools.jackson.core:jackson-databind'
-    implementation libs.java.diff.utils
-    implementation libs.resilience4j.circuitbreaker
+    implementation libs.java.diff.utils, libs.resilience4j.circuitbreaker, libs.bundles.graal
     testImplementation testFixtures(project(':usecase'))
     testImplementation 'org.springframework.boot:spring-boot-starter-jackson'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processTestResources {
+    from('../../board/vendor') {
+        include 'mermaid.min.js'
+        into 'static/vendor'
+    }
 }

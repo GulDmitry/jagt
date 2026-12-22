@@ -68,8 +68,8 @@ final class BriefingSentences {
             + " edit. A frontend change gets an ASCII sketch of each screen, one fenced block per"
             + " screen. A backend change gets Mermaid (class, sequence or ER diagram, in a mermaid"
             + " fence) and markdown tables: an ER diagram draws every reference between the tables,"
-            + " a sequence diagram every call between servers, services and the database; no `;` in"
-            + " a Mermaid label, where it ends the statement. Pictures over prose. The picture"
+            + " a sequence diagram every call between servers, services and the database. Pictures"
+            + " over prose. The picture"
             + " repeats the plan and never replaces it: plan.md holds every field, table and"
             + " row too."
         : "";
