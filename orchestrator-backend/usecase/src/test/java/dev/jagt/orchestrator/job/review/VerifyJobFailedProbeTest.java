@@ -89,4 +89,28 @@ class VerifyJobFailedProbeTest {
             SessionStanding.of(state.task("ABC-42").orElseThrow()));
     verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-42");
   }
+
+  @Test
+  void listsProbeUnverifiedNamingTheToolErrorInsteadOfRelayingWhereTheBuildToolCrashed() {
+    Probe crashed =
+        Probe.specified(Probe.Kind.COMMAND, List.of("./gradlew", "test"), 0)
+            .probed(
+                false, "exit 1\n> java.nio.file.NoSuchFileException: /wt/build/test-results/x.bin");
+    when(verification.probed(eq("ABC-42"), any(), any())).thenReturn(List.of(crashed));
+
+    job.runOn(state.tasks());
+
+    verify(relay, never())
+        .relay(
+            anyString(),
+            any(Step.class),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class));
+    assertThat(state.task("ABC-42").orElseThrow().checks().unverified())
+        .containsExactly(
+            "command ./gradlew test: java.nio.file.NoSuchFileException:"
+                + " /wt/build/test-results/x.bin");
+    verify(statusReports).verified(true, "verified", "ABC-42");
+  }
 }

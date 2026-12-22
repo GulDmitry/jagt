@@ -156,15 +156,10 @@ A read naming no flow runs nothing and adds no row.
 ### Requirement: An approved plan drops its unaffected repositories
 On approval every repository tagged unaffected SHALL leave the task (`UnaffectedRepos`).
 
-#### Scenario: A repository the change does not touch
+#### Scenario: A repository the change does not touch, holding own commits, or the primary
 - **WHEN** the plan lists `- [unaffected: only the API changes] web` and is approved
 - **THEN** the plan passes, and `web` leaves the task: its checkout is removed, its branch is kept and the session is told
-
-#### Scenario: An unaffected repository holding own commits
-- **WHEN** the approved plan lists `- [unaffected: only the API changes] web` and the task's branch in `web` holds own commits
-- **THEN** `web` stays on the task and an INFO line says why
-
-#### Scenario: The primary repository marked unaffected
+- **WHEN** the task's branch in `web` holds own commits **THEN** `web` stays on the task and an INFO line says why
 - **WHEN** the approved plan lists `- [unaffected: only the web changes] api` and `api` is the primary
 - **THEN** `api` stays on the task with its checkout, which holds the session's
 
@@ -181,14 +176,23 @@ A `command` probe running `compose exec` SHALL have a `compose up` probe of the 
 (probes run one by one, no shell); else the plan is refused as `validation`, naming the probe and the fix.
 An `UNCHANGED_FAILURE` stop's next step SHALL name a probe needing a stack it does not start.
 
-#### Scenario: An exec with no stack up
+#### Scenario: An exec with no stack up, or the stack started first
 - **WHEN** a plan lists `command docker compose exec app ./check` and no `compose up` probe of its repository before it
 - **THEN** the report is refused as `validation`, naming the probe and the `compose up` probe to list first
-
-#### Scenario: The stack is started first
 - **WHEN** a `command docker compose up -d --wait` probe of that repository is listed before the exec
 - **THEN** the plan passes the check
 
 #### Scenario: A task stops on the same failure
 - **WHEN** a task stops on `UNCHANGED_FAILURE`
 - **THEN** the hover's next step names a probe execing into a stack no earlier probe starts
+
+### Requirement: A build tool's own crash is no verdict on the code
+A verify command or probe failing on the build tool's own exception, no test failed, SHALL run once more and not be relayed.
+A second such failure SHALL list the check unverified, naming the tool error; the task goes to the human, never stopped as `UNCHANGED_FAILURE`.
+
+#### Scenario: A build tool crashes on its own files
+- **WHEN** a probe exits 1 on `java.nio.file.NoSuchFileException` under `build/test-results` and no test failed
+- **THEN** it runs once more and nothing is relayed
+- **WHEN** the second run fails the same way
+- **THEN** the check is listed unverified, naming the exception, and the task is not stopped
+- **WHEN** the output names a failed test as well **THEN** it is relayed as the tree's failure
