@@ -158,7 +158,7 @@ says it waits. Any other seam only shows the mark. A task's own failed work stil
 - **WHEN** a needed code-host reach stands, a ship holds on it and no other read goes through that host
 - **THEN** a background read of the host's CLI sign-in state runs every minute; its first success clears the mark, the ship runs next
 - **WHEN** no needed code-host reach stands **THEN** no such read runs; a failed one keeps the mark
-- **WHEN** a verify probe fails twice on an unchanged tree on a registry-fetch line saying 401 or 403
+- **WHEN** a verify probe or command fails on a registry-fetch line saying 401 or 403
 - **THEN** the check is listed unverified, the task not stopped
 - **WHEN** a verify fails on a test assertion line saying 403, no line fetching from a registry **THEN** the failure is the tree's own
 - **WHEN** one repository's verify fails on a rejected registry credential and another's on a test **THEN** the first is unverified, the other failed
