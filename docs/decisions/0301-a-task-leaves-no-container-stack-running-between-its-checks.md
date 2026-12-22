@@ -18,7 +18,8 @@ Accepted 2026-12-22.
   `stop` stays the removal's `down -v`.
 - jagt calls `suspend` at two points, each the one gate its path crosses:
   - the end of a verification (`VerifyJob`), which runs every probe and the project's command;
-  - the hand-over of a task to REVIEW_PENDING, CI_POLLING or a stop.
+  - the hand-over of a task to REVIEW_PENDING, CI_POLLING or a stop (`StackHandOver`, one listener on the state write,
+    the gate every status change crosses); it raises `start-triggers` to 60.
 - No core or service code names a technology; each driver implements `suspend` (`none` does nothing).
 - A failure is one WARN naming the cause and the stacks left running; it never stops a move.
 
