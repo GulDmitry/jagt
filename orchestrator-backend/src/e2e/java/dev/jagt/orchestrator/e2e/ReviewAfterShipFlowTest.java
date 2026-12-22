@@ -7,6 +7,7 @@ import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -37,6 +38,8 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
+  @MockitoSpyBean private CodeHost codeHost;
+
   private final ReviewWorldModel world;
   private String shipped;
 
@@ -64,6 +67,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
     FlowHarness flow = world.getFlow();
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(new Answer<>(Optional.ofNullable(round.round()), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, round.threads());
 
     assertThat(flow.agent().act("sweep")).contains(round.sentence());
     flow.awaits().awaitRun("reconcile");
@@ -92,11 +96,8 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
         .contains(ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE);
 
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    reviewFacts().withThreads(List.of("bot (Widget.kt:12): tighten this")).build()),
-                TokenUsage.NONE));
+        .thenReturn(new Answer<>(Optional.of(reviewFacts().build()), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of("bot (Widget.kt:12): tighten this"));
     flow.agent().act("sweep");
     assertThat(Files.readString(flow.paths().worktree().resolve("task_context.md")))
         .contains("bot (Widget.kt:12): tighten this", "Do NOT push or post anything yourself");
@@ -129,6 +130,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(
             new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of());
     assertThat(flow.agent().act("sweep")).contains("approved, checks success");
     flow.awaits().awaitRun("reconcile");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.APPROVED);
