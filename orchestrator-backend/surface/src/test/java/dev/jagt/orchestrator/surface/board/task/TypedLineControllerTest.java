@@ -9,21 +9,17 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.CommandService;
-import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.SessionTyping;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TypedLineControllerTest {
 
-  private final NaturalLanguageDispatch naturalLanguage = mock(NaturalLanguageDispatch.class);
   private final SessionTyping typing = mock(SessionTyping.class);
-  private final SessionScreens screens = mock(SessionScreens.class);
   private final CommandService commands = mock(CommandService.class);
-  private final TypedLineController api =
-      new TypedLineController(naturalLanguage, typing, screens, commands);
+  private final TaskRefs refs = mock(TaskRefs.class);
+  private final TypedLineController api = new TypedLineController(typing, commands, refs);
 
   @Test
   void saysLineToTheSessionOfTheTaskTheReportIsAbout() {
@@ -76,28 +72,29 @@ class TypedLineControllerTest {
   }
 
   @Test
-  void liveWindowWithBlankScreenIsHeldNotMissing() {
-    when(screens.screen("a1")).thenReturn(Optional.of(""));
+  void namesTheTaskWhenLineIsSaid() {
+    when(typing.say("p3", "yes")).thenReturn("Said to the agent.");
+    when(refs.of("p3")).thenReturn(new TaskRefs.Ref("ABC-42", "p3"));
 
-    assertThat(api.screen("a1")).isEqualTo(new TypedLineController.Screen(true, ""));
+    assertThat(api.say("p3", new TypedLineController.LineRequest("yes")).about())
+        .isEqualTo(new TaskRefs.Ref("ABC-42", "p3"));
   }
 
   @Test
-  void sessionNoWindowHoldsIsNotHeld() {
-    when(screens.screen("a1")).thenReturn(Optional.empty());
+  void namesTheTaskWhenLineIsRun() {
+    when(commands.executeLine("p3", TaskAction.RUN, "ls")).thenReturn("Run in the agent's window.");
+    when(refs.of("p3")).thenReturn(new TaskRefs.Ref("ABC-42", "p3"));
 
-    assertThat(api.screen("a1")).isEqualTo(new TypedLineController.Screen(false, ""));
+    assertThat(api.run("p3", new TypedLineController.LineRequest("ls")).about())
+        .isEqualTo(new TaskRefs.Ref("ABC-42", "p3"));
   }
 
   @Test
-  void passesPaletteTextToTheDispatcherAndReturnsItsAnswerUnchanged() {
-    when(naturalLanguage.interpret("ship the login task"))
-        .thenReturn("understood as `ship a2` — ship a2: pushed");
+  void namesTheTaskWhenKeyIsPressed() {
+    when(typing.press("p3", WindowInput.Key.CTRL_C)).thenReturn("Pressed CTRL_C.");
+    when(refs.of("p3")).thenReturn(new TaskRefs.Ref("ABC-42", "p3"));
 
-    assertThat(
-            api.interpret(new TypedLineController.InterpretRequest("ship the login task"))
-                .message())
-        .isEqualTo("understood as `ship a2` — ship a2: pushed");
-    verifyNoInteractions(typing);
+    assertThat(api.key("p3", new TypedLineController.KeyRequest("CTRL_C")).about())
+        .isEqualTo(new TaskRefs.Ref("ABC-42", "p3"));
   }
 }

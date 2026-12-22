@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.surface.board.task;
+package dev.jagt.orchestrator.surface.board.terminal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,6 +7,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
+import dev.jagt.orchestrator.surface.board.task.TaskRefs;
+import dev.jagt.orchestrator.surface.board.task.TypedLineController;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -19,14 +21,14 @@ class WindowsControllerTest {
   void showsTheScreenOfAnOpenWindow() {
     when(windows.screen("login")).thenReturn(Optional.of("$ prompt"));
 
-    assertThat(api.screen("login")).isEqualTo(new TypedLineController.Screen(true, "$ prompt"));
+    assertThat(api.screen("login")).isEqualTo(new SessionScreenController.Screen(true, "$ prompt"));
   }
 
   @Test
   void showsNoScreenForTheWindowThatIsClosed() {
     when(windows.screen("login")).thenReturn(Optional.empty());
 
-    assertThat(api.screen("login")).isEqualTo(new TypedLineController.Screen(false, ""));
+    assertThat(api.screen("login")).isEqualTo(new SessionScreenController.Screen(false, ""));
   }
 
   @Test
@@ -35,6 +37,14 @@ class WindowsControllerTest {
 
     assertThat(api.say("login", new TypedLineController.LineRequest(" yes ")).message())
         .isEqualTo("Said to login.");
+  }
+
+  @Test
+  void namesNoTaskWhenLineIsSaidToWindow() {
+    when(windows.say("login", "yes")).thenReturn("Said to login.");
+
+    assertThat(api.say("login", new TypedLineController.LineRequest("yes")).about())
+        .isEqualTo(TaskRefs.Ref.none());
   }
 
   @Test

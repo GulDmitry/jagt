@@ -14,6 +14,7 @@
     "core/i18n.js",
     "core/logline.js",
     "core/store.js",
+    "core/tasklink.js",
     "core/time.js",
     "components/cardfacts.js",
     "components/facts.js",
