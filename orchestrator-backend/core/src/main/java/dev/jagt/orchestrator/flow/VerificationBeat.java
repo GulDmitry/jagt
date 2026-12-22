@@ -43,6 +43,12 @@ public final class VerificationBeat {
                     last.generation())));
   }
 
+  /** Whether a failure repeating one already relayed was read at this stay at the status. */
+  public static boolean failedAgain(TaskState task) {
+    StepBeat last = current(task, task.standing().beats().get(STEP));
+    return last != null && last.reds() > 0;
+  }
+
   /** {@code task} whose verification reads start afresh, a lift having ended the stop they set. */
   public static TaskState cleared(TaskState task) {
     return task.withStanding(s -> s.withoutBeat(STEP));

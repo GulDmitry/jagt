@@ -18,12 +18,12 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.StepBeat;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -61,13 +61,16 @@ class VerifyJobCommandFailureTest {
   }
 
   @Test
-  void recordsTheRepeatedFailureForTheRowInsteadOfRelayingOrStoppingTheTreeAgain() {
+  void runsTheCheckOnceMoreOnTheTreeItFailedOnAndRecordsTheNewOutputWithoutRelaying() {
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    when(verification.failures(any(), any()))
+        .thenReturn(List.of("[proj] `./gradlew test` exited 1\nfirst"))
+        .thenReturn(List.of("[proj] `./gradlew test` exited 1\nsecond"));
     job.runOn(state.tasks());
 
     job.runOn(state.tasks());
 
-    verify(verification).failures(any(), any());
+    verify(verification, times(2)).failures(any(), any());
     verify(relay, times(1))
         .relay(
             eq("ABC-1"),
@@ -76,12 +79,45 @@ class VerifyJobCommandFailureTest {
             eq(StepRelay.Delivery.ROUND),
             any(SessionStanding.class));
     verify(statusReports, never()).verified(eq(true), any(), any());
-    TaskState task = state.task("ABC-1").orElseThrow();
-    assertThat(task.work().stop()).isNull();
-    assertThat(task.standing().beats())
+    assertThat(state.task("ABC-1").orElseThrow().work().stop()).isNull();
+    assertThat(
+            state
+                .task("ABC-1")
+                .orElseThrow()
+                .round()
+                .toldOrNone()
+                .valueOf(ToldOnce.Kind.VERIFY_OUTPUT))
+        .contains("second");
+    assertThat(state.task("ABC-1").orElseThrow().standing().beats())
         .extractingByKey("VERIFICATION")
         .extracting(StepBeat::reds)
         .isEqualTo(1);
+  }
+
+  @Test
+  void handsBackAsUsualWhenTheCheckPassesOnTheTreeItFailedOn() {
+    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    when(verification.failures(any(), any()))
+        .thenReturn(List.of("[proj] `npm test` exited 1\nCannot find module"))
+        .thenReturn(List.of());
+    when(verification.probed(any(), any(), any())).thenReturn(List.of());
+    job.runOn(state.tasks());
+
+    job.runOn(state.tasks());
+
+    verify(statusReports).verified(true, "verified", "ABC-1");
+    assertThat(state.task("ABC-1").orElseThrow().work().stop()).isNull();
+  }
+
+  @Test
+  void runsNoThirdTimeWhileTheStopOfTheRepeatedRedIsPending() {
+    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    job.runOn(state.tasks());
+    job.runOn(state.tasks());
+
+    job.runOn(state.tasks());
+
+    verify(verification, times(2)).failures(any(), any());
   }
 
   @Test
@@ -96,9 +132,9 @@ class VerifyJobCommandFailureTest {
 
     job.runOn(state.tasks());
 
-    TaskState task = state.task("ABC-1").orElseThrow();
-    assertThat(task.checks().unverified()).containsExactly("[proj] `./gradlew test` exited 1");
-    assertThat(task.work().stop()).isNull();
+    assertThat(state.task("ABC-1").orElseThrow().checks().unverified())
+        .containsExactly("[proj] `./gradlew test` exited 1");
+    assertThat(state.task("ABC-1").orElseThrow().work().stop()).isNull();
     verify(relay, never())
         .relay(
             anyString(),

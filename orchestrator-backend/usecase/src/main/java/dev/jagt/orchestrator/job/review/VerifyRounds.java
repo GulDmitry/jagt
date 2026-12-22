@@ -32,8 +32,29 @@ class VerifyRounds {
     stateService.reduce(taskId, (_, current) -> VerificationBeat.started(current, clock.millis()));
   }
 
-  void failedAgain(String taskId) {
-    stateService.reduce(taskId, (_, current) -> VerificationBeat.repeated(current));
+  /**
+   * A tree whose failure was already relayed, its re-run's red read: the stop waits for the
+   * reconcile pass, so no third run precedes it.
+   */
+  boolean stopPending(TaskState read, Optional<String> key) {
+    return repeatsTree(read, key) && VerificationBeat.failedAgain(read);
+  }
+
+  private void failedAgain(String taskId, String facts) {
+    stateService.reduce(
+        taskId,
+        (reducer, current) ->
+            VerificationBeat.repeated(
+                reducer.gates().told(current, ToldOnce.Kind.VERIFY_OUTPUT, cut(facts))));
+  }
+
+  private static boolean repeatsTree(TaskState read, Optional<String> key) {
+    return key.filter(tree -> read.round().toldOrNone().said(ToldOnce.Kind.VERIFY_FAILED, tree))
+        .isPresent();
+  }
+
+  private static String cut(String facts) {
+    return facts.substring(0, Math.min(facts.length(), TaskStops.MAX_EVIDENCE + 1));
   }
 
   void unverified(String taskId, List<String> names) {
@@ -70,6 +91,10 @@ class VerifyRounds {
    */
   void returned(
       String taskId, TaskState read, Optional<String> key, Step step, String facts, String said) {
+    if (repeatsTree(read, key)) {
+      failedAgain(taskId, facts);
+      return;
+    }
     boolean told;
     try {
       told = relay.relay(taskId, step, facts, StepRelay.Delivery.ROUND, SessionStanding.of(read));
@@ -86,8 +111,7 @@ class VerifyRounds {
                       .told(
                           reducer.gates().told(current, ToldOnce.Kind.VERIFY_FAILED, failing),
                           ToldOnce.Kind.VERIFY_OUTPUT,
-                          facts.substring(
-                              0, Math.min(facts.length(), TaskStops.MAX_EVIDENCE + 1)))));
+                          cut(facts))));
     } else if (stateService
         .task(taskId)
         .filter(taskState -> taskState.work().stopped())
