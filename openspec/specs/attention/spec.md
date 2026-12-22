@@ -153,19 +153,15 @@ stands lost, every step needing it SHALL be held: ship, sweep and deploy are not
 says it waits. Any other seam only shows the mark. A task's own failed work still stops its card.
 #### Scenario: A held step, a rejected credential
 - **WHEN** one signed-out code-host CLI leaves ABC-42 and ABC-43 unread **THEN** neither card wears a badge or a stop
-- **WHEN** a code host's lost reach stands and ship, sweep or deploy is due on that host
-- **THEN** the step is not relayed and the card says it waits on the reach
-- **WHEN** a read through the code host succeeds while its lost reach holds a step
-- **THEN** the mark clears and the step is relayed on its next attempt, with no restart
+- **WHEN** a code-host reach is lost and ship, sweep or deploy is due there **THEN** the step is not relayed; the card says it waits
+- **WHEN** a code-host read succeeds while its lost reach holds a step **THEN** the mark clears and the step is relayed next, with no restart
 - **WHEN** a needed code-host reach stands, a ship holds on it and no other read goes through that host
 - **THEN** a background read of the host's CLI sign-in state runs every minute; its first success clears the mark, the ship runs next
 - **WHEN** no needed code-host reach stands **THEN** no such read runs; a failed one keeps the mark
-- **WHEN** a verify probe fails on a line that fetches from a package registry and says 401 or 403, twice on an unchanged tree
-- **THEN** the check is listed unverified and the task is not stopped
-- **WHEN** a verify command fails on a test assertion line saying 403 and no line fetches from a registry
-- **THEN** the failure is relayed as the tree's own
-- **WHEN** one repository's verify fails on a rejected registry credential and another's on a test
-- **THEN** the first is listed unverified and the second is relayed as a failure
+- **WHEN** a verify probe fails twice on an unchanged tree on a registry-fetch line saying 401 or 403
+- **THEN** the check is listed unverified, the task not stopped
+- **WHEN** a verify fails on a test assertion line saying 403, no line fetching from a registry **THEN** the failure is the tree's own
+- **WHEN** one repository's verify fails on a rejected registry credential and another's on a test **THEN** the first is unverified, the other failed
 - **WHEN** the poll's read fails on a rejected credential
 - **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
 - **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
