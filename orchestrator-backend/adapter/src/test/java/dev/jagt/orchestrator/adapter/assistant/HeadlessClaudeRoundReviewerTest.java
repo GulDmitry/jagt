@@ -61,7 +61,9 @@ class HeadlessClaudeRoundReviewerTest {
             "Bash(find:*)",
             "Bash(git ls-tree:*)",
             "Bash(git cat-file:*)",
-            "Bash(git -C:*)")
+            "Bash(git -C * log*)",
+            "Bash(git -C * diff*)")
+        .doesNotContain("Bash(git -C:*)")
         .noneMatch(tool -> tool.startsWith("Write") || tool.startsWith("Edit"))
         .noneMatch(tool -> tool.startsWith("Bash(git push") || tool.startsWith("Bash(curl"));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
@@ -73,6 +75,12 @@ class HeadlessClaudeRoundReviewerTest {
             "Bash(git -C * push*)",
             "Bash(git -C * commit*)",
             "Bash(git -C * reset*)",
+            "Bash(git -C * merge*)",
+            "Bash(git -C * add*)",
+            "Bash(git -C * branch*)",
+            "Bash(git -C * tag*)",
+            "Bash(git -C * rebase*)",
+            "Bash(git -C * -c *)",
             "Bash(*>*)",
             "Bash(find * -exec*)",
             "Bash(find * -delete*)",

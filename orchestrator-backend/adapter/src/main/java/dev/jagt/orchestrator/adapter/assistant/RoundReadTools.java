@@ -1,39 +1,41 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 final class RoundReadTools {
 
+  private static final List<String> GIT_READS =
+      List.of(
+          "diff",
+          "log",
+          "show",
+          "status",
+          "blame",
+          "merge-base",
+          "rev-parse",
+          "ls-files",
+          "ls-tree",
+          "cat-file");
+
   /** The fence on the run is what the human's own allow rules cannot widen. */
   static final List<String> SHELL =
-      List.of(
-          "git diff*",
-          "git log*",
-          "git show*",
-          "git status*",
-          "git blame*",
-          "git merge-base*",
-          "git rev-parse*",
-          "git ls-files*",
-          "git -C*",
-          "git ls-tree*",
-          "git cat-file*",
-          "grep*",
-          "rg*",
-          "cat*",
-          "head*",
-          "tail*",
-          "ls*",
-          "wc*",
-          "find*");
+      Stream.of(
+              GIT_READS.stream().map(verb -> "git " + verb + "*"),
+              GIT_READS.stream().map(verb -> "git -C * " + verb + "*"),
+              Stream.of("grep*", "rg*", "cat*", "head*", "tail*", "ls*", "wc*", "find*"))
+          .flatMap(Function.identity())
+          .toList();
 
   /**
    * The human's own allow rules still load with their MCP servers, so what must never run is denied
    * as well. Git takes {@code --ou} for {@code --output}, which writes a file, and {@code -c} for
-   * any config, an external diff included. A writing verb behind {@code git -C <dir>} is refused as
-   * the bare one is, and a shell redirect writes a file whatever command precedes it. {@code find}
-   * and {@code rg} each have a form that runs or writes; a shell read of the fenced file is refused
-   * as its own read is.
+   * any config, an external diff included. A glob cannot pin a verb's place, so {@code git -C d
+   * merge diff} meets the {@code diff} rule: a writing verb or a config behind {@code git -C <dir>}
+   * is refused as the bare one is. A shell redirect writes a file whatever command precedes it.
+   * {@code find} and {@code rg} each have a form that runs or writes; a shell read of the fenced
+   * file is refused as its own read is.
    */
   static final List<String> REFUSED_SHELL =
       List.of(
@@ -51,6 +53,13 @@ final class RoundReadTools {
           "git -C * stash*",
           "git -C * restore*",
           "git -C * clean*",
+          "git -C * merge*",
+          "git -C * add*",
+          "git -C * branch*",
+          "git -C * tag*",
+          "git -C * rebase*",
+          "git -C * -c *",
+          "git -C * --config-env*",
           "git * --ou*",
           "git -c*",
           "git --config-env*",
