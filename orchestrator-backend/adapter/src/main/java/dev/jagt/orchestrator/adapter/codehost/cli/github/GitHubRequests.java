@@ -9,26 +9,32 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /** Opens, closes and reads a request through {@code gh}. */
 @RequiredArgsConstructor
+@Slf4j
 final class GitHubRequests implements RequestDriver {
 
   private static final String REQUEST_MARKER = "/pull/";
   private static final String THREADS_QUERY =
-      "query($owner:String!,$name:String!,$number:Int!){viewer{login}"
+      "query($owner:String!,$name:String!,$number:Int!,$after:String){viewer{login}"
           + " repository(owner:$owner,name:$name){pullRequest(number:$number)"
-          + "{reviewThreads(first:100){nodes{isResolved"
+          + "{reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}"
+          + " nodes{isResolved"
           + " comments(first:100){nodes{databaseId url body author{login}}}}}}}}";
   private static final String RESOLVED_QUERY =
-      "query($owner:String!,$name:String!,$number:Int!){"
+      "query($owner:String!,$name:String!,$number:Int!,$after:String){"
           + "repository(owner:$owner,name:$name){pullRequest(number:$number)"
-          + "{reviewThreads(first:100){nodes{isResolved"
+          + "{reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}"
+          + " nodes{isResolved"
           + " comments(first:100){nodes{databaseId}}}}}}}";
+  private static final int MAX_PAGES = 50;
   private static final String REQUEST_FIELDS =
       "state,updatedAt,headRefOid,reviewDecision,comments,latestReviews,statusCheckRollup";
   private static final String FINGERPRINT =
@@ -116,10 +122,36 @@ final class GitHubRequests implements RequestDriver {
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
-  private <T> Answer<T> threads(HostAddress address, String query, Function<String, T> read) {
-    return cli.parsed(
-        cli.run(
-            address.hostname(),
+  private <T> Answer<T> threads(HostAddress address, String query, Function<List<String>, T> read) {
+    List<String> pages = new ArrayList<>();
+    String after = "";
+    for (int page = 0; page < MAX_PAGES; page++) {
+      Answer<String> got = cli.run(address.hostname(), graphql(address, query, after));
+      Answer<String> cursor = cli.parsed(got, GitHubRequestReplies::nextCursor);
+      if (cursor.facts().isEmpty()) {
+        return HostAnswers.failureOf(cursor);
+      }
+      pages.add(got.facts().get());
+      after = cursor.facts().get();
+      if (after.isEmpty()) {
+        break;
+      }
+    }
+    if (!after.isEmpty()) {
+      log.atWarn()
+          .setMessage("request threads capped")
+          .addKeyValue("request", address.id())
+          .addKeyValue("pages", MAX_PAGES)
+          .addKeyValue("cause", "the request holds more review threads than the pages read")
+          .addKeyValue("effect", "the thread count is a floor")
+          .log();
+    }
+    return new Answer<>(Optional.of(read.apply(pages)), TokenUsage.NONE);
+  }
+
+  private static List<String> graphql(HostAddress address, String query, String after) {
+    List<String> command =
+        new ArrayList<>(
             List.of(
                 "api",
                 "graphql",
@@ -132,8 +164,11 @@ final class GitHubRequests implements RequestDriver {
                 "-f",
                 "name=" + address.project().substring(address.project().indexOf('/') + 1),
                 "-F",
-                "number=" + address.id())),
-        read);
+                "number=" + address.id()));
+    if (!after.isEmpty()) {
+      command.addAll(List.of("-f", "after=" + after));
+    }
+    return command;
   }
 
   @Override
