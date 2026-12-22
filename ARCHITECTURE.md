@@ -90,8 +90,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
   Jackson annotations stay: the record **is** the file format.
 - no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), vendor or editor name in a source outside `adapter/`.
 - no ring between the centre and the edge depends on `adapter/`; no ring holds a static mutable field (`static-state`).
-- it proves it read every ring, so a refactor cannot empty it.
-- it cannot see resources and scripts, or the words a host invents.
+- it proves it read every ring, so a refactor cannot empty it; it cannot see resources and scripts, or the words a host invents.
 - it exempts only `RenamedKeys`, which holds the retired keys by name until the release that drops them.
 
 ## The flow machine
@@ -387,6 +386,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `surface/ui` | surface | the console banner, failure page and startup failure |
 | `surface/ui/log` | surface | log archives and rolling, the port guard, task alias feed and filter |
 | `stand` | stand | the Blood Games harness: runs, scripts, engines, host stubs, evidence |
+| `stand/adversary` | stand | a model plays a wrong act into each turn of an honest recording; the schedule row replaying it |
 | `stand/invariant` | stand | what a finished run must never show: the checks over its records |
 | `stand/mutation` | stand | the mutation book and its rewrites of a task |
 | `stand/replay` | stand | a run's recording and the snapshots it replays from |
