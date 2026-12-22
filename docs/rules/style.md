@@ -79,7 +79,7 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
 - Over the ceiling, group by composition and never inheritance, or use a registry of small units
   (`surface/mcp/McpTools`, `Move.actions()`).
 - **English and UTC** ([0055](../decisions/0055-jagt-speaks-english-and-keeps-utc.md)):
-  `BoardAssetsTest` also fails the browser's locale, zone or clock.
+  `BoardAssetsTest` also fails the browser's locale and zone; fitness row `board-clock`, its clock.
 - **Lombok writes every mechanical constructor, wither and builder**: which annotation for which need, and the
   forbidden ones, in [`lombok.md`](style/lombok.md).
 - **What may be null is `@Nullable`**, all else not: NullAway fails the build

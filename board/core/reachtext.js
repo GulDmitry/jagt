@@ -1,4 +1,5 @@
 import { countdown } from "./format.js";
+import { now } from "./clock.js";
 import { t } from "./i18n.js";
 
 const NONE = 0;
@@ -14,7 +15,7 @@ const left = (due) => {
 /** @param {number | null | undefined} at */
 export const nextRun = (at) => {
   if (at) {
-    return left(at - Date.now());
+    return left(at - now());
   }
   return "-";
 };

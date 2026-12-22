@@ -13,6 +13,7 @@ serveFiles({
       "credential read from {variable} at start, so a restart applies the renewed value",
   },
 });
+const NOON = Date.parse("2026-11-17T12:00:00Z");
 const TEN_MINUTES = 600_000;
 const ONE_SECOND = 1000;
 const { reachText } = await import("../core/reachtext.js");
@@ -28,11 +29,12 @@ test("theFullErrorIsOneText whenOneReachIsLostWithItsFix", () => {
   );
 });
 
-test("theNextProbeIsCounted whenItIsScheduled", () => {
+test("theNextProbeIsCounted whenItIsScheduled", (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: NOON });
   const text = reachText([
     {
       fix: [],
-      retryAt: Date.now() + TEN_MINUTES,
+      retryAt: NOON + TEN_MINUTES,
       said: "model unreadable: a.example.invalid",
     },
   ]);
@@ -40,11 +42,12 @@ test("theNextProbeIsCounted whenItIsScheduled", () => {
   assert.match(text, /\nnext read to probe: 10m\n/u);
 });
 
-test("theNextProbeIsDue whenItsTimeHasPassed", () => {
+test("theNextProbeIsDue whenItsTimeHasPassed", (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: NOON });
   const text = reachText([
     {
       fix: [],
-      retryAt: Date.now() - ONE_SECOND,
+      retryAt: NOON - ONE_SECOND,
       said: "model unreadable: a.example.invalid",
     },
   ]);

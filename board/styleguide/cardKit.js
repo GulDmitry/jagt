@@ -3,15 +3,17 @@
  * @typedef {import("../core/store.js").Task} CardTask
  */
 
+import { now } from "../core/clock.js";
+
 const MINUTE = 60000;
-const now = Date.now();
+export const MOMENT = now();
 const FIRST_ORDINAL = 1;
 /** @param {number} at */
 export const ordinal = (at) => at + FIRST_ORDINAL;
 /** @param {{ minutes: number }} span */
-export const ago = (span) => now - span.minutes * MINUTE;
+export const ago = (span) => MOMENT - span.minutes * MINUTE;
 /** @param {{ minutes: number }} span */
-export const ahead = (span) => now + span.minutes * MINUTE;
+export const ahead = (span) => MOMENT + span.minutes * MINUTE;
 /**
  * @param {string} id
  * @param {string} label
@@ -62,7 +64,7 @@ export const card = (name, fields, extra) => ({
     blocked: new Set(),
     flagged: false,
     manyProjects: false,
-    now,
+    now: MOMENT,
     offers: [],
     task: task(fields),
     ...extra,

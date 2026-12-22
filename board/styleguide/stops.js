@@ -1,4 +1,4 @@
-import { card, ordinal, tools, verb } from "./cardKit.js";
+import { MOMENT, card, ordinal, tools, verb } from "./cardKit.js";
 import { when } from "../components/html.js";
 
 const STOPS = [
@@ -121,7 +121,7 @@ export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
     owner: "YOU",
     status: "IN_PROGRESS",
     statusLabel: when(paused, "‖ paused", "agent working"),
-    stop: { at: Date.now(), evidence: reason, kind, next, reason },
+    stop: { at: MOMENT, evidence: reason, kind, next, reason },
     title: `A task stopped: ${reason}`,
   });
 });
