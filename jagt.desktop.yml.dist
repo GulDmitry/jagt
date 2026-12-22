@@ -143,6 +143,8 @@ orchestrator:
     visualize:            # a session sketches a task worth a picture in task_visual.md: ASCII for a screen, Mermaid
                           # for the backend; the board's Files tab shows it
       enabled: true       # unset: off
+      # diagramCheck: mermaid   # a plan hand-back is refused while a Mermaid fence of task_visual.md does not parse;
+                          # none: no check
     # diagnose:           # a session diagnoses a bug from facts and a control before it reads code for a cause
     #   enabled: false
 

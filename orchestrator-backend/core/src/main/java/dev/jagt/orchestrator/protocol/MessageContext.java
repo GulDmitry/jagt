@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.protocol;
 
 import java.util.List;
+import java.util.function.Supplier;
 import lombok.With;
 
 /**
@@ -13,7 +14,7 @@ public record MessageContext(
     List<String> configProjects,
     @With List<String> switchesOn,
     @With boolean firstReport,
-    @With boolean visualMissing,
+    @With Supplier<String> visualProblem,
     @With boolean waitsRefused) {
 
   /** Nothing is known about the task yet, so the rules that need it say nothing. */
@@ -23,11 +24,12 @@ public record MessageContext(
     projectsOnTask = projectsOnTask == null ? List.of() : List.copyOf(projectsOnTask);
     configProjects = configProjects == null ? List.of() : List.copyOf(configProjects);
     switchesOn = switchesOn == null ? List.of() : List.copyOf(switchesOn);
+    visualProblem = visualProblem == null ? () -> "" : visualProblem;
   }
 
   public MessageContext(
       List<String> projectsOnTask, boolean planRequired, List<String> configProjects) {
-    this(projectsOnTask, planRequired, configProjects, List.of(), false, false, false);
+    this(projectsOnTask, planRequired, configProjects, List.of(), false, () -> "", false);
   }
 
   /** Nothing here waits, so a report asking for a wait is refused. */

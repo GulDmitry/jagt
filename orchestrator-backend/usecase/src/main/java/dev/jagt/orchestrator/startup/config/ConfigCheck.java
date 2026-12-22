@@ -59,6 +59,7 @@ public class ConfigCheck implements StartupCheck {
     List<Problem> problems = new ArrayList<>(retiredKeys());
     problems.addAll(viewerProblems(config));
     problems.addAll(ConfigFileProblems.numbers(config));
+    problems.addAll(ConfigFileProblems.diagramCheck(config));
     Map<String, ProjectConfig> projects = config.projects();
     projects.forEach((key, project) -> problems.addAll(ProjectProblems.of(key, project)));
     problems.addAll(ConfigFileProblems.companions(projects));

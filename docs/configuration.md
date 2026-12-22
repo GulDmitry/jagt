@@ -140,3 +140,5 @@ cases, are checked either way.
 
 **`visualize`** draws and stores nothing in jagt: the session writes `task_visual.md` into its worktree, the board
 reads it on request, and it goes with the worktree. A small fix gets no picture.
+`visualize.diagramCheck` is `mermaid` (default): a plan hand-back answering `visualize` yes is refused while a
+Mermaid fence of `task_visual.md` fails Mermaid's own parser. `none` turns the check off.

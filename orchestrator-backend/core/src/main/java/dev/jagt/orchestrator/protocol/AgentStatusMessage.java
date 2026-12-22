@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -156,14 +155,11 @@ public record AgentStatusMessage(
     boolean owes = context.firstReport() || parsedStatus() == TaskStatus.PLAN_PENDING;
     found.addAll(SwitchJudgements.violations(switches, owes ? context.switchesOn() : List.of()));
     if (parsedStatus() == TaskStatus.PLAN_PENDING
-        && context.visualMissing()
         && SwitchJudgements.normalised(switches).getOrDefault("visualize", "").startsWith("yes")) {
-      found.add(
-          new Violation(
-              SwitchJudgements.FIELD,
-              "visualize is yes: write "
-                  + Artifact.VISUAL.fileName()
-                  + " in the worktree before handing back the plan"));
+      String problem = context.visualProblem().get();
+      if (!problem.isEmpty()) {
+        found.add(new Violation(SwitchJudgements.FIELD, problem));
+      }
     }
     found.addAll(reportViolations(context));
     return List.copyOf(found);

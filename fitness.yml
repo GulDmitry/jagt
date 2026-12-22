@@ -17,7 +17,7 @@ technical:
       collaborators-per-class: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: constructor-parameters, governs: coupling, max: 5 }
       methods-per-port: { engine: archunit, kind: class, package: "port..", measure: declared-methods, governs: size, max: 18, decision: "0281" }
       methods-per-protocol-type: { engine: archunit, kind: class, package: "protocol..", measure: declared-methods, governs: size, max: 31, decision: "0281" }
-      ports: { engine: archunit, kind: class, interface: true, package: "port..", governs: count, max: 58, decision: "0281" }
+      ports: { engine: archunit, kind: class, interface: true, package: "port..", governs: count, max: 59, decision: "0297" }
       single-use-indirections: { engine: archunit, set: all, kind: class, interface: true, measure: single-implementer, governs: count, max: 3, decision: "0176", hint: "an interface whose one implementer sits beside it, with no fake, is an indirection: fold it into the class; the floor only falls" }
       flag-arguments: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: flag-arguments, governs: count, max: 9, decision: "0176", hint: "a mode is a named value: an enum or two methods, never a boolean parameter; the floor only falls" }
       static-helpers-on-components: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: static-helpers, governs: count, max: 16, decision: "0176", hint: "a helper a component exposes statically belongs to a holder of its own or to the type it reads; the floor only falls" }
@@ -56,7 +56,7 @@ technical:
       collaborator-owners: { fitness: CollaboratorOwnersFitness, governs: count, max: 0 }
       classes-per-package: { fitness: PackageCeilingFitness, governs: size, max: 10, decision: "0166" }
       package-exceptions-over-ceiling: { fitness: PackageExceptionsFitness, governs: size, min: 11, decision: "0166" }
-      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 100, decision: "0262" }
+      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 99, decision: "0262" }
     analysability:
       linter-inventory: { fitness: LinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a linter rule's row in gradle/linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
       board-linter-inventory: { fitness: BoardLinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a board linter rule's row in gradle/board-linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }

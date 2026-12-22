@@ -25,6 +25,8 @@ orchestrator:
     contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
     sandbox:
       enabled: false                           # agent.sandbox
+    # visualize:
+    #   diagramCheck: mermaid                    # agent.visualize.diagramCheck: mermaid or none
   roles:
     acceptance:
       enabled: true                            # roles: the outer loop; its environments live in roles/acceptance/role.yml
