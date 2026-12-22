@@ -191,6 +191,10 @@
     "lines": 95,
     "branches": 55
   },
+  "ui/jobspaint.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/keyclose.js": {
     "lines": 100,
     "branches": 90

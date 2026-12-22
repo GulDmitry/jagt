@@ -1,6 +1,8 @@
 import { ago, ahead, card, tools, verb } from "./cardKit.js";
 import { moreCards } from "./moreCards.js";
 
+export { MOMENT } from "./cardKit.js";
+
 const head = [
   card("your move: a question", {
     actions: [
