@@ -13,7 +13,17 @@ import java.util.stream.Stream;
 
 final class DocText {
 
+  private static final Pattern LINK = Pattern.compile("]\\(([^)\\s#]+)[^)]*\\)");
+
   private DocText() {}
+
+  static List<String> relativeLinkTargets(Path document) {
+    return LINK.matcher(withoutCodeBlocks(document))
+        .results()
+        .map(link -> link.group(1))
+        .filter(target -> !target.matches("[a-z]+:.*"))
+        .toList();
+  }
 
   static List<String> headingSlugs(Path document) {
     if (!Files.isRegularFile(document)) {

@@ -21,7 +21,7 @@ absolute path in `jagt.yml` to pin one.
 | `pgrep` | reading whether an agent still runs in its window | in the OS · `apt install procps` |
 | [kitty](https://sw.kovidgoyal.net/kitty/) | the window `focus` raises, one tab per agent; not needed with `terminal: none` | `brew install kitty` · `apt install kitty` |
 | [Ghostty](https://ghostty.org) 1.3+ | the alternative to kitty on macOS, `terminal: ghostty` | `brew install --cask ghostty` |
-| [bubblewrap](https://github.com/containers/bubblewrap) + socat | Claude's sandbox, only when `sandbox.enabled: true` keeps a session's writes in its task | built in · `apt install bubblewrap socat` |
+| [bubblewrap](https://github.com/containers/bubblewrap) + [socat](http://www.dest-unreach.org/socat/) | Claude's sandbox, only when `sandbox.enabled: true` keeps a session's writes in its task | built in · `apt install bubblewrap socat` |
 | A code viewer, for example [IntelliJ IDEA](https://www.jetbrains.com/idea/) or [VS Code](https://code.visualstudio.com/) | opens the worktree at the `code` checkpoint | its launcher on PATH, or installed as an application |
 
 jagt refuses to start when one of those is missing — bar Claude Code, whose absence shows at the first read.

@@ -22,7 +22,7 @@
   existing worktree keeps its wording; the relay `ship` names the description rule.
 - **Prompt structure** (Anthropic guidance) in every prompt jagt writes: named XML sections (`<role>`,
   `<rules>`, `<output_format>`, `<examples>`), preamble forbidden explicitly, and "respond directly" rather
-  than "do not think", which leaks `<thinking>` tags.
+  than "do not think", which leaks `<thinking>` tags. Evidence: [structured-text](../research/structured-text.md).
 - **Never ask a CLI system prompt for JSON by wording alone**: the one place jagt takes JSON from a model is
   the headless assistant, where `--json-schema` constrains decoding.
 

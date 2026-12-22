@@ -15,8 +15,6 @@ import org.junit.jupiter.api.Test;
 
 class DocLinksTest {
 
-  private static final Pattern LINK = Pattern.compile("]\\(([^)\\s#]+)[^)]*\\)");
-
   private static final Pattern ANCHORED_LINK =
       Pattern.compile("]\\(([^)\\s#]*)#([^)\\s]+)[^)]*\\)");
 
@@ -25,15 +23,21 @@ class DocLinksTest {
     List<String> broken =
         DocFiles.documents().stream()
             .flatMap(document ->
-                LINK.matcher(DocText.withoutCodeBlocks(document))
-                    .results()
-                    .map(link -> link.group(1))
-                    .filter(target -> !target.matches("[a-z]+:.*"))
+                DocText.relativeLinkTargets(document).stream()
                     .filter(target -> !Files.exists(document.resolveSibling(target)))
                     .map(target -> document + " -> " + target))
             .toList();
 
     assertThat(broken).isEmpty();
+  }
+
+  @Test
+  void everyDocumentIsReachedFromAgentsByLinks() {
+    List<String> unreached =
+        DocReachability.unreachedFrom(
+            Path.of("../AGENTS.md"), Path.of("src/test/resources/unlinked-documents.txt"));
+
+    assertThat(unreached).isEmpty();
   }
 
   @Test
