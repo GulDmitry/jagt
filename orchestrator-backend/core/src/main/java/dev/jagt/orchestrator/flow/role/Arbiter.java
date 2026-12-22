@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow.role;
 
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -60,6 +61,16 @@ public final class Arbiter {
     /** Whether the Master may approve the plan that waits on {@code task}. */
     public boolean mayApprovePlan(TaskState task) {
       return may(planRight(task));
+    }
+
+    /**
+     * Whether the Master may answer the question that waits on {@code task} while its plan gate is
+     * closed: at {@code PLAN_PENDING} it asks for the plan's approval, anywhere else it asks what
+     * the ticket leaves open.
+     */
+    public boolean mayAnswerBeforeThePlan(TaskState task) {
+      return may(
+          StageStatuses.holdsPlan(task.standing().status()) ? planRight(task) : MasterRight.SCOPE);
     }
 
     private static Optional<MasterRight> step(TaskAction action, TaskState task) {

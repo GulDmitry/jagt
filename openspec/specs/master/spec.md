@@ -46,7 +46,7 @@ deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspe
 it yours. Unset, the mode is `act`.
 #### Scenario: What it presses in act
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
-- **THEN** the Master deploys it, never reverts, unless `mine: [deploy]`; unset is `mine: [plan, replan, deploy, revert]`, `[]` hands it the press
+- **THEN** it deploys, never reverts, unless `mine: [deploy]`; unset is `mine: [scope, plan, replan, deploy, revert]`, `[]` hands it the press
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
 - **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
@@ -74,8 +74,8 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** a session names a configured project it lacks and the Master holds `repo`
 - **THEN** it presses `add-repo` once per request, answers in no prose, pings nobody; with `mine: [repo]` it presses nothing, you are pinged once
 #### Scenario: A session stops to ask
-- **WHEN** a session asks a question
-- **THEN** the Master answers in its window, the task resumes; `mine: [answer]` keeps it yours; the same words asked again are a new question
+- **WHEN** a session asks a question **THEN** the Master answers in its window, the task resumes; `mine: [answer]` keeps it yours
+- **AND** `mine: [scope]` keeps one asked before the plan; the same words asked again are a new question
 - **AND** a ticket the question names is read from the tracker and answered by its status; unreadable, the question is yours
 - **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
   Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.

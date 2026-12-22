@@ -178,9 +178,9 @@ class ConfigFileTest {
     }
 
     @Test
-    void keepsBothPlansAndTheDeployTheHumansWhenNoStepIsNamedAsTheirs() {
+    void keepsScopeBothPlansAndTheDeployTheHumansWhenNoStepIsNamedAsTheirs() {
       assertThat(ArbiterConfig.defaults().mineOrDefault())
-          .containsExactly("plan", "replan", "deploy", "revert");
+          .containsExactly("scope", "plan", "replan", "deploy", "revert");
     }
   }
 

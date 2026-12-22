@@ -23,6 +23,8 @@ public enum MasterRight {
   REPLY,
   /** Deciding what the ticket or the code leaves open, as the human would. */
   ANSWER,
+  /** Deciding what the ticket leaves open while the plan gate is closed. */
+  SCOPE,
   /** Telling a session its first plan holds and to start on it. */
   PLAN,
   /** Telling a session a plan after the first holds and to start on it. */

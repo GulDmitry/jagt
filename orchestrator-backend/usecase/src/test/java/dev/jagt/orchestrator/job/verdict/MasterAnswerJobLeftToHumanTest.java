@@ -19,7 +19,6 @@ import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -105,21 +104,6 @@ class MasterAnswerJobLeftToHumanTest {
     job.run();
 
     assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().unanswered()).isEmpty();
-  }
-
-  @Test
-  void leavesPlanApprovalToTheHumanWhereTheMasterDoesNotHoldThePlan() {
-    state.putTask(
-        "ABC-1",
-        askingTask()
-            .withPlanGate(PlanGate.CLOSED)
-            .withMessage("the plan is written, may I start?")
-            .build());
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of("plan")).config());
-
-    job.run();
-
-    verify(panel, never()).answer(anyString(), any(), anyString(), any(), anyBoolean());
   }
 
   @Test

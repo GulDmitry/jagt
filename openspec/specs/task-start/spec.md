@@ -32,13 +32,16 @@ While it is closed the flow also refuses `ship` and a report of `REVIEW_PENDING`
 #### Scenario: A source file before approval
 - **WHEN** a session in `plan` mode writes `src/Foo.java` before its plan is approved
 - **THEN** the write is refused with `plan first`, and `plan.md` and `task_visual.md` are still written
-- **WHEN** a session on a closed gate asks a question and the Master does not hold `plan`
+- **WHEN** a session on a closed gate asks a question before its plan and `mine` keeps `scope`
 - **THEN** the question waits for the human and the Master writes no answer
+- **WHEN** it asks one, `mine` keeps `plan` but not `scope`
+- **THEN** the Master answers it and the gate stays closed; a question at `PLAN_PENDING` is a plan approval, which `plan` or `replan` keeps
 - **WHEN** intake or a code host opens ABC-42 with autoplan off
 - **THEN** its plan gate is closed and no source file is written before the plan is approved
 - **AND** its session judges the ticket first: `plan.md` opens with `verdict: sound` or `verdict: unsound — <why>`
 - **WHEN** the session judges ABC-42 unsound
-- **THEN** it reports a question naming why; the Master in act neither answers nor approves, the plan waits for you
+- **THEN** it reports a question naming why; the Master in act never approves, and answers only where `mine` omits `scope`
+- **AND** unset, the question waits for you
 - **WHEN** the session judges ABC-42 sound **THEN** the Master in act approves the plan as for any plan-first task
 #### Scenario: A plan lists its files
 - **WHEN** a session plans first
