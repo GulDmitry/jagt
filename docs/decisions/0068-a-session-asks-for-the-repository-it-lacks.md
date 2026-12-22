@@ -5,7 +5,7 @@
 
 ## Status
 
-Accepted 2026-10-23.
+Accepted 2026-10-23. Amended by [0294](0294-every-registered-repository-is-read-on-its-base-branch-by-any-session.md).
 
 ## Context
 
