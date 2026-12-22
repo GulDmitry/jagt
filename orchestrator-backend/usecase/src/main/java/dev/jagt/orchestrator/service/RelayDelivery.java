@@ -108,11 +108,16 @@ public class RelayDelivery {
   }
 
   private String relayFreshStart(String taskId, TaskState task, FreshReason reason) {
-    boolean started = freshStarts.startWhenFree(taskId, task, reason.cause());
-    return started
-        ? "Instructions written to task_context.md; a fresh session was started to read them with"
-            + " task_notes.md."
-        : "Instructions written to task_context.md; the human is in the agent's window, so the"
-            + " fresh session starts when they are done.";
+    return switch (freshStarts.startWhenFree(taskId, task, reason.cause())) {
+      case STARTED ->
+          "Instructions written to task_context.md; a fresh session was started to read them with"
+              + " task_notes.md.";
+      case WAITING ->
+          "Instructions written to task_context.md; the human is in the agent's window, so the"
+              + " fresh session starts when they are done.";
+      case WITHHELD ->
+          "Instructions written to task_context.md; no fresh session was started: one started"
+              + " less than a minute ago, or the task reached its cap of fresh starts.";
+    };
   }
 }

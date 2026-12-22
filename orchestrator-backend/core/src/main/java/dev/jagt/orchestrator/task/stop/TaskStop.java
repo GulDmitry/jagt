@@ -160,6 +160,12 @@ public record TaskStop(
         "jagt nudged it and handed it to a fresh session; ask it where it stands",
         Ends.SESSION_REPORT,
         false),
+    FRESH_STARTS(
+        Kind.GUARD,
+        "too many fresh sessions",
+        "The task outgrew its sessions: split it, or raise agent.freshStartCap",
+        Ends.LIFT,
+        false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
     private final Kind kind;

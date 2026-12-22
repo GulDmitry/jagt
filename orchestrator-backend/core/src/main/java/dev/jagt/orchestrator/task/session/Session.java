@@ -32,7 +32,7 @@ public record Session(
     @With @JsonUnwrapped Start start) {
 
   public static Session defaults() {
-    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null));
+    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null, 0, 0));
   }
 
   public boolean hasStampedAsk() {
@@ -48,13 +48,11 @@ public record Session(
   }
 
   public Session withGeneration(int generation) {
-    return withStart(
-        new Start(generation, start.window(), start.tier(), start.cli(), start.rung()));
+    return withStart(start.withGeneration(generation));
   }
 
   public Session withWindow(@Nullable Window window) {
-    return withStart(
-        new Start(start.generation(), window, start.tier(), start.cli(), start.rung()));
+    return withStart(start.withWindow(window));
   }
 
   public @Nullable ModelTier tier() {
@@ -62,8 +60,7 @@ public record Session(
   }
 
   public Session withTier(@Nullable ModelTier tier) {
-    return withStart(
-        new Start(start.generation(), start.window(), tier, start.cli(), start.rung()));
+    return withStart(start.withTier(tier));
   }
 
   /** The CLI the session runs in; null where none was recorded, which is the running CLI. */
@@ -72,8 +69,7 @@ public record Session(
   }
 
   public Session withCli(@Nullable String cli) {
-    return withStart(
-        new Start(start.generation(), start.window(), start.tier(), cli, start.rung()));
+    return withStart(start.withCli(cli));
   }
 
   /** The rung the session started on; null where none was recorded. */
@@ -82,8 +78,20 @@ public record Session(
   }
 
   public Session withRung(@Nullable StartRung rung) {
-    return withStart(
-        new Start(start.generation(), start.window(), start.tier(), start.cli(), rung));
+    return withStart(start.withRung(rung));
+  }
+
+  /** Sessions started fresh for the context limit, and when the last one started. */
+  public int freshStarts() {
+    return start.freshStarts();
+  }
+
+  public long freshStartAt() {
+    return start.freshStartAt();
+  }
+
+  public Session withFreshStarts(int count, long at) {
+    return withStart(start.withFreshStarts(count).withFreshStartAt(at));
   }
 
   /**
@@ -93,6 +101,7 @@ public record Session(
   public static Session startedOver(Session previous) {
     return defaults()
         .withGeneration(previous.generation() + 1)
+        .withFreshStarts(previous.freshStarts(), previous.freshStartAt())
         .withWindow(new Window(Window.State.UNREAD, 0, 0));
   }
 
@@ -144,12 +153,17 @@ public record Session(
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
+  @With
   public record Start(
       int generation,
       @Nullable Window window,
       @Nullable ModelTier tier,
       @Nullable String cli,
-      @Nullable StartRung rung) {}
+      @Nullable StartRung rung,
+      @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
+          int freshStarts,
+      @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
+          long freshStartAt) {}
 
   /** The index of the rung in {@code agent.tiers}, and the model that rung ran. */
   @JsonIgnoreProperties(ignoreUnknown = true)

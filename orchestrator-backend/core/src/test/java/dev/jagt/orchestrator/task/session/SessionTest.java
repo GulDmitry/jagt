@@ -48,7 +48,21 @@ class SessionTest {
                 "/logs/s.jsonl",
                 1,
                 new Session.Start(
-                    3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null, null, null)));
+                    3,
+                    new Session.Window(Session.Window.State.RUNNING, 7, 8),
+                    null,
+                    null,
+                    null,
+                    0,
+                    0)));
+  }
+
+  @Test
+  void carriesTheFreshStartCountIntoTheSessionStartedOver() {
+    Session next = Session.startedOver(Session.defaults().withFreshStarts(3, 77));
+
+    assertThat(next.freshStarts()).isEqualTo(3);
+    assertThat(next.freshStartAt()).isEqualTo(77);
   }
 
   @Test
