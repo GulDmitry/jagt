@@ -167,7 +167,6 @@ Method <dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict$Flows.withEnviro
 Method <dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict$Flows.withNamed(java.util.List)> does not satisfy be called from main in (AcceptanceVerdict.java:17)
 Method <dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict.withFlows(dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict$Flows)> does not satisfy be called from main in (AcceptanceVerdict.java:98)
 Method <dev.jagt.orchestrator.task.deploy.Deployment$Target.withMerge(java.lang.String)> does not satisfy be called from main in (Deployment.java:176)
-Method <dev.jagt.orchestrator.task.launch.NewTask.projectKey()> does not satisfy be called from main in (NewTask.java:30)
 Method <dev.jagt.orchestrator.task.launch.TaskLabel.of(java.lang.String, java.lang.String)> does not satisfy be called from main in (TaskLabel.java:9)
 Method <dev.jagt.orchestrator.task.review.ReviewFacts$Pipeline.withStatus(java.lang.String)> does not satisfy be called from main in (ReviewFacts.java:29)
 Method <dev.jagt.orchestrator.task.review.ReviewFacts$Pipeline.withUrl(java.lang.String)> does not satisfy be called from main in (ReviewFacts.java:29)

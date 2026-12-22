@@ -10,6 +10,7 @@ orchestrator:
     my-project:
       url: https://example.com/team/repo.git   # projects: cloned into the data folder; replace this placeholder, it cannot clone
       baseBranch: origin/main                  # projects
+      # approvedDesign: "design-approved"      # projects
   platform: linux                              # platform
   codeHost: none                               # codeHost: github or gitlab need `gh` or `glab` in your image
   notifier: none                               # notifier

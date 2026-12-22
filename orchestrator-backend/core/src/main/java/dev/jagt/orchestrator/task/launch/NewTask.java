@@ -41,6 +41,10 @@ public record NewTask(
     return issue.trackerType();
   }
 
+  public List<String> labels() {
+    return issue.labels();
+  }
+
   public @Nullable String projectKey() {
     return projectKeys.isEmpty() ? null : projectKeys.get(0);
   }
@@ -82,6 +86,7 @@ public record NewTask(
     private @Nullable String title;
     private @Nullable String ticketUrl;
     private @Nullable String trackerType;
+    private List<String> labels = List.of();
 
     private NewTaskBuilder(String taskId) {
       this.taskId = taskId;
@@ -130,7 +135,12 @@ public record NewTask(
           mode,
           branchStrategy,
           baseBranch,
-          new Issue(title, ticketUrl, trackerType));
+          new Issue(title, ticketUrl, trackerType, labels));
+    }
+
+    public NewTaskBuilder labels(@Nullable List<String> labels) {
+      this.labels = labels == null ? List.of() : List.copyOf(labels);
+      return this;
     }
 
     /** Further repositories the same session works in; the session's own project stays first. */
@@ -144,5 +154,13 @@ public record NewTask(
 
   /** What the tracker item the task was opened for says of itself. */
   public record Issue(
-      @Nullable String title, @Nullable String ticketUrl, @Nullable String trackerType) {}
+      @Nullable String title,
+      @Nullable String ticketUrl,
+      @Nullable String trackerType,
+      List<String> labels) {
+
+    public Issue {
+      labels = labels == null ? List.of() : List.copyOf(labels);
+    }
+  }
 }
