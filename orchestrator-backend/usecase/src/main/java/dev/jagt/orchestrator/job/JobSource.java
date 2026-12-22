@@ -6,5 +6,5 @@ import java.util.List;
 @FunctionalInterface
 public interface JobSource {
 
-  List<? extends BackgroundJob> jobs();
+  List<? extends ScheduledJob> jobs();
 }
