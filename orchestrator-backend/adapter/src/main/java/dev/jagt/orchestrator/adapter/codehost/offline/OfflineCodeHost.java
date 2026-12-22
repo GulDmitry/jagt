@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +71,11 @@ abstract class OfflineCodeHost implements CodeHostDriver {
     @Override
     public Answer<String> requestFingerprint(HostSettings host, String requestUrl) {
       return Answer.unavailable();
+    }
+
+    @Override
+    public RoundIds roundIds(HostSettings host, String requestUrl) {
+      return RoundIds.unread(Observation.Cause.FAILED);
     }
   }
 }

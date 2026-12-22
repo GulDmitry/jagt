@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.codehost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.util.List;
 
 /** The request reads and writes of one kind of code host, in jagt's own words. */
@@ -21,4 +22,7 @@ public interface RequestDriver {
   Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl);
 
   Answer<String> requestFingerprint(HostSettings host, String requestUrl);
+
+  /** The request's open threads and head commit as the host's own ids name them. */
+  RoundIds roundIds(HostSettings host, String requestUrl);
 }

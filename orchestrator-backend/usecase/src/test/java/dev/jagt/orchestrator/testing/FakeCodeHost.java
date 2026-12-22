@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -61,5 +63,10 @@ public record FakeCodeHost(Answer<List<String>> notes) implements CodeHost {
   public Answer<CommitPipeline> onBranchSince(
       String project, String remoteUrl, String branch, String sha) {
     return Answer.unavailable();
+  }
+
+  @Override
+  public RoundIds roundIds(String project, String requestUrl, String pipelineUrl) {
+    return RoundIds.unread(Observation.Cause.FAILED);
   }
 }

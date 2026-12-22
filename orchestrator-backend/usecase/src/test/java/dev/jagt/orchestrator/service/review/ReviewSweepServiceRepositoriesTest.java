@@ -10,11 +10,14 @@ import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
+import dev.jagt.orchestrator.service.UnreadRounds;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -46,6 +49,12 @@ class ReviewSweepServiceRepositoriesTest {
     ReviewRound reviewRound = mock(ReviewRound.class);
     when(reviewRound.read(new TaskProject("ABC-42", "web"), "http://mr/web"))
         .thenReturn(new Answer<>(Optional.of(threads), TokenUsage.NONE));
+    when(reviewRound.roundIds(new TaskProject("ABC-42", "web"), "http://mr/web", threads))
+        .thenReturn(
+            new RoundIds.Read(
+                List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("n1"))),
+                Optional.empty(),
+                List.of()));
     RoundOutcome outcome = mock(RoundOutcome.class);
     when(outcome.settle(
             argThat(round ->
@@ -60,7 +69,11 @@ class ReviewSweepServiceRepositoriesTest {
         new ReviewSweepService(
             state,
             new RoundReading(
-                state, reviewRound, mock(MergedRequests.class), mock(OwedRequests.class)),
+                state,
+                reviewRound,
+                mock(MergedRequests.class),
+                mock(OwedRequests.class),
+                mock(UnreadRounds.class)),
             outcome);
 
     var result = sweep.sweep("ABC-42");

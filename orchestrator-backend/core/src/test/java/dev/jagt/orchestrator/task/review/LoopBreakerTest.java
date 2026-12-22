@@ -32,11 +32,11 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(500, 5, "", "a", "t1 note_1"),
-                  new RoundTrail.Round(1_500, 6, "", "b", "t1 note_1"),
-                  new RoundTrail.Round(2_500, 5, "", "c", "t1 note_1"),
-                  new RoundTrail.Round(3_500, 6, "", "d", "t1 note_1"),
-                  new RoundTrail.Round(4_500, 5, "", "e", "t1 note_1")),
+                  new RoundTrail.Round(500, 5, "a", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(1_500, 6, "b", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(2_500, 5, "c", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(3_500, 6, "d", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(4_500, 5, "e", RoundKey.stored("thread t1 note_1"))),
               0);
       var stop = breaker.beforeShip(watch, fourShips, 5_000);
 
@@ -54,11 +54,11 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(500, 5, "", "a", ""),
-                  new RoundTrail.Round(1_500, 6, "", "b", ""),
-                  new RoundTrail.Round(2_500, 5, "", "c", ""),
-                  new RoundTrail.Round(3_500, 6, "", "d", ""),
-                  new RoundTrail.Round(4_500, 5, "", "e", "")),
+                  new RoundTrail.Round(500, 5, "a", RoundKey.stored("")),
+                  new RoundTrail.Round(1_500, 6, "b", RoundKey.stored("")),
+                  new RoundTrail.Round(2_500, 5, "c", RoundKey.stored("")),
+                  new RoundTrail.Round(3_500, 6, "d", RoundKey.stored("")),
+                  new RoundTrail.Round(4_500, 5, "e", RoundKey.stored(""))),
               0);
       assertThat(breaker.beforeShip(watch, fourShips, 5_000)).isEmpty();
     }
@@ -139,14 +139,39 @@ class LoopBreakerTest {
   @Nested
   class NoteBasedLoopStop {
     @Test
+    void stopsOnRoundsOfOneKeyWhateverTheModelWroteInEachBrief() {
+      RoundTrail watch =
+          new RoundTrail(
+              List.of(
+                  new RoundTrail.Round(
+                      1, 2, "first wording", RoundKey.stored("thread t1 101\nhead c0ffee")),
+                  new RoundTrail.Round(
+                      2, 2, "second wording", RoundKey.stored("thread t1 101\nhead c0ffee")),
+                  new RoundTrail.Round(
+                      3, 2, "third wording", RoundKey.stored("thread t1 101\nhead c0ffee")),
+                  new RoundTrail.Round(
+                      4, 2, "fourth wording", RoundKey.stored("thread t1 101\nhead c0ffee"))),
+              0);
+
+      var stop = breaker.afterRound(watch, List.of(), 5);
+
+      assertThat(stop)
+          .hasValueSatisfying(it -> assertThat(it.trigger()).isEqualTo(TaskStop.Trigger.STALLED));
+    }
+
+    @Test
     void stopsAfterThreeRoundsRunningThatBroughtNoNewNoteWithTheSameJobFailing() {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(1, 10, "unit-tests", "a", "t1 note_1"),
-                  new RoundTrail.Round(2, 10, "unit-tests", "b", "t1 note_1"),
-                  new RoundTrail.Round(3, 10, "unit-tests", "c", "t1 note_1"),
-                  new RoundTrail.Round(4, 11, "unit-tests", "d", "t1 note_1")),
+                  new RoundTrail.Round(
+                      1, 10, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")),
+                  new RoundTrail.Round(
+                      2, 10, "b", RoundKey.stored("thread t1 note_1\njob unit-tests")),
+                  new RoundTrail.Round(
+                      3, 10, "c", RoundKey.stored("thread t1 note_1\njob unit-tests")),
+                  new RoundTrail.Round(
+                      4, 11, "d", RoundKey.stored("thread t1 note_1\njob unit-tests"))),
               0);
 
       var stop = breaker.afterRound(watch, List.of(), 5);
@@ -163,12 +188,12 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(1, 10, "sonar", "a", "t1 note_1"),
-                  new RoundTrail.Round(2, 10, "sonar", "b", "t1 note_2"),
-                  new RoundTrail.Round(3, 6, "", "c", "t1 note_3"),
-                  new RoundTrail.Round(4, 5, "", "d", "t1 note_4"),
-                  new RoundTrail.Round(5, 5, "", "e", "t1 note_5"),
-                  new RoundTrail.Round(6, 5, "", "f", "t1 note_6")),
+                  new RoundTrail.Round(1, 10, "a", RoundKey.stored("thread t1 note_1\njob sonar")),
+                  new RoundTrail.Round(2, 10, "b", RoundKey.stored("thread t1 note_2\njob sonar")),
+                  new RoundTrail.Round(3, 6, "c", RoundKey.stored("thread t1 note_3")),
+                  new RoundTrail.Round(4, 5, "d", RoundKey.stored("thread t1 note_4")),
+                  new RoundTrail.Round(5, 5, "e", RoundKey.stored("thread t1 note_5")),
+                  new RoundTrail.Round(6, 5, "f", RoundKey.stored("thread t1 note_6"))),
               0);
 
       assertThat(breaker.afterRound(watch, List.of(), 7)).isEmpty();
@@ -179,11 +204,11 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(1, 2, "", "a", "t1 note_1"),
-                  new RoundTrail.Round(2, 2, "", "b", "t1 note_1"),
-                  new RoundTrail.Round(3, 2, "", "c", "t1 note_1"),
-                  new RoundTrail.Round(4, 2, "", "d", "t1 note_2"),
-                  new RoundTrail.Round(5, 2, "", "e", "t1 note_2")),
+                  new RoundTrail.Round(1, 2, "a", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(2, 2, "b", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(3, 2, "c", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(4, 2, "d", RoundKey.stored("thread t1 note_2")),
+                  new RoundTrail.Round(5, 2, "e", RoundKey.stored("thread t1 note_2"))),
               0);
 
       assertThat(breaker.afterRound(watch, List.of(), 6)).isEmpty();
@@ -194,24 +219,24 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(1, 10, "unit-tests", "a", ""),
-                  new RoundTrail.Round(2, 10, "unit-tests", "b", ""),
-                  new RoundTrail.Round(3, 10, "unit-tests", "c", ""),
-                  new RoundTrail.Round(4, 10, "lint", "d", "")),
+                  new RoundTrail.Round(1, 10, "a", RoundKey.stored("job unit-tests")),
+                  new RoundTrail.Round(2, 10, "b", RoundKey.stored("job unit-tests")),
+                  new RoundTrail.Round(3, 10, "c", RoundKey.stored("job unit-tests")),
+                  new RoundTrail.Round(4, 10, "d", RoundKey.stored("job lint"))),
               0);
 
       assertThat(breaker.afterRound(watch, List.of(), 5)).isEmpty();
     }
 
     @Test
-    void neverStopsAsStalledRoundsWhoseNoteFingerprintIsBlank() {
+    void neverStopsAsStalledRoundsWhoseKeyIsUnknown() {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(1, 10, "unit-tests", "a", ""),
-                  new RoundTrail.Round(2, 10, "unit-tests", "b", ""),
-                  new RoundTrail.Round(3, 10, "unit-tests", "c", ""),
-                  new RoundTrail.Round(4, 10, "unit-tests", "d", "")),
+                  new RoundTrail.Round(1, 10, "a", RoundKey.unknown()),
+                  new RoundTrail.Round(2, 10, "b", RoundKey.unknown()),
+                  new RoundTrail.Round(3, 10, "c", RoundKey.unknown()),
+                  new RoundTrail.Round(4, 10, "d", RoundKey.unknown())),
               0);
 
       assertThat(breaker.afterRound(watch, List.of(), 5)).isEmpty();
@@ -222,10 +247,10 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(500, 3, "", "a", "t1 note_1"),
-                  new RoundTrail.Round(1_500, 2, "", "b", "t1 note_2"),
-                  new RoundTrail.Round(2_500, 1, "", "c", "t1 note_3"),
-                  new RoundTrail.Round(3_500, 0, "", "d", "t1 note_4")),
+                  new RoundTrail.Round(500, 3, "a", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(1_500, 2, "b", RoundKey.stored("thread t1 note_2")),
+                  new RoundTrail.Round(2_500, 1, "c", RoundKey.stored("thread t1 note_3")),
+                  new RoundTrail.Round(3_500, 0, "d", RoundKey.stored("thread t1 note_4"))),
               0);
       List<StatusChange> history =
           List.of(
@@ -277,8 +302,8 @@ class LoopBreakerTest {
       RoundTrail watch =
           new RoundTrail(
               List.of(
-                  new RoundTrail.Round(100, 5, "", "a", "t1 note_1"),
-                  new RoundTrail.Round(1_000, 3, "", "b", "t1 note_2")),
+                  new RoundTrail.Round(100, 5, "a", RoundKey.stored("thread t1 note_1")),
+                  new RoundTrail.Round(1_000, 3, "b", RoundKey.stored("thread t1 note_2"))),
               0);
       List<StatusChange> history =
           List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, ActionOrigin.MASTER));
@@ -471,7 +496,8 @@ class LoopBreakerTest {
     @Test
     void countsNoShipPressedOnTreeOtherThanTheShipBefore() {
       RoundTrail watch =
-          new RoundTrail(List.of(new RoundTrail.Round(500, 5, "", "a", "t1 note_1")), 0);
+          new RoundTrail(
+              List.of(new RoundTrail.Round(500, 5, "a", RoundKey.stored("thread t1 note_1"))), 0);
       List<StatusChange> history =
           List.of(
               new StatusChange(TaskStatus.SHIPPING, 1_000, ActionOrigin.MASTER).on("t1"),

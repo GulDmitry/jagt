@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -69,7 +70,7 @@ class StopLogTest {
             .toList();
     List<RoundTrail.Round> trail =
         LongStream.rangeClosed(1, 22)
-            .mapToObj(at -> new RoundTrail.Round(at, 1, "", "d", ""))
+            .mapToObj(at -> new RoundTrail.Round(at, 1, "d", RoundKey.stored("")))
             .toList();
 
     log.record(

@@ -6,25 +6,25 @@ Holds what stops a task suspected of looping and what ends the stop; read it bef
 ## Requirements
 
 ### Requirement: jagt stops a task it suspects it is looping
-`TaskStops` SHALL stop a task, its status kept, on any trigger since the last `lift`: `loopBreaker.stalledRounds` (3) relayed rounds running that
-each brought no new note and left the same job failing; a Master ship past `loopBreaker.ships` (4) within `autoReview.windowHours` that answered a
-round bringing no new note; a failed verification or probe, a not-ready plan or round, or a review round, sent back past
-`loopBreaker.rounds` (3) running in 24h.
+`TaskStops` SHALL stop a task, its status kept, on any trigger since the last `lift`: `loopBreaker.stalledRounds` (3) relayed rounds running with one
+`RoundKey`; a Master ship past `loopBreaker.ships` (4) within `autoReview.windowHours` that answered a round with a new key; a failed
+verification, probe, not-ready plan or round, or a review round, sent back past `loopBreaker.rounds` (3) running in 24h. Counts derive from the log.
 #### Scenario: Reworked plans are work
 - **WHEN** ABC-42's plan is returned a fourth time and each of the three before answered a different plan
 - **THEN** it is relayed and nothing stops
 #### Scenario: Rounds that resolve nothing
-- **WHEN** ABC-42 gets a fourth relayed round with the same newest notes and `unit-tests` failing, as the three before
+- **WHEN** ABC-42 gets a fourth relayed round with the key of the three before: the same notes, head commit and `unit-tests` failing
 - **THEN** nothing is relayed, the card asks `lift the stop`, and one notification names the rounds
+- **AND** the key is the host's ids alone: open threads with newest notes, head commit, failing jobs
+- **AND** a model's wording never changes it, and a key not read repeats nothing
 #### Scenario: A new note resets the count
-- **WHEN** ABC-42 shipped five times today, every round before a ship bringing a new note, and the Master would ship again
+- **WHEN** ABC-42 shipped five times today, every round before a ship bringing a new key, and the Master would ship again
 - **THEN** it ships, and nothing stops it
-- **AND** a new thread or note, by anyone, restarts the `stalledRounds` count: two idle rounds, a note, two idle rounds count two
+- **AND** a new thread, note or head commit restarts the `stalledRounds` count: two idle rounds, a note, two idle rounds count two
 #### Scenario: Ships going round
-- **WHEN** ABC-42 shipped four times today and no round before a ship brought a new note, and the Master would ship again
+- **WHEN** ABC-42 shipped four times today and no round before a ship brought a new key, and the Master would ship again
 - **THEN** it presses nothing and the hover says `ships without a new note in 24h: 4`
-- **AND** a ship counts unless the round it answered carries a fingerprint other than the round before it
-- **AND** a ship answering no round counts only when pressed on the tree of the ship before; a first ship or a changed tree is new work
+- **AND** a ship answering no round counts only when pressed on the tree of the ship before
 - **AND** nothing is pressed on the tree the last ship was pressed on, untracked paths included; a changed or unreadable one is due
 - **AND** after three such ships, once !571 merged, a fourth is refused with no step recorded, so it never counts and nothing stops
 #### Scenario: Ships of new work

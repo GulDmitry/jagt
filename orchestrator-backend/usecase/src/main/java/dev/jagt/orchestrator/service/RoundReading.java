@@ -1,5 +1,11 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.RoundRefusals.changeUnread;
+import static dev.jagt.orchestrator.service.RoundRefusals.gone;
+import static dev.jagt.orchestrator.service.RoundRefusals.noRequest;
+import static dev.jagt.orchestrator.service.RoundRefusals.pending;
+import static dev.jagt.orchestrator.service.RoundRefusals.unreadable;
+
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.ChangeUnread;
@@ -9,14 +15,13 @@ import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +36,7 @@ public class RoundReading {
   private final ReviewRound reviewRound;
   private final MergedRequests mergedRequests;
   private final OwedRequests owed;
+  private final UnreadRounds unreadRounds;
 
   /** A change with no request is work nobody is reviewing, so the round cannot be called clean. */
   private Optional<Refused> unshipped(String taskId, TaskState task) {
@@ -45,27 +51,9 @@ public class RoundReading {
           .addKeyValue("cause", Causes.of(unread))
           .addKeyValue("effect", "the sweep reads no request until git answers")
           .log();
-      return Optional.of(
-          new Refused(
-              new SweepResult(
-                  SweepResult.Kind.UNREADABLE,
-                  "error: read failed: whether "
-                      + unread.project()
-                      + " holds a change "
-                      + RoundMerging.cause(Causes.of(unread))
-                      + "; the next sweep asks git again")));
+      return Optional.of(changeUnread(unread.project(), Causes.of(unread)));
     }
-    return unshipped.isEmpty()
-        ? Optional.empty()
-        : Optional.of(
-            new Refused(
-                new SweepResult(
-                    SweepResult.Kind.PENDING,
-                    "sweep "
-                        + taskId
-                        + ": no request in "
-                        + String.join(", ", unshipped)
-                        + " — `ship` again")));
+    return unshipped.isEmpty() ? Optional.empty() : Optional.of(pending(taskId, unshipped));
   }
 
   public ReadOutcome read(String taskId) {
@@ -89,12 +77,13 @@ public class RoundReading {
     if (unshipped.isPresent()) {
       return unshipped.get();
     }
+    List<TaskRepo> kept = new ArrayList<>();
+    List<ReviewFacts> rounds = new ArrayList<>();
+    List<RoundIds.Read> idsRead = new ArrayList<>();
     // One unreadable request fails the WHOLE sweep: half a task's repositories cannot say "green".
     // Taken before the host is asked: a push between the two leaves the read under the older
     // commit, which only hides it.
-    String tip = owed.pushedTips(taskId);
-    List<TaskRepo> kept = new ArrayList<>();
-    List<ReviewFacts> rounds = new ArrayList<>();
+    final String tip = owed.pushedTips(taskId);
     for (TaskRepo repo : reviewed) {
       Answer<ReviewFacts> answer = readRequest(taskId, repo);
       Optional<ReviewFacts> read = answer.facts();
@@ -107,39 +96,40 @@ public class RoundReading {
       if (!standing(read.get())) {
         return gone(repo);
       }
-      if (read.get().request().merged()) {
-        mergedRequests.hostSaidMerged(
-            taskId,
-            Objects.requireNonNull(repo.project()),
-            Generation.of(Generation.Kind.ROUND, started));
+      noteMerged(taskId, repo, read.get(), started);
+      RoundIds ids =
+          reviewRound.roundIds(
+              project(taskId, repo), Objects.requireNonNull(repo.mrUrl()), read.get());
+      if (!(ids instanceof RoundIds.Read named)) {
+        return unreadRounds.refused(taskId, repo, ids);
       }
       kept.add(repo);
       rounds.add(read.get());
+      idsRead.add(named);
     }
-    return kept.isEmpty()
-        ? noRequest(taskId)
-        : roundOf(taskId, kept, rounds, tip, Generation.of(Generation.Kind.HEAD, started));
+    if (kept.isEmpty()) {
+      return noRequest(taskId);
+    }
+    unreadRounds.readable(taskId);
+    return RoundMerging.round(
+        taskId, kept, rounds, idsRead, tip, Generation.of(Generation.Kind.HEAD, started));
+  }
+
+  private static TaskProject project(String taskId, TaskRepo repo) {
+    return new TaskProject(taskId, Objects.requireNonNull(repo.project()));
   }
 
   private Answer<ReviewFacts> readRequest(String taskId, TaskRepo repo) {
-    return reviewRound.read(
-        new TaskProject(taskId, Objects.requireNonNull(repo.project())),
-        Objects.requireNonNull(repo.mrUrl()));
+    return reviewRound.read(project(taskId, repo), Objects.requireNonNull(repo.mrUrl()));
   }
 
-  private static Refused unreadable(TaskRepo repo, Answer<ReviewFacts> answer) {
-    return new Refused(
-        new SweepResult(
-            SweepResult.Kind.UNREADABLE,
-            "error: read failed: " + repo.mrUrl() + " " + RoundMerging.cause(answer.failure())));
-  }
-
-  private static Refused gone(TaskRepo repo) {
-    return new Refused(
-        new SweepResult(
-            SweepResult.Kind.GONE,
-            "error: no such request: " + repo.mrUrl() + " (the host says so)"),
-        Objects.requireNonNull(repo.mrUrl()));
+  private void noteMerged(String taskId, TaskRepo repo, ReviewFacts read, TaskState started) {
+    if (read.request().merged()) {
+      mergedRequests.hostSaidMerged(
+          taskId,
+          Objects.requireNonNull(repo.project()),
+          Generation.of(Generation.Kind.ROUND, started));
+    }
   }
 
   private boolean leaves(String taskId, TaskRepo repo, ReviewFacts read) {
@@ -150,29 +140,6 @@ public class RoundReading {
 
   private static boolean standing(ReviewFacts read) {
     return read.request().exists() && !read.request().closed();
-  }
-
-  private static Refused noRequest(String taskId) {
-    return new Refused(
-        new SweepResult(
-            SweepResult.Kind.NO_MR, "error: no request linked to " + taskId + " — `ship` first"));
-  }
-
-  private static Round roundOf(
-      String taskId, List<TaskRepo> kept, List<ReviewFacts> read, String tip, Generation head) {
-    List<ReviewFacts> rounds =
-        kept.size() == 1
-            ? read
-            : IntStream.range(0, kept.size())
-                .mapToObj(i ->
-                    RoundMerging.named(Objects.requireNonNull(kept.get(i).project()), read.get(i)))
-                .toList();
-    return new Round(
-        new TaskProject(taskId, RoundMerging.checkedProject(kept, rounds)),
-        kept.stream().map(TaskRepo::mrUrl).collect(Collectors.joining(", ")),
-        RoundMerging.merged(rounds),
-        tip,
-        head);
   }
 
   public sealed interface ReadOutcome {}
@@ -190,10 +157,16 @@ public class RoundReading {
 
   /**
    * {@code task} names the repository whose pipeline the round's checks and failed jobs are; {@code
-   * readAt} the head the task had when the read began.
+   * readAt} the head the task had when the read began; {@code ids} are the host's own, whole,
+   * naming the round.
    */
   public record Round(
-      TaskProject task, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
+      TaskProject task,
+      String mrUrl,
+      ReviewFacts facts,
+      RoundIds ids,
+      String tip,
+      Generation readAt)
       implements ReadOutcome {
 
     /** What the round's own read says of the checks: the word the sweep decides and relays by. */

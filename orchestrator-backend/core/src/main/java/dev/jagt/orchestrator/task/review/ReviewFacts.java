@@ -23,18 +23,6 @@ import lombok.With;
  */
 public record ReviewFacts(Request request, Pipeline pipeline, Discussion discussion) {
 
-  /**
-   * The same for two reads carrying the same host note ids, whatever the copied text; unknown where
-   * there is none or any is blank.
-   */
-  public RoundKey noteKey() {
-    return RoundKey.of(discussion.newestNotes().stream().distinct().sorted().toList());
-  }
-
-  public String noteFingerprint() {
-    return noteKey().stored();
-  }
-
   /** The same round with its checks left unsaid. */
   public ReviewFacts withoutChecks() {
     return new ReviewFacts(request, new Pipeline("", "", ""), discussion);

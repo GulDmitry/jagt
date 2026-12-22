@@ -3,12 +3,14 @@ package dev.jagt.orchestrator.task.review;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class RoundTrailTest {
 
@@ -18,8 +20,8 @@ class RoundTrailTest {
     void appendsRoundAndKeepsTheLiftItCountsFrom() {
       RoundTrail grown =
           RoundTrail.liftedAt(500)
-              .withRound(new RoundTrail.Round(600, 3, "", "a", ""))
-              .withRound(new RoundTrail.Round(700, 2, "", "b", ""));
+              .withRound(new RoundTrail.Round(600, 3, "a", RoundKey.stored("")))
+              .withRound(new RoundTrail.Round(700, 2, "b", RoundKey.stored("")));
 
       assertThat(grown.rounds()).extracting(RoundTrail.Round::digest).containsExactly("a", "b");
       assertThat(grown.since()).isEqualTo(500);
@@ -29,7 +31,7 @@ class RoundTrailTest {
     void keepsOnlyTheLastTwentyRounds() {
       RoundTrail grown =
           IntStream.rangeClosed(1, 21)
-              .mapToObj(i -> new RoundTrail.Round(i, 1, "", "d" + i, ""))
+              .mapToObj(i -> new RoundTrail.Round(i, 1, "d" + i, RoundKey.unknown()))
               .reduce(RoundTrail.none(), RoundTrail::withRound, (_, second) -> second);
 
       assertThat(grown.rounds())
@@ -41,8 +43,8 @@ class RoundTrailTest {
     void saysTheLastRoundWasRelayedOnlyForItsOwnDigest() {
       RoundTrail trail =
           RoundTrail.none()
-              .withRound(new RoundTrail.Round(1, 3, "", "a", ""))
-              .withRound(new RoundTrail.Round(2, 3, "", "b", ""));
+              .withRound(new RoundTrail.Round(1, 3, "a", RoundKey.stored("")))
+              .withRound(new RoundTrail.Round(2, 3, "b", RoundKey.stored("")));
 
       assertThat(trail.relayed("b")).isTrue();
       assertThat(trail.relayed("a")).isFalse();
@@ -55,12 +57,7 @@ class RoundTrailTest {
 
     @Test
     void tellsNothingOnTheFirstRound() {
-      ReviewFacts round =
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 0),
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11"), 0));
+      RoundKey round = RoundKey.stored("thread a 11");
 
       assertThat(RoundTrail.none().sinceLast(round)).isEmpty();
     }
@@ -70,7 +67,8 @@ class RoundTrailTest {
   class LastRoundState {
     @Test
     void callsTheLastRoundUnfinishedWherePlanReportCameAfterIt() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "", "a", ""));
+      RoundTrail trail =
+          RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "a", RoundKey.stored("")));
 
       assertThat(trail.divertedToPlan(List.of(new StatusChange(TaskStatus.PLAN_PENDING, 12, null))))
           .isTrue();
@@ -78,7 +76,8 @@ class RoundTrailTest {
 
     @Test
     void callsTheLastRoundUnfinishedWherePlanReportCameAtTheSameMoment() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "", "a", ""));
+      RoundTrail trail =
+          RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "a", RoundKey.stored("")));
 
       assertThat(trail.divertedToPlan(List.of(new StatusChange(TaskStatus.PLAN_PENDING, 10, null))))
           .isTrue();
@@ -86,7 +85,8 @@ class RoundTrailTest {
 
     @Test
     void callsTheLastRoundDoneWhereThePlanReportCameBeforeIt() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "", "a", ""));
+      RoundTrail trail =
+          RoundTrail.none().withRound(new RoundTrail.Round(10, 3, "a", RoundKey.stored("")));
 
       assertThat(trail.divertedToPlan(List.of(new StatusChange(TaskStatus.PLAN_PENDING, 5, null))))
           .isFalse();
@@ -98,46 +98,40 @@ class RoundTrailTest {
     @Test
     void holdsNoNewNoteOnlyWhereTheLastRoundCarriedThemAndNoChecksWereRedThenOrNow() {
       RoundTrail trail =
-          RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "a", "t1 note_1"));
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 2, "a", RoundKey.stored("thread t1 note_1")));
       RoundTrail redBefore =
-          RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "unit-tests", "a", "t1 note_1"));
-
-      assertThat(trail.noNewNote("t1 note_1", "")).isTrue();
-      assertThat(trail.noNewNote("t1 note_1", "unit-tests")).isFalse();
-      assertThat(redBefore.noNewNote("t1 note_1", "")).isFalse();
-    }
-
-    @Test
-    void holdsNoNewNoteWhereTheSameNoteIdsComeWithTheirThreadsWrittenAnotherWay() {
-      RoundTrail trail =
           RoundTrail.none()
               .withRound(
                   new RoundTrail.Round(
-                      1,
-                      2,
-                      "",
-                      "a",
-                      "https://host/abc/-/merge_requests/7#note_101 101\nsrc/Main.kt:12 202"));
+                      1, 2, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")));
 
-      assertThat(trail.noNewNote("Main.kt:12 202\nsrc/Main.kt:30 101", "")).isTrue();
+      assertThat(trail.noNewNote(RoundKey.stored("thread t1 note_1"))).isTrue();
+      assertThat(trail.noNewNote(RoundKey.stored("thread t1 note_1\njob unit-tests"))).isFalse();
+      assertThat(redBefore.noNewNote(RoundKey.stored("thread t1 note_1"))).isFalse();
     }
 
     @Test
-    void holdsNoNewNoteWhereOneRequestLinkedFromTwoRepositoriesCarriesItsThreadsTwice() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 1, "", "a", "x 101"));
+    void holdsNoNewNoteWhereTheKeyIsTheLastOnesWhateverTheModelWrote() {
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(
+                  new RoundTrail.Round(1, 2, "a", RoundKey.stored("thread t1 101\nhead c0ffee")));
 
-      assertThat(trail.noNewNote("[api] x 101\n[web] x 101", "")).isTrue();
+      assertThat(trail.noNewNote(RoundKey.stored("thread t1 101\nhead c0ffee"))).isTrue();
+      assertThat(trail.noNewNote(RoundKey.stored("thread t1 101\nhead beef01"))).isFalse();
     }
 
     @Test
     void holdsNewNotesWhereTheyAreKnownAndTheLastRoundDidNotCarryThem() {
       RoundTrail trail =
-          RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "a", "t1 note_1"));
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 2, "a", RoundKey.stored("thread t1 note_1")));
 
-      assertThat(trail.newNotes("t1 note_2")).isTrue();
-      assertThat(trail.newNotes("t1 note_1")).isFalse();
-      assertThat(RoundTrail.none().newNotes("t1 note_2")).isTrue();
-      assertThat(RoundTrail.none().newNotes("")).isFalse();
+      assertThat(trail.newNotes(RoundKey.stored("thread t1 note_2"))).isTrue();
+      assertThat(trail.newNotes(RoundKey.stored("thread t1 note_1"))).isFalse();
+      assertThat(RoundTrail.none().newNotes(RoundKey.stored("thread t1 note_2"))).isTrue();
+      assertThat(RoundTrail.none().newNotes(RoundKey.unknown())).isFalse();
     }
   }
 
@@ -145,19 +139,10 @@ class RoundTrailTest {
   class NoteCountReporting {
     @Test
     void tellsHowManyNotesAreNewAndHowManyUnchangedSinceTheLastRound() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "a", "11\n21"));
-      ReviewFacts round =
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 0),
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of(
-                      "mr#note_1\nbot: still wrong",
-                      "mr#note_2\nbot: drop it",
-                      "mr#note_3\nbot: rename"),
-                  List.of(),
-                  List.of("12", "21", "31"),
-                  0));
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 2, "a", RoundKey.stored("thread 11\nthread 21")));
+      RoundKey round = RoundKey.stored("thread a 12\nthread b 21\nthread c 31");
 
       String since = trail.sinceLast(round);
 
@@ -166,13 +151,10 @@ class RoundTrailTest {
 
     @Test
     void saysNothingOfNewNotesWhereEveryNoteIsOneTheLastRoundCarried() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 1, "", "a", "11"));
-      ReviewFacts round =
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 0),
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("mr#note_1\nbot: rename"), List.of(), List.of("11"), 0));
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 1, "a", RoundKey.stored("thread 11")));
+      RoundKey round = RoundKey.stored("thread a 11");
 
       assertThat(trail.sinceLast(round))
           .isEqualTo("Since the last round — still open, unchanged: 1.");
@@ -180,15 +162,45 @@ class RoundTrailTest {
 
     @Test
     void saysNothingOfUnchangedNotesWhereEveryNoteIsNew() {
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 1, "", "a", "11"));
-      ReviewFacts round =
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 0),
-              new ReviewFacts.Pipeline("success", "", ""),
-              new ReviewFacts.Discussion(
-                  List.of("mr#note_2\nbot: rename"), List.of(), List.of("12"), 0));
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 1, "a", RoundKey.stored("thread 11")));
+      RoundKey round = RoundKey.stored("thread a 12");
 
       assertThat(trail.sinceLast(round)).isEqualTo("Since the last round — new notes: 1.");
+    }
+  }
+
+  @Nested
+  class UnreadReads {
+    @Test
+    void keepsTheCausesOfTheUnreadReadsOldestFirstThroughStoredCopy() throws Exception {
+      RoundTrail trail =
+          RoundTrail.liftedAt(5)
+              .withUnread(Observation.Cause.FAILED)
+              .withUnread(Observation.Cause.CAPPED);
+      JsonMapper mapper = new JsonMapper();
+
+      RoundTrail reread = mapper.readValue(mapper.writeValueAsString(trail), RoundTrail.class);
+
+      assertThat(reread.unread())
+          .containsExactly(Observation.Cause.FAILED, Observation.Cause.CAPPED);
+      assertThat(reread.since()).isEqualTo(5);
+    }
+
+    @Test
+    void readsTrailStoredBeforeUnreadReadsAsHavingNone() throws Exception {
+      RoundTrail reread =
+          new JsonMapper().readValue("{\"rounds\":[],\"since\":7}", RoundTrail.class);
+
+      assertThat(reread.unread()).isEmpty();
+    }
+
+    @Test
+    void endsTheRunOfUnreadReadsOnceRoundReads() {
+      RoundTrail trail = RoundTrail.none().withUnread(Observation.Cause.FAILED).withoutUnread();
+
+      assertThat(trail.unread()).isEmpty();
     }
   }
 }

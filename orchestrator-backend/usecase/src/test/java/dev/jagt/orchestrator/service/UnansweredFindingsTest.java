@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.Optional;
@@ -23,7 +24,8 @@ class UnansweredFindingsTest {
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final UnansweredFindings findings =
       new UnansweredFindings(state, handBackDue, settings, changes);
-  private final RoundTrail.Round relayed = new RoundTrail.Round(1_000, 2, "", "a", "n1");
+  private final RoundTrail.Round relayed =
+      new RoundTrail.Round(1_000, 2, "a", RoundKey.stored("thread n1"));
 
   @Test
   void namesTheFindingsAwaitingTheSessionsBlockBeforeAnyRequestExists() {

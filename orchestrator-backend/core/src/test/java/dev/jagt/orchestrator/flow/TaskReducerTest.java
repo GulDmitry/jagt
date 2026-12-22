@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -485,7 +486,8 @@ class TaskReducerTest {
                           TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)))
               .withRound(r ->
                   r.withTrail(
-                      RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", ""))));
+                      RoundTrail.none()
+                          .withRound(new RoundTrail.Round(1, 4, "a", RoundKey.stored("")))));
 
       TaskState reopened = STOPS.relinked(shipped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 

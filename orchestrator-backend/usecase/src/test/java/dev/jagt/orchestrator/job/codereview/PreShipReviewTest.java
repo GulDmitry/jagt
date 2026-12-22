@@ -23,6 +23,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
@@ -59,7 +60,13 @@ class PreShipReviewTest {
 
     ArgumentCaptor<ReviewFacts> round = ArgumentCaptor.captor();
     verify(relay)
-        .relay(eq("ABC-42"), eq(RoundSource.TREE), any(), round.capture(), any(), eq("t1"));
+        .relay(
+            eq("ABC-42"),
+            eq(RoundSource.TREE),
+            any(),
+            round.capture(),
+            eq(RoundIds.forTree("t1")),
+            eq("none"));
     assertThat(round.getValue().discussion().threads())
         .containsExactly("reviewer: `A.java`: leaks");
     verify(coverage).raise("ABC-42", List.of(leak));

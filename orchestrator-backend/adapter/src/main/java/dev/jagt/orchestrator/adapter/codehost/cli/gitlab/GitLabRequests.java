@@ -10,25 +10,26 @@ import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /** Opens, closes and reads a request through {@code glab}. */
-@RequiredArgsConstructor
-@Slf4j
 final class GitLabRequests implements RequestDriver {
 
   private static final String REQUEST_MARKER = "/merge_requests/";
-  private static final int PAGE_SIZE = 100;
-  private static final int MAX_PAGES = 50;
 
   private final HostCli cli;
+  private final GitLabDiscussions discussions;
+
+  GitLabRequests(HostCli cli) {
+    this.cli = cli;
+    this.discussions = new GitLabDiscussions(cli);
+  }
 
   @Override
   public Answer<String> closeRequest(HostSettings host, String requestUrl) {
@@ -94,7 +95,7 @@ final class GitLabRequests implements RequestDriver {
   @Override
   public Answer<OpenThreads> openThreads(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
-        .map(address -> openThreadsOf(address, requestUrl))
+        .map(address -> discussions.openThreads(address, requestUrl))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
@@ -110,50 +111,13 @@ final class GitLabRequests implements RequestDriver {
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
-  private Answer<OpenThreads> openThreadsOf(HostAddress address, String requestUrl) {
-    return HostAnswers.then(
-        cli.parsed(
-            cli.run(address.hostname(), List.of("api", "--hostname", address.hostname(), "user")),
-            GitLabRequestReplies::username),
-        me ->
-            HostAnswers.then(
-                discussionPages(address),
-                pages ->
-                    new Answer<>(
-                        Optional.of(GitLabThreads.of(pages, me, requestUrl)), TokenUsage.NONE)));
-  }
-
-  private Answer<List<String>> discussionPages(HostAddress address) {
-    List<String> pages = new ArrayList<>();
-    for (int page = 1; page <= MAX_PAGES; page++) {
-      Answer<String> read =
-          cli.run(
-              address.hostname(),
-              api(
-                  address,
-                  "/merge_requests/"
-                      + address.id()
-                      + "/discussions?per_page="
-                      + PAGE_SIZE
-                      + "&page="
-                      + page));
-      Answer<Integer> size = cli.parsed(read, GitLabThreads::size);
-      if (size.facts().isEmpty()) {
-        return HostAnswers.failureOf(size);
-      }
-      pages.add(read.facts().get());
-      if (size.facts().get() < PAGE_SIZE) {
-        return new Answer<>(Optional.of(pages), TokenUsage.NONE);
-      }
-    }
-    log.atWarn()
-        .setMessage("request discussions capped")
-        .addKeyValue("request", address.id())
-        .addKeyValue("pages", MAX_PAGES)
-        .addKeyValue("cause", "the request holds more discussions than the pages read")
-        .addKeyValue("effect", "the thread count is a floor")
-        .log();
-    return new Answer<>(Optional.of(pages), TokenUsage.NONE);
+  @Override
+  public RoundIds roundIds(HostSettings host, String requestUrl) {
+    Answer<RoundIds> read =
+        HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
+            .map(discussions::roundIds)
+            .orElseGet(() -> HostAnswers.notRequest(requestUrl));
+    return read.facts().orElseGet(() -> RoundIds.unread(Observation.Cause.FAILED));
   }
 
   @Override

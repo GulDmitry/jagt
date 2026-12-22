@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator;
 
+import dev.jagt.orchestrator.task.review.RoundKey;
 import java.lang.invoke.MethodHandleProxies;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -45,6 +46,8 @@ public final class RecordSamples {
           Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
           Map.entry(List.class, variant -> List.of("v" + variant)),
           Map.entry(Set.class, variant -> Set.of("v" + variant)),
+          Map.entry(
+              RoundKey.class, variant -> RoundKey.stored("thread t" + variant + " n" + variant)),
           Map.entry(Map.class, variant -> Map.of("v" + variant, "v" + variant)));
 
   private RecordSamples() {}

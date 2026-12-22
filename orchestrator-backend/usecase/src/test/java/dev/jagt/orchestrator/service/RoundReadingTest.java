@@ -54,10 +54,16 @@ class RoundReadingTest {
   private final MergedRequests mergedRequests = mock(MergedRequests.class);
   private final OwedRequests owed = mock(OwedRequests.class);
   private final RoundReading reading =
-      new RoundReading(stateService, reviewReader, mergedRequests, owed);
+      new RoundReading(stateService, reviewReader, mergedRequests, owed, mock(UnreadRounds.class));
   private final TaskProject apiProject = new TaskProject("ABC-1", "api");
   private final TaskProject webProject = new TaskProject("ABC-1", "web");
   private final TaskProject oneProject = new TaskProject("ABC-1", "proj");
+
+  @org.junit.jupiter.api.BeforeEach
+  void hostNamesEveryRound() {
+    when(reviewReader.roundIds(any(), any(), any()))
+        .thenReturn(dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"));
+  }
 
   @Nested
   class NoRequestAndUnreadable {

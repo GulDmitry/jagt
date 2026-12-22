@@ -86,7 +86,13 @@ class RoundRelayConflictTest {
                                         .seen(new Conflict.Progress(unmerged, staged, "d"), 2))))));
 
     SweepResult result =
-        relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", noted, "running", "");
+        relay.relay(
+            "ABC-42",
+            RoundSource.REQUEST,
+            "https://host/mr/1",
+            noted,
+            dev.jagt.orchestrator.task.observe.RoundIds.forTree("t1"),
+            "running");
 
     assertThat(result.kind()).isEqualTo(SweepResult.Kind.RELAYED);
     verify(sessions, times(below)).relayUnderFresh(eq("ABC-42"), anyString());

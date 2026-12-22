@@ -1,34 +1,34 @@
 package dev.jagt.orchestrator.task.review;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** The rounds relayed into a task since {@code since}, the last lift. */
+/**
+ * The rounds relayed into a task since {@code since}, the last lift; {@code unread} the causes of
+ * the reads that ended unread since the last readable round, oldest first.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record RoundTrail(List<Round> rounds, long since) {
+public record RoundTrail(
+    List<Round> rounds,
+    long since,
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Observation.Cause> unread) {
 
   public static final int MAX_ROUNDS = 20;
 
-  /** The host's note ids alone: a stored line may still lead with the thread it was read on. */
-  private static RoundKey noteIds(String notes) {
-    return RoundKey.stored(notes).known()
-        ? RoundKey.of(
-            notes
-                .lines()
-                .map(line -> line.substring(line.lastIndexOf(' ') + 1))
-                .distinct()
-                .sorted()
-                .toList())
-        : RoundKey.unknown();
-  }
-
   public RoundTrail {
     rounds = rounds == null ? List.of() : List.copyOf(rounds);
+    unread = unread == null ? List.of() : List.copyOf(unread);
+  }
+
+  public RoundTrail(List<Round> rounds, long since) {
+    this(rounds, since, List.of());
   }
 
   public static RoundTrail none() {
@@ -40,42 +40,50 @@ public record RoundTrail(List<Round> rounds, long since) {
   }
 
   public RoundTrail withoutLast() {
-    return rounds.isEmpty() ? this : new RoundTrail(rounds.subList(0, rounds.size() - 1), since);
+    return rounds.isEmpty()
+        ? this
+        : new RoundTrail(rounds.subList(0, rounds.size() - 1), since, unread);
   }
 
   public RoundTrail withRound(Round round) {
     List<Round> grown = new ArrayList<>(rounds);
     grown.add(round);
     return new RoundTrail(
-        grown.subList(Math.max(0, grown.size() - MAX_ROUNDS), grown.size()), since);
+        grown.subList(Math.max(0, grown.size() - MAX_ROUNDS), grown.size()), since, unread);
+  }
+
+  public RoundTrail withUnread(Observation.Cause cause) {
+    List<Observation.Cause> grown = new ArrayList<>(unread);
+    grown.add(cause);
+    return new RoundTrail(
+        rounds, since, grown.subList(Math.max(0, grown.size() - MAX_ROUNDS), grown.size()));
+  }
+
+  public RoundTrail withoutUnread() {
+    return unread.isEmpty() ? this : new RoundTrail(rounds, since);
+  }
+
+  /** The round's key is the last round's, with the checks not red then nor now. */
+  public boolean noNewNote(RoundKey key) {
+    return !rounds.isEmpty() && rounds.getLast().key().sameAs(key) && !key.red();
+  }
+
+  /** A known key that the last round did not carry. */
+  public boolean newNotes(RoundKey key) {
+    return key.known() && (rounds.isEmpty() || !rounds.getLast().key().sameAs(key));
   }
 
   /**
-   * Open threads carrying the very notes of the last round, with the checks not red then nor now.
+   * The notes of {@code key} told as new or unchanged against the last round's; blank before a
+   * second round or where no note id is known.
    */
-  public boolean noNewNote(String notes, String failing) {
-    return !rounds.isEmpty()
-        && rounds.getLast().repeats(notes)
-        && rounds.getLast().failing().isBlank()
-        && failing.isBlank();
-  }
-
-  /** Known notes that the last round did not carry. */
-  public boolean newNotes(String notes) {
-    return RoundKey.stored(notes).known() && (rounds.isEmpty() || !rounds.getLast().repeats(notes));
-  }
-
-  /**
-   * The notes told as new or unchanged against the last round's; blank before a second round or
-   * where no note id is known.
-   */
-  public String sinceLast(ReviewFacts facts) {
-    if (rounds.isEmpty() || facts.discussion().newestNotes().isEmpty()) {
+  public String sinceLast(RoundKey key) {
+    if (rounds.isEmpty() || key.noteIds().isEmpty()) {
       return "";
     }
-    Set<String> last = new HashSet<>(noteIds(rounds.getLast().notes()).facts());
-    long fresh = facts.discussion().newestNotes().stream().filter(id -> !last.contains(id)).count();
-    long kept = facts.discussion().newestNotes().size() - fresh;
+    Set<String> last = new HashSet<>(rounds.getLast().key().noteIds());
+    long fresh = key.noteIds().stream().filter(id -> !last.contains(id)).count();
+    long kept = key.noteIds().size() - fresh;
     List<String> told = new ArrayList<>();
     if (fresh > 0) {
       told.add("new notes: " + fresh);
@@ -98,19 +106,12 @@ public record RoundTrail(List<Round> rounds, long since) {
     return !rounds.isEmpty() && rounds.getLast().digest().equals(digest);
   }
 
-  /**
-   * {@code failing} is the failing job's name, blank while the checks are not red; {@code notes}
-   * the round's note fingerprint.
-   */
+  /** {@code key} is the round's host ids; unknown for a round stored before keys. */
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Round(long at, int threads, String failing, String digest, String notes) {
+  public record Round(long at, int threads, String digest, RoundKey key) {
 
     public Round {
-      notes = notes == null ? "" : notes;
-    }
-
-    public boolean repeats(String other) {
-      return noteIds(notes).sameAs(noteIds(other));
+      key = key == null ? RoundKey.unknown() : key;
     }
   }
 }

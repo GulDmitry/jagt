@@ -11,11 +11,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * When jagt stops a task as a loop of its own making: {@code stalledRounds} rounds running that
- * brought no new note and left the same job failing, a ship asked past {@code ships} within {@code
- * window} that answered a round bringing no new note or, answering none, was pressed on the tree of
- * the ship before, a round of one step past {@code rounds} sent running that answered one unchanged
- * report, or more than {@code perHour} moves in an hour that nobody asked for.
+ * When jagt stops a task as a loop of its own making: {@code stalledRounds} rounds running that had
+ * the key of the round before, a ship asked past {@code ships} within {@code window} that answered
+ * a round bringing no new note or, answering none, was pressed on the tree of the ship before, a
+ * round of one step past {@code rounds} sent running that answered one unchanged report, or more
+ * than {@code perHour} moves in an hour that nobody asked for.
  */
 public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour, Duration window) {
 
@@ -91,7 +91,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     for (int i = rounds.size() - 1; i > 0; i--) {
       RoundTrail.Round round = rounds.get(i);
       RoundTrail.Round before = rounds.get(i - 1);
-      if (!round.repeats(before.notes()) || !round.failing().equals(before.failing())) {
+      if (!round.key().sameAs(before.key())) {
         break;
       }
       stalled++;
@@ -121,7 +121,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
 
   private static boolean broughtNewNote(List<RoundTrail.Round> rounds, long shipAt) {
     int answered = answered(rounds, shipAt);
-    return answered > 0 && !rounds.get(answered).repeats(rounds.get(answered - 1).notes());
+    return answered > 0 && !rounds.get(answered).key().sameAs(rounds.get(answered - 1).key());
   }
 
   private static boolean newWork(

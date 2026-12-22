@@ -19,6 +19,10 @@ public record Untaken(String digest, List<String> noteIds, String brief) {
     noteIds = noteIds == null ? List.of() : List.copyOf(noteIds);
   }
 
+  public static Untaken of(String digest, RoundKey key, String brief) {
+    return new Untaken(digest, key.noteIds(), brief);
+  }
+
   public String tag() {
     return digest.substring(0, Math.min(TAG_LENGTH, digest.length()));
   }
