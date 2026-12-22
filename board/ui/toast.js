@@ -1,4 +1,5 @@
 import { make } from "../core/dom.js";
+import { now } from "../core/clock.js";
 import { t } from "../core/i18n.js";
 import { withSeconds } from "../core/time.js";
 
@@ -20,7 +21,7 @@ export const showLog = (open) => {
 /** @param {string} message @param {boolean} [isError] */
 export const toast = (message, isError) => {
   messages.push(
-    `${withSeconds(Date.now())} ${["INFO", "ERROR"][Number(Boolean(isError))]} ${message}`,
+    `${withSeconds(now())} ${["INFO", "ERROR"][Number(Boolean(isError))]} ${message}`,
   );
   opener.hidden = false;
   opener.dataset.tip = t("toast.log.tip", { message });
