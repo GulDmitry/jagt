@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service.reach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.InvariantBreak;
 import dev.jagt.orchestrator.flow.Unclassified;
-import dev.jagt.orchestrator.flow.Violation;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +30,7 @@ class ReducerFaultsTest {
     ReachLedger ledger = new ReachLedger();
     ReducerFaults faults = new ReducerFaults(ledger);
 
-    faults.violated(new Violation("S5", "Ticked", "ABC-42", "a tick lands a stopped task"));
+    faults.violated(new InvariantBreak("S5", "Ticked", "ABC-42", "a tick lands a stopped task"));
 
     assertThat(ledger.standing())
         .singleElement()
