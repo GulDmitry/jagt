@@ -22,6 +22,7 @@ technical.maintainability.modularity.ObservationsFitness
 technical.maintainability.modularity.PackageCeilingFitness
 technical.maintainability.modularity.PackageExceptionsFitness
 technical.maintainability.modularity.ProgressOwnerFitness
+technical.maintainability.modularity.StepEffectPerStepFitness
 technical.maintainability.modularity.StepEffectsRunNoJobFitness
 technical.maintainability.modularity.RingSourcesFitness
 technical.maintainability.modularity.RingsFitness

@@ -36,8 +36,7 @@ Only the reducer SHALL write what it finds into `TaskState.session`: a dead proc
 nothing newer behind it past the threshold: the same flip, a NEEDS YOU line, overruled at `NEW`. It alerts only where `Move.ownerOf` is AGENT, not
 `VERIFYING`.
 #### Scenario: Silent stop
-- **WHEN** a session stops unannounced
-- **THEN** NEEDS YOU, Focus highlighted; notified once per silence, a restart included, a new one alerting again
+- **WHEN** a session stops unannounced **THEN** NEEDS YOU, Focus highlighted; notified once per silence, a restart included, a new one alerting again
 - **WHEN** a step's policy runs out and its row stops the task **THEN** one ERROR line, one head chip; both end with the stop
 - **WHEN** a stopped session's worktree calls MCP or runs a tool (throttled, no report), or a read finds a gone window running its agent
 - **THEN** the card reads working and the banner is not repeated; the next read decides again
