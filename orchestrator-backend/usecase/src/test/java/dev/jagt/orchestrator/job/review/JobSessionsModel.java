@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.service.TestFreshStartsBuilder.freshStarts;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 
 import dev.jagt.orchestrator.service.AgentSessions;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 
 record JobSessionsModel(
@@ -46,7 +48,15 @@ record JobSessionsModel(
         new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), state, roles);
     SessionActivity activity = new SessionActivity(base.config(), state, roles, windows, drafts);
     FreshStarts starts =
-        new FreshStarts(windows, drafts, state, roles, new CarriedBlock(git.diffs(), roles));
+        freshStarts()
+            .build(
+                windows,
+                drafts,
+                state,
+                roles,
+                new CarriedBlock(git.diffs(), roles),
+                base.config(),
+                new FakeClock());
     SessionNudges nudges = new SessionNudges(state, windows, activity, drafts, starts);
     SessionRelay sessionRelay =
         new SessionRelay(

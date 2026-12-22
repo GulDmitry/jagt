@@ -1,14 +1,12 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
@@ -26,51 +24,31 @@ import org.springframework.stereotype.Service;
 public class FreshStarts {
 
   private final AgentWindows windows;
-  private final DraftReads drafts;
+  private final HumanInWindow human;
   private final StateService stateService;
-  private final SessionRoles roles;
   private final CarriedBlock carried;
+  private final FreshStartBudget budget;
 
   private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
 
-  boolean startWhenFree(String taskId, TaskState task, String cause) {
-    if (!humanHolds(windows.session(taskId), taskId)) {
-      startFresh(taskId, task, cause, null);
-      return true;
+  /** What a request to start a fresh session came to. */
+  enum Start {
+    STARTED,
+    WAITING,
+    WITHHELD
+  }
+
+  Start startWhenFree(String taskId, TaskState task, String cause) {
+    if (human.holds(windows.session(taskId), taskId)) {
+      waits(taskId, task.ticket().alias(), cause);
+      return Start.WAITING;
     }
-    waits(taskId, task.ticket().alias(), cause);
-    return false;
+    return startFresh(taskId, task, cause, null) ? Start.STARTED : Start.WITHHELD;
   }
 
   /** An unanswered question of the agent: a fresh window would close it. */
   boolean questionOpen(String taskId) {
-    String session = windows.session(taskId);
-    return windows.running(session, taskId) && drafts.promptOpen(session, taskId);
-  }
-
-  /** A window that is not running, or a task that is gone, holds nobody. */
-  private boolean humanHolds(String session, String taskId) {
-    return windows.running(session, taskId)
-        && stateService.task(taskId).isPresent()
-        && humanAtWindow(session, taskId);
-  }
-
-  private boolean humanAtWindow(String session, String taskId) {
-    return drafts.composing(session, taskId)
-        || drafts.promptOpen(session, taskId)
-        || humanTurnOpen(taskId);
-  }
-
-  private boolean humanTurnOpen(String taskId) {
-    return stateService
-        .task(taskId)
-        .filter(task ->
-            roles
-                .of(task)
-                .transcript()
-                .humanExchangeOpen(
-                    Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))
-        .isPresent();
+    return human.questionOpen(taskId);
   }
 
   /**
@@ -130,7 +108,7 @@ public class FreshStarts {
 
   private Optional<Boolean> humanHoldsRead(String session, String taskId) {
     try {
-      return Optional.of(humanHolds(session, taskId));
+      return Optional.of(human.holds(session, taskId));
     } catch (IllegalStateException unread) {
       log.atDebug()
           .setMessage("fresh start wait unread")
@@ -141,7 +119,11 @@ public class FreshStarts {
     }
   }
 
-  void startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
+  /** False where the budget withholds the start: the instructions stay written. */
+  boolean startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
+    if (budget.admit(taskId, cause) != FreshStartBudget.Verdict.OPEN) {
+      return false;
+    }
     log.atInfo()
         .setMessage("agent session started fresh")
         .addKeyValue("task", taskId)
@@ -160,6 +142,7 @@ public class FreshStarts {
         Path.of(task.placement().worktreePath()),
         LaunchMode.WORK,
         at);
+    return true;
   }
 
   private record FreshWait(@Nullable String alias, String cause, boolean free) {
