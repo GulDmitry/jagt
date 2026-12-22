@@ -68,7 +68,7 @@ public class MasterBrake {
     keep();
     try {
       boolean was = Files.deleteIfExists(markers.actStopped());
-      log.atInfo().setMessage("master act restored").addKeyValue("wasStopped", was).log();
+      log.atInfo().setMessage("master act restored").addKeyValue("previous", was).log();
       return was;
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot remove " + markers.actStopped(), e);

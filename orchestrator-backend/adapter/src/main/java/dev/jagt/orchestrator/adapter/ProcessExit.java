@@ -29,7 +29,7 @@ public class ProcessExit implements ExitAfterAnswer {
     log.atInfo()
         .setMessage("jagt exits")
         .addKeyValue("code", code)
-        .addKeyValue("graceMs", GRACE.toMillis())
+        .addKeyValue("grace", GRACE.toMillis())
         .log();
     Thread.ofPlatform()
         .name("jagt-exit")

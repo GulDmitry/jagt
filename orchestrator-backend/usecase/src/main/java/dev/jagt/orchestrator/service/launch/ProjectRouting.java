@@ -129,7 +129,7 @@ public class ProjectRouting {
           .setMessage("routing rule retired")
           .addKeyValue("ref", ticketKey)
           .addKeyValue("rule", stale)
-          .addKeyValue("placedIn", project)
+          .addKeyValue("project", project)
           .log();
     }
   }
