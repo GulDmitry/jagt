@@ -13,5 +13,6 @@ rules:
     - "A MODIFIED block replaces the whole requirement: copy every scenario it keeps"
   proposal:
     - At most 150 words
+    - Ends with an `## Impact` heading of one line
   tasks:
     - Only what the diff does not already say
