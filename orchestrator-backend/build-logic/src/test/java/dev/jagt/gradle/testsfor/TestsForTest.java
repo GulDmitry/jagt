@@ -242,6 +242,30 @@ class TestsForTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
+        "openspec/specs/board/spec.md",
+        "openspec/changes/abc-42/proposal.md",
+        "openspec/config.yaml"
+      })
+  void namesTheSpecValidationForEveryFileUnderOpenspec(String path, @TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(FITNESS_YML, FITNESS_YML_TEXT)
+            .file(ROOT_TESTS + "SpecsValidTest.java", "class SpecsValidTest {}")
+            .file(ROOT_TESTS + "PackagesTest.java", "class PackagesTest {}")
+            .file(path, "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(path));
+
+    assertThat(String.join("\n", plan.lines()))
+        .contains("*SpecsValidTest")
+        .doesNotContain("PackagesTest");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
         "notes/a.md",
         "docs/decisions/001-a.md",
         "docs/decisions/00001-a.md",

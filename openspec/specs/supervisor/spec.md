@@ -15,9 +15,9 @@ agent restarted whenever it exits, and no suite SHALL install a real agent.
 
 ### Requirement: The board installs and restarts it
 `supervise` SHALL write the agent for the staged jar and load it; it SHALL refuse a jar that is not the staged one, and `none`.
-`restart` SHALL restart the installed agent; before `supervise` it SHALL say so. Neither is the Master's. A rebuilt running jar SHALL be told
-as "press `restart`" where a supervisor stands. A staged jar whose link points at a newer build SHALL be told as a newer build staged,
-not a corrupt running jar. A link missing while its watched file is unchanged SHALL raise nothing.
+`restart` SHALL restart the installed agent; before `supervise` it SHALL say so. Neither is the Master's.
+A rebuilt running jar SHALL be told as "press `restart`" where a supervisor stands.
+A staged jar link that moves or goes missing SHALL NOT raise a corrupt jar.
 #### Scenario: A rebuilt jar
 - **WHEN** a build rewrote the running jar and `supervisor` is `launchd`
 - **THEN** the banner names the `restart` verb, and pressing it starts the new staged jar
