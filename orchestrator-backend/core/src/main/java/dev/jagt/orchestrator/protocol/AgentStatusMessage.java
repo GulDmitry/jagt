@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
@@ -152,9 +153,9 @@ public record AgentStatusMessage(
   public List<Violation> violations(MessageContext context) {
     List<Violation> found = new ArrayList<>();
     WhySentence.violation(why).ifPresent(found::add);
-    boolean owes = context.firstReport() || parsedStatus() == TaskStatus.PLAN_PENDING;
+    boolean owes = context.firstReport() || StageStatuses.holdsPlan(parsedStatus());
     found.addAll(SwitchJudgements.violations(switches, owes ? context.switchesOn() : List.of()));
-    if (parsedStatus() == TaskStatus.PLAN_PENDING
+    if (StageStatuses.holdsPlan(parsedStatus())
         && SwitchJudgements.normalised(switches).getOrDefault("visualize", "").startsWith("yes")) {
       String problem = context.visualProblem().get();
       if (!problem.isEmpty()) {
@@ -201,7 +202,7 @@ public record AgentStatusMessage(
               "outcome",
               "not no_plan: this task was opened in plan mode, so its plan comes first"));
     }
-    if (noPlan() && parsedStatus() != TaskStatus.IN_PROGRESS) {
+    if (noPlan() && !StageStatuses.inProgress(parsedStatus())) {
       found.add(new Violation("status", "IN_PROGRESS with no_plan"));
     }
     return found;
@@ -218,7 +219,7 @@ public record AgentStatusMessage(
             found.add(
                 new Violation(
                     "reviewRequestUrl", "an http(s) link the human can open, not " + link)));
-    if (parsedStatus() == TaskStatus.CI_POLLING && link(projectsOnTask) == null) {
+    if (StageStatuses.pollingCi(parsedStatus()) && link(projectsOnTask) == null) {
       found.add(
           new Violation(
               "reviewRequestUrl",
@@ -244,7 +245,7 @@ public record AgentStatusMessage(
     if (context.waitsRefused()) {
       found.add(new Violation("outcome", "not wait: jagt waits for nothing here"));
     }
-    if (parsedStatus() != TaskStatus.IN_PROGRESS) {
+    if (!StageStatuses.inProgress(parsedStatus())) {
       found.add(new Violation("status", "IN_PROGRESS with wait"));
     }
     if (message == null) {

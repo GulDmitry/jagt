@@ -1,18 +1,15 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.task.TaskStatus.DEPLOYED;
-import static dev.jagt.orchestrator.task.TaskStatus.DEPLOY_CONFLICT;
 import static dev.jagt.orchestrator.task.TaskStatus.DONE;
 import static dev.jagt.orchestrator.task.TaskStatus.IN_PROGRESS;
 import static dev.jagt.orchestrator.task.TaskStatus.NEW;
-import static dev.jagt.orchestrator.task.TaskStatus.PLAN_PENDING;
-import static dev.jagt.orchestrator.task.TaskStatus.REVIEW_PENDING;
 import static dev.jagt.orchestrator.task.TaskStatus.SHIPPING;
 import static dev.jagt.orchestrator.task.TaskStatus.VERIFYING;
 
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.EnumSet;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /** The predicates naming one stage of a task's way to review. */
 public final class StageStatuses {
@@ -36,17 +33,17 @@ public final class StageStatuses {
 
   /** Whether the agent has handed the change over and the review is the next step. */
   public static boolean awaitsReview(TaskStatus status) {
-    return status == REVIEW_PENDING;
+    return status.awaitsReview();
   }
 
-  /** Whether the agent is working on the change. */
-  public static boolean inProgress(TaskStatus status) {
-    return status == IN_PROGRESS;
+  /** Whether the agent is working on the change; false for a status none names. */
+  public static boolean inProgress(@Nullable TaskStatus status) {
+    return status != null && status.inProgress();
   }
 
   /** Whether the agent is shipping the change. */
   public static boolean shipping(TaskStatus status) {
-    return status == SHIPPING;
+    return status.shipping();
   }
 
   /**
@@ -59,16 +56,21 @@ public final class StageStatuses {
 
   /** Live on the deploy branch, so its session checks the change where it landed. */
   public static boolean checkedWhereItLanded(TaskStatus status) {
-    return status == DEPLOYED;
+    return status.checkedWhereItLanded();
   }
 
   /** Handed back as a deploy conflict, which a pipeline read on the deploy branch may still end. */
   public static boolean deployConflicted(TaskStatus status) {
-    return status == DEPLOY_CONFLICT;
+    return status.deployConflicted();
   }
 
-  /** A plan waiting to be read, rather than a round of code. */
-  public static boolean holdsPlan(TaskStatus status) {
-    return status == PLAN_PENDING;
+  /** Out for review; false for a status none names. */
+  public static boolean pollingCi(@Nullable TaskStatus status) {
+    return status != null && status.pollingCi();
+  }
+
+  /** A plan waiting to be read, rather than a round of code; false for a status none names. */
+  public static boolean holdsPlan(@Nullable TaskStatus status) {
+    return status != null && status.holdsPlan();
   }
 }

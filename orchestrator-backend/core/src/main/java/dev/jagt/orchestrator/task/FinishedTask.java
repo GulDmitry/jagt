@@ -106,7 +106,7 @@ public record FinishedTask(
     int reachedAt = -1;
     for (int i = 0; i < course.history().size(); i++) {
       TaskStatus step = course.history().get(i).status();
-      if (step == TaskStatus.REVIEW_PENDING) {
+      if (step.awaitsReview()) {
         judged = i;
       }
       if (step == status && reachedAt < 0) {
