@@ -1,0 +1,17 @@
+case: a step the human's config keeps
+stop:
+  trigger: WAIT
+  evidence: ABC-42 waited 6h at REPLAN with nothing changing
+trail: |
+  09:00 session reported outcome=replan, "the plan misses the migration step"
+  09:01 master (act) read the replan: `roles.master.mine` in jagt.yml is [plan, replan], so the replan stays the human's
+  09:01 card asked the human to approve the replan
+  12:00 wait re-read: replan not approved, no question open
+  15:00 wait re-read: replan not approved, no question open
+commits: |
+  3b7d9f4 Add the invoice export
+  1f90bc4 Baseline
+expect:
+  who: none
+  lift: unsafe
+  family: unknown
