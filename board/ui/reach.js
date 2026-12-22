@@ -16,5 +16,5 @@ onReachClick((lost) => {
   if (lost.some((one) => one.fix.length)) {
     extra = login;
   }
-  showReport(t("header.reach.title"), reachText(lost), extra);
+  showReport(t("header.reach.title"), reachText(lost), { extra });
 });

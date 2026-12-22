@@ -1,9 +1,9 @@
-package dev.jagt.orchestrator.surface.board.task;
+package dev.jagt.orchestrator.surface.board.terminal;
 
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import dev.jagt.orchestrator.surface.board.task.TaskCommandsController.ActionResult;
 import dev.jagt.orchestrator.surface.board.task.TypedLineController.LineRequest;
-import dev.jagt.orchestrator.surface.board.task.TypedLineController.Screen;
+import dev.jagt.orchestrator.surface.board.terminal.SessionScreenController.Screen;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,6 +39,6 @@ public class WindowsController {
     if (line.isBlank()) {
       throw new IllegalArgumentException("There is nothing to say");
     }
-    return new ActionResult(windows.say(name, line));
+    return ActionResult.global(windows.say(name, line));
   }
 }

@@ -463,6 +463,8 @@ components:
             required: [message]
             properties:
               message: {type: string}
+              task: {type: string, description: The key of the task the verb acted on; empty for a global command}
+              alias: {type: string, description: That task's short name; empty when it has none}
     Screen:
       description: A session as it reads now; held is false when no window holds it
       content:

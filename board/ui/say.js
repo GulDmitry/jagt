@@ -9,7 +9,7 @@ export const press = (task, key) =>
   pressKey(task, key)
     .then(
       () => tabs.forget(),
-      (error) => toast(refusal(error), true),
+      (error) => toast(refusal(error), true, { task }),
     )
     .then(render);
 

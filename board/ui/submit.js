@@ -2,7 +2,8 @@ import { refusal } from "../core/api.js";
 import { submitButton } from "../core/dom.js";
 import { toast } from "./toast.js";
 
-/** @typedef {{ waiting: string, send: () => Promise<{ message: string }>, done?: (result: { message: string }) => void, problem?: () => string | null, inline?: (failure: unknown) => void }} Sending */
+/** @typedef {{ message: string } & import("../core/tasklink.js").About} Result */
+/** @typedef {{ waiting: string, send: () => Promise<Result>, done?: (result: Result) => void, problem?: () => string | null, inline?: (failure: unknown) => void }} Sending */
 
 /** @type {{ afterwards: () => Promise<unknown> }} */
 const held = {
@@ -53,7 +54,7 @@ const begin = (button, state, waiting) => {
 const attempt = async (state, { send, done, inline }) => {
   try {
     const result = await send();
-    toast(result.message);
+    toast(result.message, false, result);
     if (done) {
       done(result);
     }

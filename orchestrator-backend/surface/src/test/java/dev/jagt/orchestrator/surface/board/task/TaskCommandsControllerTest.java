@@ -27,11 +27,21 @@ class TaskCommandsControllerTest {
 
   private final CommandService commands = mock(CommandService.class);
   private final TaskLauncher launcher = mock(TaskLauncher.class);
-  private final TaskCommandsController api = new TaskCommandsController(commands, launcher);
+  private final TaskRefs refs = mock(TaskRefs.class);
+  private final TaskCommandsController api = new TaskCommandsController(commands, launcher, refs);
   private final RefusedRequests refusals = new RefusedRequests();
 
   @Nested
   class ActionPressResults {
+    @Test
+    void namesTheTaskThePressActedOn() {
+      when(commands.press("p3", TaskAction.SWEEP, null))
+          .thenReturn(new Pressed("sweep ABC-42: relayed", Outcome.Kind.OK));
+      when(refs.of("p3")).thenReturn(new TaskRefs.Ref("ABC-42", "p3"));
+
+      assertThat(api.act("p3", "sweep", null).about()).isEqualTo(new TaskRefs.Ref("ABC-42", "p3"));
+    }
+
     @Test
     void executesAnActionByTheSameNameTheConsoleTakes() {
       when(commands.press("ABC-1", TaskAction.SHIP, null))
@@ -163,6 +173,16 @@ class TaskCommandsControllerTest {
       var result = api.launch(posted);
 
       assertThat(result.message()).isEqualTo("Task ABC-42 initialized");
+    }
+
+    @Test
+    void namesTheTaskTheFormStarted() {
+      LaunchRequest posted = LaunchRequest.of("ABC-42");
+      when(launcher.launchUnplaced(posted))
+          .thenReturn(Launched.created("ABC-42", "Task ABC-42 initialized"));
+      when(refs.of("ABC-42")).thenReturn(new TaskRefs.Ref("ABC-42", "p3"));
+
+      assertThat(api.launch(posted).about()).isEqualTo(new TaskRefs.Ref("ABC-42", "p3"));
     }
 
     @Test

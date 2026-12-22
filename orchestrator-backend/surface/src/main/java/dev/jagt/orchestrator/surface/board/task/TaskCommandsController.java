@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.surface.board.task;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
@@ -29,6 +30,7 @@ public class TaskCommandsController {
 
   private final CommandService commands;
   private final TaskLauncher launcher;
+  private final TaskRefs refs;
 
   /**
    * No aliases: a renamed verb is accepted only where a human types, and a page offering the old id
@@ -43,7 +45,8 @@ public class TaskCommandsController {
         TaskAction.byId(actionId)
             .orElseThrow(() -> new IllegalArgumentException("Unknown action '" + actionId + "'"));
     Pressed pressed = commands.press(taskId, action, project);
-    return new PressResult(pressed.message(), pressed.kind() == Outcome.Kind.NOTHING);
+    return new PressResult(
+        pressed.message(), pressed.kind() == Outcome.Kind.NOTHING, refs.of(taskId));
   }
 
   /** Slow on purpose when a ticket is named: reading it is a remote call. */
@@ -51,7 +54,8 @@ public class TaskCommandsController {
   public ActionResult launch(@RequestBody LaunchRequest request) {
     LaunchRequest normalized = request.normalized();
     Launched launched = launched(normalized);
-    if (!launched.created()) {
+    String started = launched.taskId();
+    if (started == null) {
       log.atWarn()
           .setMessage("launch refused")
           .addKeyValue("ref", normalized.ref())
@@ -65,7 +69,7 @@ public class TaskCommandsController {
               : Refusal.Code.STATE,
           launched.message());
     }
-    return new ActionResult(launched.message());
+    return new ActionResult(launched.message(), refs.of(started));
   }
 
   private Launched launched(LaunchRequest request) {
@@ -85,8 +89,16 @@ public class TaskCommandsController {
     }
   }
 
-  public record ActionResult(String message) {}
+  /**
+   * {@code about}: the task the verb acted on, flattened into the answer; none for a global one.
+   */
+  public record ActionResult(String message, @JsonUnwrapped TaskRefs.Ref about) {
+
+    public static ActionResult global(String message) {
+      return new ActionResult(message, TaskRefs.Ref.none());
+    }
+  }
 
   /** {@code quiet}: the press changed nothing, so its button says so until the card moves. */
-  public record PressResult(String message, boolean quiet) {}
+  public record PressResult(String message, boolean quiet, @JsonUnwrapped TaskRefs.Ref about) {}
 }
