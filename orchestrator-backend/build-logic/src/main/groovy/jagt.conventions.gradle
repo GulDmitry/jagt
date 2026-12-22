@@ -89,16 +89,22 @@ allprojects {
     tasks.withType(Pmd).configureEach { reports { xml.required = true; html.required = false } }
 
     // 0181: line coverage of each module's own main code, measured by its own tests, gates `test`; its floor is a row in fitness.yml.
+    // `-Pquick` leaves it to the release gate.
     apply plugin: 'jacoco'
     jacoco { toolVersion = rootProject.libs.versions.jacoco.get() }
     tasks.named('jacocoTestReport') { reports { xml.required = true } }
     def filteredRun = gradle.startParameter.taskNames.contains('--tests')
+    def quick = dev.jagt.gradle.quick.QuickRun.requested(providers)
     tasks.named('jacocoTestCoverageVerification') {
         onlyIf { !filteredRun }  // a `--tests` run executes part of the suite: its ratio proves nothing
         mustRunAfter tasks.named('jacocoTestReport')
     }
     tasks.named('test') {
-        finalizedBy tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification')
+        if (quick) {
+            jacoco.enabled = false
+        } else {
+            finalizedBy tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification')
+        }
     }
 
     ext.tmuxDirOf = { Task task ->

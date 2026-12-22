@@ -13,11 +13,12 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.TaskProvider;
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension;
 import org.gradle.testing.jacoco.tasks.JacocoReport;
 
 /**
- * The one report merging the modules whose test task is in this build's graph, registered by the
- * first row that needs it.
+ * The one report merging the modules whose test task is in this build's graph with its JaCoCo agent
+ * on, registered by the first row that needs it.
  */
 final class MergedReport {
 
@@ -56,9 +57,19 @@ final class MergedReport {
 
   private static List<String> reached(List<Project> modules, TaskExecutionGraph graph) {
     return modules.stream()
-        .filter(module -> graph.hasTask(testPath(module)))
+        .filter(module -> graph.hasTask(testPath(module)) && measured(module))
         .map(Project::getPath)
         .toList();
+  }
+
+  private static boolean measured(Project module) {
+    JacocoTaskExtension agent =
+        module
+            .getTasks()
+            .getByName(WHOLE_BUILD_TEST)
+            .getExtensions()
+            .findByType(JacocoTaskExtension.class);
+    return agent != null && agent.isEnabled();
   }
 
   private static Map<String, String> retained(Map<String, String> all, Set<String> reached) {
