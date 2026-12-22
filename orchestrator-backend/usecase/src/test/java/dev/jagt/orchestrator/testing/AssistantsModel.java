@@ -54,17 +54,18 @@ public final class AssistantsModel {
         new RoutingAssistant() {
           @Override
           public Answer<dev.jagt.orchestrator.task.launch.RoutingAnswer> routeProject(
-              dev.jagt.orchestrator.task.launch.RoutingQuestion question) {
+              dev.jagt.orchestrator.task.launch.RoutingQuestion question, String prompt) {
             return Answer.unavailable();
           }
 
           @Override
-          public Answer<String> staleRule(String ticketKey, String project, List<String> rules) {
+          public Answer<String> staleRule(String ticketKey, List<String> rules, String prompt) {
             return Answer.unavailable();
           }
 
           @Override
-          public Answer<dev.jagt.orchestrator.task.launch.RulePair> sameRules(List<String> rules) {
+          public Answer<dev.jagt.orchestrator.task.launch.RulePair> sameRules(
+              List<String> rules, String prompt) {
             return Answer.unavailable();
           }
         },

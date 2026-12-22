@@ -71,7 +71,7 @@ class ProjectRoutingTest {
                         "web",
                             new ProjectConfig("/web", "origin/main", "dev", List.of("frontend")))));
     when(finished.all()).thenReturn(List.of());
-    when(assistants.routing().routeProject(any()))
+    when(assistants.routing().routeProject(any(), any()))
         .thenReturn(new Answer<>(Optional.of(new RoutingAnswer("api", "")), TokenUsage.NONE));
   }
 
@@ -102,7 +102,7 @@ class ProjectRoutingTest {
 
     assertThat(routing.projectFor(TicketFacts.defaults().withKey("ABC-42")))
         .isEqualTo(new ProjectRouting.Placed(List.of("api")));
-    verify(assistants.routing(), never()).routeProject(any());
+    verify(assistants.routing(), never()).routeProject(any(), any());
   }
 
   @Test
@@ -110,7 +110,7 @@ class ProjectRoutingTest {
     TicketFacts item = TicketFacts.defaults().withKey("ABC-42").withLabels(List.of("backend"));
 
     assertThat(routing.projectFor(item)).isEqualTo(new ProjectRouting.Placed(List.of("api")));
-    verify(assistants.routing(), never()).routeProject(any());
+    verify(assistants.routing(), never()).routeProject(any(), any());
   }
 
   @Test
@@ -119,7 +119,7 @@ class ProjectRoutingTest {
         TicketFacts.defaults().withKey("ABC-42").withLabels(List.of("backend", "frontend"));
 
     assertThat(routing.projectFor(item).projects()).containsExactlyInAnyOrder("api", "web");
-    verify(assistants.routing(), never()).routeProject(any());
+    verify(assistants.routing(), never()).routeProject(any(), any());
   }
 
   @Test
@@ -128,7 +128,7 @@ class ProjectRoutingTest {
 
     routing.projectFor(TicketFacts.defaults().withKey("ABC-42"));
 
-    verify(assistants.routing()).routeProject(asked.capture());
+    verify(assistants.routing()).routeProject(asked.capture(), any());
     assertThat(asked.getValue().precedents()).containsExactly("- ABC-1 \"Quote import\" → api");
   }
 
@@ -137,7 +137,7 @@ class ProjectRoutingTest {
 
     routing.projectFor(TicketFacts.defaults().withKey("ABC-42"));
 
-    verify(assistants.routing()).routeProject(asked.capture());
+    verify(assistants.routing()).routeProject(asked.capture(), any());
     assertThat(asked.getValue().projects())
         .containsOnly(Map.entry("api", "/api"), Map.entry("web", "/web"));
   }
@@ -164,7 +164,7 @@ class ProjectRoutingTest {
 
     routing.projectFor(TicketFacts.defaults().withKey("ABC-42"));
 
-    verify(assistants.routing()).routeProject(asked.capture());
+    verify(assistants.routing()).routeProject(asked.capture(), any());
     assertThat(asked.getValue().projects())
         .containsEntry("api", "x".repeat(300) + "… 100 more characters")
         .containsEntry("web", "/web");
@@ -172,7 +172,7 @@ class ProjectRoutingTest {
 
   @Test
   void leavesTheItemForHumanWhenTheRouterNamedRepositoryJagtDoesNotHave() {
-    when(assistants.routing().routeProject(any()))
+    when(assistants.routing().routeProject(any(), any()))
         .thenReturn(new Answer<>(Optional.of(new RoutingAnswer("mobile", "")), TokenUsage.NONE));
 
     assertThat(routing.projectFor(TicketFacts.defaults().withKey("ABC-42")))
@@ -181,7 +181,7 @@ class ProjectRoutingTest {
 
   @Test
   void reportsRouterThatAnsweredNothingAsUnreadableRatherThanUndecided() {
-    when(assistants.routing().routeProject(any())).thenReturn(Answer.unavailable());
+    when(assistants.routing().routeProject(any(), any())).thenReturn(Answer.unavailable());
 
     assertThat(routing.projectFor(TicketFacts.defaults().withKey("ABC-42")))
         .isInstanceOf(ProjectRouting.Unreadable.class);

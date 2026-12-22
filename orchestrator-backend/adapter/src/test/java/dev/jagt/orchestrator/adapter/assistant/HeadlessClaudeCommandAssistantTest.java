@@ -32,7 +32,7 @@ class HeadlessClaudeCommandAssistantTest {
           "ship <task>\nresume <url>", List.of("ship", "resume", "none"), List.of("ABC-5"));
 
   @Test
-  void asksNothingWhereTheRequestIsBlank() {
+  void asksNothingWhereThePromptIsBlank() {
     var answer = assistant.mapCommand("  ", menu);
 
     assertThat(answer.facts()).isEmpty();
@@ -40,7 +40,7 @@ class HeadlessClaudeCommandAssistantTest {
   }
 
   @Test
-  void asksNothingWhereThereIsNoRequest() {
+  void asksNothingWhereThereIsNoPrompt() {
     var answer = assistant.mapCommand(null, menu);
 
     assertThat(answer.facts()).isEmpty();
@@ -56,7 +56,7 @@ class HeadlessClaudeCommandAssistantTest {
                 + "\"reason\":\"asked to send it out\"}}",
             ""));
 
-    var answer = assistant.mapCommand("send ABC-5 out for review", menu);
+    var answer = assistant.mapCommand("map ABC-5", menu);
 
     assertThat(answer.facts())
         .contains(
@@ -64,24 +64,19 @@ class HeadlessClaudeCommandAssistantTest {
   }
 
   @Test
-  void putsTheRequestAndTheMenuInThePrompt() {
+  void asksTheModelThePromptItWasGiven() {
     runner.answering(new Processes.Result(0, "{\"structured_output\":{\"command\":\"none\"}}", ""));
 
-    assistant.mapCommand("send ABC-5 out for review", menu);
+    assistant.mapCommand("map ABC-5", menu);
 
-    List<String> command = runner.command();
-    assertThat(command)
-        .anySatisfy(argument ->
-            assertThat(argument)
-                .contains("<request>send ABC-5 out for review</request>")
-                .contains("ship <task>\nresume <url>"));
+    assertThat(runner.command()).contains("map ABC-5");
   }
 
   @Test
   void carriesNoToolSoNoCommandTheAssistantProposesCanRunWhatTheGateRefuses() {
     runner.answering(new Processes.Result(0, "{\"structured_output\":{\"command\":\"none\"}}", ""));
 
-    assistant.mapCommand("send ABC-5 out for review", menu);
+    assistant.mapCommand("map ABC-5", menu);
 
     List<String> command = runner.command();
     assertThat(command).containsSequence("--tools", "");
@@ -101,20 +96,17 @@ class HeadlessClaudeCommandAssistantTest {
     runner.answering(
         new Processes.Result(0, "{\"structured_output\":{\"words\":\"upgrade linter\"}}", ""));
 
-    var answer = assistant.nameBranch("the linter was updated, fix the warnings");
+    var answer = assistant.nameBranch("name the branch");
 
     assertThat(answer.facts()).contains("upgrade linter");
   }
 
   @Test
-  void putsThePromptInTheBranchQuestion() {
+  void asksTheModelTheBranchPromptItWasGiven() {
     runner.answering(new Processes.Result(0, "{\"structured_output\":{\"words\":\"x\"}}", ""));
 
-    assistant.nameBranch("the linter was updated, fix the warnings");
+    assistant.nameBranch("name the branch");
 
-    assertThat(runner.command())
-        .anySatisfy(argument ->
-            assertThat(argument)
-                .contains("<request>the linter was updated, fix the warnings</request>"));
+    assertThat(runner.command()).contains("name the branch");
   }
 }
