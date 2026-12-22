@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Conflict;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
@@ -23,8 +24,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * A handed deploy conflict whose worktree stops moving goes to the Master where it answers, then to
- * the human: each once, kept in the task's state.
+ * A handed deploy conflict whose worktree and pipeline stop moving goes to the Master where it
+ * answers, then to the human: each once, kept in the task's state.
  */
 @Component
 @RequiredArgsConstructor
@@ -61,7 +62,9 @@ class ConflictStall {
       Duration after,
       AtomicReference<Conflict.@Nullable Told> told) {
     TaskState seen =
-        reducer.deploys().deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
+        reducer
+            .deploys()
+            .deployStepped(task, new DeployStep.Seen(moved(conflict.progress(), task)), now);
     Optional<Conflict> due =
         seen.work().currentConflict(seen.standing()).filter(standing -> standing.due(after, now));
     if (due.isEmpty()) {
@@ -76,6 +79,15 @@ class ConflictStall {
     TaskState stalled = reducer.deploys().deployStepped(seen, new DeployStep.Told(reason), now);
     stalled.work().currentConflict(stalled.standing()).map(Conflict::told).ifPresent(told::set);
     return stalled;
+  }
+
+  /** The worktree's progress with the deploy's pipeline state folded in, which a fix moves. */
+  private static Conflict.Progress moved(Conflict.Progress worktree, TaskState task) {
+    Deployment deployment = task.work().deploymentOrNone();
+    return new Conflict.Progress(
+        worktree.unmerged(),
+        worktree.staged(),
+        worktree.digest() + ":" + deployment.redPending() + ":" + deployment.heldByRedPipeline());
   }
 
   /**

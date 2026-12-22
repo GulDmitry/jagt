@@ -129,6 +129,30 @@ class ConflictStallTest {
   }
 
   @Test
+  void leavesConflictWhoseRedPipelineTheSessionIsFixingToTheSession() {
+    when(clock.millis()).thenReturn(1_000L, 1_201_000L, 1_301_000L);
+    stall.watch("ABC-42", conflict);
+    state.updateTask(
+        "ABC-42",
+        task ->
+            task.withWork(work ->
+                work.withDeployment(
+                    work.deploymentOrNone()
+                        .withTarget("web", target -> target.withRedRead("https://ci/p/1")))));
+
+    stall.watch("ABC-42", conflict);
+    stall.watch("ABC-42", conflict);
+
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .work()
+                .currentConflict(state.task("ABC-42").orElseThrow().standing()))
+        .hasValueSatisfying(watch -> assertThat(watch.stalled()).isFalse());
+  }
+
+  @Test
   void restartNeitherTellsTheHumanAgainNorHandsTheConflictAgain() {
     when(clock.millis()).thenReturn(1_000L, 1_201_000L, 3_601_000L, 4_801_000L);
     stall.watch("ABC-42", conflict);
