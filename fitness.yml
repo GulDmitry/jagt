@@ -38,7 +38,7 @@ technical:
       fact-generations: { fitness: FactGenerationsFitness, governs: class-dependency, max: 0, decision: "0261", hint: "a move whose edge writes what a read saw carries the Generation it was read at, so the reducer drops it once the task moved past" }
       worktree-writers-are-artifacts: { fitness: WorktreeWritersFitness, governs: count, max: 0, hint: "a file jagt writes into a worktree by a literal name is a task.plan.Artifact, so the push guard and git status know it; dot-names are runtime config and stay out" }
       task-opening-doors: { fitness: TaskOpeningDoorsFitness, governs: class-dependency, max: 0, decision: "0066" }
-      progress-owner: { fitness: ProgressOwnerFitness, governs: count, max: 3, decision: "0260", hint: "a retry, restart or stop of a step in flight is decided by the reconcile job and run by its step effects; the floor only falls" }
+      progress-owner: { fitness: ProgressOwnerFitness, governs: count, max: 1, decision: "0260", hint: "a retry, restart or stop of a step in flight is decided by the reconcile job and run by its step effects; the floor only falls" }
       step-effects-run-no-job: { fitness: StepEffectsRunNoJobFitness, governs: class-dependency, max: 0, decision: "0260", hint: "an effect starts a step, never runs it: a job the effect calls runs on the reconcile thread, so its work blocks every task's reconcile" }
       command-literals-in-surface: { fitness: CommandLiteralsFitness, governs: count, max: 0, hint: "a surface reads a verb from TaskAction or a GlobalCommand bean, never spells it" }
       turn-verdicts-in-usecase: { engine: scan, glob: "surface/src/main/**/*.java", per: line, regex: "Move\\.|FlowRules\\.|\\.standing\\(\\)\\.status\\(\\)", governs: count, max: 0, hint: "a surface words a verdict, a usecase service decides it" }
@@ -61,7 +61,7 @@ technical:
       ci-jobs: { fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
-      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 59, decision: "0268" }
+      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 58, decision: "0268" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
       public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }
       capabilities: { engine: archunit, kind: class, interface: false, assignableTo: "flow.capability.TaskCapability", governs: count, max: 19, decision: "0275" }
@@ -77,7 +77,7 @@ technical:
       silent-catches: { fitness: SilentCatchFitness, governs: count, max: 194, decision: "0250", hint: "a catch logs or rethrows; one that does neither hides its cause; the floor only falls" }
       status-predicate-aliases: { fitness: StatusPredicateAliasesFitness, governs: count, max: 0, hint: "two FlowRules status predicates accepting the same statuses are one: keep the better-named, move every caller, delete the other" }
       job-catches-report: { fitness: JobCatchFitness, governs: count, max: 0, hint: "a job that catches a failure it handles books it with JobFaults.faulted, so Jobs counts the job as failed until its next clean run" }
-      status-literals-outside-flow: { engine: scan, set: main, except: "core/**,stand/**", per: line, regex: "TaskStatus\\.[A-Z_]{2,}", governs: count, max: 21, decision: "0144", hint: "a status is compared through a FlowRules predicate; the count only falls; stand/** is exempt, its invariants observe statuses from outside as tests do" }
+      status-literals-outside-flow: { engine: scan, set: main, except: "core/**,stand/**", per: line, regex: "TaskStatus\\.[A-Z_]{2,}", governs: count, max: 20, decision: "0144", hint: "a status is compared through a FlowRules predicate; the count only falls; stand/** is exempt, its invariants observe statuses from outside as tests do" }
       vendor-words-in-core: { engine: scan, set: tracked, glob: "core/src/main/**/*.java", per: line, regex: "(?i:\\b(?:opencode|claude|codex|tmux|kitty|ghostty|macos|darwin|linux|launchd|systemd|caffeinate|osascript|libnotify|anthropic|openai)\\b)|\\bWindows\\b", governs: count, max: 0, hint: "core names no vendor and no OS, in a word as in an import: the words are the adapter's drivers; lowercase windows is English and stays; a vendor-specific name lives in the adapter" }
       groovy-only-builds: { engine: scan, set: tracked, glob: "../**/*.{kts,kt},../**/pom.xml", per: file, governs: count, max: 0, hint: "Gradle in the Groovy DSL only: never Maven, never Kotlin, .kts included (AGENTS.md Code)" }
       inline-dependency-versions: { engine: scan, set: tracked, glob: "../**/*.gradle", per: line, regex: "['\"][\\w.-]+:[\\w.-]+:\\d[^'\"$]*['\"]|\\bid\\s+['\"][^'\"]+['\"]\\s+version\\b|(?:toolVersion|pitestVersion|junit5PluginVersion)\\s*=\\s*['\"]\\d|googleJavaFormat\\(['\"]\\d", governs: count, max: 0, hint: "a build version lives in gradle/libs.versions.toml and a build file reads it as libs.<alias>, alias(libs.plugins.<alias>) or libs.versions.<name>.get()" }

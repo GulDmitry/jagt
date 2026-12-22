@@ -1,10 +1,12 @@
-package dev.jagt.orchestrator.job.reconcile;
+package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Budgets;
+import dev.jagt.orchestrator.job.deploy.DeployCheckJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
+import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.time.Duration;
 import java.util.Comparator;
@@ -29,6 +31,7 @@ public class StepClocks {
         .withVerification(longestVerify().plus(stale))
         .withHostRead(AutoReviewCadence.from(config.load().autoReview()).checksUnreadFor())
         .withInfraRerun(Duration.ZERO)
+        .withDeploy(DeployCheckJob.READ_EVERY.multipliedBy(ChecksUnread.CEILING))
         .withReachLost(!reach.standing().isEmpty());
   }
 

@@ -35,6 +35,10 @@ public class ReconcileEffects {
     }
   }
 
+  public void settle(String taskId) {
+    effects.forEach(effect -> effect.settled(taskId));
+  }
+
   private Optional<StepEffect> effectOf(ProgressStep step) {
     return effects.stream().filter(effect -> effect.step().equals(step)).findFirst();
   }

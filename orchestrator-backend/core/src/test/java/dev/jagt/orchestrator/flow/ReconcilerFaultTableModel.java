@@ -24,7 +24,7 @@ final class ReconcilerFaultTableModel {
               row(Fault.CHECKS_RED, "i", "S", "S", "r", "i", "r→S"),
               row(Fault.CHECKS_GREEN, "i", "i", "i", "i", "i", "i"),
               row(Fault.CHECKS_FLAKY, "i", "r", "r", "r", "i", "r"),
-              row(Fault.CHECKS_SLOW, "i", "r", "S", "r", "i", "S"),
+              row(Fault.CHECKS_SLOW, "i", "r", "S", "r", "i", "r→S"),
               row(Fault.CHECKS_UNREAD, "i", "i", "r", "i", "i", "S"),
               row(Fault.EFFECT_UNRECORDED, "i", "r", "r", "r", "r", "R"),
               row(Fault.TOKEN_STALE, "i", "i", "i", "i", "i", "i"),

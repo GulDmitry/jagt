@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.flow.capability.Watch;
+import dev.jagt.orchestrator.job.StepClocks;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -65,5 +66,6 @@ public class ReconcileJob implements TaskJob {
                 .addKeyValue("status", landed.now())
                 .log());
     effects.apply(taskId, reconciled.decision(), task.standing().statusSince());
+    effects.settle(taskId);
   }
 }
