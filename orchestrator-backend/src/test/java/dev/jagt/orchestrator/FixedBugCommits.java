@@ -43,11 +43,8 @@ public final class FixedBugCommits {
   private FixedBugCommits() {}
 
   public static List<String> defects() {
-    List<Commit> commits =
-        commitsSince(
-            RepositoryGit.output("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD")
-                .strip());
-    Set<String> excepted = excepted();
+    List<Commit> commits = sinceLastRelease();
+    Set<String> excepted = CommitExceptions.shas(EXCEPTIONS);
     Set<String> inRange = commits.stream().map(Commit::sha).collect(Collectors.toSet());
     return Stream.concat(
             commits.stream()
@@ -65,14 +62,6 @@ public final class FixedBugCommits {
                         + " is excepted but left the release range: delete its row"))
         .filter(defect -> !defect.isEmpty())
         .toList();
-  }
-
-  private static Set<String> excepted() {
-    return SourceRoots.read(EXCEPTIONS)
-        .lines()
-        .filter(line -> !line.isBlank())
-        .map(line -> line.split(" ", 2)[0])
-        .collect(Collectors.toSet());
   }
 
   static String postmortem(Commit commit) {
@@ -147,7 +136,9 @@ public final class FixedBugCommits {
         .toList();
   }
 
-  private static List<Commit> commitsSince(String release) {
+  static List<Commit> sinceLastRelease() {
+    String release =
+        RepositoryGit.output("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").strip();
     return parse(
         RepositoryGit.output(
             "log",

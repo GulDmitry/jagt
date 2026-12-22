@@ -21,6 +21,8 @@ in a project saw the code and a commit message, nothing of what was decided. jag
   strict and a trial archive on a copy applies it, or says `skip_specs: true` (`HandBack.specsOwed`).
 - `ship` folds the change into the main specs before the session commits (`SpecFold`), so the delta travels in the
   request with the code and the base branch stays read-only.
+- A change is `proposal.md` plus its delta: `design.md` and `tasks.md` of the `spec-driven` schema are not written, since the plan and the commit
+  hold both, so `openspec status` reads such a change as incomplete and jagt never calls it.
 - The CLI is a vendor: only `adapter/worktree/OpenSpec` and `OpenSpecCli` name it, telemetry off, 2.4.2 or newer.
 
 ## Rejected
@@ -34,3 +36,5 @@ in a project saw the code and a commit message, nothing of what was decided. jag
 
 - Main specs drift from the code faster than `docs/rules/` did, measured by a review round finding a stale one.
 - Sessions spend more turns satisfying the validator than writing the change.
+- The CLI's archive merge, in maintenance mode ([issue 2033](https://github.com/Fission-AI/OpenSpec/issues/2033)), is removed or changes its
+  JSON diagnostics: the fold and the trial archive both read its `status` codes.

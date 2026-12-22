@@ -284,9 +284,9 @@ build or lint runs quiet or reads its summary in its own call, never the whole l
 never re-read the always-loaded rule file.
 Wait once, never in a loop: jagt refuses a shell loop that sleeps; run in the background or give the call a timeout.
 Run a check once per change, on what you touched; the full checks once, at a slice's end.
-15. In a repository holding `openspec/`, you write and update your change's text, its format in
-`openspec instructions specs --change <task>`. Applying the plan and archiving are jagt's, through the plan gate and the
-ship's fold: never run an archive.</rules>
+15. In a repository holding `openspec/`, you write and update your change's text, named `<key>-<slug>` (`abc-42-login`),
+with its `proposal.md`; the delta's format is in `openspec instructions specs --change <key>-<slug>`.
+Applying the plan and archiving are jagt's, through the plan gate and the ship's fold: never run an archive.</rules>
 
 <task_notes>
 `task_notes.md` is all a fresh session knows of you: rewrite it whole, within its cap, at every REVIEW_PENDING.
