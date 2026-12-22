@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -21,10 +22,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class StateServiceCompatibilityTest {
 
   private static final Path FIXTURES = Path.of("src/test/resources/state-compatibility");
+
+  private static final List<String> RETIRED_FIELDS = List.of("failing", "notes");
+
+  private static final String UNKNOWN_ROUND_KEY = "";
 
   static Stream<Path> releasedStates() throws IOException {
     try (Stream<Path> files = Files.list(FIXTURES)) {
@@ -90,7 +96,15 @@ class StateServiceCompatibilityTest {
 
     JsonNode readToday = mapper.valueToTree(stateService().withRoot(root).build().read());
 
-    assertThat(readToday).isEqualTo(mapper.readTree(released));
+    JsonNode expected = mapper.readTree(released);
+    expected
+        .get("tasks")
+        .forEach(task ->
+            task.get("trail")
+                .get("rounds")
+                .forEach(round ->
+                    ((ObjectNode) round).remove(RETIRED_FIELDS).put("key", UNKNOWN_ROUND_KEY)));
+    assertThat(readToday).isEqualTo(expected);
   }
 
   @Test
