@@ -126,3 +126,19 @@ teardown() {
   ORG_GRADLE_PROJECT_testFactor=2 run "$script" sh -c 'echo factor=$ORG_GRADLE_PROJECT_testFactor'
   [[ "$output" == *"factor=2"* ]]
 }
+
+@test "a run starts at most 2 Gradle workers at once" {
+  GRADLE_OPTS= run "$script" sh -c 'echo opts=$GRADLE_OPTS'
+  [[ "$output" == *"-Dorg.gradle.workers.max=2"* ]]
+}
+
+@test "a worker count the caller sets in GRADLE_WORKERS is used" {
+  GRADLE_OPTS= GRADLE_WORKERS=5 run "$script" sh -c 'echo opts=$GRADLE_OPTS'
+  [[ "$output" == *"-Dorg.gradle.workers.max=5"* ]]
+}
+
+@test "a worker count the caller sets in GRADLE_OPTS is kept beside its other options" {
+  GRADLE_OPTS="-Xmx64m -Dorg.gradle.workers.max=7" run "$script" sh -c 'echo opts=$GRADLE_OPTS'
+  [[ "$output" == *"opts=-Xmx64m -Dorg.gradle.workers.max=7"* ]]
+  [[ "$output" != *"workers.max=2"* ]]
+}
