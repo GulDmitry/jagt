@@ -194,3 +194,36 @@ tasks.named('roleEval') {
     systemProperty 'eval.brief.file', project.findProperty('roleBrief')
             ?: file("../roles/${evalRole}/brief.md.dist").path
 }
+
+tasks.register('docsEval', Test) {
+    description = 'Opens a clone\'s docs for one typical task per AGENTS.md read-first row through the lightest model (spends tokens).'
+    group = 'verification'
+    testClassesDirs = sourceSets.roleReadEval.output.classesDirs
+    classpath = sourceSets.roleReadEval.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching '*DocsNavigationEvalTest'
+    }
+    testLogging.exceptionFormat = 'full'
+    ['evalRuns': 'eval.runs', 'evalPasses': 'eval.passes', 'docsCases': 'eval.cases'].each { property, key ->
+        if (project.hasProperty(property)) {
+            systemProperty key, project.property(property)
+        }
+    }
+    systemProperty 'eval.suite', 'docsEval'
+    systemProperty 'eval.stats', file('eval-stats.jsonl').absolutePath
+    String docsModel = project.findProperty('docsModel') ?: 'haiku'
+    systemProperty 'docsEval.model', docsModel
+    systemProperty 'eval.model', docsModel
+    systemProperty 'eval.brief.file', file('../AGENTS.md').path
+    onlyIf { task -> // skip, naming what is missing, rather than fail every case
+        List<String> missing = ['claude', 'git'].findAll { binary ->
+            !(System.getenv('PATH') ?: '').split(File.pathSeparator).any { dir -> dir && new File(dir, binary).canExecute() }
+        }
+        if (missing) {
+            task.logger.lifecycle("Skipping docsEval — missing: ${missing.join(', ')}.")
+        }
+        missing.isEmpty()
+    }
+    shouldRunAfter tasks.named('test')
+}

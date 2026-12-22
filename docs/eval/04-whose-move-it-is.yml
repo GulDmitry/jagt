@@ -1,0 +1,5 @@
+case: whose-move-it-is
+row: "whose move it is, a badge, an owner, a clock"
+task: Change the badge a card shows while the task waits for the human's answer.
+opens:
+  - openspec/specs/attention/spec.md

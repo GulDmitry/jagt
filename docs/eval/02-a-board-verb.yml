@@ -1,0 +1,5 @@
+case: a-board-verb
+row: "the board, a card, a verb, a report"
+task: Add a verb button to the task card on the board that restarts the session.
+opens:
+  - openspec/specs/board-verbs/spec.md

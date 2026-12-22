@@ -8,7 +8,7 @@
 | T1 local gate = T2 pull request | `test` (rules, ArchUnit, budgets, jqwik 50 tries, 0.80 line coverage per module), `boardTest`, `e2eTest`, `linuxDriverTest`, `guardsTest`, `standTest -Pmodelfree` on compose, `installTest` | `ci-local.sh`, jobs by name | local: fix before the push; CI: a divergence |
 | T3 main | none: publish what T2 proved | `release` job | a publish failure |
 | T4 nightly | `standTest -Pmodelfree -Pengine=kind`, repeated and cold runs, jqwik at high tries, install on the real feed, live scans (per push only on a dependency diff; locally also each base image, when `base/` changed) | `ci-local.sh nightly` (or one `nightly-<job>`), which is `nightly.yml`: `gateStand` x3 on compose and kind, `gateRepeat` (`e2eTest` x5), `gateProperties` (1000 tries), `gateScan`, install on the real feed | an issue opens |
-| T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
+| T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, `docsEval`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
 
 Windows and macOS install run in T2 only: the one job without a local twin.
 `testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path.
@@ -38,7 +38,7 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `promptEval -PlocalEndpoint` | the rows on `-PlocalModel`, keyed by the variable `-PlocalApiKeyEnv` names | an endpoint | unknown |
 | `roleEval -Prole=code-reviewer` | the reviewer's brief finds a case's file and pattern, and no finding on a clean diff; a rating becomes a case: `code-reviewer-lesson` | claude, tokens | unknown |
 | `roleEval -Prole=session` | the session brief ends each step's turn with its case's report; `testsFor` names it on a change to the brief or a case | claude, tokens | unknown |
-| docs navigation (gap: no suite yet) | the lightest model, given one typical task per `AGENTS.md` read-first row on a fresh clone, opens that row's file in most runs; run on a change to the table, a path-scoped rule or a spec's path, and fix the doc a miss names | tokens | unknown |
+| `docsEval` | the lightest model (`-PdocsModel`), given one typical task per `AGENTS.md` read-first row (`docs/eval/*.yml`, `-PdocsCases=03,07`) in a clone of the working tree, opens the files its case names in 2 of 3 runs; run on a change to the table, a path-scoped rule or a spec's path, and fix the doc a miss names | claude, tokens | unknown |
 
 ## A change runs the heavy suites it reaches
 

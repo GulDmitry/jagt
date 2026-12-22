@@ -1,0 +1,5 @@
+case: a-terminal-or-process
+row: "a terminal, tmux, a spawned process"
+task: Change how a spawned terminal process is closed when its task ends.
+opens:
+  - openspec/specs/runtime/spec.md

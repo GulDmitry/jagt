@@ -1,0 +1,5 @@
+case: git-and-worktrees
+row: "git, `ship`, `deploy`, `revert`, worktrees, multi-repo, a guard"
+task: Make ship refuse a task whose worktree holds an untracked file.
+opens:
+  - openspec/specs/git/spec.md
