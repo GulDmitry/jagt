@@ -19,6 +19,7 @@ report or not, after 5s; not one already yours.
 - **WHEN** you `focus <task>` **THEN** an `OPEN QUESTIONS:` line ends its output
 - **WHEN** its verdict leaves a plan or a round for you (`mine` names it) **THEN** you are pinged once
 - **AND** a step the Master presses within five seconds pings nobody, as does a plan it returns with findings
+- **WHEN** the Master gave a question up and the session's next turn ends **THEN** the note says the move is the human's
 
 ### Requirement: Silence is read by the watchdog and recorded by the reducer
 Each tick `WatchdogService` SHALL emit one `SessionSign.Read` per open task: its window's process (running, a dead shell, missing), print, log (named
