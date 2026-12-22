@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.task.observe.ProjectName;
 import java.util.Map;
 
 /** What a read of the host, git or the infrastructure says of a task's requests and checks. */
-sealed interface HostMove extends TaskMove {
+public sealed interface HostMove extends TaskMove {
 
   /**
    * What a repository leaving does to a deploy standing in conflict: nothing, the task lands on the

@@ -38,6 +38,10 @@ public class RecordPaths {
     return record("stops-reviewed.jsonl");
   }
 
+  public Path moves() {
+    return record("moves.jsonl");
+  }
+
   public Path record(String name) {
     return records().resolve(name);
   }

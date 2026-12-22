@@ -29,7 +29,7 @@ final class WrittenEdges {
         EnumSet.allOf(StopKind.class),
         TaskMove.StopTriaged.class,
         "triaged",
-        move -> new TaskEffect.Written.WritesTriage(move.key(), move.read()));
+        move -> new TaskEffect.Written.WritesStopRead(move.key(), move.read()));
     across(
         chart,
         PLAN,

@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.log.MissLog;
+import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;

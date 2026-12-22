@@ -17,7 +17,7 @@ import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.MissLog;
+import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;

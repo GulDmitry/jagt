@@ -306,7 +306,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
 | `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record |
 | `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins; the routing reads' prompts |
-| `service/log` | usecase | jagt's own logs: rolling files, press, stop and miss logs |
+| `service/journal` | usecase | the append-only records: stops, misses, presses and applied moves |
+| `service/log` | usecase | jagt's own logs: rolling files, board url, debug and screen reads |
 | `service/master` | usecase | what the Master reads: panels, briefs, decisions, brake |
 | `service/plan` | usecase | plan approval, baseline, placement and probes |
 | `service/presence` | usecase | session presence: ledger, probe, wakes, keep-alive |
@@ -396,12 +397,11 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `(root)` | backend | the application, its wiring and the one isolation of state writes |
 
 ### Over ten classes
-
 A partner that cannot move without widening keeps its package whole until its partners move; a one-class package folds into its parent.
 
 | package | why |
 |---------|-----|
-| `flow` | package-private `Fact`, `Landing`, `TaskMove`, `Phases` and `RegionRole` are partners of `TaskChart` and `TaskReducer` |
+| `flow` | package-private `Fact`, `Landing`, `Phases` and `RegionRole` are partners of `TaskChart` and `TaskReducer` |
 | `protocol` | the codec of the message and read records here and in `message/` and `debug/` is public for those sub-packages |
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |

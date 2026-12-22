@@ -95,7 +95,7 @@ class TaskEffectReadsTimeTest {
   void writtenEffectsNeverReadTheClockSoTimelessMovesMayYieldThem() {
     Stream<TaskEffect> written =
         Stream.of(
-            new TaskEffect.Written.WritesTriage("k", StopTriage.failed("no log")),
+            new TaskEffect.Written.WritesStopRead("k", StopTriage.failed("no log")),
             new TaskEffect.Written.Tells(ToldOnce.Kind.REVIEW_WINDOW, "k"),
             new TaskEffect.Written.TellsPoint("point", "k"),
             new TaskEffect.Written.Untells(List.of(ToldOnce.Kind.REVIEW_WINDOW)),

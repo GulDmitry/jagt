@@ -1,8 +1,9 @@
-package dev.jagt.orchestrator.service.log;
+package dev.jagt.orchestrator.service.journal;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
+import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.time.Clock;

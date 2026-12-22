@@ -1,6 +1,7 @@
-package dev.jagt.orchestrator.service.log;
+package dev.jagt.orchestrator.service.journal;
 
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
+import dev.jagt.orchestrator.service.log.RollingFile;
 import java.io.IOException;
 import java.util.List;
 import java.util.regex.Pattern;

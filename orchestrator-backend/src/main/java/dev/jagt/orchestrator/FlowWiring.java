@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.journal.MoveJournal;
 import dev.jagt.orchestrator.service.reach.ReducerFaults;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.stop.StopLifts;
@@ -40,7 +41,7 @@ public class FlowWiring {
   }
 
   @Bean
-  public TaskReducer taskReducer(TaskChart chart, ReducerFaults faults) {
+  public TaskReducer taskReducer(TaskChart chart, ReducerFaults faults, MoveJournal journal) {
     return new TaskReducer(
         chart,
         stale ->
@@ -53,7 +54,7 @@ public class FlowWiring {
                 .log(),
         faults::unclassified,
         faults::violated,
-        _ -> {});
+        journal::record);
   }
 
   @Bean

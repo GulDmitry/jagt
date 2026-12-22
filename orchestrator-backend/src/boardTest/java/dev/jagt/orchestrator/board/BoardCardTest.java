@@ -871,7 +871,7 @@ class BoardCardTest extends BoardPageContext {
                   TaskStop.Trigger.SHIPS,
                   1_700_000_000_000L,
                   "a ship asked past 3 without a new note")
-              .withTriage(
+              .withRead(
                   new StopTriage(
                       StopTriage.Who.JAGT,
                       "ships counted past a merge",
