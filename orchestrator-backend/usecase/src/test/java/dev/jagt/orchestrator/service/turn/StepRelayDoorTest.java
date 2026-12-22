@@ -137,7 +137,7 @@ class StepRelayDoorTest {
   }
 
   @Test
-  void stopsTheTaskForTheHumanWhereNoCaseSendsTheStepAtItsStatus() throws Exception {
+  void owesTheMissToTheRowWhereNoCaseSendsTheStepAtItsStatus() throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
@@ -148,7 +148,8 @@ class StepRelayDoorTest {
         StepRelay.Delivery.CONTEXT,
         stepStanding.standing("ABC-42"));
 
-    assertThat(state.task("ABC-42").orElseThrow().work().stop())
+    assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
+    assertThat(state.task("ABC-42").orElseThrow().standing().pendingStop())
         .extracting(TaskStop::trigger, TaskStop::evidence)
         .containsExactly(
             TaskStop.Trigger.MISS, "no case sends deploy at IN_PROGRESS, set off by jagt");
