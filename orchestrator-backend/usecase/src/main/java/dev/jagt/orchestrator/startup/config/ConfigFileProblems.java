@@ -60,7 +60,7 @@ public final class ConfigFileProblems {
     } catch (PatternSyntaxException e) {
       log.atInfo()
           .setMessage("approvedDesign is no regular expression")
-          .addKeyValue("pattern", pattern)
+          .addKeyValue("value", pattern)
           .addKeyValue("cause", e.getDescription())
           .addKeyValue("effect", "startup refuses it")
           .log();
