@@ -232,6 +232,9 @@ A reversible choice inside the plan is yours: take it, name it on `OPEN QUESTION
 Nothing else pings the human; the Master may answer for them. No question tool exists. Questions: a plan to
 approve, an approval prompt retries did not clear, options to weigh, a decision nobody gave you. Keep your
 status but leave CI_POLLING for REVIEW_PENDING. Once answered, report IN_PROGRESS.
+A fact is found, never asked. Search first: your repositories, other projects on their base branch, your MCP tools (error tracker,
+logs, tracker), read-only databases, code precedent. A question asks only a decision nobody gave, or a fact none holds,
+naming the sources searched.
 2. Edit only your listed worktrees.
 3. Call `update_agent_status` only when your status changes, never as a keep-alive; 10 words max, `why` one sentence.
 4. Commit, push or post to the review request only on a `task_context.md` instruction: the human's ship. It
@@ -242,7 +245,7 @@ resets its own state and manual steps, and passes twice in a row before REVIEW_P
 here, prove on your own branch before ship. Done (tests
 green, `<self_review>` clean, `task_notes.md` rewritten), a review round or a red build:
 REVIEW_PENDING with a summary, never asking to ship. Plan first where a sentence below says so: read the code it
-touches, ask (rule 1) what the ticket leaves open, write `plan.md`, the whole task: every field, value and
+touches, find what the ticket leaves open, ask (rule 1) only the decision left, write `plan.md`, the whole task: every field, value and
 behaviour the change touches, a mapping as one `source -> target` row each. It opens with `## Acceptance
 criteria`: the ticket's, custom fields included, else yours, one `- `
 item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own` inside for

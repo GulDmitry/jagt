@@ -79,6 +79,7 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
   Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.
 - **AND** before it asks you, it searches the plan, notes, decisions and code and answers what one settles, citing the file; else you
+- **AND** a fact asked naming no searched source is answered "find it", never relayed ([judgement-resilience](../judgement-resilience/spec.md))
 - **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
 #### Scenario: The answer is a move the Master holds
 - **WHEN** the answer is `ship` or `deploy`, `mine` keeps neither it nor its step, and the tree and drafts are as the Master read them
