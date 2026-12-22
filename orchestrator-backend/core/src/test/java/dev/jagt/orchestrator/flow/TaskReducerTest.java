@@ -559,7 +559,7 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withWork(w ->
-                  w.withStop(new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships").withTriage(first)));
+                  w.withStop(new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships").withRead(first)));
 
       TaskState later = STOPS.triaged(triaged, "SHIPS@2", StopTriage.failed("the read timed out"));
 

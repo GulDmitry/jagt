@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
 import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
