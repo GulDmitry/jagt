@@ -8,6 +8,11 @@ and is created at priority high at least.
 A fix's commit carries `Kind`, `Holds` and the bug's four, one trailer each.
 A bug's notes hold its plan before the fix is built: `Cause:` with each code site, `Plan:` with its steps, the heavy
 model's verdict on them. `arch-review-before-board.sh` refuses a bug created without a field and one started without them.
+A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <name>`) and
+`Principle:` (a decision, a `P<n>` of its register, or `new <proposal>`, which the owner decides first).
+Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
+A fix commit holds `Spec: gap | weak | broken <requirement>` and `Class:`.
+Guards refuse a task started or a fix committed without them.
 A task that needs a new pattern, decision or term is not built: it stops, and the owner decides first.
 
 | field | answers |
@@ -16,7 +21,7 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 | `Kind` | the [`ARCHITECTURE.md`](../ARCHITECTURE.md#the-kinds) kind and sphere the task sits in |
 | `Holds` | `today's architecture (<the existing mechanism it extends>)`; nothing else lets the task be built |
 | `Terms` | the [glossary](rules/glossary.md) terms its text names, or `none`; never a new one |
-| `Broken` | the guarantee that failed: the [spec](../openspec/specs/README.md) requirement, the [kind](../ARCHITECTURE.md#the-kinds) or the linked decision |
+| `Broken` | `spec gap: <requirement>` or `against spec: <requirement>`: the [spec](../openspec/specs/README.md) requirement the new rule belongs under, or the one the code broke |
 | `Written` | the introducing sha |
 | `Uncaught` | the missing layer, then why: `<layer> — <why>`, the layer one of the six below |
 | `Unseen` | why nobody saw it running |
@@ -40,7 +45,7 @@ Spec: <openspec/specs/<capability>/spec.md#<Requirement title> | docs/decisions/
 Kind: <kind>, <sphere>
 Holds: today's architecture (<the existing mechanism it extends>)
 Terms: <glossary terms | none>
-Broken: <spec requirement | kind | decision>
+Broken: <spec gap | against spec>: openspec/specs/<capability>/spec.md#<Requirement title>
 Written: <sha>
 Uncaught: <layer> — <why>
 Unseen: <why>
