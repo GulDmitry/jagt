@@ -3,13 +3,19 @@
 # A slot whose holder died is reclaimed; a call nested under a held slot runs at once, so a wrapper never holds two.
 # One run per Gradle build: a second call to a build a live slot holds is refused, naming the holder's pid, as two
 # runs rewrite the same build directories; another build in the same git tree takes a free slot.
+# A slotted run takes 0.3 of the cores in JUnit threads (`testFactor`, read by jagt.parallel-tests.gradle), measured as no slower
+# alone and faster beside others than 1; the pace sets the slot count, since memory, not cores, ends it (docs/development.md).
 # Usage: gradle-slot.sh <command...>
-# Env:   GRADLE_SLOTS=3, GRADLE_SLOT_WAIT=1800 (seconds), GRADLE_SLOT_POLL=5 (seconds), GRADLE_SLOT_DIR=/tmp/gradle-slots
+# Env:   GRADLE_PACE=turbo (4 slots; any other value 3), GRADLE_SLOTS (overrides the pace's count),
+#        GRADLE_SLOT_WAIT=1800 (seconds), GRADLE_SLOT_POLL=5 (seconds), GRADLE_SLOT_DIR=/tmp/gradle-slots,
+#        ORG_GRADLE_PROJECT_testFactor=0.3
 # Exit:  the command's own, 75 when no slot freed within the wait, 76 when the tree already has a run.
 # exits: 0 75 76
 set -u
 [ -n "${GRADLE_SLOT_HELD:-}" ] && exec "$@"
-slots=${GRADLE_SLOTS:-3}
+case "${GRADLE_PACE:-}" in turbo) pace_slots=4 ;; *) pace_slots=3 ;; esac
+slots=${GRADLE_SLOTS:-$pace_slots}
+export ORG_GRADLE_PROJECT_testFactor="${ORG_GRADLE_PROJECT_testFactor:-0.3}"
 wait_max=${GRADLE_SLOT_WAIT:-1800}
 poll=${GRADLE_SLOT_POLL:-5}
 dir=${GRADLE_SLOT_DIR:-/tmp/gradle-slots}
@@ -49,8 +55,11 @@ while :; do
       echo "$tree" > "$lock/tree"
       trap 'rm -rf "$lock"' EXIT INT TERM
       echo "gradle-slot: slot $i" >&2
+      ran=$(date +%s)
       GRADLE_SLOT_HELD=$i "$@"
-      exit $?
+      code=$?
+      echo "gradle-slot: slot $i waited $(( ran - start ))s ran $(( $(date +%s) - ran ))s exit $code" >&2
+      exit $code
     fi
   done
   if (( $(date +%s) - start >= wait_max )); then
