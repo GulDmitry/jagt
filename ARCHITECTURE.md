@@ -139,9 +139,8 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 
 ## The artifact chain
 
-A lifecycle is read as artifacts rather than phases: every step ends by writing something the next one reads, and the
-chain of them is the audit trail. The framing is [the AI-native SDLC
-playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its loop from accepted plan to deploy.
+A lifecycle is read as artifacts, not phases: every step ends by writing something the next one reads; the chain is the audit trail.
+The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its loop from accepted plan to deploy.
 
 | step | what it leaves behind | where |
 |------|----------------------|-------|
@@ -300,12 +299,13 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `notify/template` | usecase | a message template's parsing, its task fields and route problems |
 | `service` | usecase | state, config, commands and the task flow's shared work that no feature owns |
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
+| `service/assistant/prompt` | usecase | the words a command read and every host read are asked in, whichever driver asks |
 | `service/deploy` | usecase | deploy targets and infra retries |
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
 | `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record |
-| `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins |
+| `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins; the routing reads' prompts |
 | `service/log` | usecase | jagt's own logs: rolling files, press, stop and miss logs |
 | `service/master` | usecase | what the Master reads: panels, briefs, decisions, brake |
 | `service/plan` | usecase | plan approval, baseline, placement and probes |

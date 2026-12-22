@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.DATA_RULE;
-import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.FAILURE_RULE;
+import static dev.jagt.orchestrator.service.assistant.prompt.ReadRules.FAILURE;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
@@ -46,7 +46,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + " never one you assemble. Where the item carries no summary of its own, WRITE the"
             + " title yourself: at most eight words naming what the item asks for, from its"
             + " description. Never answer exists=true with an empty title or an empty url."
-            + FAILURE_RULE
+            + FAILURE
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
@@ -72,7 +72,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + "<rules>Answer text with its summary, description, acceptance criteria and every"
             + " comment, each under its own heading, VERBATIM: never summarise, shorten or add."
             + criteria(configService.load().tracker().criteriaFieldOrBlank())
-            + FAILURE_RULE
+            + FAILURE
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
@@ -97,7 +97,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + "<rules>Return keys: the canonical issue key of each item the search answered with,"
             + " and NOTHING else — no item you were not shown, none you think belongs there. An"
             + " empty list is the right answer where the search matched nothing."
-            + FAILURE_RULE
+            + FAILURE
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
