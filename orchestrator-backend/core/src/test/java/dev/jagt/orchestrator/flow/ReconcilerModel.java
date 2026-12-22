@@ -29,7 +29,7 @@ final class ReconcilerModel {
     reconciler = new Reconciler(chart, profile, Budgets.uniform(ReconcilerBoundsModel.BEAT));
     steps = new ReconcilerStepsModel(chart);
     flight = new ReconcilerFlightModel(chart, reconciler);
-    safety = new ReconcilerSafetyModel(reconciler, flight);
+    safety = new ReconcilerSafetyModel(reconciler, flight, steps);
     landing = new ReconcilerLandingModel(chart, reconciler, steps);
     moves = new ReconcilerMovesModel(steps);
     stalls = new ReconcilerStallsModel(reconciler, flight, steps, moves);

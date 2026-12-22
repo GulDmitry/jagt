@@ -1,10 +1,13 @@
 package dev.jagt.orchestrator.flow;
 
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
 import static dev.jagt.orchestrator.flow.RegionIds.STOP;
 
 import dev.jagt.orchestrator.flow.ReconcilerFaultTableModel.Fault;
 import dev.jagt.orchestrator.flow.ReconcilerFaultTableModel.Response;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Turn.Holder;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -13,12 +16,18 @@ import java.util.Set;
 
 final class ReconcilerSafetyModel {
 
+  private static final Set<TaskStatus> REQUEST_DERIVED =
+      EnumSet.of(TaskStatus.REVIEWED, TaskStatus.APPROVED);
+
   private final Reconciler reconciler;
   private final ReconcilerFlightModel flight;
+  private final ReconcilerStepsModel steps;
 
-  ReconcilerSafetyModel(Reconciler reconciler, ReconcilerFlightModel flight) {
+  ReconcilerSafetyModel(
+      Reconciler reconciler, ReconcilerFlightModel flight, ReconcilerStepsModel steps) {
     this.reconciler = reconciler;
     this.flight = flight;
+    this.steps = steps;
   }
 
   void safety(ReconcilerRunModel run, ReconcilerWorldModel at, Decision decision, String after) {
@@ -29,6 +38,28 @@ final class ReconcilerSafetyModel {
     StopKind stop = at.chart().get(STOP);
     if (stop != StopKind.NONE && !(decision instanceof Decision.Stay) && !named(stop, decision)) {
       run.violation(at, "S5 a stopped task took more than its read: " + decision, after);
+    }
+    if (decision instanceof Decision.Land land && land.move() instanceof TaskMove.Ticked ticked) {
+      heldByWork(run, at, ticked, after);
+    }
+  }
+
+  private void heldByWork(
+      ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove.Ticked ticked, String after) {
+    boolean reportOpen = StatusSets.standsThroughRead(at.chart().get(REPORT));
+    replaced(run, at, ticked, reportOpen, after);
+    replaced(run, at, TickLandings.withUnshipped(ticked), true, after);
+  }
+
+  private void replaced(
+      ReconcilerRunModel run,
+      ReconcilerWorldModel at,
+      TaskMove.Ticked tick,
+      boolean holds,
+      String after) {
+    TaskStatus landed = steps.stepped(run, at, tick, ActionOrigin.JAGT).status();
+    if (holds && landed != at.status() && REQUEST_DERIVED.contains(landed)) {
+      run.violation(at, "S7 a read replaced unfinished work with " + landed + ": " + tick, after);
     }
   }
 
