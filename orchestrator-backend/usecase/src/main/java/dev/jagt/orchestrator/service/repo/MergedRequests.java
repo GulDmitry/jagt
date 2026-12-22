@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Service;
 
 /**
@@ -128,8 +129,11 @@ public class MergedRequests implements MergedRefresh {
                 .turns()
                 .observed(
                     current, readAt, seen -> reducer.hosts().mergedByGit(seen, project, merged)));
-    log.atInfo()
-        .setMessage(merged ? "request merged" : "request no longer merged")
+    LoggingEventBuilder event =
+        merged
+            ? log.atInfo().setMessage("request merged")
+            : log.atInfo().setMessage("request no longer merged");
+    event
         .addKeyValue("task", taskId)
         .addKeyValue("project", project)
         .addKeyValue("by", "git")

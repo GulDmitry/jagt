@@ -97,8 +97,8 @@ public class StepStanding {
         .setMessage("step dropped")
         .addKeyValue("task", taskId)
         .addKeyValue("step", step)
-        .addKeyValue("turn", turn)
-        .addKeyValue("latest", turnNow)
+        .addKeyValue("previous", turn)
+        .addKeyValue("turn", turnNow)
         .addKeyValue("cause", "the task moved on while the step was decided")
         .addKeyValue("effect", "nothing relayed, the status left as it is")
         .log();

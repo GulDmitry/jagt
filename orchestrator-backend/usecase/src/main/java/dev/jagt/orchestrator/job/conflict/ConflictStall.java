@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -118,8 +119,11 @@ class ConflictStall {
     Optional<TaskState> task = stateService.task(taskId);
     String alias = task.map(taskState -> taskState.ticket().alias()).orElse(taskId);
     String kind = task.map(ConflictStall::kindOf).orElse("deploy");
-    log.atWarn()
-        .setMessage(kind + " conflict stalled")
+    LoggingEventBuilder event =
+        "revert".equals(kind)
+            ? log.atWarn().setMessage("revert conflict stalled")
+            : log.atWarn().setMessage("deploy conflict stalled");
+    event
         .addKeyValue("task", taskId)
         .addKeyValue("alias", alias)
         .addKeyValue(
