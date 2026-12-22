@@ -60,7 +60,8 @@ class VerifyJobBeatsTest {
             state,
             verification,
             statusReports,
-            new VerifyRounds(state, mock(StepRelay.class), statusReports, clock));
+            new VerifyRounds(state, mock(StepRelay.class), statusReports, clock),
+            mock(TaskStacks.class));
     job.runOn(state.tasks());
 
     Decision decided =
