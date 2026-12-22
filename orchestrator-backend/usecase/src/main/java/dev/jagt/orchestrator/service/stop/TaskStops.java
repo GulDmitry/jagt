@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.LoopBreaker;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Standing;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
@@ -143,7 +144,7 @@ public class TaskStops {
       AtomicReference<@Nullable TaskState> stoppedTask) {
     if (task.work().stopped()) {
       standing.set(task.work().stop());
-      return task.withStanding(s -> s.withPendingStop(null));
+      return task.withStanding(Standing::withoutOwedStops);
     }
     TaskState recorded = record.apply(task);
     Optional<TaskStop> stop = check.apply(recorded);

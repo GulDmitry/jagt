@@ -174,6 +174,17 @@ public record TaskState(
     return toBuilder().checks(cb -> cb.infraRetries(retries)).build();
   }
 
+  /** The status and the stored parts a claim writes. */
+  public Standing.PendingClaim.Saved saved() {
+    return new Standing.PendingClaim.Saved(
+        standing.status(),
+        standing.message(),
+        standing.report(),
+        gate.planGate(),
+        gate.planApproved(),
+        work.deployment());
+  }
+
   /** The status, line and deployment {@code read} had, written back as one move. */
   public TaskState restoredFrom(TaskState read, long now) {
     return withStatus(read.standing.status(), read.standing.message(), now).toBuilder()
