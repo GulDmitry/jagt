@@ -55,7 +55,7 @@ sourceSets {
     }
 }
 
-// The tool-less reads through the claude CLI: the code reviewer's of a diff, a session's of a step's turn.
+// The reads through the claude CLI: the code reviewer's of a diff, a session's of a step's turn, a light model's of the docs.
 sourceSets {
     roleReadEval {
         java.srcDirs = ['src/roleReadEval/java']

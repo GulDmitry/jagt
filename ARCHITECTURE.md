@@ -489,8 +489,8 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
 - Tests live with what they test: `:core:test` (no container at all), `:usecase:test`, `:adapter:test` (real git,
   `lsof`, binaries), `:surface:test`, `:stand:test` (the stand harness's own, outside the assembly), and the root's own few.
 - A `:usecase` class only a real binary tests honestly (the git components, `WorktreeHooksTest`) is tested in `:adapter:test`.
-- Six suites stay out of `check`: `e2eTest` (git + tmux, real worktrees), `standTest` (docker, kind),
-  `boardTest` (a real browser), `linuxDriverTest` (Linux binaries, container), `promptEval` and `roleEval` (the assistant's CLI, tokens).
+- Seven suites stay out of `check`: `e2eTest` (git + tmux, real worktrees), `standTest` (docker, kind), `boardTest` (a real browser),
+  `linuxDriverTest` (Linux binaries, container), `promptEval`, `roleEval` and `docsEval` (the assistant's CLI, tokens).
 - Spotless formats every source set with google-java-format before compile; `spotlessCheck` is part of `check`.
 - `build-logic/` and `fitness/` are included builds: one plugin per concern, never build logic in a build file.
 - `./gradlew test e2eTest boardTest` runs everything runnable here; `./gradlew build stageJar && java -jar build/libs/jagt-run.jar` starts the board.

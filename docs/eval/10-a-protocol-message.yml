@@ -1,0 +1,5 @@
+case: a-protocol-message
+row: "a message from a session or a read, a schema, a validation"
+task: Add a field to the report a session sends and validate it against its schema.
+opens:
+  - openspec/specs/protocol/spec.md

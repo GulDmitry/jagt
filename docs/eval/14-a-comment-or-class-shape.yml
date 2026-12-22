@@ -1,0 +1,6 @@
+case: a-comment-or-class-shape
+row: "a comment, a doc, a prompt, the shape of a class; a name a discipline already has"
+task: Write the documentation of a new class and name its types.
+opens:
+  - docs/rules/style.md
+  - docs/rules/glossary.md

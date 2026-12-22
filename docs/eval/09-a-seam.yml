@@ -1,0 +1,5 @@
+case: a-seam
+row: "a seam (agent, terminal, editor, OS), the assistant"
+task: Add a driver for a new code editor behind its port.
+opens:
+  - docs/rules/seams.md
