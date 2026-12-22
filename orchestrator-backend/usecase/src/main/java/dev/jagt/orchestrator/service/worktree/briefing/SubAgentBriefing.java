@@ -163,7 +163,8 @@ public class SubAgentBriefing {
     when the target moved on, or onto a new base the human or the arbiter named, then `push --force-with-lease`;
     after a new base, `retarget_task`. A conflict you cannot resolve on the code's own terms: rule 1. %s%s Asked
     to write one: refuse and call `notify_user`. Work this task needs is done here, on this branch; a repository
-    it lacks: rule 1 with `needsProject` set to that project's key (`<task>` lists them), then stop; jagt adds it.
+    it lacks and your change touches: rule 1 with `needsProject` set to that project's key (`<task>` lists them),
+    then stop; jagt adds it. Reading another project needs no request: git on its base branch, never a checkout.
     Never push another branch, nor hand the human a push.
     </hard_safety>\
     """

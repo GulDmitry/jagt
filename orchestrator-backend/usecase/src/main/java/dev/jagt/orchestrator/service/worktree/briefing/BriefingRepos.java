@@ -24,8 +24,9 @@ final class BriefingRepos {
         ? "No other project is configured: there is no repository to ask for."
         : "Other projects, with where each is read:"
             + others
-            + "\n  Their code is reached by asking for one (hard_safety), never by a clone on"
-            + " disk.";
+            + "\n  Read any of them through git on its base branch (grep, show, log, ls-tree),"
+            + " never a checkout or a write there; a project your change touches is asked for"
+            + " with needsProject.";
   }
 
   private static String described(String key, ProjectConfig project) {
