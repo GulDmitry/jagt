@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +23,7 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -101,11 +103,20 @@ class MergedRequestsTest {
 
   @Nested
   class WorklessRepositories {
+    @BeforeEach
+    void readsTwoCleanRepositories() {
+      when(config.project("api"))
+          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
+      when(worktreeChanges.snapshot(any(TaskState.class)))
+          .thenReturn(
+              Map.of(
+                  "api", repoChange("api").build(),
+                  "proj", repoChange("proj").build()));
+    }
+
     @Test
     void primaryRepositoryHoldingNoWorkLeavesOnceAnotherHoldsRequest() {
       TaskRepo api = TaskRepo.of("api", "/wt-api");
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -119,8 +130,6 @@ class MergedRequestsTest {
 
     @Test
     void primaryHoldingNoWorkYieldsItsPlaceWhereAnotherHoldsRequest() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -137,8 +146,6 @@ class MergedRequestsTest {
 
     @Test
     void primaryHoldingRequestKeepsItsPlace() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -155,9 +162,11 @@ class MergedRequestsTest {
 
     @Test
     void repositoryHoldingWorkStaysWhereAnotherHoldsRequest() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
-      when(worktreeChanges.holdsWork(any(), any(), any())).thenReturn(true);
+      when(worktreeChanges.snapshot(any(TaskState.class)))
+          .thenReturn(
+              Map.of(
+                  "api", repoChange("api").withUntracked(true).build(),
+                  "proj", repoChange("proj").build()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)

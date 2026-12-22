@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.ProjectName;
 import java.util.Map;
 
 /** What a read of the host, git or the infrastructure says of a task's requests and checks. */
@@ -32,14 +33,14 @@ sealed interface HostMove extends TaskMove {
    * What git found of whether a repository's request is merged into its target; {@code completes}
    * where every repository's request is then merged.
    */
-  record MergedByGit(Generation readAt, String project, boolean merged, boolean completes)
+  record MergedByGit(Generation readAt, ProjectName project, boolean merged, boolean completes)
       implements TaskMove.Observed, HostMove {}
 
   /**
    * The host's word that a repository's request is merged; {@code completes} as in {@link
    * MergedByGit}.
    */
-  record MergedByHost(Generation readAt, String project, boolean completes)
+  record MergedByHost(Generation readAt, ProjectName project, boolean completes)
       implements TaskMove.Observed, HostMove {}
 
   /**

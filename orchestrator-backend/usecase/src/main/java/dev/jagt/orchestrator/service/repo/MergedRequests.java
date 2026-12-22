@@ -8,8 +8,10 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -60,15 +62,25 @@ public class MergedRequests implements MergedRefresh {
     if (!task.placement().hasReviewRequest()) {
       return;
     }
+    Map<String, RepoChange> changes = owed.changes(task);
     TaskRepo primary = task.placement().primary();
-    if (!primary.hasReviewRequest() && !owed.holdsWork(task, primary)) {
+    if (!primary.hasReviewRequest() && !holdsWork(changes, primary)) {
       departure.yieldPrimary(taskId);
     }
     for (TaskRepo repo : task.repos()) {
-      if (!repo.hasReviewRequest() && !owed.holdsWork(task, repo)) {
+      if (!repo.hasReviewRequest() && !holdsWork(changes, repo)) {
         departure.leaveWorkless(taskId, repo, "it holds no work");
       }
     }
+  }
+
+  /** A repository git cannot read counts as holding work: none is left on ignorance. */
+  private static boolean holdsWork(Map<String, RepoChange> changes, TaskRepo repo) {
+    return switch (changes.get(repo.project())) {
+      case RepoChange.Read read -> read.holdsWork();
+      case RepoChange.Unreadable unreadable -> true;
+      case null -> throw new IllegalStateException("no snapshot of " + repo.project());
+    };
   }
 
   /**

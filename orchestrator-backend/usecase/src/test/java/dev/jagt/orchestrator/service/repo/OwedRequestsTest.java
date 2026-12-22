@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,7 +44,8 @@ class OwedRequestsTest {
                         "docs", new ProjectConfig("/docs", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(worktreeChanges.holdsChange(any(), any(), any())).thenReturn(true);
+    when(worktreeChanges.snapshot(any(), any(), any()))
+        .thenReturn(repoChange("api").withTrackedChanged(true).build());
     List<String> owing =
         owed.owingRequest(
             TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
@@ -67,6 +69,8 @@ class OwedRequestsTest {
                         "api", new ProjectConfig("/api", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
+    when(worktreeChanges.snapshot(any(), any(), any()))
+        .thenReturn(repoChange("api").withUntracked(true).build());
     List<String> owing =
         owed.owingRequest(
             TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
@@ -81,8 +85,7 @@ class OwedRequestsTest {
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(worktreeChanges.holdsChange(any(), any(), any()))
-        .thenThrow(new IllegalStateException("not a git repository"));
+    when(worktreeChanges.snapshot(any(), any(), any())).thenReturn(repoChange("api").unreadable());
 
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)

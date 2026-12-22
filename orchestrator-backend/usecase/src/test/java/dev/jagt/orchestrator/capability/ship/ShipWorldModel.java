@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability.ship;
 
 import static dev.jagt.orchestrator.service.TestCaseDoorBuilder.caseDoor;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,7 +50,9 @@ public record ShipWorldModel(
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(config.project("web"))
         .thenReturn(new ProjectConfig("/web", "origin/master", "dev", List.of()));
-    when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
+    when(changes.snapshot(anyString(), anyString(), anyString()))
+        .thenAnswer(
+            call -> repoChange(call.getArgument(0, String.class)).withUntracked(true).build());
     when(relay.write(anyString(), any(Step.class), anyString(), any(SessionStanding.class)))
         .thenReturn(true);
     CaseDoor door =

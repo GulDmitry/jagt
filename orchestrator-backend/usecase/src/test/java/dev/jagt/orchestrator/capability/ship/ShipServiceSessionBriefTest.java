@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.capability.ship;
 
 import static dev.jagt.orchestrator.job.TestSessionBriefBuilder.sessionBrief;
 import static dev.jagt.orchestrator.service.TestNewRepoBuilder.proj;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -81,7 +82,9 @@ class ShipServiceSessionBriefTest {
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/repo/api", "origin/main", "stage", List.of()));
     WorktreeChanges changes = mock(WorktreeChanges.class);
-    when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
+    when(changes.snapshot(anyString(), anyString(), anyString()))
+        .thenAnswer(
+            call -> repoChange(call.getArgument(0, String.class)).withUntracked(true).build());
 
     ShipService ships = world.ships(config, changes);
 

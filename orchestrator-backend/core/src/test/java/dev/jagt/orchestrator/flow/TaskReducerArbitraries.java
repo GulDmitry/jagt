@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.ProjectName;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -189,9 +190,13 @@ final class TaskReducerArbitraries {
                     false)),
             flag.map(merged ->
                 new HostMove.MergedByGit(
-                    new Generation(Generation.Kind.ROUND, ""), "api", merged, false)),
+                    new Generation(Generation.Kind.ROUND, ""),
+                    new ProjectName("api"),
+                    merged,
+                    false)),
             Arbitraries.just(
-                new HostMove.MergedByHost(new Generation(Generation.Kind.ROUND, ""), "api", false)),
+                new HostMove.MergedByHost(
+                    new Generation(Generation.Kind.ROUND, ""), new ProjectName("api"), false)),
             Arbitraries.just(new TaskMove.RepoAttached(TaskRepo.of("registry", "/wt-registry"))),
             Arbitraries.just(
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, HostMove.ConflictDrop.NONE)),

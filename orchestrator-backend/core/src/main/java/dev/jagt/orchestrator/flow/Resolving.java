@@ -49,13 +49,14 @@ final class Resolving {
               merges.readAt(),
               merges.project(),
               merges.merged(),
-              RequestPhase.of(task.withMerged(merges.project(), merges.merged()))
+              RequestPhase.of(task.withMerged(merges.project().value(), merges.merged()))
                   == RequestPhase.MERGED);
       case HostMove.MergedByHost merges ->
           new HostMove.MergedByHost(
               merges.readAt(),
               merges.project(),
-              RequestPhase.of(task.withMergedByHost(merges.project())) == RequestPhase.MERGED);
+              RequestPhase.of(task.withMergedByHost(merges.project().value()))
+                  == RequestPhase.MERGED);
       case TaskMove.RepoLeft left ->
           new TaskMove.RepoLeft(
               left.project(),
