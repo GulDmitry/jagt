@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
@@ -111,11 +112,15 @@ class SessionTurnEffectTest {
                 r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
     TaskStops stops = mock(TaskStops.class);
     ReconcileEffects effects =
-        new ReconcileEffects(
-            List.of(
-                new SessionTurnEffect(
-                    new SilentTurnRelay(relay, stepStanding, state), activity, sessions, state)),
-            stops);
+        reconcileEffects(state)
+            .build(
+                List.of(
+                    new SessionTurnEffect(
+                        new SilentTurnRelay(relay, stepStanding, state),
+                        activity,
+                        sessions,
+                        state)),
+                stops);
 
     effects.apply(
         "ABC-42",

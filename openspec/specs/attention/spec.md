@@ -37,7 +37,8 @@ nothing newer behind it past the threshold: the same flip, a NEEDS YOU line, ove
 `VERIFYING`.
 #### Scenario: Silent stop
 - **WHEN** a session stops unannounced
-- **THEN** NEEDS YOU, Focus highlighted; logged and notified once per silence, a restart included, a new one alerting again
+- **THEN** NEEDS YOU, Focus highlighted; notified once per silence, a restart included, a new one alerting again
+- **WHEN** a step's policy runs out and its row stops the task **THEN** one ERROR line, one head chip; both end with the stop
 - **WHEN** a stopped session's worktree calls MCP or runs a tool (throttled, no report), or a read finds a gone window running its agent
 - **THEN** the card reads working and the banner is not repeated; the next read decides again
 - **WHEN** after a turn end the window only prints (a repaint), with no call, tool use or log line

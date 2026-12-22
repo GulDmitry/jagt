@@ -15,7 +15,7 @@ import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Records what a read of a task's session found, and alerts for the silence it shows. */
+/** Records what a read of a task's session found. */
 @Service
 @RequiredArgsConstructor
 class SessionVerdict {
@@ -23,7 +23,6 @@ class SessionVerdict {
   private final StateService stateService;
   private final OrchestratorProperties properties;
   private final SessionProbe probe;
-  private final SilenceAlert silence;
 
   Duration every() {
     return probe.every();
@@ -43,7 +42,6 @@ class SessionVerdict {
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);
     stateService.reduce(
         taskId, (reducer, current) -> reducer.turns().signed(current, started, read, now));
-    silence.alert(taskId, stateService.task(taskId).orElse(task), now);
   }
 
   void ended(String taskId, String printed, long now) {

@@ -50,12 +50,12 @@ class TaskReducerTest {
       TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskState told =
           GATES.told(
-              GATES.told(task, ToldOnce.Kind.REVIEW_WINDOW, "5"), ToldOnce.Kind.SILENCE, "9");
+              GATES.told(task, ToldOnce.Kind.REVIEW_WINDOW, "5"), ToldOnce.Kind.EXHAUSTED, "9");
 
       TaskState forgot =
           GATES.untold(told, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD);
 
-      assertThat(forgot.round().toldOrNone().entries()).containsOnlyKeys(ToldOnce.Kind.SILENCE);
+      assertThat(forgot.round().toldOrNone().entries()).containsOnlyKeys(ToldOnce.Kind.EXHAUSTED);
     }
 
     @Test
@@ -63,11 +63,11 @@ class TaskReducerTest {
       TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
       TaskState told =
-          GATES.told(GATES.told(task, ToldOnce.Kind.SILENCE, "9"), Point.DEPLOYED, "abc");
+          GATES.told(GATES.told(task, ToldOnce.Kind.EXHAUSTED, "9"), Point.DEPLOYED, "abc");
 
       assertThat(told.round().toldOrNone().saidPoint("deployed", "abc")).isTrue();
       assertThat(told.round().toldOrNone().saidPoint("deployed", "def")).isFalse();
-      assertThat(told.round().toldOrNone().said(ToldOnce.Kind.SILENCE, "9")).isTrue();
+      assertThat(told.round().toldOrNone().said(ToldOnce.Kind.EXHAUSTED, "9")).isTrue();
     }
 
     @Test

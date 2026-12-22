@@ -14,9 +14,7 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -60,22 +58,14 @@ class WatchdogServiceInProgressSilenceTest {
     counting.run();
     counting.run();
 
-    assertThat(writes).hasValue(2);
+    assertThat(writes).hasValue(1);
   }
 
   @Test
   void recordsSilenceWhereNothingWasReportedAtAll() {
     world.getWatchdog().run();
 
-    assertThat(
-            world
-                .getState()
-                .task("ABC-1")
-                .orElseThrow()
-                .round()
-                .toldOrNone()
-                .has(ToldOnce.Kind.SILENCE))
-        .isTrue();
+    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 
   @Test
@@ -90,65 +80,25 @@ class WatchdogServiceInProgressSilenceTest {
   }
 
   @Test
-  void forgetsTheSilenceAlertOnceTheSilenceEnded() {
-    WatchdogService atFiveHundred =
-        world.watchdogAt(Clock.fixed(Instant.ofEpochMilli(5_500), ZoneOffset.UTC));
-    world.signed("ABC-1", new SessionSign.Ended(null), 2_000);
-    atFiveHundred.run();
-    world.signed("ABC-1", new SessionSign.Called(), 3_000);
-
-    atFiveHundred.run();
-
-    assertThat(world.getState().task("ABC-1").orElseThrow().round().toldOrNone().isEmpty())
-        .isTrue();
-  }
-
-  @Test
-  void logsAgainWhenTheSilenceEndedAndNewOneBegan() {
-    WatchdogService atFiveHundred =
-        world.watchdogAt(Clock.fixed(Instant.ofEpochMilli(5_500), ZoneOffset.UTC));
-    try (FakeLogCapture log = new FakeLogCapture(SilenceAlert.class)) {
-      world.signed("ABC-1", new SessionSign.Ended(null), 2_000);
-      atFiveHundred.run();
-      world.signed("ABC-1", new SessionSign.Called(), 3_000);
-      atFiveHundred.run();
-      world.signed("ABC-1", new SessionSign.Ended(null), 4_000);
-
-      atFiveHundred.run();
-
-      assertThat(log.events())
-          .filteredOn(event -> "task stopped".equals(event.getMessage()))
-          .hasSize(2);
-    }
-  }
-
-  @Test
-  void endsGoneVerdictOnTheCardAndLogsItOnceWhenTheWorktreeCallsMcp() {
+  void endsGoneVerdictOnTheCardWhenTheWorktreeCallsMcp() {
     WatchdogService atTenThousand =
         world.watchdogAt(Clock.fixed(Instant.ofEpochMilli(10_000), ZoneOffset.UTC));
-    try (FakeLogCapture log = new FakeLogCapture(SilenceAlert.class)) {
-      world.signed("ABC-1", new SessionSign.Ended("boom"), 5_000);
+    world.signed("ABC-1", new SessionSign.Ended("boom"), 5_000);
 
-      atTenThousand.run();
-      boolean silentAfterEnd = SessionPhase.silent(world.getState().task("ABC-1").orElseThrow());
-      world
-          .getState()
-          .updateTask(
-              "ABC-1",
-              task ->
-                  world
-                      .getTurns()
-                      .signed(
-                          task.withStanding(s -> s.touched(9_000)),
-                          new SessionSign.Called(),
-                          9_000));
-      atTenThousand.run();
+    atTenThousand.run();
+    boolean silentAfterEnd = SessionPhase.silent(world.getState().task("ABC-1").orElseThrow());
+    world
+        .getState()
+        .updateTask(
+            "ABC-1",
+            task ->
+                world
+                    .getTurns()
+                    .signed(
+                        task.withStanding(s -> s.touched(9_000)), new SessionSign.Called(), 9_000));
+    atTenThousand.run();
 
-      assertThat(silentAfterEnd).isTrue();
-      assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
-      assertThat(log.events())
-          .filteredOn(event -> "task stopped".equals(event.getMessage()))
-          .hasSize(1);
-    }
+    assertThat(silentAfterEnd).isTrue();
+    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
   }
 }

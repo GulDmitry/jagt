@@ -22,5 +22,14 @@ public sealed interface Decision {
 
   record Restart(ProgressStep step) implements Decision {}
 
-  record Stop(ProgressStep step, TaskStop stop) implements Decision {}
+  record Stop(ProgressStep step, TaskStop stop) implements Decision {
+
+    /**
+     * True where another writer owed the stop: it rides the judge round's step, whose own policy
+     * ends by a move, so its policy never earned it.
+     */
+    public boolean owed() {
+      return step instanceof ProgressStep.JudgeRound;
+    }
+  }
 }

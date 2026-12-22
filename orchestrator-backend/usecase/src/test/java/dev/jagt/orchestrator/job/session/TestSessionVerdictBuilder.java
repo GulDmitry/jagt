@@ -1,7 +1,5 @@
 package dev.jagt.orchestrator.job.session;
 
-import static dev.jagt.orchestrator.job.session.TestSilenceAlertBuilder.silenceAlert;
-
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
@@ -23,6 +21,6 @@ public record TestSessionVerdictBuilder(Path root) {
   }
 
   public SessionVerdict build(StateService state, SessionProbe probe) {
-    return new SessionVerdict(state, properties(), probe, silenceAlert().build(state));
+    return new SessionVerdict(state, properties(), probe);
   }
 }

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.reconcile;
 import static dev.jagt.orchestrator.job.reconcile.TestPressedDeployBuilder.LANDED;
 import static dev.jagt.orchestrator.job.reconcile.TestPressedDeployBuilder.TASK;
 import static dev.jagt.orchestrator.job.reconcile.TestPressedDeployBuilder.pressedDeploy;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +49,8 @@ class DeployEffectRedTest {
         .thenReturn(new Answer<>(Optional.of("sent"), TokenUsage.NONE));
     DeployEffect effect = new DeployEffect(codeHost, state, clock, Mockito.mock(DeployPress.class));
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(effect), taskStops().withRoot(root).build(state, clock));
+        reconcileEffects(state)
+            .build(List.of(effect), taskStops().withRoot(root).build(state, clock));
 
     Decision first = pressedDeploy().reconciled(state, clock);
     effects.apply(TASK, first, 0);

@@ -59,7 +59,7 @@ class AutoReviewSchedulerPollBookkeepingTest {
       value = ToldOnce.Kind.class,
       names = {"REVIEW_WINDOW", "REVIEW_UNREAD"})
   void forgetsOnlyTheAutoReviewReminderOfTaskThatLeftPolling(ToldOnce.Kind reminder) {
-    ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.SILENCE, "9");
+    ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.EXHAUSTED, "9");
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
@@ -70,7 +70,7 @@ class AutoReviewSchedulerPollBookkeepingTest {
     scheduler.run();
 
     assertThat(state.task("ABC-1").orElseThrow().round().toldOrNone().entries())
-        .containsOnlyKeys(ToldOnce.Kind.SILENCE);
+        .containsOnlyKeys(ToldOnce.Kind.EXHAUSTED);
   }
 
   @Test
