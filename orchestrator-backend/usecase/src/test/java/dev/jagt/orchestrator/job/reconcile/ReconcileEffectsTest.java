@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.job.reconcile.exhausted.ExhaustedRows;
+import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
@@ -39,6 +40,17 @@ class ReconcileEffectsTest {
     effects.apply("ABC-42", new Decision.Rerun(new ProgressStep.Deploy()), 0);
 
     assertThat(deploy.ran()).containsExactly("rerun ABC-42");
+  }
+
+  @Test
+  void settleEndsTheSilenceStopOnceTheUsageLimitHasReset() {
+    RateLimitEnding limit = mock(RateLimitEnding.class);
+    ReconcileEffects effects =
+        reconcileEffects(mock(StateService.class)).build(List.of(), mock(TaskStops.class), limit);
+
+    effects.settle("ABC-42");
+
+    verify(limit).endIfReset("ABC-42");
   }
 
   @Test

@@ -99,14 +99,15 @@ A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry
 - **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
 
 ### Requirement: Your lift ends the stop
-A human's `lift` or `deploy` SHALL clear a stop and restart its count. `CHECKS` and `INFRA` SHALL also end on a read
-listing the checks not red ([infra-wait](../infra-wait/spec.md)). The reconcile job sets `INFRA` after two reruns,
-`UNCHANGED_FAILURE` or `BASE_RED` on a repeated failure, and `MISS` or `ACCEPTANCE_*` from facts. A `lift` at
-`VERIFYING` ends a failure stop. Only SHIPS, STALLED, CHECKS, UNCHANGED_FAILURE and INFRA stops count on a request;
-others stand.
+A human's `lift` or `deploy` SHALL clear a stop and restart its count. `CHECKS` and `INFRA` SHALL also end on a read listing the checks not
+red ([infra-wait](../infra-wait/spec.md)). The reconcile job sets `INFRA` after two reruns, `UNCHANGED_FAILURE` or `BASE_RED` on a repeated
+failure, and `MISS` or `ACCEPTANCE_*` from facts. A `lift` at `VERIFYING` ends a failure stop. Only SHIPS, STALLED, CHECKS, UNCHANGED_FAILURE
+and INFRA stops count on a request; others stand.
 #### Scenario: A new request replaces the one the stop was counted on
 - **WHEN** ABC-42 was stopped on !571 and opens !573
 - **THEN** the stop lifts, the count restarts, the sweep reads !573, and the log says `stop lifted` with `cause=new request`
+#### Scenario: A stop on the usage limit ends on its reset
+- **WHEN** ABC-42 stands `SILENT` on a `rate-limit-error` turn and its 5h window reset a minute ago **THEN** the next beat ends the stop
 #### Scenario: Checks no read lists stop the task
 - **WHEN** no read lists ABC-42's checks for three of its longest poll cadences
 - **THEN** it stops on `CHECKS` quoting each cause the reads gave, and the next read listing them not red ends it
@@ -156,9 +157,8 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 - **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
 
 ### Requirement: A repeated failure lifts on the next tier
-`lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session fresh
-on the next rung of `agent.tiers`, which may name another CLI. The work carries over through `task_notes.md`.
-Any other stop, and the last rung, lift as before.
+`lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session fresh on the next rung of `agent.tiers`,
+which may name another CLI. The work carries over through `task_notes.md`. Any other stop, and the last rung, lift as before.
 The Master's `lift` is the same verb; nothing lifts on a rung unasked.
 A repeated failure naming files the task changed none of SHALL stop on BASE_RED instead, which lifts on its own rung.
 #### Scenario: A repeated failure is lifted on the next tier
