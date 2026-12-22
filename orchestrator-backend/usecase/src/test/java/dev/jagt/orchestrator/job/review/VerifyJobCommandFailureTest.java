@@ -161,7 +161,7 @@ class VerifyJobCommandFailureTest {
         .containsExactly(
             "[proj] `./gradlew test` exited 1: java.nio.file.NoSuchFileException:"
                 + " /wt/build/test-results/x.bin");
-    assertThat(task.work().stop()).isNull();
+    assertThat(state.task("ABC-1").orElseThrow().work().stop()).isNull();
     verify(relay, never())
         .relay(
             anyString(),

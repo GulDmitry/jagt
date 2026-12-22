@@ -12,6 +12,23 @@ the MCP server:
 **Rules live in [`AGENTS.md`](../AGENTS.md)** — the hard ones inline, the rest in `docs/rules/`. Never write a
 project rule into a vendor-named file.
 
+## Running isolated copies
+
+A second jagt that shares nothing with the live one ([`runtime`](../openspec/specs/runtime/spec.md),
+[0295](decisions/0295-an-instance-shares-nothing-it-can-change-for-another.md)): start it from the staged jar, test against it, stop it.
+
+```sh
+cd orchestrator-backend && ./gradlew build stageJar
+java -jar build/libs/jagt-run.jar instance start t1    # prints its port, never 8290
+curl -s localhost:<port>/state
+java -jar build/libs/jagt-run.jar instance stop t1     # ends it, removes its folder
+```
+
+- A copy lives in `~/.jagt/instances/<name>/` (data, `jagt.yml`, `pid`, `port`, `jagt.out`); `--in <folder>` moves it, for both commands.
+- Its `jagt.yml` opens no window, shows no banner, reads no tracker and posts to no code host; write more into that file after
+  `stop` and before `start` only when a test needs it.
+- Two copies run at once. One live process holds a repository at a time: a copy needs its own clone, or the live jagt stops first.
+
 ## Test suites
 
 | task | needs | answers |

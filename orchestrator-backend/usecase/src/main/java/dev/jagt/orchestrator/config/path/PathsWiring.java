@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.config.path;
 
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
+import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
@@ -12,6 +13,11 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class PathsWiring {
+
+  @Bean
+  public Instance instance(OrchestratorPaths paths) {
+    return paths.instance();
+  }
 
   @Bean
   public Layout layout(OrchestratorPaths paths) {

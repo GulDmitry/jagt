@@ -3,7 +3,7 @@
 # you change. It overrides this file key by key and survives every build.
 server:
   # Every worktree jagt provisions follows this port; a config you wrote yourself needs MCP_SERVER_URL to match.
-  port: 8290
+  port: ${orchestrator.live-port}
   # Loopback: the board needs no password to deploy, close a task or start an agent. Set 0.0.0.0 only if you
   # accept that everyone who can reach the port can do all of it.
   address: 127.0.0.1
@@ -62,6 +62,11 @@ logging:
       \ %clr(:){faint} %m %kvp%n%wEx"
 
 orchestrator:
+  # live: the jagt a human runs. Any other name is an isolated copy that shares no folder, port, tmux server or
+  # lock with another; the launch reads it from --orchestrator.instance or ORCHESTRATOR_INSTANCE only.
+  instance: ${ORCHESTRATOR_INSTANCE:live}
+  # The live instance's board port: `server.port` follows it, and a copy is refused on it.
+  live-port: 8290
   # file | console: where every log line goes; jagt.desktop.yml.dist describes it.
   logging: file
   # Blank = auto-detected by walking up from the launch directory.
@@ -119,6 +124,9 @@ orchestrator:
   # tmux:
   #   command: tmux
   #   socket:
+  tmux:
+    # A copy's launch names its own server here; live's is empty, tmux's default.
+    socket: ${orchestrator.default-socket:}
   # herdr:
   #   command: herdr   # resolved like tmux.command
   #   home:            # the folder holding herdr's sessions/<name>/herdr.sock; empty = ~/.config/herdr

@@ -27,4 +27,40 @@ class OrchestratorLaunchTest {
     assertThat(launched)
         .contains("--orchestrator.default-data=" + new SystemHost().home().resolve(".jagt/data"));
   }
+
+  @Test
+  void launchesCopyOnItsOwnFolderAndTmuxServerAndConfigFile() {
+    SystemHost host = new SystemHost();
+    String[] launched =
+        OrchestratorApplication.withConfigFile(
+            new String[] {"--orchestrator.root=/opt/jagt", "--orchestrator.instance=t1"}, host);
+
+    assertThat(launched)
+        .contains(
+            "--orchestrator.instance=t1",
+            "--orchestrator.default-socket=jagt-t1",
+            "--orchestrator.default-data=" + host.home().resolve(".jagt/instances/t1/data"),
+            "--orchestrator.config-file=" + host.home().resolve(".jagt/instances/t1/jagt.yml"));
+  }
+
+  @Test
+  void launchesTheLiveInstanceOnTmuxsDefaultServer() {
+    String[] launched =
+        OrchestratorApplication.withConfigFile(
+            new String[] {"--orchestrator.root=/opt/jagt"}, new SystemHost());
+
+    assertThat(launched).contains("--orchestrator.instance=live", "--orchestrator.default-socket=");
+  }
+
+  @Test
+  void namesTheInstanceOnceSoSpringDoesNotJoinItWithItself() {
+    String[] launched =
+        OrchestratorApplication.withConfigFile(
+            new String[] {"--orchestrator.root=/opt/jagt", "--orchestrator.instance=t1"},
+            new SystemHost());
+
+    assertThat(launched)
+        .filteredOn(arg -> arg.startsWith("--orchestrator.instance="))
+        .containsExactly("--orchestrator.instance=t1");
+  }
 }
