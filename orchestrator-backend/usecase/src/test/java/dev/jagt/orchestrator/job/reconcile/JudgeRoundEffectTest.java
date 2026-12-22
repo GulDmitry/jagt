@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,7 +16,6 @@ import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -56,9 +56,9 @@ class JudgeRoundEffectTest {
     assertThat(claimed.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
     assertThat(Objects.requireNonNull(claimed.standing().beats().get("JUDGE_ROUND")).attempts())
         .isZero();
-    TaskStops stops = taskStops().withRoot(root).build(state, clock);
+    var stops = taskStops().withRoot(root).build(state, clock);
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(new JudgeRoundEffect(claims, state)), stops);
+        reconcileEffects(state).build(List.of(new JudgeRoundEffect(claims, state)), stops);
     Reconciliations reconciler = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(5));
     ConfigFile.ArbiterConfig arbiter = ConfigFile.defaults().arbiter();
@@ -105,10 +105,10 @@ class JudgeRoundEffectTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .work(wb -> wb.stop(standing))
             .build());
-    TaskStops stops = taskStops().withRoot(root).build(state, clock);
+    var stops = taskStops().withRoot(root).build(state, clock);
     new OwedStops(state, clock).owe("ABC-42", TaskStop.Trigger.MISS, "no case sends it");
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(new JudgeRoundEffect(claims, state)), stops);
+        reconcileEffects(state).build(List.of(new JudgeRoundEffect(claims, state)), stops);
     Reconciliations reconciler = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(5));
     ConfigFile.ArbiterConfig arbiter = ConfigFile.defaults().arbiter();
@@ -137,10 +137,10 @@ class JudgeRoundEffectTest {
     OwedStops owed = new OwedStops(state, clock);
     owed.owe("ABC-42", TaskStop.Trigger.MISS, "no case sends it");
     owed.owe("ABC-42", TaskStop.Trigger.ACCEPTANCE_FAILED, "row 3 unmet");
-    TaskStops stops = taskStops().withRoot(root).build(state, clock);
+    var stops = taskStops().withRoot(root).build(state, clock);
     StandingClaims claims = new StandingClaims(state, clock, flowReports().build(state, clock));
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(new JudgeRoundEffect(claims, state)), stops);
+        reconcileEffects(state).build(List.of(new JudgeRoundEffect(claims, state)), stops);
     Decision due =
         flowReports()
             .reconciliations(state, clock)

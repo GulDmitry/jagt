@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.fault;
 
 import static dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder.masterDeployJob;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
 import static org.mockito.Mockito.mock;
@@ -12,7 +13,6 @@ import dev.jagt.orchestrator.job.StepClocks;
 import dev.jagt.orchestrator.job.deploy.DeployPress;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.job.reconcile.DeployEffect;
-import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.ReconcileJob;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
@@ -60,14 +60,15 @@ final class FaultJobModel {
             new StepClocks(OrchestratorProperties.defaults(), config, ports.getReach()),
             config,
             ports.getWorktrees(),
-            new ReconcileEffects(
-                List.of(
-                    new DeployEffect(
-                        ports.getCodeHost(),
-                        state,
-                        clock,
-                        new DeployPress(config, ports.getCommands(), state))),
-                stops)),
+            reconcileEffects(state)
+                .build(
+                    List.of(
+                        new DeployEffect(
+                            ports.getCodeHost(),
+                            state,
+                            clock,
+                            new DeployPress(config, ports.getCommands(), state))),
+                    stops)),
         masterDeployJob().build(config, ports.getCommands(), ports.getDiffs(), stops, state, clock),
         new TicketCloseJob(
             config,

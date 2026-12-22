@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.reconcile.TestPressedDeployBuilder.TASK;
 import static dev.jagt.orchestrator.job.reconcile.TestPressedDeployBuilder.pressedDeploy;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,7 +50,8 @@ class DeployEffectTest {
             clock,
             new DeployPress(Mockito.mock(ConfigService.class), commands, state));
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(effect), taskStops().withRoot(root).build(state, clock));
+        reconcileEffects(state)
+            .build(List.of(effect), taskStops().withRoot(root).build(state, clock));
     clock.advance(Duration.ofMinutes(5));
 
     Decision first = pressedDeploy().reconciled(state, clock);

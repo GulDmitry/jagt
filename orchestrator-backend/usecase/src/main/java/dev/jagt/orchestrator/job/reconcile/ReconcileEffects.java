@@ -2,19 +2,25 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
+import dev.jagt.orchestrator.job.reconcile.exhausted.ExhaustedRows;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Runs a decision through the effect of its step's kind; a kind with none takes no decision. */
+/**
+ * Runs a decision through the effect of its step's kind; a kind with none takes no decision. A stop
+ * the step's own policy earned is told once, and forgotten when the stop ends.
+ */
 @Service
 @RequiredArgsConstructor
 public class ReconcileEffects {
 
   private final List<StepEffect> effects;
   private final TaskStops stops;
+  private final ExhaustedRows exhausted;
 
   public void apply(String taskId, Decision decision, long statusSince) {
     switch (decision) {
@@ -29,14 +35,21 @@ public class ReconcileEffects {
       case Decision.Restart restart ->
           effectOf(restart.step()).ifPresent(effect -> effect.restart(taskId));
       case Decision.Stop stop ->
-          effectOf(stop.step())
-              .ifPresent(effect ->
-                  stops.stop(taskId, stop.stop().trigger(), effect.evidence(taskId, stop.stop())));
+          effectOf(stop.step()).ifPresent(effect -> stopped(taskId, stop, effect));
     }
   }
 
   public void settle(String taskId) {
     effects.forEach(effect -> effect.settled(taskId));
+    exhausted.cleared(taskId);
+  }
+
+  private void stopped(String taskId, Decision.Stop decision, StepEffect effect) {
+    TaskStop earned = decision.stop();
+    stops
+        .stop(taskId, earned.trigger(), effect.evidence(taskId, earned))
+        .filter(standing -> standing.trigger() == earned.trigger() && !decision.owed())
+        .ifPresent(standing -> exhausted.told(taskId, decision.step(), standing));
   }
 
   private Optional<StepEffect> effectOf(ProgressStep step) {

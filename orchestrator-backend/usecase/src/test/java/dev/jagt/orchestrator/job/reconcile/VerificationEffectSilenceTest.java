@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -53,9 +54,11 @@ class VerificationEffectSilenceTest {
     AgentStatusReports statusReports = mock(AgentStatusReports.class);
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     ReconcileEffects effects =
-        new ReconcileEffects(
-            List.of(new VerificationEffect(mock(Verification.class), stops, statusReports, state)),
-            stops);
+        reconcileEffects(state)
+            .build(
+                List.of(
+                    new VerificationEffect(mock(Verification.class), stops, statusReports, state)),
+                stops);
     Reconciliations flow = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(10));
     clock.advance(Duration.ofMinutes(firstMinutes));

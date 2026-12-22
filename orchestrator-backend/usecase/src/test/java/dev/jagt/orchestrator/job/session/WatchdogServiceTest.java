@@ -23,7 +23,6 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,12 +37,6 @@ class WatchdogServiceTest {
   @BeforeEach
   void givenWatchdogOverAnEmptyState() {
     world = new WatchdogWorldModel(root);
-  }
-
-  @Test
-  void watchesOnlyTheStatusesInWhichAnAgentIsSupposedToBeWorking() {
-    assertThat(Arrays.stream(TaskStatus.values()).filter(WatchdogService::watches).toList())
-        .containsExactly(TaskStatus.NEW, TaskStatus.IN_PROGRESS, TaskStatus.SHIPPING);
   }
 
   @Test

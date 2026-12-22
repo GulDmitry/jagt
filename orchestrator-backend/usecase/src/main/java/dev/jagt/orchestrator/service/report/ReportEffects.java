@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * infraWait.backoff} for a report of a wait, and a stop once the session has answered {@code
  * wait-over} with a wait as many times as there are waits. That stop keeps asking at the last wait,
  * until the session reports something but a wait. A reply no case takes closes its turn for the
- * human.
+ * human. Both stops are owed: the reconcile job writes them.
  */
 @Component
 @RequiredArgsConstructor
@@ -47,11 +47,11 @@ public class ReportEffects {
   }
 
   /**
-   * A reply refused stops its task for the human and closes its turn, so its next report is not
-   * refused for the same step again.
+   * A reply refused owes its task a stop for the human and closes its turn, so its next report is
+   * not refused for the same step again.
    */
   public void refused(String taskId, String why) {
-    doors.stops().stop(taskId, TaskStop.Trigger.MISS, why);
+    doors.owed().owe(taskId, TaskStop.Trigger.MISS, why);
     turns.marks().refused(taskId);
   }
 
@@ -88,11 +88,10 @@ public class ReportEffects {
             },
             () -> {
               turns.marks().unmark(taskId, WAITS);
-              doors
-                  .stops()
-                  .stop(taskId, TaskStop.Trigger.WAIT, down)
-                  .filter(stop -> stop.trigger() == TaskStop.Trigger.WAIT)
-                  .ifPresent(_ -> askAgain(taskId));
+              if (!doors.stops().stopped(taskId)) {
+                doors.owed().owe(taskId, TaskStop.Trigger.WAIT, down);
+                askAgain(taskId);
+              }
             });
   }
 

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +15,7 @@ import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.job.StepClocks;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -45,7 +47,7 @@ class ReconcileJobDecisionTest {
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             changes,
-            new ReconcileEffects(List.of(), stops));
+            reconcileEffects(mock(StateService.class)).build(List.of(), stops));
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
@@ -68,7 +70,7 @@ class ReconcileJobDecisionTest {
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             mock(WorktreeChanges.class),
-            new ReconcileEffects(List.of(turn), mock(TaskStops.class)));
+            reconcileEffects(mock(StateService.class)).build(List.of(turn), mock(TaskStops.class)));
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 

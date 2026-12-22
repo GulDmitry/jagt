@@ -7,7 +7,6 @@ import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,15 +36,7 @@ class WatchdogServiceSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(
-            world
-                .getState()
-                .task("ABC-1")
-                .orElseThrow()
-                .round()
-                .toldOrNone()
-                .has(ToldOnce.Kind.SILENCE))
-        .isTrue();
+    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 
   @Test
@@ -120,14 +111,6 @@ class WatchdogServiceSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(
-            world
-                .getState()
-                .task("ABC-1")
-                .orElseThrow()
-                .round()
-                .toldOrNone()
-                .has(ToldOnce.Kind.SILENCE))
-        .isTrue();
+    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 }
