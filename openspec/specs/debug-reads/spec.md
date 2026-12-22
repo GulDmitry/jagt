@@ -7,11 +7,10 @@ Holds how a running jagt is read from outside and never changed; read it before 
 
 ### Requirement: A running jagt is read, never changed, through its own door
 `read_record` (`backend-log`, `master-log`, `stops`, `stops-reviewed`, `threads`) and `read_transcript`
-(a task's conversation, newest `maxChars`) SHALL be `Audience.ROOT` and `Effect.REPORTS`; `GET /api/debug/records/{record}` and
-`GET /api/debug/transcript` answer the same reads under `/api`. State and reports are read by `list_tasks` and `GET /state`.
-`threads` is every live thread's name, state, lock and stack, read from the JVM.
-A read SHALL change no state, file or session.
-A reader that disconnects mid-response SHALL log at most DEBUG.
+(a task's conversation, newest `maxChars`) SHALL be `Audience.ROOT`, `Effect.REPORTS`; `GET /api/debug/records/{record}` and
+`GET /api/debug/transcript` answer at `/api`. `list_tasks` and `GET /state` read state and reports.
+`threads` is each live thread's name, state, lock and stack from the JVM.
+A read SHALL change no state, file or session; a reader gone mid-response logs at most DEBUG.
 
 #### Scenario: A local CLI reads through a port-forward
 - **WHEN** a CLI reaches `/mcp` through a port-forward with the Master token and calls `read_record` or `read_transcript`
