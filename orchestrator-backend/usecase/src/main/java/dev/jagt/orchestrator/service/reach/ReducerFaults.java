@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.reach;
 
+import dev.jagt.orchestrator.flow.InvariantBreak;
 import dev.jagt.orchestrator.flow.Unclassified;
-import dev.jagt.orchestrator.flow.Violation;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.util.List;
@@ -34,7 +34,7 @@ public class ReducerFaults {
             "flow", found.kind(), List.of(), "the chart declares no class for it at " + where));
   }
 
-  public void violated(Violation found) {
+  public void violated(InvariantBreak found) {
     log.atError()
         .setMessage("reducer invariant broken")
         .addKeyValue("key", found.invariant())

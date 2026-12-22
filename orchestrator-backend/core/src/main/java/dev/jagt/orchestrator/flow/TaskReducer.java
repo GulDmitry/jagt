@@ -19,8 +19,8 @@ public final class TaskReducer {
       TaskChart chart,
       Consumer<Generation.Stale> dropped,
       Consumer<Unclassified> unclassified,
-      Consumer<Violation> violated) {
-    engine = new Reduction(chart, new Watch(dropped, unclassified, violated));
+      Consumer<InvariantBreak> violated) {
+    engine = new Reduction(chart, new ReducerOutlets(dropped, unclassified, violated));
   }
 
   /** {@code move} applied to {@code task}; where the chart has no edge for it the status stays. */

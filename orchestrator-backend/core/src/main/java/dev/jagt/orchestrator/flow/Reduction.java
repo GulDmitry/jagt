@@ -12,9 +12,9 @@ final class Reduction {
   private static final long TIMELESS = 0;
 
   private final TaskChart chart;
-  private final Watch watch;
+  private final ReducerOutlets watch;
 
-  Reduction(TaskChart chart, Watch watch) {
+  Reduction(TaskChart chart, ReducerOutlets watch) {
     this.chart = chart;
     this.watch = watch;
   }

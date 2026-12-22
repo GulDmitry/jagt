@@ -17,7 +17,7 @@ class TaskReducerWriteDoorTest {
 
   @Test
   void tellsTwoStatusesLandedInOneStepAndStillWritesThem() {
-    List<Violation> told = new ArrayList<>();
+    List<InvariantBreak> told = new ArrayList<>();
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any()))
         .thenReturn(
@@ -31,7 +31,7 @@ class TaskReducerWriteDoorTest {
 
     assertThat(after.standing().status()).isEqualTo(TaskStatus.APPROVED);
     assertThat(told)
-        .extracting(Violation::invariant, Violation::move)
+        .extracting(InvariantBreak::invariant, InvariantBreak::move)
         .containsExactly(tuple("S1", "Verified"));
   }
 }
