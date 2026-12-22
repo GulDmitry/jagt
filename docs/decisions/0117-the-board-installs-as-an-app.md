@@ -12,6 +12,7 @@ Accepted 2026-10-31.
 - A shell serving `static/` from `tauri://`, `file://` or `app://` sends a foreign Origin: `LoopbackFilter` refuses every write.
 - Checked 2026-10-31: `electron-v45.2.1-darwin-arm64.zip` is 120.8 MB before the app and the JVM.
 - Checked 2026-10-31: Tauri on Linux needs `webkit2gtk-4.1`; a native shell adds per-OS runners and a signing identity.
+- Research behind it: [desktop-app](../research/desktop-app.md), its tools and sources linked from there.
 - [0021](0021-jagt-runs-from-a-clone-of-its-repository.md): no installer or package until users who are not developers need one.
 - [0020](0020-jagt-holds-no-token-of-its-own.md): jagt holds no credential, a signing identity would be the first.
 
