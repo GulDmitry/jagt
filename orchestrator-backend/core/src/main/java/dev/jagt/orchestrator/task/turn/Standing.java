@@ -158,7 +158,7 @@ public record Standing(
 
   /** The tree a ship was pressed on, stamped on the step just taken where that step is the ship. */
   public Standing withLastShipTree(String tree) {
-    return stamped(step -> step.status() == TaskStatus.SHIPPING ? step.on(tree) : step);
+    return stamped(step -> step.status().shipping() ? step.on(tree) : step);
   }
 
   /**
@@ -171,7 +171,7 @@ public record Standing(
 
   /** How many times the task went out for review: every entry into CI_POLLING is one round. */
   public int rounds() {
-    return (int) history.stream().filter(step -> step.status() == TaskStatus.CI_POLLING).count();
+    return (int) history.stream().filter(step -> step.status().pollingCi()).count();
   }
 
   /**

@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.task.review;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.ArrayList;
@@ -98,8 +97,8 @@ public record RoundTrail(
   public boolean divertedToPlan(List<StatusChange> history) {
     return !rounds.isEmpty()
         && history.stream()
-            .anyMatch(change ->
-                change.status() == TaskStatus.PLAN_PENDING && change.at() >= rounds.getLast().at());
+            .anyMatch(
+                change -> change.status().holdsPlan() && change.at() >= rounds.getLast().at());
   }
 
   public boolean relayed(String digest) {

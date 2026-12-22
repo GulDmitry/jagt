@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.task.session;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.Master;
@@ -85,12 +84,12 @@ public record Work(
 
   /** The role passed the change now live: its record names the tips it checked. */
   public boolean passedBy(Standing standing, String role) {
-    return standing.status() == TaskStatus.DEPLOYED && passedOnTips(role);
+    return standing.status().checkedWhereItLanded() && passedOnTips(role);
   }
 
   /** The conflict the task stands in now, as its deployment records it. */
   public Optional<Conflict> currentConflict(Standing standing) {
-    return standing.status() == TaskStatus.DEPLOY_CONFLICT
+    return standing.status().deployConflicted()
         ? Optional.ofNullable(deployment)
             .flatMap(Deployment::conflictedTarget)
             .map(target -> target.progress().conflict())

@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.task.review;
 
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -101,8 +100,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
 
   private long shipped(RoundTrail trail, List<StatusChange> history, long now) {
     long from = Math.max(trail.since(), now - window.toMillis());
-    List<StatusChange> ships =
-        history.stream().filter(step -> step.status() == TaskStatus.SHIPPING).toList();
+    List<StatusChange> ships = history.stream().filter(step -> step.status().shipping()).toList();
     return IntStream.range(0, ships.size())
         .filter(i -> ships.get(i).at() > from)
         .filter(i ->
