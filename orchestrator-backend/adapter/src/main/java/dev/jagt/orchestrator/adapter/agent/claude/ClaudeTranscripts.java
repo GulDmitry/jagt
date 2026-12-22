@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
+import dev.jagt.orchestrator.adapter.agent.log.ConversationTail;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
@@ -34,6 +35,11 @@ final class ClaudeTranscripts {
   static final int SAID_KEPT = 50;
 
   static final int SAID_CHARS = 2_000;
+
+  /**
+   * The most of a log's end one conversation read goes through; a long task keeps its heap flat.
+   */
+  static final int TAIL_BYTES = 4 * 1024 * 1024;
 
   private ClaudeTranscripts() {}
 
@@ -189,30 +195,8 @@ final class ClaudeTranscripts {
    */
   static Optional<String> tail(
       Path projectsDir, Path sessionDirectory, int maxChars, Set<String> typedByJagt) {
-    Optional<Path> newest = newestLog(projectsDir, sessionDirectory);
-    if (newest.isEmpty()) {
-      return Optional.empty();
-    }
-    List<String> said = new ArrayList<>();
-    try (Stream<String> lines = Files.lines(newest.get())) {
-      lines.forEach(line -> TranscriptEntries.spoken(line, typedByJagt).ifPresent(said::add));
-    } catch (IOException | UncheckedIOException | JacksonException unreadable) {
-      log.atWarn()
-          .setMessage("conversation unreadable")
-          .addKeyValue("path", newest.get())
-          .addKeyValue("cause", unreadable.toString())
-          .log();
-      return Optional.empty();
-    }
-    Deque<String> kept = new ArrayDeque<>();
-    int left = maxChars;
-    for (int at = said.size() - 1; at >= 0 && left > 0; at--) {
-      String entry = said.get(at);
-      String fitted = entry.length() > left ? entry.substring(entry.length() - left) : entry;
-      kept.addFirst(fitted);
-      left -= fitted.length() + 1;
-    }
-    return kept.isEmpty() ? Optional.empty() : Optional.of(String.join("\n", kept));
+    return newestLog(projectsDir, sessionDirectory)
+        .flatMap(newest -> ConversationTail.of(newest, maxChars, typedByJagt));
   }
 
   /**
