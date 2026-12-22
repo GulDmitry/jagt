@@ -14,9 +14,9 @@ final class WriteDoorInvariants {
 
   private WriteDoorInvariants() {}
 
-  static List<Violation> broken(TaskState task, TaskMove move, List<TaskEffect> effects) {
+  static List<InvariantBreak> broken(TaskState task, TaskMove move, List<TaskEffect> effects) {
     long landings = effects.stream().filter(TaskEffect::landsStatus).count();
-    List<Violation> broken = new ArrayList<>();
+    List<InvariantBreak> broken = new ArrayList<>();
     if (landings > 1) {
       broken.add(violation("S1", task, move, landings + " statuses land in one step"));
     }
@@ -33,7 +33,9 @@ final class WriteDoorInvariants {
     return tick.redOnDeploy() ? stop == StopKind.DEPLOY_READ : stop == StopKind.HOST_READ;
   }
 
-  private static Violation violation(String invariant, TaskState task, TaskMove move, String said) {
-    return new Violation(invariant, move.getClass().getSimpleName(), task.ticket().alias(), said);
+  private static InvariantBreak violation(
+      String invariant, TaskState task, TaskMove move, String said) {
+    return new InvariantBreak(
+        invariant, move.getClass().getSimpleName(), task.ticket().alias(), said);
   }
 }
