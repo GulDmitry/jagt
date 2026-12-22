@@ -49,6 +49,7 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    parallel branches take numbers too.
 8. A command a hook, a guard or auto mode refuses is never redone another way (a script, a shell write, another tool):
    leave its target as it is, go on with the rest, and quote the refusal verbatim in your report.
+   A RED check takes the fix out and puts it back with Edit, never with git: `git checkout --` and `git restore` are refused.
 
 Report only: the sha, changed files one line each, each gate command and its exit, survivors and verdicts, each check
 that went red before its green (its id, what tripped it), and one `OPEN QUESTIONS:` line naming what you settled unasked.
