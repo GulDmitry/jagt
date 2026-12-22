@@ -14,5 +14,7 @@ stateDiagram-v2
         git_CHANGED --> git_CHANGED : changed again
         git_TRUSTED --> git_TRUSTED : repository joined
         git_CHANGED --> git_CHANGED : repository joined
+        git_TRUSTED --> git_TRUSTED : trust narrowed
+        git_CHANGED --> git_CHANGED : trust narrowed
     }
 ```

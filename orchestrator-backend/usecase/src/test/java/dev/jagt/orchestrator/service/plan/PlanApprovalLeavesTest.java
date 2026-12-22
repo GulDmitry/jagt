@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PlanApprovalLeavesTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final StepRelay relay = mock(StepRelay.class);
   private final CaseDoor door = mock(CaseDoor.class);

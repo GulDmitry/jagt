@@ -33,7 +33,7 @@ public final class StandingMoves {
   public TaskState triaged(TaskState task, String key, StopTriage read) {
     TaskStop stop = task.work().stop();
     return stop != null && stop.triage() == null && stop.key().equals(key)
-        ? task.withWork(w -> w.withStop(stop.withTriage(read)))
+        ? engine.step(task, new TaskMove.StopTriaged(key, read))
         : task;
   }
 
@@ -99,14 +99,20 @@ public final class StandingMoves {
             redOnDeploy,
             false,
             Facts.deployLive(task));
-    List<TaskEffect> effects = engine.effectsOf(settled, tick);
-    if (TickLandings.landsOnTheRequest(effects, task) && unshipped.getAsBoolean()) {
-      effects = engine.effectsOf(settled, TickLandings.withUnshipped(tick));
-    }
+    List<TaskEffect> effects =
+        engine.landing(settled, askedUnshipped(settled, task, tick, unshipped), now);
     return effects.isEmpty()
         ? task
         : Reduction.applied(
             settled, effects, lineOf.apply(TickLandings.landedOn(effects, task)), false, now);
+  }
+
+  private TaskMove askedUnshipped(
+      TaskState settled, TaskState task, TaskMove.Ticked tick, BooleanSupplier unshipped) {
+    List<TaskEffect> probe = engine.chart().effects(Phases.of(settled), tick);
+    return TickLandings.landsOnTheRequest(probe, task) && unshipped.getAsBoolean()
+        ? TickLandings.withUnshipped(tick)
+        : tick;
   }
 
   /** What the steps {@code task} has in flight call for, over its stored facts alone. */

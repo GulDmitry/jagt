@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class TaskReducerRepoTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
   private static final DeployMoves DEPLOYS = REDUCER.deploys();
   private static final HostMoves HOSTS = REDUCER.hosts();
   private static final RepoMoves REPOS = REDUCER.repos();

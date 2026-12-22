@@ -34,7 +34,7 @@ import org.mockito.ArgumentCaptor;
 class FlowReportsTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> write =
       ArgumentCaptor.captor();

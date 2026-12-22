@@ -27,7 +27,7 @@ public record TestStateServiceBuilder(Path root) {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine())
             .layout(),
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {}),
         _ -> {});
   }
 }

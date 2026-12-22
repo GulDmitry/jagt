@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class TaskReducerTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
   private static final DeployMoves DEPLOYS = REDUCER.deploys();
   private static final GateMoves GATES = REDUCER.gates();
   private static final StandingMoves STOPS = REDUCER.standing();
