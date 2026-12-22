@@ -30,7 +30,7 @@ class KeepAliveTest {
     state.putTask("ABC-1", held);
     state.updateTask(
         "ABC-1",
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).turns()
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}).turns()
             ::sessionStartedOver);
 
     KeepAlive.beat(state, Map.entry("ABC-1", held), new SessionSign.Called(), 100_000);

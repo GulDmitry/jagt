@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class UnaffectedReposTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
 
   private final ConfigService config = mock(ConfigService.class);
   private final BranchQueries branchQueries = mock(BranchQueries.class);

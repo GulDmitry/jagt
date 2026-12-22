@@ -21,7 +21,7 @@ class TaskReducerUnclassifiedTest {
     List<Unclassified> found = new ArrayList<>();
     TaskChart chart = mock(TaskChart.class);
     when(chart.unclassified(any(), any())).thenReturn(List.of("lifecycle.NEW"));
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build();
 
     assertThatThrownBy(() ->
@@ -37,7 +37,7 @@ class TaskReducerUnclassifiedTest {
     TaskChart chart = mock(TaskChart.class);
     when(chart.unclassified(any(), any())).thenReturn(List.of("request.OPEN"));
     when(chart.effects(any(), any())).thenReturn(List.of());
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     Generation readAt = new Generation(Generation.Kind.HEAD, "");
 

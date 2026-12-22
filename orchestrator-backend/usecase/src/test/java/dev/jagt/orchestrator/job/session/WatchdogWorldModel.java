@@ -30,7 +30,7 @@ public final class WatchdogWorldModel {
   private final SessionProbe probe = mock(SessionProbe.class);
   private final long now = new FakeClock().millis();
   private final TurnMoves turns =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).turns();
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}).turns();
   private final StateService state;
   private final WatchdogService watchdog;
 

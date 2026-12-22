@@ -45,7 +45,7 @@ record ToolGateWorldModel(
     when(envelope.denial(any())).thenAnswer(call -> Map.of("denied", call.getArgument(0)));
     StateService stateService = mock(StateService.class);
     return new ToolGateWorldModel(
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}),
         stateService,
         configService,
         new AgentToolGateController(

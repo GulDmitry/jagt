@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /** The machinery every move family shares: a move's effects from the chart, applied in order. */
@@ -13,14 +12,11 @@ final class Reduction {
   private static final long TIMELESS = 0;
 
   private final TaskChart chart;
-  private final Consumer<Generation.Stale> dropped;
-  private final Consumer<Unclassified> unclassified;
+  private final Watch watch;
 
-  Reduction(
-      TaskChart chart, Consumer<Generation.Stale> dropped, Consumer<Unclassified> unclassified) {
+  Reduction(TaskChart chart, Watch watch) {
     this.chart = chart;
-    this.dropped = dropped;
-    this.unclassified = unclassified;
+    this.watch = watch;
   }
 
   TaskChart chart() {
@@ -37,7 +33,7 @@ final class Reduction {
     List<String> gaps = chart.unclassified(phases, move);
     if (!gaps.isEmpty()) {
       Unclassified found = Unclassified.of(move, gaps);
-      unclassified.accept(found);
+      watch.unclassified().accept(found);
       if (found.refused()) {
         throw Refusal.byState(
             found.kind()
@@ -45,7 +41,9 @@ final class Reduction {
                 + String.join(", ", gaps));
       }
     }
-    return chart.effects(phases, move);
+    List<TaskEffect> effects = chart.effects(phases, move);
+    WriteDoorInvariants.broken(task, move, effects).forEach(watch.violated());
+    return effects;
   }
 
   private List<TaskEffect> landing(TaskState task, TaskMove move) {
@@ -59,7 +57,7 @@ final class Reduction {
   boolean movedPast(TaskState task, Generation readAt) {
     Optional<Generation.Stale> stale =
         readAt.landingOn(task.ticket().alias(), Generation.of(readAt.kind(), task));
-    stale.ifPresent(dropped);
+    stale.ifPresent(watch.dropped());
     return stale.isPresent();
   }
 
