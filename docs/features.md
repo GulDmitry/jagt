@@ -143,7 +143,7 @@
   [spec](../openspec/specs/session-brief/spec.md#requirement-the-brief-is-a-file-you-may-copy)
 - **Autoplan** — A session plans first, unasked, when its task is large or unclear. Key: `orchestrator.agent.autoplan.enabled`, off by default.
   [spec](../openspec/specs/session-brief/spec.md#requirement-autoplan-plans-before-the-first-edit-when-a-criterion-holds)
-- **Visualize** — A session sketches a task worth a picture before its first edit. Key: `orchestrator.agent.visualize.enabled`, on in the dist.
+- **Visualize** — A task worth a picture gets one before its edits; a Mermaid fence that fails to parse refuses the plan. Key: `agent.visualize`.
   [spec](../openspec/specs/session-brief/spec.md#requirement-visualize-judges-whether-a-task-is-worth-a-picture)
 - **Diagnose** — A session diagnoses a bug from facts and a control before code. Key: `orchestrator.agent.diagnose.enabled`, off by default.
   [spec](../openspec/specs/session-brief/spec.md#requirement-diagnose-finds-a-bugs-cause-from-facts-before-code)

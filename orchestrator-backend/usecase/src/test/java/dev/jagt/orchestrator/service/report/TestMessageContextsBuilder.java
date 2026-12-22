@@ -12,6 +12,7 @@ public record TestMessageContextsBuilder() {
   }
 
   public MessageContexts build(StateService state, ConfigService configService) {
-    return new MessageContexts(state, configService);
+    return new MessageContexts(
+        state, configService, TestPictureProblemsBuilder.pictureProblems().build());
   }
 }

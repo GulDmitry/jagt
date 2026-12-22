@@ -12,9 +12,11 @@ import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeReach;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,7 +33,9 @@ class MessageContextsTest {
   @BeforeEach
   void wireContexts() {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
-    contexts = new MessageContexts(state, configService);
+    contexts =
+        new MessageContexts(
+            state, configService, new PictureProblems(_ -> Optional.empty(), new FakeReach()));
   }
 
   @Test
@@ -41,7 +45,8 @@ class MessageContextsTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withAgent(
-                    ConfigFile.AgentConfig.defaults().withVisualize(new VisualizeConfig(true))));
+                    ConfigFile.AgentConfig.defaults()
+                        .withVisualize(new VisualizeConfig(true, null))));
 
     MessageContext context = contexts.sessionContextFor("ABC-1");
     assertThat(context.switchesOn()).containsExactly("visualize");
@@ -63,7 +68,8 @@ class MessageContextsTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withAgent(
-                    ConfigFile.AgentConfig.defaults().withVisualize(new VisualizeConfig(true))));
+                    ConfigFile.AgentConfig.defaults()
+                        .withVisualize(new VisualizeConfig(true, null))));
 
     assertThat(contexts.sessionContextFor("ABC-1").firstReport()).isFalse();
   }
@@ -74,7 +80,8 @@ class MessageContextsTest {
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isTrue();
+    assertThat(contexts.sessionContextFor("ABC-1").visualProblem().get())
+        .contains("task_visual.md");
   }
 
   @Test
@@ -84,7 +91,7 @@ class MessageContextsTest {
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isFalse();
+    assertThat(contexts.sessionContextFor("ABC-1").visualProblem().get()).isEmpty();
   }
 
   @Test
@@ -92,6 +99,41 @@ class MessageContextsTest {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "", TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isFalse();
+    assertThat(contexts.sessionContextFor("ABC-1").visualProblem().get()).isEmpty();
+  }
+
+  @Test
+  void readsNoParseErrorWhenTheHumanSwitchedThePictureCheckOff() throws IOException {
+    Files.writeString(root.resolve("task_visual.md"), "```mermaid\nx\n```\n");
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withAgent(
+                    ConfigFile.AgentConfig.defaults()
+                        .withVisualize(new VisualizeConfig(true, "none"))));
+    MessageContexts failing =
+        new MessageContexts(
+            state,
+            configService,
+            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()));
+
+    assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).isEmpty();
+  }
+
+  @Test
+  void readsTheParseErrorOfFenceWhileThePictureCheckIsOn() throws IOException {
+    Files.writeString(root.resolve("task_visual.md"), "```mermaid\nx\n```\n");
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+    MessageContexts failing =
+        new MessageContexts(
+            state,
+            configService,
+            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()));
+
+    assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).contains("Parse error");
   }
 }

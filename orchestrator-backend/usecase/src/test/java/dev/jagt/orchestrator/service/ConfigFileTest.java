@@ -444,7 +444,7 @@ class ConfigFileTest {
     @Test
     void visualizeIsOffUnlessTheHumanTurnedItOn() {
       assertThat(AgentConfig.defaults().visualizeOrDefault().enabledOrDefault()).isFalse();
-      assertThat(new VisualizeConfig(true).enabledOrDefault()).isTrue();
+      assertThat(new VisualizeConfig(true, null).enabledOrDefault()).isTrue();
     }
   }
 

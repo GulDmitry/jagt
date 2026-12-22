@@ -30,10 +30,9 @@ So is logic hard to follow from its code, such as rules that combine or rows and
 - **WHEN** `visualize.enabled` is `false` or unset **THEN** the brief says nothing of a picture and the session works as before
 
 ### Requirement: A task worth a picture gets task_visual.md before its first edit
-When it is, the session SHALL write `task_visual.md` in its worktree with its plan when it plans first, else before its first edit:
-a frontend change as an ASCII sketch of each screen, one fenced block per screen;
-a backend change as Mermaid and markdown tables, an ER diagram drawing every reference between the tables,
-a sequence diagram every call; logic as a worked example, its input and its outcome. jagt draws and stores nothing.
+When it is, the session SHALL write `task_visual.md` in its worktree with its plan when it plans first, else before its first edit: a frontend
+change as an ASCII sketch of each screen, one fenced block per screen; a backend change as Mermaid and markdown tables, an ER diagram drawing every
+reference between the tables, a sequence diagram every call; logic as a worked example, its input and its outcome. jagt draws and stores nothing.
 #### Scenario: A task worth a picture
 - **WHEN** ABC-42 changes a screen and visualize is on **THEN** the session writes `task_visual.md` with one fenced block per screen first
 #### Scenario: Tables and a call
@@ -71,12 +70,17 @@ unknown; other reports need none and a later answer replaces an earlier.
 ### Requirement: A plan hand-back answers its switches too
 A session's answers SHALL go in the report handing back its plan at `PLAN_PENDING` too, judged after reading the task.
 jagt SHALL refuse a plan hand-back answering `visualize` with `yes` as `validation` naming `task_visual.md`, while the file is missing.
+jagt SHALL refuse it too while a `mermaid` fence of that file fails Mermaid's own parser (`diagramCheck`, default `mermaid`).
 #### Scenario: A plan handed back without an answer
 - **WHEN** ABC-42 hands back its plan with `visualize` on and no `switches` answer for it
 - **THEN** the report is refused as `validation` naming `visualize`, and the task stays where it was
 #### Scenario: A yes without its picture
 - **WHEN** ABC-42 hands back its plan answering `visualize` with `yes — <why>` and its worktree holds no `task_visual.md`
 - **THEN** the report is refused as `validation` naming `task_visual.md`, and the task stays where it was
+#### Scenario: A picture that does not parse
+- **WHEN** ABC-42 hands back its plan answering `visualize` `yes — <why>` and a `mermaid` fence of its `task_visual.md` holds a `;` in a label
+- **THEN** the report is refused as `validation` naming `task_visual.md`, the fence, its line and the parser's first error; the task stays
+- **AND** with `diagramCheck` `none`, or a parser that cannot run, the report is accepted
 
 ### Requirement: The switch answers are kept and shown
 The answers SHALL be kept on the task. The card's hover and the Artifacts tab SHALL show them, as `visualize: no — <why>`.
@@ -134,18 +138,16 @@ A session beginning a change SHALL report IN_PROGRESS and hand back as the `cont
 #### Scenario: A question on a reviewed task
 - **WHEN** ABC-42 is REVIEWED and its fresh session is only asked a question
 - **THEN** the session answers and ends its turn without a status report **AND** the board still shows REVIEWED
-#### Scenario: A change asked on a reviewed task
+#### Scenario: A change asked on a reviewed task, or a new task
 - **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change **THEN** it reports IN_PROGRESS, then REVIEW_PENDING once done
-#### Scenario: A new task
 - **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
 
 ### Requirement: A verification command reruns clean, and a revert saves first
 The session's standing rules SHALL require a verification command to set up and reset its own state.
 It SHALL pass twice in a row before the session reports `REVIEW_PENDING`; a manual step goes into the command.
 A session SHALL save uncommitted work as a patch, named in `task_notes.md`, before reverting it.
-#### Scenario: A check passing only after a manual reset
+#### Scenario: A check passing only after a manual reset, or a revert
 - **WHEN** a session's check passed only after a manual database reset **THEN** it puts the reset into the command and runs it twice first
-#### Scenario: Told to revert
 - **WHEN** a session is told to revert its uncommitted remap **THEN** it saves the remap as a patch first
 
 ### Requirement: A change a user sees repeats the project's look
@@ -156,10 +158,9 @@ Without one it SHALL repeat the nearest element of its kind; a pattern neither h
 - **WHEN** ABC-42 adds a table, no style book exists and every table keeps its filters on one line **THEN** the new one does too
 
 ### Requirement: A side change rides in the ticket's own request
-The `context` rules SHALL let a session fix, at its cause, a gap stopping the build or checks in a worktree.
-They SHALL let it make a small fix in a file the ticket changes; a large refactoring SHALL stay a task of its own.
-Each such side change SHALL be a `side-change:` or `agent-file:` line of `task_notes.md`, never only in `plan.md`.
-The `ship` step SHALL list each under the request's `Side changes` heading.
+The `context` rules SHALL let a session fix, at its cause, a gap stopping the build or checks in a worktree. They SHALL let it make a small fix in a
+file the ticket changes; a large refactoring SHALL stay a task of its own. Each such side change SHALL be a `side-change:` or `agent-file:` line of
+`task_notes.md`, never only in `plan.md`. The `ship` step SHALL list each under the request's `Side changes` heading.
 #### Scenario: A defect met in a file the ticket changes, or a worktree gap
 - **WHEN** ABC-42 changes its price list and its session meets an empty-list throw there **THEN** it guards it, names it and hands back
 - **WHEN** the project's agent file points the tests at the main checkout **THEN** the session fixes that line and names it

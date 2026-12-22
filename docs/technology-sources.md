@@ -23,6 +23,7 @@ Standard of each sphere: [0180](decisions/0180-each-spheres-industry-standard-is
 | VS Code | https://code.visualstudio.com/docs | 1.151.1, `code --version` | 2026-12-22 |
 | Spring Boot (`spring-boot`) | https://docs.spring.io/spring-boot/ | 4.1.2, `libs.versions.toml` | 2026-12-22 |
 | Spring dependency management (`spring-dependency-management`) | https://github.com/spring-gradle-plugins/dependency-management-plugin | 1.1.7, `libs.versions.toml` | 2026-12-22 |
+| GraalJS (`org.graalvm.polyglot:polyglot`, `org.graalvm.polyglot:js`) | https://www.graalvm.org/latest/reference-manual/js/ | 25.0.5, `libs.versions.toml` | 2026-12-22 |
 | Error Prone (`errorprone`) | https://github.com/tbroyer/gradle-errorprone-plugin | plugin 5.2.0, Error Prone 2.52.0, `libs.versions.toml` | 2026-12-22 |
 | PIT (`pitest`, `pitest-gradle-plugin`) | https://github.com/szpak/gradle-pitest-plugin | plugin 1.19.0, PIT 1.30.2, `libs.versions.toml` | 2026-12-22 |
 | Spotless (`spotless-plugin-gradle`) | https://github.com/diffplug/spotless/tree/main/plugin-gradle | 8.11.0, `libs.versions.toml` | 2026-12-22 |

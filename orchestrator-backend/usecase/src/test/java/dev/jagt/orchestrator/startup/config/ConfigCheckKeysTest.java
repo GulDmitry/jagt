@@ -35,6 +35,19 @@ class ConfigCheckKeysTest {
     assertThat(problems.getFirst().text()).contains("agent.tiers");
   }
 
+  @Test
+  void refusesDiagramCheckNamingNoParserJagtHas() throws Exception {
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        "orchestrator:\n  agent:\n    visualize: { diagramCheck: graal }\n");
+
+    assertThat(world.check().problems())
+        .containsExactly(
+            new Problem(
+                "orchestrator.agent.visualize.diagramCheck",
+                "orchestrator.agent.visualize.diagramCheck is 'graal': it is mermaid or none."));
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',

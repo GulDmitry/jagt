@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.startup.config;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigRanges;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,25 @@ public final class ConfigFileProblems {
                   + companion
                   + "', which is not a project. Add it under projects, or remove it.");
         });
+  }
+
+  public static List<Problem> diagramCheck(ConfigFile config) {
+    VisualizeConfig visualize = config.agent().visualizeOrDefault();
+    if (visualize.diagramCheckNamed()) {
+      return List.of();
+    }
+    String key = "orchestrator.agent.visualize.diagramCheck";
+    return List.of(
+        new Problem(
+            key,
+            key
+                + " is '"
+                + visualize.diagramCheck()
+                + "': it is "
+                + VisualizeConfig.MERMAID
+                + " or "
+                + VisualizeConfig.NONE
+                + "."));
   }
 
   /**

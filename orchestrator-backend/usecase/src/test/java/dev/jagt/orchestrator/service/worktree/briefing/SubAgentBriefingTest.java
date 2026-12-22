@@ -58,6 +58,7 @@ class SubAgentBriefingTest {
   private final NewTask plainTask = NewTask.builder("ABC-42", "web").build();
   private final AutoplanConfig autoplan = AutoplanConfig.defaults();
   private final VisualizeConfig visualize = VisualizeConfig.defaults();
+  private final VisualizeConfig visualizeOn = new VisualizeConfig(true, null);
   private final DiagnoseConfig diagnose = DiagnoseConfig.defaults();
 
   @TempDir private Path root;
@@ -133,14 +134,7 @@ class SubAgentBriefingTest {
     void namesLogicHardToFollowFromItsCodeAsWorthPictureWhenVisualizeIsOn() throws Exception {
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              Map.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -483,14 +477,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              Map.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -642,7 +629,6 @@ class SubAgentBriefingTest {
           "A two-line bug fix is not.",
           "A new or changed table, or a call between servers, services or a database, always is,",
           "an ER diagram draws every reference between the tables, a sequence diagram every call",
-          "no `;` in a Mermaid label, where it ends the statement",
           "The picture repeats the plan and never replaces it: plan.md holds every field"
         })
     void asksForPictureByVisualizeRulesWhenVisualizeIsOn(String rule) throws Exception {
@@ -652,14 +638,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              Map.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing).contains(rule);
     }
