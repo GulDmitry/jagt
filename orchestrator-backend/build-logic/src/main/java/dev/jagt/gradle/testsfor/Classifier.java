@@ -58,6 +58,7 @@ final class Classifier {
     if (scanRows().scans(path)) {
       selection.rules("Fitness");
     }
+    readFirstDoc(path);
     testsScanning(path);
     if (like(path, ".github/*", "*/.github/*", "scripts/*", "*/scripts/*")) {
       selection.rules("CiWorkflow", "ImageJar", "QualityGates");
@@ -76,6 +77,14 @@ final class Classifier {
     if (path.endsWith(".yml.dist")) {
       selection.rules("ConfigReference");
       rolesNamingModelKey(path);
+    }
+  }
+
+  private void readFirstDoc(String path) {
+    if (path.equals("AGENTS.md")
+        || path.startsWith(".claude/rules/")
+        || path.startsWith("openspec/specs/")) {
+      selection.need(Selection.Need.DOCS_EVAL);
     }
   }
 

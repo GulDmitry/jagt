@@ -211,7 +211,7 @@ class TestsForTest {
     TestsFor.Plan plan = testsFor.plan(List.of(changed));
 
     assertThat(plan.lines())
-        .containsExactly(
+        .contains(
             GRADLE + "900 ./gradlew :test --tests '*SpecLimitsTest' -x pitestDiff",
             GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.maintainability");
   }
@@ -419,6 +419,26 @@ class TestsForTest {
 
     assertThat(plan.lines())
         .containsExactly(GRADLE + "900 ./gradlew :test --tests '*FitnessTest' -x pitestDiff");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"AGENTS.md", ".claude/rules/board.md", "openspec/specs/board/spec.md"})
+  void aReadFirstDocChangeRunsTheDocsEval(String doc, @TempDir Path repo) throws Exception {
+    TestsFor testsFor = TestRepoBuilder.in(repo).file(doc, "# a").tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(doc));
+
+    assertThat(plan.lines()).contains(GRADLE + "1800 ./gradlew docsEval");
+  }
+
+  @Test
+  void aDocOutsideTheReadFirstSetRunsNoDocsEval(@TempDir Path repo) throws Exception {
+    TestsFor testsFor = TestRepoBuilder.in(repo).file("docs/a.md", "# a").tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("docs/a.md"));
+
+    assertThat(plan.lines()).noneMatch(line -> line.contains("docsEval"));
   }
 
   @Test

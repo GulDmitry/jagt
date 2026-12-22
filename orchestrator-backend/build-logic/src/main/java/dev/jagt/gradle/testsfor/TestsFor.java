@@ -115,6 +115,9 @@ public final class TestsFor {
       lines.add("cd " + layout.directory() + "/build-logic && timeout 600 ../gradlew test");
     }
     selection.roleEvals().forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
+    if (selection.needs(Selection.Need.DOCS_EVAL)) {
+      addGradle(lines, 1800, "docsEval");
+    }
     if (selection.needs(Selection.Need.BOARD)) {
       lines.add("cd board && timeout 600 sh -c 'npm run lint && npm test'");
       addGradle(lines, 900, "boardTest");
