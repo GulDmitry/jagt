@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -113,9 +115,13 @@ class PropertyTestsTest {
     Files.writeString(project.resolve("settings.gradle"), "");
     Files.writeString(project.resolve("build.gradle"), BUILD);
 
+    Map<String, String> environment = new HashMap<>(System.getenv());
+    environment.remove("ORG_GRADLE_PROJECT_quick");
+
     BuildResult result =
         GradleRunner.create()
             .withProjectDir(project.toFile())
+            .withEnvironment(environment)
             .withPluginClasspath()
             .withArguments("propertyTest", "--no-configuration-cache")
             .build();
