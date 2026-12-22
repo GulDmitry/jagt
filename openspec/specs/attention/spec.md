@@ -169,6 +169,9 @@ says it waits. Any other seam only shows the mark. A task's own failed work stil
 - **WHEN** the poll's read fails on a rejected credential
 - **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
 - **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
+#### Scenario: A number that is no status
+- **WHEN** a failed read's text names 401 or 403 only as an ordinary number, as in an issue key or a count
+- **THEN** no lost-reach mark is raised and the failure is the read's own
 #### Scenario: A git transport failure
 - **WHEN** a git fetch, push or ls-remote fails on its code host's transport, as `Could not read from remote repository` says
 - **THEN** the board's head marks that host's reach lost and ship, sweep and deploy of the tasks on it wait
