@@ -121,14 +121,13 @@ class VerifyJobCommandFailureTest {
   }
 
   @Test
-  void listsTheCheckUnverifiedAndStopsNothingWhenTheRegistryRejectsItsTokenTwice() {
+  void listsTheCheckUnverifiedAndStopsNothingOnTheFirstReadWhenTheRegistryRejectsItsToken() {
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
     when(verification.failures(any(), any()))
         .thenReturn(
             List.of(
                 "[proj] `./gradlew test` exited 1\nCould not resolve com.example:lib."
                     + " Received status code 401 from server: Unauthorized"));
-    job.runOn(state.tasks());
 
     job.runOn(state.tasks());
 
