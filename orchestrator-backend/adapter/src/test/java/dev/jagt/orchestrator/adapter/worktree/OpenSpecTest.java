@@ -20,12 +20,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentMatcher;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
@@ -43,7 +44,8 @@ class OpenSpecTest {
           "--no-interactive",
           "--json");
 
-  private static final List<String> ARCHIVE = List.of("/bin/openspec", "archive", "abc-42", "-y");
+  private static final List<String> ARCHIVE =
+      List.of("/bin/openspec", "archive", "abc-42", "-y", "--json");
 
   private static final ArgumentMatcher<List<String>> NOT_VERSION =
       command -> !command.contains("--version");
@@ -133,7 +135,7 @@ class OpenSpecTest {
     void validatesLaterRoundsChangeOpenedUnderTheTasksNameWithSuffix(@TempDir Path worktree)
         throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42-2"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42-2")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), argThat(NOT_VERSION)))
           .thenReturn(INVALID);
 
@@ -147,7 +149,8 @@ class OpenSpecTest {
     void validatesChangeNamedAfterTheKeyInUpperCaseUnderTheNamedSpecRoot(@TempDir Path worktree)
         throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("specs/openspec/changes/ABC-42-login"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("specs/openspec/changes/ABC-42-login"))
+          .build();
       when(processes.run(
               eq(worktree.resolve("specs")),
               any(Duration.class),
@@ -198,7 +201,7 @@ class OpenSpecTest {
     @Test
     void relaysWhatTheValidatorSaidAboutAnInvalidChange(@TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
           .thenReturn(INVALID);
 
@@ -211,7 +214,7 @@ class OpenSpecTest {
     @Test
     void refusesHandBackWhoseDeltaArchiveWouldRefuse(@TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
           .thenReturn(
               new Processes.Result(
@@ -231,7 +234,7 @@ class OpenSpecTest {
     @Test
     void refusesToFoldChangeThatDoesNotValidate(@TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
           .thenReturn(INVALID);
 
@@ -244,7 +247,7 @@ class OpenSpecTest {
 
     @Test
     void foldsValidChangeWithTelemetryOff(@TempDir Path worktree) throws IOException {
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), argThat(NOT_VERSION)))
           .thenReturn(VALID);
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
@@ -258,37 +261,77 @@ class OpenSpecTest {
               argThat(env -> "0".equals(env.get("OPENSPEC_TELEMETRY"))),
               eq(ARCHIVE));
     }
+
+    @Test
+    void refusesHandBackOfChangeThatHoldsNoProposal(@TempDir Path worktree) throws IOException {
+      when(host.resolve("openspec")).thenReturn("/bin/openspec");
+      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+
+      assertThat(new OpenSpec(new OpenSpecCli(processes, host)).owed(worktree, null, "ABC-42"))
+          .get()
+          .asString()
+          .contains("openspec/changes/abc-42 holds no proposal.md");
+      verify(processes, never()).run(any(), any(), anyMap(), eq(VALIDATE));
+    }
+
+    @Test
+    void refusesToFoldChangeThatHoldsNoProposal(@TempDir Path worktree) throws IOException {
+      when(host.resolve("openspec")).thenReturn("/bin/openspec");
+      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+
+      assertThatThrownBy(
+              () -> new OpenSpec(new OpenSpecCli(processes, host)).fold(worktree, null, "ABC-42"))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("holds no proposal.md");
+    }
+
+    @Test
+    void refusesToFoldChangeWhoseArchiveRefusesWithItsCodeAndFix(@TempDir Path worktree)
+        throws IOException {
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
+      when(host.resolve("openspec")).thenReturn("/bin/openspec");
+      when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
+          .thenReturn(VALID);
+      when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(ARCHIVE)))
+          .thenReturn(
+              new Processes.Result(
+                  1,
+                  """
+                  {"archive":null,"status":[{"severity":"error","code":"archive_spec_update_failed",
+                  "message":"board MODIFIED failed - not found","fix":"Fix the change delta specs"}]}
+                  """,
+                  ""));
+
+      assertThatThrownBy(
+              () -> new OpenSpec(new OpenSpecCli(processes, host)).fold(worktree, null, "ABC-42"))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining(
+              "archive_spec_update_failed: board MODIFIED failed - not found",
+              "fix: Fix the change delta specs");
+    }
   }
 
   @Nested
   class ValidatorOutput {
-    @Test
-    void refusesWithTheRawOutputWhereTheValidatorAnswersNoJson(@TempDir Path worktree)
-        throws IOException {
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        textBlock =
+            """
+            '' | unknown option
+            {"items":[{"valid":false,"issues":[]}]} | crashed
+            """)
+    void refusesWithTheRawOutputWhereTheValidatorNamesNoIssue(
+        String stdout, String stderr, @TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
-          .thenReturn(new Processes.Result(1, "", "unknown option"));
+          .thenReturn(new Processes.Result(1, stdout, stderr));
 
       assertThat(new OpenSpec(new OpenSpecCli(processes, host)).owed(worktree, null, "ABC-42"))
           .get()
           .asString()
-          .contains("unknown option");
-    }
-
-    @Test
-    void refusesWithTheRawOutputWhereTheValidatorFailsWithoutNamingAnIssue(@TempDir Path worktree)
-        throws IOException {
-      when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
-      when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
-          .thenReturn(
-              new Processes.Result(1, "{\"items\":[{\"valid\":false,\"issues\":[]}]}", "crashed"));
-
-      assertThat(new OpenSpec(new OpenSpecCli(processes, host)).owed(worktree, null, "ABC-42"))
-          .get()
-          .asString()
-          .contains("crashed");
+          .contains(stderr);
     }
   }
 
@@ -298,7 +341,7 @@ class OpenSpecTest {
     void refusesHandBackWhereTheCliIsOlderThanTheMinimum(@TempDir Path worktree)
         throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VERSION)))
           .thenReturn(new Processes.Result(0, "2.4.1\n", ""));
       OpenSpec specs = new OpenSpec(new OpenSpecCli(processes, host));
@@ -312,7 +355,7 @@ class OpenSpecTest {
     @Test
     void refusesFoldWhereTheCliIsOlderThanTheMinimum(@TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(any(), any(), any(), eq(VERSION)))
           .thenReturn(new Processes.Result(0, "2.4.1\n", ""));
 
@@ -330,7 +373,7 @@ class OpenSpecTest {
     void refusesHandBackWhoseChangeRemovesTheLastRequirementWithoutRetiringAndTriesItOnCopy(
         @TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
           .thenReturn(VALID);
       when(processes.run(
@@ -341,14 +384,20 @@ class OpenSpecTest {
           .thenReturn(
               new Processes.Result(
                   1,
-                  "This change removes the last requirement 'board' has. add `retire_capabilities:"
-                      + " true` to the change's .openspec.yaml",
+                  """
+                  {"archive":null,"status":[{"severity":"error","code":"archive_spec_validation_failed",
+                  "message":"Rebuilt spec for 'board' failed validation.",
+                  "fix":"add `retire_capabilities: true` to the change's .openspec.yaml"}]}
+                  """,
                   ""));
 
       assertThat(new OpenSpec(new OpenSpecCli(processes, host)).owed(worktree, null, "ABC-42"))
           .get()
           .asString()
-          .contains("openspec/changes/abc-42 cannot be archived", "retire_capabilities: true");
+          .contains(
+              "openspec/changes/abc-42 cannot be archived",
+              "archive_spec_validation_failed: Rebuilt spec for 'board' failed validation.",
+              "fix: add `retire_capabilities: true`");
       verify(processes, never()).run(eq(worktree), any(), anyMap(), eq(ARCHIVE));
       assertThat(worktree.resolve("openspec/changes/abc-42")).isDirectory();
     }
@@ -357,7 +406,7 @@ class OpenSpecTest {
     void doesNotTryTheArchiveOfChangeTheValidatorRefused(@TempDir Path worktree)
         throws IOException {
       when(host.resolve("openspec")).thenReturn("/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), eq(VALIDATE)))
           .thenReturn(INVALID);
 
@@ -372,7 +421,7 @@ class OpenSpecTest {
     @Test
     void findsNodeBesideTheCliWhenJagtsPathLacksIt(@TempDir Path worktree) throws IOException {
       when(host.resolve("openspec")).thenReturn("/opt/homebrew/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), argThat(NOT_VERSION)))
           .thenReturn(VALID);
 
@@ -382,16 +431,15 @@ class OpenSpecTest {
           .run(
               eq(worktree),
               any(Duration.class),
-              argThat(
-                  env -> Objects.requireNonNull(env.get("PATH")).startsWith("/opt/homebrew/bin")),
-              eq(List.of("/opt/homebrew/bin/openspec", "archive", "abc-42", "-y")));
+              argThat(env -> String.valueOf(env.get("PATH")).startsWith("/opt/homebrew/bin")),
+              eq(List.of("/opt/homebrew/bin/openspec", "archive", "abc-42", "-y", "--json")));
     }
 
     @Test
     void keepsJagtsOwnPathAfterTheClisDirectory(@TempDir Path worktree) throws IOException {
       when(host.env("PATH")).thenReturn(Optional.of("/usr/bin"));
       when(host.resolve("openspec")).thenReturn("/opt/homebrew/bin/openspec");
-      Files.createDirectories(worktree.resolve("openspec/changes/abc-42"));
+      TestOpenSpecChangeBuilder.change(worktree.resolve("openspec/changes/abc-42")).build();
       when(processes.run(eq(worktree), any(Duration.class), anyMap(), argThat(NOT_VERSION)))
           .thenReturn(VALID);
 

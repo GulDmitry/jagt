@@ -7,12 +7,16 @@ import dev.jagt.orchestrator.port.host.Processes;
 import java.io.File;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The `openspec` CLI as jagt runs it: found, at its minimum version, telemetry off. */
 @Component
@@ -73,6 +77,10 @@ public class OpenSpecCli {
         Stream.concat(Stream.of(binary), arguments.stream()).toList());
   }
 
+  static String raw(Processes.Result result) {
+    return (result.stdout() + "\n" + result.stderr()).strip();
+  }
+
   private static int compare(String left, String right) {
     List<Integer> first = numbers(left);
     List<Integer> second = numbers(right);
@@ -105,5 +113,42 @@ public class OpenSpecCli {
     String path =
         Path.of(binary).getParent() + (inherited == null ? "" : File.pathSeparator + inherited);
     return Map.of("OPENSPEC_TELEMETRY", "0", "PATH", path);
+  }
+
+  /**
+   * What `openspec archive --json` said: the diagnostics of a refusal, the warnings of a success.
+   */
+  record ArchiveReport(
+      int exitCode, List<String> diagnostics, List<String> warnings, String output) {
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+    static ArchiveReport of(Processes.Result result) {
+      List<String> diagnostics = new ArrayList<>();
+      List<String> warnings = new ArrayList<>();
+      if (result.stdout().stripLeading().startsWith("{")) {
+        JsonNode report = MAPPER.readTree(result.stdout());
+        for (JsonNode status : report.path("status")) {
+          String fix = status.path("fix").asString();
+          diagnostics.add(
+              status.path("code").asString()
+                  + ": "
+                  + status.path("message").asString()
+                  + (fix.isEmpty() ? "" : "\nfix: " + fix));
+        }
+        report
+            .path("archive")
+            .path("warnings")
+            .forEach(warning -> warnings.add(warning.asString()));
+      }
+      return new ArchiveReport(result.exitCode(), diagnostics, warnings, OpenSpecCli.raw(result));
+    }
+
+    Optional<String> refusal() {
+      if (exitCode == 0) {
+        return Optional.empty();
+      }
+      return Optional.of(diagnostics.isEmpty() ? output : String.join("\n", diagnostics));
+    }
   }
 }

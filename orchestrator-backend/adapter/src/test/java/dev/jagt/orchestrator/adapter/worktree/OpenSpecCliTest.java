@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,6 +15,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -72,5 +74,50 @@ class OpenSpecCliTest {
     assertThatThrownBy(() -> cli.requireSupported(directory))
         .isInstanceOf(PortFailure.class)
         .hasMessageContaining("npm i -g @fission-ai/openspec@2.4.2");
+  }
+
+  @Nested
+  class ArchiveReports {
+    @Test
+    void refusesWithTheCodeTheMessageAndTheFixOfEveryDiagnostic() {
+      OpenSpecCli.ArchiveReport report =
+          OpenSpecCli.ArchiveReport.of(
+              new Processes.Result(
+                  1,
+                  """
+                  {"archive":null,"status":[
+                  {"severity":"error","code":"archive_change_not_found","message":"no such change"},
+                  {"severity":"error","code":"archive_spec_validation_failed","message":"failed","fix":"add retire_capabilities"}]}
+                  """,
+                  ""));
+
+      assertThat(report.refusal())
+          .contains(
+              "archive_change_not_found: no such change\n"
+                  + "archive_spec_validation_failed: failed\nfix: add retire_capabilities");
+    }
+
+    @Test
+    void refusesWithTheRawOutputWhereTheCliAnswersNoJson() {
+      OpenSpecCli.ArchiveReport report =
+          OpenSpecCli.ArchiveReport.of(new Processes.Result(1, "", "unknown option"));
+
+      assertThat(report.refusal()).contains("unknown option");
+    }
+
+    @Test
+    void keepsTheWarningsOfAnArchiveThatSucceeded() {
+      OpenSpecCli.ArchiveReport report =
+          OpenSpecCli.ArchiveReport.of(
+              new Processes.Result(
+                  0,
+                  """
+                  {"archive":{"change":"abc-42","warnings":["board - capability retired"]}}
+                  """,
+                  ""));
+
+      assertThat(report.refusal()).isEmpty();
+      assertThat(report.warnings()).containsExactly("board - capability retired");
+    }
   }
 }
