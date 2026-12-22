@@ -81,13 +81,16 @@ The verify command SHALL be stopped after the project's `verifyMinutes`, twenty 
 - **THEN** its verify command is stopped after 20 minutes
 
 ### Requirement: In act a deploy conflict is the session's
-`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, its own in its brief and its CLI (`AgentProvisioning.admit`);
+`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, in its brief and its CLI (`AgentProvisioning.admit`);
 staged in full it MUST finish the press, `deploy` or `revert` ([0013](../../../docs/decisions/0013-a-deploy-conflict-is-the-sessions-in-act.md)).
-A review round relayed while the handed conflict stays unmerged MUST go below the conflict's brief in `task_context.md`, the conflict first.
+A resolution MUST keep both sides' changes, else the session reports `outcome=question`, taking no side.
+A review round relayed meanwhile MUST go below the conflict's brief in `task_context.md`, the conflict first.
 #### Scenario: A conflict where the Master acts
 - **WHEN** a review round is relayed while ABC-42's conflict has unmerged paths, then the session stages its resolution in full
 - **THEN** the round went below the conflict's brief, and jagt finishes the deploy
 - **AND** ABC-42 stopped meanwhile: nothing is pressed, the log says so once (restarts too), the lift's tick finishes it
+- **WHEN** another task's deployed change and ABC-42's set one value two ways
+- **THEN** the session reports `question` naming the other task and takes neither side
 
 ### Requirement: A stalled deploy conflict is the human's
 A handed conflict unchanged for `conflictStallMinutes` SHALL go to the Master first where it answers: `act`, `answer` not kept by the human, task not
@@ -102,13 +105,10 @@ stopped, no question standing. The stall becomes the session's `QUESTION` at `DE
 A stall after the Master was asked, or one where the Master does not answer, SHALL tell the human once per stall. A worktree moved since the last
 telling makes the next stall a new one. Its card SHALL name the paths unmerged, where and since when, across a restart (its `Conflict`,
 [0063](../../../docs/decisions/0063-a-stalled-deploy-conflict-is-the-humans.md)); a status past it clears it.
-#### Scenario: The Master's question goes unanswered or the worktree stays unchanged
+#### Scenario: A stall nobody settles
 - **WHEN** the worktree has not changed for `conflictStallMinutes` since the Master was asked
-- **THEN** one banner, and the card says NEEDS YOU with its unmerged paths, its worktree and since when
-#### Scenario: A conflict nobody works
 - **WHEN** ABC-42's deploy worktree has not changed for `conflictStallMinutes` and the Master does not answer (`judge`)
 - **THEN** one banner, and the card says NEEDS YOU with its unmerged paths, its worktree and since when
-#### Scenario: A conflict worked after the human was told, then left again
 - **WHEN** ABC-42's deploy worktree moved after the banner, then has not changed for `conflictStallMinutes`
 - **THEN** one more banner, and the card says NEEDS YOU again
 
