@@ -143,6 +143,34 @@ class ProjectRoutingTest {
   }
 
   @Test
+  void cutsTheDescriptionOfRepositoryPast300CharactersAndCountsWhatItCut() {
+    ProjectConfig wordy =
+        new ProjectConfig(
+            new ProjectConfig.Repository(
+                "/api", List.of(), "x".repeat(400), List.of(), null, null, null),
+            new ProjectConfig.Branches("origin/main", "dev", null),
+            ProjectConfig.CodeHost.defaults(),
+            new ProjectConfig.Verify(List.of(), null),
+            ProjectConfig.Setup.NONE);
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "api",
+                        wordy,
+                        "web",
+                        new ProjectConfig("/web", "origin/main", "dev", List.of("frontend")))));
+
+    routing.projectFor(TicketFacts.defaults().withKey("ABC-42"));
+
+    verify(assistants.routing()).routeProject(asked.capture());
+    assertThat(asked.getValue().projects())
+        .containsEntry("api", "x".repeat(300) + "… 100 more characters")
+        .containsEntry("web", "/web");
+  }
+
+  @Test
   void leavesTheItemForHumanWhenTheRouterNamedRepositoryJagtDoesNotHave() {
     when(assistants.routing().routeProject(any()))
         .thenReturn(new Answer<>(Optional.of(new RoutingAnswer("mobile", "")), TokenUsage.NONE));

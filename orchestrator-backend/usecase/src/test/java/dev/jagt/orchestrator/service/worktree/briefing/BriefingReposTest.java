@@ -7,6 +7,9 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class BriefingReposTest {
@@ -32,5 +35,33 @@ class BriefingReposTest {
         .contains("through git on its base branch (grep, show, log, ls-tree)")
         .contains("never a checkout or a write there")
         .contains("asked for with needsProject");
+  }
+
+  @Test
+  void listsFiftyOtherProjectsAndCountsTheRest() {
+    Map<String, ProjectConfig> projects =
+        IntStream.range(0, 52)
+            .boxed()
+            .collect(
+                Collectors.toMap(
+                    index -> "p" + index,
+                    _ -> new ProjectConfig("/p", "origin/main", "dev", List.of()),
+                    (first, _) -> first,
+                    TreeMap::new));
+
+    String askable = BriefingRepos.askable(projects, List.of());
+
+    assertThat(askable.lines().filter(line -> line.startsWith("  - ")).count()).isEqualTo(51);
+    assertThat(askable).contains("  - … 2 more projects");
+  }
+
+  @Test
+  void listsEveryOtherProjectWhereThereAreFewerThanTheCap() {
+    Map<String, ProjectConfig> projects =
+        Map.of("api", new ProjectConfig("/api", "origin/main", "dev", List.of()));
+
+    assertThat(BriefingRepos.askable(projects, List.of()))
+        .contains("`api` — read at /api on origin/main")
+        .doesNotContain("more projects");
   }
 }
