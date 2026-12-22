@@ -9,6 +9,15 @@ plugins {
     id 'checkstyle'
 }
 
+gradlePlugin {
+    plugins {
+        propertyTests {
+            id = 'jagt.property-tests'
+            implementationClass = 'dev.jagt.gradle.propertytests.PropertyTests'
+        }
+    }
+}
+
 java {
     toolchain {
         languageVersion = providers.fileContents(layout.settingsDirectory.file('../../.tool-versions')).asText

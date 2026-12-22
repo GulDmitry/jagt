@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted 2026-11-05, the owner's order: "development of jagt has to be fast"; amended by [0233](0233-a-local-green-predicts-ci.md) and [0293](0293-the-turbo-pace-runs-no-property-coverage-or-mutant.md); soft 2026-11-23.
+Accepted 2026-11-05, the owner's order: "development of jagt has to be fast"; amended by 0233 and 0293; soft 2026-11-23.
 
 ## Context
 

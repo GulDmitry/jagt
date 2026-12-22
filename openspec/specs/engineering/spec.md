@@ -46,20 +46,13 @@ A test SHALL reach an assertion, build a class through production's constructor 
 
 ### Requirement: Every run ends within a limit
 A suite and a gate SHALL have a ceiling: an overrun warns, 3x stops it as hung, only fresh runs show a slowdown.
+A run filtered with `--tests` SHALL run no property, an unfiltered one every property; a quick run (`-Pquick`, the turbo pace) SHALL skip
+properties, JaCoCo and `pitestDiff` and keep compile, lint and the unit and rule tests (`PropertyTestsTest`, `QuickRunTest`).
 #### Scenario: A suite or a gate overruns
 - **WHEN** a suite runs past its ceiling and passes **THEN** it is green and one WARN line names suite, minutes, load and power state
 - **AND** a run at 3x its ceiling is stopped, named hung; with `-Ptimed=false`, as on CI, no run gets a limit or a time record
 #### Scenario: A run declares no limit
 - **WHEN** a test task or a CI job declares none **THEN** `unlimited-runs` or `ci-jobs-without-timeout` fails
-
-### Requirement: A narrow run does only its own work
-A run filtered with `--tests` SHALL run no jqwik property, and a quick run SHALL leave the slow gates to the release gate.
-#### Scenario: A run is filtered to one class
-- **WHEN** a module's `test` runs with `--tests` **THEN** only the named classes run and `propertyTest` stays out of it (`PropertyTestsTest`)
-- **AND** an unfiltered `test`, `check` and `propertyTest` still run every property
-#### Scenario: A quick run
-- **WHEN** a run is given `-Pquick`, which the turbo pace sets **THEN** `propertyTest`, the JaCoCo agent and report, and `pitestDiff` do not run
-- **AND** compile, Checkstyle, PMD, the touched modules' unit tests and the fitness rule tests still run (`PropertyTestsTest`, `QuickRunTest`)
 
 ### Requirement: Documents stay inside their budgets and link true
 A rule, a page, a decision and a spec SHALL stay within their line budgets, and every relative link and anchor SHALL reach its target.
@@ -111,8 +104,7 @@ only to an unassigned issue and SHALL comment the holder. `/drop` SHALL unassign
 - **WHEN** a commenter writes `/take` on a `help wanted` issue that has an assignee
 - **THEN** the issue gains the comment `Already taken. Pick an issue with no assignee.` and its assignee is unchanged
 #### Scenario: The holder drops the issue
-- **WHEN** the assignee writes `/drop` on the issue
-- **THEN** the assignee is unassigned (`take.yml`, job `drop`)
+- **WHEN** the assignee writes `/drop` on the issue **THEN** the assignee is unassigned (`take.yml`, job `drop`)
 
 ### Requirement: A write to the board carries its origin
 A write to the board SHALL carry the page's Origin, a peer other than loopback SHALL authenticate, and an agent door SHALL resolve its caller.
@@ -205,5 +197,4 @@ A gate no stack meets yet SHALL be listed here by what is missing, never silent,
 #### Scenario: A task has waits and session logs
 - **WHEN** `waitReport` runs on a task whose record holds waits **THEN** it prints each reason with its count and hours; a wait still open ends now
 - **AND** agent active time counts model gaps up to 5 min, tool calls up to 30 min once (shell calls apart), naming each missing log
-- **AND** the unaccounted time is the wall clock less agent active time and human wait
-- **AND** it prints ids, durations and reasons only
+- **AND** the unaccounted time is the wall clock less agent active time and human wait; it prints ids, durations and reasons only
