@@ -108,6 +108,8 @@ public record ToldOnce(Map<Kind, String> entries, Map<String, String> points) {
     PRE_SHIP_FAILED("preShipFailed", "PRE_SHIP_FAILED"),
     PRE_SHIP_COVERED("preShipCovered", "PRE_SHIP_COVERED"),
     EXHAUSTED("exhausted", "EXHAUSTED"),
+    // No writer: a released state.json carries it and must read back whole.
+    SILENCE("silence", "SILENCE"),
     VERIFY_FAILED("verifyFailed", "VERIFY_FAILED"),
     VERIFY_OUTPUT("verifyOutput", "VERIFY_OUTPUT");
 

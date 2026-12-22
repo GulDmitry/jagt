@@ -103,7 +103,7 @@ class MoveAdviceOrderTest {
     assertThat(actions).isSortedAccordingTo(Comparator.comparing(TaskAction::group));
     assertThat(actions)
         .containsSubsequence(
-            TaskAction.FOCUS, TaskAction.CODE, TaskAction.DIFF, TaskAction.RESPAWN);
+            TaskAction.FOCUS, TaskAction.RESPAWN, TaskAction.CODE, TaskAction.DIFF);
   }
 
   @ParameterizedTest
