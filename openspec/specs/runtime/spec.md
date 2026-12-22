@@ -6,8 +6,9 @@ Holds how jagt runs agent sessions, their terminals, hooks and leftovers; read i
 ## Requirements
 
 ### Requirement: The backend owns no terminal
-The backend SHALL own no terminal, and no terminal UI SHALL come back. It MUST NOT automate a GUI or keystrokes. Agent terminals SHALL be windows in
-a session host (the `port/terminal` window roles, tmux by default, herdr by key), one kitty window attached.
+The backend SHALL own no terminal, and no terminal UI SHALL come back. It MUST NOT automate a GUI or keystrokes. Agent terminals SHALL be windows in a
+session host (the `port/terminal` window roles, tmux by default, herdr by key), one kitty window attached. Closing the viewer SHALL only detach;
+killing SHALL be explicit: `done` or `close_task_tab`.
 
 #### Scenario: An agent terminal opens, or the viewer closes
 - **WHEN** jagt starts an agent session **THEN** it runs in a session-host window, viewed through the one attached kitty window
@@ -29,7 +30,7 @@ is refused. A job run SHALL list windows and the process table once for all its 
 - **THEN** jagt opens, closes and renames no window, logs `tmux windows unreadable` with the cause, and opens no second window beside one that exists
 
 ### Requirement: What jagt revives it re-enters
-A session jagt revives SHALL re-enter (`AgentLaunch.reviveCommand`, Claude `--continue`). A
+A session jagt revives SHALL re-enter (`AgentLaunch.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
 human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFresh`). So SHALL a relay past the cache lifetime
 (`AgentTranscript.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
 
@@ -42,9 +43,9 @@ human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFr
 - **WHEN** a review round comes within the cache lifetime, a headless run wrote after the session, or `respawn` runs **THEN** the session starts fresh
 
 ### Requirement: A fresh start reads the notes
-A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the CLI, model and effort of the
-session's rung of `agent.tiers`, except that a `next-model: <name>` line of the notes names the model. A name outside the allowed models SHALL
-refuse the hand-back as `validation`. The allowed models are those of the rung's driver (`AgentRuntime.models()`).
+A fresh start SHALL read `task_notes.md`, rewritten every hand-back and capped (`TaskNotes`). It SHALL run the CLI, model and effort of the session's
+rung of `agent.tiers`, except that a `next-model: <name>` line of the notes names the model. A name outside the allowed models SHALL refuse the
+hand-back as `validation`. The allowed models are those of the rung's driver (`AgentRuntime.models()`).
 
 #### Scenario: The notes or the config name a model, or another rung's CLI runs
 - **WHEN** the first rung of `agent.tiers` is `claude`, `sonnet`, `medium` and a task starts
@@ -69,9 +70,9 @@ perl's `POSIX::setsid` with SIGINT reset, or under `setsid` without perl; both `
 - **WHEN** `runDetached` launches a binary that does not exist - **THEN** the wrapper exits non-zero and the launch fails
 
 ### Requirement: kitty is one driver, not one per OS
-`AbstractKittyTerminalDriver` SHALL hold remote control, the per-session socket, tabs, reveal and close; a platform subclass supplies
-`bringToFront()` and `platformOptions()`: macOS an AppleScript raise and the Cyrillic `cmd+` keymap, `LinuxKittyTerminalDriver` nothing.
-`KittyTerminalDriver` SHALL drive one dedicated instance through its per-session socket, each tab attached to tmux.
+`AbstractKittyTerminalDriver` SHALL hold remote control, the per-session socket, tabs, reveal and close; a platform subclass supplies `bringToFront()`
+and `platformOptions()`: macOS an AppleScript raise and the Cyrillic `cmd+` keymap, `LinuxKittyTerminalDriver` nothing. `KittyTerminalDriver` SHALL
+drive one dedicated instance through its per-session socket, each tab attached to tmux.
 
 #### Scenario: jagt closes the viewer
 - **WHEN** `closeViewerWindow` runs **THEN** the kitty instance is killed by its socket path
@@ -84,9 +85,9 @@ default server. The window bar, titles and mouse SHALL be set on jagt's session 
 - **WHEN** `tmux.socket` is `jagt` and a task window opens **THEN** each tmux call starts `tmux -L jagt`; the human's sessions keep their options
 
 ### Requirement: Every call a session needs is pre-approved
-The backend SHALL make no call its CLI's classifier was not told of; the committed root `.claude/settings.json` covers
-sessions there. Every sub-agent worktree's generated `.claude/settings.local.json` MUST carry `enableAllProjectMcpServers: true`,
-`permissions.allow: ["mcp__jagt-orchestrator", "Bash(git:*)"]`, `agentAllowedTools` and, in `claudeMdExcludes`, each rule file above the worktree.
+Claude Code's auto-mode classifier blocks calls not pre-approved: the backend SHALL make none; the committed root `.claude/settings.json` covers
+sessions there. Every sub-agent worktree's generated `.claude/settings.local.json` MUST carry `enableAllProjectMcpServers: true`, `permissions.allow:
+["mcp__jagt-orchestrator", "Bash(git:*)"]`, `agentAllowedTools` and, in `claudeMdExcludes`, each rule file above the worktree.
 
 #### Scenario: A worktree setting is missing, changes, or lies under another project's rule files
 - **WHEN** a worktree lacks either - **THEN** `ship` / `feedback` stall on an invisible prompt, or `git commit` freezes
@@ -95,36 +96,37 @@ sessions there. Every sub-agent worktree's generated `.claude/settings.local.jso
 - **WHEN** no folder above the worktree holds one - **THEN** the settings carry no `claudeMdExcludes`
 
 ### Requirement: The session compacts at 300k tokens
-A Claude session SHALL compact at 300k tokens (`ClaudeAgentRuntime.COMPACT_AT_TOKENS`). Its settings SHALL carry
-`autoMemoryEnabled: false` and `idleCompaction: false`: idle counts from the turn's end. They SHALL deny `AskUserQuestion`.
+A Claude session SHALL compact at 300k tokens (`ClaudeAgentRuntime.COMPACT_AT_TOKENS`), set on the command too. Its settings SHALL carry
+`autoMemoryEnabled: false` and `idleCompaction: false`: idle counts from the turn's end. They SHALL deny `AskUserQuestion`, so no dialog stands
+between a relayed answer and the session.
 
 #### Scenario: Worktree settings predate the limit
 - **WHEN** older settings lack the limit **THEN** the command still sets it; the question dialog stays open there until the worktree is re-created
 
 ### Requirement: The worktree is trusted
 `wireAgent` SHALL trust the worktree, replacing only `projects["<worktree>"].hasTrustDialogAccepted` in `~/.claude.json`
-(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentLaunch.beforeLaunch` SHALL check it right
-before each launch line, writing a lost flag again up to three times.
+(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentLaunch.beforeLaunch` SHALL check it right before
+each launch line, writing a lost flag again up to three times.
 
 #### Scenario: The config file is unparsable, the task is removed, or another jagt process writes
 - **WHEN** `~/.claude.json` cannot be parsed, the task is removed, or another jagt process is writing it
-- **THEN** the file is left alone, the worktree's entry is dropped, or this one waits
+- **THEN** the file is left alone, the worktree's entry is dropped, or this one waits, so no flag is lost
 - **WHEN** the CLI dropped the flag between provisioning and launch **THEN** it is written again before the session starts
 
 ### Requirement: A session reports itself through its CLI's own hooks
-A session SHALL report through its CLI's own hooks, never the model: `HookEndpoint` writes each line, a POST to `/api/agent/session/<state>`
-carrying the worktree as `X-Working-Directory`. Each event's state SHALL be one line of the resource `hooks/<runtime>.properties`, not code. The
-payload adds the session's log (else derived from the worktree), which gives last sign of life and spend (`AgentSpendReader`), and what STARTED it.
+A session SHALL report through its CLI's own hooks, never the model: `HookEndpoint` writes each line, a POST to `/api/agent/session/<state>` carrying
+the worktree as `X-Working-Directory`. Each event's state SHALL be one line of the resource `hooks/<runtime>.properties`, not code. The payload adds
+the session's log (else derived from the worktree), which gives last sign of life and spend (`AgentSpendReader`), and what STARTED it.
 
 #### Scenario: A runtime has no hook resource, or the CLI sends no payload
 - **WHEN** a runtime has no `hooks/<runtime>.properties` **THEN** no hook is written for it
 - **WHEN** a hook fires without a payload **THEN** it costs a detail, never the report
 
 ### Requirement: What jagt answers a hook, the harness reads
-The hook SHALL print jagt's answer. Three hooks are answered: `gate=PreToolUse`, scoped to the shell tool and the file-writing tools (it holds
-writes while a plan waits, [task-flow](../task-flow/spec.md)); `turn-end=Stop`; and `prompt-gate=UserPromptSubmit`, answered by
-[cold-prompts](../cold-prompts/spec.md). A session is never launched in its CLI's own plan mode. It shows the human alone a round handed to the
-Master (`AgentWords.toldTheHuman`).
+The hook SHALL print jagt's answer. Three hooks are answered: `gate=PreToolUse`, scoped to the shell tool and the file-writing tools (it holds writes
+while a plan waits, [task-flow](../task-flow/spec.md)); `turn-end=Stop`; and `prompt-gate=UserPromptSubmit`, answered by
+[cold-prompts](../cold-prompts/spec.md). A session is never launched in its CLI's own plan mode. It shows the human alone a round handed to the Master
+(`AgentWords.toldTheHuman`).
 
 #### Scenario: A hook is unanswered, or a turn ends
 - **WHEN** `gate`, `turn-end` or `prompt-gate` cannot reach jagt **THEN** none refuses anything
@@ -143,8 +145,7 @@ reported nothing (`TurnTree`), at every status but REVERTED, DEPLOY_CONFLICT and
 - **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart **THEN** the end is refused once
 
 ### Requirement: A start after compaction is answered with the task
-After a compaction the start SHALL be answered with the task key, also its branch, the title, the board status and the last report: the open
-question, else the status message.
+After a compaction the start SHALL be answered with the task key, branch, title, board status and last report: open question, else status message.
 
 #### Scenario: A session starts after compaction
 - **WHEN** a start report follows a COMPACTION and the task holds `outcome=progress — v3 routes done`
@@ -152,9 +153,8 @@ question, else the status message.
 - **AND** every other report is answered empty
 
 ### Requirement: jagt reaps a worktree's processes
-jagt SHALL reap every process whose cwd is in the worktree, and its descendants
-(`LsofWorktreeProcesses.reap`), on `done` and when `SessionEndings.endIfIdle` ends a session: last sign past the
-cache lifetime, status not watched or
+A session's language servers outlive its CLI. jagt SHALL reap every process whose cwd is in the worktree, and its descendants
+(`LsofWorktreeProcesses.reap`), on `done` and when `SessionEndings.endIfIdle` ends a session: last sign past the cache lifetime, status not watched or
 report `WAIT`, no open question, no draft. `orchestrator.claude.disabledPlugins` SHALL write `enabledPlugins: {"<name>": false}` into worktree
 settings, default empty.
 
@@ -188,10 +188,10 @@ With `orchestrator.claude.mcpConfig` set, a session SHALL start and revive with 
 - **WHEN** `mcpConfig` names a local host's server file **THEN** the session reaches jagt and that host alone
 
 ### Requirement: Silence recovery relays the notes' next step
-Where silence recovery restarts a session with no untaken review round, jagt SHALL relay the `Next:` line of `task_notes.md`. It relays on the
-running or re-entered session and replaces the context file; the stale context never goes out on a fresh start. A relay identical to the previous
-one is not sent twice (`SilentTurnRelay`, `StepRelay`). A notes file with no `Next:` line, or a task with an untaken round, keeps the restart on a
-fresh session below the pending instruction.
+Where silence recovery restarts a session with no untaken review round, jagt SHALL relay the `Next:` line of `task_notes.md`. It relays on the running
+or re-entered session and replaces the context file; the stale context never goes out on a fresh start. A relay identical to the previous one is not
+sent twice (`SilentTurnRelay`, `StepRelay`). A notes file with no `Next:` line, or a task with an untaken round, keeps the restart on a fresh session
+below the pending instruction.
 
 #### Scenario: A silent turn after a progress report
 - **WHEN** silence recovery opens a turn after a progress report and `task_context.md` holds an answer the session already applied
