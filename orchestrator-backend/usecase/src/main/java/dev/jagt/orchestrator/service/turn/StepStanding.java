@@ -98,7 +98,7 @@ public class StepStanding {
         .addKeyValue("task", taskId)
         .addKeyValue("step", step)
         .addKeyValue("turn", turn)
-        .addKeyValue("turnNow", turnNow)
+        .addKeyValue("latest", turnNow)
         .addKeyValue("cause", "the task moved on while the step was decided")
         .addKeyValue("effect", "nothing relayed, the status left as it is")
         .log();

@@ -57,7 +57,7 @@ public class BoardStop {
   public synchronized boolean lift() {
     try {
       boolean was = Files.deleteIfExists(markers.boardStopped());
-      log.atInfo().setMessage("board stop lifted").addKeyValue("wasStopped", was).log();
+      log.atInfo().setMessage("board stop lifted").addKeyValue("previous", was).log();
       return was;
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot remove " + markers.boardStopped(), e);
