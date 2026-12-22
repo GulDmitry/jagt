@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -34,7 +35,6 @@ public class DockerComposeContainers implements WorktreeContainers {
 
   private static final Duration LIST_TIMEOUT = Duration.ofSeconds(30);
   private static final Duration DOWN_TIMEOUT = Duration.ofMinutes(3);
-  private static final JsonMapper MAPPER = new JsonMapper();
 
   private final Processes processRunner;
 
@@ -91,19 +91,28 @@ public class DockerComposeContainers implements WorktreeContainers {
 
   @Override
   public void stop(Path worktree) {
+    stopWith(worktree, Stop.REMOVE);
+  }
+
+  @Override
+  public void suspend(Path worktree) {
+    stopWith(worktree, Stop.SUSPEND);
+  }
+
+  private void stopWith(Path worktree, Stop how) {
     try {
-      stopOrThrow(worktree);
+      stopOrThrow(worktree, how);
     } catch (Processes.CommandFailed | JacksonException e) {
       log.atWarn()
           .setMessage("worktree containers stop failed")
           .addKeyValue("path", worktree)
           .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "removed anyway")
+          .addKeyValue("effect", how.effect())
           .log();
     }
   }
 
-  private void stopOrThrow(Path worktree) {
+  private void stopOrThrow(Path worktree, Stop how) {
     String docker = Executables.resolve("docker");
     Processes.Result listed;
     try {
@@ -118,19 +127,16 @@ public class DockerComposeContainers implements WorktreeContainers {
     }
     Set<String> projects = new LinkedHashSet<>(List.of(projectName(worktree)));
     if (listed.exitCode() == 0) {
-      projects.addAll(projectsUnder(listed.stdout(), roots(worktree)));
+      projects.addAll(ComposeProjects.under(listed.stdout(), ComposeProjects.roots(worktree)));
     }
     for (String project : projects) {
-      var down =
-          processRunner.run(
-              null,
-              DOWN_TIMEOUT,
-              List.of(docker, "compose", "-p", project, "down", "-v", "--remove-orphans"));
-      report(worktree, project, down);
+      List<String> command =
+          Stream.concat(Stream.of(docker, "compose", "-p", project), how.words().stream()).toList();
+      report(worktree, project, how, processRunner.run(null, DOWN_TIMEOUT, command));
     }
   }
 
-  private static void report(Path worktree, String project, Processes.Result down) {
+  private static void report(Path worktree, String project, Stop how, Processes.Result down) {
     if (down.exitCode() == 0) {
       log.atInfo()
           .setMessage("worktree containers stopped")
@@ -146,33 +152,46 @@ public class DockerComposeContainers implements WorktreeContainers {
         .addKeyValue("project", project)
         .addKeyValue("exit", down.exitCode())
         .addKeyValue("cause", OneLine.clipped(down.stderr()))
-        .addKeyValue("effect", "removed anyway")
+        .addKeyValue("effect", how.effect())
         .log();
   }
 
-  /** A directory already gone is matched by its plain absolute path. */
-  private static List<Path> roots(Path worktree) {
-    Path absolute = worktree.toAbsolutePath().normalize();
-    try {
-      return List.of(worktree.toRealPath(), absolute);
-    } catch (IOException _) {
-      return List.of(absolute);
+  static final class ComposeProjects {
+
+    private static final JsonMapper MAPPER = new JsonMapper();
+
+    private ComposeProjects() {}
+
+    /** A directory already gone is matched by its plain absolute path. */
+    static List<Path> roots(Path worktree) {
+      Path absolute = worktree.toAbsolutePath().normalize();
+      try {
+        return List.of(worktree.toRealPath(), absolute);
+      } catch (IOException _) {
+        return List.of(absolute);
+      }
+    }
+
+    /** A project belongs to the worktree when its first compose file does. */
+    static List<String> under(String composeLsJson, List<Path> roots) {
+      List<String> projects = new ArrayList<>();
+      for (JsonNode project : MAPPER.readTree(composeLsJson)) {
+        String first = project.path("ConfigFiles").asString("").split(",", 2)[0].trim();
+        if (first.isEmpty()) {
+          continue;
+        }
+        Path file = Path.of(first).toAbsolutePath().normalize();
+        if (roots.stream().anyMatch(file::startsWith)) {
+          projects.add(project.path("Name").asString(""));
+        }
+      }
+      return projects;
     }
   }
 
-  /** A project belongs to the worktree when its first compose file does. */
-  static List<String> projectsUnder(String composeLsJson, List<Path> roots) {
-    List<String> projects = new ArrayList<>();
-    for (JsonNode project : MAPPER.readTree(composeLsJson)) {
-      String first = project.path("ConfigFiles").asString("").split(",", 2)[0].trim();
-      if (first.isEmpty()) {
-        continue;
-      }
-      Path file = Path.of(first).toAbsolutePath().normalize();
-      if (roots.stream().anyMatch(file::startsWith)) {
-        projects.add(project.path("Name").asString(""));
-      }
-    }
-    return projects;
+  private record Stop(List<String> words, String effect) {
+    static final Stop REMOVE =
+        new Stop(List.of("down", "-v", "--remove-orphans"), "removed anyway");
+    static final Stop SUSPEND = new Stop(List.of("stop"), "stacks left running");
   }
 }

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.worktree;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -12,14 +13,20 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class DockerComposeContainersTest {
 
@@ -33,7 +40,7 @@ class DockerComposeContainersTest {
         """;
 
     List<String> projects =
-        DockerComposeContainers.projectsUnder(json, List.of(Path.of("/work/wt")));
+        DockerComposeContainers.ComposeProjects.under(json, List.of(Path.of("/work/wt")));
 
     assertThat(projects).containsExactly("alpha");
   }
@@ -82,21 +89,44 @@ class DockerComposeContainersTest {
         .isNotEqualTo(containers.environment(Path.of("/data/tasks/ABC-2/worktrees/shop")));
   }
 
-  @Test
-  void takesDownTheTasksOwnProjectEvenWhenComposeListsNone(@TempDir Path root) throws Exception {
+  static Stream<Arguments> stopsOfTheTasksOwnProject() {
+    BiConsumer<WorktreeContainers, Path> removal = WorktreeContainers::stop;
+    BiConsumer<WorktreeContainers, Path> suspension = WorktreeContainers::suspend;
+    return Stream.of(
+        Arguments.of(
+            removal, List.of("compose", "-p", "shop-abc-42", "down", "-v", "--remove-orphans")),
+        Arguments.of(suspension, List.of("compose", "-p", "shop-abc-42", "stop")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("stopsOfTheTasksOwnProject")
+  void stopsTheTasksOwnProjectEvenWhenComposeListsNone(
+      BiConsumer<WorktreeContainers, Path> stop, List<String> words, @TempDir Path root)
+      throws Exception {
     Path worktree = Files.createDirectories(root.toRealPath().resolve("ABC-42/worktrees/shop"));
     Processes runner = mock(Processes.class);
     when(runner.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "[]", ""));
-    String docker = Executables.resolve("docker");
 
-    new DockerComposeContainers(runner).stop(worktree);
+    stop.accept(new DockerComposeContainers(runner), worktree);
 
     verify(runner)
         .run(
             isNull(),
             any(Duration.class),
-            eq(List.of(docker, "compose", "-p", "shop-abc-42", "down", "-v", "--remove-orphans")));
+            argThat(command -> command.subList(1, command.size()).equals(words)));
+  }
+
+  @Test
+  void suspendThrowsNothingWhenComposeFails(@TempDir Path root) throws Exception {
+    Path worktree = Files.createDirectories(root.toRealPath().resolve("ABC-42/worktrees/shop"));
+    Processes runner = mock(Processes.class);
+    when(runner.run(isNull(), any(Duration.class), anyList()))
+        .thenThrow(new Processes.CommandFailed("timed out", new IllegalStateException()));
+
+    new DockerComposeContainers(runner).suspend(worktree);
+
+    verify(runner).run(isNull(), any(Duration.class), anyList());
   }
 
   @Test
