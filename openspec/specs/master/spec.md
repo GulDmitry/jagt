@@ -17,7 +17,6 @@ per role, charged as `master`, later roles reading the cached round; its 12th to
 - **WHEN** `roles.master.mode` is `judge` **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
 - **AND** a verdict answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
 - **WHEN** it is under review **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
-- **WHEN** the Master gave a question up and the session's next turn ends **THEN** the note says the move is the human's
 #### Scenario: Which roles read, and on what model
 - **WHEN** a role's row names a `model` **THEN** it runs on it; blank keeps `roles.master.model`
 - **WHEN** the diff touches none of a role's `applies` globs, only paths its `!` globs name, or its `unless` names a role that is on
