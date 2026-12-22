@@ -54,8 +54,8 @@ Close SHALL keep its header's padding from the header's separator line.
 - **AND** the submit button keeps the form's bottom padding from the dialog's bottom edge
 
 ### Requirement: The Projects section lists projects by name
-The Projects section of the `jagt.yml` settings dialog SHALL list the registered projects by name, in the English collation the
-launch boxes use, whatever order `jagt.yml` holds them in.
+The settings dialog's Projects section SHALL list projects by name, in the launch boxes' English collation.
+The order `jagt.yml` holds them in SHALL NOT change it.
 #### Scenario: Projects by name
 - **WHEN** `jagt.yml` lists `beta` before `alpha`
 - **THEN** the Projects section of the settings dialog shows `alpha` first
