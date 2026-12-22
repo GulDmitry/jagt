@@ -6,8 +6,12 @@ import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 final class FaultTicksModel {
@@ -75,6 +79,7 @@ final class FaultTicksModel {
                     new TaskProject(scene.task().id(), scene.task().project()),
                     scene.task().request(),
                     read.facts().facts().get(),
+                    new RoundIds.Read(List.of(), Optional.of(new HostId(read.tip())), List.of()),
                     read.tip(),
                     read.at()));
     trace.add(trace.stamp("auto-review") + " " + result.kind());

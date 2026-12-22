@@ -13,6 +13,8 @@ import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,6 +46,7 @@ class ReviewSweepServiceTest {
                 new TaskProject("ABC-1", "shop"),
                 "http://mr/1",
                 facts,
+                RoundIds.unread(Observation.Cause.FAILED),
                 "",
                 new Generation(Generation.Kind.HEAD, "")));
     when(outcome.settle(
@@ -51,6 +54,7 @@ class ReviewSweepServiceTest {
                 new TaskProject("ABC-1", "shop"),
                 "http://mr/1",
                 facts,
+                RoundIds.unread(Observation.Cause.FAILED),
                 "",
                 new Generation(Generation.Kind.HEAD, ""))))
         .thenReturn(

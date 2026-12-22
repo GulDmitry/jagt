@@ -54,10 +54,8 @@ poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). 
 [infra-wait](../infra-wait/spec.md#requirement-infrastructure-failures-are-waited-out).
 A round read taken before the head moved MUST relay, mark and move nothing.
 #### Scenario: Pipeline goes red
-- **WHEN** the pipeline goes red
-- **THEN** `checks failed` on the card, one notification; the session finds and fixes the cause
-- **WHEN** checks are red, no comments
-- **THEN** the agent fixes the build and hands back
+- **WHEN** the pipeline goes red **THEN** `checks failed` on the card, one notification; the session finds and fixes the cause
+- **WHEN** checks are red, no comments **THEN** the agent fixes the build and hands back
 - **WHEN** the red is not in the code, or nothing here reads it, and the host does not call it infrastructure
 - **THEN** the session changes nothing and asks you, naming the job
 #### Scenario: A red read taken before a push
@@ -83,16 +81,13 @@ block included, not the badge. Its only button SHALL be the Drafted review tab, 
 relayed, which overwrites `task_context.md`. A block SHALL be pending unless the host reports its note's thread resolved
 or it has no reply; an unread host leaves it.
 #### Scenario: What will be posted
-- **WHEN** you ask what will be posted
-- **THEN** `replies <task>` or the Drafted review tab shows every draft, and the card has no replies button
+- **WHEN** you ask what will be posted **THEN** `replies <task>` or the Drafted review tab shows every draft, and the card has no replies button
 #### Scenario: A drafted reply is wrong
-- **WHEN** you say so under the open `replies` report
-- **THEN** the session answers into the same report
+- **WHEN** you say so under the open `replies` report **THEN** the session answers into the same report
 #### Scenario: A draft is pending only while it has something to post
 - **WHEN** the host reports every thread of the file resolved
 - **THEN** the file is spent, the task is not held for a human, and `replies` still prints it under its spent header
-- **WHEN** a block says `NO CHANGE` and has no reply text
-- **THEN** it is no pending draft
+- **WHEN** a block says `NO CHANGE` and has no reply text **THEN** it is no pending draft
 - **WHEN** a thread is unresolved, with a follow-up under the block's note or jagt's own newest note, and its block has a reply
 - **THEN** that block stays a pending draft
 
@@ -131,31 +126,22 @@ A GitHub request with no review required SHALL count as approved once someone ap
 - **WHEN** someone approves where no review is required
 - **THEN** approved
 
-### Requirement: An unchanged round is relayed once
-`TaskStops.round` SHALL digest each relayed round: failing job and pushed tip while checks are red, and sorted newest
-note ids. The host gives ids (`CodeHost.openThreads`), never the model. A round equal to the last answered SHALL NOT
-relay again, whatever the brief's wording, unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget them.
+### Requirement: A round is its host ids
+A round SHALL be `RoundIds`, an observation `CodeHost.roundIds` reads from the host driver, never from the model or the
+brief's wording: the id of each open thread with its newest note, the head commit, the failing job ids and its coverage.
+A round with a thread, a page or a job unread SHALL be unread with its cause, never keyed. A round equal to the last
+answered SHALL NOT relay again unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget them.
 #### Scenario: A ship between two equal reads
-- **WHEN** ABC-42 ships and the next poll reads the same threads as the round before
-- **THEN** the sweep says the round is unchanged and no fresh session starts
-#### Scenario: A reviewer's concession is not a loop
-- **WHEN** a thread's newest note is the reviewer's and two polls read it unchanged, the copied text differing
-- **THEN** only the first poll relays, and the second says the round is unchanged
-#### Scenario: The same failure in other words, or other ids
-- **WHEN** the same job fails on the same pushed tip
-- **THEN** the round is not sent again, whatever the brief's wording
-- **WHEN** two polls of one request have the model write different note ids and the host gives the same ones
-- **THEN** the round is the same and is relayed once
+- **WHEN** ABC-42 ships and the next poll reads the same ids as the round before **THEN** the round is unchanged, no fresh session starts
+#### Scenario: Other words, same ids
+- **WHEN** a concession is copied differently, or the model writes other note ids, and the host gives the same **THEN** only the first poll relays
+#### Scenario: A page the read did not hold
+- **WHEN** the host holds more discussions than the pages read, or the read fails **THEN** the round is unread, naming the cause
+#### Scenario: A host naming no head commit
+- **WHEN** a command host names note ids, no head, no job **THEN** the round is read from those ids alone
 #### Scenario: A round relayed after a hand-back
 - **WHEN** a round is relayed after a hand-back to a session alive and idle within its cache lifetime
 - **THEN** it is typed into that session, no fresh start; gone, past its context limit or cache lifetime, a fresh session starts
-
-### Requirement: An unknown id digests the brief
-Where the tip, a job or a note id is unknown, the brief SHALL be digested. A failed host read SHALL leave the ids
-unknown, with a warning naming the cause. Neither SHALL open threads with the last notes while neither's checks are red.
-#### Scenario: A tip or an id is unknown
-- **WHEN** the pushed tip cannot be named from the repository, or the host read failed, while the checks are red
-- **THEN** the brief is digested, and a failed host read logs a warning naming the cause
 
 ### Requirement: Threads and checks are judged on their own
 Threads and checks SHALL be two tracks, each judged on its own. While the last report asks the
@@ -196,3 +182,19 @@ A REVIEW_PENDING hand-back with no outcome, no repository holding work and no re
 Ship is not legal.
 #### Scenario: Nothing to ship
 - **WHEN** ABC-42 is handed back with no outcome, no work held and no request open **THEN** NO_CHANGES: ship is illegal, the act is `close the task`
+
+### Requirement: An unread round id is read again
+A round with any id unread SHALL refuse the sweep as unreadable, naming the cause; the next sweep SHALL read it again.
+No digest or failing line stands in for an id. A red round whose failing job the host does not name SHALL be unread.
+A command host with no `notesCommand` SHALL read every round as unread. A round naming nothing SHALL relay on every sweep.
+The head commit SHALL key every round. The third unread read in a row SHALL ask the human once, naming cause and fix.
+#### Scenario: An id the host could not give
+- **WHEN** a round id is unread, or red checks name no failing job **THEN** the sweep is unreadable and reads again
+#### Scenario: A command host with no notes command
+- **WHEN** a command host sets no `notesCommand` **THEN** its round is unread, never a whole round naming nothing
+#### Scenario: A new commit, the same failing job
+- **WHEN** ABC-42's checks stay red on job 9 and a new commit is pushed **THEN** the round is a new one and relays; the same commit relays once
+#### Scenario: A new commit, green checks
+- **WHEN** a push leaves green checks, or the host names only the head **THEN** a new head relays the round; the same head does not
+#### Scenario: Unread three times running
+- **WHEN** ABC-42's round is unread on a third sweep in a row **THEN** one question names the cause and its fix; a readable round ends the run

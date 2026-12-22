@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
@@ -116,7 +117,9 @@ public class PreShipReview {
                 findings.stream().map(PreShipCoverage::key).toList(),
                 0));
     SweepResult.Kind kind =
-        relay.relay(taskId, RoundSource.TREE, TREE_LABEL, round, "none", tree).kind();
+        relay
+            .relay(taskId, RoundSource.TREE, TREE_LABEL, round, RoundIds.forTree(tree), "none")
+            .kind();
     return kind == SweepResult.Kind.RELAYED || kind == SweepResult.Kind.UNCHANGED;
   }
 }

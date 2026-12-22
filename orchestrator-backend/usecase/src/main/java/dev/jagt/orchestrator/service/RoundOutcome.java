@@ -90,6 +90,6 @@ public class RoundOutcome {
                   ? ", nothing unresolved yet, not approved — waiting"
                   : " on infrastructure, nothing unresolved — retry armed (" + waiting + ")"));
     }
-    return relay.relay(taskId, RoundSource.REQUEST, round.mrUrl(), r, said, round.tip());
+    return relay.relay(taskId, RoundSource.REQUEST, round.mrUrl(), r, round.ids(), said);
   }
 }

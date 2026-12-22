@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.List;
@@ -27,7 +28,12 @@ public class RoundRelay {
   private final ThreadAuthors authors;
 
   public SweepResult relay(
-      String taskId, RoundSource source, String mrUrl, ReviewFacts round, String said, String tip) {
+      String taskId,
+      RoundSource source,
+      String mrUrl,
+      ReviewFacts round,
+      RoundIds ids,
+      String said) {
     ReviewFacts r = doors.rounds().asking(taskId) ? round.withoutChecks() : round;
     SessionStanding standing = steps.standing().standing(taskId);
     String told = RoundRecord.orUnknown(r.pipeline().status());
@@ -49,11 +55,11 @@ public class RoundRelay {
                 mrUrl,
                 r,
                 told,
-                doors.rounds().sinceLast(taskId, r),
+                doors.rounds().sinceLast(taskId, ids),
                 authors.lines(taskId, source, mrUrl, r.discussion().threads()),
                 sessionBrief),
-            doors.rounds().tag(r, tip));
-    return switch (doors.rounds().round(taskId, r, brief, tip)) {
+            doors.rounds().tag(ids));
+    return switch (doors.rounds().round(taskId, r, ids, brief)) {
       case STOPPED -> stopped(read, said);
       case UNCHANGED -> unchanged(read, said);
       case ASKING -> asking(read, said);

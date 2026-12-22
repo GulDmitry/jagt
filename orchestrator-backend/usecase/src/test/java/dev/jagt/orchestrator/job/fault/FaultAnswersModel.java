@@ -65,11 +65,11 @@ final class FaultAnswersModel {
         .press(anyString(), any(), any());
     doAnswer(
             call -> {
-              scene.trace().add("relayed " + call.getArgument(4));
+              scene.trace().add("relayed " + call.getArgument(5));
               return new SweepResult(SweepResult.Kind.RELAYED, "relayed");
             })
         .when(ports.getRelay())
-        .relay(anyString(), any(), anyString(), any(), anyString(), anyString());
+        .relay(anyString(), any(), anyString(), any(), any(), anyString());
     doAnswer(_ -> ticket()).when(ports.getTickets()).read(anyString());
     doAnswer(_ -> null).when(ports.getTickets()).charge(anyString(), any());
     doAnswer(_ -> true).when(ports.getWorkflow()).isItemKey(anyString());

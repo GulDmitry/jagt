@@ -63,8 +63,8 @@ class ReviewRoundTest {
     ReviewFacts first = round.read(task, "http://mr/1").facts().orElseThrow();
     ReviewFacts second = round.read(task, "http://mr/1").facts().orElseThrow();
 
-    assertThat(first.noteKey().sameAs(second.noteKey())).isTrue();
     assertThat(first.discussion().newestNotes()).containsExactly("301");
+    assertThat(second.discussion().newestNotes()).containsExactly("301");
   }
 
   @Test

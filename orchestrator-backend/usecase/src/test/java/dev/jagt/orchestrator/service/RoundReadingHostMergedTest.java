@@ -55,7 +55,8 @@ class RoundReadingHostMergedTest {
             .ticket(tb -> tb.alias("a1"))
             .build());
     RoundReading reading =
-        new RoundReading(state, reviewRound, mergedRequests, mock(OwedRequests.class));
+        new RoundReading(
+            state, reviewRound, mergedRequests, mock(OwedRequests.class), mock(UnreadRounds.class));
     when(reviewRound.read(new TaskProject("ABC-1", "proj"), "http://mr/1"))
         .thenReturn(
             new Answer<>(

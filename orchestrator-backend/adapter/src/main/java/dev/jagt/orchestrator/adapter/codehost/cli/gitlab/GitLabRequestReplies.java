@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
+import dev.jagt.orchestrator.task.observe.HostId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -28,6 +30,11 @@ final class GitLabRequestReplies {
     List<String> ids = new ArrayList<>();
     JSON.readTree(output).forEach(discussion -> collectResolved(ids, discussion));
     return ids;
+  }
+
+  static Optional<HostId> head(String output) {
+    String sha = JSON.readTree(output).path("sha").asString("");
+    return sha.isBlank() ? Optional.empty() : Optional.of(new HostId(sha));
   }
 
   static String requestState(String output) {

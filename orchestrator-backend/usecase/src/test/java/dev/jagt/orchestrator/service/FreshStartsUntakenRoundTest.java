@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.session.OfferedModels;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.review.Untaken;
 import java.nio.file.Files;
@@ -47,7 +48,10 @@ class FreshStartsUntakenRoundTest {
             .round(rb ->
                 rb.untaken(new Untaken("a1b2c3d4e5f60718", List.of("105840"), ROUND))
                     .trail(
-                        new RoundTrail(List.of(new RoundTrail.Round(1_000, 1, "", "d1", "n1")), 0)))
+                        new RoundTrail(
+                            List.of(
+                                new RoundTrail.Round(1_000, 1, "d1", RoundKey.stored("thread n1"))),
+                            0)))
             .build());
   }
 

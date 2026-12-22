@@ -42,7 +42,7 @@ final class GitHubRequestReplies {
     return OpenThreads.of(ids, unresolved, me);
   }
 
-  private static JsonNode threads(JsonNode root) {
+  static JsonNode threads(JsonNode root) {
     return root.path("data").path("repository").path("pullRequest").path("reviewThreads");
   }
 
@@ -86,7 +86,7 @@ final class GitHubRequestReplies {
     return ids;
   }
 
-  private static boolean notFromMe(String author, String me) {
+  static boolean notFromMe(String author, String me) {
     return !(author.equalsIgnoreCase(me) && !me.isBlank());
   }
 }

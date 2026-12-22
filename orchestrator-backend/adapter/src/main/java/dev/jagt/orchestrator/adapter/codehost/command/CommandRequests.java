@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +52,17 @@ final class CommandRequests implements RequestDriver {
     List<String> ids =
         printed.facts().get().lines().map(String::strip).filter(id -> !id.isEmpty()).toList();
     return new Answer<>(Optional.of(OpenThreads.of(ids, ids, "")), TokenUsage.NONE);
+  }
+
+  @Override
+  public RoundIds roundIds(HostSettings host, String requestUrl) {
+    if (host.host().notesCommand().isEmpty()) {
+      return RoundIds.unread(Observation.Cause.UNPARSED);
+    }
+    return openThreads(host, requestUrl)
+        .facts()
+        .map(CommandRounds::of)
+        .orElseGet(() -> RoundIds.unread(Observation.Cause.FAILED));
   }
 
   @Override
