@@ -7,9 +7,14 @@ import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 /** What a loaded config file says wrong of itself, read from its values alone. */
+@Slf4j
 public final class ConfigFileProblems {
 
   private ConfigFileProblems() {}
@@ -31,6 +36,36 @@ public final class ConfigFileProblems {
                   + companion
                   + "', which is not a project. Add it under projects, or remove it.");
         });
+  }
+
+  public static List<Problem> approvedDesigns(Map<String, ProjectConfig> projects) {
+    return projects.entrySet().stream()
+        .filter(entry -> !compiles(entry.getValue().approvedDesign()))
+        .map(entry -> {
+          String key = "orchestrator.projects." + entry.getKey() + ".approvedDesign";
+          return new Problem(
+              key,
+              key
+                  + " is '"
+                  + entry.getValue().approvedDesign()
+                  + "', which is not a regular expression. Fix it, or remove it.");
+        })
+        .toList();
+  }
+
+  private static boolean compiles(@Nullable String pattern) {
+    try {
+      Pattern.compile(pattern == null ? "" : pattern);
+      return true;
+    } catch (PatternSyntaxException e) {
+      log.atInfo()
+          .setMessage("approvedDesign is no regular expression")
+          .addKeyValue("pattern", pattern)
+          .addKeyValue("cause", e.getDescription())
+          .addKeyValue("effect", "startup refuses it")
+          .log();
+      return false;
+    }
   }
 
   public static List<Problem> diagramCheck(ConfigFile config) {

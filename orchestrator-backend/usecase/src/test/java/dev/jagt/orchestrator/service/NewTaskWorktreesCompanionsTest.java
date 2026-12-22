@@ -58,7 +58,7 @@ class NewTaskWorktreesCompanionsTest {
                             .withPath(root.resolve("api-repo").toString())
                             .withSetup(
                                 new ProjectConfig.Setup(
-                                    List.of(), null, List.of(), List.of("specs")))
+                                    List.of(), null, List.of(), List.of("specs"), null))
                             .build(),
                         "specs",
                         TestProjectConfigBuilder.projectConfig()

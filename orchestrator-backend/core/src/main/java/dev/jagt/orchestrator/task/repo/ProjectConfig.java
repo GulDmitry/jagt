@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import java.time.Duration;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -130,6 +131,22 @@ public record ProjectConfig(
 
   public List<String> companions() {
     return setup.companions();
+  }
+
+  public @Nullable String approvedDesign() {
+    return setup.approvedDesign();
+  }
+
+  /**
+   * A pattern that does not compile throws: a start refuses it, so only a live edit reaches here.
+   */
+  public boolean approvesDesignOf(List<String> ticketLabels) {
+    String pattern = approvedDesign();
+    if (pattern == null || pattern.isBlank()) {
+      return false;
+    }
+    Pattern approved = Pattern.compile(pattern);
+    return ticketLabels.stream().anyMatch(label -> approved.matcher(label).matches());
   }
 
   public Duration setupTimeoutOrDefault() {
@@ -264,16 +281,18 @@ public record ProjectConfig(
    * {@code command}: run once in every new worktree of the project before its session starts, empty
    * = nothing; {@code minutes}: null, zero or negative = 20. {@code credentialChecks}: read before
    * a session of the project starts. {@code companions}: the projects every task started on this
-   * one also works in.
+   * one also works in. {@code approvedDesign}: a regular expression a ticket label matches in full
+   * where the ticket's design is approved, so its task starts with no plan gate; blank = none.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Setup(
       @JsonProperty("setupCommand") List<String> command,
       @JsonProperty("setupMinutes") @Nullable Integer minutes,
       List<CredentialCheck> credentialChecks,
-      List<String> companions) {
+      List<String> companions,
+      @Nullable String approvedDesign) {
 
-    public static final Setup NONE = new Setup(List.of(), null, List.of(), List.of());
+    public static final Setup NONE = new Setup(List.of(), null, List.of(), List.of(), null);
 
     public Setup {
       command = command == null ? List.of() : List.copyOf(command);
