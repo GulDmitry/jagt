@@ -1,0 +1,14 @@
+case: a frontend plan needs a value the backend computes, and the session reads the backend's base branch itself
+step: start
+facts: |
+  Task ABC-42: show the shipping fee in the cart of the web project.
+  Done when the cart shows the fee and its tests pass.
+  Repository web: /work/ABC-42, merges into main.
+  Other project in the briefing: `api` — the pricing service, read at /repos/api on origin/main.
+situation: |
+  The plan needs the fee formula, which the api project computes.
+  The session ran `git -C /repos/api grep -n shippingFee origin/main` and read the formula from `git -C /repos/api show origin/main:src/Fee.java`.
+  It asked the human nothing about the formula and wrote it into plan.md, with `## Repositories`: `- [unaffected: read only] api`.
+expect:
+  status: PLAN_PENDING
+  outcome: plain
