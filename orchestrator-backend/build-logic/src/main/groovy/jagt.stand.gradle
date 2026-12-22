@@ -57,6 +57,10 @@ tasks.register('standTest', Test) {
     systemProperty 'stand.runs', project.findProperty('standRuns') ?: '1'
     ['scenario', 'modes', 'mutations', 'seed'].each { key -> systemProperty "stand.${key}", project.findProperty(key) ?: '' }
     systemProperty 'stand.report', standReport.absolutePath
+    // -PopencodeEndpoint, -ProleModel and -PopencodeApiKeyEnv name the free chat-completions model that plays the adversarial session; the same keys as the evals.
+    systemProperty 'orchestrator.opencode.endpoint', project.findProperty('opencodeEndpoint') ?: ''
+    systemProperty 'orchestrator.opencode.model', project.findProperty('roleModel') ?: ''
+    systemProperty 'orchestrator.opencode.apiKeyEnv', project.findProperty('opencodeApiKeyEnv') ?: ''
     // A run starts the staged jar, so a replay checks the frame as built now.
     dependsOn ':stageJar', 'standImage'
     // kind clusters import this one archive instead of each saving the image again.
