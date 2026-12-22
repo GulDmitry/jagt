@@ -22,6 +22,8 @@ import tools.jackson.core.JacksonException;
 @Slf4j
 public class PlaywrightRunner {
 
+  private static final String ENDS_THE_ID = "(?![A-Za-z0-9-])";
+
   private final Processes processes;
 
   public List<FlowResult> run(
@@ -73,12 +75,12 @@ public class PlaywrightRunner {
     argv.add("--reporter=json");
     argv.add("--output=" + evidence.resolve("artifacts"));
     argv.add("--grep");
-    argv.add(String.join("|", flows.stream().map(PlaywrightRunner::escaped).toList()));
+    argv.add(String.join("|", flows.stream().map(PlaywrightRunner::exactly).toList()));
     return argv;
   }
 
-  private static String escaped(String flow) {
-    return flow.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0");
+  private static String exactly(String flow) {
+    return flow.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0") + ENDS_THE_ID;
   }
 
   private static List<FlowResult> unrun(List<String> flows, String reason, String cause) {
