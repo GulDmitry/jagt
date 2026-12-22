@@ -90,7 +90,8 @@ no reach stands lost.
 - **THEN** the listing ends with both rows, `holds=ABC-42` on the code host's and `holds=-` on the tracker's
 
 ### Requirement: A debug answer is capped in characters
-A `read_record` answer SHALL hold at most 200000 characters and a `read_screen` answer at most 100000: past it, the newest are kept and the first line names the count left out.
+A `read_record` answer SHALL hold at most 200000 characters and a `read_screen` answer at most 100000:
+past it, the newest are kept and the first line names the count left out.
 The `threads` answer SHALL keep its first 200000 characters and name the count after them.
 `list_tasks` SHALL cut a task's title at 200 characters and its message at 500, naming the count cut.
 #### Scenario: An answer past its cap
@@ -101,7 +102,8 @@ The `threads` answer SHALL keep its first 200000 characters and name the count a
 - **THEN** `list_tasks` shows its first 500 and "… 7 more characters"
 
 ### Requirement: A round brief quotes the newest lines of a failing check
-A review round's brief SHALL quote at most the newest 100 lines of a failing check's text, and name the count of earlier lines left out.
+A review round's brief SHALL quote at most the newest 100 lines of a failing check's text.
+It SHALL name the count of earlier lines left out.
 #### Scenario: A failing check's log is longer than its cap
 - **WHEN** a check's failure text holds 101 lines
 - **THEN** the brief's checks section starts with "… 1 earlier lines" and holds the newest 100
