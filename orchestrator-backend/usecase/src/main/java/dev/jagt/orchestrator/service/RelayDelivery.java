@@ -25,8 +25,7 @@ public class RelayDelivery {
     write(taskId, task, instructions);
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
-    Optional<FreshReason> fresh =
-        reason.always() || activity.cold(task) ? Optional.of(reason) : activity.contextReason(task);
+    Optional<FreshReason> fresh = freshReason(session, taskId, task, reason);
     if (fresh.isPresent()) {
       return relayFreshStart(taskId, task, fresh.get());
     }
@@ -46,6 +45,17 @@ public class RelayDelivery {
         session, taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()));
     return "Instructions written to task_context.md; the agent session was down, so it was"
         + " re-entered to read and follow them.";
+  }
+
+  private Optional<FreshReason> freshReason(
+      String session, String taskId, TaskState task, FreshReason reason) {
+    if (reason.always() || activity.cold(task)) {
+      return Optional.of(reason);
+    }
+    if (reason.freshWhenGone() && !windows.running(session, taskId)) {
+      return Optional.of(reason);
+    }
+    return activity.contextReason(task);
   }
 
   private Optional<String> nudgedRunning(String session, String taskId, TaskState task) {

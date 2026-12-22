@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -215,6 +216,56 @@ class RelayDeliveryTest {
       verify(host.input()).nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString());
       verify(host.tasks(), times(1))
           .openTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any(), any(), any());
+    }
+  }
+
+  @Nested
+  class WhenHandedBackWorkIsRelayed {
+
+    @Test
+    void nudgesTheStillCachedRunningSession() {
+      state.putTask(
+          "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
+      host.agentRunning("jagt", "ABC-1");
+      when(host.input().nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
+
+      assertThat(relay.relayFresh("ABC-1", "Review round for http://mr/1.")).contains("nudged");
+
+      verify(host.tasks(), never())
+          .openTaskWindow(
+              anyString(), anyString(), anyString(), any(), any(), eq(LaunchMode.WORK), any());
+    }
+
+    @Test
+    void startsFreshSessionWhenTheSessionIsGone() {
+      state.putTask(
+          "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
+      when(host.screen().taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.MISSING);
+
+      assertThat(relay.relayFresh("ABC-1", "Review round for http://mr/1."))
+          .contains("fresh session was started");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void startsFreshSessionOnceTheConversationIdledPastItsCacheLifetime() {
+      state.putTask(
+          "ABC-1",
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+              .build()
+              .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
+      host.agentRunning("jagt", "ABC-1");
+      when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(true);
+      when(host.input().nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
+
+      assertThat(relay.relayFresh("ABC-1", "Review round for http://mr/1."))
+          .contains("fresh session was started");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
   }
 

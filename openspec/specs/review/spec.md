@@ -85,11 +85,11 @@ Before a ship, and before the Master finds one due, an `unknown` line SHALL be r
 - **THEN** the agent broke its brief; a re-`sweep` re-briefs
 
 ### Requirement: The replies report reads the file
-`replies [task]` (`command/ReviewRepliesReport`) SHALL print every block off the file, never the badge, unrecognised shape
-included. Its only button SHALL be the Drafted review tab, never the card (`CommandPlacement.aboutOneTask`).
-A line typed at it SHALL be said (`SessionTyping.say` → `nudgeTaskWindow`), never relayed: a relay overwrites `task_context.md`.
-A block SHALL be pending unless the host reports its note's thread resolved, or it has no reply.
-A host that cannot say leaves it pending.
+`replies [task]` (`command/ReviewRepliesReport`) SHALL print each block off the file as it stands, unrecognised-shape
+block included, not the badge. Its only button SHALL be the Drafted review tab, not the card
+(`CommandPlacement.aboutOneTask`). A line typed there SHALL be said (`SessionTyping.say` → `nudgeTaskWindow`), not
+relayed, which overwrites `task_context.md`. A block SHALL be pending unless the host reports its note's thread resolved
+or it has no reply; an unread host leaves it.
 #### Scenario: What will be posted
 - **WHEN** you ask what will be posted
 - **THEN** `replies <task>` or the Drafted review tab shows every draft, and the card has no replies button
@@ -140,10 +140,9 @@ A GitHub request with no review required SHALL count as approved once someone ap
 - **THEN** approved
 
 ### Requirement: An unchanged round is relayed once
-`TaskStops.round` SHALL keep a digest of each round relayed: the failing job and the pushed tip while the checks are red,
-and the sorted newest note ids. The host gives those ids (`CodeHost.openThreads`), never the model.
-A round equal to the last one the session answered SHALL NOT be relayed again, whatever the brief's wording,
-unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget the digests.
+`TaskStops.round` SHALL digest each relayed round: failing job and pushed tip while checks are red, and sorted newest
+note ids. The host gives ids (`CodeHost.openThreads`), never the model. A round equal to the last answered SHALL NOT
+relay again, whatever the brief's wording, unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget them.
 #### Scenario: A ship between two equal reads
 - **WHEN** ABC-42 ships and the next poll reads the same threads as the round before
 - **THEN** the sweep says the round is unchanged and no fresh session starts
@@ -155,11 +154,13 @@ unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget the digests
 - **THEN** the round is not sent again, whatever the brief's wording
 - **WHEN** two polls of one request have the model write different note ids and the host gives the same ones
 - **THEN** the round is the same and is relayed once
+#### Scenario: A round relayed after a hand-back
+- **WHEN** a round is relayed after a hand-back to a session alive and idle within its cache lifetime
+- **THEN** it is typed into that session, no fresh start; gone, past its context limit or cache lifetime, a fresh session starts
 
 ### Requirement: An unknown id digests the brief
-Where the repository cannot name the tip, or a job or note id is unknown, the brief SHALL be digested.
-A failed host read SHALL leave the ids unknown, with a warning naming the cause.
-Neither SHALL open threads with the last notes while the checks are red in neither.
+Where the tip, a job or a note id is unknown, the brief SHALL be digested. A failed host read SHALL leave the ids
+unknown, with a warning naming the cause. Neither SHALL open threads with the last notes while neither's checks are red.
 #### Scenario: A tip or an id is unknown
 - **WHEN** the pushed tip cannot be named from the repository, or the host read failed, while the checks are red
 - **THEN** the brief is digested, and a failed host read logs a warning naming the cause
@@ -181,9 +182,8 @@ An auto-review poll finding both unchanged SHALL keep that verdict unpaid; anyth
 - **THEN** the request is read again
 
 ### Requirement: A round with nothing new says so on its verb
-A `sweep` reading the round unchanged, or still waiting, SHALL answer as work not done.
-The board SHALL draw that verb's own button with a dashed muted edge, its hover carrying the answer.
-The mark ends when the task's status moves or the verb is pressed again.
+A `sweep` reading the round unchanged or still waiting SHALL answer work not done. The board SHALL draw that verb's
+button with a dashed muted edge, its hover saying so. The mark ends when the task's status moves or the verb pressed again.
 #### Scenario: Nothing new
 - **WHEN** the human presses Check review on ABC-42 and the round reads unchanged
 - **THEN** the button wears the dashed edge and the toast says so
