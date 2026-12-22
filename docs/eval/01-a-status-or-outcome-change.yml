@@ -1,0 +1,5 @@
+case: a-status-or-outcome-change
+row: "`flow/`, a status, a capability, an outcome, a task's start"
+task: Add an outcome a session may report that sends a task from review back to its plan.
+opens:
+  - openspec/specs/task-flow/spec.md

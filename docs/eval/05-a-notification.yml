@@ -1,0 +1,5 @@
+case: a-notification
+row: "a notification, a point, a channel, a route"
+task: Send a new notification point to the chat channel only.
+opens:
+  - openspec/specs/notification-routing/spec.md

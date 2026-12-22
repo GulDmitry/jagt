@@ -1,0 +1,5 @@
+case: a-colour-or-mark
+row: "a colour, a mark, the colour palette, the legend"
+task: Pick the colour of a new mark on a card and show it in the legend.
+opens:
+  - docs/rules/design.md

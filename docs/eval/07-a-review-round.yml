@@ -1,0 +1,5 @@
+case: a-review-round
+row: "a review round, auto-review, jobs"
+task: Change how many auto-review rounds run before a task stops.
+opens:
+  - openspec/specs/review/spec.md

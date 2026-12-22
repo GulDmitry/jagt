@@ -1,0 +1,6 @@
+case: a-config-key
+row: "`state.json`, task creation, MCP scoping, startup checks, a `jagt.yml` key"
+task: Add a jagt.yml key and a startup check that refuses a bad value.
+opens:
+  - docs/rules/components.md
+  - openspec/specs/startup/spec.md
