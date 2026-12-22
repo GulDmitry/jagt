@@ -16,10 +16,12 @@ import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -97,7 +99,9 @@ class SessionRelayFreshTest {
 
   @Test
   void freshStartAnnouncesItsWaitOncePerTask() {
-    state.putTask("ABC-1", reviewPending);
+    state.putTask(
+        "ABC-1", reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
+    when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
     host.agentRunning("jagt", "ABC-1");
     when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
