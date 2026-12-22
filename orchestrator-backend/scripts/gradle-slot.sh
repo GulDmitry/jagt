@@ -5,10 +5,12 @@
 # runs rewrite the same build directories; another build in the same git tree takes a free slot.
 # A slotted run takes 0.3 of the cores in JUnit threads (`testFactor`, read by jagt.parallel-tests.gradle), measured as no slower
 # alone and faster beside others than 1; the pace sets the slot count, since memory, not cores, ends it (docs/development.md).
+# A slotted run starts at most 2 Gradle worker JVMs at once (`org.gradle.workers.max`): 8 lint workers held 3.9 GB, 2 held 1.3 GB in
+# the same wall time (docs/development.md).
 # Usage: gradle-slot.sh <command...>
 # Env:   GRADLE_PACE=turbo (4 slots; any other value 3), GRADLE_SLOTS (overrides the pace's count),
 #        GRADLE_SLOT_WAIT=1800 (seconds), GRADLE_SLOT_POLL=5 (seconds), GRADLE_SLOT_DIR=/tmp/gradle-slots,
-#        ORG_GRADLE_PROJECT_testFactor=0.3
+#        ORG_GRADLE_PROJECT_testFactor=0.3, GRADLE_WORKERS=2 (a `-Dorg.gradle.workers.max` already in GRADLE_OPTS wins)
 # Exit:  the command's own, 75 when no slot freed within the wait, 76 when the tree already has a run.
 # exits: 0 75 76
 set -u
@@ -16,6 +18,10 @@ set -u
 case "${GRADLE_PACE:-}" in turbo) pace_slots=4 ;; *) pace_slots=3 ;; esac
 slots=${GRADLE_SLOTS:-$pace_slots}
 export ORG_GRADLE_PROJECT_testFactor="${ORG_GRADLE_PROJECT_testFactor:-0.3}"
+case "${GRADLE_OPTS:-}" in
+  *org.gradle.workers.max*) ;;
+  *) export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=${GRADLE_WORKERS:-2}" ;;
+esac
 wait_max=${GRADLE_SLOT_WAIT:-1800}
 poll=${GRADLE_SLOT_POLL:-5}
 dir=${GRADLE_SLOT_DIR:-/tmp/gradle-slots}
