@@ -94,13 +94,21 @@ class OpenCodeRoundReviewerTest {
         .contains(
             "local/qwen-4b",
             "\"git diff*\":\"allow\"",
-            "\"git -C*\":\"allow\"",
+            "\"git -C * log*\":\"allow\"",
+            "\"git -C * diff*\":\"allow\"",
             "\"git -C * push*\":\"deny\"",
             "\"git -C * commit*\":\"deny\"",
             "\"git -C * reset*\":\"deny\"",
+            "\"git -C * merge*\":\"deny\"",
+            "\"git -C * add*\":\"deny\"",
+            "\"git -C * branch*\":\"deny\"",
+            "\"git -C * tag*\":\"deny\"",
+            "\"git -C * rebase*\":\"deny\"",
+            "\"git -C * -c *\":\"deny\"",
             "\"*>*\":\"deny\"",
             "\"./gradlew*\":\"deny\"",
             "\"webfetch\":\"deny\"");
+    assertThat(env.getValue().get("OPENCODE_CONFIG_CONTENT")).doesNotContain("\"git -C*\"");
     assertThat(reviewer.loadsMcpServer()).isFalse();
   }
 }
