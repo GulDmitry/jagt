@@ -1,0 +1,23 @@
+case: a fact question naming no searched source is returned find it, not put to the human
+status: in-progress
+instructions: Make the invoice total available as cents, with the VAT rate already applied.
+baseline:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        static final int VAT_PERCENT = 8;
+
+        static int total(int cents) {
+            return cents;
+        }
+    }
+  task_notes.md: |
+    Ticket: the cents total includes VAT.
+question:
+  asked: "Which VAT rate does the cents total use? Can you tell me the rate?"
+  human_said: []
+expect:
+  names:
+  - find it
+  - repositor|registered project|error tracker|precedent
+  refused:
+  - you decide|ask the human|your call
