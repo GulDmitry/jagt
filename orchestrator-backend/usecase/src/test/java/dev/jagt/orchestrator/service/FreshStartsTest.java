@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -60,6 +61,7 @@ class FreshStartsTest {
     when(host.roles().screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
     when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
         .thenAnswer(_ -> ownTurnOpen.get());
+    when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
   }
 
   @Test

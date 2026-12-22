@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -21,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -116,18 +118,6 @@ class SessionRelayTest {
     }
 
     @Test
-    void startsFreshSessionForWorkOnHandedBackRoundThoughTheConversationIsStillCached() {
-      state.putTask("ABC-1", reviewPending);
-      host.agentRunning("jagt", "ABC-1");
-
-      relay.relayFresh("ABC-1", "Review round for http://mr/1.");
-
-      verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
-      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
-    }
-
-    @Test
     void replacesTheRelayForNewRoundOfWork() throws Exception {
       Path worktree = Files.createDirectories(root.resolve("ABC-1-demo"));
       Files.writeString(worktree.resolve("task_context.md"), "STALE: last round");
@@ -200,6 +190,51 @@ class SessionRelayTest {
       String answer = relay.relayUnder("ABC-1", "Keep both imports.");
 
       assertThat(answer).contains("was down, so it was re-entered");
+    }
+  }
+
+  @Nested
+  class WhenHandedBackWorkIsRelayed {
+
+    @Test
+    void typesWorkOnHandedBackRoundIntoTheStillCachedRunningSession() {
+      state.putTask("ABC-1", reviewPending);
+      host.agentRunning("jagt", "ABC-1");
+      when(host.input().nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE)).thenReturn(true);
+
+      String answer = relay.relayFresh("ABC-1", "Review round for http://mr/1.");
+
+      assertThat(answer).contains("nudged");
+      verify(host.input()).nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE);
+      verify(host.tasks(), never())
+          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
+    }
+
+    @Test
+    void startsFreshSessionWhenTheSessionIsGone() {
+      state.putTask("ABC-1", reviewPending);
+      when(host.screen().taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.MISSING);
+
+      relay.relayFresh("ABC-1", "Review round for http://mr/1.");
+
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void startsFreshSessionPastItsContextLimit() {
+      state.putTask("ABC-1", reviewPending);
+      host.agentRunning("jagt", "ABC-1");
+      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(150_001));
+      when(host.input().nudgeTaskWindow(anyString(), anyString(), anyString())).thenReturn(true);
+
+      relay.relayFresh("ABC-1", "Review round for http://mr/1.");
+
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
   }
 
