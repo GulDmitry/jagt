@@ -46,6 +46,11 @@ public final class StatusSets {
 
   private StatusSets() {}
 
+  /** Whether a task in {@code status} has left the session's hands for review or the host. */
+  public static boolean leftTheSession(TaskStatus status) {
+    return status == REVIEW_PENDING || status == CI_POLLING;
+  }
+
   /** Where the tick lands {@code to} from: red checks move only a task waiting on the host. */
   static Set<TaskStatus> landedFrom(TaskStatus to) {
     Set<TaskStatus> from = EnumSet.copyOf(to == CI_FAILED ? WAITING_ON_HOST : LANDED_FROM);
