@@ -50,6 +50,6 @@ class BuildToolCrashTest {
 
   @Test
   void namesNoErrorWhereTheOutputHoldsNoToolException() {
-    assertThat(BuildToolCrash.in("src/Main.java:3: error: ';' expected\nBUILD FAILED")).isFalse();
+    assertThat(BuildToolCrash.in("src/Main.java: error: ';' expected\nBUILD FAILED")).isFalse();
   }
 }
