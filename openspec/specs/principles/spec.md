@@ -124,3 +124,16 @@ Its proof SHALL be a figure of jagt's recorded real use or a large vendor's publ
 #### Scenario: A cold session looks for the agent setup
 - **WHEN** a light-model session on a fresh clone is asked for the most effective agent harness setup
 - **THEN** it reads `docs/agent-work.md`, pinned by the `docs-agent-work` docs-eval case
+
+### Requirement: A configured behaviour is no defect
+A behaviour the human's config or choice produces SHALL be reported as configured, naming its key and file.
+It SHALL NOT be filed as a defect, fixed or blamed on the human.
+The Master and triage briefs SHALL carry the rule; a defect is only where jagt failed to surface the behaviour.
+
+#### Scenario: A wait comes from the human's config
+- **WHEN** a task waits at a step `roles.master.mine` keeps for the human
+- **THEN** the report names `roles.master.mine` and its file and calls the wait configured, with no defect, fix or blame
+
+#### Scenario: The human calls designed behaviour a bug
+- **WHEN** the human reports behaviour that works as designed or configured as a bug
+- **THEN** the answer shows the evidence (key, spec requirement, code site) and no code changes

@@ -127,3 +127,9 @@ A plan whose second round still holds findings gets no third: your answer is one
 ## A stop for a suspected loop
 
 One line: `lift: <why>` where the loop is not one, `return: <instruction>` where it must change its approach, else `human: <why>`.
+A wait or stop the human's own config produces, such as a step under `roles.master.mine`, is no loop: answer `human: configured, <key> in <file>`.
+
+## What the human's config sets
+
+What a key of the human's config or a choice of theirs produces is configured, never a defect. Report it as configured naming its key and file;
+file no fix and blame nobody. A session or a question calling it a bug gets that evidence and no change: the human alone changes the design.

@@ -82,8 +82,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **A script with logic is Java**; shell only on the `scripts-are-java` list ([0227](docs/decisions/0227-a-script-with-logic-is-java.md)).
 - Jackson v3 (`tools.jackson.*`, unchecked); annotations stay `com.fasterxml.jackson.annotation`.
 - **The industry-standard library for a job before our own code**: own code only for what is jagt's own, its why in a decision.
-- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`,
-  group them into a component, never add a field.
+- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`, group them into a component, never add a field.
 - **A method past `cognitive-complexity` is split**, never the number raised.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
@@ -151,8 +150,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **One fact per line**, in every text: a decision plus one clause of why, never the road to it nor what it used to be.
 - **Comments default to none**: one non-obvious WHY at most, never in a test; a multi-line javadoc only for a `core/port` contract.
 - **Never cite a line number or a line count** in a doc or a comment; name the file, the symbol or the rule.
-- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case**
-  (`docs-eval-coverage.sh`).
+- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case** (`docs-eval-coverage.sh`).
 - **Budgets are the `fitness.yml` size rows and `comment-share`**, on Anthropic's scale
   ([memory](https://code.claude.com/docs/en/memory), [skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)):
   a decision, a rule, a page read whole, `ARCHITECTURE.md`, a line. Past a limit, compress first: review the text,
@@ -175,14 +173,16 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   and drafts, its gate in the outcome rather than the trigger. The base branch stays read-only for all four. jagt re-runs a pipeline the host says
   died on infrastructure, and a red deploy pipeline once per pushed commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The
   acceptance workspace request is sixth, off by default (`workspace.mergeRequest`): one open request per role on `jagt/acceptance-<role>`
-  ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is seventh
-  (decisions 0231, 0240): only on a request no task holds, with `post.others`. Nothing else writes to the code host unasked.
-  A kept release switches itself only with `releaseFeed.autoUpgrade` (decision 0207).
+  ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is seventh (decisions 0231, 0240):
+  only on a request no task holds, with `post.others`. Nothing else writes to the code host unasked. A kept release switches itself only with
+  `releaseFeed.autoUpgrade` (decision 0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.
-- A blocked session must reach the board: an agent reports `outcome=question` **before** asking a human. A
-  task contradicting what the code guarantees is such a question, asked before the code picks a side. It is
-  never decided quietly and named in the closing report.
+- **A behaviour the human's config or choice produces is reported as configured**, naming its key and file. It is never filed as a defect,
+  fixed or blamed on the human; the defect is only where jagt failed to surface it. When the human calls designed behaviour a bug, the
+  answer shows the evidence (key, spec requirement, code site) and no code changes; only the human's decision changes the design.
+- A blocked session must reach the board: an agent reports `outcome=question` **before** asking a human. A task contradicting what the code
+  guarantees is such a question, asked before the code picks a side. It is never decided quietly and named in the closing report.
 - **What is still open is a list, not a paragraph**: one `OPEN QUESTIONS:` line ending the terminal output
   names what the agent settled unasked. If the answer would have changed the code, it asks instead.
 - **Tasks are capped at `maxTasks`, 50 by default, and no bulk branch cleanup** — never a queue, a slots indicator or a `prune` verb.
