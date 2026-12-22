@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -55,7 +56,7 @@ class RoundReadingHostMergedTest {
             .build());
     RoundReading reading =
         new RoundReading(state, reviewRound, mergedRequests, mock(OwedRequests.class));
-    when(reviewRound.read("ABC-1", "proj", "http://mr/1"))
+    when(reviewRound.read(new TaskProject("ABC-1", "proj"), "http://mr/1"))
         .thenReturn(
             new Answer<>(
                 Optional.of(

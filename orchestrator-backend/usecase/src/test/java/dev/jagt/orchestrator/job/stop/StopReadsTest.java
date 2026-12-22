@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.RoundRecord;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.stop.StopEndings;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,8 +31,7 @@ class StopReadsTest {
     when(reading.read("ABC-42"))
         .thenReturn(
             new RoundReading.Round(
-                "ABC-42",
-                "shop",
+                new TaskProject("ABC-42", "shop"),
                 "http://mr/1",
                 new ReviewFacts(
                     new ReviewFacts.Request(true, false, false, false, 0),
@@ -70,8 +70,7 @@ class StopReadsTest {
     when(reading.read("ABC-42"))
         .thenReturn(
             new RoundReading.Round(
-                "ABC-42",
-                "shop",
+                new TaskProject("ABC-42", "shop"),
                 "http://mr/1",
                 green,
                 "",

@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -56,7 +57,10 @@ class RedCausesTest {
     @Test
     void waitsOutRunWhoseEveryFailedJobDiedOnInfrastructure() {
       when(retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/1",
+              "unit-tests",
+              "runner_system_failure"))
           .thenReturn(
               Optional.of(
                   InfraRetry.armed(
@@ -73,8 +77,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           causes.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
                   "",
@@ -105,8 +108,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           causes.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
                   "",
@@ -115,7 +117,7 @@ class RedCausesTest {
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verify(retries).clearAll("ABC-42");
-      verify(retries, never()).arm(any(), any(), any(), any(), any());
+      verify(retries, never()).arm(any(), any(), any(), any());
     }
 
     @Test
@@ -126,8 +128,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           causes.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
                   "",
@@ -135,7 +136,7 @@ class RedCausesTest {
               Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-      verify(retries, never()).arm(any(), any(), any(), any(), any());
+      verify(retries, never()).arm(any(), any(), any(), any());
     }
 
     @Test
@@ -149,8 +150,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           causes.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   unaddressed,
                   "",
@@ -170,7 +170,8 @@ class RedCausesTest {
                       List.of(new FailedJob("2", "static-analysis", "script_failure", false))),
                   TokenUsage.NONE));
 
-      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+      RedCauses.Verdict verdict =
+          causes.judgeDeploy(new TaskProject("ABC-42", "shop"), "https://host.invalid/p/9");
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       assertThat(verdict.retryLeft()).isFalse();
@@ -185,7 +186,11 @@ class RedCausesTest {
 
       causes.judge(
           new RoundReading.Round(
-              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+              new TaskProject("ABC-42", "shop"),
+              "http://mr/1",
+              red,
+              "",
+              new Generation(Generation.Kind.HEAD, "")),
           Pipeline.GREEN);
 
       verify(retries).clearAll("ABC-42");
@@ -204,7 +209,11 @@ class RedCausesTest {
 
       causes.judge(
           new RoundReading.Round(
-              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+              new TaskProject("ABC-42", "shop"),
+              "http://mr/1",
+              red,
+              "",
+              new Generation(Generation.Kind.HEAD, "")),
           Pipeline.RUNNING);
 
       verify(retries).clearArmed("ABC-42");
@@ -216,7 +225,11 @@ class RedCausesTest {
 
       causes.judge(
           new RoundReading.Round(
-              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+              new TaskProject("ABC-42", "shop"),
+              "http://mr/1",
+              red,
+              "",
+              new Generation(Generation.Kind.HEAD, "")),
           Pipeline.GREEN);
 
       verify(retries, never()).clearArmed(any());
@@ -233,8 +246,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           off.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
                   "",
@@ -252,8 +264,7 @@ class RedCausesTest {
       RedCauses.Verdict verdict =
           causes.judge(
               new RoundReading.Round(
-                  "ABC-42",
-                  "shop",
+                  new TaskProject("ABC-42", "shop"),
                   "http://mr/1",
                   red,
                   "",
@@ -262,7 +273,7 @@ class RedCausesTest {
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verifyNoInteractions(pipelines);
-      verify(retries, never()).arm(any(), any(), any(), any(), any());
+      verify(retries, never()).arm(any(), any(), any(), any());
     }
 
     @Test
@@ -274,7 +285,10 @@ class RedCausesTest {
                       List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
                   TokenUsage.NONE));
       when(retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/9", "unit-tests", "runner_system_failure"))
+              new TaskProject("ABC-42", "shop"),
+              "https://host.invalid/p/9",
+              "unit-tests",
+              "runner_system_failure"))
           .thenReturn(
               Optional.of(
                   InfraRetry.armed(
@@ -286,7 +300,8 @@ class RedCausesTest {
                       1,
                       3)));
 
-      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+      RedCauses.Verdict verdict =
+          causes.judgeDeploy(new TaskProject("ABC-42", "shop"), "https://host.invalid/p/9");
 
       assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
       assertThat(verdict.retryLeft()).isTrue();
@@ -303,7 +318,8 @@ class RedCausesTest {
                           new FailedJob("3", "lint", "", false))),
                   TokenUsage.NONE));
 
-      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+      RedCauses.Verdict verdict =
+          causes.judgeDeploy(new TaskProject("ABC-42", "shop"), "https://host.invalid/p/9");
 
       assertThat(verdict.failed()).isEqualTo("verifyBuild (script_failure), lint");
     }

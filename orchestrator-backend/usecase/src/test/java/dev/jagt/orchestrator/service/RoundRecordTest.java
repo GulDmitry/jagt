@@ -15,14 +15,13 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -53,9 +52,7 @@ class RoundRecordTest {
       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0);
   private final ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> stamped =
       ArgumentCaptor.captor();
-  private final RoundRecord roundRecord =
-      new RoundRecord(
-          stateService, Clock.fixed(Instant.ofEpochMilli(3_000), ZoneOffset.UTC), causes);
+  private final RoundRecord roundRecord = new RoundRecord(stateService, new FakeClock(), causes);
 
   @BeforeEach
   void theStateServiceHandsOutTheReducer() {
@@ -69,8 +66,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   openRequest,
@@ -81,7 +77,7 @@ class RoundRecordTest {
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());
       assertThat(stamped.getValue().apply(reducer, polling).checks().checksUnread())
-          .containsExactly(new ChecksUnread(3_000, "list_pipelines: 403 Forbidden"));
+          .containsExactly(new ChecksUnread(1_792_749_600_000L, "list_pipelines: 403 Forbidden"));
     }
 
     @Test
@@ -90,8 +86,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
@@ -110,8 +105,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
@@ -133,13 +127,15 @@ class RoundRecordTest {
       RedCauses.Verdict infrastructure =
           new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting");
       when(causes.judge(
-              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt),
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt),
               Pipeline.RED))
           .thenReturn(infrastructure);
 
       RoundRecord.Recorded answer =
           roundRecord.record(
-              new RoundReading.Round("ABC-1", "shop", "http://mr/1", facts, "", readAt));
+              new RoundReading.Round(
+                  new TaskProject("ABC-1", "shop"), "http://mr/1", facts, "", readAt));
 
       assertThat(answer.red()).isEqualTo(infrastructure);
     }
@@ -198,8 +194,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
@@ -216,8 +211,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
@@ -243,8 +237,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
@@ -266,8 +259,7 @@ class RoundRecordTest {
 
       roundRecord.record(
           new RoundReading.Round(
-              "ABC-1",
-              "shop",
+              new TaskProject("ABC-1", "shop"),
               "http://mr/1",
               new ReviewFacts(
                   new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
@@ -381,8 +373,7 @@ class RoundRecordTest {
       RoundRecord.Recorded recorded =
           roundRecord.record(
               new RoundReading.Round(
-                  "ABC-1",
-                  "shop",
+                  new TaskProject("ABC-1", "shop"),
                   "http://mr/1",
                   new ReviewFacts(
                       openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
