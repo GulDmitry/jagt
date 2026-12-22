@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.reconcile;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.job.reconcile.exhausted.ExhaustedRows;
+import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
@@ -12,7 +13,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Runs a decision through the effect of its step's kind; a kind with none takes no decision. A stop
- * the step's own policy earned is told once, and forgotten when the stop ends.
+ * the step's own policy earned is told once, and forgotten when the stop ends. A silence stop on a
+ * turn that failed on the usage limit ends once the limit has reset.
  */
 @Service
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class ReconcileEffects {
   private final List<StepEffect> effects;
   private final TaskStops stops;
   private final ExhaustedRows exhausted;
+  private final RateLimitEnding limit;
 
   public void apply(String taskId, Decision decision, long statusSince) {
     switch (decision) {
@@ -42,6 +45,7 @@ public class ReconcileEffects {
   public void settle(String taskId) {
     effects.forEach(effect -> effect.settled(taskId));
     exhausted.cleared(taskId);
+    limit.endIfReset(taskId);
   }
 
   private void stopped(String taskId, Decision.Stop decision, StepEffect effect) {

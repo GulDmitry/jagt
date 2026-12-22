@@ -41,7 +41,7 @@ public class UsageLimitWakes {
             .map(UsageLimits.Reading::answer)
             .filter(SubscriptionUsage.Read.class::isInstance)
             .map(SubscriptionUsage.Read.class::cast)
-            .flatMap(read -> resetOfExhausted(read.snapshot().windows()));
+            .flatMap(read -> resetOfExhausted(read.snapshot().exhausted()));
     if (at.isEmpty()) {
       log.atInfo()
           .setMessage("session wake not armed")
@@ -57,9 +57,7 @@ public class UsageLimitWakes {
     wakes.cancel(taskId);
   }
 
-  private static Optional<Instant> resetOfExhausted(List<SubscriptionUsage.Window> windows) {
-    List<SubscriptionUsage.Window> exhausted =
-        windows.stream().filter(window -> window.percentUsed() >= 100).toList();
+  private static Optional<Instant> resetOfExhausted(List<SubscriptionUsage.Window> exhausted) {
     if (exhausted.isEmpty() || exhausted.stream().anyMatch(window -> window.resetsAt().isEmpty())) {
       return Optional.empty();
     }

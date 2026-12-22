@@ -292,7 +292,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
 | `job/stop` | usecase | stop reads |
 | `job/triage` | usecase | the triage role's job, panel and failure |
-| `job/usage` | usecase | usage-limit alerts and the job reading them |
+| `job/usage` | usecase | usage-limit alerts, the job reading them, and the stop a limit reset ends |
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
 | `job/verdict` | usecase | the Master's verdict and answer jobs |
 | `notify` | usecase | points routed to channels: routes, messages, posts, watch |
