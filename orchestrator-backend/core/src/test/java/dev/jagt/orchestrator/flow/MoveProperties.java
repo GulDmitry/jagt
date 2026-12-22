@@ -35,6 +35,14 @@ class MoveProperties {
                     .delivery()
                     .withRevertConflict(
                         facts.delivery().revertConflict() && status == TaskStatus.DEPLOY_CONFLICT))
+            .withWorkspace(
+                facts
+                    .workspace()
+                    .withNothingToShip(
+                        facts.workspace().nothingToShip()
+                            && status == TaskStatus.REVIEW_PENDING
+                            && round.report() == AgentReport.NO_CHANGES
+                            && !facts.delivery().hasReviewRequest()))
             .withHold(
                 facts
                     .hold()
@@ -70,10 +78,10 @@ class MoveProperties {
                 new Facts.Hold(
                     stopped || paused || arbiters, paused, arbiters, closed, () -> false));
     Arbitrary<Facts.Workspace> workspace =
-        Combinators.combine(flag, flag, flag)
-            .as((changed, requested, several) ->
+        Combinators.combine(flag, flag, flag, flag)
+            .as((changed, requested, several, nothing) ->
                 new Facts.Workspace(
-                    changed, requested, several, false, Optional::empty, Optional::empty));
+                    changed, requested, several, false, nothing, Optional::empty, Optional::empty));
     Arbitrary<Facts.Reach> reach =
         Combinators.combine(flag, flag, flag)
             .as((scenarios, shell, approval) ->

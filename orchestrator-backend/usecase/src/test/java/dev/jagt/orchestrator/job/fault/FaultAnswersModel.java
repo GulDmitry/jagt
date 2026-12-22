@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 
+import dev.jagt.orchestrator.flow.Pressed;
+import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.session.SessionSign;
@@ -58,6 +60,9 @@ final class FaultAnswersModel {
     doAnswer(call -> pressed(call.getArgument(1)))
         .when(ports.getCommands())
         .execute(anyString(), any());
+    doAnswer(call -> new Pressed(pressed(call.getArgument(1)), Outcome.Kind.OK))
+        .when(ports.getCommands())
+        .press(anyString(), any(), any());
     doAnswer(
             call -> {
               scene.trace().add("relayed " + call.getArgument(4));

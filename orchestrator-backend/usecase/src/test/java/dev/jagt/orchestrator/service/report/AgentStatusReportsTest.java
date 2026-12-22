@@ -53,6 +53,7 @@ class AgentStatusReportsTest {
   @BeforeEach
   void wireReports() {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
+    when(configService.project("proj")).thenReturn(projectConfig().build());
     reports = agentStatusReports().build(state, refusals, worktreeChanges, configService);
   }
 

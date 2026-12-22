@@ -178,22 +178,44 @@ public class AgentStatusReports {
   }
 
   /**
-   * What this report means. NO_CHANGES is CHECKED: it is the one claim jagt can measure, and a
-   * round that edited files is a diff for the human to read.
+   * What this report means. NO_CHANGES is MEASURED: a round that holds work is a diff for the human
+   * to read, and a hand-back with nothing to ship changed nothing, whatever was claimed.
    */
   private AgentReport measured(Reported said, Optional<TaskState> task, String taskId) {
-    if (said.claimed() == AgentReport.NO_CHANGES
-        && task.filter(handBack::anyUncommitted).isPresent()) {
-      log.atInfo()
-          .setMessage("report overruled")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", task.get().ticket().alias())
-          .addKeyValue("cause", "uncommitted changes")
-          .addKeyValue("effect", "round recorded with a diff")
-          .log();
+    AgentReport claimed = said.claimed();
+    if (task.isEmpty()) {
+      return claimed;
+    }
+    TaskState state = task.get();
+    if (claimed == AgentReport.NO_CHANGES && holdsWork(said, state)) {
+      overruled(taskId, state, "work held", "round recorded with a diff");
       return AgentReport.PLAIN;
     }
-    return said.claimed();
+    if (claimed == AgentReport.PLAIN
+        && StageStatuses.awaitsReview(said.status())
+        && handBack.nothingToShip(state)) {
+      overruled(taskId, state, "nothing to ship", "round recorded as no changes");
+      return AgentReport.NO_CHANGES;
+    }
+    return claimed;
+  }
+
+  private boolean holdsWork(Reported said, TaskState task) {
+    boolean unshippedWork =
+        StageStatuses.awaitsReview(said.status())
+            && !task.placement().hasReviewRequest()
+            && !handBack.nothingToShip(task);
+    return handBack.anyUncommitted(task) || unshippedWork;
+  }
+
+  private static void overruled(String taskId, TaskState task, String cause, String effect) {
+    log.atInfo()
+        .setMessage("report overruled")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", cause)
+        .addKeyValue("effect", effect)
+        .log();
   }
 
   private void seeHead(String taskId) {

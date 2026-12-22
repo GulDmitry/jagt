@@ -176,7 +176,8 @@ public class FlowEngine {
         Facts.Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())
             .withRepoRequested(task.work().asksForRepository())
-            .withSeveralRepos(task.repos().size() > 1),
+            .withSeveralRepos(task.repos().size() > 1)
+            .withNothingToShip(Facts.nothingToShip(task)),
         Facts.Reach.defaults()
             .withScenarios(
                 capabilities.of(TaskAction.SCENARIOS).map(TaskCapability::offered).orElse(false))

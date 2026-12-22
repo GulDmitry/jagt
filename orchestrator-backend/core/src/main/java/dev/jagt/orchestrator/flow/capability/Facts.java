@@ -3,8 +3,10 @@ package dev.jagt.orchestrator.flow.capability;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -63,6 +65,13 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
         && !deployLive(task);
   }
 
+  /** A hand-back that changed nothing and has no request to carry: ship would find nothing. */
+  public static boolean nothingToShip(TaskState task) {
+    return task.standing().status() == TaskStatus.REVIEW_PENDING
+        && task.standing().report() == AgentReport.NO_CHANGES
+        && !task.placement().hasReviewRequest();
+  }
+
   public static Facts projected(TaskState task) {
     return new Facts(
         Delivery.defaults()
@@ -80,7 +89,8 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
         Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())
             .withRepoRequested(task.work().asksForRepository())
-            .withSeveralRepos(task.repos().size() > 1),
+            .withSeveralRepos(task.repos().size() > 1)
+            .withNothingToShip(nothingToShip(task)),
         Reach.defaults());
   }
 
@@ -128,11 +138,12 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean repoRequested,
       boolean severalRepos,
       boolean unshipped,
+      boolean nothingToShip,
       Supplier<Optional<String>> distrust,
       Supplier<Optional<String>> findingsOpen) {
 
     public static Workspace defaults() {
-      return new Workspace(false, false, false, false, Optional::empty, Optional::empty);
+      return new Workspace(false, false, false, false, false, Optional::empty, Optional::empty);
     }
   }
 

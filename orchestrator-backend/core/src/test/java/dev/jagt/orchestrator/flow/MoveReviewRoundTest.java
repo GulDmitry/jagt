@@ -100,19 +100,37 @@ class MoveReviewRoundTest {
   }
 
   @Test
-  void asksTheHumanToShipRoundThatChangedNothingBeforeAnyRequestExists() {
+  void asksTheHumanToCloseRoundThatChangedNothingAndHasNoRequest() {
+    Facts nothingToShip =
+        Facts.defaults().withWorkspace(Facts.Workspace.defaults().withNothingToShip(true));
+
+    Move move =
+        Move.forTask(
+            rules,
+            TaskStatus.REVIEW_PENDING,
+            nothingToShip,
+            RoundState.of(AgentReport.NO_CHANGES, false),
+            false);
+
+    assertThat(move.owner()).isEqualTo(Owner.YOU);
+    assertThat(move.primary()).isEqualTo(TaskAction.DONE);
+    assertThat(move.hint()).contains("done closes the task");
+    assertThat(move.ask()).isEqualTo("close the task");
+    assertThat(move.actions()).doesNotContain(TaskAction.SHIP);
+  }
+
+  @Test
+  void offersShipOnRoundWithWorkWhenNothingIsMeasuredToBeMissing() {
     Move move =
         Move.forTask(
             rules,
             TaskStatus.REVIEW_PENDING,
             Facts.defaults(),
-            RoundState.of(AgentReport.NO_CHANGES, false),
+            RoundState.of(AgentReport.PLAIN, false),
             false);
 
-    assertThat(move.owner()).isEqualTo(Owner.YOU);
-    assertThat(move.primary()).isEqualTo(TaskAction.SHIP);
-    assertThat(move.hint()).contains("ship opens the review request");
-    assertThat(move.ask()).isEqualTo("open the review request");
+    assertThat(move.actions()).contains(TaskAction.SHIP);
+    assertThat(move.ask()).isEqualTo("review and ship");
   }
 
   @Test
