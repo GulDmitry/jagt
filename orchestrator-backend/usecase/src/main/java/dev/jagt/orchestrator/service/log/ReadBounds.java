@@ -10,7 +10,14 @@ import java.util.List;
 /** What a read of a growing record returns, kept within a byte or character bound. */
 public final class ReadBounds {
 
+  private static final int RECORD_BYTES = 64 * 1024;
+
   private ReadBounds() {}
+
+  /** The whole lines of a record file's last 64 KiB, oldest first. */
+  public static List<String> recordLines(Path file) throws IOException {
+    return lastLines(file, RECORD_BYTES).lines().toList();
+  }
 
   /** The whole lines of a file's last bytes, so a read of a growing log holds no whole file. */
   public static String lastLines(Path file, int maxBytes) throws IOException {
