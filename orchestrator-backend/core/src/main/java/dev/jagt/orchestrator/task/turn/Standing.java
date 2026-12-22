@@ -3,7 +3,8 @@ package dev.jagt.orchestrator.task.turn;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.jagt.orchestrator.task.TaskState;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -29,7 +30,7 @@ public record Standing(
     List<StatusChange> history,
     // The last beat of each step in flight, by step id.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, StepBeat> beats,
-    // What the reconcile row still holds for a task: its open claim and any stop it owes.
+    // The open claim and the stops owed, which stay until they are written.
     @Nullable Pending pending) {
 
   /**
@@ -89,17 +90,36 @@ public record Standing(
     return pending == null ? null : pending.claim();
   }
 
-  /** A stop a writer recorded for the row to write, or null. */
+  /** The oldest stop owed, or null. */
   public @Nullable TaskStop pendingStop() {
-    return pending == null ? null : pending.pendingStop();
+    return pending == null || pending.owedStops().isEmpty() ? null : pending.owedStops().getFirst();
   }
 
   public Standing withClaim(@Nullable PendingClaim claim) {
-    return withPending(new Pending(claim, pendingStop()));
+    return withPending(new Pending(claim, owedStops()));
   }
 
-  public Standing withPendingStop(@Nullable TaskStop stop) {
-    return withPending(new Pending(claim(), stop));
+  /** Owes {@code stop} after every stop already owed. */
+  public Standing withOwedStop(TaskStop stop) {
+    List<TaskStop> owed = new ArrayList<>(owedStops());
+    owed.add(stop);
+    return withPending(new Pending(claim(), owed));
+  }
+
+  /** Drops the oldest stop owed of {@code trigger}; the others stay. */
+  public Standing withoutOwedStop(TaskStop.Trigger trigger) {
+    List<TaskStop> owed = new ArrayList<>(owedStops());
+    owed.stream().filter(stop -> stop.trigger() == trigger).findFirst().ifPresent(owed::remove);
+    return withPending(new Pending(claim(), owed));
+  }
+
+  public Standing withoutOwedStops() {
+    return withPending(new Pending(claim(), List.of()));
+  }
+
+  /** Every stop owed, oldest first. */
+  public List<TaskStop> owedStops() {
+    return pending == null ? List.of() : pending.owedStops();
   }
 
   private Standing withPending(@Nullable Pending changed) {
@@ -205,10 +225,18 @@ public record Standing(
         .beats(Map.of());
   }
 
-  /** The row's pending facts: an open claim and a stop it owes. */
+  /** The open claim and the stops owed, oldest first. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Pending(@Nullable PendingClaim claim, @Nullable TaskStop pendingStop) {}
+  public record Pending(
+      @Nullable PendingClaim claim,
+      @JsonInclude(JsonInclude.Include.NON_EMPTY) @JsonSetter(nulls = Nulls.AS_EMPTY)
+          List<TaskStop> owedStops) {
+
+    public Pending {
+      owedStops = List.copyOf(owedStops);
+    }
+  }
 
   /**
    * A claim a headless role wrote and opened a turn for: the task before and after the claim, and
@@ -228,17 +256,6 @@ public record Standing(
         AgentReport report,
         PlanGate planGate,
         boolean planApproved,
-        @Nullable Deployment deployment) {
-
-      public static Saved of(TaskState task) {
-        return new Saved(
-            task.standing().status(),
-            task.standing().message(),
-            task.standing().report(),
-            task.gate().planGate(),
-            task.gate().planApproved(),
-            task.work().deployment());
-      }
-    }
+        @Nullable Deployment deployment) {}
   }
 }

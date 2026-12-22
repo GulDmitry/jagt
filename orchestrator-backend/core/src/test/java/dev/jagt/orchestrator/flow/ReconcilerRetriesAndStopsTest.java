@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -74,7 +75,7 @@ class ReconcilerRetriesAndStopsTest {
     TaskStop owed = new TaskStop(trigger, 5L, "the fact's own words");
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .standing(sb -> sb.pending(new Standing.Pending(null, owed)))
+            .standing(sb -> sb.pending(new Standing.Pending(null, List.of(owed))))
             .build();
     Reconciler reconciler =
         new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
