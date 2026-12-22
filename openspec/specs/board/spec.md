@@ -188,9 +188,9 @@ The Master's and every role's log, the session log and the `tail` report SHALL r
 One block per entry, newest on top, a 6px gap; time (`HH:MM:SS` UTC) and INFO level `--muted`, WARN and ERROR `--danger`, message `--text`.
 The legend has a row for the muted time and one for a danger entry. The session tab's `.screen` stays in terminal order.
 #### Scenario: A log
-- **WHEN** the human opens the Master's log holding a refusal, a move and a note
-- **THEN** the newest entry is on top, a visible gap separates entries, the refusal is `--danger` and each time is muted
+- **WHEN** a human opens the Master's log with a refusal, a move and a note; **THEN** newest on top, a gap between, refusal `--danger`, times muted
 - **WHEN** entries arrive while the human has scrolled down; **THEN** the entries being read stay in view
+- **WHEN** a press on ABC-42 (`p3`) answers; **THEN** its toast and log row link `p3 ABC-42` to it in a new tab; a global command's row has none
 
 ### Requirement: Three timers remain
 Three timers SHALL remain, counted by `board-timers`. `ui/controls.js` repaints every 15s, for the ACTIVE clock. `ui/tabs.js` re-reads the

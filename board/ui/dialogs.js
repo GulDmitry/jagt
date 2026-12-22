@@ -4,7 +4,7 @@ import { refusal, text } from "../core/api.js";
 import { t } from "../core/i18n.js";
 import { toast } from "./toast.js";
 
-/** @typedef {{ path: string | null, about: string | null, body: string, extra: HTMLElement | null, log: boolean }} Showing */
+/** @typedef {{ path: string | null, about: string | null, body: string, extra: HTMLElement | null, log: boolean, rows?: import("../core/logline.js").Row[] }} Showing */
 
 /** @type {{ showing: Showing, asked: number, reread: number }} */
 const state = {
@@ -13,10 +13,7 @@ const state = {
   showing: { about: null, body: "", extra: null, log: false, path: null },
 };
 
-const stamp = () => {
-  state.asked += 1;
-  return state.asked;
-};
+const stamp = () => (state.asked += 1);
 
 /** @param {string} title @param {string} said @param {Showing} showing */
 const draw = (title, said, showing) => {
@@ -25,10 +22,11 @@ const draw = (title, said, showing) => {
   dialog.paint(title, said, showing);
 };
 
-/** @param {string} title @param {string} said @param {HTMLElement | null} [extra] @param {boolean} [log] */
-export const showReport = (title, said, extra = null, log = false) => {
+/** @param {string} title @param {string} said @param {{ extra?: HTMLElement | null, rows?: Showing["rows"] }} [options] */
+export const showReport = (title, said, { extra = null, rows } = {}) => {
   stamp();
-  draw(title, said, { about: null, body: said, extra, log, path: null });
+  const log = Boolean(rows);
+  draw(title, said, { about: null, body: said, extra, log, path: null, rows });
 };
 
 /** @param {string} path */

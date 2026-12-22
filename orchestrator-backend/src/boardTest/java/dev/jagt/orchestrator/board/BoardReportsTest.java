@@ -352,5 +352,39 @@ class BoardReportsTest extends BoardPageContext {
                 Pattern.compile("Focused ABC-1 again."), Pattern.compile("Focused ABC-1\\.")
               });
     }
+
+    @Test
+    void aPressedVerbToastAndLogRowNameItsTaskAndTheKeyOpensItInNewTab() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      when(getCommands().press("ABC-1", TaskAction.FOCUS, null))
+          .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
+      openLiveBoard();
+
+      button(getPage(), "Focus").click();
+      getPage().locator("#show-log").click();
+
+      assertThat(getPage().locator("#toasts a.task-link")).hasText("a1 ABC-1");
+      assertThat(getPage().locator("#report-body .log-line a.task-link")).hasText("a1 ABC-1");
+
+      try (Page opened =
+          getPage()
+              .context()
+              .waitForPage(() -> getPage().locator("#report-body a.task-link").click())) {
+        org.assertj.core.api.Assertions.assertThat(opened.url()).endsWith("?task=ABC-1");
+      }
+    }
+
+    @Test
+    void aGlobalCommandToastAndLogRowNameNoTask() {
+      openLiveBoard();
+
+      ask(getPage(), "unstop");
+      getPage().locator("#show-log").click();
+
+      assertThat(getPage().locator("#toasts .toast")).hasCount(1);
+      assertThat(getPage().locator("#toasts a.task-link")).hasCount(0);
+      assertThat(getPage().locator("#report-body .log-line")).hasCount(1);
+      assertThat(getPage().locator("#report-body a.task-link")).hasCount(0);
+    }
   }
 }

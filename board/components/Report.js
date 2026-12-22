@@ -35,10 +35,10 @@ const Part = ({ part }) => {
 export const Report = ({ parts }) =>
   parts.map((part) => html`<${Part} part=${part} />`);
 
-/** @param {{ said: string, taskIds: string[], log: boolean }} props */
-export const ReportBody = ({ said, taskIds, log }) => {
+/** @param {{ said: string, rows?: import("../core/logline.js").Row[], taskIds: string[], log: boolean }} props */
+export const ReportBody = ({ said, rows, taskIds, log }) => {
   if (log) {
-    return html`<${LogLines} said=${said} />`;
+    return html`<${LogLines} said=${said} rows=${rows} />`;
   }
   return html`<${Report} parts=${reportParts(said, taskIds)} />`;
 };

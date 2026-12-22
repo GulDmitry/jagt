@@ -56,12 +56,12 @@ public class ProjectsController {
 
   @PostMapping
   public ActionResult add(@RequestBody ProjectSetup.Entry entry) {
-    return new ActionResult(setup.add(entry));
+    return ActionResult.global(setup.add(entry));
   }
 
   @PutMapping("/{key}")
   public ActionResult edit(@PathVariable("key") String key, @RequestBody ProjectSetup.Entry entry) {
-    return new ActionResult(
+    return ActionResult.global(
         setup.edit(
             new ProjectSetup.Entry(
                 key,
@@ -76,6 +76,6 @@ public class ProjectsController {
 
   @DeleteMapping("/{key}")
   public ActionResult remove(@PathVariable("key") String key) {
-    return new ActionResult(removal.remove(key));
+    return ActionResult.global(removal.remove(key));
   }
 }
