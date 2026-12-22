@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
+import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -69,7 +70,16 @@ class RedCausesTest {
       when(reads.reading("ABC-42"))
           .thenReturn("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
 
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          causes.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  red,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
       assertThat(verdict.retryLeft()).isTrue();
@@ -92,7 +102,16 @@ class RedCausesTest {
                           new FailedJob("2", "unit-tests", "script_failure", false))),
                   TokenUsage.NONE));
 
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          causes.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  red,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verify(retries).clearAll("ABC-42");
@@ -104,7 +123,16 @@ class RedCausesTest {
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
           .thenReturn(Answer.failed(TokenUsage.NONE, "glab not logged in to host.invalid"));
 
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          causes.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  red,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verify(retries, never()).arm(any(), any(), any(), any(), any());
@@ -118,7 +146,16 @@ class RedCausesTest {
               new ReviewFacts.Pipeline("failed", "unit-tests", ""),
               new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
 
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", unaddressed, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          causes.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  unaddressed,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verifyNoInteractions(pipelines);
@@ -146,7 +183,10 @@ class RedCausesTest {
     void forgetsEveryRetryOnceTheRunWentGreen() {
       when(reads.applies("ABC-42")).thenReturn(true);
 
-      causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
+      causes.judge(
+          new RoundReading.Round(
+              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+          Pipeline.GREEN);
 
       verify(retries).clearAll("ABC-42");
     }
@@ -162,7 +202,10 @@ class RedCausesTest {
     void forgetsOnlyTheArmedRetryWhileTheRunIsStillGoing() {
       when(reads.applies("ABC-42")).thenReturn(true);
 
-      causes.judge("ABC-42", "shop", red, Pipeline.RUNNING);
+      causes.judge(
+          new RoundReading.Round(
+              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+          Pipeline.RUNNING);
 
       verify(retries).clearArmed("ABC-42");
     }
@@ -171,7 +214,10 @@ class RedCausesTest {
     void keepsTheRetriesOfDeployWhenTheReviewRequestOfTaskPastItsReviewReadsGreen() {
       when(reads.applies("ABC-42")).thenReturn(false);
 
-      causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
+      causes.judge(
+          new RoundReading.Round(
+              "ABC-42", "shop", "http://mr/1", red, "", new Generation(Generation.Kind.HEAD, "")),
+          Pipeline.GREEN);
 
       verify(retries, never()).clearArmed(any());
       verify(retries, never()).clearAll(any());
@@ -184,7 +230,16 @@ class RedCausesTest {
     void asksNothingOfTheHostWhenNoWaitIsConfigured() {
       RedCauses off = new RedCauses(pipelines, retries, reads, new InfraWaitProperties(List.of()));
 
-      RedCauses.Verdict verdict = off.judge("ABC-42", "shop", red, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          off.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  red,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verifyNoInteractions(pipelines);
@@ -194,7 +249,16 @@ class RedCausesTest {
     void armsNoRetryAndSetsNoStopWhereTheTaskDoesNotWaitOnItsChecks() {
       when(reads.applies("ABC-42")).thenReturn(false);
 
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+      RedCauses.Verdict verdict =
+          causes.judge(
+              new RoundReading.Round(
+                  "ABC-42",
+                  "shop",
+                  "http://mr/1",
+                  red,
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")),
+              Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
       verifyNoInteractions(pipelines);

@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.StatusSets;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
@@ -23,13 +22,14 @@ public class RoundOutcome {
   private final RoundRelay relay;
   private final ConfigService config;
 
-  public SweepResult settle(
-      String taskId, String project, String mrUrl, ReviewFacts r, String tip, Generation readAt) {
+  public SweepResult settle(RoundReading.Round round) {
     // THIS round's own read is what decides and what is relayed; the word the CARD carries is the
-    // last one
-    // a round managed to read, and a green nobody looked at must not mark the task REVIEWED.
-    String said = RoundRecord.orUnknown(r.pipeline().status());
-    RoundRecord.Recorded recorded = roundRecord.record(taskId, project, r, tip, readAt);
+    // last one a round managed to read, and a green nobody looked at must not mark the task
+    // REVIEWED.
+    String taskId = round.taskId();
+    String said = round.said();
+    ReviewFacts r = round.facts();
+    RoundRecord.Recorded recorded = roundRecord.record(round);
     if (recorded.stale()) {
       return new SweepResult(
           SweepResult.Kind.UNCHANGED,
@@ -60,24 +60,12 @@ public class RoundOutcome {
                   ? "waiting for an approval; `deploy` without one"
                   : "reviewed; `deploy` or `done`"));
     }
-    return open(
-        taskId,
-        mrUrl,
-        red.retryLeft() ? r.withoutChecks() : r,
-        said,
-        tip,
-        read.isEmpty(),
-        red.waiting());
+    return open(round, red.retryLeft() ? r.withoutChecks() : r, read.isEmpty(), red.waiting());
   }
 
-  private SweepResult open(
-      String taskId,
-      String mrUrl,
-      ReviewFacts r,
-      String said,
-      String tip,
-      boolean held,
-      String waiting) {
+  private SweepResult open(RoundReading.Round round, ReviewFacts r, boolean held, String waiting) {
+    String taskId = round.taskId();
+    String said = round.said();
     if (held
         && r.discussion().threads().isEmpty()
         && !r.discussion().awaitingReviewer().isEmpty()) {
@@ -102,6 +90,6 @@ public class RoundOutcome {
                   ? ", nothing unresolved yet, not approved — waiting"
                   : " on infrastructure, nothing unresolved — retry armed (" + waiting + ")"));
     }
-    return relay.relay(taskId, RoundSource.REQUEST, mrUrl, r, said, tip);
+    return relay.relay(taskId, RoundSource.REQUEST, round.mrUrl(), r, said, round.tip());
   }
 }

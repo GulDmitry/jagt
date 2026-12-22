@@ -1,8 +1,7 @@
 package dev.jagt.orchestrator.service.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -47,7 +46,12 @@ class ReviewSweepServiceRepositoriesTest {
     when(reviewRound.read("ABC-42", "web", "http://mr/web"))
         .thenReturn(new Answer<>(Optional.of(threads), TokenUsage.NONE));
     RoundOutcome outcome = mock(RoundOutcome.class);
-    when(outcome.settle(eq("ABC-42"), eq("web"), eq("http://mr/web"), eq(threads), any(), any()))
+    when(outcome.settle(
+            argThat(round ->
+                "ABC-42".equals(round.taskId())
+                    && "web".equals(round.project())
+                    && "http://mr/web".equals(round.mrUrl())
+                    && round.facts().equals(threads))))
         .thenReturn(
             new ReviewSweepService.SweepResult(
                 ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));

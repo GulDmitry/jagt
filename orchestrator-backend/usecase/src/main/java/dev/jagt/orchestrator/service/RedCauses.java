@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
-import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -42,15 +41,17 @@ public class RedCauses {
     }
   }
 
-  public Verdict judge(String taskId, String project, ReviewFacts facts, Pipeline checks) {
+  public Verdict judge(RoundReading.Round round, Pipeline checks) {
+    String taskId = round.taskId();
     if (checks != Pipeline.RED) {
       clearRetries(taskId, checks);
       return Verdict.CODE;
     }
-    if (facts.pipeline().url().isBlank() || !reads.applies(taskId)) {
+    String url = round.facts().pipeline().url();
+    if (url.isBlank() || !reads.applies(taskId)) {
       return Verdict.CODE;
     }
-    return judgeRed(taskId, project, facts.pipeline().url());
+    return judgeRed(taskId, round.project(), url);
   }
 
   /**

@@ -119,7 +119,7 @@ public class RoundReading {
     }
     return kept.isEmpty()
         ? noRequest(taskId)
-        : roundOf(kept, rounds, tip, Generation.of(Generation.Kind.HEAD, started));
+        : roundOf(taskId, kept, rounds, tip, Generation.of(Generation.Kind.HEAD, started));
   }
 
   private static Refused unreadable(TaskRepo repo, Answer<ReviewFacts> answer) {
@@ -154,7 +154,7 @@ public class RoundReading {
   }
 
   private static Round roundOf(
-      List<TaskRepo> kept, List<ReviewFacts> read, String tip, Generation head) {
+      String taskId, List<TaskRepo> kept, List<ReviewFacts> read, String tip, Generation head) {
     List<ReviewFacts> rounds =
         kept.size() == 1
             ? read
@@ -163,6 +163,7 @@ public class RoundReading {
                     RoundMerging.named(Objects.requireNonNull(kept.get(i).project()), read.get(i)))
                 .toList();
     return new Round(
+        taskId,
         RoundMerging.checkedProject(kept, rounds),
         kept.stream().map(TaskRepo::mrUrl).collect(Collectors.joining(", ")),
         RoundMerging.merged(rounds),
@@ -188,6 +189,12 @@ public class RoundReading {
    * readAt} the head the task had when the read began.
    */
   public record Round(
-      String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
-      implements ReadOutcome {}
+      String taskId, String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
+      implements ReadOutcome {
+
+    /** What the round's own read says of the checks: the word the sweep decides and relays by. */
+    public String said() {
+      return RoundRecord.orUnknown(facts.pipeline().status());
+    }
+  }
 }
