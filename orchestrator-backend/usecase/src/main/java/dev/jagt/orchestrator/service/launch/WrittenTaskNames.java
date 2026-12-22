@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.launch;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
+import dev.jagt.orchestrator.service.assistant.prompt.CommandPrompts;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -21,7 +22,10 @@ public class WrittenTaskNames {
   private final UsageTracker usage;
 
   public Named name(String written) {
-    Answer<String> summary = namer.nameBranch(written);
+    Answer<String> summary =
+        written.isBlank()
+            ? Answer.unavailable()
+            : namer.nameBranch(CommandPrompts.branchName(written));
     String summarised = summary.facts().map(TaskName::summarised).orElse(null);
     return new Named(summarised != null ? summarised : TaskName.from(written), summary.usage());
   }

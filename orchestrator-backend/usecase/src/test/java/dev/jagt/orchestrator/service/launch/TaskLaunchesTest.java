@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.launch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -117,7 +118,7 @@ class TaskLaunchesTest {
     @Test
     void chargesTheNamingCallToTheTaskOnceItExists() {
       TokenUsage spent = TokenUsage.ofCall(2_000, 0, 20, 0.01);
-      when(namer.nameBranch("upgrade the linter"))
+      when(namer.nameBranch(contains("<request>upgrade the linter</request>")))
           .thenReturn(new Answer<>(Optional.of("upgrade linter"), spent));
       when(branches.freeTaskName("upgrade-linter", List.of("group-a")))
           .thenReturn("upgrade-linter");
@@ -194,7 +195,7 @@ class TaskLaunchesTest {
     @Test
     void namesBranchOfPromptWhatTheWorkDoesNotItsComplaintOpening() {
       String prompt = "the linter was updated and there are a lot of new warnings, fix them";
-      when(namer.nameBranch(prompt))
+      when(namer.nameBranch(contains("<request>" + prompt + "</request>")))
           .thenReturn(new Answer<>(Optional.of("upgrade linter"), TokenUsage.NONE));
       when(branches.freeTaskName("upgrade-linter", List.of("group-a")))
           .thenReturn("upgrade-linter");

@@ -91,7 +91,11 @@ class CommandMappingEvalTest {
     DoubleAdder paid = new DoubleAdder();
     Supplier<Answer<CommandProposal>> asked =
         () -> {
-          Answer<CommandProposal> answer = assistant.mapCommand(expected.request(), board.menu());
+          Answer<CommandProposal> answer =
+              assistant.mapCommand(
+                  dev.jagt.orchestrator.service.assistant.prompt.CommandPrompts.map(
+                      expected.request(), board.menu()),
+                  board.menu());
           paid.add(answer.usage().costUsd());
           return answer;
         };

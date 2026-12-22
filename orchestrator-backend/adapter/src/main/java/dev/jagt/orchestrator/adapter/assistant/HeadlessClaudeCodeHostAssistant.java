@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.DATA_RULE;
-import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.FAILURE_RULE;
+import static dev.jagt.orchestrator.service.assistant.prompt.ReadRules.FAILURE;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
@@ -42,7 +42,7 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
             + " whichever the URL points to).</task>\n"
             + "<rules>Return exists=true with its source branch as sourceBranch, the branch it"
             + " merges INTO as targetBranch, and its title."
-            + FAILURE_RULE
+            + FAILURE
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
@@ -104,7 +104,7 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         listing you could not get is pipelineStatus=unknown with failure="" and its cause in pipelineFailure.</failure>
         Respond directly, no preamble.\
         """
-            .formatted(mrUrl, (FAILURE_RULE + DATA_RULE).strip());
+            .formatted(mrUrl, (FAILURE + DATA_RULE).strip());
     return claude
         .read(
             prompt, ReviewRead.SCHEMA.json(), mrUrl, AssistantCallKind.REVIEW_SWEEP, REVIEW_TIMEOUT)

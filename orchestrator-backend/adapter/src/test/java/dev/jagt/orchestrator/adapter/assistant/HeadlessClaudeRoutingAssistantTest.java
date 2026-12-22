@@ -29,7 +29,8 @@ class HeadlessClaudeRoutingAssistantTest {
   void asksNothingWhereTheQuestionNamesNoRepository() {
     var answer =
         assistant.routeProject(
-            RoutingQuestion.defaults().withItem(TicketFacts.defaults().withKey("ABC-42")));
+            RoutingQuestion.defaults().withItem(TicketFacts.defaults().withKey("ABC-42")),
+            "place ABC-42");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(runner.issued()).isEmpty();
@@ -37,7 +38,7 @@ class HeadlessClaudeRoutingAssistantTest {
 
   @Test
   void asksNothingWhereThereIsNoQuestion() {
-    var answer = assistant.routeProject(null);
+    var answer = assistant.routeProject(null, "place ABC-42");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(runner.issued()).isEmpty();
@@ -53,56 +54,26 @@ class HeadlessClaudeRoutingAssistantTest {
         assistant.routeProject(
             RoutingQuestion.defaults()
                 .withItem(TicketFacts.defaults().withKey("ABC-42").withTitle("VAT is wrong"))
-                .withProjects(Map.of("ledger", "invoicing")));
+                .withProjects(Map.of("ledger", "invoicing")),
+            "place ABC-42");
 
     assertThat(answer.facts()).contains(new RoutingAnswer("ledger", "invoice sums"));
   }
 
   @Test
-  void listsEachRepositoryTheRulesAndThePrecedentsInThePrompt() {
+  void asksTheModelThePromptItWasGiven() {
     assistant.routeProject(
         RoutingQuestion.defaults()
-            .withItem(TicketFacts.defaults().withKey("ABC-42").withTitle("VAT is wrong"))
-            .withProjects(Map.of("ledger", "invoicing"))
-            .withRules(List.of("VAT goes to ledger"))
-            .withPrecedents(List.of("ABC-7 was done in ledger")));
+            .withItem(TicketFacts.defaults().withKey("ABC-42"))
+            .withProjects(Map.of("ledger", "invoicing")),
+        "place ABC-42");
 
-    List<String> command = runner.command();
-    String rules =
-        """
-        Rules this install has written, which outrank everything above:
-        VAT goes to ledger
-        """;
-    String precedents =
-        """
-        Items finished before, and the repository each was done in:
-        ABC-7 was done in ledger
-        """;
-    assertThat(command)
-        .anySatisfy(argument ->
-            assertThat(argument)
-                .contains("- ledger: invoicing")
-                .contains(rules)
-                .contains(precedents));
-  }
-
-  @Test
-  void leavesTheRuleAndPrecedentSectionsOutWhereThereAreNone() {
-    assistant.routeProject(
-        RoutingQuestion.defaults()
-            .withItem(TicketFacts.defaults().withKey("ABC-42").withTitle("VAT is wrong"))
-            .withProjects(Map.of("ledger", "invoicing")));
-
-    List<String> command = runner.command();
-    assertThat(command)
-        .noneMatch(argument ->
-            argument.contains("Rules this install has written")
-                || argument.contains("Items finished before"));
+    assertThat(runner.command()).contains("place ABC-42");
   }
 
   @Test
   void asksNothingAboutStaleRuleWhereNoRuleIsWritten() {
-    var answer = assistant.staleRule("ABC-42", "ledger", List.of());
+    var answer = assistant.staleRule("ABC-42", List.of(), "find the rule");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(runner.issued()).isEmpty();
@@ -110,7 +81,7 @@ class HeadlessClaudeRoutingAssistantTest {
 
   @Test
   void asksNothingAboutStaleRuleWhereAnArgumentIsMissing() {
-    var answer = assistant.staleRule(null, "ledger", List.of("VAT goes to ledger"));
+    var answer = assistant.staleRule(null, List.of("VAT goes to ledger"), "find the rule");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(runner.issued()).isEmpty();
@@ -121,21 +92,15 @@ class HeadlessClaudeRoutingAssistantTest {
     runner.answering(
         new Processes.Result(0, "{\"structured_output\":{\"rule\":\"VAT goes to ledger\"}}", ""));
 
-    var answer = assistant.staleRule("ABC-42", "shop", List.of("VAT goes to ledger"));
+    var answer = assistant.staleRule("ABC-42", List.of("VAT goes to ledger"), "find the rule");
 
     assertThat(answer.facts()).contains("VAT goes to ledger");
-    List<String> command = runner.command();
-    assertThat(command)
-        .anySatisfy(argument ->
-            assertThat(argument)
-                .contains("ABC-42")
-                .contains("'shop'")
-                .contains("VAT goes to ledger"));
+    assertThat(runner.command()).contains("find the rule");
   }
 
   @Test
   void asksNothingAboutTwinRulesWhereFewerThanTwoAreWritten() {
-    var answer = assistant.sameRules(List.of("VAT goes to ledger"));
+    var answer = assistant.sameRules(List.of("VAT goes to ledger"), "pair the rules");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(runner.issued()).isEmpty();
@@ -150,7 +115,8 @@ class HeadlessClaudeRoutingAssistantTest {
                 + " to ledger\"}}",
             ""));
 
-    var answer = assistant.sameRules(List.of("VAT goes to ledger", "VAT sums to ledger"));
+    var answer =
+        assistant.sameRules(List.of("VAT goes to ledger", "VAT sums to ledger"), "pair the rules");
 
     assertThat(answer.facts()).contains(new RulePair("VAT goes to ledger", "VAT sums to ledger"));
   }
