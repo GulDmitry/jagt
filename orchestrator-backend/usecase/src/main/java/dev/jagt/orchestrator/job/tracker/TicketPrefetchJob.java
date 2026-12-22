@@ -35,7 +35,7 @@ public class TicketPrefetchJob implements TaskJob {
 
   @Override
   public String describe() {
-    return "read each working task's ticket once, for the arbiter's next review of it";
+    return "read each working task's ticket once per stint, for the arbiter's next review of it";
   }
 
   @Override
