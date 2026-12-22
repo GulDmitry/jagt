@@ -174,13 +174,13 @@ public class RunningJarWatch implements BackgroundJob {
 
   private Finding checkJar(Path jar, Watch watched) throws IOException {
     Watch current = inspect(jar);
-    if (current == null) {
-      return Finding.CORRUPT;
-    }
-    if (!current.resolved().equals(watched.resolved())) {
+    if (current != null && !current.resolved().equals(watched.resolved())) {
       return Finding.NEWER;
     }
-    return rewritten(watched.atStartup(), current.atStartup()) ? Finding.CORRUPT : Finding.NONE;
+    Watch file = current != null ? current : inspect(watched.resolved());
+    return file == null || rewritten(watched.atStartup(), file.atStartup())
+        ? Finding.CORRUPT
+        : Finding.NONE;
   }
 
   private static @Nullable Watch inspect(Path jar) throws IOException {

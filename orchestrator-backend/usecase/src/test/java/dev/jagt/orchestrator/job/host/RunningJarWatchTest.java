@@ -161,6 +161,22 @@ class RunningJarWatchTest {
     }
 
     @Test
+    void staysQuietWhileTheStagedLinkIsMissingAndItsTargetUntouched(@TempDir Path dir)
+        throws Exception {
+      Path staged = dir.resolve("jagt-run-20260819-120000.jar");
+      Files.writeString(staged, "first build");
+      Path link = dir.resolve("jagt-run.jar");
+      Files.createSymbolicLink(link, staged);
+      when(host.jar()).thenReturn(Optional.of(link));
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      Files.delete(link);
+
+      watch.run();
+
+      verifyNoInteractions(notifications);
+    }
+
+    @Test
     void reportsTheResolvedStagedTargetRewrittenAsCorrupt(@TempDir Path dir) throws Exception {
       Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
