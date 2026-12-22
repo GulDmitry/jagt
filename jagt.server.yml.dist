@@ -24,6 +24,7 @@ orchestrator:
   agent:
     # routes: {chore: 2}  # agent.routes: docs/configuration.md#choosing-models
     contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
+    freshStartCap: 10                          # agent.freshStartCap: fresh starts for the context limit one task takes before it stops and asks; below 1: 10
     sandbox:
       enabled: false                           # agent.sandbox
     # visualize:

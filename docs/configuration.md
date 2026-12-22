@@ -83,6 +83,9 @@ single-module repo's own `.env`.
 **`agent.contextLimit`** (default `150000`, `0` never) sends a prompt to a fresh session of the task when the session's last call
 held more tokens of context: every call resends its whole context. A session whose context is unread keeps the prompt.
 
+**`agent.freshStartCap`** (default `10`, below `1` means `10`) bounds those fresh starts per task. Past it no session starts and the task
+stops, naming the count; a lift allows as many again.
+
 **`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the code default and the server starter's) or
 `herdr` (the desktop starter's).
 Startup refuses a herdr whose API protocol is not the one jagt was built against.

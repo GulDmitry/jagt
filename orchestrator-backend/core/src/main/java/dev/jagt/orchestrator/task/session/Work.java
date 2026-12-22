@@ -170,6 +170,10 @@ public record Work(
     return toBuilder().session(session.withTier(tier)).build();
   }
 
+  public Work withFreshStarts(int count, long at) {
+    return toBuilder().session(session.withFreshStarts(count, at)).build();
+  }
+
   public Work withCli(@Nullable String cli) {
     return toBuilder().session(session.withCli(cli)).build();
   }

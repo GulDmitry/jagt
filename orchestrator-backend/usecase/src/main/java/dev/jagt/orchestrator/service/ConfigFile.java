@@ -373,7 +373,7 @@ public record ConfigFile(
     public static AgentConfig defaults() {
       return new AgentConfig(
           new Models(null, null, null),
-          new Cadence(null, null, null, null, null, null),
+          new Cadence(null, null, null, null, null, null, null),
           null,
           null,
           null,
@@ -408,6 +408,12 @@ public record ConfigFile(
     public int contextLimitOrDefault() {
       Integer written = cadence.contextLimit();
       return written == null ? 150_000 : written;
+    }
+
+    /** Fresh starts for the context limit one task may take before it stops; below one: ten. */
+    public int freshStartCapOrDefault() {
+      Integer written = cadence.freshStartCap();
+      return written == null || written < 1 ? 10 : written;
     }
 
     /**
@@ -522,7 +528,8 @@ public record ConfigFile(
         @Nullable String notesEvery,
         @Nullable String submitWait,
         @Nullable String draftPoll,
-        @With(AccessLevel.NONE) @Nullable Integer contextLimit) {}
+        @With(AccessLevel.NONE) @Nullable Integer contextLimit,
+        @With(AccessLevel.NONE) @Nullable Integer freshStartCap) {}
   }
 
   /** Both lists add to what jagt always allows; neither replaces it. */

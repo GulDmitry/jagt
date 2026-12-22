@@ -92,6 +92,12 @@ const STOPS = [
     "deploy pipeline cannot be read",
     "Check that the code host's CLI can list the deploy commit's pipelines",
   ],
+  [
+    "FRESH_STARTS",
+    "GUARD",
+    "too many fresh sessions",
+    "The task outgrew its sessions: split it, or raise agent.freshStartCap",
+  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 

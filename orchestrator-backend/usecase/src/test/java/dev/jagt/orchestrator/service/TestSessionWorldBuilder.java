@@ -17,6 +17,7 @@ import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTypi
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 
 import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -43,7 +44,8 @@ public record TestSessionWorldBuilder(Path root) {
                 sessionLaunch().build(config, state, host.runtime(), new FakeRungProvisioning()));
     DraftReads drafts = draftReads().build(config, host.screen(), host.input(), state, roles);
     SessionActivity activity = sessionActivity().build(config, state, roles, windows, drafts);
-    FreshStarts starts = freshStarts().build(windows, drafts, state, roles, carried);
+    FreshStarts starts =
+        freshStarts().build(windows, drafts, state, roles, carried, config, new FakeClock());
     SessionNudges nudges = sessionNudges().build(state, windows, activity, drafts, starts);
     SessionRelay relay =
         sessionRelay()

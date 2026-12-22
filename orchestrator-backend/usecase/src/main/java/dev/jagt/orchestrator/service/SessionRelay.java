@@ -62,8 +62,7 @@ public class SessionRelay {
       return false;
     }
     delivery.write(id, task, instructionsUnder(id, task, addition));
-    freshStarts.startFresh(id, task, reason.cause(), null);
-    return true;
+    return freshStarts.startFresh(id, task, reason.cause(), null);
   }
 
   String under(String taskId, String addition, FreshReason reason) {
