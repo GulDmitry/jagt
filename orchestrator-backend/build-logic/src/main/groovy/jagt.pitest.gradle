@@ -170,12 +170,17 @@ def survivorsTask = tasks.register('pitestDiffSurvivors', dev.jagt.gradle.pitest
 targets.keySet().each { module ->
     project(module).tasks.named('pitest') { inputs.file(changedLinesFile).withPathSensitivity(PathSensitivity.NONE) }
 }
+def quick = dev.jagt.gradle.quick.QuickRun.requested(providers)
 tasks.register('pitestDiff') {
     def lines = changedLines
-    if (lines) {
+    if (lines && !quick) {
         dependsOn survivorsTask
     }
     doLast {
+        if (quick) {
+            println 'pitestDiff: skipped under -Pquick, the session batch and the release gate run it'
+            return
+        }
         if (!lines) {
             println "pitestDiff: no main line changed against ${base}"
             return
@@ -188,7 +193,7 @@ def gateTests = allprojects.collect { it == rootProject ? ':test' : "${it.path}:
 // A `--tests` run executes part of the suite, so mutating after it proves nothing.
 def filteredRun = gradle.startParameter.taskNames.contains('--tests')
 allprojects {
-    if (!filteredRun) {
+    if (!filteredRun && !quick) {
         tasks.matching { it.name == 'test' }.configureEach { finalizedBy ':pitestDiff' }
     }
     tasks.matching { it.name == 'pitest' }.configureEach { mustRunAfter gateTests }

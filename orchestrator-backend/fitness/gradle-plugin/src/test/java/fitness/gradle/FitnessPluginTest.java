@@ -94,6 +94,44 @@ class FitnessPluginTest {
   }
 
   @Test
+  void theTestReachReportMergesNoModuleWhoseJacocoAgentIsOff() throws IOException {
+    Files.writeString(
+        project.resolve("settings.gradle"), "rootProject.name = 'sample'\ninclude 'ran'");
+    Files.writeString(
+        project.resolve("fitness.yml"),
+        """
+        schema: 1
+        technical:
+          maintainability:
+            testability:
+              test-reach: { engine: tool, tool: jacoco, measure: unreached-classes-with-branch, governs: count, max: 0 }
+        """);
+    Files.writeString(
+        project.resolve("build.gradle"),
+        """
+        plugins { id 'java'; id 'jacoco'; id 'fitness' }
+        fitness { file = layout.projectDirectory.file('fitness.yml') }
+        subprojects { apply plugin: 'java'; apply plugin: 'jacoco'; test { jacoco.enabled = false } }
+        tasks.register('show') {
+            mustRunAfter(':ran:test')
+            doLast { println "merged=${tasks.testReachReport.executionData.files*.parentFile*.parentFile*.parentFile*.name.sort()}" }
+        }
+        """);
+    Files.createDirectories(project.resolve("ran/build/jacoco"));
+    Files.writeString(project.resolve("ran/build/jacoco/test.exec"), "left by a covered run");
+
+    String output =
+        GradleRunner.create()
+            .withProjectDir(project.toFile())
+            .withPluginClasspath()
+            .withArguments(":ran:test", "show", "-q")
+            .build()
+            .getOutput();
+
+    assertThat(output).contains("merged=[]");
+  }
+
+  @Test
   void limitsNoTaskAndRegistersNoTimeRowWhenTheBuildIsUntimed() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
