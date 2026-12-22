@@ -18,17 +18,17 @@ in a project saw the code and a commit message, nothing of what was decided. jag
 - What jagt does lives in `openspec/specs/<capability>/spec.md`: a rule is a requirement, a situation a scenario.
   Code conventions stay in `docs/rules/`, the why in `docs/decisions/`.
 - In any repository holding `openspec/`, a hand-back at REVIEW_PENDING is refused until the task's change validates
-  strict, or says `skip_specs: true` (`HandBack.specsOwed`).
+  strict and a trial archive on a copy applies it, or says `skip_specs: true` (`HandBack.specsOwed`).
 - `ship` folds the change into the main specs before the session commits (`SpecFold`), so the delta travels in the
   request with the code and the base branch stays read-only.
-- The CLI is a vendor: only `adapter/worktree/OpenSpec` names it, telemetry off.
+- The CLI is a vendor: only `adapter/worktree/OpenSpec` and `OpenSpecCli` name it, telemetry off, 2.4.2 or newer.
 
 ## Rejected
 
-- The `/opsx:*` commands driving the cycle: a prompted convention, one vendor's, where a refusal is a hard contract.
 - Archiving after `deploy`: jagt would have to write the task branch itself.
 - Gating PLAN_PENDING: a plan lists the change, written after approval ([0059](0059-plan-first-is-jagts-gate-not-the-clis-plan-mode.md)).
-- Specs without code anchors, as OpenSpec advises: the anchor is how a reader finds the enforcer.
+- Specs without code anchors: OpenSpec's writing guide advises against naming classes in a requirement, yet `SpecSymbolsTest`
+  fails a spec naming a renamed symbol, so a refactor cannot leave a spec stale.
 
 ## Reopen when
 

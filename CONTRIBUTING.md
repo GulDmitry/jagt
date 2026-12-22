@@ -7,7 +7,7 @@ Any CLI, any model: it reads `AGENTS.md`, whose rules bind the work in full.
 
 ## You, the developer
 
-1. Install JDK 25, git, `gh` logged in to your GitHub account, Node, `npm i -g @fission-ai/openspec@1.16.1`, and an agent CLI.
+1. Install JDK 25, git, `gh` logged in to your GitHub account, Node, `npm i -g @fission-ai/openspec@2.4.2`, and an agent CLI.
 2. Fork `GulDmitry/jagt`, clone your fork, open your agent CLI in it.
 3. Say: `take a jagt help-wanted issue`, or `continue jagt issue <n>` in any later session.
 4. You choose the issue and answer your agent's questions. You wait for the maintainer twice: the spec, then the review.

@@ -24,7 +24,7 @@ Work in a full jagt checkout: the image builds from it with Gradle, a download o
    A failed clone does not hold readiness (step 5): the board's head names the cause; jagt retries every minute.
    Later starts ignore the `.dist`: edit `/data/jagt.yml` instead (`docker compose cp jagt:/data/jagt.yml .`, edit, copy back, restart).
 4. **Give the image an agent.** The compose image holds no agent CLI, so a task cannot start on it.
-   Uncomment the Node block and your agent CLI's block in `examples/agent-image.Dockerfile`, then build `jagt-base` first and layer it:
+   Uncomment the Node, agent CLI and OpenSpec blocks in `examples/agent-image.Dockerfile`, then build `jagt-base` first and layer it:
    ```sh
    docker build -t jagt-base .
    echo 'services: {jagt: {build: {context: ., dockerfile: examples/agent-image.Dockerfile, args: {BASE: jagt-base}}}}' > docker-compose.override.yml
