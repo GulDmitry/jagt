@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,43 @@ class AliveStampTest {
 
     assertThat(afterFirstRun).isEqualTo("1793862000000 1793871000000\n");
     assertThat(Files.readString(root.resolve("downtimes"))).isEqualTo(afterFirstRun);
+  }
+
+  @Test
+  void aStampTwoHoursAfterTheLastOneAppendsThatGapAsDowntime(@TempDir Path root) throws Exception {
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults()
+                .withRoot(root.toString())
+                .withStateFile(root.resolve("state.json").toString()),
+            FakeHost.machine());
+    FakeClock clock = new FakeClock();
+    AliveStamp stamp = new AliveStamp(paths.markerPaths(), clock);
+    stamp.run();
+
+    clock.advance(Duration.ofHours(2));
+    stamp.run();
+
+    assertThat(Files.readString(root.resolve("downtimes")))
+        .isEqualTo("1792749600000 1792756800000\n");
+  }
+
+  @Test
+  void aStampOneIntervalAfterTheLastOneAppendsNoDowntime(@TempDir Path root) {
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults()
+                .withRoot(root.toString())
+                .withStateFile(root.resolve("state.json").toString()),
+            FakeHost.machine());
+    FakeClock clock = new FakeClock();
+    AliveStamp stamp = new AliveStamp(paths.markerPaths(), clock);
+    stamp.run();
+
+    clock.advance(Duration.ofMinutes(1));
+    stamp.run();
+
+    assertThat(root.resolve("downtimes")).doesNotExist();
   }
 
   @Test
