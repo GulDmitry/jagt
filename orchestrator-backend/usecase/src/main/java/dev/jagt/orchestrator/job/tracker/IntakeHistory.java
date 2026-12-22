@@ -5,9 +5,11 @@ import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -50,7 +52,7 @@ public class IntakeHistory {
     if (!told.add(key)) {
       return;
     }
-    keep();
+    keep(key);
     log.atWarn()
         .setMessage("intake turned an item away")
         .addKeyValue("ref", key)
@@ -87,7 +89,7 @@ public class IntakeHistory {
   private List<String> kept() {
     try {
       return Files.isRegularFile(markers.intakeTurnedAway())
-          ? Files.readAllLines(markers.intakeTurnedAway())
+          ? ReadBounds.recordLines(markers.intakeTurnedAway())
           : List.of();
     } catch (IOException e) {
       log.atWarn()
@@ -100,11 +102,13 @@ public class IntakeHistory {
     }
   }
 
-  private void keep() {
+  private void keep(String key) {
     try {
       Files.writeString(
           markers.intakeTurnedAway(),
-          String.join("\n", told.stream().filter(key -> !PAUSE.equals(key)).toList()) + "\n");
+          key + "\n",
+          StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys not kept")

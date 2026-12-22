@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -157,7 +158,7 @@ public class MasterBrake {
   private List<String> kept() {
     try {
       return Files.isRegularFile(markers.actStrikes())
-          ? Files.readAllLines(markers.actStrikes())
+          ? ReadBounds.recordLines(markers.actStrikes())
           : List.of();
     } catch (IOException e) {
       log.atWarn()

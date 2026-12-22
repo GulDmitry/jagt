@@ -125,4 +125,25 @@ class IntakeHistoryTest {
 
     verify(notifications, times(1)).send(any(Notification.class));
   }
+
+  @Test
+  void tellsAgainAboutKeyOlderThanTheWindowItReadsAfterRestart() throws Exception {
+    Files.writeString(
+        paths.markerPaths().intakeTurnedAway(), "OLD-1\n" + "ABC-42\n".repeat(20_000));
+    history.turnAway("ABC-42", "nothing routes it");
+    history.turnAway("OLD-1", "nothing routes it");
+
+    verify(notifications, times(1))
+        .send(argThat(sent -> "intake cannot start OLD-1".equals(sent.title())));
+    verify(notifications, times(1)).send(any(Notification.class));
+  }
+
+  @Test
+  void keepsTheKeysOfEarlierTurnsBesideNewOne() throws Exception {
+    history.turnAway("ABC-42", "nothing routes it");
+    history.turnAway("ABC-43", "nothing routes it");
+
+    assertThat(Files.readAllLines(paths.markerPaths().intakeTurnedAway()))
+        .containsExactly("ABC-42", "ABC-43");
+  }
 }

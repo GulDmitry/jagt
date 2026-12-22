@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,6 +58,7 @@ public class CheckerRecords {
 
   public synchronized void put(String taskId, String digest, String sha, AcceptanceEnding ending) {
     Map<String, Entry> kept = all();
+    kept.remove(taskId);
     kept.put(taskId, new Entry(digest, sha, ending, clock.millis()));
     write(kept);
   }
@@ -112,7 +114,7 @@ public class CheckerRecords {
   private List<String> lines() {
     try {
       Path kept = Files.isRegularFile(file()) ? file() : legacy();
-      return Files.isRegularFile(kept) ? Files.readAllLines(kept) : List.of();
+      return Files.isRegularFile(kept) ? ReadBounds.recordLines(kept) : List.of();
     } catch (IOException unread) {
       log.atWarn()
           .setMessage("acceptance verdicts unread")

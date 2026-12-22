@@ -55,4 +55,11 @@ class ReadBoundsTest {
   void keepsAllLinesOfTextThatFitsItsCap() {
     assertThat(ReadBounds.newestLines("a\nb", 2)).isEqualTo("a\nb");
   }
+
+  @Test
+  void readsOnlyTheLastWholeLinesOfRecordPastItsWindow(@TempDir Path dir) throws Exception {
+    Path file = Files.writeString(dir.resolve("a.txt"), "old\n" + "x\n".repeat(40_000));
+
+    assertThat(ReadBounds.recordLines(file)).hasSizeBetween(32_000, 32_768).doesNotContain("old");
+  }
 }
