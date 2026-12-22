@@ -28,4 +28,39 @@ public enum TaskStatus {
   public String label() {
     return label;
   }
+
+  /** The agent is working on the change. */
+  public boolean inProgress() {
+    return this == IN_PROGRESS;
+  }
+
+  /** The agent is shipping the change. */
+  public boolean shipping() {
+    return this == SHIPPING;
+  }
+
+  /** The agent has handed the change over and the review is the next step. */
+  public boolean awaitsReview() {
+    return this == REVIEW_PENDING;
+  }
+
+  /** A plan waiting to be read, rather than a round of code. */
+  public boolean holdsPlan() {
+    return this == PLAN_PENDING;
+  }
+
+  /** Out for review: every entry into this status is one round of the change. */
+  public boolean pollingCi() {
+    return this == CI_POLLING;
+  }
+
+  /** Live on the deploy branch, so its session checks the change where it landed. */
+  public boolean checkedWhereItLanded() {
+    return this == DEPLOYED;
+  }
+
+  /** Handed back as a deploy conflict, which a pipeline read on the deploy branch may still end. */
+  public boolean deployConflicted() {
+    return this == DEPLOY_CONFLICT;
+  }
 }

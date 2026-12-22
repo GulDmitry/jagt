@@ -16,7 +16,8 @@ class DecisionIndexTest {
     String index =
         Files.readString(Path.of("../docs/decisions/index-0001-0099.md"))
             + Files.readString(Path.of("../docs/decisions/index-0100-0199.md"))
-            + Files.readString(Path.of("../docs/decisions/index-0200-0299.md"));
+            + Files.readString(Path.of("../docs/decisions/index-0200-0299.md"))
+            + Files.readString(Path.of("../docs/decisions/index-0300-0399.md"));
     try (Stream<Path> files = Files.list(Path.of("../docs/decisions"))) {
       assertThat(
               files
