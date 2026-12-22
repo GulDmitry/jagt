@@ -52,6 +52,32 @@ edit() {
   [ "$status" -eq 0 ]
 }
 
+# bats test_tags=exit:2
+@test "an edit a rule covers is refused when the session read only the first lines of the doc" {
+  printf '{"input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+}
+
+@test "an edit a rule covers is refused when the session read the doc from an offset" {
+  printf '{"input":{"offset":40,"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+}
+
+@test "a whole read of the doc passes though a ranged read of it came first" {
+  printf '{"input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 0 ]
+}
+
+@test "two reads on one transcript line count by their own input" {
+  printf '{"content":[{"input":{"file_path":"%s/docs/flow.md","limit":5}},{"input":{"file_path":"%s/docs/other.md"}}]}\n' "$R" "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+}
+
 # bats test_tags=exit:0
 @test "an edit of a backlog file passes though a rule covers it and its doc is unread" {
   printf -- '---\npaths:\n  - "backlog/**"\n---\n\nRead **[`docs/flow.md`](../../docs/flow.md)** first.\n' >"$R/.claude/rules/backlog.md"

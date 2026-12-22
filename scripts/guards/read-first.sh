@@ -2,8 +2,9 @@
 # reads: the edited file's path and the session transcript's path, tab-separated, on stdin
 # exits: 0 2
 # Blocks (exit 2) an edit of a file a path-scoped rule covers until the session, or an agent of it, has read the doc
-# that rule names: the read-first order of AGENTS.md held for every change. An edit outside the tree, a tree with no
-# rules, a file under backlog/ (not code) or an unreadable transcript passes.
+# that rule names, whole: a Read with offset or limit opens the doc, it does not read it. The read-first order of
+# AGENTS.md held for every change. An edit outside the tree, a tree with no rules, a file under backlog/ (not code) or
+# an unreadable transcript passes.
 tab=$(printf '\t')
 IFS=$tab read -r file transcript
 dir=$(cd "$(dirname "$file")" 2>/dev/null && pwd -P) || exit 0
@@ -27,7 +28,8 @@ while IFS=$tab read -r glob doc; do
   # shellcheck disable=SC2254 # the glob is a pattern on purpose
   case $rel in $glob) ;; *) continue ;; esac
   case " $missing " in *" $doc "*) continue ;; esac
-  grep -Eqs "\"file_path\": ?\"[^\"]*/$doc\"" "$transcript" "${transcript%.jsonl}"/subagents/*.jsonl || missing="$missing $doc"
+  grep -Eohs "\{[^{}]*\"file_path\": ?\"[^\"]*/$doc\"[^{}]*\}" "$transcript" "${transcript%.jsonl}"/subagents/*.jsonl |
+    grep -Evq '"(offset|limit)"' || missing="$missing $doc"
 done <<EOF
 $pairs
 EOF
