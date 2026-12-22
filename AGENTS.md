@@ -25,7 +25,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 | `docs/rules/*.md` | each code convention in full, with why |
 | `.claude/rules/` | the same table as path-scoped pointers, no rule of its own |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | the map: what kinds of thing jagt has, and where a new one goes |
-| [`README.md`](README.md) + `docs/`; [`CONTRIBUTING.md`](CONTRIBUTING.md) | what a human installing jagt needs; how outside work is taken |
+| [`README.md`](README.md) + `docs/`; [`CONTRIBUTING.md`](CONTRIBUTING.md) | what a human installing jagt needs; how outside work is taken; each third-party technology's source, version and check date: [`technology-sources`](docs/technology-sources.md) |
 | `backlog/` (local, gitignored) | only what is still open: tasks in order, ideas, owner questions |
 | [`docs/roadmap.md`](docs/roadmap.md) | where jagt grows next, in order, and what no step may break |
 | [`docs/decisions/`](docs/decisions/README.md) | why an architectural decision holds: its evidence, what reopens it |
