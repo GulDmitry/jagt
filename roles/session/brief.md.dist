@@ -282,6 +282,7 @@ A new pattern is a question (rule 1).
 14. Batch independent reads in one call, each a line range;
 build or lint runs quiet or reads its summary in its own call, never the whole log; fix every failure it names before a rerun;
 never re-read the always-loaded rule file.
+Wait once, never in a loop: jagt refuses a shell loop that sleeps; run in the background or give the call a timeout.
 Run a check once per change, on what you touched; the full checks once, at a slice's end.</rules>
 
 <task_notes>
