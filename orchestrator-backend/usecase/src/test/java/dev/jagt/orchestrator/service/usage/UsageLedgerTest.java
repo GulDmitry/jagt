@@ -117,12 +117,13 @@ class UsageLedgerTest {
   }
 
   @Test
-  void keepsLineItCannotReadRatherThanDroppingIt() throws Exception {
+  void keepsLineItCannotReadRatherThanDroppingItOnEveryCall() throws Exception {
     Files.createDirectories(root.resolve("records"));
     Files.writeString(
         root.resolve("records/usage-by-day.jsonl"),
         "{\"period\":\"2026-09-01\",\"kind\":\"GONE_KIND\"}\n");
 
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
     ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
 
     assertThat(Files.readAllLines(root.resolve("records/usage-by-day.jsonl")))
@@ -153,5 +154,23 @@ class UsageLedgerTest {
         .singleElement()
         .asString()
         .contains("\"unpricedCalls\":2");
+  }
+
+  @Test
+  void foldsTheEditMadeToTheFileBetweenTwoCalls() throws Exception {
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
+    Files.writeString(
+        root.resolve("records/usage-by-day.jsonl"),
+        """
+        {"period":"2026-10-12","kind":"ROUTE","usage":{"calls":5,"inputTokens":300,"cachedInputTokens":0,"outputTokens":0,"costUsd":0.5,"coldStarts":0,"warmStarts":0}}
+        """);
+
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.07));
+
+    assertThat(Files.readAllLines(root.resolve("records/usage-by-day.jsonl")))
+        .hasSize(2)
+        .first()
+        .asString()
+        .contains("\"period\":\"2026-10-12\"", "\"calls\":5");
   }
 }

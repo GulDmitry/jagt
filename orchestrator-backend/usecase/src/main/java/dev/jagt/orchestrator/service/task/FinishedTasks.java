@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.text.FileSnapshot;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * One line per retired task, beside `state.json`. Append-only and never read back by jagt to decide
  * anything, so a line that cannot be written is logged rather than thrown: losing a measurement
  * must not refuse a `done`. Past {@link #MAX_BYTES} its older half is packed beside it, and every
- * reader sees the newer half alone.
+ * reader sees the newer half alone. The parsed list is kept until the file changes.
  */
 @Service
 @Slf4j
@@ -48,6 +50,7 @@ public class FinishedTasks {
   private final Verdicts verdicts;
   private final Clock clock;
   private final Path file;
+  private final FileSnapshot<List<FinishedTask>> newestFirst = new FileSnapshot<>();
 
   public FinishedTasks(
       ObjectMapper mapper,
@@ -87,12 +90,7 @@ public class FinishedTasks {
       return List.of();
     }
     try {
-      List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-      return lines.reversed().stream()
-          .filter(line -> !line.isBlank())
-          .map(this::parse)
-          .filter(java.util.Objects::nonNull)
-          .toList();
+      return newestFirst.read(file, this::readNewestFirst);
     } catch (IOException e) {
       log.atWarn()
           .setMessage("finished log unreadable")
@@ -101,6 +99,14 @@ public class FinishedTasks {
           .log();
       return List.of();
     }
+  }
+
+  private List<FinishedTask> readNewestFirst(Path path) throws IOException {
+    return Files.readAllLines(path, StandardCharsets.UTF_8).reversed().stream()
+        .filter(line -> !line.isBlank())
+        .map(this::parse)
+        .filter(Objects::nonNull)
+        .toList();
   }
 
   private @Nullable FinishedTask parse(String line) {
