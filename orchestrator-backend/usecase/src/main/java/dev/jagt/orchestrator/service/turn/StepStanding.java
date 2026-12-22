@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachHold;
+import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Optional;
@@ -49,6 +50,15 @@ public class StepStanding {
 
   public boolean held(String taskId, Step step) {
     return waitingOn(taskId, step).isPresent();
+  }
+
+  /** Whether the task stands in a deploy conflict handed to its session, paths still unmerged. */
+  public boolean conflicted(String taskId) {
+    return stateService
+        .task(stateService.canonicalTaskId(taskId))
+        .flatMap(task -> task.work().currentConflict(task.standing()))
+        .filter(Conflict::unmerged)
+        .isPresent();
   }
 
   /** Where the task stands now, for a caller with no read of its own to decide on. */

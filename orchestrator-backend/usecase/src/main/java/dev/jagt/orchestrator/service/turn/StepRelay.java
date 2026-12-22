@@ -110,8 +110,8 @@ public class StepRelay {
   }
 
   /**
-   * A round of text already holding its steps' sections, sent afresh; every step has passed the
-   * door at {@code checked}.
+   * A round of text already holding its steps' sections, sent afresh, below the brief of a deploy
+   * conflict still unmerged; every step has passed the door at {@code checked}.
    */
   public boolean relayComposed(
       String taskId,
@@ -128,7 +128,11 @@ public class StepRelay {
     if (turns.of(taskId).holds(step, digest) || !door.roundDue(taskId, step)) {
       return false;
     }
-    recorded(taskId, step, digest, checked, () -> channels.relay().relayFresh(taskId, text));
+    Runnable send =
+        standing.conflicted(taskId)
+            ? () -> channels.relay().relayUnderFresh(taskId, text)
+            : () -> channels.relay().relayFresh(taskId, text);
+    recorded(taskId, step, digest, checked, send);
     return true;
   }
 

@@ -60,4 +60,24 @@ class ConflictTest {
 
     assertThat(seen.movedAt()).isEqualTo(100);
   }
+
+  @Test
+  void isUnmergedWhereTheHandedWorktreeHoldsUnmergedPaths() {
+    Conflict conflict =
+        new Conflict(
+            Deployment.Cause.MERGE, 0, new Conflict.Progress(1, 6, "d"), 0, null, null, null);
+
+    assertThat(conflict.unmerged()).isTrue();
+  }
+
+  @Test
+  void isNotUnmergedWhereNoPathIsUnmergedOrNoSessionWasHandedIt() {
+    Conflict merged =
+        new Conflict(
+            Deployment.Cause.MERGE, 0, new Conflict.Progress(0, 6, "d"), 0, null, null, null);
+    Conflict notHanded = Conflict.of(Deployment.Cause.MERGE, 0);
+
+    assertThat(merged.unmerged()).isFalse();
+    assertThat(notHanded.unmerged()).isFalse();
+  }
 }
