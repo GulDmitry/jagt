@@ -24,7 +24,13 @@ public interface SubscriptionUsage {
   /** {@code cause} names what stopped the read and never carries a credential. */
   record Unreadable(String cause) implements Answer {}
 
-  record Snapshot(List<Window> windows, Optional<Paid> paid) {}
+  record Snapshot(List<Window> windows, Optional<Paid> paid) {
+
+    /** The windows at their limit. */
+    public List<Window> exhausted() {
+      return windows.stream().filter(window -> window.percentUsed() >= 100).toList();
+    }
+  }
 
   /**
    * {@code name} is {@code 5h}, {@code week} or {@code week-<model>}; a window may carry no reset
