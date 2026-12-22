@@ -450,4 +450,14 @@ class ToolGateTest {
           .contains("plain quotes");
     }
   }
+
+  @Nested
+  class PollingLoops {
+    @Test
+    void refusesWaitThatPollsAndLetsOneSleepPass() {
+      assertThat(gate.refusal("until test -f x; do sleep 2; done", "ABC-42", 8290, Remote.ORIGIN))
+          .isPresent();
+      assertThat(gate.refusal("sleep 2", "ABC-42", 8290, Remote.ORIGIN)).isEmpty();
+    }
+  }
 }
