@@ -24,7 +24,7 @@ permissions:
 
 env:
   ORG_GRADLE_PROJECT_timed: 'false'
-  JAGT_CI_IMAGE: ghcr.io/guldmitry/jagt-ci:base@sha256:cd26fe6946fa84b5e819c3df3b6b4c96581c7fc30badcca9d562d77fcc8a4e85
+  JAGT_CI_IMAGE: ghcr.io/guldmitry/jagt-ci:base@sha256:89a7ba8ce8577a23ac33d1c430d021ec0eab2506551b898c1895d5a65c100611
 
 concurrency:
   group: ci-${{ github.ref }}
