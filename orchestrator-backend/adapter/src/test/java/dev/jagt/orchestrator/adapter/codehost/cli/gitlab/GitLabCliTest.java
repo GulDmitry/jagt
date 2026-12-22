@@ -125,6 +125,21 @@ class GitLabCliTest {
     }
 
     @Test
+    void theDeployCommitsOwnPipelineReadsGreenOnceItsFailedJobsWereRunAgain() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0, "[{\"sha\":\"0123abcdef\",\"status\":\"success\",\"web_url\":\"u\"}]", ""));
+
+      Answer<CommitPipeline> answer =
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+
+      assertThat(answer.facts()).contains(new CommitPipeline("success", "u"));
+    }
+
+    @Test
     void branchWithNoFinishedPipelineReadsAsNone() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "[]", ""));

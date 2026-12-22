@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.capability.stop.DeployLiftsStop;
+import dev.jagt.orchestrator.capability.stop.LiftRerunsRedDeploy;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -8,6 +9,8 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.UnclassifiedMoves;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.stop.StopLifts;
@@ -68,5 +71,10 @@ public class FlowWiring {
   @Bean
   public CapabilityInterceptor deployLiftsStop(TaskStops stops, StopLifts lifts) {
     return new DeployLiftsStop(stops, lifts);
+  }
+
+  @Bean
+  public CapabilityInterceptor liftRerunsRedDeploy(StateService stateService, CodeHost codeHost) {
+    return new LiftRerunsRedDeploy(stateService, codeHost);
   }
 }
