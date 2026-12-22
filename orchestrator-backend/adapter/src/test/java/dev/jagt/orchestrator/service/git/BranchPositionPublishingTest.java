@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -84,7 +85,9 @@ class BranchPositionPublishingTest {
     BranchPosition branchPosition =
         new BranchPosition(
             new GitCommands(
-                runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL)));
+                runner,
+                _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+                new TransportReach(new ReachLedger(), runner)));
 
     assertThat(branchPosition.aheadOfTarget(repo, repo, "dev")).isTrue();
     assertThat(branchPosition.unpublished(repo, repo)).isFalse();

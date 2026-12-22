@@ -28,6 +28,7 @@ public class GitCommands {
   private final ConcurrentMap<String, ReentrantLock> repoLocks = new ConcurrentHashMap<>();
   private final Processes processRunner;
   private final Remotes remotes;
+  private final TransportReach transport;
 
   /**
    * The remote of the configured project this repository or checkout belongs to; origin where none
@@ -94,7 +95,9 @@ public class GitCommands {
   }
 
   public Processes.Result run(Path workingDir, List<String> command) {
-    return processRunner.run(workingDir, GIT_TIMEOUT, command);
+    Processes.Result result = processRunner.run(workingDir, GIT_TIMEOUT, command);
+    transport.observe(workingDir, command, result);
+    return result;
   }
 
   Processes.Result run(Path workingDir, Map<String, String> env, List<String> command) {

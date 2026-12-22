@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -272,7 +273,9 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       GitCommands commands =
           new GitCommands(
-              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+              runner,
+              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+              new TransportReach(new ReachLedger(), runner));
       GitDeploy git = GitDeployServicesModel.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
@@ -288,7 +291,9 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "dev");
       GitCommands commands =
           new GitCommands(
-              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+              runner,
+              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+              new TransportReach(new ReachLedger(), runner));
       GitDeploy git = GitDeployServicesModel.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");

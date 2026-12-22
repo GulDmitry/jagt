@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,7 +97,10 @@ class WorktreeCreationCutFromOriginTest {
     GitRepos.commit(runner, repo, "init");
     WorktreeCreation creation =
         GitServicesModel.creation(
-            new GitCommands(runner, _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL)),
+            new GitCommands(
+                runner,
+                _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+                new TransportReach(new ReachLedger(), runner)),
             runner);
 
     creation.createWorktree(repo, dir.resolve("wt"), "ABC-1", "main", BranchStrategy.FRESH);
@@ -117,7 +121,9 @@ class WorktreeCreationCutFromOriginTest {
     WorktreeCreation creation =
         GitServicesModel.creation(
             new GitCommands(
-                runner, _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream"))),
+                runner,
+                _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream")),
+                new TransportReach(new ReachLedger(), runner)),
             runner);
 
     creation.createWorktree(
