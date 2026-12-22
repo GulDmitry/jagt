@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RoundReadingHostMergedTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final ReviewRound reviewRound = mock(ReviewRound.class);
   private final MergedRequests mergedRequests = mock(MergedRequests.class);

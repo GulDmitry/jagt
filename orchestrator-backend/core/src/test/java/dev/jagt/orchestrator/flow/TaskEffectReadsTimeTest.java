@@ -16,9 +16,11 @@ import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
@@ -82,7 +84,26 @@ class TaskEffectReadsTimeTest {
   void listsEveryEffectKind() {
     Set<Class<?>> listed = everyEffect().map(Object::getClass).collect(Collectors.toSet());
 
-    assertThat(listed).containsExactlyInAnyOrder(TaskEffect.class.getPermittedSubclasses());
+    assertThat(listed)
+        .containsExactlyInAnyOrder(
+            Stream.of(TaskEffect.class.getPermittedSubclasses())
+                .filter(kind -> kind != TaskEffect.Written.class)
+                .toArray(Class<?>[]::new));
+  }
+
+  @Test
+  void writtenEffectsNeverReadTheClockSoTimelessMovesMayYieldThem() {
+    Stream<TaskEffect> written =
+        Stream.of(
+            new TaskEffect.Written.WritesTriage("k", StopTriage.failed("no log")),
+            new TaskEffect.Written.Tells(ToldOnce.Kind.REVIEW_WINDOW, "k"),
+            new TaskEffect.Written.TellsPoint("point", "k"),
+            new TaskEffect.Written.Untells(List.of(ToldOnce.Kind.REVIEW_WINDOW)),
+            new TaskEffect.Written.CountsThreads(2),
+            new TaskEffect.Written.PutsHolderFirst(),
+            new TaskEffect.Written.NarrowsTrust(Set.of("a")));
+
+    assertThat(written.map(TaskEffect::readsTime)).containsOnly(false);
   }
 
   @ParameterizedTest
@@ -100,7 +121,7 @@ class TaskEffectReadsTimeTest {
 
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(effect));
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {});
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
     TaskState early = reducer.reduce(task, new TaskMove.Lifted(), null, false, 10L);
     TaskState late = reducer.reduce(task, new TaskMove.Lifted(), null, false, 20L);

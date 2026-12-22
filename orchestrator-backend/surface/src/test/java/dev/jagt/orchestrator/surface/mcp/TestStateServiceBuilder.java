@@ -19,15 +19,14 @@ public record TestStateServiceBuilder(OrchestratorProperties properties) {
   }
 
   public StateService build(JsonMapper mapper, Path root) {
-    return new StateService(
-        mapper,
+    TaskReducer reducer =
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
+    OrchestratorPaths paths =
         new OrchestratorPaths(
-                properties
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine())
-            .layout(),
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}),
-        _ -> {});
+            properties
+                .withRoot(root.toString())
+                .withStateFile(root.resolve("state.json").toString()),
+            FakeHost.machine());
+    return new StateService(mapper, paths.layout(), reducer, _ -> {});
   }
 }

@@ -16,7 +16,8 @@ import net.jqwik.api.Provide;
 class TaskReducerHoldsProperties {
 
   private static final TaskChart CHART = new TaskChart(Composition.builtIn());
-  private static final TaskReducer REDUCER = new TaskReducer(CHART, _ -> {}, _ -> {}, _ -> {});
+  private static final TaskReducer REDUCER =
+      new TaskReducer(CHART, _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @Property
   void deployConflictNeverTravelsWithStatusChange(

@@ -7,11 +7,14 @@ import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -115,6 +118,24 @@ sealed interface TaskEffect {
   record Places(List<TaskRepo> repos, @Nullable String baseBranch) implements TaskEffect {}
 
   record LeavesRepo(String project) implements TaskEffect {}
+
+  /** A write that lands in place, whatever state its region stands in. */
+  sealed interface Written extends TaskEffect {
+
+    record WritesTriage(String key, StopTriage read) implements Written {}
+
+    record Tells(ToldOnce.Kind kind, String key) implements Written {}
+
+    record TellsPoint(String pointId, String key) implements Written {}
+
+    record Untells(List<ToldOnce.Kind> kinds) implements Written {}
+
+    record CountsThreads(int unresolved) implements Written {}
+
+    record PutsHolderFirst() implements Written {}
+
+    record NarrowsTrust(Set<String> entries) implements Written {}
+  }
 
   record LinksRequests(Map<String, String> byProject, String url, boolean newRound)
       implements TaskEffect {

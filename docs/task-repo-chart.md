@@ -13,5 +13,7 @@ stateDiagram-v2
         repo_NONE --> repo_NONE : placed
         repo_ASKED --> repo_NONE : placed
         repo_NONE --> repo_NONE : attached unasked
+        repo_NONE --> repo_NONE : holder first
+        repo_ASKED --> repo_ASKED : holder first
     }
 ```

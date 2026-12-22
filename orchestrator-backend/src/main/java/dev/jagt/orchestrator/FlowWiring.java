@@ -52,7 +52,8 @@ public class FlowWiring {
                 .addKeyValue("to", stale.current())
                 .log(),
         faults::unclassified,
-        faults::violated);
+        faults::violated,
+        _ -> {});
   }
 
   @Bean

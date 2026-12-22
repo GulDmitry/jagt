@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 class TrustedGitStateTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
 

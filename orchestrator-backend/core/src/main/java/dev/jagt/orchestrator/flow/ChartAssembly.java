@@ -40,6 +40,7 @@ final class ChartAssembly {
     ReportEdges.conflicts(chart);
     composition.roles().forEach(role -> role.declareLifecycleEdge(chart));
     ReportEdges.verification(chart);
+    WrittenEdges.declare(chart);
     MoveClasses.declare(chart);
     return chart.build();
   }

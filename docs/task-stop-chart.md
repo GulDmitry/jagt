@@ -41,5 +41,13 @@ stateDiagram-v2
         stop_NONE --> stop_PAUSE : stop ending on PAUSE
         stop_PAUSE --> stop_NONE : lift
         stop_HOST_READ --> stop_NONE : always
+        stop_NONE --> stop_NONE : triaged
+        stop_LIFT --> stop_LIFT : triaged
+        stop_HOST_READ --> stop_HOST_READ : triaged
+        stop_SESSION_ALIVE --> stop_SESSION_ALIVE : triaged
+        stop_SESSION_REPORT --> stop_SESSION_REPORT : triaged
+        stop_DEPLOY_READ --> stop_DEPLOY_READ : triaged
+        stop_INPUT_READ --> stop_INPUT_READ : triaged
+        stop_PAUSE --> stop_PAUSE : triaged
     }
 ```

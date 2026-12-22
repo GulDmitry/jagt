@@ -184,7 +184,8 @@ class ConflictStallTest {
     state.updateTask(
         "ABC-42",
         task ->
-            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {})
+            new TaskReducer(
+                    new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {})
                 .deploys()
                 .deployStepped(
                     task, new DeployStep.Conflicted("web", Deployment.Cause.MERGE), 900_000));

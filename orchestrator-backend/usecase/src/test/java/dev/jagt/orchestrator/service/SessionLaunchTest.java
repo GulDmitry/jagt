@@ -108,7 +108,7 @@ class SessionLaunchTest {
     ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> update = ArgumentCaptor.captor();
     verify(state).reduce(eq("ABC-42"), update.capture());
     TaskReducer reducer =
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
     TaskState started = update.getValue().apply(reducer, task);
     assertThat(started.work().session().rung()).isEqualTo(new Session.StartRung(1, "sonnet"));
   }

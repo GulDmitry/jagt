@@ -27,7 +27,7 @@ class TickAgreementProperties {
   private final Reconciler reconciler =
       new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
 
-  private final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {});
+  private final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @Property(generation = GenerationMode.EXHAUSTIVE, tries = 500)
   void reducerTickAndReconcilerLandOnOneStatusWhereBothLand(@ForAll("tasks") TaskState task) {

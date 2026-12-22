@@ -106,7 +106,8 @@ class ReconcilerRetriesAndStopsTest {
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          written.set(write.apply(new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}), silent));
+          written.set(
+              write.apply(new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {}), silent));
           return true;
         });
     Reconciliations reconciliations =
@@ -148,7 +149,7 @@ class ReconcilerRetriesAndStopsTest {
     FakeReducingStore store =
         new FakeReducingStore(
             chart,
-            new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {})
+            new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {})
                 .hosts()
                 .checksUnread(
                     TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
@@ -162,7 +163,7 @@ class ReconcilerRetriesAndStopsTest {
 
     Decision unread =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {});
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {});
     store.hold(
         reducer
             .hosts()

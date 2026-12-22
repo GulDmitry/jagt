@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class TaskReducerSessionReadsTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @Test
   void staysIdleWhenReadFindsTheTurnEndWithinTheLimit() {

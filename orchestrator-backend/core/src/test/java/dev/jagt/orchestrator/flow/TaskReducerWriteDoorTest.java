@@ -24,7 +24,7 @@ class TaskReducerWriteDoorTest {
             List.of(
                 new TaskEffect.Lands(TaskStatus.REVIEWED),
                 new TaskEffect.Lands(TaskStatus.APPROVED)));
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, told::add);
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, told::add, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
 
     TaskState after = reducer.reduce(task, new TaskMove.Verified(true), null, false, 10L);

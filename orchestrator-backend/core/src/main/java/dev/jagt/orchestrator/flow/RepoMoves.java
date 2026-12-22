@@ -48,7 +48,7 @@ public final class RepoMoves {
 
   /** {@code task} whose primary is the first repository holding a request; no repository leaves. */
   public TaskState requestHolderFirst(TaskState task) {
-    return task.toBuilder().repos(task.placement().holderFirst()).build();
+    return engine.step(task, new TaskMove.HolderFirst());
   }
 
   /** {@code task} with {@code repo} added, which ends the request for one. */
@@ -76,6 +76,6 @@ public final class RepoMoves {
     GitTrust trust = left.gate().gitTrust();
     return trust == null || left.repos().size() == task.repos().size()
         ? left
-        : left.withGate(g -> g.withGitTrust(trust.excluding(trustedOnlyByIt)));
+        : engine.step(left, new TaskMove.TrustNarrowed(trustedOnlyByIt));
   }
 }

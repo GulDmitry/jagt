@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TaskReducerSessionHaltAndQuietTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @ParameterizedTest
   @ValueSource(longs = {500, 1_000})

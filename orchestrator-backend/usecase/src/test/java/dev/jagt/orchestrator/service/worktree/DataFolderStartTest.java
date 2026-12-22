@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class DataFolderStartTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final Processes processes = mock(Processes.class);
 

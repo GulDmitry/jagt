@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.Nullable;
@@ -85,16 +86,16 @@ public final class GateMoves {
 
   /** {@code task} with {@code kind} told for {@code key}. */
   public TaskState told(TaskState task, ToldOnce.Kind kind, String key) {
-    return task.withRound(r -> r.withTold(task.round().toldOrNone().with(kind, key)));
+    return engine.step(task, new TaskMove.Told(kind, key));
   }
 
   /** {@code task} with {@code point} told for {@code key}. */
   public TaskState told(TaskState task, Point point, String key) {
-    return task.withRound(r -> r.withTold(task.round().toldOrNone().withPoint(point.id(), key)));
+    return engine.step(task, new TaskMove.ToldPoint(point.id(), key));
   }
 
   /** {@code task} with each of {@code kinds} told no more. */
   public TaskState untold(TaskState task, ToldOnce.Kind... kinds) {
-    return task.withRound(r -> r.withTold(task.round().toldOrNone().without(kinds)));
+    return engine.step(task, new TaskMove.Untold(List.of(kinds)));
   }
 }
