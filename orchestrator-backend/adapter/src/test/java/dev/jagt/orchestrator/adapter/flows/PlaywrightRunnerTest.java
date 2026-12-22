@@ -20,8 +20,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class PlaywrightRunnerTest {
@@ -96,23 +99,34 @@ class PlaywrightRunnerTest {
             "--reporter=json",
             "--output=" + worktree.resolve("acceptance/artifacts"),
             "--grep",
-            "AC-1");
+            "AC-1(?![A-Za-z0-9-])");
     assertThat(results.get(0).verdict()).isEqualTo(Verdict.PASSED);
     assertThat(Files.readString(worktree.resolve("acceptance/report.json"))).isEqualTo(json);
   }
 
-  @Test
-  void flowIdsAreEscapedIntoOneAlternationForTheGrep(@TempDir Path worktree) {
+  @ParameterizedTest
+  @CsvSource({
+    "ABC-31, @ABC-31 login, true",
+    "ABC-31, @ABC-312, false",
+    "ABC-31, @ABC-31-b, false",
+    "ABC-31, @ZZ-1, true",
+    "a.b, a.b, true",
+    "a.b, aXb, false",
+    "c(d), c(d), true",
+    "c(d), cd, false"
+  })
+  void flowIdsSelectExactlyTheirOwnTags(
+      String asked, String tag, boolean selected, @TempDir Path worktree) {
     Processes processes = mock(Processes.class);
     Flows flows = new Flows("playwright", "/flows", List.of("npx"), Duration.ofMinutes(2));
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenReturn(new Processes.Result(0, "{\"suites\":[]}", ""));
 
-    new PlaywrightRunner(processes).run(flows, worktree, List.of("a.b", "c(d)"), STAGE);
+    new PlaywrightRunner(processes).run(flows, worktree, List.of(asked, "@ZZ-1"), STAGE);
 
     ArgumentCaptor<List<String>> argv = ArgumentCaptor.captor();
     verify(processes).run(any(), any(), anyMap(), argv.capture());
-    assertThat(argv.getValue()).last().isEqualTo("a\\.b|c\\(d\\)");
+    assertThat(Pattern.compile(argv.getValue().getLast()).matcher(tag).find()).isEqualTo(selected);
   }
 
   @Test
