@@ -62,4 +62,10 @@ class ReadBoundsTest {
 
     assertThat(ReadBounds.recordLines(file)).hasSizeBetween(32_000, 32_768).doesNotContain("old");
   }
+
+  @Test
+  void cutsDescriptionPast300CharactersAndCountsWhatItCut() {
+    assertThat(ReadBounds.description("x".repeat(400)))
+        .isEqualTo("x".repeat(300) + "… 100 more characters");
+  }
 }
