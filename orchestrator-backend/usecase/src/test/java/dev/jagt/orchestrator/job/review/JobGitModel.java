@@ -10,8 +10,10 @@ import dev.jagt.orchestrator.service.git.CommitReads;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitCommands;
 import dev.jagt.orchestrator.service.git.StackedBase;
+import dev.jagt.orchestrator.service.git.TransportReach;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.git.WorktreeRemoval;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.worktree.change.RoundDiffs;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
@@ -23,7 +25,9 @@ record JobGitModel(
 
   static JobGitModel of(JobStageModel stage, JobConfigModel base) {
     FakeProcesses processes = new FakeProcesses(stage.root().resolve(".fake"));
-    GitCommands git = new GitCommands(processes, _ -> Optional.empty());
+    GitCommands git =
+        new GitCommands(
+            processes, _ -> Optional.empty(), new TransportReach(new ReachLedger(), processes));
     WorktreeRemoval removal = new WorktreeRemoval(git, _ -> {}, mock(WorktreeContainers.class));
     DiffReads diffReads = new DiffReads(git, base.runtime(), new BoundedGit(processes));
     WorktreeChanges changes =
