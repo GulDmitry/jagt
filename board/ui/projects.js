@@ -1,6 +1,7 @@
 import * as store from "../core/store.js";
 import { api, refusal } from "../core/api.js";
 import { make, span } from "../core/dom.js";
+import { byName } from "./projectorder.js";
 import { t } from "../core/i18n.js";
 
 const group = /** @type {HTMLElement} */ (document.getElementById("project"));
@@ -63,10 +64,10 @@ const projectBox = (project, ticked) => {
   return make("label", "checkbox", "", box, ` ${project}`);
 };
 
-/** @param {string[]} byName @param {Set<string>} ticked */
-const projectBoxes = (byName, ticked) => {
-  if (byName.length) {
-    return byName.map((project) => projectBox(project, ticked));
+/** @param {string[]} sorted @param {Set<string>} ticked */
+const projectBoxes = (sorted, ticked) => {
+  if (sorted.length) {
+    return sorted.map((project) => projectBox(project, ticked));
   }
   return [span("muted", t("launch.no-projects"))];
 };
@@ -80,8 +81,5 @@ export const render = () => {
   }
   state.rendered = signature;
   const ticked = new Set(chosen().split(",").filter(Boolean));
-  const byName = [...configured].sort((left, right) =>
-    left.localeCompare(right, "en"),
-  );
-  group.replaceChildren(...projectBoxes(byName, ticked));
+  group.replaceChildren(...projectBoxes(byName(configured), ticked));
 };

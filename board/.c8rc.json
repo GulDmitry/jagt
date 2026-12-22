@@ -2,6 +2,7 @@
   "include": [
     "ui/aliasorder.js",
     "ui/cursor.js",
+    "ui/projectorder.js",
     "ui/route.js",
     "ui/taskfilter.js",
     "core/api.js",

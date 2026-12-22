@@ -1,3 +1,4 @@
+import { byName } from "./projectorder.js";
 import { make } from "../core/dom.js";
 import { row } from "./settings-rows.js";
 import { t } from "../core/i18n.js";
@@ -61,7 +62,7 @@ const projectNodes = (own) => {
   add.id = "settings-add-project";
   add.onclick = () =>
     document.dispatchEvent(new CustomEvent("project-form", { detail: {} }));
-  return [...names.map(projectRow), add];
+  return [...byName(names.map(String)).map(projectRow), add];
 };
 
 /** @param {string} name @param {View[]} own @param {Parameters<typeof row>[0]} change */
