@@ -357,6 +357,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/codehost/notes` | adapter | the request notes drivers' shared parts: choice, command, offline |
 | `adapter/codehost/notes/github` | adapter | the GitHub request notes driver |
 | `adapter/codehost/notes/gitlab` | adapter | the GitLab request notes driver |
+| `adapter/diagram` | adapter | the Mermaid parser behind the diagram check, run on GraalJS |
 | `adapter/flows` | adapter | the scripted-flows runner and its Playwright driver |
 | `adapter/linux` | adapter | Linux notifier, kitty driver and keep-awake |
 | `adapter/macos` | adapter | macOS notifier, terminal drivers, keep-awake and supervisor |
@@ -437,8 +438,7 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
-- **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md` (`AgentFiles.KNOWLEDGE_FILE`),
-  in a provisioned worktree and in this root, where `CLAUDE.md` links to it — never two copies.
+- **No shared instruction file is named after a vendor**: `AGENTS.md` (`AgentFiles.KNOWLEDGE_FILE`) in each worktree and the root, `CLAUDE.md` a link.
 - **How an agent reaches the MCP server is the adapter's business**: direct HTTP with a working-directory header, or a stdio bridge.
 - **What a session is doing is read, never asked**: the log a CLI keeps answers liveness (`lastSessionActivity`) and its
   own hooks report a stop (`surface/agent`) — no model in either path, so a session out of tokens still reaches the
