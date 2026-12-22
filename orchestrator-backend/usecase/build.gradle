@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'jagt.property-tests'
     id 'java-test-fixtures'
 }
 
@@ -19,23 +20,6 @@ dependencies {
     testImplementation libs.jqwik
     testImplementation 'org.junit.platform:junit-platform-launcher'
 }
-
-// 0139: the jqwik properties are the slowest class of the gate; in a task of their own they run beside the other
-// modules' suites instead of ahead of them. `test` is finalized by it, so every run of `test` still runs them.
-tasks.named('test', Test) {
-    useJUnitPlatform { excludeEngines 'jqwik' } // jqwik runs in propertyTest
-    finalizedBy 'propertyTest'
-}
-
-tasks.register('propertyTest', Test) {
-    group = 'verification'
-    description = 'Runs the jqwik property tests, split from test to keep them off its critical path.'
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform { includeEngines 'jqwik' }
-}
-
-tasks.named('check') { dependsOn 'propertyTest' }
 
 tasks.register('localConfigCheck', JavaExec) {
     description = 'Fails naming each renamed or retired key the jagt.yml at -PconfigFile (default: the repository root) still writes.'

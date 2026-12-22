@@ -117,6 +117,18 @@ teardown() {
   [ "$status" -eq 75 ]
 }
 
+@test "turbo asks the build for a quick run" {
+  unset ORG_GRADLE_PROJECT_quick
+  GRADLE_PACE=turbo run "$script" sh -c 'echo quick=${ORG_GRADLE_PROJECT_quick:-unset}'
+  [[ "$output" == *"quick=true"* ]]
+}
+
+@test "any other pace asks for no quick run" {
+  unset ORG_GRADLE_PROJECT_quick
+  GRADLE_PACE=normal run "$script" sh -c 'echo quick=${ORG_GRADLE_PROJECT_quick:-unset}'
+  [[ "$output" == *"quick=unset"* ]]
+}
+
 @test "a run gets 0.3 of the cores in JUnit threads" {
   run "$script" sh -c 'echo factor=$ORG_GRADLE_PROJECT_testFactor'
   [[ "$output" == *"factor=0.3"* ]]
