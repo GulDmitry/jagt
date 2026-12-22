@@ -38,6 +38,8 @@ Sources: Harel, *Statecharts: A Visual Formalism for Complex Systems* (1987); W3
 | In() predicate | a guard reading whether another state is active |
 | data model | the data beside the configuration that guards and actions read |
 | datum | one named value of the data model, computed once per macrostep |
+| observation | *jagt's own*: a fact the chart reads from outside, typed, naming its coverage, with an unread variant ([0291](../decisions/0291-every-fact-the-chart-reads-is-a-typed-observation.md)) |
+| coverage | *jagt's own*: what an observation saw of what its source holds, counted in parts; a read short of the whole is read again |
 
 ## Fitness functions
 
