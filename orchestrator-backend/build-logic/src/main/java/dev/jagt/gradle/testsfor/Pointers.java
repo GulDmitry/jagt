@@ -3,10 +3,8 @@ package dev.jagt.gradle.testsfor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -40,15 +38,10 @@ record Pointers(Path directory) {
         text.lines()
             .map(GLOB::matcher)
             .filter(Matcher::matches)
-            .map(found -> FileSystems.getDefault().getPathMatcher("glob:" + found.group(1)))
-            .anyMatch(glob -> paths.stream().anyMatch(path -> matches(glob, path)));
+            .anyMatch(found -> Globs.matchesAny(found.group(1), paths));
     if (governs) {
       TARGET.matcher(text).results().forEach(link -> reads.add(link.group(1)));
     }
-  }
-
-  private static boolean matches(PathMatcher glob, String path) {
-    return glob.matches(Path.of(path)) || glob.matches(Path.of("/" + path));
   }
 
   private static String read(Path file) {

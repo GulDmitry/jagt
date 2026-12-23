@@ -122,8 +122,14 @@ public final class TestsFor {
       lines.add("cd board && timeout 600 sh -c 'npm run lint && npm test'");
       addGradle(lines, 900, "boardTest");
     }
-    return new Plan(
-        lines, dropped, new Pointers(repo.top().resolve(".claude/rules")).readsFor(paths));
+    return new Plan(lines, dropped, reads(paths));
+  }
+
+  private List<String> reads(List<String> paths) {
+    List<String> reads =
+        new ArrayList<>(new Pointers(repo.top().resolve(".claude/rules")).readsFor(paths));
+    reads.addAll(new Requirements(repo.top().resolve("openspec/specs")).governing(paths));
+    return reads;
   }
 
   private static List<String> outermost(Set<String> blocks) {

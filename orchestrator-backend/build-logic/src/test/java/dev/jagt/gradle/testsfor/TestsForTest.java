@@ -692,6 +692,24 @@ class TestsForTest {
   }
 
   @Test
+  void readsTheRequirementAnchorWhoseGovernsGlobMatchesTheChangedPath(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "openspec/specs/board/spec.md",
+                "### Requirement: A card shows its task\nText.\nGoverns: `board/**`\n"
+                    + "### Requirement: A report is read\nText.\nGoverns: `docs/**`\n")
+            .file("board/app.js", "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("board/app.js"));
+
+    assertThat(plan.reads())
+        .containsExactly("openspec/specs/board/spec.md#A card shows its task");
+  }
+
+  @Test
   void readsNothingWhenNoPointerGlobMatchesTheChangedPath(@TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
