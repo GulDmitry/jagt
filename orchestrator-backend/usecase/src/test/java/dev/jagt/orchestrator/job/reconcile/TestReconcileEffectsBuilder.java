@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.reconcile.exhausted.TestExhaustedRowsBuilder.exhaustedRows;
-import static dev.jagt.orchestrator.job.reconcile.stuck.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 
-import dev.jagt.orchestrator.job.reconcile.stuck.StuckLog;
+import dev.jagt.orchestrator.job.StuckLog;
 import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;

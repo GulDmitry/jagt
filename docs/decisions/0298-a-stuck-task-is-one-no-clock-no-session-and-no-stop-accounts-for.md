@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-22, for the owner's review before its code step.
+Accepted 2026-12-23.
 
 ## Context
 
@@ -21,6 +21,7 @@ Proposed 2026-12-22, for the owner's review before its code step.
   - No session of it runs, and no job holds it (no claim, no round untaken within its own ceiling).
   - No stop names its end, and no outside condition does (`INFRA`, `CHECKS` and `DEPLOY_UNREAD` stand for one).
 - **A status with no ceiling is stuck as soon as** it has no running session: the missing exit is the finding (`NO_CEILING`).
+  - `DEPLOYED` with no deploy in flight is no such status: nobody holds its turn and it waits only for the done verb, so it is never stuck.
 - **One writer**: the reconcile job, on its own beat, appends one line per task newly stuck; it reads, and writes nothing else.
 - **The record** `{at, task, alias, status, since, ceiling, reason, steps}` in `stuck.jsonl` beside `stops.jsonl`
   (rolled at 1 MB, kept by `lift`):
@@ -31,6 +32,8 @@ Proposed 2026-12-22, for the owner's review before its code step.
 - **Once per standing**: a task already on the last line of `stuck.jsonl` for the same `status` and `since` is not written again.
 - **A move or a stop ends it**: the next line of that task answers the earlier; no lift verb, no badge, nothing on the board.
 - **The refresh's behaviour gate** (`harness/skills/refresh/triage.sh`) runs the simulation of JAGT-398 at high seeds.
+  - The simulation takes a seed count (`-PjqwikTries`), 1000 by default in the gate.
+  - It requires a property in the package of each seam with three or more fixes, and lists the `LifecycleRowsWorldModel.EXCLUDED` steps.
   - It reads `stuck.jsonl` and `state.json` through this predicate and prints the stuck count.
   - A non-zero count is a finding: its cause becomes a ceiling, a stop or a simulation case, never a filter in the gate.
   - The simulation reaches the same predicate, so a seed ending stuck fails the property tier of the pyramid.
@@ -44,7 +47,3 @@ Proposed 2026-12-22, for the owner's review before its code step.
 
 - A status gains an exit no ceiling can name (for example a human's choice with no deadline).
 - The simulation cannot reach the reconcile job's predicate without a second copy.
-
-## Open questions
-
-- Which of `FlowRules`' clocks counts as a status's ceiling is unknown until S2 reads them; S2 lists any status with none.

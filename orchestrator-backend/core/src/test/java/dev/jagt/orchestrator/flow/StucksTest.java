@@ -69,9 +69,9 @@ class StucksTest {
   }
 
   @Test
-  void aTaskNobodyHoldsWithNoStepInFlightIsStuckWithNoCeiling() {
+  void aTaskTheHostHoldsWithNoStepInFlightIsStuckWithNoCeiling() {
     TaskState task =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .standing(sb -> sb.lastActiveAt(1_000L))
             .build();
 

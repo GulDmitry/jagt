@@ -95,6 +95,16 @@ public final class FakeFaultWorld implements AutoCloseable {
     return scene.trace().failures();
   }
 
+  /** Each task the reconcile job found stuck, as its line of {@code stuck.jsonl}. */
+  public List<String> stuck() {
+    Path file = root.resolve("stuck.jsonl");
+    try {
+      return Files.isRegularFile(file) ? Files.readAllLines(file) : List.of();
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read " + file, e);
+    }
+  }
+
   public List<String> trace() {
     return scene.trace().lines();
   }

@@ -42,6 +42,16 @@ class StucksHeldTest {
   }
 
   @Test
+  void aDeployedTaskWithNoDeployInFlightRestsUntilTheDoneVerbAndIsNotStuck() {
+    TaskState deployed =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .standing(sb -> sb.lastActiveAt(1_000L))
+            .build();
+
+    assertThat(stucks.read(Stored.of(chart, deployed), deployed, NOW)).isEmpty();
+  }
+
+  @Test
   void aTaskOwedItsStopIsNotStuck() {
     TaskState owed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
