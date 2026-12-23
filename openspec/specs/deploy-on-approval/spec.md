@@ -41,7 +41,7 @@ It is `false` by default and `true` in `jagt.server.yml.dist`.
 With `deploy.requireApproval` on, `FlowRules` SHALL offer `deploy` on a request only at `APPROVED`, never at `REVIEWED`.
 The human, the Master in `act` and every surface are alike. A `deploy` press at `REVIEWED` SHALL be refused with
 `ACTION_NOT_AVAILABLE` and a sentence naming `deploy.requireApproval`. `deploy.onApproval` is unchanged.
-The key is `false` by default and `true` in `jagt.server.yml.dist`; `jagt.desktop.yml.dist` describes it, off.
+The key is `false` by default and `true` in `jagt.server.yml.dist`; `docs/configuration/reviews-notifications-board.md` describes it, off.
 
 #### Scenario: A reviewed request is not deployable
 - **WHEN** `deploy.requireApproval` is on and ABC-42 is `REVIEWED`

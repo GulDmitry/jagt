@@ -12,8 +12,8 @@
   <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-Each session works in its own Git worktree. Run it on a desktop or a server, and drive it from one board.
-Each ticket gets one session, so two agents cannot see or break each other's work. You decide each step, or let an agent decide it.
+jagt gives each ticket its own AI coding-agent session in its own Git worktree, and you drive every session from one board.
+Two agents cannot see or break each other's work. Run it on a desktop or a server. You decide each step, or let an agent decide it.
 
 ## Install
 
