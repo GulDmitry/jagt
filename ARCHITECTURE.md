@@ -1,7 +1,6 @@
 # Architecture
 
-The map of the code: **what kinds of thing jagt has, and where a new one goes.** The rules live in
-[`AGENTS.md`](AGENTS.md), the behaviour in [`openspec/specs/`](openspec/specs/).
+The map: **what kinds of thing jagt has, and where a new one goes.** Rules: [`AGENTS.md`](AGENTS.md); behaviour: [`openspec/specs/`](openspec/specs/).
 
 Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives, **not** the root: `flow/` is
 `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
@@ -393,6 +392,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `stand/invariant` | stand | what a finished run must never show: the checks over its records |
 | `stand/mutation` | stand | the mutation book and its rewrites of a task |
 | `stand/realwork` | stand | the emulated real-work run: its case corpus, read beside the example projects' seed trees ([0299](docs/decisions/0299-an-emulated-real-work-run-stands-beside-the-stand.md)) |
+| `stand/realwork/home` | stand | one case on one track: its home (projects as local repositories, tickets, the track's starter), its run, the board's reads and its record |
 | `stand/replay` | stand | a run's recording and the snapshots it replays from |
 | `(root)` | backend | the application, its wiring and the one isolation of state writes |
 
@@ -425,7 +425,7 @@ A partner that cannot move without widening keeps its package whole until its pa
 | support another host, tracker, agent or OS | one adapter behind its port, plus the `@ConditionalOnProperty` value |
 
 - A verb reaches the board from `TaskAction`: `Move.actions()` is legal only, `FlowEngine` refuses the rest, `startup/FlowCheck` one nobody offers.
-- **The surface holds no list** — the usual way to break that is building a button in `board/components/Card.js`.
+  **The surface holds no list** — the usual way to break that is building a button in `board/components/Card.js`.
 - **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
   before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
   split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).

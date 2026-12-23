@@ -352,6 +352,7 @@ event: `CI_INFRA=1`: the pipeline dies on the runner
 must: jagt re-runs it after 5 and 15 minutes; the session hears nothing
 end: the status kept; the hover says `retry 1/2`
 spec: infra-wait: Infrastructure failures are waited out
+spec: deploy-check: A deploy pipeline red on infrastructure is retried
 
 ## H3
 track: both
