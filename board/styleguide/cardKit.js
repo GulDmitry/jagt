@@ -29,6 +29,10 @@ export const verb = (id, label, group, extra) => ({
   label,
   ...extra,
 });
+export const lift = verb("lift", "Lift stop", "flow", {
+  hint: "lift the stop on this task: auto-review and the arbiter may move it again; a repeated failure restarts the session on the next model tier",
+  primary: true,
+});
 export const tools = [
   verb("code", "Code", "tab"),
   verb("diff", "Diff", "tab"),

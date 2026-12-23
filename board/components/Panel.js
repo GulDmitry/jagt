@@ -19,7 +19,7 @@ export const Dock = ({ task, named, line, off, canRun }) =>
       <input
         name="line"
         aria-label=${t("say.label")}
-        placeholder=${t(when(off, "say.none", "say.hint"))}
+        placeholder=${t(when(off, "say.none", "say.label"))}
         autocomplete="off"
         disabled=${off}
         required

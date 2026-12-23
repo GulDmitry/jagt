@@ -979,7 +979,7 @@ main {
 }
 
 .row-title {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1226,6 +1226,14 @@ main {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* A shrink weight far above the title's: the badge ends in "…" first, the title only at the badge's floor. */
+.row-line .badge {
+  flex: 0 100000 auto;
+  min-width: 8ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tabs .badge {
