@@ -21,6 +21,11 @@ public class DiffCapability implements TaskCapability {
   }
 
   @Override
+  public boolean offered() {
+    return editor.present();
+  }
+
+  @Override
   public Outcome run(String taskId) {
     Optional<String> refusal = editor.diffRefusal();
     if (refusal.isPresent()) {

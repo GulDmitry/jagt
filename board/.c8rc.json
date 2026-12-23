@@ -24,6 +24,7 @@
     "components/rows.js",
     "ui/inflight.js",
     "ui/offers.js",
+    "ui/legend/offeredverbs.js",
     "ui/rolelog.js",
     "viewer/read.js",
     "ui/inflightrules.js",

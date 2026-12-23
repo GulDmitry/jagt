@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,10 +22,26 @@ public class PlatformCheck implements StartupCheck {
 
   private final OrchestratorProperties properties;
   private final String osName;
+  private final String terminal;
 
-  public PlatformCheck(OrchestratorProperties properties, HostMachine host) {
+  public PlatformCheck(
+      OrchestratorProperties properties,
+      HostMachine host,
+      @Value("${orchestrator.terminal:kitty}") String terminal) {
     this.properties = properties;
     this.osName = host.osName();
+    this.terminal = terminal;
+  }
+
+  @Override
+  public List<Problem> notes() {
+    return "none".equals(terminal)
+        ? List.of(
+            new Problem(
+                "orchestrator.terminal",
+                "no terminal is chosen, so focus is not offered: set `terminal` in jagt.yml to"
+                    + " `kitty` or `ghostty` to raise the agents window."))
+        : List.of();
   }
 
   @Override

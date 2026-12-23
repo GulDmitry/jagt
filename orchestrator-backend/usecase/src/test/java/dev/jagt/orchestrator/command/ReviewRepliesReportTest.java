@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -48,7 +49,7 @@ class ReviewRepliesReportTest {
                 new Rounds(
                     config,
                     _ -> false,
-                    new ReachOffers(() -> false, () -> false, _ -> null),
+                    new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                     _ -> null,
                     new Checkers(new TaskChart(Composition.builtIn()))),
                 new FakeClock(),

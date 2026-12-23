@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.review;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.notify.ChannelPosts;
 import dev.jagt.orchestrator.notify.DroppedChannels;
 import dev.jagt.orchestrator.notify.Messages;
@@ -28,7 +29,7 @@ record JobNotificationsModel(Notifications notifications) {
             new Rounds(
                 base.config(),
                 _ -> false,
-                new ReachOffers(() -> false, () -> false, _ -> null),
+                new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             base.config());

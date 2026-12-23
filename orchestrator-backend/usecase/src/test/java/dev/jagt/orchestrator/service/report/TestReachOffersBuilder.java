@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import lombok.With;
 
@@ -11,6 +12,6 @@ public record TestReachOffersBuilder(boolean scenarios) {
   }
 
   public ReachOffers build() {
-    return new ReachOffers(() -> scenarios, () -> false, _ -> null);
+    return new ReachOffers(() -> scenarios, () -> false, _ -> null, Facts.Host::defaults);
   }
 }
