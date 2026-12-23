@@ -618,6 +618,9 @@ h1 {
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 600;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .checkbox {
@@ -940,11 +943,6 @@ main {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
-}
-
-.group.yours .group-head {
-  color: var(--you);
-  background: var(--you-bg);
 }
 
 .row {

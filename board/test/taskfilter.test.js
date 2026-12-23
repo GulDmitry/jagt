@@ -18,6 +18,31 @@ test("textMatchesAliasIdOrTitle whenTheNeedleIsTypedInAnyCase", () => {
   );
 });
 
+test("onlyTasksWaitingOnTheHumanStay whenTheTokenIsMine", () => {
+  const tasks = /** @type {never[]} */ ([
+    { attention: "REQUIRED", id: "ABC-42", title: "Fix Login" },
+    { attention: "OPTIONAL", id: "ABC-43", title: "Docs" },
+    { attention: "NONE", id: "ABC-44", title: "Fix Docs" },
+  ]);
+
+  assert.deepEqual(
+    byText(tasks, " IS:MINE ").map((task) => task.id),
+    ["ABC-42"],
+  );
+});
+
+test("theTextStillNarrows whenTheTokenIsMine", () => {
+  const tasks = /** @type {never[]} */ ([
+    { attention: "REQUIRED", id: "ABC-42", title: "Fix Login" },
+    { attention: "REQUIRED", id: "ABC-43", title: "Docs" },
+  ]);
+
+  assert.deepEqual(
+    byText(tasks, "is:mine docs").map((task) => task.id),
+    ["ABC-43"],
+  );
+});
+
 test("everyTaskStays whenTheTextIsBlank", () => {
   assert.deepEqual({ count: byText(TASKS, "   ").length }, { count: 2 });
 });

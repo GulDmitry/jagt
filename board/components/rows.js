@@ -68,8 +68,8 @@ const projectsOf = (rest) => {
   return named;
 };
 
-/** @param {CardTask[]} rest @param {boolean} many @param {boolean} hasYours */
-const projectGroups = (rest, many, hasYours) => {
+/** @param {CardTask[]} rest @param {boolean} many */
+const projectGroups = (rest, many) => {
   if (many) {
     return projectsOf(rest).map((project) => ({
       kind: "project",
@@ -77,11 +77,7 @@ const projectGroups = (rest, many, hasYours) => {
       tasks: rest.filter((task) => (task.project || null) === project),
     }));
   }
-  let name = "";
-  if (hasYours) {
-    name = t("list.rest");
-  }
-  return [{ kind: "project", name, tasks: rest }];
+  return [{ kind: "project", name: "", tasks: rest }];
 };
 
 /** @param {CardTask[]} shown @param {boolean} many @param {(task: CardTask) => boolean} [flagged] */
@@ -91,19 +87,5 @@ export const grouped = (shown, many, flagged = () => false) => {
     ...leading.map((task) => ({ ...task, flagged: true })),
     ...shown.filter((task) => !leading.includes(task)),
   ];
-  const yours = ordered.filter((task) => task.attention === "REQUIRED");
-  const rest = ordered.filter((task) => task.attention !== "REQUIRED");
-  /** @type {Group[]} */
-  const first = [];
-  if (yours.length) {
-    first.push({
-      kind: "yours",
-      name: t("list.yours"),
-      named: many,
-      tasks: yours,
-    });
-  }
-  return [...first, ...projectGroups(rest, many, Boolean(yours.length))].filter(
-    (group) => group.tasks.length,
-  );
+  return projectGroups(ordered, many).filter((group) => group.tasks.length);
 };

@@ -27,12 +27,11 @@
 - `.tabs` — an `--accent` underline means open, nothing else; a `.badge.required` `new` pill on the Drafted tab:
   replies since you last opened it.
 - `button.flag` ⚐/⚑ — flagged important, this browser only; its row leads its group, its `.flagged .alias` chip carries ⚑.
-- `.group.yours .group-head` on `--you-bg` — the rows waiting on you, above the rest.
 - bold `.row-title.changed` — its state moved since you last had it open.
 - `.doc .changed` bold with a left bar, `.doc .removed` muted struck — a plan line new, changed or gone since your approval.
 - `button.row-verb`, a terminal glyph — a row's `onRow` verb, `primary` filled only where it is your move.
 - `.detail.problem` in `--danger` / `.detail.you` in `--you` — the card's own line: broken, your move.
-- `.waiting` pill on `--you-bg`, in the header — how many cards interrupt you; a pause is not one.
+- `.waiting` pill on `--you-bg`, in the header — how many cards interrupt you, pressed it filters to them (`is:mine`); a pause is not one.
 - `button.chip.log` — a running model role, a `▸` before its name; `.on` in `--accent` while its log stands in the pane.
 - `.badge.required` on `--you-bg` — the act waiting on you now; `.badge.optional` on `--chip-bg`, whenever you like.
 - `.log-time` in `--muted`, UTC, newest first, `.log-line` blocks 6px apart, a wrapped line hanging 9ch under its time;

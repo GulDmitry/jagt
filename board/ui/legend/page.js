@@ -5,9 +5,6 @@ import { t } from "../../core/i18n.js";
 
 const WAITING_SAMPLE = 2;
 
-const yoursHead = () =>
-  make("div", "group yours", "", span("group-head", `${t("list.yours")} 2`));
-
 /** @param {string} className @param {string} text @param {string} [key] */
 const verbButton = (className, text, key) => {
   const button = make("button", className, text);
@@ -87,7 +84,6 @@ const logEntry = (className, level, text) =>
   );
 
 export const pageRows = () => [
-  row("yours", yoursHead()),
   row("moved", span("row-title changed", "Login form loses focus")),
   row(
     "plan",
