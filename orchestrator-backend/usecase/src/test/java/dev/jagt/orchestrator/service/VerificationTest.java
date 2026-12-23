@@ -60,7 +60,7 @@ class VerificationTest {
                   TestProjectConfigBuilder.projectConfig()
                       .withVerifyCommand(List.of("npm", "test"))
                       .build()));
-  private final ConfigFile npmProjectRequiringE2e =
+  private final ConfigFile npmE2e =
       ConfigFile.defaults()
           .withProjects(
               Map.of(
@@ -69,7 +69,7 @@ class VerificationTest {
                       .withVerifyCommand(List.of("npm", "test"))
                       .withRequiredChecks(List.of("e2e"))
                       .build()));
-  private final ConfigFile npmProjectRequiringE2eAndLint =
+  private final ConfigFile npmE2eLint =
       ConfigFile.defaults()
           .withProjects(
               Map.of(
@@ -78,7 +78,7 @@ class VerificationTest {
                       .withVerifyCommand(List.of("npm", "test"))
                       .withRequiredChecks(List.of("e2e", "lint"))
                       .build()));
-  private final ConfigFile commandlessProjectRequiringE2e =
+  private final ConfigFile commandlessE2e =
       ConfigFile.defaults()
           .withProjects(
               Map.of(
@@ -212,8 +212,8 @@ class VerificationTest {
   @Nested
   class RequiredCheckRun {
     @Test
-    void refusesNamingTheCheckWhereAPassingRunLeftNoOutputOfIt() {
-      when(config.load()).thenReturn(npmProjectRequiringE2e);
+    void refusesNamingTheCheckWherePassingRunLeftNoOutputOfIt() {
+      when(config.load()).thenReturn(npmE2e);
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(0, "unit ok", ""));
 
@@ -227,7 +227,7 @@ class VerificationTest {
 
     @Test
     void namesOnlyTheCheckLeftWithoutOutputWhereAnotherLeftSome() {
-      when(config.load()).thenReturn(npmProjectRequiringE2eAndLint);
+      when(config.load()).thenReturn(npmE2eLint);
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(0, "lint ok", ""));
 
@@ -241,7 +241,7 @@ class VerificationTest {
 
     @Test
     void refusesNamingTheCheckWhereTheProjectHasNoVerifyCommand() {
-      when(config.load()).thenReturn(commandlessProjectRequiringE2e);
+      when(config.load()).thenReturn(commandlessE2e);
 
       List<String> failure =
           verification.failures(
@@ -254,7 +254,7 @@ class VerificationTest {
 
     @Test
     void acceptsTheRunWhereEveryCheckLeftOutputOnEitherStream() {
-      when(config.load()).thenReturn(npmProjectRequiringE2eAndLint);
+      when(config.load()).thenReturn(npmE2eLint);
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(0, "e2e ok", "lint ok"));
 
@@ -266,8 +266,8 @@ class VerificationTest {
     }
 
     @Test
-    void keepsTheExitFailureTextWhereTheRunFailedWithARequiredCheckListed() {
-      when(config.load()).thenReturn(npmProjectRequiringE2e);
+    void keepsTheExitFailureTextWhereTheRunFailedWithRequiredCheckListed() {
+      when(config.load()).thenReturn(npmE2e);
       when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(2, "", "red"));
 

@@ -24,9 +24,6 @@ public class NothingToShip {
   }
 
   private static boolean holdsWork(RepoChange change) {
-    return switch (change) {
-      case RepoChange.Read read -> read.holdsWork();
-      case RepoChange.Unreadable _ -> true;
-    };
+    return !(change instanceof RepoChange.Read read) || read.holdsWork();
   }
 }

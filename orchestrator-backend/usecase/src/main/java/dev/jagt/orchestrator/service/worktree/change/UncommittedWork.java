@@ -19,9 +19,6 @@ public class UncommittedWork {
   }
 
   private static boolean uncommitted(RepoChange change) {
-    return switch (change) {
-      case RepoChange.Read read -> read.uncommitted();
-      case RepoChange.Unreadable _ -> false;
-    };
+    return change instanceof RepoChange.Read read && read.uncommitted();
   }
 }

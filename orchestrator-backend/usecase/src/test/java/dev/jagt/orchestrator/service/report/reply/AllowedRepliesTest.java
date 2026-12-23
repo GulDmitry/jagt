@@ -55,7 +55,7 @@ class AllowedRepliesTest {
   }
 
   @Test
-  void holdsWhatTheCasesOfTheOpenStepTakesAndAProgressNote() {
+  void holdsWhatTheCasesOfTheOpenStepTakesAndProgressNote() {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)

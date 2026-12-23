@@ -120,7 +120,7 @@ class BaseRedRecheckJobTest {
   }
 
   @Test
-  void neverRunsTheVerifyCommandForAStopThatIsNotBaseRed() {
+  void neverRunsTheVerifyCommandForStopsThatAreNotBaseRed() {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)

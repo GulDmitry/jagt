@@ -33,6 +33,11 @@ final class ReadLine {
 
   static Optional<String> refusal(ReadScope read, String command, Path here) {
     CommandLine parsed = CommandLine.parse(command);
+    return shapeRefusal(parsed, command)
+        .or(() -> wordsRefusal(read, ((Simple) parsed).words(), here));
+  }
+
+  private static Optional<String> shapeRefusal(CommandLine parsed, String command) {
     if (parsed instanceof Opaque opaque) {
       return Optional.of(
           "jagt refuses this command in a read: one plain command, no redirect, substitution,"
@@ -43,10 +48,13 @@ final class ReadLine {
     if (parsed instanceof Compound) {
       return Optional.of("jagt refuses this command in a read: one command, never several joined.");
     }
-    List<String> words = ((Simple) parsed).words();
     if (command.contains(SIGNATURE)) {
       return Optional.of("jagt refuses %G in a read: a signature format runs the configured gpg.");
     }
+    return Optional.empty();
+  }
+
+  private static Optional<String> wordsRefusal(ReadScope read, List<String> words, Path here) {
     String program = words.getFirst();
     if (!ReadVerbs.programs().contains(program)) {
       return Optional.of(
@@ -58,6 +66,12 @@ final class ReadLine {
           "jagt refuses git -C on anything but one of the round's worktrees: a repository"
               + " the diff committed would run its own config.");
     }
+    return verbRefusal(read, words, here, elsewhere);
+  }
+
+  private static Optional<String> verbRefusal(
+      ReadScope read, List<String> words, Path here, boolean elsewhere) {
+    String program = words.getFirst();
     int at = elsewhere ? 3 : 1;
     boolean subcommanded = ReadVerbs.takesSubcommand(program);
     String subcommand = subcommanded && at < words.size() ? words.get(at) : ReadVerbs.NONE;

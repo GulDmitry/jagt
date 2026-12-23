@@ -32,7 +32,7 @@ class ShipServiceRequiredChecksTest {
   }
 
   @Test
-  void refusesNamingTheCheckWhenTheTaskStillListsARequiredOneUnverified() {
+  void refusesNamingTheCheckWhenTheTaskStillListsOneRequiredUnverified() {
     world
         .state()
         .putTask(

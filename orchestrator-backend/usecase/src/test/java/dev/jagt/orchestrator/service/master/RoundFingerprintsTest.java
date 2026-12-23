@@ -59,13 +59,13 @@ class RoundFingerprintsTest {
     @CsvSource(
         delimiter = ';',
         value = {
-          "git config changed;git config changed;keep v2;true",
-          "git config changed;;keep v2;false",
-          "git config changed;git config changed;use v3;false",
-          "'';git config changed;keep v2;false"
+          "QUESTION;git config changed;keep v2;true",
+          "QUESTION;;keep v2;false",
+          "QUESTION;git config changed;use v3;false",
+          "READY;git config changed;keep v2;false"
         })
     void asksThePlanAgainOnlyWhereTheGitDistrustOrWhatTheHumanSaidMovedSinceTheQuestion(
-        String failed, String parkedNow, String saidNow, boolean asked) {
+        Verdict verdict, String parkedNow, String saidNow, boolean asked) {
       TaskState planned =
           TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
               .ticket(tb -> tb.alias("a1"))
@@ -87,7 +87,7 @@ class RoundFingerprintsTest {
                   new RoleRead(
                       "planner",
                       new Judgement(
-                          failed, Verdict.READY, List.of(), "", List.of(), "", Press.NONE)))),
+                          "", verdict, List.of(), "which route", List.of(), "", Press.NONE)))),
           "");
       TaskState now =
           state

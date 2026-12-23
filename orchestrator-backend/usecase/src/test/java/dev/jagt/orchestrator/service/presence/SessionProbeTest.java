@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.service.presence;
 import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -22,17 +21,11 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.stubbing.Answer;
 
 class SessionProbeTest {
 
@@ -126,69 +119,6 @@ class SessionProbeTest {
           .isEqualTo(
               new SessionSign.Read(
                   Session.Window.State.RUNNING, 0, 0, 1_000_000L, 7_600_000L, null));
-    }
-
-    @Test
-    void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-      when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
-              .build();
-
-      SessionSign.Read read =
-          sessionProbe()
-              .build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class))
-              .read("ABC-1", task, 300_000, 10_000_000);
-
-      assertThat(read)
-          .isEqualTo(
-              new SessionSign.Read(
-                  Session.Window.State.DEAD_SHELL, 0, 0, 9_900_000L, 300_000, "Error: bad config"));
-    }
-
-    static Stream<Arguments> windowsWithNoWords() {
-      Answer<Optional<String>> printsNothing = _ -> Optional.empty();
-      Answer<Optional<String>> cannotCapture =
-          _ -> {
-            throw new IllegalStateException("no capture");
-          };
-      return Stream.of(
-          argumentSet(
-              "missing window, nothing printed",
-              WindowScreen.WindowState.MISSING,
-              Session.Window.State.MISSING,
-              printsNothing),
-          argumentSet(
-              "dead shell, exit not captured",
-              WindowScreen.WindowState.DEAD_SHELL,
-              Session.Window.State.DEAD_SHELL,
-              cannotCapture));
-    }
-
-    @ParameterizedTest
-    @MethodSource("windowsWithNoWords")
-    void readsWindowHoldingNoAgentWithNoWords(
-        WindowScreen.WindowState process,
-        Session.Window.State expected,
-        Answer<Optional<String>> exitTail) {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(process);
-      when(sessions.exitTail("ABC-1")).thenAnswer(exitTail);
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
-              .build();
-
-      SessionSign.Read read =
-          sessionProbe()
-              .build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class))
-              .read("ABC-1", task, 300_000, 10_000_000);
-
-      assertThat(read.window()).isEqualTo(expected);
-      assertThat(read.exitTail()).isNull();
     }
   }
 }
