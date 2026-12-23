@@ -255,7 +255,7 @@ class TaskReducerRepoTest {
                       new TaskRepo("api", "/wt", "git@host:g/api.git", "http://mr/api"),
                       new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")))
               .build()
-              .withMergedByHost("api");
+              .withRepos(r -> r.withMergedByHost("api"));
 
       TaskState left = REPOS.repoLeft(task, "web", 2_000);
 

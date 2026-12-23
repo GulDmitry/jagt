@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** A task's repositories in order; the first is where its session runs. */
@@ -82,6 +83,34 @@ public record Repos(List<TaskRepo> all) {
   /** The task's last repository stays, whatever it holds. */
   public boolean canLose(String project) {
     return all.size() > 1 && repo(project).isPresent();
+  }
+
+  /** A null project key means the primary repo. */
+  public Repos mapRepo(@Nullable String project, UnaryOperator<TaskRepo> change) {
+    List<TaskRepo> updated = new ArrayList<>(all.size());
+    for (TaskRepo repo : all) {
+      boolean matches = project == null ? repo.equals(primary()) : project.equals(repo.project());
+      updated.add(matches ? change.apply(repo) : repo);
+    }
+    return new Repos(updated);
+  }
+
+  public Repos withMerged(String project, boolean merged) {
+    return mapRepo(project, repo -> repo.withMerged(merged));
+  }
+
+  public Repos withMergedByHost(String project) {
+    return mapRepo(project, TaskRepo::withMergedByHost);
+  }
+
+  public Repos withRemoteUrl(String project, String remoteUrl) {
+    return mapRepo(project, repo -> repo.withRemoteUrl(remoteUrl));
+  }
+
+  public Repos withoutRepo(String project) {
+    return canLose(project)
+        ? new Repos(all.stream().filter(repo -> !project.equals(repo.project())).toList())
+        : this;
   }
 
   public boolean isPrimary(String project) {

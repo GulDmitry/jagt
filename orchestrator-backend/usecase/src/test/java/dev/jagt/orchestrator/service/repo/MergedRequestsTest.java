@@ -63,7 +63,7 @@ class MergedRequestsTest {
   class GitRead {
     @Test
     void requestReadsNotMergedAgainWhenGitNoLongerFindsItsHeadInTheTarget() {
-      state.putTask("ABC-42", reviewed.withMerged("proj", true));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMerged("proj", true)));
 
       boolean none = requests.refresh("ABC-42");
 
@@ -91,7 +91,7 @@ class MergedRequestsTest {
 
     @Test
     void requestStaysMergedWhenGitCannotBeRead() {
-      state.putTask("ABC-42", reviewed.withMerged("proj", true));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMerged("proj", true)));
       when(branchPosition.mergedIntoTarget(any(), any(), any()))
           .thenThrow(new Processes.CommandFailed("fetch failed"));
 
@@ -199,7 +199,7 @@ class MergedRequestsTest {
   class HostWord {
     @Test
     void requestStaysMergedWhereTheHostSaidSoAndGitSeesNoMergeCommit() {
-      state.putTask("ABC-42", reviewed.withMergedByHost("proj"));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMergedByHost("proj")));
 
       boolean none = requests.refresh("ABC-42");
 

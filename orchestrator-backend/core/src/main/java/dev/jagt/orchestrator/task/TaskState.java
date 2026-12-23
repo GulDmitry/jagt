@@ -141,6 +141,13 @@ public record TaskState(
         : new TaskState(repos, standing, changed, round, checks, gate, work);
   }
 
+  public TaskState withRepos(UnaryOperator<Repos> change) {
+    List<TaskRepo> changed = change.apply(placement()).all();
+    return changed.equals(repos)
+        ? this
+        : new TaskState(changed, standing, ticket, round, checks, gate, work);
+  }
+
   public TaskState withRound(UnaryOperator<Round> change) {
     Round changed = change.apply(round);
     return changed.equals(round)
@@ -216,7 +223,7 @@ public record TaskState(
    * keeps its unknown age.
    */
   private TaskStateBuilder relinked(@Nullable String project, String mrUrl, long now) {
-    List<TaskRepo> repos = mapRepo(project, repo -> repo.withMrUrl(mrUrl));
+    List<TaskRepo> repos = placement().mapRepo(project, repo -> repo.withMrUrl(mrUrl)).all();
     if (repos.equals(this.repos)) {
       return toBuilder().repos(repos);
     }
@@ -225,30 +232,7 @@ public record TaskState(
 
   /** {@code project} holding no request, its read answers gone with it. */
   public TaskState withoutRequest(String project) {
-    return toBuilder().repos(mapRepo(project, repo -> repo.withMrUrl(null))).build();
-  }
-
-  public TaskState withMerged(String project, boolean merged) {
-    return toBuilder().repos(mapRepo(project, repo -> repo.withMerged(merged))).build();
-  }
-
-  public TaskState withMergedByHost(String project) {
-    return toBuilder().repos(mapRepo(project, TaskRepo::withMergedByHost)).build();
-  }
-
-  public TaskState withRemoteUrl(String project, String remoteUrl) {
-    return toBuilder().repos(mapRepo(project, repo -> repo.withRemoteUrl(remoteUrl))).build();
-  }
-
-  /** A null project key means the primary repo. */
-  private List<TaskRepo> mapRepo(@Nullable String project, UnaryOperator<TaskRepo> change) {
-    List<TaskRepo> updated = new ArrayList<>(repos.size());
-    for (TaskRepo repo : repos) {
-      boolean matches =
-          project == null ? repo.equals(placement().primary()) : project.equals(repo.project());
-      updated.add(matches ? change.apply(repo) : repo);
-    }
-    return List.copyOf(updated);
+    return withRepos(r -> r.mapRepo(project, repo -> repo.withMrUrl(null)));
   }
 
   /** The stop cleared and the trail counting anew from {@code now}. */
@@ -261,14 +245,5 @@ public record TaskState(
     List<TaskRepo> grown = new ArrayList<>(repos);
     grown.add(repo);
     return toBuilder().repos(grown).work(wb -> wb.repoRequest(null)).build();
-  }
-
-  public TaskState withoutRepo(String project) {
-    if (!placement().canLose(project)) {
-      return this;
-    }
-    return toBuilder()
-        .repos(repos.stream().filter(repo -> !project.equals(repo.project())).toList())
-        .build();
   }
 }
