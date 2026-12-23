@@ -59,6 +59,9 @@ adds them itself. 9509dbb2f changed the server starter with `test` alone and bro
 `./gradlew -q hotSpots` names the ten main classes with the most fix commits of 30 days and fails past `hotSpots.max` in `gradle.properties` or
 below it; the release review runs it ([0251](../decisions/0251-the-classes-the-fixes-return-to-are-named-at-every-release.md)).
 
+The row `families-per-class` of `fitness.yml` reads the same history through `hotSpotFamilies`: a class fixed in more defect families
+than its ceiling fails the build ([0302](../decisions/0302-a-class-fixed-in-many-families-is-a-wide-state-holder-and-splits.md)).
+
 ## Context ceilings
 
 - `test`, `boardTest` and `e2eTest` each end in a check summing Spring's cache misses from their test reports (`contexts-test`,
