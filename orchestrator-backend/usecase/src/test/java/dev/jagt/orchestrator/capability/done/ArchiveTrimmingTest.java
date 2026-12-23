@@ -12,11 +12,10 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.Duration;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,8 @@ class ArchiveTrimmingTest {
   @BeforeEach
   void trimmingOverArchiveHoldingOneSnapshotPerTask() throws Exception {
     ConfigService config = configService().withRoot(root).build(mock(AgentTranscript.class));
-    Clock clock = Clock.fixed(Instant.parse("2026-10-28T10:15:30Z"), ZoneOffset.UTC);
+    FakeClock clock = new FakeClock();
+    clock.advance(Duration.ofDays(5).plusMinutes(15).plusSeconds(30));
     trimming =
         new ArchiveTrimming(
             orchestratorPaths().withRoot(root).build().layout(), clock, config, reach);
