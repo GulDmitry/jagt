@@ -34,11 +34,7 @@ class OpenCodeCheckerReader {
   }
 
   private HeadlessReply ask(CheckerReader.Run run) {
-    RoleDefinition.Tools tools =
-        roles
-            .find(run.role())
-            .orElseThrow(() -> new IllegalStateException("no installed role " + run.role()))
-            .tools();
+    RoleDefinition.Tools tools = CheckerRoleTools.of(roles, run.role());
     String model =
         opencode
             .readModel(run.role())
