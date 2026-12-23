@@ -16,7 +16,7 @@ class ServerFixturesTest {
 
   @Test
   void bareCloneOfOneFileProjectAndHashOfPasswordAreWritten() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 8290, true), "pw");
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
 
     assertThat(dir.resolve("origin.git/HEAD")).exists();
     assertThat(StandShell.git(dir, "--git-dir", "origin.git", "show", "main:a.txt"))
@@ -26,7 +26,7 @@ class ServerFixturesTest {
 
   @Test
   void theFakeAgentPostsToThePortJagtListensOnAndCanBeRun() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 40_123, true), "pw");
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 40_123, true), "pw");
 
     assertThat(dir.resolve("fake-claude.sh")).content().contains("/dev/tcp/127.0.0.1/40123");
     assertThat(Files.isExecutable(dir.resolve("fake-claude.sh"))).isTrue();
@@ -35,7 +35,7 @@ class ServerFixturesTest {
   @Test
   void theStarterNamesTheFixturesWhereJagtSeesThem() throws Exception {
     ServerFixtures.write(
-        SHIPPED, new ServerFixtures.Where(dir, Path.of("/data/stand"), 8290, true), "pw");
+        SHIPPED, new ServerHome.Place(dir, Path.of("/data/stand"), 8290, true), "pw");
 
     assertThat(dir.resolve("jagt.yml"))
         .content()
@@ -48,7 +48,7 @@ class ServerFixturesTest {
 
   @Test
   void masterIsTurnedOffInTheStartersOwnRolesKeyNotAddedTwice() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 8290, true), "pw");
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
 
     assertThat(dir.resolve("jagt.yml"))
         .content()
@@ -58,14 +58,14 @@ class ServerFixturesTest {
 
   @Test
   void hostRunLeavesThePlatformToBeDetected() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 8290, false), "pw");
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     assertThat(dir.resolve("jagt.yml")).content().doesNotContain("platform: linux");
   }
 
   @Test
   void theShippedRolesAreInstalledForRootThatIsJagtsOwn() throws Exception {
-    ServerFixtures.write(SHIPPED, new ServerFixtures.Where(dir, dir, 8290, true), "pw");
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
 
     assertThat(dir.resolve("roles")).isDirectory();
   }
@@ -77,8 +77,8 @@ class ServerFixturesTest {
     Files.createDirectories(shipped.resolve("roles"));
     Path root = Files.createDirectories(dir.resolve("root"));
 
-    assertThatThrownBy(() ->
-            ServerFixtures.write(shipped, new ServerFixtures.Where(root, root, 8290, true), "pw"))
+    assertThatThrownBy(
+            () -> ServerFixtures.write(shipped, new ServerHome.Place(root, root, 8290, true), "pw"))
         .isInstanceOf(StandFailure.class)
         .hasMessage("jagt.server.yml.dist no longer holds https://example.com/team/repo.git");
   }
