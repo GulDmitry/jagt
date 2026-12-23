@@ -24,8 +24,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class AliveStamp implements BackgroundJob {
 
-  private static final Duration INTERVAL = Duration.ofMinutes(1);
-  private static final Duration GAP_LIMIT = INTERVAL.multipliedBy(5);
+  private static final Duration INTERVAL = DowntimeRecord.STAMP_INTERVAL;
 
   private final MarkerPaths markers;
   private final Path file;
@@ -68,7 +67,7 @@ public class AliveStamp implements BackgroundJob {
     long now = clock.millis();
     if (lastAliveBefore > 0 && previous == lastAliveBefore) {
       noteDowntime(lastAliveBefore, now);
-    } else if (previous > 0 && now - previous > GAP_LIMIT.toMillis()) {
+    } else if (previous > 0 && now - previous > DowntimeRecord.GAP_LIMIT.toMillis()) {
       noteDowntime(previous, now);
     }
     try {
