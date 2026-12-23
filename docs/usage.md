@@ -70,7 +70,7 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 
 | command | what it does |
 |---------|--------------|
-| `stats` | subscription limits, jagt's own model spend per task, cycle time, the week's cost per accepted task |
+| `stats` | subscription limits, jagt's own model spend per task, cycle time, delivery (time to market per stage, first-review approvals, stops by reason), the week's cost per accepted task |
 | `project` | add a repository as a project, change or drop one (`project edit <key>`) |
 | `acceptance [project]` | an interactive acceptance session in its workspace, one per project: write scenarios, answer its questions |
 | `supervise` | with `supervisor: launchd`, have the machine keep the staged jar running; the jagt you started ends itself and launchd takes over |
