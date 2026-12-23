@@ -115,7 +115,7 @@ public class Verification {
     if (project == null) {
       return Optional.empty();
     }
-    List<String> command = command(project);
+    List<String> command = VerificationOwed.command(project);
     if (command.isEmpty()) {
       return missed(repo, project.requiredChecks(), "has no verifyCommand to run it");
     }
@@ -169,18 +169,5 @@ public class Verification {
         .addKeyValue("cause", BuildToolCrash.error(BuildOutput.tail(result)).orElse(""))
         .log();
     return processes.run(worktree, project.verifyTimeoutOrDefault(), command);
-  }
-
-  /**
-   * A project the configuration no longer names runs nothing, rather than failing the report that
-   * asks.
-   */
-  static List<String> command(@Nullable ProjectConfig project) {
-    return project == null || project.verifyCommand() == null ? List.of() : project.verifyCommand();
-  }
-
-  /** Whether the project owes a verification run: it names a command or a required check. */
-  static boolean owed(@Nullable ProjectConfig project) {
-    return !command(project).isEmpty() || (project != null && !project.requiredChecks().isEmpty());
   }
 }

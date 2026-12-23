@@ -65,7 +65,7 @@ public record ShipWorldModel(
             state,
             config,
             new StepDoors(relay, standing),
-            changes,
+            new ShipReview(config, changes),
             new ReplyRight(door, state, new UnknownAuthors(new ThreadAuthors(state, notes))));
     return new ShipWorldModel(state, config, relay, standing, changes, notes, ships);
   }

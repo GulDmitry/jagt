@@ -846,14 +846,15 @@ public record ConfigFile(
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Screen(
-        @Nullable List<String> refusePatterns, @Nullable List<String> allowedAttachmentTypes) {
+        @Nullable List<String> refusePatterns,
+        @JsonProperty("allowedAttachmentTypes") @Nullable List<String> allowedTypes) {
 
       List<String> patterns() {
         return refusePatterns == null ? List.of() : refusePatterns;
       }
 
       List<String> attachmentTypes() {
-        return allowedAttachmentTypes == null ? List.of() : allowedAttachmentTypes;
+        return allowedTypes == null ? List.of() : allowedTypes;
       }
     }
   }

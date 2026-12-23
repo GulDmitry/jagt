@@ -86,7 +86,7 @@ class ShipServiceSessionBriefTest {
         .thenAnswer(
             call -> repoChange(call.getArgument(0, String.class)).withUntracked(true).build());
 
-    ShipService ships = world.ships(config, changes);
+    ShipService ships = world.ships(config, new ShipReview(config, changes));
 
     OriginContext.as(ActionOrigin.BOARD, () -> ships.ship("ABC-42"));
 

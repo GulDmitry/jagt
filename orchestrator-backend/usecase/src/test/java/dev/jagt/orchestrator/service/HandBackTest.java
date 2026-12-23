@@ -192,7 +192,7 @@ class HandBackTest {
   }
 
   @Test
-  void owesVerificationForProjectListingARequiredCheckWithNoVerifyCommand() {
+  void owesVerificationForProjectListingRequiredCheckWithNoVerifyCommand() {
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(

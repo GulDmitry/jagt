@@ -18,11 +18,7 @@ class CodeReviewerModelRoleTest {
   private final CodeReviewSettings settings = mock(CodeReviewSettings.class);
 
   @ParameterizedTest
-  @CsvSource({
-    "code-reviewer, true, true",
-    "code-reviewer, false, false",
-    "triage, true, false",
-  })
+  @CsvSource({"code-reviewer, true, true", "code-reviewer, false, false", "triage, true, false"})
   void runsOnlyWhereItsFolderIsInstalledAndItIsEnabled(
       String folder, boolean enabled, boolean runs) {
     when(installed.readers()).thenReturn(List.of(folder));

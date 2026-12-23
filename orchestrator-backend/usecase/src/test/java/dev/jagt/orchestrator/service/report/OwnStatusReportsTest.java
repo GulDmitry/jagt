@@ -124,7 +124,7 @@ class OwnStatusReportsTest {
   }
 
   @Test
-  void looksForAProtectedPathInAHandBackOnceItLanded() {
+  void looksForProtectedPathInHandBackOnceItLanded() {
 
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
@@ -137,7 +137,7 @@ class OwnStatusReportsTest {
   }
 
   @Test
-  void looksForNoProtectedPathInAReportThatHandsNothingBack() {
+  void looksForNoProtectedPathInReportThatHandsNothingBack() {
 
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());

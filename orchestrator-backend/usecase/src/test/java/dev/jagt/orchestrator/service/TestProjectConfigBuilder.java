@@ -12,9 +12,7 @@ public record TestProjectConfigBuilder(
     @Nullable String deployBranch,
     @Nullable String remote,
     @Nullable String codeHost,
-    List<String> verifyCommand,
-    @Nullable Integer verifyMinutes,
-    List<String> requiredChecks,
+    ProjectConfig.Verify verify,
     ProjectConfig.Setup setup) {
 
   public static TestProjectConfigBuilder projectConfig() {
@@ -24,10 +22,20 @@ public record TestProjectConfigBuilder(
         "dev",
         null,
         null,
-        List.of(),
-        null,
-        List.of(),
+        new ProjectConfig.Verify(List.of(), null, List.of()),
         ProjectConfig.Setup.NONE);
+  }
+
+  public TestProjectConfigBuilder withVerifyCommand(List<String> command) {
+    return withVerify(new ProjectConfig.Verify(command, verify.minutes(), verify.requiredChecks()));
+  }
+
+  public TestProjectConfigBuilder withVerifyMinutes(@Nullable Integer minutes) {
+    return withVerify(new ProjectConfig.Verify(verify.command(), minutes, verify.requiredChecks()));
+  }
+
+  public TestProjectConfigBuilder withRequiredChecks(List<String> checks) {
+    return withVerify(new ProjectConfig.Verify(verify.command(), verify.minutes(), checks));
   }
 
   public ProjectConfig build() {
@@ -43,7 +51,7 @@ public record TestProjectConfigBuilder(
             List.of(),
             List.of(),
             ProjectConfig.Review.NONE),
-        new ProjectConfig.Verify(verifyCommand, verifyMinutes, requiredChecks),
+        verify,
         setup);
   }
 }

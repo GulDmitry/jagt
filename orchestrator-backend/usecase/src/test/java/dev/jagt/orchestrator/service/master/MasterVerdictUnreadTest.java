@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MasterVerdictUnreadTest {
 
   @Test
-  void isUnreadNotAQuestionWhereTheOnlyRoleCouldNotReadTheRound() {
+  void isUnreadNotQuestionWhereTheOnlyRoleCouldNotReadTheRound() {
     StoredReview review =
         new StoredReview(
             1, "", "", "", List.of(new RoleRead("planner", Judgement.failed("no answer"))));
