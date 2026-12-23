@@ -160,6 +160,12 @@ public record TaskStop(
         "jagt nudged it and handed it to a fresh session; ask it where it stands",
         Ends.SESSION_REPORT,
         false),
+    USAGE_LIMIT(
+        Kind.GUARD,
+        "usage limit reached",
+        "The reset ends the stop; usageLimits.wakeOnReset in jagt.yml wakes the session then",
+        Ends.SESSION_REPORT,
+        false),
     FRESH_STARTS(
         Kind.GUARD,
         "too many fresh sessions",

@@ -8,8 +8,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +39,7 @@ public class UsageLimitWakes {
             .map(UsageLimits.Reading::answer)
             .filter(SubscriptionUsage.Read.class::isInstance)
             .map(SubscriptionUsage.Read.class::cast)
-            .flatMap(read -> resetOfExhausted(read.snapshot().exhausted()));
+            .flatMap(read -> read.snapshot().fullUntil());
     if (at.isEmpty()) {
       log.atInfo()
           .setMessage("session wake not armed")
@@ -55,12 +53,5 @@ public class UsageLimitWakes {
 
   public void cancel(String taskId) {
     wakes.cancel(taskId);
-  }
-
-  private static Optional<Instant> resetOfExhausted(List<SubscriptionUsage.Window> exhausted) {
-    if (exhausted.isEmpty() || exhausted.stream().anyMatch(window -> window.resetsAt().isEmpty())) {
-      return Optional.empty();
-    }
-    return exhausted.stream().map(window -> window.resetsAt().get()).max(Comparator.naturalOrder());
   }
 }

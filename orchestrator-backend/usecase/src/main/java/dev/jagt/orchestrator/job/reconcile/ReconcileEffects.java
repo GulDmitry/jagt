@@ -49,7 +49,7 @@ public class ReconcileEffects {
   }
 
   private void stopped(String taskId, Decision.Stop decision, StepEffect effect) {
-    TaskStop earned = decision.stop();
+    TaskStop earned = limit.named(taskId, decision.stop());
     stops
         .stop(taskId, earned.trigger(), effect.evidence(taskId, earned))
         .filter(standing -> standing.trigger() == earned.trigger() && !decision.owed())
