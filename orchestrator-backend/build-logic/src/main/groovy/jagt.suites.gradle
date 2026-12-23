@@ -137,8 +137,7 @@ tasks.register('boardCoverage', Exec) {
     def filteredRun = gradle.startParameter.taskNames.contains('--tests')
     onlyIf { task ->
         List<String> missing = []
-        if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                .any { dir -> dir && new File(dir, 'npm').canExecute() }) {
+        if (dev.jagt.gradle.exec.BinaryOnPath.onPath('npm', System.getenv('PATH')).isEmpty()) {
             missing << 'npm'
         }
         if (!new File(board, 'node_modules').directory) {
@@ -167,8 +166,7 @@ tasks.register('linuxDriverTest', Test) {
             missing << 'Linux'
         }
         ['notify-send', 'kitty', 'dbus-monitor', 'pgrep'].each { binary ->
-            if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                    .any { dir -> dir && new File(dir, binary).canExecute() }) {
+            if (dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
         }
@@ -210,7 +208,7 @@ tasks.register('guardsTest',dev.jagt.gradle.guards.GuardsGateTask) {
     repository = layout.settingsDirectory.dir('..')
     onlyIf { task ->
         List<String> missing = ['shellcheck', 'bats', 'jq'].findAll { binary ->
-            dev.jagt.gradle.guards.GuardsGate.executable(binary, System.getenv('PATH')).isEmpty()
+            dev.jagt.gradle.exec.BinaryOnPath.onPath(binary,System.getenv('PATH')).isEmpty()
         }
         if (missing) {
             task.logger.lifecycle("Skipping guardsTest — missing: ${missing.join(', ')}.")
