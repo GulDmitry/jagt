@@ -9,7 +9,7 @@ The probe judged every MCP server the agent CLI lists, so an unused account conn
 - The required set is derived from the configured seams; only it can mark the board, naming the seam and the server.
 - With nothing named, no server is judged in advance; a failed read shows its server and cause.
 - `assistant.allowedTools` stays a tool permission, never read by the probe.
-- Decision [0317](../../../docs/decisions/0317-an-mcp-server-is-named-on-its-seam.md).
+- Decision [0318](../../../docs/decisions/0318-an-mcp-server-is-named-on-its-seam.md).
 
 ## Capabilities
 

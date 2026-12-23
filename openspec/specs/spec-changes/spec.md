@@ -93,8 +93,7 @@ A wrong edge between existing states SHALL be one edge row.
 ### Requirement: A Defect-family commit carries its postmortem
 A commit with `Defect-family: <A-M>` SHALL carry `Case: new <scenario> | existing <scenario> | none`
 and one trailer each of `Class: <class>`, `Uncaught: <layer> — <why>` and `Prevents: <row, test, scenario or guard>`.
-No other postmortem trailer is required ([0317](../../../docs/decisions/0317-a-fix-commit-carries-class-uncaught-and-prevents.md)).
-`Uncaught` SHALL start with one of the [template](../../../docs/defect-investigation.md)'s layers.
+`Uncaught` SHALL start with a layer of the [template](../../../docs/defect-investigation.md).
 `FixedBugCaseFitness` SHALL fail a Defect-family commit after its cutoff without `Case`,
 or touching main code with neither an openspec file nor `Case: existing`.
 #### Scenario: A fix without a case
@@ -107,7 +106,7 @@ or touching main code with neither an openspec file nor `Case: existing`.
 - **WHEN** a Defect-family commit lacks `Class`, `Uncaught` or `Prevents` **THEN** the rule test and the guard name the missing trailer
 #### Scenario: A fix with only the three
 - **WHEN** a Defect-family commit carries `Class`, `Uncaught` and `Prevents` and no `Written`, `Unseen`, `Kind`, `Holds` or `Spec`
-- **THEN** both pass it
+- **THEN** both pass it ([0317](../../../docs/decisions/0317-a-fix-commit-carries-class-uncaught-and-prevents.md))
 
 ### Requirement: A defect is investigated before it is fixed
 A bug task SHALL be created at priority high with `Broken`, `Written`, `Uncaught`, `Unseen` and `Prevents`.
