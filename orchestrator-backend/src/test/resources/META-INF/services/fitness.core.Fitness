@@ -28,6 +28,7 @@ technical.maintainability.modularity.RingSourcesFitness
 technical.maintainability.modularity.RingsFitness
 technical.maintainability.modularity.PackageCyclesFitness
 technical.maintainability.modularity.ClassCyclesFitness
+technical.maintainability.testability.FakesHaveContractFitness
 technical.maintainability.modularity.RoleNamesFitness
 technical.maintainability.modularity.RoleNamesOutsideFitness
 technical.maintainability.modularity.TaskOpeningDoorsFitness

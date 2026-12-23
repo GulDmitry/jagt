@@ -164,6 +164,7 @@ technical:
     testability:
       autowired-fields: { engine: archunit, set: all, kind: field, annotated: org.springframework.beans.factory.annotation.Autowired, governs: annotation, max: 0 }
       instance-state-of-components: { fitness: InstanceStateFitness, governs: count, max: 37 }
+      fakes-have-contract: { fitness: FakesHaveContractFitness, governs: count, max: 48, decision: "0304", hint: "a Fake* implementing an interface is used by a concrete subclass of an abstract *ContractTest, the test its real adapter runs; the floor only falls" }
       static-state: { engine: archunit, set: all, kind: field, static: true, mutable: true, governs: count, max: 0 }
       post-construct-hooks: { engine: archunit, set: all, kind: method, annotated: jakarta.annotation.PostConstruct, except: AbortedConnectionFilter, exception: "0305", governs: annotation, max: 0 }
       # StandClockTest reads real time (0055)
