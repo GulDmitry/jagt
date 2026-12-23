@@ -25,7 +25,7 @@ record Requirements(Path specs) {
           .filter(Files::isRegularFile)
           .forEach(spec -> addAnchors(spec, paths, anchors));
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot list the specs in " + specs, e);
+      throw new UncheckedIOException("cannot list the specs in " + specs + " for " + paths, e);
     }
     return List.copyOf(anchors);
   }
