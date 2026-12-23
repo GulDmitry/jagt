@@ -68,6 +68,8 @@ orchestrator:
   # platform: linux        # macos | linux. Detected from the machine; set only to override, refused when it is not what the machine reports
   archive:
     maxMegabytes: 20       # `archive/` beside state.json, what `done` keeps; past it the oldest snapshots go first
+    # retentionDays: 30    # unset: a `done` keeps no session log. Set: it copies each into its snapshot and the byte bound spares
+                           # a snapshot younger than this; both cannot hold, the snapshot stays and one ERROR line says so (at least 1)
   loopBreaker:             # stops a task jagt suspects it is looping on, whoever asked; your `lift` or the Master's resumes it
     stalledRounds: 3       # rounds relayed running that brought no new note and left the same job failing (at most 19)
     ships: 4               # ships within autoReview.windowHours whose round brought no new note;

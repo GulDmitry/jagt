@@ -66,20 +66,17 @@ public class FinishedTasks {
   }
 
   /**
-   * Called while the task still exists: after retirement there is nothing left to record. The
-   * reviewer's verdict is read HERE, from a worktree about to go — the kept artifacts are for a
-   * human and nothing parses them, so a verdict nobody put in this record could never be compared
-   * with what happened next.
+   * The record of a task, built but not written: `done` names the archived transcripts in it, then
+   * {@link #append}s it. Called while the task still exists: after retirement there is nothing left
+   * to record. The reviewer's verdict is read HERE, from a worktree about to go — the kept
+   * artifacts are for a human and nothing parses them, so a verdict nobody put in this record could
+   * never be compared with what happened next.
    */
-  public Optional<FinishedTask> record(String taskId) {
+  public Optional<FinishedTask> compose(String taskId) {
     return stateService
         .task(taskId)
-        .map(task -> {
-          FinishedTask finished =
-              FinishedTask.of(taskId, task, clock.millis(), verdicts.said(task).orElse(null));
-          append(finished);
-          return finished;
-        });
+        .map(task ->
+            FinishedTask.of(taskId, task, clock.millis(), verdicts.said(task).orElse(null)));
   }
 
   /**
@@ -122,7 +119,7 @@ public class FinishedTasks {
     }
   }
 
-  private synchronized void append(FinishedTask finished) {
+  public synchronized void append(FinishedTask finished) {
     try {
       Files.createDirectories(file.getParent());
       Files.writeString(

@@ -60,7 +60,7 @@ class FinishedTasksTest {
             .ticket(tb -> tb.alias("a1").title("a thing"))
             .build());
 
-    finished.record("ABC-1");
+    finished.compose("ABC-1").ifPresent(finished::append);
     state.removeTask("ABC-1");
 
     List<FinishedTask> all = finished.all();
@@ -75,7 +75,7 @@ class FinishedTasksTest {
   @Test
   void skipsLineItCannotParseInsteadOfLosingTheWholeLog() throws Exception {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
-    finished.record("ABC-1");
+    finished.compose("ABC-1").ifPresent(finished::append);
     Files.writeString(
         root.resolve("records/finished.jsonl"),
         Files.readString(root.resolve("records/finished.jsonl")) + "{ this is not json\n");
@@ -98,15 +98,15 @@ class FinishedTasksTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .ticket(tb -> tb.alias("a3"))
             .build());
-    finished.record("ABC-1");
-    finished.record("ABC-2");
+    finished.compose("ABC-1").ifPresent(finished::append);
+    finished.compose("ABC-2").ifPresent(finished::append);
     Files.writeString(
         root.resolve("records/finished.jsonl"),
         Files.readString(root.resolve("records/finished.jsonl"))
             + "#".repeat(10 * 1024 * 1024)
             + "\n");
 
-    finished.record("ABC-3");
+    finished.compose("ABC-3").ifPresent(finished::append);
 
     assertThat(finished.all()).extracting(task -> task.identity().id()).containsExactly("ABC-3");
     assertThat(finished.archives())
@@ -123,7 +123,7 @@ class FinishedTasksTest {
   @Test
   void readsTheLogAgainOnlyAfterItChanged() throws Exception {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
-    finished.record("ABC-1");
+    finished.compose("ABC-1").ifPresent(finished::append);
     Path log = root.resolve("records/finished.jsonl");
     FileTime stamp = Files.getLastModifiedTime(log);
     String text = Files.readString(log);
@@ -145,10 +145,10 @@ class FinishedTasksTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .ticket(tb -> tb.alias("a2"))
             .build());
-    finished.record("ABC-1");
+    finished.compose("ABC-1").ifPresent(finished::append);
     finished.all();
 
-    finished.record("ABC-2");
+    finished.compose("ABC-2").ifPresent(finished::append);
 
     assertThat(finished.all())
         .extracting(task -> task.identity().id())
