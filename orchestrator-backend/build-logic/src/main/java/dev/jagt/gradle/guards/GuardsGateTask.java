@@ -1,5 +1,6 @@
 package dev.jagt.gradle.guards;
 
+import dev.jagt.gradle.exec.BinaryOnPath;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -78,7 +79,7 @@ public abstract class GuardsGateTask extends DefaultTask {
 
   private static List<String> absolute(List<String> command) {
     List<String> resolved = new ArrayList<>(command);
-    GuardsGate.executable(command.getFirst(), System.getenv("PATH"))
+    BinaryOnPath.onPath(command.getFirst(), System.getenv("PATH"))
         .ifPresent(binary -> resolved.set(0, binary.toString()));
     return resolved;
   }

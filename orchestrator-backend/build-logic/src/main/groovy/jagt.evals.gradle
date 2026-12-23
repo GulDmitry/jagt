@@ -98,8 +98,7 @@ tasks.register('roleEval', Test) {
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = []
         (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
-            if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                    .any { dir -> dir && new File(dir, binary).canExecute() }) {
+            if (dev.jagt.gradle.exec.Executables.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
         }
@@ -166,8 +165,7 @@ tasks.register('promptEval', Test) {
                     missing << "an endpoint answering at ${localEndpoint} (${unreachable.class.simpleName})"
                 }
             }
-        } else if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                .any { dir -> dir && new File(dir, 'claude').canExecute() }) {
+        } else if (dev.jagt.gradle.exec.BinaryOnPath.onPath('claude', System.getenv('PATH')).isEmpty()) {
             missing << 'claude on PATH (the rows are answered by the assistant configured in jagt.yml, through its own CLI)'
         }
         if (missing) {
@@ -218,7 +216,7 @@ tasks.register('docsEval', Test) {
     systemProperty 'eval.brief.file', file('../AGENTS.md').path
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = ['claude', 'git'].findAll { binary ->
-            !(System.getenv('PATH') ?: '').split(File.pathSeparator).any { dir -> dir && new File(dir, binary).canExecute() }
+            dev.jagt.gradle.exec.Executables.onPath(binary, System.getenv('PATH')).isEmpty()
         }
         if (missing) {
             task.logger.lifecycle("Skipping docsEval — missing: ${missing.join(', ')}.")
