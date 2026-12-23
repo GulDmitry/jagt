@@ -3,10 +3,10 @@ package fitness.core.load;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import fitness.core.FakeArchUnitEngine;
 import fitness.core.FakeEngine;
 import fitness.core.FitnessConfigException;
 import fitness.core.Reason;
+import fitness.core.StubArchUnitEngine;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
@@ -169,7 +169,7 @@ class FitnessLoaderRejectsTest {
 
   @Test
   void rejectsMaxZeroRowNamingClassInExceptWithoutException() {
-    FitnessLoader loader = new FitnessLoader(List.of(new FakeArchUnitEngine()), List.of());
+    FitnessLoader loader = new FitnessLoader(List.of(new StubArchUnitEngine()), List.of());
     String yaml =
         "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: archunit, "
             + "governs: count, max: 0, except: Clocks } } } }";
@@ -185,7 +185,7 @@ class FitnessLoaderRejectsTest {
 
   @Test
   void acceptsMaxZeroRowNamingClassInExceptWithException() {
-    FitnessLoader loader = new FitnessLoader(List.of(new FakeArchUnitEngine()), List.of());
+    FitnessLoader loader = new FitnessLoader(List.of(new StubArchUnitEngine()), List.of());
     String yaml =
         "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: archunit, "
             + "governs: count, max: 0, except: Clocks, exception: \"0900\" } } } }";

@@ -15,6 +15,7 @@ Reviewer agreed 2026-12-23, the implementing agent's own diff read (no fresh rev
 - A `max 0` row that exempts a class by name needs the decision granting it (0239); none of these rows named one.
 - Cutting each list showed which classes still need it: the other names (`static-state`, `spawn-owner-exec`, the boardTest classes) held nothing.
 - A `max 0` archunit row naming a class in `except` without `exception` now fails the load.
+- A `scan` row's `except` holds path globs, not classes: it stays free; a scan row's grant is `decision:` (`scripts-are-java`: 0227).
 
 ## Decision
 

@@ -99,6 +99,85 @@ class DecisionIndexTest {
   }
 
   @Test
+  void everyExceptionRowListsExactlyTheClassesItsDecisionTableNames() throws Exception {
+    String fitnessYml = Files.readString(Path.of("../fitness.yml"));
+
+    assertThat(
+            DecisionRecords.records().stream()
+                .flatMap(record -> DecisionRecords.exceptionTableMismatches(record, fitnessYml)))
+        .isEmpty();
+  }
+
+  @Test
+  void exceptionRowDiffersFromItsDecisionTableWhenClassIsMissingOrExtra(@TempDir Path directory)
+      throws Exception {
+    Path record = directory.resolve("0906-table.md");
+    Files.writeString(
+        record,
+        """
+        # 0906
+
+        ## Decision
+
+        | row | class | why |
+        |-----|-------|-----|
+        | `ban-a` | `Alpha` | x |
+        | `ban-a` | `Beta` | x |
+        | `ban-b` | `Gamma` | x |
+        | `ban-d` | `Delta` | x |
+        """);
+    String rows =
+        """
+        ban-a: { except: "Alpha", exception: "0906", max: 0 }
+        ban-b: { except: "Gamma,Extra", exception: "0906", max: 0 }
+        ban-c: { except: "Other", exception: "0907", max: 0 }
+        """;
+
+    assertThat(DecisionRecords.exceptionTableMismatches(record, rows))
+        .containsExactlyInAnyOrder(
+            "0906 row ban-a: table [Alpha, Beta], fitness.yml [Alpha]",
+            "0906 row ban-b: table [Gamma], fitness.yml [Extra, Gamma]",
+            "0906 row ban-d: table [Delta], fitness.yml []");
+  }
+
+  @Test
+  void reviewerSlotNamingAnAgentOrNoReviewerDoesNotCount(@TempDir Path directory) throws Exception {
+    Path agent = directory.resolve("0907-agent.md");
+    Files.writeString(
+        agent,
+        """
+        # 0907
+
+        ## Status
+
+        Exception to ABC.
+        Owner approved 2026-11-24
+        Reviewer agreed 2026-11-24, the implementing agent's own diff read
+
+        ## Context
+        """);
+    Path none = directory.resolve("0908-none.md");
+    Files.writeString(
+        none,
+        """
+        # 0908
+
+        ## Status
+
+        Exception to ABC.
+        Owner approved 2026-11-24
+        Reviewer agreed 2026-11-24, none
+
+        ## Context
+        """);
+
+    assertThat(DecisionRecords.exceptionsWithoutQuorum(List.of(agent, none), ""))
+        .containsExactlyInAnyOrder(
+            "0907 grants an exception without a reviewer's agreement",
+            "0908 grants an exception without a reviewer's agreement");
+  }
+
+  @Test
   void decisionStatingExceptionWithoutRowNamingItStillNeedsBothAgreements(@TempDir Path directory)
       throws Exception {
     Path record = directory.resolve("0905-unnamed.md");
