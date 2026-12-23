@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -52,7 +53,8 @@ class VerificationEffectTest {
             mock(Verification.class),
             taskStops().withRoot(root).build(state, new FakeClock()),
             statusReports,
-            state);
+            state,
+            mock(StandingClaims.class));
 
     effect.handBack("ABC-42", since - later);
 
@@ -108,7 +110,8 @@ class VerificationEffectTest {
     Verification verification = mock(Verification.class);
     when(verification.failingOutsideTheDiff(any(), anyString())).thenReturn(files);
     VerificationEffect effect =
-        new VerificationEffect(verification, stops, mock(AgentStatusReports.class), state);
+        new VerificationEffect(
+            verification, stops, mock(AgentStatusReports.class), state, mock(StandingClaims.class));
 
     effect.repeated("ABC-42");
 

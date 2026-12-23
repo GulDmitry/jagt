@@ -13,12 +13,12 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.flow.Reconciliations;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -52,12 +52,17 @@ class VerificationEffectSilenceTest {
     state.reduce("ABC-42", (_, task) -> VerificationBeat.started(task, clock.millis()));
     long since = state.task("ABC-42").orElseThrow().standing().statusSince();
     AgentStatusReports statusReports = mock(AgentStatusReports.class);
-    TaskStops stops = taskStops().withRoot(root).build(state, clock);
+    var stops = taskStops().withRoot(root).build(state, clock);
     ReconcileEffects effects =
         reconcileEffects(state)
             .build(
                 List.of(
-                    new VerificationEffect(mock(Verification.class), stops, statusReports, state)),
+                    new VerificationEffect(
+                        mock(Verification.class),
+                        stops,
+                        statusReports,
+                        state,
+                        mock(StandingClaims.class))),
                 stops);
     Reconciliations flow = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(10));
