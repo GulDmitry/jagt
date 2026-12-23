@@ -31,8 +31,8 @@ class ConfigReferenceTest {
           Path.of("src/main/java"));
 
   @Test
-  void jagtYmlDistDescribesEveryKeyTheBackendReads() {
-    String dist = SourceRoots.read(Path.of("../jagt.desktop.yml.dist"));
+  void configurationPagesDescribeEveryKeyTheBackendReads() {
+    String dist = DocFiles.markdownJoinedIn(Path.of("../docs/configuration"));
     Pattern named = Pattern.compile("[\"{]orchestrator\\.([a-z][a-z-]*)");
     Stream<String> bound =
         Stream.of(

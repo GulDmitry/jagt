@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 class ServerStarterTest {
 
   private static final Path SERVER = Path.of("../jagt.server.yml.dist");
-  private static final Path DESKTOP = Path.of("../jagt.desktop.yml.dist");
+  private static final Path REFERENCE = Path.of("../docs/configuration");
 
   @Test
-  void everyKeyOfTheServerStarterIsDescribedInTheDesktopReferenceAlone() {
+  void everyKeyOfTheServerStarterIsDescribedInTheConfigurationPagesAlone() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(
             Pattern.compile("(?m)^\\s*([a-zA-Z]+):")
@@ -65,7 +65,7 @@ class ServerStarterTest {
   @Test
   void theServerStarterDeploysAnApprovedRequestAndLetsTheMasterActWhereTheDesktopDoesNot() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(server).containsPattern("(?m)^  deploy:\\n    onApproval: true\\b");
     assertThat(server).containsPattern("(?m)^    master:\\n      mode: act\\b");
@@ -78,7 +78,7 @@ class ServerStarterTest {
   @Test
   void theServerStarterRequiresTheHostsApprovalBeforeDeployWhereTheDesktopDoesNot() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(server).containsPattern("(?m)^    requireApproval: true\\b");
     assertThat(desktop).containsPattern("(?m)^  #   requireApproval: false\\b");
@@ -94,7 +94,7 @@ class ServerStarterTest {
   @Test
   void theServerStarterLetsTheMasterReplyToPeopleWhereTheDesktopDoesNot() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(server).containsPattern("(?m)^  codeReview:\\n    repliesToPeopleUnasked: true\\b");
     assertThat(desktop).containsPattern("(?m)^    repliesToPeopleUnasked: false\\b");

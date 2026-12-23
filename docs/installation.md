@@ -25,7 +25,7 @@ absolute path in `jagt.yml` to pin one.
 | A code viewer, for example [IntelliJ IDEA](https://www.jetbrains.com/idea/) or [VS Code](https://code.visualstudio.com/) | opens the worktree at the `code` checkpoint | its launcher on PATH, or installed as an application |
 
 jagt refuses to start when one of those is missing, Claude Code included: its command must be on PATH.
-The rest are optional, and what selects each is in `jagt.desktop.yml.dist`:
+The rest are optional, and what selects each is in [`docs/configuration.md`](configuration.md):
 
 | technology | needed for |
 |---|---|

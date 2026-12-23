@@ -64,7 +64,7 @@ public class AuthCheck implements StartupCheck {
           new Problem(
               KEY + ".passwordHash",
               "orchestrator.auth is 'password' and orchestrator.auth.passwordHash is not a bcrypt"
-                  + " hash."));
+                  + " hash. Make one with: htpasswd -nBC 10 \"\" | cut -d: -f2"));
     }
     return List.of();
   }

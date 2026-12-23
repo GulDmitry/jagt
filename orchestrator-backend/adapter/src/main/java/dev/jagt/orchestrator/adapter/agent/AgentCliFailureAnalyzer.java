@@ -33,7 +33,7 @@ class AgentCliFailureAnalyzer extends AbstractFailureAnalyzer<NoSuchBeanDefiniti
             + environment.getProperty(KEY, "")
             + "', which no agent CLI jagt ships answers to.",
         "Set agent.cli in jagt.yml to an agent CLI jagt ships, or remove it;"
-            + " jagt.desktop.yml.dist lists them.",
+            + " docs/configuration/platform-viewer-agents.md lists them.",
         cause);
   }
 }

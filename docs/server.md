@@ -55,7 +55,7 @@ The image keeps `jagt.yml` at `/data/jagt.yml` on the volume, so a board edit su
 else `jagt.server.yml.dist`, there. `JAGT_CONFIG_FROM_IMAGE=true` copies the image's file over it each start: new keys apply, board edits are lost.
 
 - `jagt.server.yml.dist` opens no terminal window, needs no kitty, notifier, editor or keep-awake, and logs to the console.
-  Each key is described in `jagt.desktop.yml.dist` under the same name, and nowhere else.
+  Each key is described in [`docs/configuration.md`](configuration.md) under the same name, and nowhere else.
 - One file per environment: keep `jagt.stage.yml` and `jagt.prod.yml` and set `ORCHESTRATOR_CONFIG_FILE=/etc/jagt/jagt.prod.yml`;
   jagt reads that file alone, no profile or overlay involved.
 - `agent.sandbox.enabled` stays `false` in a pod: the container is the fence. A session still reaches the Master token

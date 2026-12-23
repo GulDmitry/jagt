@@ -21,6 +21,13 @@ final class DocFiles {
     }
   }
 
+  static String markdownJoinedIn(Path directory) {
+    return markdownIn(directory).stream()
+        .sorted()
+        .map(DocFiles::read)
+        .collect(Collectors.joining("\n"));
+  }
+
   static Map<Path, String> contentsIn(Path directory, String suffix) {
     return filesEnding(directory, suffix).stream()
         .collect(Collectors.toMap(path -> path, DocFiles::read));
