@@ -24,6 +24,7 @@ final class ReducerDoorRules {
           "dev.jagt.orchestrator.flow.Writing",
           "dev.jagt.orchestrator.flow.Resolving",
           "dev.jagt.orchestrator.flow.StandingMoves",
+          "dev.jagt.orchestrator.flow.ClaimMoves",
           "dev.jagt.orchestrator.flow.GateMoves",
           "dev.jagt.orchestrator.flow.TurnMoves",
           "dev.jagt.orchestrator.flow.RepoMoves",

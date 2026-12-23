@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -256,6 +257,26 @@ public record Standing(
         AgentReport report,
         PlanGate planGate,
         boolean planApproved,
-        @Nullable Deployment deployment) {}
+        @Nullable Deployment deployment) {
+
+      public static Saved of(TaskState task) {
+        return new Saved(
+            task.standing().status(),
+            task.standing().message(),
+            task.standing().report(),
+            task.gate().planGate(),
+            task.gate().planApproved(),
+            task.work().deployment());
+      }
+
+      /** The stored parts, written onto {@code task}; its status is the flow's to set. */
+      public TaskState restorePartsTo(TaskState task) {
+        return task.toBuilder()
+            .standing(sb -> sb.report(report))
+            .gate(gb -> gb.planGate(planGate).planApproved(planApproved))
+            .work(wb -> wb.deployment(deployment))
+            .build();
+      }
+    }
   }
 }

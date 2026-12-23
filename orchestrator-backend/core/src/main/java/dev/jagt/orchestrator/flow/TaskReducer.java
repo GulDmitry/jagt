@@ -43,6 +43,11 @@ public final class TaskReducer {
     return new StandingMoves(engine);
   }
 
+  /** The moves of a headless role's claim. */
+  public ClaimMoves claims() {
+    return new ClaimMoves();
+  }
+
   /** The moves of a task's plan gate, and what is told of it once. */
   public GateMoves gates() {
     return new GateMoves(engine);
