@@ -23,19 +23,20 @@ class TaskReducerSessionPhaseProperties {
   private static final Generation REPLACED = new Generation(Generation.Kind.SESSION_START, "99");
 
   @Property
-  void phaseIsAFunctionOfTheSignsWhereverSignsOfAReplacedSessionLand(
+  void phaseIsFunctionOfTheSignsWhereverSignsOfReplacedSessionLand(
       @ForAll("signs") List<SessionSign> signs, @ForAll("signs") List<SessionSign> replaced) {
     TaskState start =
         TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
             .ticket(tb -> tb.alias("ABC-42"))
             .build();
 
+    var turns = REDUCER.turns();
     TaskState clean =
         IntStream.range(0, signs.size())
             .boxed()
             .reduce(
                 start,
-                (held, at) -> REDUCER.turns().signed(held, signs.get(at), 1_000L * (at + 1)),
+                (held, at) -> turns.signed(held, signs.get(at), 1_000L * (at + 1)),
                 (_, right) -> right);
     TaskState noisy =
         IntStream.range(0, signs.size())
@@ -43,18 +44,11 @@ class TaskReducerSessionPhaseProperties {
             .reduce(
                 start,
                 (held, at) ->
-                    REDUCER
-                        .turns()
-                        .signed(
-                            REDUCER
-                                .turns()
-                                .signed(
-                                    held,
-                                    REPLACED,
-                                    replaced.get(at % replaced.size()),
-                                    1_000L * (at + 1)),
-                            signs.get(at),
-                            1_000L * (at + 1)),
+                    turns.signed(
+                        turns.signed(
+                            held, REPLACED, replaced.get(at % replaced.size()), 1_000L * (at + 1)),
+                        signs.get(at),
+                        1_000L * (at + 1)),
                 (_, right) -> right);
 
     assertThat(noisy.work().session()).isEqualTo(clean.work().session());

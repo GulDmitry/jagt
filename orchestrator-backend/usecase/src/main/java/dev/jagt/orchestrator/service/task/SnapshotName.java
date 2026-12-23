@@ -24,7 +24,7 @@ public final class SnapshotName {
     }
     try {
       return Optional.of(LocalDateTime.parse(name.substring(0, STAMP_LENGTH), STAMP));
-    } catch (DateTimeParseException e) {
+    } catch (DateTimeParseException _) {
       return Optional.empty();
     }
   }
