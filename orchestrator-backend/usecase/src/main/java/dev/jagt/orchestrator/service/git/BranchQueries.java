@@ -20,15 +20,7 @@ public class BranchQueries {
   /** Which worktree (the base repo included) has {@code branch} checked out, if any. */
   Optional<Path> checkoutOf(Path projectPath, String branch) {
     var listed = git.run(projectPath, List.of("git", "worktree", "list", "--porcelain"));
-    Path worktree = null;
-    for (String line : listed.stdout().lines().map(String::strip).toList()) {
-      if (line.startsWith("worktree ")) {
-        worktree = Path.of(line.substring("worktree ".length()));
-      } else if (line.equals("branch refs/heads/" + branch)) {
-        return Optional.ofNullable(worktree);
-      }
-    }
-    return Optional.empty();
+    return WorktreeList.parse(listed.stdout()).checkoutOf(branch);
   }
 
   /**

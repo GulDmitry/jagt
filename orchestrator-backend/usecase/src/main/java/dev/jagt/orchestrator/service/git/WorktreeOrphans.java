@@ -61,11 +61,7 @@ public class WorktreeOrphans {
     Processes.Result listing =
         git.run(repository, List.of("git", "worktree", "list", "--porcelain"));
     return listing.exitCode() == 0
-        && listing
-            .stdout()
-            .lines()
-            .filter(line -> line.startsWith("worktree "))
-            .map(line -> Path.of(line.substring("worktree ".length())))
+        && WorktreeList.parse(listing.stdout()).paths().stream()
             .anyMatch(listed -> Directories.sameDirectory(listed, directory));
   }
 
