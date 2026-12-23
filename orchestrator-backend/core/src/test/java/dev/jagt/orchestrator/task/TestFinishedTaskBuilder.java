@@ -27,7 +27,8 @@ public record TestFinishedTaskBuilder(
             Map.of(),
             List.of(),
             null,
-            null),
+            null,
+            Map.of()),
         List.of());
   }
 }

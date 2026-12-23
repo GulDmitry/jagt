@@ -17,17 +17,19 @@ class StatsReportTest {
   private final StateService stateService = mock(StateService.class);
   private final UsageStatsRenderer usage = mock(UsageStatsRenderer.class);
   private final CycleTimeRenderer cycleTimes = mock(CycleTimeRenderer.class);
+  private final DeliveryRenderer delivery = mock(DeliveryRenderer.class);
 
   @Test
-  void joinsTheSpendAndTheCycleTimeOfTheSameTasksIntoOneReport() {
+  void joinsTheSpendTheCycleTimeAndTheDeliveryIntoOneReport() {
     Map<String, TaskState> tasks = Map.of();
     when(stateService.tasks()).thenReturn(tasks);
     when(usage.render(tasks)).thenReturn("spend");
     when(cycleTimes.render(tasks, 2_000_000L)).thenReturn("cycle");
+    when(delivery.render()).thenReturn("delivery");
     Clock asked = Clock.fixed(Instant.ofEpochMilli(2_000_000L), ZoneOffset.UTC);
 
-    String report = new StatsReport(stateService, usage, cycleTimes, asked).render();
+    String report = new StatsReport(stateService, usage, cycleTimes, delivery, asked).render();
 
-    assertThat(report).isEqualTo("spend\ncycle");
+    assertThat(report).isEqualTo("spend\ncycle\ndelivery");
   }
 }

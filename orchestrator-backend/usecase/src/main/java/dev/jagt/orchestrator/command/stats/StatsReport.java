@@ -14,6 +14,7 @@ public class StatsReport {
   private final StateService stateService;
   private final UsageStatsRenderer usage;
   private final CycleTimeRenderer cycleTimes;
+  private final DeliveryRenderer delivery;
   private final Clock clock;
 
   /**
@@ -22,6 +23,10 @@ public class StatsReport {
    */
   public String render() {
     Map<String, TaskState> tasks = stateService.tasks();
-    return usage.render(tasks) + "\n" + cycleTimes.render(tasks, clock.millis());
+    return usage.render(tasks)
+        + "\n"
+        + cycleTimes.render(tasks, clock.millis())
+        + "\n"
+        + delivery.render();
   }
 }

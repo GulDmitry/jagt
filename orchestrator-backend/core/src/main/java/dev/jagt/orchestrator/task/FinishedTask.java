@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.session.Session.StartRung;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
+import dev.jagt.orchestrator.task.stop.TaskStop.Trigger;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -70,7 +71,8 @@ public record FinishedTask(
             task.gate().refusals(),
             HumanWait.endedAt(task.work().waits(), finishedAt),
             masterVerdict,
-            task.work().session().rung()),
+            task.work().session().rung(),
+            task.standing().stopTally()),
         List.copyOf(task.gate().agentSpendOrNone().marks().keySet()));
   }
 
@@ -192,9 +194,13 @@ public record FinishedTask(
       // What the unattended reviewer concluded last, or null where nothing judged this task.
       @Nullable String masterVerdict,
       // The rung the session started on, or null where no start was recorded.
-      @With(AccessLevel.NONE) @Nullable StartRung startRung) {
+      @With(AccessLevel.NONE) @Nullable StartRung startRung,
+      // How many times each stop was set on the task, lifted or not.
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_EMPTY)
+          Map<Trigger, Integer> stops) {
 
     public Course {
+      stops = stops == null ? Map.of() : Map.copyOf(stops);
       refusals = refusals == null ? Map.of() : Map.copyOf(refusals);
       waits = waits == null ? List.of() : List.copyOf(waits);
     }
