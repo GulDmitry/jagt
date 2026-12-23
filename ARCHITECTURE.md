@@ -281,6 +281,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/host` | usecase | jobs about the install: keep-awake, the running-jar watch and the newer-release check |
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
 | `job/codereview` | usecase | the code reviewer: jobs, subjects, checkout, panel, the read before a ship |
+| `job/codereview/role` | usecase | the code reviewer's `ModelRole`: its log chip on the board |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, note poster |
 | `job/codereview/request/head` | usecase | the request's head as read: its detached checkout and the diff lines a finding anchors to |

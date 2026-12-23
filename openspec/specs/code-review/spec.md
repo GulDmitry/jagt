@@ -7,7 +7,7 @@ Holds the code reviewer role: its reads, notes, bot answers and ratings; read it
 
 ### Requirement: The code reviewer reads a request's change once per head
 The code reviewer SHALL read the diff, tests and description of a request no task holds once per new head. The role is on by default.
-It SHALL be a job with no region: it opens no task, moves none and shows nothing on the board. Its review SHALL gate no move.
+It SHALL be a job with no region: it opens no task and moves none. The board shows only its log chip. Its review SHALL gate no move.
 A request by the acting account itself SHALL be skipped. Design: [`roles/code-reviewer/design.md`](../../../roles/code-reviewer/design.md).
 #### Scenario: A jagt task's request gets a new head
 - **WHEN** ABC-42's request gets a new head
