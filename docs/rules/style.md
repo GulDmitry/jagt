@@ -11,8 +11,8 @@
   overloads adjacent; no one-letter word in a name (`ofA`).
   Error Prone runs with `-Werror` on every set: `&&` inside `||` takes parentheses.
 - **Build versions live in `gradle/libs.versions.toml`**, Java and Node in `.tool-versions`; `inline-dependency-version*` rows fail a literal.
-- A comment is deleted on sight when it is narration of what the code does; an argument that a change
-  is correct; how the code got this way; a fact whose source of truth is elsewhere.
+- A comment is deleted on sight: narration of the code, an argument a change is correct, how the code got here, a fact held elsewhere.
+- **A diagram answers what no text or generated page answers**, and names no status, class or count a test does not pin.
 - **A situation is a scenario in its spec** (`openspec/specs/`): "the request does not target the base branch → …".
 - The one exception to English (AGENTS.md) is functional: `KittyTerminalDriver`'s ЙЦУКЕН keymap (`map=cmd+м …`).
 - **A form field explains itself with a placeholder**, never a paragraph beside its button; the `*-state`

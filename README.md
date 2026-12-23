@@ -48,13 +48,18 @@ One container with the board behind a password login: [docs/server.md](docs/serv
 
 ```mermaid
 flowchart LR
-    you(["👤 you"]) -- "board" --> jagt["<b>jagt</b><br/>tasks · flow · Master"]
-    jagt -- "spawns" --> s["<b>agent sessions</b><br/>in herdr or tmux"]
-    jagt -- "cuts, deploys" --> wt[("<b>git worktrees</b><br/>one per task")]
+    you(["👤 you"]) -- "board: do, ship, deploy" --> jagt["<b>jagt</b><br/>tasks · flow · Master"]
+    you -- "types in the agent's window" --> s
+    jagt -- "spawns, relays, reads" --> s["<b>agent sessions</b><br/>in herdr or tmux"]
+    jagt -- "cuts, deploys, reverts" --> wt[("<b>git worktrees</b><br/>one per task")]
     s -- "MCP: status" --> jagt
     s -- "code, own branch" --> wt
     s -- "MCP" --> host["code host · tracker"]
+    s --> model["model API"]
 ```
+
+jagt holds no credential. The agent CLI's own MCP reads the code host and the tracker.
+git is the one outside system jagt drives itself, and only `deploy` and `revert` write a shared branch.
 
 - **Several tickets at once.** Each in its own worktree and branch: agents never trip over each other or your base branch.
 - **You look only when it needs you.** Questions, stalls and crashes are flagged and ranked by whose move it is, with a banner.
@@ -163,7 +168,7 @@ It does not run your CI.
 | [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix |
 | [Development](docs/development.md) | test suites, CI, running the Linux suite from a Mac |
 | [Architecture](ARCHITECTURE.md) | the code map: what kinds of thing jagt has, and where a new one goes |
-| [C4](docs/c4.md) | the same, drawn: context, containers, rings, hooks, Master |
+| [C4](docs/c4.md) | the same, drawn: containers, and one verb end to end |
 | [Threat model](docs/threat-model.md) | the web surface: assets, actors, entry points, STRIDE, ASVS |
 
 ## License
