@@ -23,7 +23,24 @@ class RoleOptionsTest {
     assertThat(flows)
         .isEqualTo(
             new RoleOptions.Flows(
-                "playwright", "/flows", List.of("npx", "test"), Duration.ofMinutes(2)));
+                "playwright",
+                "/flows",
+                List.of("npx", "test"),
+                Duration.ofMinutes(2),
+                List.of(),
+                List.of()));
+  }
+
+  @Test
+  void flowsSetupIsItsArgvAndItsLockFilesStayInListedOrder(@TempDir Path folder) throws Exception {
+    Files.writeString(
+        folder.resolve("role.yml"),
+        "flows: {path: /flows, setup: [npm, ci], lock: [package-lock.json, .nvmrc]}\n");
+
+    RoleOptions.Flows flows = RoleOptions.read(folder).flows();
+
+    assertThat(flows.setup()).containsExactly("npm", "ci");
+    assertThat(flows.lock()).containsExactly("package-lock.json", ".nvmrc");
   }
 
   @Test

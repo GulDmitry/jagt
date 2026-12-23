@@ -21,6 +21,7 @@ public class FlowsRunner implements FlowRunner {
 
   private final RoleKits kits;
   private final PlaywrightRunner playwright;
+  private final FlowsSetup setup;
 
   @Override
   public List<FlowResult> run(String role, Path worktree, List<String> flows, String environment) {
@@ -29,8 +30,15 @@ public class FlowsRunner implements FlowRunner {
       return Unrun.all(flows, "no role " + role + " is installed");
     }
     Flows named = settings.get().load().flows();
-    return PLAYWRIGHT.equals(named.driver())
-        ? playwright.run(named, worktree, flows, environment)
-        : Unrun.all(flows, "no flows driver is named in " + settings.get().file());
+    if (!PLAYWRIGHT.equals(named.driver())) {
+      return Unrun.all(flows, "no flows driver is named in " + settings.get().file());
+    }
+    return setupFailure(role, named, flows)
+        .map(reason -> Unrun.all(flows, reason))
+        .orElseGet(() -> playwright.run(named, worktree, flows, environment));
+  }
+
+  private Optional<String> setupFailure(String role, Flows named, List<String> flows) {
+    return flows.isEmpty() ? Optional.empty() : setup.ensure(role, named);
   }
 }
