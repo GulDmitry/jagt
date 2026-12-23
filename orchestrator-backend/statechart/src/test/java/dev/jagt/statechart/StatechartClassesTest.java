@@ -220,7 +220,7 @@ class StatechartClassesTest {
     }
 
     @Test
-    void buildFailsWhereABookkeepingKindIsAlsoAddressedToARegion() {
+    void buildFailsWhereBookkeepingKindIsAlsoAddressedToRegion() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
       builder.classes().bookkeeping(Nudge.Tug.class);
 

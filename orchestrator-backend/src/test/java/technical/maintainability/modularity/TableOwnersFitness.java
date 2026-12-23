@@ -107,7 +107,7 @@ public final class TableOwnersFitness implements Fitness {
     return source.contains("EnumMap<" + owned + ",") || source.contains("Map<" + owned + ",");
   }
 
-  private static Set<String> constants(Enum<?>[] values) {
+  private static Set<String> constants(Enum<?>... values) {
     return Arrays.stream(values).map(Enum::name).collect(Collectors.toSet());
   }
 

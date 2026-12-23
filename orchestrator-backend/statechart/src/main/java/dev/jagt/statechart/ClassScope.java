@@ -60,10 +60,13 @@ final class ClassScope<E, F> {
   }
 
   private void checkBookkeeping(Class<?> kind, List<String> problems) {
-    if (!kinds.contains(kind)) {
+    if (kinds.contains(kind)) {
+      if (!scope.getOrDefault(kind, Set.of()).isEmpty() || owners.containsKey(kind)) {
+        problems.add(
+            "move " + kind.getSimpleName() + " is bookkeeping and also addressed or owned");
+      }
+    } else {
       problems.add("move " + kind.getSimpleName() + " is not a kind of move");
-    } else if (!scope.getOrDefault(kind, Set.of()).isEmpty() || owners.containsKey(kind)) {
-      problems.add("move " + kind.getSimpleName() + " is bookkeeping and also addressed or owned");
     }
   }
 
