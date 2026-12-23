@@ -23,6 +23,6 @@ while read -r line; do
     printf 'dry run\n' >task_notes.md
     echo "A dry run was here." >>README.md
     git -c user.name=agent -c user.email=agent@example.invalid commit -qam "A dry run's change"
-    report REVIEW_PENDING done
+    report REVIEW_PENDING "done"
   fi
 done
