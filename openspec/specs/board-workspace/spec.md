@@ -6,20 +6,26 @@ Holds the task list, the open task beside it and the header; read it before chan
 ## Requirements
 
 ### Requirement: Rows keep their place
-Rows SHALL keep their order inside their group: the tasks waiting on the human first, then each project by name; only `order: alias` lets a
-new task take a retired one's place. The filter box (`/`) matches alias, ticket number or title; `Esc` clears.
+Rows SHALL keep their order inside their project group, each project by name; only `order: alias` lets a new task take a retired one's place.
+The filter box (`/`) matches alias, ticket number or title, and the token `is:mine` keeps the tasks waiting on the human; `Esc` clears.
 
 #### Scenario: A task turns to the human
 - **WHEN** a task's checks fail while another task's agent works
-- **THEN** its row moves into the band on top, and the other row keeps its place
+- **THEN** its row stays in its project group at its place and wears its attention mark
 
 #### Scenario: Projects by name
 - **WHEN** `jagt.yml` lists `beta` before `alpha`
 - **THEN** the task list and the launch boxes show `alpha` first; ticking both still sends `beta,alpha`
 
+#### Scenario: The waiting count filters
+- **WHEN** the human presses the header's waiting count
+- **THEN** the filter box holds `is:mine` and only the cards waiting on the human show, under their project headings
+- **WHEN** the human presses clear filters while `is:mine` and a phase are on
+- **THEN** both clear and the list shows every task
+
 ### Requirement: A task is one row
 Each task SHALL be one row of at most two lines: alias, title, badge and the one verb the server marks `onRow`; then the status with its age
-and the checks dot. A row whose poll stopped rings its status; in the band on top a row names its project where projects are several.
+and the checks dot. A row whose poll stopped rings its status.
 A flagged task's alias chip SHALL carry the card's filled flag mark.
 
 #### Scenario: A title too long for its row
