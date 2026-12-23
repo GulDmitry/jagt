@@ -25,7 +25,10 @@ final class JudgeRoundBeat {
       return claimed;
     }
     Standing.PendingClaim open =
-        new Standing.PendingClaim(read.saved(), claimed.saved(), claimed.work().turnOrNone());
+        new Standing.PendingClaim(
+            Standing.PendingClaim.Saved.of(read),
+            Standing.PendingClaim.Saved.of(claimed),
+            claimed.work().turnOrNone());
     return claimed(claimed.withStanding(s -> s.withClaim(open)), clock.millis());
   }
 
