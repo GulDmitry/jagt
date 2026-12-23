@@ -178,11 +178,12 @@ public class FlowEngine {
             .withRepoRequested(task.work().asksForRepository())
             .withSeveralRepos(task.repos().size() > 1)
             .withNothingToShip(Facts.nothingToShip(task)),
-        Facts.Reach.defaults()
+        sources
+            .configured()
+            .apply(task)
             .withScenarios(
                 capabilities.of(TaskAction.SCENARIOS).map(TaskCapability::offered).orElse(false))
             .withShellEscape(
-                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false))
-            .withRequireApproval(sources.requireApproval().getAsBoolean()));
+                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false)));
   }
 }

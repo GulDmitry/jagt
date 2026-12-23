@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.RoundOutcome;
@@ -107,7 +108,7 @@ final class FaultServicesModel {
             _ -> false,
             () -> ActionOrigin.BOARD,
             _ -> Optional.empty(),
-            () -> false),
+            _ -> Facts.Reach.defaults()),
         scene.clock(),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

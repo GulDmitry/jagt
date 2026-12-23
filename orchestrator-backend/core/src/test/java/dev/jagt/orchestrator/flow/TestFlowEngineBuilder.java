@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
@@ -28,7 +29,7 @@ public record TestFlowEngineBuilder(String finding, boolean approvalRequired) {
             _ -> false,
             () -> ActionOrigin.BOARD,
             _ -> Optional.of(finding).filter(text -> !text.isEmpty()),
-            () -> approvalRequired),
+            _ -> Facts.Reach.defaults().withRequireApproval(approvalRequired)),
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

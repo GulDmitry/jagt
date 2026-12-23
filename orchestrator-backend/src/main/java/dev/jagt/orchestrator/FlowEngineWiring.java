@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.ReducingStore;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.CurrentOrigin;
 import dev.jagt.orchestrator.port.GitDistrust;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.port.MergedRefresh;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
+import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +29,8 @@ public class FlowEngineWiring {
       MergedRefresh merged,
       CurrentOrigin origin,
       UnansweredFindings findings,
-      ConfigService config) {
+      ConfigService config,
+      DeployTargets deployTargets) {
     return new FactSources(
         agents,
         requestless,
@@ -35,7 +38,10 @@ public class FlowEngineWiring {
         merged,
         origin,
         findings::awaiting,
-        () -> config.load().deploy().requireApprovalOrDefault());
+        task ->
+            Facts.Reach.defaults()
+                .withRequireApproval(config.load().deploy().requireApprovalOrDefault())
+                .withUndeployable(deployTargets.undeployable(task)));
   }
 
   @Bean

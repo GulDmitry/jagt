@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
@@ -35,7 +36,13 @@ public record TestPressEngineBuilder(
         tasks,
         new Capabilities(List.of(new RanCapability(action, ran)), List.of()),
         new FactSources(
-            agents, _ -> false, trust, merged, origin, _ -> Optional.empty(), () -> false),
+            agents,
+            _ -> false,
+            trust,
+            merged,
+            origin,
+            _ -> Optional.empty(),
+            _ -> Facts.Reach.defaults()),
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }
