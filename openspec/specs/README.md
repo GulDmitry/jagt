@@ -9,6 +9,7 @@ the ideology in the [principles](../../docs/principles.md).
 | capability | Purpose |
 |------------|---------|
 | [task-flow](task-flow/spec.md) | Holds a task's statuses, the actions each allows and where each outcome leads; read it before changing a status or a move. |
+| [task-writes](task-writes/spec.md) | Holds how a stored task and a data file are written; read it before adding a write of either. |
 | [task-start](task-start/spec.md) | Holds how a task starts: its branch, worktree and plan gate; read it before changing what a start cuts or keeps. |
 | [statechart](statechart/spec.md) | Holds the statechart engine's contract, Harel and SCXML semantics; read it before changing the engine or a chart's rules. |
 | [task-stops](task-stops/spec.md) | Holds what stops a task suspected of looping and what ends the stop; read it before changing a stop or a lift. |

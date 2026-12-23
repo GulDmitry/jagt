@@ -23,12 +23,12 @@ Accepted 2026-12-23. Proposal 2 of the whole-project review (JAGT-850).
   - Each raw write becomes a move with its class in every state; a bookkeeping move concerns no region.
   - `updateTask` then leaves `TaskStore`; `StateService` keeps one private write behind `reduce`.
   - `putTask` stays the birth of a task and `removeTask` its end, each with one caller.
-- **A data file is written by one of two holders**: `AtomicFiles.write` for a whole file, `RollingFile` for an appended
-  record; a file in a worktree by `FileIo`. Its path comes from `port/host/layout`.
+- **A data file is written by one of two holders**: `AtomicFiles` for a whole file (`write`) or an append (`append`, read then
+  replace), `RollingFile` for a rolling record; a file in a worktree by `FileIo`. Its path comes from `port/host/layout`.
 - `state.json` keeps its format: a move writes the record the raw write wrote. `records/moves.jsonl` gains the new
   move names; an old line reads as before.
 - **Hard check**, three parts:
-  - row `task-state-writers`: a scan of `.updateTask(` in main outside `StateService`, a ratchet at 21 falling to 0;
+  - row `task-state-writers`: a scan of `.updateTask(` in main outside `StateService`, a ratchet at 22 falling to 0;
     at 0 the method is deleted from the port, and the compiler holds the class closed.
   - row `data-file-writers`: a scan of `Files.write`, `writeString`, `newBufferedWriter` and `newOutputStream` in
     `usecase` main outside the two holders and `FileIo`, a ratchet at today's count falling to 0.

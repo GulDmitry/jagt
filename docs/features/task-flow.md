@@ -42,3 +42,5 @@
   [spec](../../openspec/specs/task-start/spec.md#requirement-plan-first-is-a-gate-jagt-holds)
 - **Plan before a project** — `plan first`, no project ticked: plans in a scratch folder; approval cuts each `[changed]` project's worktree.
   [spec](../../openspec/specs/task-start/spec.md#requirement-a-task-may-plan-before-it-has-a-repository)
+- **One writer of a task** — a change of a stored task is a move the reducer applies and journals; a data file has two holders.
+  [spec](../../openspec/specs/task-writes/spec.md)

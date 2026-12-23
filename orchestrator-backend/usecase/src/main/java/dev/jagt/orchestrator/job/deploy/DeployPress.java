@@ -42,8 +42,8 @@ public class DeployPress {
         .map(current -> String.valueOf(current.standing().statusSince()))
         .filter(arrival -> unmarked(taskId, arrival))
         .ifPresent(arrival -> {
-          stateService.updateTask(
-              taskId, current -> current.withWork(w -> w.withMark(MARK, arrival)));
+          stateService.reduce(
+              taskId, (reducer, current) -> reducer.books().marked(current, MARK, arrival));
           press(taskId, ActionOrigin.CODE_HOST);
         });
   }

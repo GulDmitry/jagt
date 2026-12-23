@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
@@ -134,7 +135,7 @@ public class MasterBrake {
 
   private void stop() {
     try {
-      Files.writeString(markers.actStopped(), String.join("\n", strikes) + "\n");
+      AtomicFiles.write(markers.actStopped(), String.join("\n", strikes) + "\n");
       log.atWarn()
           .setMessage("master act stopped")
           .addKeyValue("tasks", List.copyOf(strikes))
@@ -174,7 +175,7 @@ public class MasterBrake {
       if (strikes.isEmpty()) {
         Files.deleteIfExists(markers.actStrikes());
       } else {
-        Files.writeString(markers.actStrikes(), String.join("\n", strikes) + "\n");
+        AtomicFiles.write(markers.actStrikes(), String.join("\n", strikes) + "\n");
       }
     } catch (IOException e) {
       log.atWarn()

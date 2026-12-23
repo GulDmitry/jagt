@@ -196,6 +196,43 @@ class StatechartClassesTest {
     }
 
     @Test
+    void buildPassesWhereTheKindAddressedToNoRegionIsBookkeeping() {
+      StatechartBuilder<Nudge, String, String> builder =
+          Statechart.<Nudge, String, String>builder()
+              .states()
+              .region(DOOR, Door.SHUT)
+              .classes()
+              .moves(Nudge.class)
+              .classes()
+              .addressed(Nudge.Shove.class, DOOR)
+              .classes()
+              .bookkeeping(Nudge.Tug.class);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.OPEN);
+
+      assertThat(builder.build()).isNotNull();
+    }
+
+    @Test
+    void buildFailsWhereABookkeepingKindIsAlsoAddressedToARegion() {
+      StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
+      builder.classes().bookkeeping(Nudge.Tug.class);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems())
+                      .containsExactly("move Tug is bookkeeping and also addressed or owned"));
+    }
+
+    @Test
     void buildFailsWhereRoleOwnsWhatIsNoKindOfMove() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
       builder.classes().ownedByRole(Nudge.class, "caretaker");

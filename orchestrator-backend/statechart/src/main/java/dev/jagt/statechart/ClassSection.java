@@ -35,6 +35,15 @@ public final class ClassSection<E, X, F> {
     return builder;
   }
 
+  /**
+   * {@code kind} is bookkeeping: it concerns no region and no role, takes no edge and is applied as
+   * it stands.
+   */
+  public StatechartBuilder<E, X, F> bookkeeping(Class<? extends E> kind) {
+    classes.bookkeeping(kind);
+    return builder;
+  }
+
   /** {@code kind} changes nothing in {@code states} of {@code id}, for {@code why}. */
   public <S extends Enum<S>> StatechartBuilder<E, X, F> ignores(
       RegionId<S> id, Class<? extends E> kind, Set<S> states, String why) {

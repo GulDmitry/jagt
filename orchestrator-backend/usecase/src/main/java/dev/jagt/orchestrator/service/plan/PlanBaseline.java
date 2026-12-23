@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.worktree.LineDiff;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -31,9 +32,8 @@ public class PlanBaseline {
   public void keep(String taskId) {
     Path file = file(taskId);
     try {
-      Files.createDirectories(file.getParent());
       try {
-        Files.writeString(file, artifacts.read(taskId, Artifact.PLAN.fileName()));
+        AtomicFiles.write(file, artifacts.read(taskId, Artifact.PLAN.fileName()));
       } catch (TaskArtifacts.ArtifactAbsent _) {
         Files.deleteIfExists(file);
       }

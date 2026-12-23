@@ -74,9 +74,9 @@ public final class StandingClaims {
   /** The same claim for a write that moves no status. */
   public Claimed claimWhileStanding(String taskId, TaskState read, UnaryOperator<TaskState> write) {
     AtomicReference<Claimed> claimed = new AtomicReference<>(Claimed.GONE);
-    tasks.updateTask(
+    tasks.reduce(
         taskId,
-        task -> {
+        (_, task) -> {
           boolean stands = standing(task, read);
           claimed.set(stands ? Claimed.LANDED : Claimed.MOVED_ON);
           return stands ? JudgeRoundBeat.stamped(write.apply(task), read, clock) : task;

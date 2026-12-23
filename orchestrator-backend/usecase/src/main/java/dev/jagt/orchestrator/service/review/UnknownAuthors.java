@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.review;
 import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +39,7 @@ public class UnknownAuthors {
               .matcher(text)
               .replaceAll(block -> Matcher.quoteReplacement(block(taskId, task, block.group())));
       if (!relabelled.equals(text)) {
-        Files.writeString(file, relabelled);
+        AtomicFiles.write(file, relabelled);
       }
     } catch (IOException e) {
       log.atWarn()

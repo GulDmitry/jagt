@@ -3,11 +3,10 @@ package dev.jagt.orchestrator.job.session;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -71,7 +70,7 @@ public class AliveStamp implements BackgroundJob {
       noteDowntime(previous, now);
     }
     try {
-      Files.writeString(file, clock.instant().toString());
+      AtomicFiles.write(file, clock.instant().toString());
     } catch (IOException e) {
       log.atWarn()
           .setMessage("alive stamp not written")
@@ -85,12 +84,7 @@ public class AliveStamp implements BackgroundJob {
   private void noteDowntime(long from, long to) {
     Path downtimes = markers.beside(DowntimeRecord.FILE);
     try {
-      Files.writeString(
-          downtimes,
-          from + " " + to + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
+      AtomicFiles.append(downtimes, from + " " + to + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("downtime not recorded")

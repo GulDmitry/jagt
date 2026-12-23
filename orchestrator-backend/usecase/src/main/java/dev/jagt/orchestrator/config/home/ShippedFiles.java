@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.config.home;
 
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -42,8 +43,7 @@ public final class ShippedFiles {
       if (Files.exists(target) && Arrays.equals(Files.readAllBytes(target), shipped)) {
         return;
       }
-      Files.createDirectories(target.getParent());
-      Files.write(target, shipped);
+      AtomicFiles.write(target, shipped);
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot place " + name + " in " + root, e);
     }

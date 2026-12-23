@@ -38,6 +38,9 @@ final class Reduction {
   }
 
   private List<TaskEffect> effectsOf(TaskState task, TaskMove move) {
+    if (move instanceof TaskMove.Bookkeeping bookkeeping) {
+      return List.of(new TaskEffect.Written.Books(bookkeeping));
+    }
     Phases phases = Phases.of(task);
     List<String> gaps = chart.unclassified(phases, move);
     if (!gaps.isEmpty()) {

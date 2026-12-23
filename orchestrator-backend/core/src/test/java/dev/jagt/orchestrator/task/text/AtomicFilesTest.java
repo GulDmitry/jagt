@@ -24,6 +24,27 @@ class AtomicFilesTest {
   }
 
   @Test
+  void writesATextAsUtf8AndCreatesAMissingFolder(@TempDir Path dir) throws IOException {
+    Path file = dir.resolve("deep").resolve("note.txt");
+
+    AtomicFiles.write(file, "Grüsse");
+
+    assertThat(Files.readAllBytes(file)).isEqualTo("Grüsse".getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void appendsALineToTheLinesAFileHoldsAndCreatesAMissingFile(@TempDir Path dir)
+      throws IOException {
+    Path file = dir.resolve("deep").resolve("moves.jsonl");
+
+    AtomicFiles.append(file, "first\n");
+    AtomicFiles.append(file, "second\n");
+
+    assertThat(Files.readString(file)).isEqualTo("first\nsecond\n");
+    assertThat(dir.resolve("deep").toFile().list()).containsExactly("moves.jsonl");
+  }
+
+  @Test
   void leavesNoTemporaryFileWhenTheMoveFails(@TempDir Path dir) throws IOException {
     Path target = dir.resolve("target");
     Files.createDirectories(target.resolve("child"));
