@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
@@ -40,13 +39,11 @@ class MasterAnswerJobTest {
   private MasterAnswerJob job;
 
   @BeforeEach
-  void setUp() throws Exception {
+  void setUp() {
+    state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
-    state = stateService().withRoot(root).build();
-    ConfigService config = mock(ConfigService.class);
-    when(config.load()).thenReturn(masterAnswerJob().config());
-    job = masterAnswerJob().build(state, config, panel, answers);
+    job = masterAnswerJob().build(state, panel, answers);
   }
 
   @Test

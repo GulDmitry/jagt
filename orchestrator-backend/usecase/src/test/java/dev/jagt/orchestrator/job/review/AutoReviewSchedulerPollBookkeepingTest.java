@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -16,7 +15,6 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -36,20 +34,15 @@ class AutoReviewSchedulerPollBookkeepingTest {
   private StateService state;
   private AutoReviewScheduler scheduler;
   private ReviewSweepService sweep;
-  private ConfigService config;
-  private FakeJobFaults faults;
   private TaskState due;
 
   @BeforeEach
   void schedulerOverAnEmptyStateWithAutoReviewOn() {
     state = stateService().withRoot(root).build();
     sweep = mock(ReviewSweepService.class);
-    config = mock(ConfigService.class);
-    faults = new FakeJobFaults();
     TestAutoReviewSchedulerBuilder builder = autoReviewScheduler().withRoot(root);
     when(sweep.sweep(any())).thenReturn(builder.pendingSweep());
-    when(config.load()).thenReturn(builder.enabledConfig());
-    scheduler = builder.build(state, config, sweep, Runnable::run, new FakeClock(), faults);
+    scheduler = builder.build(state, sweep);
     long now = new FakeClock().millis();
     due = builder.dueTask(now);
   }
@@ -80,10 +73,7 @@ class AutoReviewSchedulerPollBookkeepingTest {
         pollingTask().withMrCreatedAt(999_998_200_000L).withLastPolledAt(999_998_200_000L).build());
     Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000_000_000_000L), ZoneOffset.UTC);
 
-    autoReviewScheduler()
-        .withRoot(root)
-        .build(state, config, sweep, Runnable::run, clock, faults)
-        .run();
+    autoReviewScheduler().withRoot(root).build(state, sweep, Runnable::run, clock).run();
 
     assertThat(state.task("ABC-1").orElseThrow().round().lastPolledAt())
         .isEqualTo(1_000_000_000_000L);
@@ -94,9 +84,7 @@ class AutoReviewSchedulerPollBookkeepingTest {
     state.putTask("ABC-1", due);
     List<Runnable> queued = new ArrayList<>();
     AutoReviewScheduler queuing =
-        autoReviewScheduler()
-            .withRoot(root)
-            .build(state, config, sweep, queued::add, new FakeClock(), faults);
+        autoReviewScheduler().withRoot(root).build(state, sweep, queued::add, new FakeClock());
 
     queuing.run();
     queuing.run();

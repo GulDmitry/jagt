@@ -14,7 +14,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
@@ -40,12 +39,10 @@ class MasterAnswerJobPanelUndecidedTest {
 
   @BeforeEach
   void panelUndecided() {
-    ConfigService config = mock(ConfigService.class);
-    when(config.load()).thenReturn(masterAnswerJob().config());
+    state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
-    state = stateService().withRoot(root).build();
-    job = masterAnswerJob().build(state, config, panel, answers);
+    job = masterAnswerJob().build(state, panel, answers);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelUndecided("the read returned no findings"));
   }

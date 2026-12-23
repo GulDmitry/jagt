@@ -5,19 +5,13 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.nio.file.Path;
@@ -32,7 +26,6 @@ class MasterVerdictsFreshFindingsTest {
   @TempDir private Path root;
 
   private ConfigFile.ArbiterConfig acting;
-  private TaskState reviewPending;
   private StateService state;
   private MasterVerdicts verdicts;
   private MasterVerdict cartGuardInverted;
@@ -43,17 +36,9 @@ class MasterVerdictsFreshFindingsTest {
   @BeforeEach
   void setUp() throws Exception {
     TestMasterVerdictsBuilder round = masterVerdicts().withRoot(root);
-    state = stateService().withRoot(root).build();
     acting = round.acting();
-    reviewPending = round.reviewPending();
-    verdicts =
-        round.verdicts(
-            state,
-            mock(SessionRelay.class),
-            mock(SessionTyping.class),
-            mock(MasterShip.class),
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    state = stateService().withRoot(root).build();
+    verdicts = round.verdicts(state, mock(), mock(), mock(), new MasterDecisions(mock()), mock());
     cartGuardInverted =
         new MasterVerdict(
             ReviewKind.NOT_READY,
@@ -106,7 +91,7 @@ class MasterVerdictsFreshFindingsTest {
 
   @Test
   void stopsTheTaskInsteadOfReturningFourthRoundOfFreshFindingsRunning() throws Exception {
-    state.putTask("ABC-1", reviewPending);
+    state.putTask("ABC-1", masterVerdicts().withRoot(root).reviewPending());
     verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), cartGuardInverted, acting);
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 1));
