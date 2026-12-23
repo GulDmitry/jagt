@@ -119,7 +119,7 @@ chosen by `agent.cli` selects none. `replay` reads every commit green and re-run
 
 #### Scenario: Any provider
 - **WHEN** `codeHost` is `command` and `pipelineCommand` is `["ci-state", "{sha}"]`
-- **THEN** it runs in the project's directory with the deploy commit
+- **THEN** it runs in the project's directory with the deploy commit, and `retryCommand` gets that sha as `{pipeline}`
 - **AND** what it prints, one of `success`, `failed`, `running`, `none`, `unknown`, is the pipeline
 - **AND** anything else leaves the deploy open as unread, naming `pipelineCommand`
 

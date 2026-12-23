@@ -11,6 +11,13 @@ public record RealWorkCase(
     Expectation expects,
     List<Owed> owed) {
 
+  /**
+   * A ticket opens a task only in a project: with none, intake meets the ticket and starts nothing.
+   */
+  public boolean opensTask() {
+    return !projects.isEmpty() && !arrives.tickets().isEmpty();
+  }
+
   public enum Track {
     SERVER,
     DESKTOP,

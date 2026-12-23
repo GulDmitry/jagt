@@ -32,7 +32,7 @@ technical:
       host-properties-owner: { engine: archunit, set: main, calls: "java.lang.System.getProperty,java.lang.Integer.getInteger,java.lang.Long.getLong,java.lang.Boolean.getBoolean", except: "SystemHost,Executables,StandInputs", exception: "0305", governs: class-dependency, max: 0, decision: "0248", hint: "a host property (home, temp, working directory, OS) is read through Host alone; the stand reads its own -D inputs through StandInputs" }
       rings: { fitness: RingsFitness, governs: import-direction, max: 0, decision: "0162" }
       ring-sources: { fitness: RingSourcesFitness, governs: package-dependency, max: 0, decision: "0035" }
-      package-cycles: { fitness: PackageCyclesFitness, governs: count, max: 12, decision: "0307", hint: "packages see each other one way, read from source imports so an inlined constant counts; the floor only falls" }
+      package-cycles: { fitness: PackageCyclesFitness, governs: count, max: 11, decision: "0307", hint: "packages see each other one way, read from source imports so an inlined constant counts; the floor only falls" }
       class-cycles: { fitness: ClassCyclesFitness, governs: count, max: 37, decision: "0307", hint: "classes see each other one way, read from source imports and same-package names; the floor only falls" }
       edge-names: { fitness: EdgeNamesFitness, governs: class-dependency, max: 0, decision: "0007" }
       config-key-vendors: { fitness: ConfigKeyVendorsFitness, governs: class-dependency, max: 0, decision: "0267", hint: "a config key names a vendor only as its own block or inside it: the key choosing a tool names its kind, the vendor is its value" }

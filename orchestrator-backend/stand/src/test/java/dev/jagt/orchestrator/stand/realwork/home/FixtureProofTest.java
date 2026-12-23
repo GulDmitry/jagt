@@ -1,10 +1,11 @@
-package dev.jagt.orchestrator.stand.realwork;
+package dev.jagt.orchestrator.stand.realwork.home;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.StandShell;
+import dev.jagt.orchestrator.stand.realwork.ExampleProject;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;

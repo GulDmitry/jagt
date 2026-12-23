@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 final class CommandPipelines implements PipelineDriver {
 
   private static final String VOCABULARY = "success | failed | running | none | unknown";
+  private static final String NONE = "none";
   private static final Set<String> STATES =
       Set.of("success", "failed", "running", "none", "unknown");
 
@@ -68,7 +69,7 @@ final class CommandPipelines implements PipelineDriver {
     }
     String state = printed.facts().get().stdout().strip().toLowerCase(Locale.ROOT);
     return STATES.contains(state)
-        ? new Answer<>(Optional.of(new CommitPipeline(state, "")), TokenUsage.NONE)
+        ? new Answer<>(Optional.of(new CommitPipeline(state, named(state, sha))), TokenUsage.NONE)
         : Answer.failed(
             TokenUsage.NONE,
             host.key("pipelineCommand")
@@ -76,6 +77,10 @@ final class CommandPipelines implements PipelineDriver {
                 + OneLine.clipped(state)
                 + "', not one of "
                 + VOCABULARY);
+  }
+
+  private static String named(String state, String sha) {
+    return NONE.equals(state) ? "" : sha;
   }
 
   @Override

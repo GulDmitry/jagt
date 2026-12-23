@@ -1,13 +1,13 @@
-package dev.jagt.orchestrator.stand.realwork;
+package dev.jagt.orchestrator.stand.realwork.home;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.stand.StandFailure;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
-import dev.jagt.orchestrator.stand.realwork.home.RunTrack;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

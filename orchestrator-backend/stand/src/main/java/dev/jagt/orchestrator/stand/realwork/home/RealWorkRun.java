@@ -1,11 +1,11 @@
-package dev.jagt.orchestrator.stand.realwork;
+package dev.jagt.orchestrator.stand.realwork.home;
 
 import dev.jagt.orchestrator.stand.ServerRun;
 import dev.jagt.orchestrator.stand.StandClock;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.StandShell;
-import dev.jagt.orchestrator.stand.realwork.home.RealWorkHome;
-import dev.jagt.orchestrator.stand.realwork.home.RunTrack;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCorpus;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.URISyntaxException;
@@ -17,8 +17,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import tools.jackson.databind.JsonNode;
 
 /**
  * Runs one case of the corpus on one track and writes its record. A dry run ends once the scripted
@@ -70,7 +68,7 @@ public final class RealWorkRun {
       List<String> observed = new ArrayList<>();
       run.board().run("intake");
       if (dry) {
-        if (!work.arrives().tickets().isEmpty()) {
+        if (work.opensTask()) {
           await(() -> statuses(run).containsValue(PLANNED), OPENING, "no task reached " + PLANNED);
           statuses(run).keySet().forEach(task -> run.board().press(task, "approve-plan"));
           await(() -> statuses(run).containsValue(READY), OPENING, "no task reached " + READY);
@@ -81,18 +79,14 @@ public final class RealWorkRun {
         Path finish = run.root().resolve("finish");
         await(() -> Files.exists(finish), LIVE, finish + " never appeared");
       }
-      statuses(run).forEach((task, status) -> observed.add("task " + task + ": " + status));
+      observed.addAll(new BoardReads(run.board().state()).lines());
       run.passed();
       return new RealWorkRecord(work, track, observed);
     }
   }
 
   private static Map<String, String> statuses(ServerRun run) {
-    Map<String, String> statuses = new TreeMap<>();
-    for (Map.Entry<String, JsonNode> task : run.board().state().path("tasks").properties()) {
-      statuses.put(task.getKey(), task.getValue().path("status").asString());
-    }
-    return statuses;
+    return new BoardReads(run.board().state()).statuses();
   }
 
   private static void await(Check done, Duration limit, String otherwise) {

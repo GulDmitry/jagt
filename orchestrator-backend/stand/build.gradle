@@ -26,7 +26,7 @@ tasks.register('realWorkRun', JavaExec) {
     // The desktop starter runs on the machine itself, never in jagt's image.
     def engine = track == 'desktop' ? 'host' : (project.findProperty('engine') ?: 'compose').toString()
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'dev.jagt.orchestrator.stand.realwork.RealWorkRun'
+    mainClass = 'dev.jagt.orchestrator.stand.realwork.home.RealWorkRun'
     args(caseId, track, project.hasProperty('dry') ? 'dry' : 'live',
             layout.buildDirectory.file("realwork/${caseId}-${track}.md").get().asFile.absolutePath)
     systemProperty 'stand.engine', engine

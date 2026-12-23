@@ -85,7 +85,7 @@ class ChosenCodeHostTest {
 
     Answer<CommitPipeline> answer = host.onCommit("shop", REMOTE, "0123abc");
 
-    assertThat(answer.facts()).contains(new CommitPipeline("success", ""));
+    assertThat(answer.facts()).contains(new CommitPipeline("success", "0123abc"));
   }
 
   @Test

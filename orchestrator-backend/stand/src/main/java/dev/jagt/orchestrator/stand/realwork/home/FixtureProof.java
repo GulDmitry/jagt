@@ -1,8 +1,8 @@
-package dev.jagt.orchestrator.stand.realwork;
+package dev.jagt.orchestrator.stand.realwork.home;
 
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.StandShell;
-import dev.jagt.orchestrator.stand.realwork.home.HomePaths;
+import dev.jagt.orchestrator.stand.realwork.ExampleProject;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
