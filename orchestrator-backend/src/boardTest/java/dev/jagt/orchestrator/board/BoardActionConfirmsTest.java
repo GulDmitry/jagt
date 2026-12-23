@@ -23,7 +23,9 @@ class BoardActionConfirmsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-1", TaskStatus.DEPLOYED)
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                .build());
 
     openLiveBoard();
     button(getPage(), "Revert").click();
@@ -90,7 +92,7 @@ class BoardActionConfirmsTest extends BoardPageContext {
         .putTask(
             "ABC-1",
             alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-                .mrUrl("https://host.example/mr/9")
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/9")))
                 .standing(sb -> sb.message("widget layout fixed"))
                 .build());
 

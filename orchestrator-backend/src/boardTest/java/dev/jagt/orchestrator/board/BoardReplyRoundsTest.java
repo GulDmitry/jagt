@@ -102,7 +102,7 @@ class BoardReplyRoundsTest extends BoardPageContext {
           .putTask(
               "ABC-14",
               alphaTask("ABC-14", TaskStatus.REVIEW_PENDING)
-                  .mrUrl("https://host.example/mr/8")
+                  .repos(List.of(alphaRepo("ABC-14").withMrUrl("https://host.example/mr/8")))
                   .build());
 
       openLiveBoard();

@@ -70,7 +70,10 @@ final class JobStepsModel {
                 timeline.changed(() ->
                     state()
                         .updateTask(
-                            "ABC-1", task -> task.withReviewRound("http://mr/1", clock.millis())))),
+                            "ABC-1",
+                            task ->
+                                task.withRequests(
+                                    r -> r.withReviewRound("http://mr/1", clock.millis()))))),
         Map.entry(
             JobStepModel.CONFLICT,
             () ->

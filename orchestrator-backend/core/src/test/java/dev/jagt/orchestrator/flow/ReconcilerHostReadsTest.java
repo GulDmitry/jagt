@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.MasterMode;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
@@ -212,7 +213,7 @@ class ReconcilerHostReadsTest {
         new FakeReducingStore(
             chart,
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
                 .standing(
                     sb -> sb.beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1"))))
                 .build());

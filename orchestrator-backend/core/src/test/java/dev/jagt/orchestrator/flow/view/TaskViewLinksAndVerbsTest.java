@@ -37,7 +37,10 @@ class TaskViewLinksAndVerbsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host.example.com/x/-/merge_requests/9")
+                .repos(
+                    List.of(
+                        TaskRepo.of("proj", "/wt")
+                            .withMrUrl("http://host.example.com/x/-/merge_requests/9")))
                 .ticket(tb -> tb.ticketUrl("  https://tracker.example.com/browse/ABC-1  "))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
@@ -70,7 +73,7 @@ class TaskViewLinksAndVerbsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("javascript:alert(1)")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("javascript:alert(1)")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -151,7 +154,7 @@ class TaskViewLinksAndVerbsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("api", "/api-wt", TaskStatus.CI_FAILED)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("api", "/api-wt").withMrUrl("http://host/mr/1")))
                 .ticket(tb -> tb.alias("a1"))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -474,7 +475,7 @@ class ReviewDraftsTest {
       when(host.resolvedNotes("api", "http://mr/1")).thenReturn(resolved);
       TaskState task =
           TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .mrUrl("http://mr/1")
+              .repos(List.of(TaskRepo.of("api", worktree.toString()).withMrUrl("http://mr/1")))
               .build();
       ReviewDrafts drafts = new ReviewDrafts(config, host);
 
@@ -493,7 +494,7 @@ class ReviewDraftsTest {
           "## http://mr/1#note_11\nAuthor: person alice\n> rename\nNO CHANGE\n");
       TaskState task =
           TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .mrUrl("http://mr/1")
+              .repos(List.of(TaskRepo.of("api", worktree.toString()).withMrUrl("http://mr/1")))
               .build();
 
       assertThat(new ReviewDrafts(config, host).drafted(task)).isFalse();

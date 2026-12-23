@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -44,7 +45,7 @@ class ReconciliationsTickLandingTest {
   void keepsInProgressWhileTheWorktreeHoldsUnshippedWorkBehindGreenChecks(boolean approved) {
     TaskState green =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .round(rb -> rb.approved(approved))
             .build()
             .withChecks(c ->
@@ -73,7 +74,7 @@ class ReconciliationsTickLandingTest {
   void asksNoWorktreeWhenTheLandingIsNotOnTheRequestsStatus() {
     TaskState red =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withChecks(c ->
                 c.toBuilder().pipelineStatus("failed").checksTip("aaa").headTip("aaa").build());
@@ -97,7 +98,7 @@ class ReconciliationsTickLandingTest {
       TaskStatus standing, String checks, boolean approved, TaskStatus landsOn, String line) {
     TaskState green =
         TaskStateBuilder.of("proj", "/wt", standing)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .round(rb -> rb.approved(approved))
             .build()
             .withChecks(c ->
@@ -202,7 +203,7 @@ class ReconciliationsTickLandingTest {
     TaskState held =
         fact.apply(
             TaskStateBuilder.of("proj", "/wt", standing)
-                .mrUrl("http://mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
                 .build()
                 .withChecks(c ->
                     c.toBuilder()
@@ -268,7 +269,7 @@ class ReconciliationsTickLandingTest {
         Arguments.of(
             "no request",
             TaskStatus.CI_POLLING,
-            (UnaryOperator<TaskState>) task -> task.toBuilder().mrUrl(null).build()),
+            (UnaryOperator<TaskState>) task -> task.withRequests(r -> r.withoutRequest("proj"))),
         Arguments.of(
             "request merged",
             TaskStatus.CI_POLLING,
@@ -317,7 +318,7 @@ class ReconciliationsTickLandingTest {
         new AtomicReference<>(
             TaskStateBuilder.of("proj", "/wt", standing)
                 .build()
-                .withMrUrl("http://mr/1", 1_000)
+                .withRequests(r -> r.withMrUrl("http://mr/1", 1_000))
                 .withChecks(c -> c.withHead("aaa"))
                 .withChecks(c -> c.withChecksRead(checks, "aaa"))
                 .withChecks(c -> c.withUnresolvedThreads(0)));
@@ -354,7 +355,7 @@ class ReconciliationsTickLandingTest {
       boolean stopEnds) {
     TaskState stopped =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withChecks(c ->
                 c.toBuilder()

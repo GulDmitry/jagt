@@ -210,7 +210,7 @@ class TaskReducerRepoTest {
     void forgetsWhatWasReadAboutRequestWhenTheTaskIsPointedAtAnotherOne() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .mrUrl("https://host/mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
               .round(rb -> rb.approved(true).requestOpenedAt(1_700_000_000_000L))
               .build()
               .withChecks(c -> c.toBuilder().pipelineStatus("success").build());
@@ -227,7 +227,7 @@ class TaskReducerRepoTest {
     void forgetsTheInfraRetriesOfRoundWhenNewRoundIsShipped() {
       TaskState polling =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("https://host/mr/9")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/9")))
               .build()
               .withChecks(c ->
                   c.withInfraRetries(

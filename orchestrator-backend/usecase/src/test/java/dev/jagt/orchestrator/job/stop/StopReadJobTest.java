@@ -15,10 +15,12 @@ import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,7 +55,7 @@ class StopReadJobTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .round(rb -> rb.autoReview(false))
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
@@ -81,7 +83,7 @@ class StopReadJobTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.PACE, 5, "too many moves")))
             .build());
 
@@ -95,7 +97,7 @@ class StopReadJobTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
     doThrow(new PortFailure("host unreachable")).when(reads).probe("ABC-42");

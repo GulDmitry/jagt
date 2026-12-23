@@ -158,7 +158,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host/alpha/-/merge_requests/1")
+                  .repos(
+                      List.of(
+                          alphaRepo("ABC-1").withMrUrl("https://host/alpha/-/merge_requests/1")))
                   .standing(sb -> sb.lastActiveAt(shipped))
                   .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
                   .build());
@@ -177,7 +179,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host/alpha/-/merge_requests/1")
+                  .repos(
+                      List.of(
+                          alphaRepo("ABC-1").withMrUrl("https://host/alpha/-/merge_requests/1")))
                   .standing(sb ->
                       sb.lastActiveAt(now)
                           .history(

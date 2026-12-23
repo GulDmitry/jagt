@@ -23,6 +23,7 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,7 +112,10 @@ class MasterVerdictsShipTest {
   void waitsOnTheRequestsChecksWhereTheRequestAlreadyHoldsEverything() throws Exception {
     TaskState shipped =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://gitlab.example/g/p/-/merge_requests/7")
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", root.toString())
+                        .withMrUrl("https://gitlab.example/g/p/-/merge_requests/7")))
             .build();
     state.putTask("ABC-1", shipped);
     when(ship.ship("ABC-1", shipped)).thenReturn(ShipResult.HOLDS_EVERYTHING);

@@ -24,6 +24,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.RoundIds;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
@@ -104,7 +105,7 @@ class PreShipReviewTest {
   void readsTheTreeOfTaskThatHoldsRequestBeforeItsNextPush() {
     TaskState shipped =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://host/mr/9")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/9")))
             .build();
     when(state.tasks()).thenReturn(Map.of("ABC-42", shipped));
     when(changes.reviewKey(shipped)).thenReturn("t9");

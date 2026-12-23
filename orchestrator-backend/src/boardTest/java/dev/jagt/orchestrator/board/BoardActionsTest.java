@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,7 +66,9 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                .build());
     when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
         .thenAnswer(_ -> {
           getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
@@ -84,7 +87,9 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                .build());
     when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
         .thenReturn(new Pressed("sweep ABC-1: round unchanged", Outcome.Kind.NOTHING))
         .thenReturn(new Pressed("sweep ABC-1: relayed", Outcome.Kind.OK));
@@ -175,7 +180,9 @@ class BoardActionsTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
       sweeping = new CountDownLatch(1);
       when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
           .thenAnswer(_ -> {

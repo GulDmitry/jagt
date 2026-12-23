@@ -48,7 +48,7 @@ public final class ForeignLinks {
   public static TaskState cleared(TaskState task) {
     TaskState cleared = task;
     for (Foreign foreign : foreignIn(task)) {
-      cleared = cleared.withoutRequest(foreign.project());
+      cleared = cleared.withRequests(r -> r.withoutRequest(foreign.project()));
     }
     return cleared;
   }

@@ -57,7 +57,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb ->
                       rb.requestOpenedAt(
                           getBreakable().nowMillis() - java.time.Duration.ofHours(8).toMillis()))
@@ -73,7 +73,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
 
@@ -85,7 +87,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
 
@@ -99,7 +103,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb ->
                       rb.requestOpenedAt(
                           getBreakable().nowMillis() - java.time.Duration.ofHours(8).toMillis()))
@@ -174,7 +178,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
@@ -191,7 +195,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
 
@@ -229,7 +235,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb ->
                       rb.mrCreatedAt(
                               getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
@@ -251,7 +257,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("!7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("!7")))
                   .round(rb ->
                       rb.mrCreatedAt(
                               getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
@@ -293,7 +299,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
       openLiveBoard();
@@ -390,7 +396,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .standing(sb -> sb.message("already handled").report(AgentReport.NO_CHANGES))
                   .round(rb ->
                       rb.mrCreatedAt(getBreakable().nowMillis())
@@ -410,12 +416,14 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_FAILED).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
       getState()
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/8")
+                  .repos(List.of(alphaRepo("ABC-2").withMrUrl("https://host.example/mr/8")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
@@ -432,7 +440,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.DEPLOYED)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
 
@@ -446,7 +456,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
@@ -468,7 +478,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
@@ -529,7 +539,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.DEPLOYED)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
       button(getPage(), "Revert").hover();
@@ -548,7 +560,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_FAILED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .ticket(tb ->
                       tb.title(
                           "Widget layout is off on every window narrower than a laptop screen"))
@@ -634,7 +646,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb ->
                       rb.mrCreatedAt(
                               getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
@@ -665,7 +677,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_FAILED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .ticket(tb ->
                       tb.title(
                           "Widget layout is off on every window narrower than a laptop screen"))
@@ -746,7 +758,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.DEPLOYED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .work(wb ->
                       wb.deployment(
                           new Deployment(
@@ -768,7 +780,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .work(wb ->
                       wb.deployment(
                           new Deployment(
@@ -811,7 +823,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .build()
                   .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
@@ -846,7 +858,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-42",
               stoppedOnShips(
                       alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                          .mrUrl("https://host.example/mr/7")
+                          .repos(
+                              List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
                           .ticket(tb -> tb.alias("a1")))
                   .build());
 
@@ -883,7 +896,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-42",
               alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
                   .ticket(tb -> tb.alias("a1"))
                   .work(wb -> wb.stop(stop))
                   .build());
