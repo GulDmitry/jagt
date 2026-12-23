@@ -173,9 +173,9 @@ A note opening with `AI review note: react with a thumbs up if it helps, a thumb
 
 ### Requirement: The code reviewer reads a task's diff before its ship
 The code reviewer SHALL read the diff of a task at REVIEW_PENDING holding no request once per tree state.
-Its description SHALL be the plan as last approved. Each finding SHALL reach the session as a `reviewer:` round.
+Its description SHALL be the approved plan. Each finding SHALL reach the session as a `reviewer:` round.
 `FlowRules` SHALL refuse SHIP, the Master's too, while a finding awaits its block or the tree is unread. A relayed finding is no draft.
-SHIP SHALL wait while a request of the task owes a draft on an open thread. A failed read, a reviewer off or an empty diff SHALL never hold it.
+SHIP SHALL wait while a request of the task owes a ledger draft on an open thread. A failed read, a reviewer off or an empty diff SHALL never hold it.
 #### Scenario: C1 The session hands back and findings exist
 - **WHEN** ABC-42's session reports REVIEW_PENDING and the Master presses SHIP before its diff was read
 - **THEN** SHIP is declined, and once read each finding reaches the session as a round headed `reviewer:` that holds SHIP until its block is written
@@ -188,7 +188,7 @@ SHIP SHALL wait while a request of the task owes a draft on an open thread. A fa
 - **WHEN** bug ABC-42's approved plan is log-only and its diff adds only logging
 - **THEN** the reviewer reads the plan as the description and answers ready
 #### Scenario: A draft is owed on an open thread
-- **WHEN** a request ABC-42 holds owes a draft on an open thread **THEN** SHIP waits until it resolves or the host cannot list the notes
+- **WHEN** ABC-42's request holds a bot-answer draft on an open thread **THEN** SHIP waits until it resolves or the host cannot list the notes
 
 ### Requirement: Review bots are answered, bounded per thread
 On a request no task holds, with `post.others`, the role SHALL answer a review bot's note once per note id: fix, change nothing and
