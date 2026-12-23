@@ -20,7 +20,7 @@ class MasterStopKindsTest {
     "INPUT_READ,false",
     "PAUSE,false"
   })
-  void asksTheMasterOnlyAboutAStopThatEndsOnALiftOrTheSessionsReport(StopKind kind, boolean asked) {
+  void asksTheMasterOnlyAboutStopThatEndsOnLiftOrTheSessionsReport(StopKind kind, boolean asked) {
     assertThat(MasterStopKinds.asked(kind)).isEqualTo(asked);
   }
 
