@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task.review;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.text.ListTail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,15 +48,13 @@ public record RoundTrail(
   public RoundTrail withRound(Round round) {
     List<Round> grown = new ArrayList<>(rounds);
     grown.add(round);
-    return new RoundTrail(
-        grown.subList(Math.max(0, grown.size() - MAX_ROUNDS), grown.size()), since, unread);
+    return new RoundTrail(ListTail.last(grown, MAX_ROUNDS), since, unread);
   }
 
   public RoundTrail withUnread(Observation.Cause cause) {
     List<Observation.Cause> grown = new ArrayList<>(unread);
     grown.add(cause);
-    return new RoundTrail(
-        rounds, since, grown.subList(Math.max(0, grown.size() - MAX_ROUNDS), grown.size()));
+    return new RoundTrail(rounds, since, ListTail.last(grown, MAX_ROUNDS));
   }
 
   public RoundTrail withoutUnread() {
