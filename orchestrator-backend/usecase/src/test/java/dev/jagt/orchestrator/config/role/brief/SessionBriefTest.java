@@ -141,7 +141,9 @@ class SessionBriefTest {
         "START|answer a question and end your turn unreported",
         "START|report IN_PROGRESS when it begins",
         "CONTEXT|sets up and resets its own state",
-        "CONTEXT|passes twice in a row before REVIEW_PENDING"
+        "CONTEXT|passes twice in a row before REVIEW_PENDING",
+        "CONTEXT|that ticket's work is not yours to build",
+        "CONTEXT|Its deploy needed and not done"
       })
   void briefStepTellsSessionTo(Step step, String instruction, @TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));

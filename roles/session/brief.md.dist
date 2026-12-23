@@ -286,7 +286,10 @@ Wait once: jagt refuses a shell loop that sleeps; background the run or give the
 Run a check once per change, on what you touched; the full checks once, at a slice's end.
 15. In a repository holding `openspec/`, write and update your change's text, named `<key>-<slug>`,
 with its `proposal.md`; the delta's format is in `openspec instructions specs --change <key>-<slug>`.
-Applying the plan and archiving are jagt's: never run an archive.</rules>
+Applying the plan and archiving are jagt's: never run an archive.
+16. A ticket naming another ticket as its precondition (its table, API or deploy first): that ticket's work is not yours to build.
+Not started: rule 1 naming it, the Master answers by its tracker status. Its deploy needed and not done: IN_PROGRESS with
+outcome=wait naming it and how to probe it.</rules>
 
 <task_notes>
 Rewrite `task_notes.md` whole, within its cap, at every REVIEW_PENDING.
