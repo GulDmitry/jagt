@@ -3,6 +3,7 @@ package fitness.core.load;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import fitness.core.FakeArchUnitEngine;
 import fitness.core.FakeEngine;
 import fitness.core.FitnessConfigException;
 import fitness.core.Reason;
@@ -164,6 +165,32 @@ class FitnessLoaderRejectsTest {
               assertThat(thrown.reason()).isEqualTo(reason);
               assertThat(thrown.key()).isEqualTo(key);
             });
+  }
+
+  @Test
+  void rejectsMaxZeroRowNamingClassInExceptWithoutException() {
+    FitnessLoader loader = new FitnessLoader(List.of(new FakeArchUnitEngine()), List.of());
+    String yaml =
+        "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: archunit, "
+            + "governs: count, max: 0, except: Clocks } } } }";
+
+    assertThatThrownBy(() -> loader.parse(yaml, Path.of(".")))
+        .isInstanceOfSatisfying(
+            FitnessConfigException.class,
+            thrown -> {
+              assertThat(thrown.reason()).isEqualTo(Reason.MISSING_KEY);
+              assertThat(thrown.key()).isEqualTo(FUNCTION + ".exception");
+            });
+  }
+
+  @Test
+  void acceptsMaxZeroRowNamingClassInExceptWithException() {
+    FitnessLoader loader = new FitnessLoader(List.of(new FakeArchUnitEngine()), List.of());
+    String yaml =
+        "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: archunit, "
+            + "governs: count, max: 0, except: Clocks, exception: \"0900\" } } } }";
+
+    assertThat(loader.parse(yaml, Path.of("."))).isNotNull();
   }
 
   @Test
