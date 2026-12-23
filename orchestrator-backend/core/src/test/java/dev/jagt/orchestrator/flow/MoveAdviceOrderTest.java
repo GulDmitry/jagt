@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Comparator;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,6 +19,20 @@ import org.junit.jupiter.params.provider.EnumSource;
 class MoveAdviceOrderTest {
 
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
+
+  @Test
+  void offersTheHumanThePlanApprovalOnceTheMasterHasLeftThePlan() {
+    Move move =
+        Move.forTask(
+            rules,
+            TaskStatus.PLAN_PENDING,
+            Facts.defaults(),
+            RoundState.of(AgentReport.PLAIN, false).withArbiterReading(false),
+            false);
+
+    assertThat(move.owner()).isEqualTo(Owner.YOU);
+    assertThat(move.actions()).contains(TaskAction.APPROVE_PLAN);
+  }
 
   @ParameterizedTest
   @EnumSource(TaskStatus.class)
