@@ -19,6 +19,7 @@ technical.maintainability.modularity.DependencyLinesFitness
 technical.maintainability.modularity.EdgeNamesFitness
 technical.maintainability.modularity.FactGenerationsFitness
 technical.maintainability.modularity.FlowDoorsFitness
+technical.maintainability.modularity.HostPortGatesFitness
 technical.maintainability.modularity.ObservationsFitness
 technical.maintainability.modularity.PackageCeilingFitness
 technical.maintainability.modularity.PackageExceptionsFitness

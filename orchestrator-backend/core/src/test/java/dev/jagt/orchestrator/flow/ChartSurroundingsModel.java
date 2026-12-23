@@ -65,7 +65,7 @@ final class ChartSurroundingsModel {
             new Facts.Delivery(true, true, true, true, true, true, true, () -> true),
             new Facts.Hold(true, true, true, true, () -> true),
             new Facts.Workspace(true, true, true, false, false, Optional::empty, Optional::empty),
-            new Facts.Reach(true, true, false, false, null, null));
+            new Facts.Reach(true, true, false, false, null, null, Facts.Host.defaults()));
     List<Facts> variants =
         List.of(
             none,

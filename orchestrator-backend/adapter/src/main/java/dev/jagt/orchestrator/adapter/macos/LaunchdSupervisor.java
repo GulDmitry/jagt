@@ -31,7 +31,7 @@ public class LaunchdSupervisor implements Supervisor {
   private final HostMachine host;
 
   @Override
-  public boolean supervised() {
+  public boolean present() {
     return true;
   }
 

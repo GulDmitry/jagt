@@ -72,4 +72,22 @@ class TaskOffersTest {
 
     assertThat(rules.allows(status, TaskAction.DEPLOY, Facts.projected(task))).isTrue();
   }
+
+  @ParameterizedTest
+  @CsvSource({"IN_PROGRESS,true,true", "IN_PROGRESS,false,false", "REVIEWED,false,false"})
+  void offersFocusOnlyWhereTerminalIsChosen(TaskStatus status, boolean terminal, boolean offered) {
+    Facts facts =
+        Facts.defaults().withReach(Facts.Reach.defaults().withHost(new Facts.Host(terminal, true)));
+
+    assertThat(rules.allows(status, TaskAction.FOCUS, facts)).isEqualTo(offered);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"IN_PROGRESS,true,true", "IN_PROGRESS,false,false", "REVIEWED,false,false"})
+  void offersDiffOnlyWhereAnEditorIsChosen(TaskStatus status, boolean editor, boolean offered) {
+    Facts facts =
+        Facts.defaults().withReach(Facts.Reach.defaults().withHost(new Facts.Host(true, editor)));
+
+    assertThat(rules.allows(status, TaskAction.DIFF, facts)).isEqualTo(offered);
+  }
 }

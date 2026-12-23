@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,11 @@ class CodeProjectTest {
   private final ConfigService config = mock(ConfigService.class);
   private final DeployState deployState = mock(DeployState.class);
   private final RevertState revertState = mock(RevertState.class);
+
+  @BeforeEach
+  void anEditorIsChosen() {
+    when(editor.present()).thenReturn(true);
+  }
 
   @Test
   void opensTheDeployWorktreeOfTheRepositoryThatActuallyOwnsTheConflict(@TempDir Path root)
@@ -175,7 +181,7 @@ class CodeProjectTest {
 
   @Test
   void opensNoEditorAndPointsAtTheViewerWhenNoEditorIsConfigured() {
-    when(editor.absent()).thenReturn(true);
+    when(editor.present()).thenReturn(false);
     TaskState task =
         TaskStateBuilder.of("proj", "/work/ABC-1-demo", TaskStatus.IN_PROGRESS).build();
 

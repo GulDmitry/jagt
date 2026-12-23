@@ -17,7 +17,7 @@ public class NoSupervisor implements Supervisor {
       new Supervision.Refused("no supervisor is chosen: set `supervisor` in jagt.yml");
 
   @Override
-  public boolean supervised() {
+  public boolean present() {
     return false;
   }
 

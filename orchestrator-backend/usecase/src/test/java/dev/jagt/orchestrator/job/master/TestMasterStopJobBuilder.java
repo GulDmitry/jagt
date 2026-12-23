@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.master;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -72,7 +73,7 @@ public record TestMasterStopJobBuilder(
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false, _ -> null),
+            new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
             _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))));
   }

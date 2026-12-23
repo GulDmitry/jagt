@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
@@ -40,7 +41,7 @@ public record TestAgentStatusReportsBuilder() {
             new Rounds(
                 config,
                 _ -> false,
-                new ReachOffers(() -> false, () -> false, _ -> null),
+                new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             config),

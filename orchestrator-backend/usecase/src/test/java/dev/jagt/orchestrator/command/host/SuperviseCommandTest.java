@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.host.Supervisor;
 import dev.jagt.orchestrator.port.host.Supervisor.Supervision;
 import java.nio.file.Path;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class SuperviseCommandTest {
@@ -20,6 +21,17 @@ class SuperviseCommandTest {
   private final Supervisor supervisor = mock(Supervisor.class);
   private final HostMachine host = mock(HostMachine.class);
   private final ExitAfterAnswer exit = mock(ExitAfterAnswer.class);
+
+  @Test
+  @Tag("scenario:platform/no-supervisor")
+  void superviseAndRestartAreListedOnlyWhereSupervisorIsChosen() {
+    when(supervisor.present()).thenReturn(true, true, false, false);
+
+    assertThat(new SuperviseCommand(supervisor, host, exit).available()).isTrue();
+    assertThat(new RestartCommand(supervisor).available()).isTrue();
+    assertThat(new SuperviseCommand(supervisor, host, exit).available()).isFalse();
+    assertThat(new RestartCommand(supervisor).available()).isFalse();
+  }
 
   @Test
   void restartSaysWhatTheSupervisorDid() {
