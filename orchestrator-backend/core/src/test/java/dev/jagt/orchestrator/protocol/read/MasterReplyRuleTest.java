@@ -89,18 +89,18 @@ class MasterReplyRuleTest {
 
   @ParameterizedTest
   @MethodSource("breakingReplies")
-  void refusesAReplyBreakingTheRuleNamingItsComponent(MasterReplyRule rule, Judgement reply) {
+  void refusesReplyBreakingTheRuleNamingItsComponent(MasterReplyRule rule, Judgement reply) {
     assertThat(rule.refusing(reply)).map(Violation::field).hasValue(rule.component());
   }
 
   @Test
-  void everyRuleHasAReplyBreakingIt() {
+  void everyRuleHasReplyBreakingIt() {
     assertThat(breakingReplies().map(arguments -> arguments.get()[0]))
         .containsExactlyInAnyOrder((Object[]) MasterReplyRule.values());
   }
 
   @Test
-  void everyComponentOfTheReplyHasARule() {
+  void everyComponentOfTheReplyHasRule() {
     List<String> components =
         Arrays.stream(Judgement.class.getRecordComponents()).map(RecordComponent::getName).toList();
 
@@ -110,7 +110,7 @@ class MasterReplyRuleTest {
 
   @ParameterizedTest
   @EnumSource(MasterReplyRule.class)
-  void acceptsAReplyKeepingEveryRule(MasterReplyRule rule) {
+  void acceptsReplyKeepingEveryRule(MasterReplyRule rule) {
     Finding unproven =
         new Finding("A.java", "show: the test is red", "unproven claim", "unproven", "m", "test");
     Finding noise = new Finding("A.java", "name", "", "noise", "m", "structure");
@@ -128,7 +128,7 @@ class MasterReplyRuleTest {
   }
 
   @Test
-  void acceptsAPatternOfTwoToFourWordsAndRefusesFiveOrNone() {
+  void acceptsPatternOfTwoToFourWordsAndRefusesFiveOrNone() {
     Judgement fourWords =
         new Judgement(
             "",

@@ -30,7 +30,7 @@ class ArchivedTranscriptsTest {
   }
 
   @Test
-  void keepsTheOriginalPathOfALogThatIsGone() {
+  void keepsTheOriginalPathOfLogThatIsGone() {
     String gone = root.resolve("gone.jsonl").toString();
 
     List<String> held = transcripts.into(snapshot, List.of(gone));
@@ -39,7 +39,7 @@ class ArchivedTranscriptsTest {
   }
 
   @Test
-  void leavesALogPastTheSizeLimitWhereItWasAndNamesItsSize() throws Exception {
+  void leavesLogPastTheSizeLimitWhereItWasAndNamesItsSize() throws Exception {
     Path big = Files.write(root.resolve("big.jsonl"), new byte[10 * 1024 * 1024 + 1]);
 
     List<String> held = transcripts.into(snapshot, List.of(big.toString()));
@@ -51,7 +51,7 @@ class ArchivedTranscriptsTest {
   }
 
   @Test
-  void copiesALogExactlyAsLargeAsTheSizeLimit() throws Exception {
+  void copiesLogExactlyAsLargeAsTheSizeLimit() throws Exception {
     Path edge = Files.write(root.resolve("edge.jsonl"), new byte[10 * 1024 * 1024]);
 
     List<String> held = transcripts.into(snapshot, List.of(edge.toString()));

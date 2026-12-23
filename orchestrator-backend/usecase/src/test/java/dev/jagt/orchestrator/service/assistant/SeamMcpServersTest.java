@@ -62,13 +62,14 @@ class SeamMcpServersTest {
   }
 
   @Test
-  void ignoresABlankServerName() {
+  void ignoresBlankServerName() {
     when(configService.load())
         .thenReturn(
             JsonMapper.builder()
                 .build()
                 .readValue(
-                    "{\"tracker\":{\"mcpServer\":\" \"},\"codeHostMcpServer\":\"\",\"projects\":{}}",
+                    "{\"tracker\":{\"mcpServer\":\" \"},"
+                        + "\"codeHostMcpServer\":\"\",\"projects\":{}}",
                     ConfigFile.class));
 
     var required = new SeamMcpServers(configService).all();

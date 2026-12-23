@@ -70,7 +70,7 @@ class ArchiveTrimmingTest {
   }
 
   @Test
-  void dropsAYoungSnapshotAsBeforeWhenNoRetentionIsSet() throws Exception {
+  void dropsYoungSnapshotAsBeforeWhenNoRetentionIsSet() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    maxMegabytes: 1\n");
     Files.createDirectories(root.resolve("archive/261020-000000-ABC-1"));
     Files.write(root.resolve("archive/261020-000000-ABC-1/plan.md"), new byte[700 * 1024]);

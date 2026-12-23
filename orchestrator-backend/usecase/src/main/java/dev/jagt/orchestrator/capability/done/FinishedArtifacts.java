@@ -65,9 +65,6 @@ public class FinishedArtifacts {
     this.store = layout.archive();
   }
 
-  /** The snapshot, and the record as it stands in it: its transcripts name the archived copies. */
-  public record Kept(Path snapshot, FinishedTask record) {}
-
   /**
    * Called while the worktree still exists: after retirement there is nothing left to copy. The
    * snapshot, where one was kept.
@@ -146,4 +143,7 @@ public class FinishedArtifacts {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
     }
   }
+
+  /** The snapshot, and the record as it stands in it: its transcripts name the archived copies. */
+  public record Kept(Path snapshot, FinishedTask record) {}
 }
