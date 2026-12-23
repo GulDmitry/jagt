@@ -24,7 +24,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red; the same call
    prints the exit and the red's summary (`grep -m30 -E 'error:|FAILED|Exception|expected' <log>`), and you fix every
    failure it names before the next run.
-   Its trailing `read:` lines name the specs and rules governing those files: read them before you change anything.
+   Its trailing `read:` lines name the specs and rules governing those files: read them before you change anything;
+   a line ending `#<requirement>` names one spec requirement: read that heading's section, never the whole page.
    A review round or a one-line fix re-runs it only on the files it touched.
    `./gradlew pitestDiff -PpitestDiff=release` runs once, before your commit, whatever done command the brief names; the brief's done command runs once, after the last round, never a cached green; the rule tests are the batch gate's.
    The full suite is never run: the session that launched you runs its batch's modules as AGENTS.md "Tests" says.

@@ -169,7 +169,7 @@ After its checks it SHALL stop what it started for them, by the setup's stop com
 - **WHEN** ABC-42's session started a stopped service for its checks, run **THEN** it stops it by the setup's stop command before reporting
 
 ### Requirement: A session spends few turns
-The `context` rules SHALL tell a session that each call re-sends its whole context: independent reads go in one call, each a line range.
+The `context` rules SHALL tell a session that each call re-sends its context: independent reads go in one call, each a line range or `file#heading`.
 A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.
 #### Scenario: A build goes red
 - **WHEN** ABC-42's build fails on three tests **THEN** the session reads their summary in that call and fixes all three before it reruns

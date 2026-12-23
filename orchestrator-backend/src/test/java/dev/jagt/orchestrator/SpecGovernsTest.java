@@ -6,8 +6,15 @@ import org.junit.jupiter.api.Test;
 
 class SpecGovernsTest {
 
+  private static final long UNGOVERNED = 1344;
+
   @Test
   void everyGlobThatGovernsMatchesFilesOfTheTree() {
     assertThat(SpecGovernGlobs.dangling()).isEmpty();
+  }
+
+  @Test
+  void theCountOfMainFilesNoSpecGovernsNeitherRisesNorFalls() {
+    assertThat(SpecGovernGlobs.ungovernedMainFiles()).isEqualTo(UNGOVERNED);
   }
 }
