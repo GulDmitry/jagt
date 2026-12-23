@@ -45,6 +45,7 @@ orchestrator:
 | `remote` | the git remote every fetch, push and tracking ref uses: `origin` (default), another name, or `none` for a repository kept on this machine; `none` needs `codeHost: none` |
 | `codeHost` | `github` (default), `gitlab`, `command`, `none` or `replay`: what jagt reads this project's deploy pipeline through, `none` also shipping with a push and no request; wins over the top-level `codeHost` |
 | `codeHostName` | the code host's name where the remote does not give it, such as a self-hosted GitLab or GitHub Enterprise |
+| `codeHostMcpServer`, `tracker.mcpServer` | the exact name the agent CLI lists for the server a seam reads through, case-sensitive, blank by default; only named servers can mark the board ([0317](decisions/0317-an-mcp-server-is-named-on-its-seam.md)) |
 | `setupCommand`, `setupMinutes` | an argv run once in every new worktree of the project, after `worktree.copyGlobs` and before the session starts, `{branch}` and `{worktree}` filled; a non-zero exit or `setupMinutes` (20 where unset) fails the start naming the project and the output's tail. Unset, nothing runs |
 | `companions` | projects every task started on this one also works in, one worktree and one request each; one that is not a project refuses startup |
 | `approvedDesign` | a regular expression a ticket label matches in full where the ticket's design is approved: its task starts with no plan gate, whatever autoplan or the opener says. Unset, autoplan decides as before; a pattern that does not compile refuses startup |

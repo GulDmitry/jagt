@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -52,7 +53,8 @@ class TicketReaderTest {
   @Test
   void namesTheServerThatIsDownWhenTheReadGaveNoSentenceOfItsOwn() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
-    when(mcp.brokenServers()).thenReturn(Optional.of(List.of("atlassian (needs authentication)")));
+    when(mcp.verdict())
+        .thenReturn(new McpVerdict.Down(List.of("atlassian (needs authentication)")));
 
     var answer =
         new TicketReader(
@@ -60,6 +62,45 @@ class TicketReaderTest {
             .read("ABC-42");
 
     assertThat(answer.failure()).contains("atlassian (needs authentication)", "installation.md");
+  }
+
+  @Test
+  void saysNoServerWasJudgedWhenNoSeamNamesOne() {
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(mcp.verdict()).thenReturn(new McpVerdict.NoneNamed());
+
+    var answer =
+        new TicketReader(
+                assistants, mcp, usage, new RetryPolicy(1, Duration.ZERO, Duration.ofMinutes(2)))
+            .read("ABC-42");
+
+    assertThat(answer.failure()).contains("tracker.mcpServer", "installation.md");
+  }
+
+  @Test
+  void saysNoServerIsDownWhenEveryNamedOneIsConnected() {
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(mcp.verdict()).thenReturn(new McpVerdict.NoneDown());
+
+    var answer =
+        new TicketReader(
+                assistants, mcp, usage, new RetryPolicy(1, Duration.ZERO, Duration.ofMinutes(2)))
+            .read("ABC-42");
+
+    assertThat(answer.failure()).contains("no MCP server is down", "installation.md");
+  }
+
+  @Test
+  void saysMcpHealthCouldNotBeEstablishedWhenTheCliDidNotSay() {
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(mcp.verdict()).thenReturn(new McpVerdict.Unknown());
+
+    var answer =
+        new TicketReader(
+                assistants, mcp, usage, new RetryPolicy(1, Duration.ZERO, Duration.ofMinutes(2)))
+            .read("ABC-42");
+
+    assertThat(answer.failure()).contains("could not be established", "installation.md");
   }
 
   @Test

@@ -26,7 +26,7 @@ public record TestShopProjectBuilder(
         new ProjectConfig.Branches("origin/main", "dev", null),
         new ProjectConfig.CodeHost(
             kind,
-            null,
+            ProjectConfig.Naming.NONE,
             pipelineCommand,
             List.of(),
             List.of(),

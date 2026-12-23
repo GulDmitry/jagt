@@ -13,6 +13,7 @@ orchestrator:
       # approvedDesign: "design-approved"      # projects
   platform: linux                              # platform
   codeHost: none                               # codeHost: github or gitlab need `gh` or `glab` in your image
+  codeHostMcpServer: ""                        # codeHost: the name `claude mcp list` gives your code host's connector; blank judges none
   notifier: none                               # notifier
   keepAwake: none                              # keepAwake
   terminal: none                               # terminal: no window, so no kitty is needed
@@ -53,6 +54,7 @@ orchestrator:
   assistant:
     mcpConfig: ${JAGT_MCP_CONFIG:}   # assistant: the headless reads load these alone
   tracker:
+    mcpServer: ""                              # tracker: the name `claude mcp list` gives your tracker's connector; blank judges none
     assignee: ${JAGT_TRACKER_USER:}            # tracker: the tracker user whose items `take` starts
     criteriaField: ""                          # tracker: the tracker field holding acceptance criteria when it is no part of the description; blank reads none
   # notifications:

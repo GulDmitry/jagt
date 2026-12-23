@@ -1,14 +1,13 @@
 package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,30 +42,32 @@ public class TicketReader {
     if (answer.facts().filter(TicketFacts::usable).isPresent()) {
       return answer;
     }
-    Optional<List<String>> broken = mcp.brokenServers();
-    broken
-        .filter(down -> !down.isEmpty())
-        .ifPresent(down ->
-            log.atError()
-                .setMessage("mcp servers down")
-                .addKeyValue("ref", ticketRef)
-                .addKeyValue("servers", String.join(", ", down))
-                .log());
+    McpVerdict verdict = mcp.verdict();
+    if (verdict instanceof McpVerdict.Down down) {
+      log.atError()
+          .setMessage("mcp servers down")
+          .addKeyValue("ref", ticketRef)
+          .addKeyValue("servers", String.join(", ", down.servers()))
+          .log();
+    }
     if (answer.facts().isEmpty() && answer.failure().isBlank()) {
-      return Answer.failed(answer.usage(), mcpSentence(broken));
+      return Answer.failed(answer.usage(), mcpSentence(verdict));
     }
     return answer;
   }
 
-  private static String mcpSentence(Optional<List<String>> broken) {
+  private static String mcpSentence(McpVerdict verdict) {
     String fix = "; see docs/installation.md#mcp-access-comes-first";
-    return broken
-            .map(down ->
-                down.isEmpty()
-                    ? "no MCP server is down, so the tracker's tool answered nothing"
-                    : "MCP server down: " + String.join(", ", down))
-            .orElse("MCP health could not be established")
-        + fix;
+    if (verdict instanceof McpVerdict.Down down) {
+      return "MCP server down: " + String.join(", ", down.servers()) + fix;
+    }
+    if (verdict instanceof McpVerdict.NoneDown) {
+      return "no MCP server is down, so the tracker's tool answered nothing" + fix;
+    }
+    if (verdict instanceof McpVerdict.NoneNamed) {
+      return "no seam names an MCP server (tracker.mcpServer), so none was judged" + fix;
+    }
+    return "MCP health could not be established" + fix;
   }
 
   public void charge(String taskId, TokenUsage usage) {

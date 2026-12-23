@@ -118,6 +118,7 @@ class HeadlessClaudeTrackerAssistantTest {
                           null,
                           null,
                           "Acceptance Criteria",
+                          null,
                           null)));
 
       assistant.readTicketText("ABC-42");

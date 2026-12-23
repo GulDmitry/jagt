@@ -198,7 +198,8 @@ class GitLabCliTest {
               Path.of("/repo"),
               new dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost(
                   null,
-                  "gitlab.corp.invalid",
+                  new dev.jagt.orchestrator.task.repo.ProjectConfig.Naming(
+                      "gitlab.corp.invalid", null),
                   List.of(),
                   List.of(),
                   List.of(),

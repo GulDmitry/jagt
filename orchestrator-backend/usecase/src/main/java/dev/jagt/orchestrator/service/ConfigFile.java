@@ -57,6 +57,17 @@ public record ConfigFile(
     return kind == null || kind.isBlank() ? Optional.empty() : Optional.of(kind.strip());
   }
 
+  /**
+   * The server the project's own {@code codeHostMcpServer} names, else the orchestrator's; empty
+   * where neither does.
+   */
+  public Optional<String> codeHostMcpServerNamed(String project) {
+    ProjectConfig declared = projects.get(project);
+    String own = declared == null ? null : declared.codeHostMcpServer();
+    String server = own == null || own.isBlank() ? outside.codeHostMcpServer() : own;
+    return server == null || server.isBlank() ? Optional.empty() : Optional.of(server.strip());
+  }
+
   public static ConfigFile defaults() {
     return new ConfigFile(
         Map.of(),
@@ -64,7 +75,7 @@ public record ConfigFile(
         null,
         new Sessions(null, null, null, null, null, null),
         new Reviewing(null, null, null, null),
-        new Outside(null, null, null));
+        new Outside(null, null, null, null));
   }
 
   public ConfigFile withAgent(@Nullable AgentConfig agent) {
@@ -221,6 +232,7 @@ public record ConfigFile(
   public record Outside(
       @Nullable TrackerConfig tracker,
       @Nullable String codeHost,
+      @Nullable String codeHostMcpServer,
       @Nullable NotificationsConfig notifications) {}
 
   /** Where points are told: the channels, and the routes that send a point to them. */
@@ -732,7 +744,8 @@ public record ConfigFile(
       @Nullable List<String> projects,
       @Nullable String file,
       @With(AccessLevel.NONE) @Nullable String criteriaField,
-      @With(AccessLevel.NONE) @Nullable Intake intake) {
+      @With(AccessLevel.NONE) @Nullable Intake intake,
+      @Nullable String mcpServer) {
 
     private static final String FILE_WORKFLOW = "file";
 
@@ -743,7 +756,23 @@ public record ConfigFile(
         @Nullable String startStatus,
         @Nullable String doneStatus,
         @Nullable Integer everyMinutes) {
-      this(mode, workflow, assignee, startStatus, doneStatus, everyMinutes, null, null, null, null);
+      this(
+          mode,
+          workflow,
+          assignee,
+          startStatus,
+          doneStatus,
+          everyMinutes,
+          null,
+          null,
+          null,
+          null,
+          null);
+    }
+
+    /** Blank where no server is named. */
+    public String mcpServerOrBlank() {
+      return mcpServer == null ? "" : mcpServer.strip();
     }
 
     public static TrackerConfig defaults() {

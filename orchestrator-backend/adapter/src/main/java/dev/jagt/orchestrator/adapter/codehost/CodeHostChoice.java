@@ -94,7 +94,7 @@ public record CodeHostChoice(String kind, HostSettings host) {
         Stream.concat(shared.stream(), own.reviewBots().stream()).distinct().toList();
     return new ProjectConfig.CodeHost(
         host.kind(),
-        host.name(),
+        host.naming(),
         host.pipelineCommand(),
         host.retryCommand(),
         host.loginCommand(),

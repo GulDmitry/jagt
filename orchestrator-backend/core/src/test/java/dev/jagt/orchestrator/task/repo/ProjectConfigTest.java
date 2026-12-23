@@ -147,7 +147,7 @@ class ProjectConfigTest {
           """
           {"path":"/repos/parser","baseBranch":"upstream/main","deployBranch":"dev","labels":["pdf"],
            "verifyCommand":["make","check"],"about":"the parser","humanPaths":["db/**"],
-           "codeHost":"gitlab","codeHostName":"main","pipelineCommand":["p"],"retryCommand":["r"],
+           "codeHost":"gitlab","codeHostName":"main","codeHostMcpServer":"acme gitlab","pipelineCommand":["p"],"retryCommand":["r"],
            "loginCommand":["l"],"remote":"upstream","closeCommand":["c"],"notesCommand":["n"],"verifyMinutes":7,
            "awaitingCommand":["a"],"changeCommand":["ch"],"postCommand":["po"],"reviewBots":["bot"]}\
           """;
@@ -157,6 +157,7 @@ class ProjectConfigTest {
 
       assertThat(project.path()).isEqualTo("/repos/parser");
       assertThat(project.verifyMinutes()).isEqualTo(7);
+      assertThat(project.codeHostMcpServer()).isEqualTo("acme gitlab");
       assertThat(project.host().review().postCommand()).containsExactly("po");
       assertThat(mapper.<JsonNode>valueToTree(project)).isEqualTo(mapper.readTree(written));
     }

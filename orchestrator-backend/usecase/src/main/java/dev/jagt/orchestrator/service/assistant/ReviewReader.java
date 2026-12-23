@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.MergeRequestRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
@@ -9,7 +10,6 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -76,17 +76,29 @@ public class ReviewReader {
    */
   private <T> Optional<T> paidRead(Optional<T> facts, Predicate<T> exists, String url) {
     if (facts.isPresent() && !exists.test(facts.get())) {
-      Optional<List<String>> broken = mcp.brokenServers();
+      McpVerdict verdict = mcp.verdict();
       log.atWarn()
           .setMessage("read says not found")
           .addKeyValue("ref", url)
           .addKeyValue("cause", "exists=false")
-          .addKeyValue(
-              "mcp",
-              broken.map(down -> down.isEmpty() ? "none-reported" : "down").orElse("unknown"))
-          .addKeyValue("servers", broken.map(down -> String.join(", ", down)).orElse(""))
+          .addKeyValue("mcp", mcpWord(verdict))
+          .addKeyValue("servers", verdict instanceof McpVerdict.Down down ? joined(down) : "")
           .log();
     }
     return facts;
+  }
+
+  private static String mcpWord(McpVerdict verdict) {
+    if (verdict instanceof McpVerdict.Down) {
+      return "down";
+    }
+    if (verdict instanceof McpVerdict.NoneDown) {
+      return "none-reported";
+    }
+    return verdict instanceof McpVerdict.NoneNamed ? "none-named" : "unknown";
+  }
+
+  private static String joined(McpVerdict.Down down) {
+    return String.join(", ", down.servers());
   }
 }
