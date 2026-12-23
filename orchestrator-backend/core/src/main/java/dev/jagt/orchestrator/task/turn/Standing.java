@@ -279,4 +279,27 @@ public record Standing(
       }
     }
   }
+
+  /** The standing as a file holds it, until {@link #read} makes the one value. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Stored(
+      TaskStatus status,
+      @JsonProperty("lastActiveTimestamp") long lastActiveAt,
+      @Nullable String message,
+      @Nullable AgentReport report,
+      @Nullable List<StatusChange> history,
+      @Nullable Map<String, StepBeat> beats,
+      @Nullable Pending pending) {
+
+    public Standing read() {
+      return new Standing(
+          status,
+          lastActiveAt,
+          message,
+          report == null ? AgentReport.PLAIN : report,
+          history == null ? List.of() : history,
+          beats == null ? Map.of() : beats,
+          pending);
+    }
+  }
 }

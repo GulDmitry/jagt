@@ -147,6 +147,11 @@ public record Session(
     return Math.max(Math.max(movedAt, quietSince), halt == null ? 0 : halt.at());
   }
 
+  /** The quiet ended and a failed or gone halt cleared; an idle halt stays. */
+  public Session calmed() {
+    return withQuietSince(0).withHalt(halt != null && halt.kind() == Halt.Kind.IDLE ? halt : null);
+  }
+
   /**
    * Which start of the session this is, what the last read of its window made of it, the model tier
    * it runs on and the CLI it runs in.
