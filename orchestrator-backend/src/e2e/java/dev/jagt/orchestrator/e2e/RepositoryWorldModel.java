@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.e2e;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import dev.jagt.orchestrator.service.git.TaskBranches;
+import dev.jagt.orchestrator.service.git.WorktreeList;
 import dev.jagt.orchestrator.task.repo.GitRemote;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -83,10 +84,7 @@ final class RepositoryWorldModel {
 
   private static List<Path> diffCheckouts(Path repo) {
     try {
-      return git(repo, "worktree", "list", "--porcelain")
-          .lines()
-          .filter(line -> line.startsWith("worktree "))
-          .map(line -> Path.of(line.substring("worktree ".length())))
+      return WorktreeList.parse(git(repo, "worktree", "list", "--porcelain")).paths().stream()
           .filter(path -> path.getFileName().toString().startsWith("jagt-diff-"))
           .toList();
     } catch (InterruptedException _) {
