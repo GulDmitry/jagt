@@ -8,6 +8,7 @@
 53391b2230602b8b3d597df51be4861eefa157d3 edited a spec body directly before the rule test existed
 55c381f7deceeb555c21edcb1045b087160f5b8b edited a spec body directly before the rule test existed
 5d07bb3aa400e8f5289b9ab3549df14f93101a6f edited a spec body directly before the rule test existed
+76d6ffed9417dcef6abfc146cbf42058025aaaee compressed a page by blank lines alone; its delta is archived as 2026-12-23-jagt-847-page
 7d5fd3e4d5399deb3ee2d90b6d566af103f972da edited a spec body directly before the rule test existed
 7d75acd0451c22f3b3d3a45584375c632fb3be76 edited a spec body directly before the rule test existed
 9b2808af8530f19f07b2630e5feeb2ba7cfef098 edited a spec body directly before the rule test existed
