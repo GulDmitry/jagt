@@ -640,6 +640,7 @@ class BoardCardTest extends BoardPageContext {
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       assertThat(page.locator("article .mr-age")).isVisible();
       page.locator("article .mr-age").focus();
+      page.evaluate("() => new Promise(done => requestAnimationFrame(() => done(true)))");
 
       assertThat(page.locator("#tip")).hasClass("scrolls");
 
