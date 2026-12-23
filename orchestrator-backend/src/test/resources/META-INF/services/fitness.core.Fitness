@@ -44,6 +44,7 @@ technical.maintainability.testability.RootKindsFitness
 operational.performanceefficiency.timebehaviour.CiJobTimeoutsFitness
 technical.maintainability.testability.FixedBugCaseFitness
 technical.maintainability.testability.SpecEditByChangeFitness
+technical.maintainability.testability.MasterRulesFitness
 technical.maintainability.testability.InstanceStateFitness
 technical.maintainability.analysability.JobCatchFitness
 technical.maintainability.modularity.ConfigKeyVendorsFitness
