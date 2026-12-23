@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.session.Session;
@@ -64,7 +65,7 @@ class WatchdogServiceInProgressSilenceTest {
   void recordsSilenceWhereNothingWasReportedAtAll() {
     world.getWatchdog().run();
 
-    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
+    assertThat(Silence.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 
   @Test
@@ -74,7 +75,7 @@ class WatchdogServiceInProgressSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Silence.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("no sign of life, process running");
   }
 
@@ -85,7 +86,7 @@ class WatchdogServiceInProgressSilenceTest {
     world.signed("ABC-1", new SessionSign.Ended("boom"), 5_000);
 
     atTenThousand.run();
-    boolean silentAfterEnd = Liveness.silent(world.getState().task("ABC-1").orElseThrow());
+    boolean silentAfterEnd = Silence.silent(world.getState().task("ABC-1").orElseThrow());
     world
         .getState()
         .updateTask(
@@ -98,6 +99,6 @@ class WatchdogServiceInProgressSilenceTest {
     atTenThousand.run();
 
     assertThat(silentAfterEnd).isTrue();
-    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
+    assertThat(Silence.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
   }
 }

@@ -42,7 +42,7 @@ public class ClaudeKeychain {
       return Optional.of(new OauthCredential.Failed("keychain read failed " + e.getMessage()));
     }
     if (keychain.exitCode() == 0) {
-      return Optional.of(ClaudeCredentials.parse(keychain.stdout(), now));
+      return Optional.of(StoredLogin.parse(keychain.stdout(), now));
     }
     if (keychain.exitCode() != ITEM_MISSING) {
       return Optional.of(

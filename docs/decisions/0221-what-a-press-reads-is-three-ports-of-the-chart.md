@@ -16,7 +16,8 @@ Accepted 2026-11-21. Reopens on the condition below.
 
 ## Decision
 
-- `core/port` holds three seams: `GitDistrust` (git against what was trusted), `MergedRefresh` and `CurrentOrigin`.
+- `core/port` holds `GitDistrust` (git against what was trusted); `MergedRefresh` and `CurrentOrigin` sit in `flow/source`,
+  as no OS or vendor stands behind them: a seam only `usecase` answers is no port.
 - `usecase` implements them; the `ports` ceiling of [0176](0176-every-kind-has-a-ceiling.md) rises 53 to 56.
 - `FactSources` hands the first two to `Facts` as suppliers read once, on a press of a verb they gate only.
 - The projection passes suppliers that read nothing.

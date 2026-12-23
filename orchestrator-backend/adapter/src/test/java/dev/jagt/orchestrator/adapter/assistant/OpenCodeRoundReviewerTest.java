@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.host.Processes;

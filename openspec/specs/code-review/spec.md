@@ -12,10 +12,9 @@ A request by the acting account itself SHALL be skipped. Design: [`roles/code-re
 #### Scenario: A jagt task's request gets a new head
 - **WHEN** ABC-42's request gets a new head
 - **THEN** nothing is posted on it: its tree was read before the push, as C3 says
-#### Scenario: A request no task holds
+#### Scenario: A request no task holds, or of the acting account
 - **WHEN** the host names a request no task holds
 - **THEN** one ledger row is written and no task opens
-#### Scenario: A request of the acting account
 - **WHEN** the acting account itself authored the request **THEN** it is skipped
 #### Scenario: The role is off or the host is none
 - **WHEN** `roles.code-reviewer.enabled` is `false` or the code host is none
@@ -74,8 +73,10 @@ off by default and set in `roles/code-reviewer/review.yml`, never in `jagt.yml`.
 - **WHEN** `post.others` is off **THEN** the request is not read and no model is called
 
 ### Requirement: The ledger keeps a request until the host says it ended
-`ReviewLedger` SHALL be one append-only file of entries per request under `<data>/jagt/code-review/ledgers/`, `CodeReviewPanel` its one writer; read, owed and ship-may-go SHALL be derived, never stored.
-A held note key SHALL be refused and a failed read paid once per diff key. Rows of `code-review.json` SHALL read as entries. A request SHALL end only on a read saying merged or closed.
+`ReviewLedger` SHALL be one append-only file of entries per request under `<data>/jagt/code-review/ledgers/`,
+`CodeReviewPanel` its one writer; read, owed and ship-may-go SHALL be derived, never stored.
+A held note key SHALL be refused and a failed read paid once per diff key. Rows of `code-review.json` SHALL read as entries.
+A request SHALL end only on a read saying merged or closed.
 A failed listing SHALL end none and show the reach mark on the board's head until a read succeeds.
 #### Scenario: A failed listing
 - **WHEN** the listing fails **THEN** no request ends and the reach mark stays until a read succeeds

@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
-import dev.jagt.orchestrator.flow.session.Liveness;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -57,7 +57,7 @@ final class EngineRefusals {
                     task.standing().status(),
                     facts,
                     dev.jagt.orchestrator.flow.view.RoundState.of(task.standing().report(), false),
-                    Liveness.silent(task))
+                    Silence.silent(task))
                 .hint()
             + ")");
   }

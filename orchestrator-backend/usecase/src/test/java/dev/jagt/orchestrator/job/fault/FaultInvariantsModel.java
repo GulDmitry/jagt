@@ -54,7 +54,9 @@ final class FaultInvariantsModel implements AutoCloseable {
   }
 
   private List<String> told() {
-    return scene.trace().toldTwice().stream().map(once -> "S4 told twice: " + once).toList();
+    return scene.trace().tellings().toldTwice().stream()
+        .map(once -> "S4 told twice: " + once)
+        .toList();
   }
 
   private List<String> errors() {

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.board;
 
 import dev.jagt.orchestrator.command.ReviewRepliesReport;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.terminal.CommandWindows;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;

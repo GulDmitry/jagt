@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import dev.jagt.orchestrator.job.codereview.CodeReviewPanel;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
@@ -8,6 +9,7 @@ import dev.jagt.orchestrator.job.codereview.request.ReviewResolutions;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import dev.jagt.orchestrator.service.review.ReplyBlocks;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -44,7 +46,7 @@ class SignalRecorder {
     Map<String, String> counts = row.counts();
     List<LedgerEntry> signalled = new ArrayList<>();
     Map<String, String> answered = resolutions.answered(row);
-    String noteBrief = NotePoster.digest(panel.brief());
+    String noteBrief = Digests.of(panel.brief());
     for (Map.Entry<String, RequestNote> entry : ours.entrySet()) {
       String id = entry.getKey();
       RequestNote note = entry.getValue();
@@ -54,7 +56,7 @@ class SignalRecorder {
       }
       String resolution =
           answered.getOrDefault(
-              ReviewResolutions.number(id),
+              ReplyBlocks.number(id),
               note.resolution() == Resolution.RESOLVED ? "fixed" : "unknown");
       String reason = reason(note, reaction, replies.values(), read);
       String now = state(reaction, resolution, reason);
@@ -85,7 +87,7 @@ class SignalRecorder {
     String counted = reaction.likes() + "/" + reaction.dislikes() + "/" + resolution;
     return reason.isEmpty() || UNKNOWN.equals(reason)
         ? counted
-        : counted + "/" + NotePoster.digest(reason);
+        : counted + "/" + Digests.of(reason);
   }
 
   private static String kind(RequestNote note) {

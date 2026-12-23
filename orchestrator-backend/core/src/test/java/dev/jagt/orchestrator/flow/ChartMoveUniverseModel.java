@@ -25,7 +25,8 @@ final class ChartMoveUniverseModel {
           int.class, List.of(1, 2),
           Integer.class, List.of(1, 2),
           Map.class, List.of(Map.of()),
-          List.class, List.of(List.of()));
+          List.class, List.of(List.of()),
+          Set.class, List.of(Set.of()));
 
   private final List<String> roles;
   private final List<String> steps;

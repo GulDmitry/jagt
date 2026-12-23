@@ -9,8 +9,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.McpHealth;
-import dev.jagt.orchestrator.port.agent.McpVerdict;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -53,8 +53,7 @@ class TicketReaderTest {
   @Test
   void namesTheServerThatIsDownWhenTheReadGaveNoSentenceOfItsOwn() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
-    when(mcp.verdict())
-        .thenReturn(new McpVerdict.Down(List.of("atlassian (needs authentication)")));
+    when(mcp.verdict()).thenReturn(McpVerdict.down(List.of("atlassian (needs authentication)")));
 
     var answer =
         new TicketReader(
@@ -67,7 +66,7 @@ class TicketReaderTest {
   @Test
   void saysNoServerWasJudgedWhenNoSeamNamesOne() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
-    when(mcp.verdict()).thenReturn(new McpVerdict.NoneNamed());
+    when(mcp.verdict()).thenReturn(McpVerdict.noneNamed());
 
     var answer =
         new TicketReader(
@@ -80,7 +79,7 @@ class TicketReaderTest {
   @Test
   void saysNoServerIsDownWhenEveryNamedOneIsConnected() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
-    when(mcp.verdict()).thenReturn(new McpVerdict.NoneDown());
+    when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
 
     var answer =
         new TicketReader(
@@ -93,7 +92,7 @@ class TicketReaderTest {
   @Test
   void saysMcpHealthCouldNotBeEstablishedWhenTheCliDidNotSay() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
-    when(mcp.verdict()).thenReturn(new McpVerdict.Unknown());
+    when(mcp.verdict()).thenReturn(McpVerdict.unknown());
 
     var answer =
         new TicketReader(
@@ -130,6 +129,7 @@ class TicketReaderTest {
   void givesUpOnTheAttemptLimitAndKeepsWhatTheLastReadSaid() {
     Answer<TicketFacts> denial = new Answer<>(Optional.of(TicketFacts.defaults()), TokenUsage.NONE);
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(denial);
+    when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
 
     var answer =
         new TicketReader(

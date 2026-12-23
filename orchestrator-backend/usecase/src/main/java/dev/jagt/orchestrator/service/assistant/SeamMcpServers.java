@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.assistant;
 
-import dev.jagt.orchestrator.port.agent.RequiredMcpServer;
-import dev.jagt.orchestrator.port.agent.RequiredMcpServers;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServer;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServers;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.util.List;

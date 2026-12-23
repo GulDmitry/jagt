@@ -23,7 +23,8 @@ orchestrator:
   onStop: end                                  # onStop
   logging: console                             # logging
   # archive:
-  #   retentionDays: 30                        # archive.retentionDays: unset, a `done` keeps no session log; set, it keeps each beside its snapshot and archive.maxMegabytes spares a younger one
+  #   retentionDays: 30                        # days a snapshot keeps its session logs; unset: none
+  #                                            # archive.maxMegabytes spares a younger snapshot
   agent:
     # routes: {chore: 2}  # agent.routes: docs/configuration.md#choosing-models
     contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
@@ -42,7 +43,7 @@ orchestrator:
   codeReview:
     repliesToPeopleUnasked: true               # codeReview: the Master replies to every note, people's included, each asking for a rating
   # releaseFeed:
-  #   autoUpgrade: false                       # true: switch to a kept release once no session is up
+  #   autoUpgrade: false                       # true: switch to a kept release when idle
   deploy:
     onApproval: true                           # deploy: an approved request deploys itself, then its deploy check runs
     requireApproval: true                      # deploy: offered only once the host approves, never on a reviewed request
@@ -59,7 +60,7 @@ orchestrator:
     criteriaField: ""                          # tracker: the tracker field holding acceptance criteria when it is no part of the description; blank reads none
   # notifications:
   #   channels:
-  #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # notifications: the variable's NAME
+  #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # the variable's NAME
   #   points:
   #     stopped: [ { channel: chat, title: "jagt · {task} · stopped", text: "{next}" } ]
   usageLimits:

@@ -76,6 +76,12 @@ record ReviewRoundCase(
     return round == null ? List.of() : round.discussion().threads();
   }
 
+  List<String> failingJobs() {
+    return round != null && "failed".equals(round.pipeline().status())
+        ? List.of("job-1")
+        : List.of();
+  }
+
   private static ReviewFacts facts(boolean approved, String pipeline, List<String> threads) {
     return new ReviewFacts(
         new ReviewFacts.Request(true, approved, false, false, 0),

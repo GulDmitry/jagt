@@ -46,7 +46,7 @@ class LivenessTest {
               .build();
 
       assertThat(Liveness.silentSince(task)).isEqualTo(4_000);
-      assertThat(Liveness.silentBecause(task)).isEqualTo("the session ended: boom");
+      assertThat(Silence.silentBecause(task)).isEqualTo("the session ended: boom");
     }
 
     @Test
@@ -56,7 +56,7 @@ class LivenessTest {
               .work(wb -> wb.session(GONE))
               .build();
 
-      assertThat(Liveness.silent(task)).isFalse();
+      assertThat(Silence.silent(task)).isFalse();
     }
 
     @Test
@@ -67,7 +67,7 @@ class LivenessTest {
               .work(wb -> wb.session(GONE))
               .build();
 
-      assertThat(Liveness.silent(task)).isFalse();
+      assertThat(Silence.silent(task)).isFalse();
     }
 
     @ParameterizedTest
@@ -176,7 +176,7 @@ class LivenessTest {
               .build();
 
       assertThat(Liveness.silentSince(task)).isEqualTo(3_000);
-      assertThat(Liveness.silentBecause(task)).isNull();
+      assertThat(Silence.silentBecause(task)).isNull();
     }
 
     @Test
@@ -196,8 +196,8 @@ class LivenessTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, null))))
               .build();
 
-      assertThat(Liveness.silentBecause(failed)).isEqualTo("its turn failed: boom");
-      assertThat(Liveness.silentBecause(unexplained)).isEqualTo("its turn failed");
+      assertThat(Silence.silentBecause(failed)).isEqualTo("its turn failed: boom");
+      assertThat(Silence.silentBecause(unexplained)).isEqualTo("its turn failed");
     }
 
     @Test
@@ -208,7 +208,7 @@ class LivenessTest {
               .work(wb -> wb.session(Session.defaults().withHalt(idle).withQuietSince(5_000)))
               .build();
 
-      assertThat(Liveness.silentBecause(stopped))
+      assertThat(Silence.silentBecause(stopped))
           .isEqualTo("its turn ended and nothing has moved since");
     }
 
@@ -223,7 +223,7 @@ class LivenessTest {
                           .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
-      assertThat(Liveness.silentBecause(task)).isEqualTo("no sign of life, process running");
+      assertThat(Silence.silentBecause(task)).isEqualTo("no sign of life, process running");
     }
 
     @Test

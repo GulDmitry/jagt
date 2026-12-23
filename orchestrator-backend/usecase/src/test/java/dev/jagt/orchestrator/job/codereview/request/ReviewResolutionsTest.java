@@ -56,10 +56,4 @@ class ReviewResolutionsTest {
     assertThat(resolutions.answered(RequestLedger.of("https://h/a/b/pull/7", "shop", "")))
         .isEmpty();
   }
-
-  @Test
-  void numberDropsTheDriversPrefix() {
-    assertThat(ReviewResolutions.number("issue-30")).isEqualTo("30");
-    assertThat(ReviewResolutions.number("21")).isEqualTo("21");
-  }
 }

@@ -6,11 +6,8 @@ import dev.jagt.orchestrator.port.ShipReadiness;
 import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -18,8 +15,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The requests the code reviewer has met, one append-only file of entries each: a key lives with
@@ -32,15 +27,13 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 public class ReviewLedger implements ShipReadiness {
 
-  private static final JsonMapper MAPPER = new JsonMapper();
-
   private final CodeReviewPaths codeReview;
 
   /** What the entries of {@code url} say; nothing where it has none. */
   public synchronized RequestLedger request(String url) {
     Path file = file(url);
     if (Files.isRegularFile(file)) {
-      return RequestLedger.of(url, entries(file));
+      return RequestLedger.of(url, LedgerFile.read(file));
     }
     return legacy().stream()
         .filter(held -> held.url().equals(url))
@@ -52,7 +45,7 @@ public class ReviewLedger implements ShipReadiness {
   public synchronized List<RequestLedger> requests() {
     List<RequestLedger> requests = new ArrayList<>();
     for (Path file : files()) {
-      List<LedgerEntry> entries = entries(file);
+      List<LedgerEntry> entries = LedgerFile.read(file);
       if (!entries.isEmpty()) {
         requests.add(RequestLedger.of(urlOf(entries), entries));
       }
@@ -90,7 +83,7 @@ public class ReviewLedger implements ShipReadiness {
       }
     }
     lines.add(entry);
-    write(file, lines);
+    LedgerFile.append(file, lines);
     return true;
   }
 
@@ -100,7 +93,7 @@ public class ReviewLedger implements ShipReadiness {
   }
 
   private Path file(String url) {
-    return codeReview.ledgers().resolve(NotePoster.digest(url) + ".jsonl");
+    return codeReview.ledgers().resolve(Digests.of(url) + ".jsonl");
   }
 
   private List<Path> files() {
@@ -124,65 +117,6 @@ public class ReviewLedger implements ShipReadiness {
   }
 
   private List<RequestLedger> legacy() {
-    Path file = codeReview.ledger();
-    if (!Files.isRegularFile(file)) {
-      return List.of();
-    }
-    try {
-      return Stream.of(MAPPER.readValue(Files.readString(file), LegacyLedger.Row[].class))
-          .map(row -> RequestLedger.of(row.url(), LegacyLedger.entries(row)))
-          .toList();
-    } catch (IOException unreadable) {
-      throw new UncheckedIOException("cannot read " + file, unreadable);
-    } catch (JacksonException unparsed) {
-      aside(file, unparsed);
-      return List.of();
-    }
-  }
-
-  private List<LedgerEntry> entries(Path file) {
-    try {
-      List<LedgerEntry> entries = new ArrayList<>();
-      for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-        if (!line.isBlank()) {
-          entries.add(MAPPER.readValue(line, LedgerEntry.class));
-        }
-      }
-      return entries;
-    } catch (IOException unreadable) {
-      throw new UncheckedIOException("cannot read " + file, unreadable);
-    } catch (JacksonException unparsed) {
-      aside(file, unparsed);
-      return List.of();
-    }
-  }
-
-  private static void write(Path file, List<LedgerEntry> lines) {
-    StringBuilder text = new StringBuilder();
-    for (LedgerEntry line : lines) {
-      text.append(MAPPER.writeValueAsString(line)).append('\n');
-    }
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-    } catch (IOException unwritten) {
-      throw new UncheckedIOException("cannot append to " + file, unwritten);
-    }
-  }
-
-  private static void aside(Path file, JacksonException unparsed) {
-    Path corrupt = file.resolveSibling(file.getFileName() + ".corrupt");
-    try {
-      Files.move(file, corrupt, StandardCopyOption.REPLACE_EXISTING);
-    } catch (IOException unmoved) {
-      throw new UncheckedIOException("cannot move aside " + file, unmoved);
-    }
-    log.atWarn()
-        .setMessage("code review ledger unreadable")
-        .addKeyValue("file", file)
-        .addKeyValue("cause", unparsed.getOriginalMessage())
-        .addKeyValue("effect", "it moved aside and the request starts empty")
-        .log();
+    return LegacyLedger.rows(codeReview.ledger());
   }
 }

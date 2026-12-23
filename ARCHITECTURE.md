@@ -6,7 +6,6 @@ Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrato
 `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
 
 ## Contents
-
 [The kinds](#the-kinds) · [Who decides](#who-decides) · [The rings](#the-rings) · [The flow machine](#the-flow-machine) ·
 [The artifact chain](#the-artifact-chain) · [Ports and who answers them](#ports-and-who-answers-them) ·
 [The package map](#the-package-map) · [Where a new thing goes](#where-a-new-thing-goes) · [The board is two rings too](#the-board-is-two-rings-too) ·
@@ -165,8 +164,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 |------|----------------|
 | `TaskStore` | `service/StateService` |
 | `AgentPresence` | `service/presence/SessionPresence` |
-| `flow/capability/TaskCapability` | one per verb under `capability/` |
-| `flow/capability/CapabilityInterceptor` | `capability/ship/SpecFold`, `capability/stop/DeployLiftsStop`; an install may add its own step |
+| `flow/capability/{TaskCapability,CapabilityInterceptor}` | one `TaskCapability` per verb under `capability/`; interceptors `capability/ship/SpecFold`, `capability/stop/DeployLiftsStop`, an install may add its own step |
 | `Specs` | `adapter/worktree/OpenSpec` |
 | `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/claude/ClaudeAgentRuntime`, `adapter/agent/StubAgentRuntime`, `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
 | `{Tracker,Routing,CodeHost,Command}Assistant`, `McpHealth` | `adapter/assistant/HeadlessClaude<port>`, `reach/ClaudeMcpHealthProbe`; `Replay<port>` for tracker and code host |
@@ -181,22 +179,19 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `TrackerWorkflow` | `adapter/tracker/JiraWorkflow`, `NoTrackerWorkflow` |
 | `Reach` | `service/reach/ReachLedger` — jagt's lost reach per driver and host, held in memory, written by the drivers, read by the board's head and `login`; `adapter/assistant/AssistantBreaker` writes the assistant's outage into it |
 | `ChannelDriver` | `adapter/channel/{DesktopNotifier,CommandChannel,TeamsWorkflowChannel}` — one per channel `kind`; `notify/Notifications` routes a point to the channels `jagt.yml` lists |
-| `Processes` | `adapter/ProcessRunner` |
-| `HostMachine` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
+| `Processes`, `HostMachine` | `adapter/ProcessRunner`; `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
 | `TaskWindows`, `CommandWindows`, `WindowScreen`, `WindowInput` | `adapter/{tmux/Tmux<Role>,herdr/host/Herdr<Role>}` by `session-host`, one class per role ([0281](docs/decisions/0281-a-port-is-split-into-roles-a-driver-composes.md)); `openCommandWindow` runs a command as a window's process |
-| `WindowStream` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer` |
-| `ReadScope` | `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
+| `WindowStream`, `ReadScope` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer`; `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
 | `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
-| `BuildTools`, `LineDiff` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff}` |
-| `RequestlessShip` | `service/repo/HostlessShips` |
+| `BuildTools`, `LineDiff`, `RequestlessShip` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff}`, `service/repo/HostlessShips` |
 | `ToolGateEnvelope`, `WorktreeProcesses` | `adapter/agent/hook/ClaudeToolGateEnvelope`, `adapter/worktree/LsofWorktreeProcesses` |
 | `WorktreeContainers` | `adapter/worktree/{DockerComposeContainers,NoWorktreeContainers}` — by `orchestrator.containers` |
 | `UserNotifier` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier` |
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
-| `TerminalDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver` |
-| `EditorDriver` | `adapter/terminal/{CliEditorDriver,NoEditorDriver}` |
+| `TerminalDriver`, `EditorDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver`, `{CliEditorDriver,NoEditorDriver}` |
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
-| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `service/repo/MergedRequests`, `job/codereview/request/ReviewLedger`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
+| `GitDistrust`, `JobFaults`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `job/codereview/request/ReviewLedger`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
+| `flow/source/{CurrentOrigin,MergedRefresh}` | `service/ThreadOrigin`, `service/repo/MergedRequests` — reads the chart takes from the use cases, no OS or vendor behind them, so no ports |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `McpVerdict`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 
@@ -217,9 +212,11 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `flow/repo` | core | the chart regions for git, repository and request |
 | `flow/role` | core | the chart's roles and points: arbiter, checker role, master phase |
 | `flow/session` | core | the chart's session facts: stop kinds and holds, standing, human waits |
+| `flow/source` | core | the reads the chart takes from the use cases: `CurrentOrigin`, `MergedRefresh` |
 | `flow/view` | core | what a reader sees of a task: `TaskView`, attention, owner, phase |
 | `port` | core | the interfaces the rules declare that no kind owns: store, events, presence, tracker workflow |
 | `port/agent` | core | the agent runtime, its sandbox, session log, usage and tool-gate ports |
+| `port/agent/mcp` | core | the MCP servers the seams name and what the CLI says of them: health, verdict |
 | `port/agent/role` | core | the roles `AgentRuntime` extends: launch, provisioning, files, screen, transcript, words |
 | `port/assistant` | core | the headless assistants and readers, their answers |
 | `port/channel` | core | the channel driver port and what it carries |
@@ -285,7 +282,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
 | `job/codereview` | usecase | the code reviewer: jobs, subjects, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
-| `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, diff anchors, note poster |
+| `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, note poster |
+| `job/codereview/request/head` | usecase | the request's head as read: its detached checkout and the diff lines a finding anchors to |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
@@ -300,6 +298,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `notify/template` | usecase | a message template's parsing, its task fields and route problems |
 | `service` | usecase | state, config, commands and the task flow's shared work that no feature owns |
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
+| `service/assistant/retry` | usecase | the paid read: asked again with what was wrong, every attempt charged |
 | `service/assistant/prompt` | usecase | the words a command read and every host read are asked in, whichever driver asks |
 | `service/deploy` | usecase | deploy targets and infra retries |
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |

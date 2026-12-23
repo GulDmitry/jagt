@@ -16,7 +16,7 @@ class RequestLedgerTest {
   private static final String URL = "https://h/a/b/7";
 
   @Test
-  void changeIsReadOnlyWhereAReadEntryHoldsItsKey() {
+  void changeIsReadOnlyWhereReadEntryHoldsItsKey() {
     RequestLedger ledger =
         new RequestLedger(URL, "shop", "", List.of(new Read("h1", Read.Coverage.REVIEWED)));
 
@@ -41,7 +41,7 @@ class RequestLedgerTest {
   }
 
   @Test
-  void shipWaitsWhereADraftIsOwedOnAnOpenThread() {
+  void shipWaitsWhereDraftIsOwedOnAnOpenThread() {
     RequestLedger ledger =
         new RequestLedger(
             URL,
@@ -62,11 +62,19 @@ class RequestLedgerTest {
   }
 
   @Test
-  void draftAnsweredByANoteIsOwedNoMoreUntilTheThreadIsDraftedAgain() {
+  void draftAnsweredByNoteIsOwedNoMoreUntilTheThreadIsDraftedAgain() {
     RequestLedger answered =
         new RequestLedger(
             URL, "shop", "", List.of(new Drafted("T1", AuthorKind.BOT), new Posted("T1", "k1")));
-    RequestLedger drafted = answered.with(new Drafted("T1", AuthorKind.BOT));
+    RequestLedger drafted =
+        new RequestLedger(
+            URL,
+            "shop",
+            "",
+            List.of(
+                new Drafted("T1", AuthorKind.BOT),
+                new Posted("T1", "k1"),
+                new Drafted("T1", AuthorKind.BOT)));
 
     assertThat(answered.owed(Set.of("T1"))).isEmpty();
     assertThat(drafted.owed(Set.of("T1"))).containsExactly("T1");
@@ -114,8 +122,11 @@ class RequestLedgerTest {
   @Test
   void requestEndsOnlyWithAnEndedEntry() {
     RequestLedger open = RequestLedger.of(URL, "shop", "");
+    RequestLedger ended =
+        new RequestLedger(
+            URL, "shop", "", List.of(new LedgerEntry.Ended("merged or closed on the host")));
 
     assertThat(open.ended()).isFalse();
-    assertThat(open.with(new LedgerEntry.Ended("merged or closed on the host")).ended()).isTrue();
+    assertThat(ended.ended()).isTrue();
   }
 }
