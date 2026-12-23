@@ -1,4 +1,5 @@
 technical.maintainability.analysability.BoardLinterInventoryFitness
+technical.maintainability.analysability.CatchDefaultsFitness
 technical.maintainability.analysability.CiJobsFitness
 technical.maintainability.analysability.CiTriggersFitness
 technical.maintainability.analysability.LinterInventoryFitness

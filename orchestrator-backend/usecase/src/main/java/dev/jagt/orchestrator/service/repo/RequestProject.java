@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.GitRemote;
@@ -8,7 +9,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,13 +24,16 @@ public class RequestProject {
 
   public String of(String mrUrl) {
     Map<String, String> owners = new LinkedHashMap<>();
+    Map<String, String> unread = new LinkedHashMap<>();
     configService
         .load()
         .projects()
         .forEach((name, project) -> {
-          String remote = remoteOf(project);
-          if (GitRemote.holds(remote, mrUrl)) {
-            owners.put(name, remote);
+          Remote remote = remoteOf(project);
+          if (remote instanceof Remote.Unread failed) {
+            unread.put(name, failed.cause());
+          } else if (remote instanceof Remote.Read read && GitRemote.holds(read.url(), mrUrl)) {
+            owners.put(name, read.url());
           }
         });
     return owners.entrySet().stream()
@@ -38,15 +41,27 @@ public class RequestProject {
         .findFirst()
         .or(() -> owners.entrySet().stream().findFirst())
         .map(Map.Entry::getKey)
-        .orElseThrow(() ->
-            new IllegalArgumentException("no configured project matches request url: " + mrUrl));
+        .orElseThrow(() -> new IllegalArgumentException(noMatch(mrUrl, unread)));
   }
 
-  private @Nullable String remoteOf(ProjectConfig project) {
+  private static String noMatch(String mrUrl, Map<String, String> unread) {
+    String refusal = "no configured project matches request url: " + mrUrl;
+    return unread.isEmpty() ? refusal : refusal + "; remote unread: " + unread;
+  }
+
+  private Remote remoteOf(ProjectConfig project) {
     try {
-      return repositoryReads.remoteUrl(Path.of(project.path()));
-    } catch (IllegalStateException _) {
-      return null;
+      return new Remote.Read(repositoryReads.remoteUrl(Path.of(project.path())));
+    } catch (IllegalStateException unread) {
+      return new Remote.Unread(Causes.of(unread));
     }
+  }
+
+  /** Exactly one of two: the project's remote address, blank for a local one, or a failed read. */
+  private sealed interface Remote {
+
+    record Read(String url) implements Remote {}
+
+    record Unread(String cause) implements Remote {}
   }
 }
