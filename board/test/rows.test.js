@@ -2,7 +2,9 @@ import {
   pickFacts,
   quickClass,
   rowClass,
+  shows,
   stoppedLine,
+  tip,
 } from "../components/rows.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -76,4 +78,44 @@ test("theChecksAreLowercased whenThePipelineSaidNothing", () => {
 
 test("noLineIsStopped whenTheTaskHasNoWatch", () => {
   assert.equal(stoppedLine(task({}), EPOCH), null);
+});
+
+test("noBadgeIsShown whenTheTaskIsPaused", () => {
+  const paused = task({
+    ask: "you can lift the pause",
+    stop: { kind: "PAUSE" },
+  });
+
+  assert.ok(!shows(paused));
+});
+
+test("theBadgeIsShown whenTheTaskAsksAndIsNotPaused", () => {
+  const asking = task({ ask: "read the plan", stop: { kind: "GUARD" } });
+
+  assert.ok(shows(asking));
+});
+
+test("noBadgeIsShown whenTheTaskAsksNothing", () => {
+  assert.ok(!shows(task({ ask: "" })));
+});
+
+test("theStatusHoverHoldsTheHint whenTheTaskIsPaused", () => {
+  const paused = task({ hint: "lift your pause", stop: { kind: "PAUSE" } });
+
+  assert.equal(tip(paused, null), "lift your pause");
+});
+
+test("theStatusHoverHoldsTheStopThenTheHint whenPausedAndStopped", () => {
+  const paused = task({ hint: "lift your pause", stop: { kind: "PAUSE" } });
+
+  assert.equal(
+    tip(paused, "Review — no answer"),
+    "Review — no answer\n\nlift your pause",
+  );
+});
+
+test("theStatusHoverIsEmpty whenTheTaskIsNotPausedAndNothingStopped", () => {
+  const waiting = task({ hint: "press ship", stop: { kind: "GUARD" } });
+
+  assert.equal(tip(waiting, null), "");
 });
