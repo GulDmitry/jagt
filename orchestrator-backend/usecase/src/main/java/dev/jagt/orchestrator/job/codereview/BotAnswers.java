@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
@@ -41,7 +43,8 @@ public class BotAnswers {
   private final NotePoster poster;
 
   public void answer(Subject subject, CodeReviewSettings.Settings settings, String model) {
-    if (ledger.row(subject.url()).map(row -> row.spentUp(settings.maxCostUsd())).orElse(false)) {
+    RequestLedger request = ledger.request(subject.url());
+    if (request.spentUp(settings.maxCostUsd())) {
       return;
     }
     Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
@@ -54,19 +57,20 @@ public class BotAnswers {
         .get()
         .forEach(note -> threads.computeIfAbsent(note.thread(), _ -> new ArrayList<>()).add(note));
     threads.forEach((thread, inThread) -> {
-      if (due(subject, thread, inThread)) {
+      if (due(request, thread, inThread)) {
+        if (!request.drafted(thread)) {
+          panel.record(subject, List.of(new LedgerEntry.Drafted(thread, AuthorKind.BOT)));
+        }
         reply(subject, thread, inThread, model);
       }
     });
   }
 
-  private boolean due(Subject subject, String thread, List<RequestNote> inThread) {
+  private static boolean due(RequestLedger request, String thread, List<RequestNote> inThread) {
     RequestNote newest = inThread.getLast();
-    int answered =
-        ledger.row(subject.url()).map(row -> row.answers().getOrDefault(thread, 0)).orElse(0);
     return newest.kind() == AuthorKind.BOT
         && newest.resolution() != Resolution.RESOLVED
-        && answered < PER_THREAD;
+        && request.answers(thread) < PER_THREAD;
   }
 
   private void reply(Subject subject, String thread, List<RequestNote> inThread, String model) {
@@ -93,30 +97,17 @@ public class BotAnswers {
       }
       RequestNote newest = inThread.getLast();
       String key = NotePoster.digest(subject.url(), "answer", newest.id());
-      NotePoster.Outcome outcome =
+      NotePoster.Posting posting =
           poster.post(
               subject,
-              change.facts().get().headSha(),
-              key,
-              "",
-              judged.findings().getFirst().issue(),
-              newest.id(),
-              NoteAnchor.NONE);
-      if (outcome == NotePoster.Outcome.POSTED) {
-        counted(subject, thread);
-      }
+              new NotePoster.Note(
+                  change.facts().get().headSha(),
+                  key,
+                  thread,
+                  judged.findings().getFirst().issue(),
+                  newest.id(),
+                  NoteAnchor.NONE));
+      panel.record(subject, posting.entries());
     }
-  }
-
-  private void counted(Subject subject, String thread) {
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> {
-          Map<String, Integer> answers = new LinkedHashMap<>(row.answers());
-          answers.merge(thread, 1, Integer::sum);
-          return row.withAnswers(answers);
-        });
   }
 }

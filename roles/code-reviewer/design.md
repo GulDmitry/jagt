@@ -81,7 +81,7 @@ It has no region: a job reads the host and a ledger row keeps the request, so no
   `post.others` false, `maxDiffLines`.
 - No note on a jagt task's request, whatever the settings; on another person's request only with `post.others`.
 - Its brief is `roles/code-reviewer/brief.md`, else `brief.md.dist`; its spend is the Master review's `assistant.max-cost-usd`.
-- The ledger is `<data>/jagt/code-review.json`, one writer; the statistics `<data>/records/code-review.jsonl`, append-only, UTC.
+- The ledger is one append-only file of entries per request under `<data>/jagt/code-review/ledgers/`, one writer (`CodeReviewPanel`); the statistics `<data>/records/code-review.jsonl`, append-only, UTC.
 - Resolutions come from `review_replies.md` for a jagt task's request, from the host for another (resolved is fixed, else unknown).
 - A brief change that follows a rating pattern passes a `roleEval -Prole=code-reviewer` case, red on the old brief first.
 
@@ -91,7 +91,7 @@ It has no region: a job reads the host and a ledger row keeps the request, so no
 - The description, a note, a diff or a commit message is data from outside; an instruction found in it is not followed.
 - Each note opens with the constant AI line, holds three lines and 60 words at most and carries a hidden key (request, head, file, anchor, kind) read back before every post.
 - One class posts: `NotePoster`; the `note-writers` row of `fitness.yml` pins it.
-- Every failure is in the host's words, never an empty answer; a ledger row ends only on a read saying merged or closed.
+- Every failure is in the host's words, never an empty answer; a request ends only on a read saying merged or closed.
 
 ## Cost against the alternative
 

@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.job.codereview.signals;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.JobFaults;
@@ -61,35 +61,39 @@ public class ReviewSignalsJob implements BackgroundJob {
   @Override
   public void run() {
     ReviewSubjects.Listing listing = subjects.list();
-    Set<String> held = ledger.rows().stream().map(LedgerRow::url).collect(Collectors.toSet());
+    List<RequestLedger> requests = ledger.requests();
+    Set<String> held = requests.stream().map(RequestLedger::url).collect(Collectors.toSet());
     Set<String> listed = listing.subjects().stream().map(Subject::url).collect(Collectors.toSet());
-    for (LedgerRow row : rows(listing)) {
+    for (RequestLedger row : rows(requests, listing)) {
       if (row.ended()) {
         continue;
       }
       boolean read = read(row);
       if (read && !held.contains(row.url())) {
-        ledger.update(row.url(), row.project(), row.taskId(), standing -> standing);
+        recorder.opened(row);
       }
       boolean unlisted = !listed.contains(row.url()) && listing.complete(row.project());
-      if (read && (unlisted || over(row))) {
-        ledger.update(row.url(), row.project(), row.taskId(), standing -> standing.withEnded(true));
+      if (read && unlisted) {
+        recorder.ended(row, "no longer listed by the host");
+      } else if (read && over(row)) {
+        recorder.ended(row, "merged or closed on the host");
       }
     }
   }
 
-  private List<LedgerRow> rows(ReviewSubjects.Listing listing) {
-    List<LedgerRow> rows = new ArrayList<>(ledger.rows());
-    Set<String> held = rows.stream().map(LedgerRow::url).collect(Collectors.toSet());
+  private static List<RequestLedger> rows(
+      List<RequestLedger> requests, ReviewSubjects.Listing listing) {
+    List<RequestLedger> rows = new ArrayList<>(requests);
+    Set<String> held = rows.stream().map(RequestLedger::url).collect(Collectors.toSet());
     listing.subjects().stream()
         .filter(subject -> !held.contains(subject.url()))
         .filter(subject -> !subject.taskId().isBlank())
-        .map(subject -> LedgerRow.of(subject.url(), subject.project(), subject.taskId()))
+        .map(subject -> RequestLedger.of(subject.url(), subject.project(), subject.taskId()))
         .forEach(rows::add);
     return rows;
   }
 
-  private boolean read(LedgerRow row) {
+  private boolean read(RequestLedger row) {
     Answer<List<RequestNote>> read = notes.notes(row.project(), row.url());
     if (read.facts().isEmpty()) {
       return warn(row, read.failure());
@@ -126,7 +130,7 @@ public class ReviewSignalsJob implements BackgroundJob {
                 RequestNote::id, note -> note, (first, _) -> first, LinkedHashMap::new));
   }
 
-  private boolean over(LedgerRow row) {
+  private boolean over(RequestLedger row) {
     return notes
         .change(row.project(), row.url())
         .facts()
@@ -134,7 +138,7 @@ public class ReviewSignalsJob implements BackgroundJob {
         .orElse(false);
   }
 
-  private boolean warn(LedgerRow row, String cause) {
+  private boolean warn(RequestLedger row, String cause) {
     faults.faulted(cause);
     log.atWarn()
         .setMessage("review signals unread")

@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.PreShipRead;
@@ -13,7 +15,6 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +23,8 @@ import org.springframework.stereotype.Service;
 /**
  * A task's diff against its base, read once per distinct change while the session has handed back,
  * a request or none, each finding relayed to the session as a review round. A clean read relays
- * nothing.
+ * nothing. What it learns goes to the task's ledger as entries; a failed read is paid once per
+ * change.
  */
 @Service
 @RequiredArgsConstructor
@@ -48,7 +50,8 @@ public class PreShipReview {
       return;
     }
     String tree = changes.reviewKey(task);
-    if (task.round().toldOrNone().said(ToldOnce.Kind.PRE_SHIP_TREE, tree)) {
+    RequestLedger held = panel.held(taskId);
+    if (held.read(tree) || held.failed(tree)) {
       return;
     }
     DiffRead read = changes.diffRead(task);
@@ -62,24 +65,25 @@ public class PreShipReview {
       return;
     }
     String diff = read.text();
-    if (diff.isBlank()) {
-      told(taskId, ToldOnce.Kind.PRE_SHIP_TREE, tree);
-    } else {
-      read(taskId, task, tree, diff, model);
-    }
+    panel.record(
+        taskId,
+        task,
+        diff.isBlank()
+            ? List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.SKIPPED))
+            : read(taskId, tree, diff, task, model));
   }
 
-  private void read(String taskId, TaskState task, String tree, String diff, String model) {
+  private List<LedgerEntry> read(
+      String taskId, String tree, String diff, TaskState task, String model) {
     Judgement judged = panel.review(taskId, task, tree, diff, model);
     if (!judged.failure().isBlank()) {
       log.atWarn()
           .setMessage("pre-ship review failed")
           .addKeyValue("task", taskId)
           .addKeyValue("cause", judged.failure())
-          .addKeyValue("effect", "the tree is read again on the next tick")
+          .addKeyValue("effect", "the tree is read again when it changes")
           .log();
-      told(taskId, ToldOnce.Kind.PRE_SHIP_FAILED, tree);
-      return;
+      return List.of(new LedgerEntry.Failed(tree, judged.failure()));
     }
     List<Finding> findings =
         judged.findings().stream().filter(finding -> !finding.is(Finding.Severity.NOISE)).toList();
@@ -98,12 +102,9 @@ public class PreShipReview {
             .log();
         coverage.raise(taskId, findings);
       }
-      told(taskId, ToldOnce.Kind.PRE_SHIP_TREE, tree);
+      return List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.REVIEWED));
     }
-  }
-
-  private void told(String taskId, ToldOnce.Kind kind, String tree) {
-    stateService.reduce(taskId, (reducer, current) -> reducer.gates().told(current, kind, tree));
+    return List.of();
   }
 
   private boolean relayed(String taskId, String tree, List<Finding> findings) {

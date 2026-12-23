@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
@@ -26,9 +28,9 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -45,6 +47,11 @@ class PreShipReviewTest {
       TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
   private final Finding leak = new Finding("A.java", "leaks", "", "wrong", "close()", "resource");
   private final Finding taste = new Finding("A.java", "naming", "", "noise", "x", "taste");
+
+  @BeforeEach
+  void nothingIsHeldYet() {
+    when(panel.held("ABC-42")).thenReturn(RequestLedger.of("tree:ABC-42", "proj", "ABC-42"));
+  }
 
   @Test
   void relaysEachFindingToTheSessionAsReviewRoundWhenItHandsBack() {
@@ -71,6 +78,11 @@ class PreShipReviewTest {
     assertThat(round.getValue().discussion().threads())
         .containsExactly("reviewer: `A.java`: leaks");
     verify(coverage).raise("ABC-42", List.of(leak));
+    verify(panel)
+        .record(
+            "ABC-42",
+            handedBack,
+            List.of(new LedgerEntry.Read("t1", LedgerEntry.Read.Coverage.REVIEWED)));
   }
 
   @Test
@@ -84,21 +96,47 @@ class PreShipReviewTest {
     review.run("");
 
     verifyNoInteractions(relay);
-    verify(state).reduce(eq("ABC-42"), any());
+    verify(panel)
+        .record(
+            "ABC-42",
+            handedBack,
+            List.of(new LedgerEntry.Read("t2", LedgerEntry.Read.Coverage.REVIEWED)));
   }
 
   @Test
   void asksNoModelForTreeAlreadyRead() {
-    TaskState read =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .round(rb -> rb.told(ToldOnce.none().with(ToldOnce.Kind.PRE_SHIP_TREE, "t3")))
-            .build();
-    when(state.tasks()).thenReturn(Map.of("ABC-42", read));
-    when(changes.reviewKey(read)).thenReturn("t3");
+    when(panel.held("ABC-42"))
+        .thenReturn(
+            new RequestLedger(
+                "tree:ABC-42",
+                "proj",
+                "ABC-42",
+                List.of(new LedgerEntry.Read("t3", LedgerEntry.Read.Coverage.REVIEWED))));
+    when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
+    when(changes.reviewKey(handedBack)).thenReturn("t3");
 
     review.run("");
 
-    verifyNoInteractions(panel, relay);
+    verify(panel, never()).review(any(), any(), any(), any(), anyString());
+    verifyNoInteractions(relay);
+  }
+
+  @Test
+  void asksNoModelAgainForTreeWhoseReadFailed() {
+    when(panel.held("ABC-42"))
+        .thenReturn(
+            new RequestLedger(
+                "tree:ABC-42",
+                "proj",
+                "ABC-42",
+                List.of(new LedgerEntry.Failed("t4", "no model"))));
+    when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
+    when(changes.reviewKey(handedBack)).thenReturn("t4");
+
+    review.run("");
+
+    verify(panel, never()).review(any(), any(), any(), any(), anyString());
+    verifyNoInteractions(relay);
   }
 
   @Test
@@ -136,12 +174,17 @@ class PreShipReviewTest {
 
     review.run("");
 
-    verifyNoInteractions(panel, relay);
-    verify(state).reduce(eq("ABC-42"), any());
+    verify(panel, never()).review(any(), any(), any(), any(), anyString());
+    verifyNoInteractions(relay);
+    verify(panel)
+        .record(
+            "ABC-42",
+            handedBack,
+            List.of(new LedgerEntry.Read("t8", LedgerEntry.Read.Coverage.SKIPPED)));
   }
 
   @Test
-  void recordsTheFailureSoNoShipWaitsOnItAndReadsTheTreeAgain() {
+  void recordsTheFailureSoNoShipWaitsOnItAndTheTreeIsReadAgainOnlyWhenItChanges() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t6");
     when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line6\n", ""));
@@ -151,7 +194,7 @@ class PreShipReviewTest {
     review.run("");
 
     verifyNoInteractions(relay);
-    verify(state).reduce(eq("ABC-42"), any());
+    verify(panel).record("ABC-42", handedBack, List.of(new LedgerEntry.Failed("t6", "no model")));
   }
 
   @Test
@@ -163,8 +206,9 @@ class PreShipReviewTest {
 
     review.run("");
 
-    verifyNoInteractions(panel, relay);
-    verify(state, never()).reduce(any(), any());
+    verify(panel, never()).review(any(), any(), any(), any(), anyString());
+    verify(panel, never()).record(any(), any(), any());
+    verifyNoInteractions(relay);
   }
 
   @Test
@@ -179,7 +223,7 @@ class PreShipReviewTest {
 
     review.run("");
 
-    verify(state, never()).reduce(any(), any());
+    verify(panel).record("ABC-42", handedBack, List.of());
     verify(coverage, never()).raise(any(), any());
   }
 }

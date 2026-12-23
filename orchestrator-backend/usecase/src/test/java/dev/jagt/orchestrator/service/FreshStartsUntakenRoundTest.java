@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.ShipReadiness;
 import dev.jagt.orchestrator.service.session.OfferedModels;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -41,7 +42,9 @@ class FreshStartsUntakenRoundTest {
         new HandBackDue(host.changes(), mock(TaskSpecs.class), mock(OfferedModels.class));
     CodeReviewSettings settings = mock(CodeReviewSettings.class);
     when(settings.load()).thenReturn(new CodeReviewSettings.Settings(false, false, 5000, 0.0));
-    findings = new UnansweredFindings(state, handBackDue, settings, host.changes());
+    findings =
+        new UnansweredFindings(
+            state, handBackDue, settings, host.changes(), mock(ShipReadiness.class));
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
