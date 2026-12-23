@@ -52,6 +52,7 @@
   "act-stopped.tip": "trzy zadania przesunięte przez Mastera skończyły się źle z rzędu, więc teraz tylko ocenia; naciśnij, by przywrócić mu act",
   "header.phase.off": "przestań pokazywać tylko: {label}",
   "header.phase.on": "pokaż tylko: {label}",
+  "header.phase.status": "liczy: {status}",
   "header.order.alias": "kolejność: alias",
   "header.order.added": "kolejność: dodane",
   "header.order.alias.tip": "sortuj według aliasu",

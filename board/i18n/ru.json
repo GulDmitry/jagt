@@ -52,6 +52,7 @@
   "act-stopped.tip": "три задачи, которые Master продвинул, подряд закончились плохо, поэтому теперь он только оценивает; нажмите, чтобы вернуть ему act",
   "header.phase.off": "перестать показывать только: {label}",
   "header.phase.on": "показать только: {label}",
+  "header.phase.status": "считает: {status}",
   "header.order.alias": "порядок: по алиасу",
   "header.order.added": "порядок: по добавлению",
   "header.order.alias.tip": "сортировать по алиасу",
