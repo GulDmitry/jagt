@@ -107,7 +107,7 @@ and INFRA stops count on a request; others stand.
 - **WHEN** ABC-42 was stopped on !571 and opens !573
 - **THEN** the stop lifts, the count restarts, the sweep reads !573, and the log says `stop lifted` with `cause=new request`
 #### Scenario: A stop on the usage limit ends on its reset
-- **WHEN** ABC-42 stands `SILENT` on a `rate-limit-error` turn and its 5h window reset a minute ago **THEN** the next beat ends the stop
+- **WHEN** ABC-42 stands `USAGE_LIMIT` on a `rate-limit-error` turn and its 5h window reset a minute ago **THEN** the next beat ends the stop
 #### Scenario: Checks no read lists stop the task
 - **WHEN** no read lists ABC-42's checks for three of its longest poll cadences
 - **THEN** it stops on `CHECKS` quoting each cause the reads gave, and the next read listing them not red ends it
