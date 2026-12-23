@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -30,6 +31,7 @@ class ConflictStallTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final Clock clock = mock(Clock.class);
+  private final DowntimeRecord downtimes = mock(DowntimeRecord.class);
 
   @TempDir private Path root;
 
@@ -41,7 +43,7 @@ class ConflictStallTest {
   void conflictHandedToTheWatch() {
     state = stateService().withRoot(root).build();
     state.putTask("ABC-42", conflictedTask().build());
-    stall = conflictStall().build(state, config, clock);
+    stall = conflictStall().build(state, config, clock, downtimes);
     when(config.load()).thenReturn(conflictStall().config());
   }
 
@@ -158,7 +160,7 @@ class ConflictStallTest {
     stall.watch("ABC-42", conflict);
     stall.watch("ABC-42", conflict);
     ConflictStall restarted =
-        conflictStall().build(stateService().withRoot(root).build(), config, clock);
+        conflictStall().build(stateService().withRoot(root).build(), config, clock, downtimes);
 
     final boolean handed = restarted.handed("ABC-42");
     restarted.watch("ABC-42", conflict);

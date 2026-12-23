@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -37,6 +38,7 @@ class ConflictStall {
   private final ConfigService config;
   private final Clock clock;
   private final Checkers checkers;
+  private final DowntimeRecord downtimes;
 
   boolean handed(String taskId) {
     return stateService
@@ -67,7 +69,10 @@ class ConflictStall {
             .deploys()
             .deployStepped(task, new DeployStep.Seen(moved(conflict.progress(), task)), now);
     Optional<Conflict> due =
-        seen.work().currentConflict(seen.standing()).filter(standing -> standing.due(after, now));
+        seen.work()
+            .currentConflict(seen.standing())
+            .filter(standing ->
+                standing.due(after.plusMillis(downtimes.overlap(standing.movedAt(), now)), now));
     if (due.isEmpty()) {
       return seen;
     }

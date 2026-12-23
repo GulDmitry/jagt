@@ -25,6 +25,7 @@ public class SessionProbe {
   private final ConfigService configService;
   private final SessionScreens sessions;
   private final SessionRoles roles;
+  private final DowntimeRecord downtimes;
 
   /** Read per run, so a changed interval applies without a restart. */
   public Duration every() {
@@ -62,9 +63,16 @@ public class SessionProbe {
             Math.max(task.standing().lastActiveAt(), log),
             Math.max(session.movedAt(), halt == null ? 0 : halt.at()));
     boolean verdictStands = halt != null && halt.kind() != Session.Halt.Kind.IDLE;
-    long printed = verdictStands || now - lastSign < staleMs ? 0 : sessions.printedAt(taskId);
+    boolean recent = now - lastSign - downtimes.overlap(lastSign, now) < staleMs;
+    long printed = verdictStands || recent ? 0 : sessions.printedAt(taskId);
+    long staleAfter = staleMs + downtimes.overlap(Math.max(lastSign, printed), now);
     return new SessionSign.Read(
-        Session.Window.State.RUNNING, printed, log, task.standing().lastActiveAt(), staleMs, null);
+        Session.Window.State.RUNNING,
+        printed,
+        log,
+        task.standing().lastActiveAt(),
+        staleAfter,
+        null);
   }
 
   private static Session.Window.State gone(WindowScreen.WindowState process) {

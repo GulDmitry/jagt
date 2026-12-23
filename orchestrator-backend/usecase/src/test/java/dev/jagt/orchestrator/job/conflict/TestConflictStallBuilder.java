@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import java.time.Clock;
 import lombok.With;
 
@@ -21,8 +22,9 @@ public record TestConflictStallBuilder(String masterMode) {
         .withArbiter(new ConfigFile.ArbiterConfig(masterMode, null, null, null, null));
   }
 
-  public ConflictStall build(StateService state, ConfigService config, Clock clock) {
+  public ConflictStall build(
+      StateService state, ConfigService config, Clock clock, DowntimeRecord downtimes) {
     return new ConflictStall(
-        state, config, clock, new Checkers(new TaskChart(Composition.builtIn())));
+        state, config, clock, new Checkers(new TaskChart(Composition.builtIn())), downtimes);
   }
 }
