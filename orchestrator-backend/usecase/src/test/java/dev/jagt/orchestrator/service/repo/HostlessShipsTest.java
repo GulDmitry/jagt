@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 class HostlessShipsTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
-  private final HostlessShips ships = new HostlessShips(configService, changes);
+  private final NewToShip newToShip = mock(NewToShip.class);
+  private final HostlessShips ships = new HostlessShips(configService, newToShip);
   private final ProjectConfig hostless =
       TestProjectConfigBuilder.projectConfig().withBaseBranch("main").withCodeHost("none").build();
   private final ProjectConfig hosted = new ProjectConfig("/repo", "origin/main", "dev", List.of());
@@ -34,7 +34,7 @@ class HostlessShipsTest {
             .build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless, "web", hostless)));
-    when(changes.anythingNewToShip(task)).thenReturn(false);
+    when(newToShip.holds(task)).thenReturn(false);
 
     assertThat(ships.stands(task)).isTrue();
   }
@@ -44,7 +44,7 @@ class HostlessShipsTest {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless)));
-    when(changes.anythingNewToShip(task)).thenReturn(true);
+    when(newToShip.holds(task)).thenReturn(true);
 
     assertThat(ships.stands(task)).isFalse();
   }
@@ -57,7 +57,7 @@ class HostlessShipsTest {
             .build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hosted, "web", hostless)));
-    when(changes.anythingNewToShip(task)).thenReturn(false);
+    when(newToShip.holds(task)).thenReturn(false);
 
     assertThat(ships.stands(task)).isFalse();
   }
@@ -67,7 +67,7 @@ class HostlessShipsTest {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless)));
-    when(changes.anythingNewToShip(task)).thenReturn(false);
+    when(newToShip.holds(task)).thenReturn(false);
 
     assertThat(ships.stands(task)).isFalse();
   }
@@ -77,7 +77,7 @@ class HostlessShipsTest {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hosted)));
-    when(changes.anythingNewToShip(task)).thenReturn(false);
+    when(newToShip.holds(task)).thenReturn(false);
 
     assertThat(ships.stands(task)).isFalse();
   }

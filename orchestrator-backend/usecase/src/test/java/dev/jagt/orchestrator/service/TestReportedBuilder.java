@@ -8,21 +8,15 @@ import java.util.Map;
 import lombok.With;
 
 @With
-public record TestReportedBuilder(String link) {
+public record TestReportedBuilder(String link, TaskStatus status) {
 
   public static TestReportedBuilder reported() {
-    return new TestReportedBuilder("https://host/team/proj/-/merge_requests/9");
+    return new TestReportedBuilder(
+        "https://host/team/proj/-/merge_requests/9", TaskStatus.CI_POLLING);
   }
 
   public Reported build() {
     return new Reported(
-        TaskStatus.CI_POLLING,
-        AgentReport.PLAIN,
-        "shipped",
-        link,
-        Map.of(),
-        false,
-        Blocked.none(),
-        Map.of());
+        status, AgentReport.PLAIN, "shipped", link, Map.of(), false, Blocked.none(), Map.of());
   }
 }

@@ -4,9 +4,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -20,7 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
  * fields drifts from it silently, which is the duplication this replaces.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class Schema {
+public final class Schema implements Function<@Nullable String, Schema> {
 
   public enum Need {
     REQUIRED,
@@ -63,6 +67,36 @@ public final class Schema {
     ArrayNode allowed = field.putArray("enum");
     values.forEach(value -> allowed.add(String.valueOf(value)));
     return this;
+  }
+
+  /** The form a fixed schema gives whoever asks: itself. */
+  @Override
+  public Schema apply(@Nullable String askedBy) {
+    return this;
+  }
+
+  /** A copy offering of a field's values only those {@code values} hold: never a widening. */
+  public Schema narrowing(String name, Collection<?> values) {
+    JsonNode declared = properties.get(name);
+    if (declared == null || !declared.has("enum")) {
+      throw new IllegalArgumentException(name + " is no choice of this schema");
+    }
+    Set<String> kept = values.stream().map(String::valueOf).collect(Collectors.toSet());
+    ArrayNode narrowed = MAPPER.createArrayNode();
+    declared
+        .path("enum")
+        .forEach(value -> {
+          if (kept.contains(value.asString())) {
+            narrowed.add(value);
+          }
+        });
+    Schema copy = new Schema(description);
+    properties
+        .properties()
+        .forEach(entry -> copy.properties.set(entry.getKey(), entry.getValue().deepCopy()));
+    copy.required.addAll(required);
+    ((ObjectNode) copy.properties.get(name)).set("enum", narrowed);
+    return copy;
   }
 
   /** A list of strings; an absent list and an empty one are the same answer. */

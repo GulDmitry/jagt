@@ -2,8 +2,10 @@ package dev.jagt.orchestrator.service.report;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -59,7 +62,8 @@ class AgentStatusReportsNothingToShipTest {
 
   @Test
   void recordsRoundWithDiffWhenNoChangesClaimMeetsCommitItsTargetLacks() {
-    when(worktreeChanges.holdsWork("proj", "/wt", "main")).thenReturn(true);
+    when(worktreeChanges.snapshot(any(TaskState.class)))
+        .thenReturn(Map.of("proj", repoChange("proj").withAheadOfTarget(true).build()));
 
     reports.report(
         new AgentStatusMessage("REVIEW_PENDING", "nothing to do", "no_changes", null, Map.of()),

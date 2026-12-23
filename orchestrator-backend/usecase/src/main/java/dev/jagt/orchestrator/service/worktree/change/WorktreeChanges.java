@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.task.observe.ProjectName;
 import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,29 +68,6 @@ public class WorktreeChanges {
         new RepoChange.Unreadable(new ProjectName(project), RepoChange.Cause.FAILED));
   }
 
-  /**
-   * ANY repository of the task, since one changed file anywhere is a diff for the human to read. A
-   * worktree git cannot answer for counts as CLEAN here: a failed probe must not invert an agent's
-   * own report.
-   */
-  public boolean anyUncommitted(TaskState task) {
-    return uncommitted(task).orElse(false);
-  }
-
-  /**
-   * The same measurement for a caller that may not act on ignorance: EMPTY where git could not
-   * answer for some worktree, which is a third answer and never the same as finding nothing there.
-   */
-  public Optional<Boolean> uncommitted(TaskState task) {
-    Collection<RepoChange> changes = snapshot(task).values();
-    if (changes.stream().anyMatch(RepoChange.Unreadable.class::isInstance)) {
-      return Optional.empty();
-    }
-    return Optional.of(
-        changes.stream()
-            .anyMatch(change -> change instanceof RepoChange.Read read && read.uncommitted()));
-  }
-
   /** Every repository's {@link TreeChanges#treeState}; EMPTY where git could not answer for one. */
   public Optional<String> state(TaskState task) {
     StringBuilder state = new StringBuilder();
@@ -110,16 +86,6 @@ public class WorktreeChanges {
       }
     }
     return Optional.of(state.toString());
-  }
-
-  /**
-   * Whether this repository holds any work: an untracked file included, or commits its target does
-   * not hold. A worktree git cannot answer for counts as HOLDING work, so none is left on
-   * ignorance.
-   */
-  public boolean holdsWork(String project, String worktreePath, String targetBranch) {
-    return !(snapshot(project, worktreePath, targetBranch) instanceof RepoChange.Read read)
-        || read.holdsWork();
   }
 
   /**
@@ -146,18 +112,6 @@ public class WorktreeChanges {
       WorktreeRepos.reportUnreadable(worktreePath, e);
       return unread;
     }
-  }
-
-  /**
-   * Whether some repository holds work no ship has carried yet: uncommitted changes, or a HEAD its
-   * remote branch lacks. A worktree git cannot answer for counts as holding it, as in {@link
-   * #holdsWork}.
-   */
-  public boolean anythingNewToShip(TaskState task) {
-    Map<String, RepoChange> changes = snapshot(task);
-    return WorktreeRepos.placed(task).stream()
-        .anyMatch(
-            repo -> Objects.requireNonNull(changes.get(repo.project())).carries(repo.finished()));
   }
 
   /**
