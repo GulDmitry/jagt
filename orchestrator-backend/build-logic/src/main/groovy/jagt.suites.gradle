@@ -400,6 +400,14 @@ tasks.register('hotSpots', dev.jagt.gradle.hotspots.HotSpotsTask) {
     max = providers.gradleProperty('hotSpots.max').map { it as int }
 }
 
+tasks.register('hotSpotFamilies', dev.jagt.gradle.hotspots.HotSpotFamiliesTask) {
+    description = 'Writes the defect families of the class the fix commits of the last 30 days span the most of; the families-per-class row of fitness.yml reads it.'
+    group = 'verification'
+    it.repository = layout.settingsDirectory
+    report = layout.buildDirectory.file('hotspots/families-per-class.txt')
+    outputs.upToDateWhen { false }
+}
+
 tasks.register('waitReport', dev.jagt.gradle.waitreport.WaitReportTask) {
     description = "Prints a task's wall clock, agent active time and human wait by reason: --task=<id or alias> [--state=<state.json>]."
     group = 'verification'

@@ -43,6 +43,7 @@ final class Selectors {
           "task", Set.of(),
           "set", Set.of(),
           "kind", Set.of(),
+          "glob", Set.of(),
           "per", Set.of(),
           "measure", Set.of());
 
