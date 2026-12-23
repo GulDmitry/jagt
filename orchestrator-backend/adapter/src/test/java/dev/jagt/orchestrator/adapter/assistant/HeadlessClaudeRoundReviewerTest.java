@@ -49,8 +49,7 @@ class HeadlessClaudeRoundReviewerTest {
     assertThat(argv.get(argv.indexOf("--tools") + 1)).isEqualTo("Read,Grep,Glob,Bash");
     assertThat(argv.subList(argv.indexOf("--allowedTools"), argv.size()))
         .contains(
-            "Bash(git diff:*)",
-            "Bash(git log:*)",
+            "Bash(git:*)",
             "Bash(grep:*)",
             "Bash(rg:*)",
             "Bash(cat:*)",
@@ -58,37 +57,11 @@ class HeadlessClaudeRoundReviewerTest {
             "Bash(tail:*)",
             "Bash(ls:*)",
             "Bash(wc:*)",
-            "Bash(find:*)",
-            "Bash(git ls-tree:*)",
-            "Bash(git cat-file:*)",
-            "Bash(git -C * log*)",
-            "Bash(git -C * diff*)")
-        .doesNotContain("Bash(git -C:*)")
+            "Bash(find:*)")
         .noneMatch(tool -> tool.startsWith("Write") || tool.startsWith("Edit"))
         .noneMatch(tool -> tool.startsWith("Bash(git push") || tool.startsWith("Bash(curl"));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
-        .contains(
-            "Write",
-            "Edit",
-            "Bash(git push:*)",
-            "Bash(git commit:*)",
-            "Bash(git -C * push*)",
-            "Bash(git -C * commit*)",
-            "Bash(git -C * reset*)",
-            "Bash(git -C * merge*)",
-            "Bash(git -C * add*)",
-            "Bash(git -C * branch*)",
-            "Bash(git -C * tag*)",
-            "Bash(git -C * rebase*)",
-            "Bash(git -C * -c *)",
-            "Bash(*>*)",
-            "Bash(find * -exec*)",
-            "Bash(find * -delete*)",
-            "Bash(find * -fprint*)",
-            "Bash(find * -ok*)",
-            "Bash(rg * --pre*)",
-            "Bash(*review_replies.md*)",
-            "Read(**/review_replies.md)");
+        .contains("Write", "Edit", "Bash(*review_replies.md*)", "Read(**/review_replies.md)");
   }
 
   @ParameterizedTest

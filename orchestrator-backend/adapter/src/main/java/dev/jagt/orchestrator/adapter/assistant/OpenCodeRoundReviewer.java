@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.protocol.read.RoundRead;
 import java.time.Duration;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
@@ -32,8 +31,7 @@ class OpenCodeRoundReviewer {
     OpenCodeScope scope =
         OpenCodeScope.of(
             RoundReadTools.SHELL,
-            Stream.concat(RoundReadTools.REFUSED_SHELL.stream(), RoundReadTools.BUILDS.stream())
-                .toList(),
+            RoundReadTools.REFUSED_SHELL,
             RoundReadTools.REFUSED_READ,
             false,
             true,

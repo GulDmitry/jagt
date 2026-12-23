@@ -213,7 +213,7 @@ class ReadGateTest {
     @ValueSource(
         strings = {
           "curl -sS http://127.0.0.1:5000/version",
-          "curl -sS -i http://127.0.0.1:5000/quotes?id=1",
+          "curl -sS -i 'http://127.0.0.1:5000/quotes?id=1'",
           "curl -i -sS http://127.0.0.1:5000/version",
           "curl -sS http://127.0.0.1:5000/version -i"
         })
@@ -292,7 +292,17 @@ class ReadGateTest {
           "git -C . log --no-ext-diff --no-textconv",
           "git status",
           "git blame --no-ext-diff --no-textconv -L10,20 a.txt",
-          "git log --no-ext-diff --no-textconv -- docs/café.md"
+          "git log --no-ext-diff --no-textconv -- docs/café.md",
+          "git log --no-ext-diff --no-textconv --grep 'ABC-42 fix'",
+          "git log  --no-ext-diff --no-textconv",
+          "git -C . ls-tree -r HEAD",
+          "git cat-file -p HEAD",
+          "grep -r -n needle src",
+          "grep -rn needle src",
+          "ls -la",
+          "git status -sb",
+          "git log --no-ext-diff --no-textconv -in5",
+          "ls -l"
         })
     void runsReadOnlyGitCommandInsideTheWorktrees(String command) {
       ReadScope scope = new ReadScope(List.of(worktree), List.of(), true);
@@ -320,7 +330,11 @@ class ReadGateTest {
           "git -C .",
           "git diff ../../other",
           "GIT_DIR=/tmp git log",
-          "git -c core.pager=id log"
+          "git -c core.pager=id log",
+          "grep -rP needle src",
+          "ls -lZ",
+          "grep -rn=x src",
+          "git log --no-ext-diff --no-textconv -iS/etc/passwd"
         })
     void refusesEveryShellLineButReadOnlyGitCommandInsideTheWorktrees(String command) {
       ReadScope scope = new ReadScope(List.of(worktree), List.of(), true);
@@ -335,12 +349,10 @@ class ReadGateTest {
           "git diff --no-ext-diff --no-textconv {/etc/passwd,README}",
           "git diff --no-ext-diff --no-textconv .{.,}/x README",
           "git diff --no-ext-diff --no-textconv {~/.ssh/known_hosts,README}",
-          "git log --no-ext-diff --no-textconv --grep 'ABC-42 fix'",
           "git diff --no-ext-diff --no-textconv HEAD~1",
           "git diff --no-ext-diff --no-textconv *",
           "git diff --no-ext-diff --no-textconv =ls",
-          "git log --no-ext-diff --no-textconv --format=%GS",
-          "git log  --no-ext-diff --no-textconv"
+          "git log --no-ext-diff --no-textconv --format=%GS"
         })
     void refusesLineTheShellWouldNotPassOnLiterally(String command) {
       ReadScope scope = new ReadScope(List.of(worktree), List.of(), true);
