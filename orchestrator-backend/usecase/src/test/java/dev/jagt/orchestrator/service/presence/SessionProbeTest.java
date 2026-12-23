@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.presence;
 import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -23,10 +24,15 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.stubbing.Answer;
 
 class SessionProbeTest {
 
@@ -143,11 +149,34 @@ class SessionProbeTest {
                   Session.Window.State.DEAD_SHELL, 0, 0, 9_900_000L, 300_000, "Error: bad config"));
     }
 
-    @Test
-    void readsMissingWindowAsMissingWithNoWords() {
+    static Stream<Arguments> windowsWithNoWords() {
+      Answer<Optional<String>> printsNothing = _ -> Optional.empty();
+      Answer<Optional<String>> cannotCapture =
+          _ -> {
+            throw new IllegalStateException("no capture");
+          };
+      return Stream.of(
+          argumentSet(
+              "missing window, nothing printed",
+              WindowScreen.WindowState.MISSING,
+              Session.Window.State.MISSING,
+              printsNothing),
+          argumentSet(
+              "dead shell, exit not captured",
+              WindowScreen.WindowState.DEAD_SHELL,
+              Session.Window.State.DEAD_SHELL,
+              cannotCapture));
+    }
+
+    @ParameterizedTest
+    @MethodSource("windowsWithNoWords")
+    void readsWindowHoldingNoAgentWithNoWords(
+        WindowScreen.WindowState process,
+        Session.Window.State expected,
+        Answer<Optional<String>> exitTail) {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
-      when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
+      when(sessions.windowState("ABC-1")).thenReturn(process);
+      when(sessions.exitTail("ABC-1")).thenAnswer(exitTail);
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_900_000L))
@@ -158,7 +187,7 @@ class SessionProbeTest {
               .build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
-      assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);
+      assertThat(read.window()).isEqualTo(expected);
       assertThat(read.exitTail()).isNull();
     }
   }

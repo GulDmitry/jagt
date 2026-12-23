@@ -45,9 +45,22 @@ public class RepoDeparture {
 
   /** The primary yields to the first repository holding a request unless an agent runs. */
   public void yieldPrimary(String taskId) {
-    if (!departing.agentRuns(taskId)) {
+    if (!agentMayRun(taskId)) {
       stateService.reduce(taskId, (reducer, task) -> reducer.repos().requestHolderFirst(task));
     }
+  }
+
+  private boolean agentMayRun(String taskId) {
+    DepartureSession.AgentRun run = departing.agentRun(taskId);
+    if (run instanceof DepartureSession.AgentRun.Unread unread) {
+      log.atWarn()
+          .setMessage("agent window unread")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", unread.cause())
+          .addKeyValue("effect", "the primary repository stays as if an agent ran in it")
+          .log();
+    }
+    return !(run instanceof DepartureSession.AgentRun.Absent);
   }
 
   private boolean depart(String taskId, TaskRepo repo, String cause, boolean primaryMayGo) {
@@ -57,7 +70,7 @@ public class RepoDeparture {
       return false;
     }
     boolean primary = task.placement().isPrimary(project);
-    if (primary && (!primaryMayGo || departing.agentRuns(taskId))) {
+    if (primary && (!primaryMayGo || agentMayRun(taskId))) {
       return false;
     }
     Set<String> trustedOnlyByIt = worktrees.trustedOnlyBy(taskId, task, repo);
