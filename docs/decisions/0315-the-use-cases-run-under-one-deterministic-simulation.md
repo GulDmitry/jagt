@@ -13,8 +13,7 @@ Accepted 2026-12-23. Proposal 8 of the whole-project review (JAGT-850).
 
 - The chart is checked exhaustively and has had no fix since 2026-12-10; 183 fixes were decided outside it, in a
   job, an effect or a sweep, and 136 on a fact read wrong.
-- Properties exist in `flow/` and in one use-case world: `job/fault` runs every fault schedule to depth 3 over
-  `FakeFaultWorld`, seeded, with 24 model classes.
+- Properties exist in `flow/` and in `job/fault`: every fault schedule to depth 2 over `FakeFaultWorld`, 24 model classes.
 - 55 `Fake` classes stand against 3 contract tests; 0304 gives every fake its contract.
 - A defect between two jobs is found today by the stand: minutes a run, paid, and not repeatable.
 
@@ -34,7 +33,8 @@ Accepted 2026-12-23. Proposal 8 of the whole-project review (JAGT-850).
 - **Hard check**, two rows, each a ratchet at today's count that only falls:
   - `jobs-outside-simulation` (`SimulatedWorldFitness`): a `BackgroundJob` or a capability the world does not build.
   - `ports-unfaked-in-simulation`: a port of `port/` the world answers with no contract-held fake.
-- The simulation runs in `usecase`'s `testsFor` line, within 120 s; past it a region is projected away, never sampled.
+- The simulation runs in `usecase`'s `testsFor` line, within 120 s; past it a region is projected away, never sampled:
+  depth 3 (8,421 runs, 522 s on 2026-12-23) stops at depth 2, and the seeded runs mix any steps past it.
 - Cost: the world's wiring, the missing fakes, six invariants; one day in four steps, the rows falling after.
 
 ## Rejected
