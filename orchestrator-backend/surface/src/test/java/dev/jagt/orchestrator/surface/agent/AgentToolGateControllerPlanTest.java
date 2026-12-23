@@ -17,7 +17,6 @@ import dev.jagt.orchestrator.task.stop.RefusalKind;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
-import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,12 +48,13 @@ class AgentToolGateControllerPlanTest {
                 new MockHttpServletRequest());
 
     assertThat(answered.getBody()).extractingByKey("denied").asString().contains("plan first");
-    ArgumentCaptor<UnaryOperator<TaskState>> write = ArgumentCaptor.captor();
-    verify(world.stateService()).updateTask(eq("ABC-1"), write.capture());
+    ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> write = ArgumentCaptor.captor();
+    verify(world.stateService()).reduce(eq("ABC-1"), write.capture());
     var refusals =
         write
             .getValue()
-            .apply(TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+            .apply(
+                world.reducer(), TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
             .gate()
             .refusals();
     assertThat(refusals).containsExactly(Map.entry(RefusalKind.PLAN_FIRST, 1));

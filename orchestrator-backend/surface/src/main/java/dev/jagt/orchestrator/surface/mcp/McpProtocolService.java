@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.surface.mcp;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.message.Message;
@@ -9,8 +8,6 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.KeepAlive;
 import dev.jagt.orchestrator.surface.mcp.refusal.JsonRpcReplies;
-import dev.jagt.orchestrator.surface.mcp.refusal.ToolFailure;
-import dev.jagt.orchestrator.surface.mcp.refusal.ToolOutcomes;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.UncheckedIOException;
@@ -20,10 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.event.Level;
-import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
@@ -32,7 +26,6 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 @Service
-@Slf4j
 public final class McpProtocolService implements McpToolRegistry {
 
   private static final String PROTOCOL_VERSION = "2025-06-18";
@@ -46,7 +39,6 @@ public final class McpProtocolService implements McpToolRegistry {
   private final Clock clock;
   private final ToolCatalog catalog;
   private final JsonRpcReplies replies;
-  private final ToolOutcomes outcomes;
 
   public McpProtocolService(
       ObjectMapper mapper,
@@ -60,7 +52,6 @@ public final class McpProtocolService implements McpToolRegistry {
     this.clock = clock;
     catalog = new ToolCatalog(mapper);
     replies = new JsonRpcReplies(mapper);
-    outcomes = new ToolOutcomes(mapper);
     groups.forEach(group -> group.declare(this));
   }
 
@@ -150,63 +141,14 @@ public final class McpProtocolService implements McpToolRegistry {
 
   private JsonNode callAs(JsonNode message, @Nullable String callerTaskId) {
     return callerTaskId == null
-        ? OriginContext.as(ActionOrigin.ROOT, () -> callTool(message, null))
-        : callTool(message, callerTaskId);
+        ? OriginContext.as(ActionOrigin.ROOT, () -> catalog.call(message, null, Turn.none()))
+        : catalog.call(message, callerTaskId, turnOf(callerTaskId));
   }
 
-  // a tool is a plug-in: a failure its handler throws is answered as the tool's failure
-  private JsonNode callTool(JsonNode message, @Nullable String callerTaskId) {
-    String name = message.path("params").path("name").asString("");
-    JsonNode args = message.path("params").path("arguments");
-    ToolCatalog.ToolSpec spec = catalog.find(name);
-    if (spec == null) {
-      return outcomes.failed(
-          ToolFailure.VALIDATION,
-          "Unknown tool: "
-              + name
-              + ". Yours: "
-              + String.join(", ", catalog.namesFor(callerTaskId)));
-    }
-    if (callerTaskId != null) {
-      Turn turn =
-          stateService
-              .task(callerTaskId)
-              .map(taskState -> taskState.work().turnOrNone())
-              .orElse(Turn.none());
-      log.atDebug()
-          .setMessage("mcp tool called")
-          .addKeyValue("task", callerTaskId)
-          .addKeyValue("tool", name)
-          .addKeyValue("turn", turn.id())
-          .addKeyValue("step", turn.step())
-          .addKeyValue("arguments", args.toString())
-          .log();
-    }
-    try {
-      return outcomes.result(spec.handler().call(args, callerTaskId));
-    } catch (Refusal e) {
-      // A refused message is the caller's mistake, already answered on the wire, not a fault of
-      // jagt's.
-      return toolFailed(name, e, log.atInfo());
-    } catch (IllegalArgumentException
-        | IllegalStateException
-        | UncheckedIOException
-        | JacksonException e) {
-      return toolFailed(
-          name,
-          e,
-          log.atLevel(ToolFailure.of(e) == ToolFailure.VALIDATION ? Level.INFO : Level.WARN));
-    }
-  }
-
-  private JsonNode toolFailed(String name, Exception e, LoggingEventBuilder event) {
-    ToolFailure failure = ToolFailure.of(e);
-    event
-        .setMessage("mcp tool failed")
-        .addKeyValue("tool", name)
-        .addKeyValue("note", failure.wire())
-        .addKeyValue("cause", e.toString())
-        .log();
-    return outcomes.failed(failure, JsonRpcReplies.describe(e));
+  private Turn turnOf(String taskId) {
+    return stateService
+        .task(taskId)
+        .map(taskState -> taskState.work().turnOrNone())
+        .orElse(Turn.none());
   }
 }

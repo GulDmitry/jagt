@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.protocol.ToolCall;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -13,7 +14,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -57,12 +58,14 @@ class AgentToolGateControllerPushTest {
             new ToolCall("Bash", "git push origin dev", null),
             new MockHttpServletRequest());
 
-    ArgumentCaptor<UnaryOperator<TaskState>> write = ArgumentCaptor.captor();
-    verify(world.stateService()).updateTask(eq("ABC-1"), write.capture());
+    ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> write = ArgumentCaptor.captor();
+    verify(world.stateService()).reduce(eq("ABC-1"), write.capture());
     assertThat(
             write
                 .getValue()
-                .apply(TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+                .apply(
+                    world.reducer(),
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
                 .gate()
                 .refusals())
         .containsExactly(Map.entry(RefusalKind.SESSION_LINE, 1));

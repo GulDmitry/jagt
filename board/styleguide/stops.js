@@ -78,7 +78,7 @@ const STOPS = [
     "BASE_RED",
     "GUARD",
     "the base is red",
-    "Wait until the base compiles, then lift: a lift before it fails the same way",
+    "Wait until the base compiles: the next green run of the verify command ends the stop",
   ],
   [
     "ACCEPTANCE_UNREAD",
