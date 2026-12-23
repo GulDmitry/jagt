@@ -362,6 +362,32 @@ class RoundVerdictsTest {
     }
 
     @Test
+    void holdsRoundWithNewHeadAndFailingJobButNoNewNoteWhileTheAgentsQuestionStands() {
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .round(rb ->
+                  rb.trail(
+                      RoundTrail.none()
+                          .withRound(
+                              new RoundTrail.Round(
+                                  1, 1, "a", RoundKey.stored("thread t1 note_7\nhead c0ffee")))))
+              .build());
+      RoundIds newHeadRed =
+          new RoundIds.Read(
+              List.of(new RoundIds.OpenThread(new HostId("t1"), new HostId("note_7"))),
+              Optional.of(new HostId("beef01")),
+              List.of(new HostId("unit-tests")));
+
+      RoundVerdicts.Relay relay =
+          rounds.round(
+              "ABC-42", new ReviewFacts(openRequest, green, oneThread), newHeadRed, "brief");
+
+      assertThat(relay).isEqualTo(RoundVerdicts.Relay.ASKING);
+    }
+
+    @Test
     void answersWhetherTheAgentsQuestionStandsOnTheTask() {
       state.putTask(
           "ABC-1",

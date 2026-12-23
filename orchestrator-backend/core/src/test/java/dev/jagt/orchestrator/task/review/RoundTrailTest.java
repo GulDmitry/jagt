@@ -133,6 +133,21 @@ class RoundTrailTest {
       assertThat(RoundTrail.none().newNotes(RoundKey.stored("thread t1 note_2"))).isTrue();
       assertThat(RoundTrail.none().newNotes(RoundKey.unknown())).isFalse();
     }
+
+    @Test
+    void holdsNoNewNoteWhereOnlyTheHeadOrFailingJobChanged() {
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(
+                  new RoundTrail.Round(
+                      1, 2, "a", RoundKey.stored("thread t1 note_1\nhead c0ffee")));
+
+      assertThat(trail.newNotes(RoundKey.stored("thread t1 note_1\nhead beef01"))).isFalse();
+      assertThat(trail.newNotes(RoundKey.stored("thread t1 note_1\nhead c0ffee\njob unit-tests")))
+          .isFalse();
+      assertThat(RoundTrail.none().newNotes(RoundKey.stored("head c0ffee\njob unit-tests")))
+          .isFalse();
+    }
   }
 
   @Nested
