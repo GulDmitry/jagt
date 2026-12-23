@@ -24,6 +24,10 @@ public final class ServerRun implements AutoCloseable {
     return StandLauncher.standard().server(scenario);
   }
 
+  public static ServerRun start(String scenario, ServerHome home) throws IOException {
+    return StandLauncher.standard().servers().server(scenario, home);
+  }
+
   public Path root() {
     return root;
   }

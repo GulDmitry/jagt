@@ -34,7 +34,7 @@ A seed tree becomes one local repository; nothing in it names jagt. Both run on 
 |--------|--------|
 | `CI_FLAKY=<percent>` | that share of shelf-api's pipelines runs in a far zone, where the wall-clock test is red; of shelf-client's, is cancelled |
 | `CI_TZ=<zone>` | the pipeline's tests run in that zone |
-| `CI_INFRA=1` | the pipeline dies on its runner, exit 70 |
+| `CI_INFRA=1` | the pipeline dies on its runner, exit 70; `ci.sh state` then keeps no state and answers `unknown`, so the next read runs it again |
 | `CI_HANG=1` | `ci.sh state` answers `running` for ever |
 | `CI_NOTE=<text>` | the pipeline's log opens with that text |
 | `ENV_DB_STALE=1` | shelf-api's shared test database holds a row another checkout left |

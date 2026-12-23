@@ -36,12 +36,18 @@ state() {
   if [ ! -f "$store/$1.state" ]; then
     tree="$(mktemp -d)"
     git archive "$1" | tar -x -C "$tree"
-    if (cd "$tree" && SHELF_API_DIR="$api_dir" ./ci.sh) >"$store/$1.log" 2>&1; then
+    status=0
+    (cd "$tree" && SHELF_API_DIR="$api_dir" ./ci.sh) >"$store/$1.log" 2>&1 || status=$?
+    rm -rf "$tree"
+    if [ "$status" = 70 ]; then
+      echo unknown
+      return
+    fi
+    if [ "$status" = 0 ]; then
       echo success >"$store/$1.state"
     else
       echo failed >"$store/$1.state"
     fi
-    rm -rf "$tree"
   fi
   cat "$store/$1.state"
 }
