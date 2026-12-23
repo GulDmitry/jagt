@@ -106,7 +106,8 @@ or touching main code with neither an openspec file nor `Case: existing`.
 #### Scenario: A fix without Class, Uncaught or Prevents
 - **WHEN** a Defect-family commit lacks `Class`, `Uncaught` or `Prevents` **THEN** the rule test and the guard name the missing trailer
 #### Scenario: A fix with only the three
-- **WHEN** a Defect-family commit carries `Class`, `Uncaught` and `Prevents` and no `Written`, `Unseen`, `Kind`, `Holds` or `Spec` **THEN** both pass it
+- **WHEN** a Defect-family commit carries `Class`, `Uncaught` and `Prevents` and no `Written`, `Unseen`, `Kind`, `Holds` or `Spec`
+- **THEN** both pass it
 
 ### Requirement: A defect is investigated before it is fixed
 A bug task SHALL be created at priority high with `Broken`, `Written`, `Uncaught`, `Unseen` and `Prevents`.

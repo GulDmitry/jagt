@@ -11,7 +11,8 @@
 | T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, `docsEval`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
 
 Windows and macOS install run in T2 only: the one job without a local twin.
-`testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path, and one `<spec>#<requirement>` line per requirement whose `Governs:` glob does.
+`testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path.
+It adds one `<spec>#<requirement>` line per requirement whose `Governs:` glob matches one.
 
 GitLab runs compose alone: kind needs a privileged runner. Absolute stand budgets need `-Pbudgets=true` on the idle reference machine.
 CI sets no time ceiling; the ceilings below and `suite-minutes` run locally.
