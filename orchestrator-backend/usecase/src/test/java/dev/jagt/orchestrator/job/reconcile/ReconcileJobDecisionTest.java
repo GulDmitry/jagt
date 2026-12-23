@@ -40,7 +40,7 @@ class ReconcileJobDecisionTest {
     TaskStops stops = mock(TaskStops.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), decision));
+        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), decision, Optional.empty()));
     ReconcileJob job =
         new ReconcileJob(
             flow,
@@ -63,7 +63,9 @@ class ReconcileJobDecisionTest {
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
         .thenReturn(
             new Reconciliations.Reconciled(
-                Optional.empty(), new Decision.Retry(new ProgressStep.SessionTurn())));
+                Optional.empty(),
+                new Decision.Retry(new ProgressStep.SessionTurn()),
+                Optional.empty()));
     ReconcileJob job =
         new ReconcileJob(
             flow,

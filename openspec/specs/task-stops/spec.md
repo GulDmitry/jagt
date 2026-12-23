@@ -15,8 +15,7 @@ verification, probe, not-ready plan or round, or a review round, sent back past 
 #### Scenario: Rounds that resolve nothing
 - **WHEN** ABC-42 gets a fourth relayed round with the key of the three before: the same notes, head commit and `unit-tests` failing
 - **THEN** nothing is relayed, the card asks `lift the stop`, and one notification names the rounds
-- **AND** the key is the host's ids alone: open threads with newest notes, head commit, failing jobs
-- **AND** a model's wording never changes it, and a key not read repeats nothing
+- **AND** the key is the host's ids alone (threads, newest notes, head commit, failing jobs); wording never changes it, an unread key repeats nothing
 #### Scenario: A new note resets the count
 - **WHEN** ABC-42 shipped five times today, every round before a ship bringing a new key, and the Master would ship again
 - **THEN** it ships, and nothing stops it
@@ -38,12 +37,13 @@ verification, probe, not-ready plan or round, or a review round, sent back past 
 A round SHALL count only while it answers the session report the one before answered.
 Every stop SHALL append a line `{at, task, alias, trigger, status, evidence, steps}` to `stops.jsonl` beside
 `state.json` (rolled at 1 MB), which `lift` leaves; `steps` is the newest 20 status changes and relayed rounds, newest last.
+The reconcile job SHALL append `{at, task, alias, status, since, ceiling, reason, steps}` to `stuck.jsonl` once per `status` and `since`.
 #### Scenario: A result outlives its round
 - **WHEN** ABC-42's probes finish failed after you shipped it
 - **THEN** nothing is relayed, reported, recorded or stopped, and the log says `verification outdated`; one on its own round is relayed as before
-#### Scenario: A stop is logged
-- **WHEN** ABC-42 stops after 22 status changes and 22 relayed rounds
-- **THEN** one line of `at`, `task`, `alias`, `trigger`, `status`, `evidence` and `steps` is appended to `stops.jsonl`
+#### Scenario: A stop or a stuck task is logged
+- **WHEN** ABC-42 stops after 22 status changes and 22 relayed rounds **THEN** one line is appended to `stops.jsonl`, `steps` its newest 20
+- **WHEN** ABC-42 is `IN_PROGRESS` past its turn budget, no session, no turn beat **THEN** one `NO_SESSION` line; none if `DONE`, stopped or held
 
 ### Requirement: A stopped task waits for your lift
 Nothing unattended SHALL poll, relay into, read, answer, ship or deploy a stopped task, but the triage read, which

@@ -286,6 +286,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, diff anchors, note poster |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |
+| `job/reconcile/stuck` | usecase | a task no clock, session or stop accounts for, recorded once per standing in `stuck.jsonl` |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
 | `job/idlesession` | usecase | which idle sessions end, and their ending |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
@@ -432,7 +433,6 @@ A partner that cannot move without widening keeps its package whole until its pa
 - `do` and `resume` are named literally only in tier 2: `PaletteContext`'s prompt maps a line onto them, `NaturalLanguageDispatch` runs them.
 
 ## The board is two rings too
-
 The board is an app of its own in `board/`, in three layers behind one contract: [`docs/board-architecture.md`](docs/board-architecture.md).
 
 ## The agent system is a ring

@@ -33,7 +33,8 @@ public final class Reconciliations {
   public Reconciled reconcile(
       String taskId, Budgets budgets, Arbiter.Profile profile, BooleanSupplier unshipped) {
     AtomicReference<Reconciled> reconciled =
-        new AtomicReference<>(new Reconciled(Optional.empty(), new Decision.Stay()));
+        new AtomicReference<>(
+            new Reconciled(Optional.empty(), new Decision.Stay(), Optional.empty()));
     tasks.reduce(
         taskId,
         (reducer, task) -> reconciledOn(reducer, task, budgets, profile, unshipped, reconciled));
@@ -64,16 +65,17 @@ public final class Reconciliations {
                     },
                 now);
     if (!ticked.equals(task)) {
-      reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay()));
+      reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay(), Optional.empty()));
       return ticked;
     }
     TaskState counted = budgets.reachLost() ? HostReadBeat.held(task, now) : task;
-    Decision decision = reducer.standing().decided(counted, profile, budgets, now);
+    StandingMoves.Reading reading = reducer.standing().decided(counted, profile, budgets, now);
+    Decision decision = reading.decision();
     Decision taken =
         decision instanceof Decision.Land land && land.move() instanceof TaskMove.Ticked
             ? new Decision.Stay()
             : decision;
-    reconciled.set(new Reconciled(Optional.empty(), taken));
+    reconciled.set(new Reconciled(Optional.empty(), taken, reading.stuck()));
     return reducer.standing().attempted(counted, taken, now);
   }
 
@@ -85,7 +87,8 @@ public final class Reconciliations {
 
   /**
    * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
-   * flight call for, a retry's or a restart's attempt already written.
+   * flight call for, a retry's or a restart's attempt already written; {@code stuck} says where a
+   * task staying stands where no clock, session or stop accounts for it.
    */
-  public record Reconciled(Optional<Landed> landed, Decision decision) {}
+  public record Reconciled(Optional<Landed> landed, Decision decision, Optional<Stuck> stuck) {}
 }
