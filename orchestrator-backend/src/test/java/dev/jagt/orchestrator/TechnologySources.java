@@ -26,8 +26,10 @@ final class TechnologySources {
             .lines()
             .dropWhile(line -> !"## Technologies".equals(line))
             .skip(1)
+            .takeWhile(line -> !line.startsWith("## "))
             .toList();
-    return tableLines(section).stream()
+    return section.stream()
+        .filter(line -> line.startsWith("|"))
         .map(line -> cells(line).getFirst())
         .filter(cell -> !"technology".equals(cell) && !cell.startsWith("-"))
         .flatMap(cell -> namesIn(cell).stream())

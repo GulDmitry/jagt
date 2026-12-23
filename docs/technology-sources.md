@@ -2,7 +2,8 @@
 
 [← README](../README.md) · the official source, version and check date of each third-party technology jagt's practice follows.
 The rule is a requirement of [`spec-changes`](../openspec/specs/spec-changes/spec.md); `TechnologySourcesTest` holds the table to it.
-A row exists for each tool of the [installation prerequisites](installation.md#technologies) and each direct plugin of the build.
+A row exists for each tool of the [installation prerequisites](installation.md#technologies), optional ones included,
+and each direct plugin of the build.
 Each practice is checked against the source it names, never from memory; a refresh re-checks the rows older than 90 days.
 Standard of each sphere: [0180](decisions/0180-each-spheres-industry-standard-is-jagts-floor.md).
 
@@ -21,6 +22,16 @@ Standard of each sphere: [0180](decisions/0180-each-spheres-industry-standard-is
 | socat | http://www.dest-unreach.org/socat/ | unpinned: a distro package, not installed on the macOS machine checked | 2026-12-22 |
 | IntelliJ IDEA | https://www.jetbrains.com/help/idea/ | unpinned: the user's own editor, not installed on the machine checked | 2026-12-22 |
 | VS Code | https://code.visualstudio.com/docs | 1.151.1, `code --version` | 2026-12-22 |
+| Codex CLI | https://developers.openai.com/codex/cli | unpinned: not installed on the machine checked | 2026-12-23 |
+| Node | https://nodejs.org/docs/latest/api/ | 26.15.1, `node --version`; jagt needs 18+ | 2026-12-23 |
+| OpenCode | https://opencode.ai/docs/ | 2.5.1, `opencode --version` | 2026-12-23 |
+| terminal-notifier | https://github.com/julienXX/terminal-notifier | 3.1.0, `terminal-notifier -version` | 2026-12-23 |
+| libnotify | https://gitlab.gnome.org/GNOME/libnotify | unpinned: a Linux package, not installed on the macOS machine checked | 2026-12-23 |
+| dunst | https://dunst-project.org/documentation/ | unpinned: a Linux package, not installed on the macOS machine checked | 2026-12-23 |
+| lsof | https://github.com/lsof-org/lsof | 4.91, `lsof -v` | 2026-12-23 |
+| Docker | https://docs.docker.com/engine/ | 29.8.2, `docker --version` | 2026-12-23 |
+| kind | https://kind.sigs.k8s.io/docs/ | 0.33.0, `kind version` | 2026-12-23 |
+| kubectl | https://kubernetes.io/docs/reference/kubectl/ | 1.38.0, `kubectl version --client` | 2026-12-23 |
 | Spring Boot (`spring-boot`) | https://docs.spring.io/spring-boot/ | 4.1.2, `libs.versions.toml` | 2026-12-22 |
 | Spring dependency management (`spring-dependency-management`) | https://github.com/spring-gradle-plugins/dependency-management-plugin | 1.1.7, `libs.versions.toml` | 2026-12-22 |
 | GraalJS (`org.graalvm.polyglot:polyglot`, `org.graalvm.polyglot:js`) | https://www.graalvm.org/latest/reference-manual/js/ | 25.0.5, `libs.versions.toml` | 2026-12-22 |
