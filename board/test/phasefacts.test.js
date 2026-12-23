@@ -103,10 +103,10 @@ test("aPhaseTipListsEachStatusOnce whenRowsShareAStatusOrArePaused", () => {
     { phase: "BUILD", statusLabel: "working" },
   ];
 
-  const built = segments(phases, /** @type {never} */ (tasks), () => false);
+  const [deploy] = segments(phases, /** @type {never} */ (tasks), () => false);
 
   assert.equal(
-    built[0].tip,
+    deploy.tip,
     "show Deploy\ncounts: deployed\ncounts: deploy conflict\ncounts: paused",
   );
 });
