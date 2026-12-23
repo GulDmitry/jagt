@@ -9,8 +9,9 @@ const REFRESH_MS = 15000;
 onClick({ action: run, repaint: render });
 onBarClick(render);
 filters.onChange(render);
-/** @type {HTMLElement} */ (document.getElementById("waiting")).onclick = () => {
-  filters.showMine();
-  render();
-};
+/** @type {HTMLElement} */ (document.getElementById("waiting")).onclick =
+  () => {
+    filters.showMine();
+    render();
+  };
 setInterval(render, REFRESH_MS);
