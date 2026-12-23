@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
@@ -196,15 +197,8 @@ class BoardConnectionTest extends BoardPageContext {
     void anOlderReadArrivingLastDoesNotPaintOverNewerOne() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
       openLiveBoard();
-      List<Route> held = new java.util.concurrent.CopyOnWriteArrayList<>();
-      List<APIResponse> read = new java.util.concurrent.CopyOnWriteArrayList<>();
-      getPage()
-          .route(
-              "**/api/tasks",
-              route -> {
-                read.add(route.fetch());
-                held.add(route);
-              });
+      List<Map.Entry<Route, APIResponse>> reads = new java.util.concurrent.CopyOnWriteArrayList<>();
+      getPage().route("**/api/tasks", route -> reads.add(Map.entry(route, route.fetch())));
       getPage()
           .waitForRequest(
               "**/api/tasks",
@@ -217,26 +211,25 @@ class BoardConnectionTest extends BoardPageContext {
                               .orElseThrow()
                               .withStatus(
                                   TaskStatus.REVIEW_PENDING, "older", getBreakable().nowMillis())));
-      getPage().waitForCondition(() -> held.size() == 1);
-      getPage()
-          .waitForRequest(
-              "**/api/tasks",
-              () ->
-                  getState()
-                      .putTask(
-                          "ABC-1",
-                          getState()
-                              .task("ABC-1")
-                              .orElseThrow()
-                              .withStatus(
-                                  TaskStatus.CI_POLLING, "newer", getBreakable().nowMillis())));
-      getPage().waitForCondition(() -> held.size() == 2);
-      held.get(1).fulfill(new Route.FulfillOptions().setResponse(read.get(1)));
+      getPage().waitForCondition(() -> !reads.isEmpty());
+      getState()
+          .putTask(
+              "ABC-1",
+              getState()
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.CI_POLLING, "newer", getBreakable().nowMillis()));
+      getPage().waitForCondition(() -> reads.getLast().getValue().text().contains("CI_POLLING"));
+      Map.Entry<Route, APIResponse> newer = reads.getLast();
+      newer.getKey().fulfill(new Route.FulfillOptions().setResponse(newer.getValue()));
       assertThat(getPage().locator("article .status")).containsText("out for review");
 
       getPage()
-          .waitForRequestFinished(
-              () -> held.get(0).fulfill(new Route.FulfillOptions().setResponse(read.get(0))));
+          .waitForRequestFinished(() ->
+              reads
+                  .getFirst()
+                  .getKey()
+                  .fulfill(new Route.FulfillOptions().setResponse(reads.getFirst().getValue())));
       getPage()
           .evaluate(
               "() => new Promise(done =>"

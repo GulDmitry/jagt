@@ -9,6 +9,7 @@ import static dev.jagt.orchestrator.board.TestStalledPollTaskBuilder.stalledPoll
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.job.tracker.TicketPrefetchJob;
@@ -631,6 +632,8 @@ class BoardCardTest extends BoardPageContext {
                       getBreakable().nowMillis())
                   .build());
       page.setViewportSize(1300, 190);
+      page.route("**/api/tasks", _ -> {});
+      page.route("**/api/tasks", Route::resume, new Page.RouteOptions().setTimes(1));
 
       page.navigate("http://localhost:" + getPort() + "/");
 
