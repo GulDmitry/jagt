@@ -144,10 +144,11 @@ router is asked only where no label matched and several projects are configured;
 
 ### Requirement: The open task has its six tabs
 The open task SHALL have the tabs Overview, Drafted review, Artifacts, Code, Diff and Session, in that order, in one row.
-The selected one is underlined, the card's verbs apart; Code and Diff have no button. Overview: status history, newest first.
-Session: the live terminal (`session-stream`) and the Keys row. Drafted review: the drafted replies. Artifacts: the worktree's
-documents (`Artifact`) now, in declared order, the picked one rendered. Code: the worktree, its header holding the one
-open-in-editor verb, drawn only where the task offers `code`. Diff: the change (`board-diff`).
+The selected one is underlined, the card's verbs apart; Code and Diff have no button.
+#### Scenario: What each tab holds
+- **WHEN** a tab is open **THEN** Overview shows the status history, newest first; Session the live terminal (`session-stream`), the Keys row
+- **AND** Drafted review shows the drafted replies; Artifacts the worktree's documents (`Artifact`) in declared order, the picked one rendered
+- **AND** Code shows the worktree, its header holding the one open-in-editor verb, drawn only where the task offers `code`; Diff the change (`board-diff`)
 #### Scenario: The views read as tabs
 - **WHEN** ABC-42's pane is open
 - **THEN** the six tabs stand in one row under the card, the selected one underlined

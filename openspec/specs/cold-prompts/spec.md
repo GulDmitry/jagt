@@ -28,7 +28,7 @@ working on it now, and the idle threshold.
 ### Requirement: A session's idle time is its last sign
 Idle SHALL count from `Session.idleSince`, the later of the session's halt and last sign (a hook, a tool use, a
 session-log line; never a repaint), in every phase, an open turn included: a turn alive signs within the lifetime.
-It never counts where the session has signed nothing. `SessionPhase.cold` is the one predicate every caller reads.
+It never counts where the session has signed nothing. `Liveness.cold` is the one predicate every caller reads.
 The record is persisted, so a restart of jagt never reads a cold session as warm.
 The first read after the start stamps its start.
 

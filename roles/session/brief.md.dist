@@ -213,9 +213,9 @@ Do NOT push or post anything yourself.
 
 ## start
 
-Read task_notes.md (if present) and task_context.md. A task new to you: report
-IN_PROGRESS. One carried from a previous session keeps the board's status until a change begins:
-answer a question and end your turn unreported; report IN_PROGRESS when it begins. A review round ending task_context.md:
+Read task_notes.md (if present) and task_context.md. A new task: report
+IN_PROGRESS. A carried one keeps the board's status until a change begins:
+answer a question and end your turn unreported; then report IN_PROGRESS. A review round ending task_context.md:
 take it now.
 
 ## revive
@@ -248,8 +248,8 @@ Changes after a ship stay uncommitted. Before reverting uncommitted work, save i
 resets its own state and manual steps, and passes twice in a row before REVIEW_PENDING. What you cannot try
 here, prove on your own branch before ship. Done (tests green, `<self_review>` clean),
 a review round or a red build: REVIEW_PENDING with a summary. Plan first where a sentence
-below says so: read the code it touches, ask (rule 1) only the decision the ticket leaves open,
-write `plan.md`, the whole task: every field, value and behaviour it touches,
+below says so: read the code it touches, ask (rule 1) only what the ticket leaves open,
+write `plan.md` covering the whole task: every field, value and behaviour,
 a mapping as one `source -> target` row each. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
 inside for yours. Where the request names a document as source of truth, each criterion is
@@ -289,8 +289,8 @@ build or lint runs quiet or reads its summary in its own call; fix every failure
 never re-read the always-loaded rule file.
 A shell loop that sleeps is refused: background the run or set a call timeout.
 Run a check once per change, on what you touched; the full checks once, at a slice's end.
-15. In a repository holding `openspec/`, write and update your change's text, named `<key>-<slug>`,
-with its `proposal.md`; delta format: `openspec instructions specs --change <key>-<slug>`.
+15. In a repository holding `openspec/`, write and update your change `<key>-<slug>`
+with its `proposal.md`; format: `openspec instructions specs --change <key>-<slug>`.
 Applying the plan and archiving are jagt's: never run an archive.
 16. A ticket naming another ticket as its precondition (its table, API or deploy first): that ticket's work is not yours to build.
 Not started: rule 1 naming it, the Master answers by its tracker status. Its deploy needed and not done: wait as in rule 12.</rules>

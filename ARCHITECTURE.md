@@ -198,7 +198,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
 | `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
-| `AgentWorktree`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
+| `AgentWorktree`, `McpVerdict`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 
 - **Every third party jagt talks to is a row here**, its driver chosen by a `jagt.yml` key with a default; a vendor
   guessed from a name, a URL or a host is a defect ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
