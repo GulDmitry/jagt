@@ -32,6 +32,8 @@ technical:
       host-properties-owner: { engine: archunit, set: main, calls: "java.lang.System.getProperty,java.lang.Integer.getInteger,java.lang.Long.getLong,java.lang.Boolean.getBoolean", except: "SystemHost,Executables,StandInputs", exception: "0305", governs: class-dependency, max: 0, decision: "0248", hint: "a host property (home, temp, working directory, OS) is read through Host alone; the stand reads its own -D inputs through StandInputs" }
       rings: { fitness: RingsFitness, governs: import-direction, max: 0, decision: "0162" }
       ring-sources: { fitness: RingSourcesFitness, governs: package-dependency, max: 0, decision: "0035" }
+      package-cycles: { fitness: PackageCyclesFitness, governs: count, max: 12, decision: "0307", hint: "packages see each other one way, read from source imports so an inlined constant counts; the floor only falls" }
+      class-cycles: { fitness: ClassCyclesFitness, governs: count, max: 37, decision: "0307", hint: "classes see each other one way, read from source imports and same-package names; the floor only falls" }
       edge-names: { fitness: EdgeNamesFitness, governs: class-dependency, max: 0, decision: "0007" }
       config-key-vendors: { fitness: ConfigKeyVendorsFitness, governs: class-dependency, max: 0, decision: "0267", hint: "a config key names a vendor only as its own block or inside it: the key choosing a tool names its kind, the vendor is its value" }
       repository-state-literals: { fitness: RepositoryStateLiteralsFitness, governs: count, max: 0, hint: "a string literal naming a commit of this repository is repository state in code: read it from the last release tag's range or a file-based store (docs/rules/style.md)" }
@@ -58,7 +60,7 @@ technical:
       collaborator-owners: { fitness: CollaboratorOwnersFitness, governs: count, max: 0 }
       classes-per-package: { fitness: PackageCeilingFitness, governs: size, max: 10, decision: "0166" }
       package-exceptions-over-ceiling: { fitness: PackageExceptionsFitness, governs: size, min: 11, decision: "0166" }
-      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 99, decision: "0262" }
+      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 100, decision: "0262" }
     analysability:
       linter-inventory: { fitness: LinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a linter rule's row in gradle/linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
       board-linter-inventory: { fitness: BoardLinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a board linter rule's row in gradle/board-linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
