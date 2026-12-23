@@ -104,7 +104,7 @@ const Row = ({ task, selected, changed, project, now }) => {
 };
 
 /** @param {Group & { selected?: string | null, changed: (task: CardTask) => boolean, now: number }} props */
-const Group = ({ name, kind, tasks, named, selected, changed, now }) =>
+const Group = ({ name, kind, tasks, selected, changed, now }) =>
   html`<section class=${`group ${kind}`} aria-label=${name}>
     ${when(
       name,
@@ -119,7 +119,6 @@ const Group = ({ name, kind, tasks, named, selected, changed, now }) =>
           task=${task}
           selected=${task.id === selected}
           changed=${changed(task)}
-          project=${named}
           now=${now}
         />`,
     )}
