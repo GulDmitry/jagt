@@ -20,7 +20,7 @@ technical:
       ports: { engine: archunit, kind: class, interface: true, package: "port..", governs: count, max: 60, decision: "0291" }
       single-use-indirections: { engine: archunit, set: all, kind: class, interface: true, measure: single-implementer, governs: count, max: 3, decision: "0176", hint: "an interface whose one implementer sits beside it, with no fake, is an indirection: fold it into the class; the floor only falls" }
       flag-arguments: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: flag-arguments, governs: count, max: 9, decision: "0176", hint: "a mode is a named value: an enum or two methods, never a boolean parameter; the floor only falls" }
-      static-helpers-on-components: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: static-helpers, governs: count, max: 16, decision: "0176", hint: "a helper a component exposes statically belongs to a holder of its own or to the type it reads; the floor only falls" }
+      static-helpers-on-components: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: static-helpers, governs: count, max: 14, decision: "0176", hint: "a helper a component exposes statically belongs to a holder of its own or to the type it reads; the floor only falls" }
       families-per-class: { engine: tool, tool: gradle, task: hotSpotFamilies, glob: build/hotspots/families-per-class.txt, measure: families-per-class, governs: count, max: 2, decision: "0302", hint: "a class fixed in more defect families in 30 days than the floor is a wide state holder: split it along its responsibilities; the floor only falls" }
       gradle-modules: { engine: scan, glob: "settings.gradle,fitness/settings.gradle", regex: "(?m)^include\\s+'([^']+)'", per: match, governs: count, max: 12, decision: "0176" }
       build-logic-files: { engine: scan, glob: "build-logic/**/*.{gradle,groovy},fitness/**/*.gradle", governs: count, max: 24, decision: "0176" }
@@ -61,7 +61,7 @@ technical:
       role-names-outside: { fitness: RoleNamesOutsideFitness, governs: class-dependency, max: 0, decision: "0203" }
       collaborator-owners: { fitness: CollaboratorOwnersFitness, governs: count, max: 0 }
       classes-per-package: { fitness: PackageCeilingFitness, governs: size, max: 10, decision: "0166" }
-      package-exceptions-over-ceiling: { fitness: PackageExceptionsFitness, governs: size, min: 11, decision: "0166" }
+      package-exceptions-over-ceiling: { fitness: PackageExceptionsFitness, governs: size, min: 17, decision: "0166" }
       dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 100, decision: "0262" }
     analysability:
       linter-inventory: { fitness: LinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a linter rule's row in gradle/linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
@@ -167,7 +167,7 @@ technical:
       constructors-called-from-main: { fitness: ConstructorsCalledFromMainFitness, governs: count, max: 0 }
       members-called-from-main: { fitness: MembersCalledFromMainFitness, governs: count, max: 0 }
       wither-defects: { fitness: WitherDefectsFitness, governs: count, max: 0 }
-      wither-count: { fitness: WitherCountFitness, governs: count, min: 81 }
+      wither-count: { fitness: WitherCountFitness, governs: count, min: 591 }
       guard-is-the-statecharts: { engine: scan, set: all, glob: "**/*Guard.java", except: "**/flow/**,**/dev/jagt/statechart/**", per: name, governs: count, max: 0, hint: "guard is the statechart's transition condition (flow/, dev.jagt.statechart): name a precondition, a check or a boundary (docs/rules/glossary.md)" }
     testability:
       probe-ignores-allowed-tools: { engine: scan, set: all, glob: "**/assistant/reach/*.java", per: file, regex: "\\.allowedTools\\(\\)", governs: count, max: 0, decision: "0318", hint: "the MCP probe judges the servers the seams name (RequiredMcpServers), never assistant.allowedTools, a tool permission" }

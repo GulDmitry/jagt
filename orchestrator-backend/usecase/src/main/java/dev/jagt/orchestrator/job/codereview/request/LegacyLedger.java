@@ -6,9 +6,15 @@ import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Posted;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Read;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Signalled;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Spent;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import tools.jackson.core.JacksonException;
 
 /**
  * The ledger as one file of mutable rows once stored it, read as entries: a row's heads are {@code
@@ -43,8 +49,25 @@ final class LegacyLedger {
     return entries;
   }
 
+  /** The requests the rows of {@code file} hold; none where it is absent or unparsed. */
+  static List<RequestLedger> rows(Path file) {
+    if (!Files.isRegularFile(file)) {
+      return List.of();
+    }
+    try {
+      return Stream.of(LedgerFile.MAPPER.readValue(Files.readString(file), Row[].class))
+          .map(row -> RequestLedger.of(row.url(), entries(row)))
+          .toList();
+    } catch (IOException unreadable) {
+      throw new UncheckedIOException("cannot read " + file, unreadable);
+    } catch (JacksonException unparsed) {
+      LedgerFile.aside(file, unparsed);
+      return List.of();
+    }
+  }
+
   /** What the code reviewer kept of one request before the ledger held entries. */
-  public record Row(
+  record Row(
       String url,
       String project,
       String taskId,
@@ -53,16 +76,15 @@ final class LegacyLedger {
       Signals signals,
       boolean ended) {
 
-    public Row {
+    Row {
       heads = List.copyOf(heads);
       keys = List.copyOf(keys);
     }
 
     /** The answers given per thread, the last counts read per note and the spend. */
-    public record Signals(
-        Map<String, Integer> answers, Map<String, String> counts, double costUsd) {
+    record Signals(Map<String, Integer> answers, Map<String, String> counts, double costUsd) {
 
-      public Signals {
+      Signals {
         answers = Map.copyOf(answers);
         counts = Map.copyOf(counts);
       }

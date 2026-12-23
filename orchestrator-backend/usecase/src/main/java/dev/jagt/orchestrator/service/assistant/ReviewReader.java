@@ -1,11 +1,12 @@
 package dev.jagt.orchestrator.service.assistant;
 
-import dev.jagt.orchestrator.port.agent.McpHealth;
-import dev.jagt.orchestrator.port.agent.McpVerdict;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.MergeRequestRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.protocol.read.ReviewRead;
+import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -82,23 +83,18 @@ public class ReviewReader {
           .addKeyValue("ref", url)
           .addKeyValue("cause", "exists=false")
           .addKeyValue("mcp", mcpWord(verdict))
-          .addKeyValue("servers", verdict instanceof McpVerdict.Down down ? joined(down) : "")
+          .addKeyValue("servers", String.join(", ", verdict.servers()))
           .log();
     }
     return facts;
   }
 
   private static String mcpWord(McpVerdict verdict) {
-    if (verdict instanceof McpVerdict.Down) {
-      return "down";
-    }
-    if (verdict instanceof McpVerdict.NoneDown) {
-      return "none-reported";
-    }
-    return verdict instanceof McpVerdict.NoneNamed ? "none-named" : "unknown";
-  }
-
-  private static String joined(McpVerdict.Down down) {
-    return String.join(", ", down.servers());
+    return switch (verdict.state()) {
+      case DOWN -> "down";
+      case NONE_DOWN -> "none-reported";
+      case NONE_NAMED -> "none-named";
+      case UNKNOWN -> "unknown";
+    };
   }
 }

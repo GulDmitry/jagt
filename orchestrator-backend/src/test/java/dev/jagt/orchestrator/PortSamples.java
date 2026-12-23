@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator;
 
-import dev.jagt.orchestrator.port.CurrentOrigin;
+import dev.jagt.orchestrator.flow.source.CurrentOrigin;
+import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.GitDistrust;
-import dev.jagt.orchestrator.port.MergedRefresh;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.SessionLog;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;

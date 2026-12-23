@@ -11,7 +11,6 @@ import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ForeignLinks;
@@ -95,7 +94,7 @@ final class ReportedState {
     if (!closesTurn) {
       return next;
     }
-    return TaskTurns.closed(stateService.reducer(), next);
+    return stateService.reducer().turns().turnClosed(next, next.standing().lastActiveAt());
   }
 
   private TaskState linked(

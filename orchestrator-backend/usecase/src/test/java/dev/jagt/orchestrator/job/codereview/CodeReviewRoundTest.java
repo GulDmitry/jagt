@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import static dev.jagt.orchestrator.job.codereview.TestChangeAnswerBuilder.changeAnswer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -12,8 +13,7 @@ import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
@@ -22,7 +22,6 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
@@ -80,10 +79,7 @@ class CodeReviewRoundTest {
                   "shop",
                   "",
                   List.of(new LedgerEntry.Read("e", LedgerEntry.Read.Coverage.REVIEWED))));
-      when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(RequestChange.defaults().withHeadSha("e")), TokenUsage.NONE));
+      when(notes.change("shop", other.url())).thenReturn(changeAnswer().build());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
 
@@ -99,10 +95,7 @@ class CodeReviewRoundTest {
                   "shop",
                   "",
                   List.of(new LedgerEntry.Failed("e", "the model timed out"))));
-      when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(RequestChange.defaults().withHeadSha("e")), TokenUsage.NONE));
+      when(notes.change("shop", other.url())).thenReturn(changeAnswer().build());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
 
@@ -127,11 +120,7 @@ class CodeReviewRoundTest {
     void newHeadOfA1200LineRequestWithFourReviewsIsNotReviewedAgain() {
       when(ledger.request(other.url())).thenReturn(fourReviews);
       when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      RequestChange.defaults().withHeadSha("e").withDiff("+x\n".repeat(1200))),
-                  TokenUsage.NONE));
+          .thenReturn(changeAnswer().withDiff("+x\n".repeat(1200)).build());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
 
@@ -142,11 +131,7 @@ class CodeReviewRoundTest {
     void newHeadOfA2000LineRequestWithFourReviewsIsStillReviewed() {
       when(ledger.request(other.url())).thenReturn(fourReviews);
       when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      RequestChange.defaults().withHeadSha("e").withDiff("+x\n".repeat(2000))),
-                  TokenUsage.NONE));
+          .thenReturn(changeAnswer().withDiff("+x\n".repeat(2000)).build());
       when(checkout.open(any(), any())).thenReturn(Optional.empty());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
@@ -158,10 +143,7 @@ class CodeReviewRoundTest {
     void diffPastTheLimitIsSkippedAndItsHeadCountsAsRead() {
       when(ledger.request(other.url())).thenReturn(nothing);
       when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(RequestChange.defaults().withHeadSha("e").withDiff("+x\n+y\n+z\n")),
-                  TokenUsage.NONE));
+          .thenReturn(changeAnswer().withDiff("+x\n+y\n+z\n").build());
 
       round.run(other, new Settings(true, true, 2, 2.55), "");
 
@@ -174,10 +156,13 @@ class CodeReviewRoundTest {
 
   @Nested
   class JudgementPosting {
+    private final SubjectCheckout.Open opened =
+        new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {});
+
     @Test
     void changeReadThatFailedIsHandedToThePanelAsTheJobsFailure() {
       when(ledger.request(other.url())).thenReturn(nothing);
-      Answer<RequestChange> failed = Answer.failed(TokenUsage.NONE, "the host refused");
+      var failed = changeAnswer().failed();
       when(notes.change("shop", other.url())).thenReturn(failed);
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
@@ -189,11 +174,7 @@ class CodeReviewRoundTest {
     void mergedRequestDropsItsJudgementUnreadAndUnposted() {
       when(ledger.request(other.url())).thenReturn(nothing);
       when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      RequestChange.defaults().withHeadSha("e").withState(RequestState.MERGED)),
-                  TokenUsage.NONE));
+          .thenReturn(changeAnswer().withState(RequestState.MERGED).build());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
 
@@ -204,11 +185,7 @@ class CodeReviewRoundTest {
     void closedRequestDropsItsJudgementUnreadAndUnposted() {
       when(ledger.request(other.url())).thenReturn(nothing);
       when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      RequestChange.defaults().withHeadSha("e").withState(RequestState.CLOSED)),
-                  TokenUsage.NONE));
+          .thenReturn(changeAnswer().withState(RequestState.CLOSED).build());
 
       round.run(other, new Settings(true, true, 5000, 2.55), "");
 
@@ -216,22 +193,16 @@ class CodeReviewRoundTest {
     }
 
     @Test
-    void readThatFailedLeavesAFailedEntryForTheHead() {
+    void readThatFailedLeavesFailedEntryForTheHead() {
       when(ledger.request(other.url())).thenReturn(nothing);
-      when(notes.change("shop", other.url()))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(RequestChange.defaults().withHeadSha("e").withDiff("+x\n")),
-                  TokenUsage.NONE));
-      try (var open = new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {})) {
-        when(checkout.open(any(), any())).thenReturn(Optional.of(open));
-        when(panel.review(any(), any(), any(), any()))
-            .thenReturn(RoundReviewer.Judgement.failed("the model timed out"));
+      when(notes.change("shop", other.url())).thenReturn(changeAnswer().withDiff("+x\n").build());
+      when(checkout.open(any(), any())).thenReturn(Optional.of(opened));
+      when(panel.review(any(), any(), any(), any()))
+          .thenReturn(RoundReviewer.Judgement.failed("the model timed out"));
 
-        round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55), "");
 
-        verify(panel).record(other, List.of(new LedgerEntry.Failed("e", "the model timed out")));
-      }
+      verify(panel).record(other, List.of(new LedgerEntry.Failed("e", "the model timed out")));
     }
 
     @Test
@@ -239,40 +210,34 @@ class CodeReviewRoundTest {
       String diff =
           "--- a/A.java\n+++ b/A.java\n@@ -1,2 +10,3 @@\n keep\n+int x = null;\n+int y = 2;\n";
       when(ledger.request(other.url())).thenReturn(nothing);
-      when(notes.change("shop", other.url()))
+      when(notes.change("shop", other.url())).thenReturn(changeAnswer().withDiff(diff).build());
+      when(checkout.open(any(), any())).thenReturn(Optional.of(opened));
+      when(panel.review(any(), any(), any(), any()))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(RequestChange.defaults().withHeadSha("e").withDiff(diff)),
-                  TokenUsage.NONE));
-      try (var open = new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {})) {
-        when(checkout.open(any(), any())).thenReturn(Optional.of(open));
-        when(panel.review(any(), any(), any(), any()))
-            .thenReturn(
-                new RoundReviewer.Judgement(
-                    "",
-                    Verdict.NOT_READY,
-                    List.of(
-                        new RoundReviewer.Finding(
-                            "A.java", "null here", "p", "wrong", "int x = null;", "npe")),
-                    "",
-                    List.of(),
-                    "",
-                    Press.NONE));
-        when(poster.post(any(), any()))
-            .thenReturn(
-                new NotePoster.Posting(
-                    NotePoster.Outcome.POSTED, List.of(new LedgerEntry.Posted("t", "k"))));
+              new RoundReviewer.Judgement(
+                  "",
+                  Verdict.NOT_READY,
+                  List.of(
+                      new RoundReviewer.Finding(
+                          "A.java", "null here", "p", "wrong", "int x = null;", "npe")),
+                  "",
+                  List.of(),
+                  "",
+                  Press.NONE));
+      when(poster.post(any(), any()))
+          .thenReturn(
+              new NotePoster.Posting(
+                  NotePoster.Outcome.POSTED, List.of(new LedgerEntry.Posted("t", "k"))));
 
-        round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55), "");
 
-        ArgumentCaptor<NotePoster.Note> note = ArgumentCaptor.captor();
-        verify(poster).post(any(), note.capture());
-        assertThat(note.getValue().anchor()).isEqualTo(new NoteAnchor("A.java", 11, "e"));
-        assertThat(note.getValue().replyTo()).isEmpty();
-        verify(panel).record(other, List.of(new LedgerEntry.Posted("t", "k")));
-        verify(panel)
-            .record(other, List.of(new LedgerEntry.Read("e", LedgerEntry.Read.Coverage.REVIEWED)));
-      }
+      ArgumentCaptor<NotePoster.Note> note = ArgumentCaptor.captor();
+      verify(poster).post(any(), note.capture());
+      assertThat(note.getValue().anchor()).isEqualTo(new NoteAnchor("A.java", 11, "e"));
+      assertThat(note.getValue().replyTo()).isEmpty();
+      verify(panel).record(other, List.of(new LedgerEntry.Posted("t", "k")));
+      verify(panel)
+          .record(other, List.of(new LedgerEntry.Read("e", LedgerEntry.Read.Coverage.REVIEWED)));
     }
   }
 }

@@ -232,7 +232,7 @@ public record ConfigFile(
   public record Outside(
       @Nullable TrackerConfig tracker,
       @Nullable String codeHost,
-      @Nullable String codeHostMcpServer,
+      @With(AccessLevel.NONE) @Nullable String codeHostMcpServer,
       @Nullable NotificationsConfig notifications) {}
 
   /** Where points are told: the channels, and the routes that send a point to them. */
@@ -745,7 +745,7 @@ public record ConfigFile(
       @Nullable String file,
       @With(AccessLevel.NONE) @Nullable String criteriaField,
       @With(AccessLevel.NONE) @Nullable Intake intake,
-      @Nullable String mcpServer) {
+      @With(AccessLevel.NONE) @Nullable String mcpServer) {
 
     private static final String FILE_WORKFLOW = "file";
 

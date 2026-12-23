@@ -8,7 +8,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -66,6 +67,7 @@ class ReviewReaderTest {
 
   @Test
   void believesHostSayingThereIsNoSuchRequestWithoutPayingToHearItAgain() {
+    when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
         .thenReturn(
             new Answer<>(
@@ -105,6 +107,7 @@ class ReviewReaderTest {
 
   @Test
   void asksWhichMcpServersAreDownWhenPaidReadDeniesTheRequest() {
+    when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
     when(assistants.codeHost().readMergeRequest("https://other.example.com/g/p/-/merge_requests/7"))
         .thenReturn(
             new Answer<>(Optional.of(new MergeRequestFacts(false, "", "", "")), TokenUsage.NONE));

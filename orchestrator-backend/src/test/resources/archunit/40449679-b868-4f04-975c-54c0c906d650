@@ -137,7 +137,6 @@ Method <dev.jagt.orchestrator.service.ConfigFile.withNotifications(dev.jagt.orch
 Method <dev.jagt.orchestrator.service.ConfigFile.withRoles(java.util.Map)> does not satisfy be called from main in (ConfigFile.java:719)
 Method <dev.jagt.orchestrator.service.ConfigFile.withTracker(dev.jagt.orchestrator.service.ConfigFile$TrackerConfig)> does not satisfy be called from main in (ConfigFile.java:739)
 Method <dev.jagt.orchestrator.service.ConfigFile.withViewer(dev.jagt.orchestrator.service.ConfigFile$ViewerConfig)> does not satisfy be called from main in (ConfigFile.java:67)
-Method <dev.jagt.orchestrator.service.deploy.DeployTargets.deployBranch(java.lang.String)> does not satisfy be called from main in (DeployTargets.java:82)
 Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withFetchable(java.util.List)> does not satisfy be called from main in (ReadScopes.java:36)
 Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withGit(boolean)> does not satisfy be called from main in (ReadScopes.java:34)
 Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withLooking(java.util.List)> does not satisfy be called from main in (ReadScopes.java:38)

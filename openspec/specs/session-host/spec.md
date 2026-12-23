@@ -73,9 +73,9 @@ Startup SHALL warn once per old key written, naming its new key and that release
 
 ### Requirement: A session's liveness is one value derived from its stored signs
 `flow/session/Liveness` SHALL be the only place that names a session's phase, a pure function of the signs the reducer stored on the task
-([0316](../../../docs/decisions/0316-session-liveness-is-one-value-derived-from-signs.md)). A hook event, or for a CLI with none its driver
-reading its own log and the window's process, SHALL reach the reducer as the same `SessionSign`. The reducer SHALL drop a sign read off a session
-that has since started over.
+([0316](../../../docs/decisions/0316-session-liveness-is-one-value-derived-from-signs.md)). A hook event SHALL reach the reducer as a `SessionSign`.
+For a CLI with no hook, its driver reading its own log and the window's process SHALL reach it as the same `SessionSign`.
+The reducer SHALL drop a sign read off a session that has since started over.
 #### Scenario: One sign sequence, one phase
 - **WHEN** a halt and a later quiet are stored on ABC-42's session, in any order of arrival, and the backend restarts
 - **THEN** every reader gets the same phase from `Liveness.phase`

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port;
 
 /** Whether the review before a task's ship has settled the change as it stands. */
+@FunctionalInterface
 public interface ShipReadiness {
 
   /**

@@ -17,6 +17,10 @@ gradle.projectsEvaluated {
         dependsOn 'cyclonedxBom'
         sbom = layout.buildDirectory.file('reports/sbom/jagt.cdx.json')
     }
+    // The functions read build-logic's compiled main and test classes too, so they are built before the run.
+    tasks.named('fitnessFitnessFunctions') {
+        dependsOn gradle.includedBuild('build-logic').task(':testClasses')
+    }
 }
 
 dev.jagt.gradle.checkscope.CheckScope.registerOn(project)

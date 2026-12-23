@@ -33,7 +33,7 @@ final class Resolving {
               unarmed(task));
       case HostMove.RequestLinked links -> {
         TaskState after =
-            Applying.linked(
+            Linking.linked(
                 task,
                 new TaskEffect.LinksRequests(links.byProject(), links.url(), links.newRound()),
                 0);

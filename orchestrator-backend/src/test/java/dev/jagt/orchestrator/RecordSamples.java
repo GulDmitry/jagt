@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator;
 
+import dev.jagt.orchestrator.flow.ConfiguredReach;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.task.review.RoundKey;
 import java.lang.invoke.MethodHandleProxies;
 import java.lang.invoke.MethodHandles;
@@ -44,6 +46,9 @@ public final class RecordSamples {
           Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
           Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
           Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
+          Map.entry(
+              ConfiguredReach.class,
+              variant -> (ConfiguredReach) _ -> Facts.Reach.defaults().withScenarios(variant == 1)),
           Map.entry(List.class, variant -> List.of("v" + variant)),
           Map.entry(Set.class, variant -> Set.of("v" + variant)),
           Map.entry(

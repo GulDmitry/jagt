@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.service.assistant;
 
-import dev.jagt.orchestrator.port.agent.McpHealth;
-import dev.jagt.orchestrator.port.agent.McpVerdict;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
+import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -43,11 +44,11 @@ public class TicketReader {
       return answer;
     }
     McpVerdict verdict = mcp.verdict();
-    if (verdict instanceof McpVerdict.Down down) {
+    if (verdict.isDown()) {
       log.atError()
           .setMessage("mcp servers down")
           .addKeyValue("ref", ticketRef)
-          .addKeyValue("servers", String.join(", ", down.servers()))
+          .addKeyValue("servers", String.join(", ", verdict.servers()))
           .log();
     }
     if (answer.facts().isEmpty() && answer.failure().isBlank()) {
@@ -58,16 +59,13 @@ public class TicketReader {
 
   private static String mcpSentence(McpVerdict verdict) {
     String fix = "; see docs/installation.md#mcp-access-comes-first";
-    if (verdict instanceof McpVerdict.Down down) {
-      return "MCP server down: " + String.join(", ", down.servers()) + fix;
-    }
-    if (verdict instanceof McpVerdict.NoneDown) {
-      return "no MCP server is down, so the tracker's tool answered nothing" + fix;
-    }
-    if (verdict instanceof McpVerdict.NoneNamed) {
-      return "no seam names an MCP server (tracker.mcpServer), so none was judged" + fix;
-    }
-    return "MCP health could not be established" + fix;
+    return switch (verdict.state()) {
+      case DOWN -> "MCP server down: " + String.join(", ", verdict.servers()) + fix;
+      case NONE_DOWN -> "no MCP server is down, so the tracker's tool answered nothing" + fix;
+      case NONE_NAMED ->
+          "no seam names an MCP server (tracker.mcpServer), so none was judged" + fix;
+      case UNKNOWN -> "MCP health could not be established" + fix;
+    };
   }
 
   public void charge(String taskId, TokenUsage usage) {

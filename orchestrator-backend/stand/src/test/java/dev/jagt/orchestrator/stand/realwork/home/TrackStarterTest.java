@@ -62,7 +62,8 @@ class TrackStarterTest {
     assertThat(yml)
         .contains("    shelf-api:\n      path: /home/run/checkouts/shelf-api\n")
         .contains("  multiplexer: tmux\n")
-        .contains("    mode: take\n    workflow: file\n    file: \"/home/run/TICKETS.md\"\n")
+        .contains("    mode: take\n    workflow: file\n")
+        .contains("    file: \"/home/run/TICKETS.md\"\n")
         .contains("    startStatus: open\n")
         .contains("    mode: password\n    passwordHash: \"${file:/home/run/password-hash}\"\n");
   }

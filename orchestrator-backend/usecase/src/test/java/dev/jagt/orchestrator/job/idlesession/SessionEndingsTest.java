@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.WorktreeRemoval;
@@ -54,7 +55,7 @@ class SessionEndingsTest {
     Session after = state.task("ABC-42").orElseThrow().work().session();
     assertThat(Liveness.phase(after)).isEqualTo(SessionPhase.GONE);
     assertThat(after.halt()).extracting(Session.Halt::cause).isEqualTo(Liveness.IDLE_ENDED);
-    assertThat(Liveness.silent(state.task("ABC-42").orElseThrow())).isFalse();
+    assertThat(Silence.silent(state.task("ABC-42").orElseThrow())).isFalse();
   }
 
   @Test

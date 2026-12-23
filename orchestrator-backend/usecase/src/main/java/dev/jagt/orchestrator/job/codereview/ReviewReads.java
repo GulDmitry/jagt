@@ -20,9 +20,6 @@ public class ReviewReads {
   private final RoundReader rounds;
   private final JobFaults faults;
 
-  /** A judgement and the entry that charges its read to the request. */
-  record Charged(Judgement judged, LedgerEntry spent) {}
-
   Charged read(RoundReviewer.Round round) {
     Answer<Judgement> read = rounds.read(round);
     return new Charged(
@@ -40,4 +37,7 @@ public class ReviewReads {
     }
     return judged;
   }
+
+  /** A judgement and the entry that charges its read to the request. */
+  record Charged(Judgement judged, LedgerEntry spent) {}
 }

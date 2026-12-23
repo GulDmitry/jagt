@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import static dev.jagt.orchestrator.job.TestPollingTaskBuilder.pollingTask;
 import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.autoReviewScheduler;
+import static dev.jagt.orchestrator.job.review.TestUnattendedMovesTaskBuilder.unattendedMovesTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,22 +19,16 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class AutoReviewSchedulerTest {
-
   @TempDir private Path root;
 
   private StateService state;
@@ -122,21 +117,7 @@ class AutoReviewSchedulerTest {
 
   @Test
   void sweepsNothingWhereTheTaskMadeTwentyUnattendedMovesInTheHour() {
-    List<StatusChange> moves =
-        java.util.stream.IntStream.range(0, 20)
-            .mapToObj(i ->
-                new StatusChange(TaskStatus.CI_POLLING, now - 1_000L - i, ActionOrigin.AUTO_REVIEW))
-            .toList();
-    state.putTask(
-        "ABC-1",
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
-            .standing(sb -> sb.history(moves))
-            .round(rb ->
-                rb.autoReview(true)
-                    .mrCreatedAt(due.round().mrCreatedAt())
-                    .lastPolledAt(due.round().lastPolledAt()))
-            .build());
+    state.putTask("ABC-1", unattendedMovesTask(now, due).build());
 
     scheduler.run();
 

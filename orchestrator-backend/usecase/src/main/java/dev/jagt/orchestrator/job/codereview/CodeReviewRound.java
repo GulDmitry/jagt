@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.codereview.request.DiffAnchors;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
+import dev.jagt.orchestrator.job.codereview.request.head.DiffAnchors;
+import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -73,10 +74,7 @@ public class CodeReviewRound {
           .log();
       return;
     }
-    List<String> heads = request.heads();
-    if (heads.contains(change.headSha())
-        || request.failed(change.headSha())
-        || heads.size() >= allowed(change)) {
+    if (settled(request, change)) {
       return;
     }
     if (change.diff().lines().count() > settings.maxDiffLines()) {
@@ -89,6 +87,13 @@ public class CodeReviewRound {
       return;
     }
     judge(subject, change, model);
+  }
+
+  private static boolean settled(RequestLedger request, RequestChange change) {
+    List<String> heads = request.heads();
+    return heads.contains(change.headSha())
+        || request.failed(change.headSha())
+        || heads.size() >= allowed(change);
   }
 
   static int allowed(RequestChange change) {
@@ -147,10 +152,8 @@ public class CodeReviewRound {
 
   private NotePoster.Posting postOne(Subject subject, RequestChange change, Finding finding) {
     String head = change.headSha();
-    String key =
-        NotePoster.digest(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
-    String threadKey =
-        NotePoster.digest(subject.url(), finding.file(), finding.anchor(), finding.kind());
+    String key = Digests.of(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
+    String threadKey = Digests.of(subject.url(), finding.file(), finding.anchor(), finding.kind());
     int line = DiffAnchors.lineOf(change.diff(), finding.file(), finding.anchor());
     return poster.post(
         subject,

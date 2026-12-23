@@ -10,10 +10,6 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
 import dev.jagt.orchestrator.task.review.AiLine;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,27 +26,11 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class NotePoster {
 
-  private static final int DIGEST_LENGTH = 16;
   public static final String MARKER = "jagt-review:";
   private static final String THREAD_MARKER = "jagt-thread:";
 
   private final RequestNotes notes;
   private final ReviewLedger ledger;
-
-  /**
-   * What one post says. {@code thread} is the thread the note belongs to: the digest of its finding
-   * for a note on the request, the host's thread id for an answer to {@code replyTo}.
-   */
-  public record Note(
-      String head, String key, String thread, String text, String replyTo, NoteAnchor anchor) {}
-
-  /** How a post ended and the entries it leaves. */
-  public record Posting(Outcome outcome, List<LedgerEntry> entries) {
-
-    static Posting of(Outcome outcome) {
-      return new Posting(outcome, List.of());
-    }
-  }
 
   /**
    * A note on the request for one finding, on the line the anchor names where it names one, or an
@@ -70,7 +50,11 @@ public class NotePoster {
     if (read.facts().isEmpty()) {
       return Posting.of(Outcome.FAILED);
     }
-    if (read.facts().get().stream().anyMatch(held -> held.body().contains(MARKER + note.key()))) {
+    return postUnheld(subject, note, read.facts().get());
+  }
+
+  private Posting postUnheld(Subject subject, Note note, List<RequestNote> read) {
+    if (read.stream().anyMatch(held -> held.body().contains(MARKER + note.key()))) {
       return held(note);
     }
     boolean onRequest = note.replyTo().isBlank();
@@ -78,7 +62,7 @@ public class NotePoster {
       reportUnposted(subject, "the finding has no line of the diff", "no note is posted");
       return Posting.of(Outcome.SKIPPED);
     }
-    if (onRequest && openThreadSays(read.facts().get(), note.thread())) {
+    if (onRequest && openThreadSays(read, note.thread())) {
       return held(note);
     }
     Answer<String> posted =
@@ -136,22 +120,24 @@ public class NotePoster {
         .log();
   }
 
-  /** The short digest that makes a note, an answer or a brief the same one in a later run. */
-  public static String digest(String... parts) {
-    try {
-      byte[] hash =
-          MessageDigest.getInstance("SHA-256")
-              .digest(String.join("\u0000", parts).getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(hash).substring(0, DIGEST_LENGTH);
-    } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException(
-          "SHA-256 is part of every JVM, parts: " + parts.length, missing);
-    }
-  }
-
   static String body(String text, String key, String threadKey) {
     String thread = threadKey.isBlank() ? "" : "\n<!-- " + THREAD_MARKER + threadKey + " -->";
     return AiLine.TEXT + "\n\n" + text.strip() + "\n\n<!-- " + MARKER + key + " -->" + thread;
+  }
+
+  /**
+   * What one post says. {@code thread} is the thread the note belongs to: the digest of its finding
+   * for a note on the request, the host's thread id for an answer to {@code replyTo}.
+   */
+  public record Note(
+      String head, String key, String thread, String text, String replyTo, NoteAnchor anchor) {}
+
+  /** How a post ended and the entries it leaves. */
+  public record Posting(Outcome outcome, List<LedgerEntry> entries) {
+
+    static Posting of(Outcome outcome) {
+      return new Posting(outcome, List.of());
+    }
   }
 
   /** How a post ended; only {@code POSTED} wrote to the host. */

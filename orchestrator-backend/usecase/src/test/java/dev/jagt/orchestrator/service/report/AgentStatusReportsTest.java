@@ -18,7 +18,6 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -77,6 +76,63 @@ class AgentStatusReportsTest {
 
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEW_PENDING);
+  }
+
+  @Test
+  void readsTheOutcomeFromTheArgumentWhenTheMessageCarriesNoMarker() {
+    state.putTask("ABC-1", inProgress);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    reports.report(
+        new AgentStatusMessage(
+            "IN_PROGRESS", "which cache should this use", "question", null, Map.of()),
+        "ABC-1");
+
+    assertThat(state.task("ABC-1").orElseThrow().standing().report())
+        .isEqualTo(AgentReport.QUESTION);
+  }
+
+  @Test
+  void recordsRoundWithDiffWhenTheWorktreeContradictsNoChangesClaim() {
+    state.putTask("ABC-1", agentStatusReports().openRequestTask());
+    when(worktreeChanges.anyUncommitted(any())).thenReturn(true);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    reports.report(
+        new AgentStatusMessage("REVIEW_PENDING", "already handled", "no_changes", null, Map.of()),
+        "ABC-1");
+
+    assertThat(state.task("ABC-1").orElseThrow().standing().report()).isEqualTo(AgentReport.PLAIN);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"no_changes", "no-changes", "no changes"})
+  void keepsNoChangesRoundThatTheWorktreeBearsOut(String outcome) {
+    state.putTask("ABC-1", agentStatusReports().openRequestTask());
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    reports.report(
+        new AgentStatusMessage("REVIEW_PENDING", "already handled", outcome, null, Map.of()),
+        "ABC-1");
+
+    TaskState after = state.task("ABC-1").orElseThrow();
+    assertThat(after.standing().report()).isEqualTo(AgentReport.NO_CHANGES);
+    assertThat(after.standing().message()).isEqualTo("already handled");
+  }
+
+  @Test
+  void marksQuestionStoppedOnDeniedCallAsPermissionOnlyTheHumanGrants() {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    reports.report(
+        new AgentStatusMessage(
+            "IN_PROGRESS", "edits in the deploy worktree denied", "permission", null, Map.of()),
+        "ABC-1");
+
+    TaskState after = state.task("ABC-1").orElseThrow();
+    assertThat(after.standing().report()).isEqualTo(AgentReport.PERMISSION);
+    assertThat(after.standing().message()).isEqualTo("edits in the deploy worktree denied");
   }
 
   @Nested
@@ -193,77 +249,6 @@ class AgentStatusReportsTest {
 
       assertThat(state.task("ABC-1").orElseThrow().work().turnOrNone().open()).isFalse();
       assertThat(state.task("ABC-2").orElseThrow().work().turnOrNone().open()).isTrue();
-    }
-  }
-
-  @Nested
-  class Outcomes {
-    @Test
-    void readsTheOutcomeFromTheArgumentWhenTheMessageCarriesNoMarker() {
-      state.putTask("ABC-1", inProgress);
-      when(configService.load()).thenReturn(ConfigFile.defaults());
-
-      reports.report(
-          new AgentStatusMessage(
-              "IN_PROGRESS", "which cache should this use", "question", null, Map.of()),
-          "ABC-1");
-
-      assertThat(state.task("ABC-1").orElseThrow().standing().report())
-          .isEqualTo(AgentReport.QUESTION);
-    }
-
-    @Test
-    void recordsRoundWithDiffWhenTheWorktreeContradictsNoChangesClaim() {
-      state.putTask(
-          "ABC-1",
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
-              .ticket(tb -> tb.alias("a1"))
-              .build());
-      when(worktreeChanges.anyUncommitted(any())).thenReturn(true);
-      when(configService.load()).thenReturn(ConfigFile.defaults());
-
-      reports.report(
-          new AgentStatusMessage("REVIEW_PENDING", "already handled", "no_changes", null, Map.of()),
-          "ABC-1");
-
-      assertThat(state.task("ABC-1").orElseThrow().standing().report())
-          .isEqualTo(AgentReport.PLAIN);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"no_changes", "no-changes", "no changes"})
-    void keepsNoChangesRoundThatTheWorktreeBearsOut(String outcome) {
-      state.putTask(
-          "ABC-1",
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
-              .ticket(tb -> tb.alias("a1"))
-              .build());
-      when(configService.load()).thenReturn(ConfigFile.defaults());
-
-      reports.report(
-          new AgentStatusMessage("REVIEW_PENDING", "already handled", outcome, null, Map.of()),
-          "ABC-1");
-
-      TaskState after = state.task("ABC-1").orElseThrow();
-      assertThat(after.standing().report()).isEqualTo(AgentReport.NO_CHANGES);
-      assertThat(after.standing().message()).isEqualTo("already handled");
-    }
-
-    @Test
-    void marksQuestionStoppedOnDeniedCallAsPermissionOnlyTheHumanGrants() {
-      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
-      when(configService.load()).thenReturn(ConfigFile.defaults());
-
-      reports.report(
-          new AgentStatusMessage(
-              "IN_PROGRESS", "edits in the deploy worktree denied", "permission", null, Map.of()),
-          "ABC-1");
-
-      TaskState after = state.task("ABC-1").orElseThrow();
-      assertThat(after.standing().report()).isEqualTo(AgentReport.PERMISSION);
-      assertThat(after.standing().message()).isEqualTo("edits in the deploy worktree denied");
     }
   }
 }

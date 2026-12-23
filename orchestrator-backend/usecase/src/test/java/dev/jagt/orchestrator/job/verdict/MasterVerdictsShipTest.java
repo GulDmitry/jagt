@@ -5,8 +5,6 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -21,9 +19,7 @@ import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +29,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class MasterVerdictsShipTest {
-
   @TempDir private Path root;
 
   private MasterShip ship;
@@ -106,28 +101,6 @@ class MasterVerdictsShipTest {
     boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
 
     assertThat(moved).isFalse();
-  }
-
-  @Test
-  void waitsOnTheRequestsChecksWhereTheRequestAlreadyHoldsEverything() throws Exception {
-    TaskState shipped =
-        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .repos(
-                List.of(
-                    TaskRepo.of("proj", root.toString())
-                        .withMrUrl("https://gitlab.example/g/p/-/merge_requests/7")))
-            .build();
-    state.putTask("ABC-1", shipped);
-    when(ship.ship("ABC-1", shipped)).thenReturn(ShipResult.HOLDS_EVERYTHING);
-
-    boolean moved = verdicts.act("ABC-1", shipped, ready, acting);
-
-    assertThat(moved).isTrue();
-    verify(statusReports)
-        .report(
-            eq(TaskStatus.CI_POLLING),
-            contains("https://gitlab.example/g/p/-/merge_requests/7"),
-            eq("ABC-1"));
   }
 
   @Test

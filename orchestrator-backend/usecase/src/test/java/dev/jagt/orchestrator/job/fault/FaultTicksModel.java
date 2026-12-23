@@ -30,7 +30,7 @@ final class FaultTicksModel {
     this.services = services;
     this.ports = ports;
     this.tick = tick;
-    doAnswer(_ -> swept()).when(ports.getSweep()).sweep(anyString());
+    doAnswer(_ -> swept()).when(ports.getCapabilities().getSweep()).sweep(anyString());
   }
 
   void polled() {

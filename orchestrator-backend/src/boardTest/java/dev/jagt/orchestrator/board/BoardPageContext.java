@@ -5,9 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.BrowserContext;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
@@ -42,7 +40,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     })
 @Import({FakeBreakableJob.class, FakeRefusingProcesses.Wiring.class})
 @ExtendWith({BoardBrowser.class, FakeRefusingProcesses.Check.class})
-class BoardPageContext extends BoardServicesModel {
+class BoardPageContext extends BoardInputModel {
 
   @MockitoBean private UserNotifier userNotifier;
 
@@ -97,17 +95,6 @@ class BoardPageContext extends BoardServicesModel {
         alphaTask(key, TaskStatus.REVIEW_PENDING)
             .repos(List.of(alphaRepo(key).withMrUrl("https://host.example/mr/7")))
             .build());
-  }
-
-  void ask(Page asking, String question) {
-    asking.keyboard().press("Control+k");
-    asking.locator("#ask").fill(question);
-    asking.locator("#ask").press("Enter");
-  }
-
-  Locator button(Page within, String name) {
-    return within.getByRole(
-        AriaRole.BUTTON, new Page.GetByRoleOptions().setName(name).setExact(true));
   }
 
   Page openLiveBoard() {

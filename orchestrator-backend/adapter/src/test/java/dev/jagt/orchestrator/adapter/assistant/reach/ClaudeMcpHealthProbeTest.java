@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
+import static dev.jagt.orchestrator.adapter.assistant.reach.TestClaudeMcpProbeBuilder.claudeMcpProbe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,14 +16,13 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.port.agent.McpVerdict;
-import dev.jagt.orchestrator.port.agent.RequiredMcpServer;
-import dev.jagt.orchestrator.port.agent.RequiredMcpServers;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServer;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
-import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -56,18 +56,11 @@ class ClaudeMcpHealthProbeTest {
                   new RequiredMcpServer("codeHost", "web", "acme gitlab"),
                   new RequiredMcpServer("tracker", "", "acme tracker")));
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
       assertThat(verdict)
           .isEqualTo(
-              new McpVerdict.Down(
+              McpVerdict.down(
                   List.of(
                       "acme gitlab (Failed to connect)", "acme tracker (Needs authentication)")));
     }
@@ -94,16 +87,9 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       Reach reach = mock(Reach.class);
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  reach,
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, reach).verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.NoneDown());
+      assertThat(verdict).isEqualTo(McpVerdict.noneDown());
       verify(reach, never()).lost(any());
     }
 
@@ -119,13 +105,7 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       Reach reach = mock(Reach.class);
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              reach,
-              FakeHost.machine())
-          .verdict();
+      claudeMcpProbe().build(runner, required, reach).verdict();
 
       verify(reach)
           .lost(
@@ -150,13 +130,7 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
       Reach reach = mock(Reach.class);
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              reach,
-              FakeHost.machine())
-          .verdict();
+      claudeMcpProbe().build(runner, required, reach).verdict();
 
       verify(reach)
           .lost(
@@ -181,13 +155,7 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       Reach reach = mock(Reach.class);
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              reach,
-              FakeHost.machine())
-          .verdict();
+      claudeMcpProbe().build(runner, required, reach).verdict();
 
       verify(reach).reached("claude-mcp", "acme gitlab");
     }
@@ -198,22 +166,16 @@ class ClaudeMcpHealthProbeTest {
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
-                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+                  0, "acme gitlab: https://mcp.example.com/other - ✔ Connected\n", ""));
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all())
-          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "api", "acme gitlab")));
       Reach reach = mock(Reach.class);
       when(reach.standing())
           .thenReturn(
               List.of(new ReachLost("claude-mcp", "mcp", List.of("claude"), "MCP server down")));
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              reach,
-              FakeHost.machine())
-          .verdict();
+      claudeMcpProbe().build(runner, required, reach).verdict();
 
       verify(reach).reached("", "claude-mcp", "mcp");
     }
@@ -229,16 +191,9 @@ class ClaudeMcpHealthProbeTest {
       when(required.all())
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.Down(List.of("acme gitlab (not listed)")));
+      assertThat(verdict).isEqualTo(McpVerdict.down(List.of("acme gitlab (not listed)")));
     }
 
     @Test
@@ -255,18 +210,13 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("tracker", "", "plugin:acme-tracker:tracker")));
 
       var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(
-                      new ClaudeProperties("", "", "", List.of("acme-tracker@market")),
-                      AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
+          claudeMcpProbe()
+              .withClaude(new ClaudeProperties("", "", "", List.of("acme-tracker@market")))
+              .build(runner, required, mock(Reach.class))
               .verdict();
 
       assertThat(verdict)
-          .isEqualTo(new McpVerdict.Down(List.of("plugin:acme-tracker:tracker (disabled)")));
+          .isEqualTo(McpVerdict.down(List.of("plugin:acme-tracker:tracker (disabled)")));
     }
 
     @Test
@@ -275,19 +225,14 @@ class ClaudeMcpHealthProbeTest {
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
-                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+                  0, "acme gitlab: https://mcp.example.com/gl - ✔ Connected\n", ""));
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all())
-          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "docs", "acme gitlab")));
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(
-                  new ClaudeProperties("other-cli", "", "", List.of()),
-                  AssistantProperties.empty()),
-              required,
-              mock(Reach.class),
-              FakeHost.machine())
+      claudeMcpProbe()
+          .withClaude(new ClaudeProperties("other-cli", "", "", List.of()))
+          .build(runner, required, mock(Reach.class))
           .verdict();
 
       verify(runner)
@@ -303,16 +248,9 @@ class ClaudeMcpHealthProbeTest {
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all()).thenReturn(List.of());
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.NoneNamed());
+      assertThat(verdict).isEqualTo(McpVerdict.noneNamed());
       verifyNoInteractions(runner);
     }
 
@@ -323,18 +261,13 @@ class ClaudeMcpHealthProbeTest {
       when(required.all()).thenReturn(List.of());
 
       var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(
-                      ClaudeProperties.defaults(),
-                      AssistantProperties.empty()
-                          .withAllowedTools(List.of("mcp__claude_ai_gitlab"))),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
+          claudeMcpProbe()
+              .withAssistant(
+                  AssistantProperties.empty().withAllowedTools(List.of("mcp__claude_ai_gitlab")))
+              .build(runner, required, mock(Reach.class))
               .verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.NoneNamed());
+      assertThat(verdict).isEqualTo(McpVerdict.noneNamed());
       verifyNoInteractions(runner);
     }
 
@@ -349,13 +282,7 @@ class ClaudeMcpHealthProbeTest {
                   new ReachLost("claude-mcp", "acme gitlab", List.of("claude"), "down"),
                   new ReachLost("gh", "git.example.invalid", List.of(), "signed out")));
 
-      new ClaudeMcpHealthProbe(
-              mock(ProcessRunner.class),
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              reach,
-              FakeHost.machine())
-          .verdict();
+      claudeMcpProbe().build(mock(ProcessRunner.class), required, reach).verdict();
 
       verify(reach).reached("", "claude-mcp", "acme gitlab");
       verify(reach, never()).reached("", "gh", "git.example.invalid");
@@ -373,16 +300,9 @@ class ClaudeMcpHealthProbeTest {
       when(required.all())
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
+      assertThat(verdict).isEqualTo(McpVerdict.unknown());
     }
 
     @Test
@@ -395,13 +315,7 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
       try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
-        new ClaudeMcpHealthProbe(
-                runner,
-                new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                required,
-                mock(Reach.class),
-                FakeHost.machine())
-            .verdict();
+        claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
         assertThat(log.events()).extracting(ILoggingEvent::getLevel).doesNotContain(Level.ERROR);
       }
@@ -416,18 +330,11 @@ class ClaudeMcpHealthProbeTest {
                   0, "No MCP servers configured. Use `claude mcp add` to add one.", ""));
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all())
-          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+          .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
+      assertThat(verdict).isEqualTo(McpVerdict.unknown());
     }
 
     @Test
@@ -438,18 +345,14 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
       var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(
-                      ClaudeProperties.defaults(),
-                      AssistantProperties.empty()
-                          .withMcpConfig("{\"mcpServers\":{\"acme\":{\"command\":\"x\"}}}")),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
+          claudeMcpProbe()
+              .withAssistant(
+                  AssistantProperties.empty()
+                      .withMcpConfig("{\"mcpServers\":{\"acme\":{\"command\":\"x\"}}}"))
+              .build(runner, required, mock(Reach.class))
               .verdict();
 
-      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
+      assertThat(verdict).isEqualTo(McpVerdict.unknown());
       verifyNoInteractions(runner);
     }
 
@@ -460,14 +363,9 @@ class ClaudeMcpHealthProbeTest {
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
       try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
-        new ClaudeMcpHealthProbe(
-                mock(ProcessRunner.class),
-                new ClaudeMcpSettings(
-                    ClaudeProperties.defaults(),
-                    AssistantProperties.empty().withMcpConfig("/opt/acme/servers.json")),
-                required,
-                mock(Reach.class),
-                FakeHost.machine())
+        claudeMcpProbe()
+            .withAssistant(AssistantProperties.empty().withMcpConfig("/opt/acme/servers.json"))
+            .build(mock(ProcessRunner.class), required, mock(Reach.class))
             .verdict();
 
         assertThat(log.events())
@@ -499,17 +397,9 @@ class ClaudeMcpHealthProbeTest {
       when(required.all())
           .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
 
-      var verdict =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  required,
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .verdict();
+      var verdict = claudeMcpProbe().build(runner, required, mock(Reach.class)).verdict();
 
-      assertThat(verdict)
-          .isEqualTo(new McpVerdict.Down(List.of("acme tracker (Failed to connect)")));
+      assertThat(verdict).isEqualTo(McpVerdict.down(List.of("acme tracker (Failed to connect)")));
     }
 
     @Test
@@ -518,17 +408,11 @@ class ClaudeMcpHealthProbeTest {
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
-                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+                  0, "acme gitlab: https://mcp.example.com/v2/gitlab - ✔ Connected\n", ""));
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all())
-          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
-      var probe =
-          new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              mock(Reach.class),
-              FakeHost.machine());
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "shop", "acme gitlab")));
+      var probe = claudeMcpProbe().build(runner, required, mock(Reach.class));
 
       probe.verdict();
       var servers = probe.servers();
@@ -553,13 +437,7 @@ class ClaudeMcpHealthProbeTest {
       when(required.all())
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")))
           .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
-      var probe =
-          new ClaudeMcpHealthProbe(
-              runner,
-              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-              required,
-              mock(Reach.class),
-              FakeHost.machine());
+      var probe = claudeMcpProbe().build(runner, required, mock(Reach.class));
 
       probe.verdict();
       probe.verdict();
@@ -581,12 +459,8 @@ class ClaudeMcpHealthProbeTest {
                   ""));
 
       var servers =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
-                  mock(RequiredMcpServers.class),
-                  mock(Reach.class),
-                  FakeHost.machine())
+          claudeMcpProbe()
+              .build(runner, mock(RequiredMcpServers.class), mock(Reach.class))
               .servers();
 
       assertThat(servers).contains(List.of("context7", "acme tracker"));
@@ -606,14 +480,9 @@ class ClaudeMcpHealthProbeTest {
                   ""));
 
       var servers =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  new ClaudeMcpSettings(
-                      new ClaudeProperties("", "", "", List.of("acme-tracker@market")),
-                      AssistantProperties.empty()),
-                  mock(RequiredMcpServers.class),
-                  mock(Reach.class),
-                  FakeHost.machine())
+          claudeMcpProbe()
+              .withClaude(new ClaudeProperties("", "", "", List.of("acme-tracker@market")))
+              .build(runner, mock(RequiredMcpServers.class), mock(Reach.class))
               .servers();
 
       assertThat(servers).contains(List.of("context7"));

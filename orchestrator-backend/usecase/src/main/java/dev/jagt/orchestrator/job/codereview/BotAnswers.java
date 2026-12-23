@@ -1,11 +1,12 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
+import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
@@ -96,7 +97,7 @@ public class BotAnswers {
         return;
       }
       RequestNote newest = inThread.getLast();
-      String key = NotePoster.digest(subject.url(), "answer", newest.id());
+      String key = Digests.of(subject.url(), "answer", newest.id());
       NotePoster.Posting posting =
           poster.post(
               subject,

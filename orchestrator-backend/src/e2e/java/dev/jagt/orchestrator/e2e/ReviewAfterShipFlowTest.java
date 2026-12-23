@@ -67,7 +67,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
     FlowHarness flow = world.getFlow();
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(new Answer<>(Optional.ofNullable(round.round()), TokenUsage.NONE));
-    world.theHostReadsThreads(codeHost, round.threads());
+    world.theHostReadsThreads(codeHost, round.threads(), round.failingJobs());
 
     assertThat(flow.agent().act("sweep")).contains(round.sentence());
     flow.awaits().awaitRun("reconcile");
@@ -97,7 +97,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
 
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(new Answer<>(Optional.of(reviewFacts().build()), TokenUsage.NONE));
-    world.theHostReadsThreads(codeHost, List.of("bot (Widget.kt:12): tighten this"));
+    world.theHostReadsThreads(codeHost, List.of("bot (Widget.kt:12): tighten this"), List.of());
     flow.agent().act("sweep");
     assertThat(Files.readString(flow.paths().worktree().resolve("task_context.md")))
         .contains("bot (Widget.kt:12): tighten this", "Do NOT push or post anything yourself");
@@ -130,7 +130,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(
             new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
-    world.theHostReadsThreads(codeHost, List.of());
+    world.theHostReadsThreads(codeHost, List.of(), List.of());
     assertThat(flow.agent().act("sweep")).contains("approved, checks success");
     flow.awaits().awaitRun("reconcile");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.APPROVED);
@@ -192,6 +192,7 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(
             new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of(), List.of());
     flow.agent().act("sweep");
     flow.awaits().awaitRun("reconcile");
     flow.awaits().awaitRun("reconcile");

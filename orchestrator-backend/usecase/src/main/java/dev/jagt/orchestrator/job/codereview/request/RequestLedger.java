@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Posted;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Read;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Signalled;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Spent;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -126,13 +125,6 @@ public record RequestLedger(String url, String project, String taskId, List<Ledg
 
   public boolean ended() {
     return entries.stream().anyMatch(Ended.class::isInstance);
-  }
-
-  /** This ledger with {@code entry} at its end. */
-  RequestLedger with(LedgerEntry entry) {
-    List<LedgerEntry> grown = new ArrayList<>(entries);
-    grown.add(entry);
-    return new RequestLedger(url, project, taskId, grown);
   }
 
   private Map<String, Boolean> pending() {

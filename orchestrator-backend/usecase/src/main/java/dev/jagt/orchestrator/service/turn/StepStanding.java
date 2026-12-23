@@ -63,7 +63,10 @@ public class StepStanding {
 
   /** Where the task stands now, for a caller with no read of its own to decide on. */
   public SessionStanding standing(String taskId) {
-    return turns.standing(taskId).orElse(SessionStanding.ABSENT);
+    return stateService
+        .task(stateService.canonicalTaskId(taskId))
+        .map(SessionStanding::of)
+        .orElse(SessionStanding.ABSENT);
   }
 
   /**

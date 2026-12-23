@@ -7,17 +7,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Optional;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * The login Claude Code stored: the macOS Keychain first, else its credentials file. Never
  * refreshed here.
  */
+@Slf4j
 public class ClaudeCredentials {
-
-  private static final JsonMapper JSON = new JsonMapper();
 
   private final Optional<ClaudeKeychain> keychain;
   private final Path file;
@@ -38,34 +35,15 @@ public class ClaudeCredentials {
       return new OauthCredential.None();
     }
     try {
-      return parse(Files.readString(file), now);
+      return StoredLogin.parse(Files.readString(file), now);
     } catch (IOException e) {
+      log.atWarn()
+          .setMessage("claude credentials file unreadable")
+          .addKeyValue("cause", e.getClass().getSimpleName())
+          .addKeyValue("effect", "the login reads as failed")
+          .log();
       return new OauthCredential.Failed(
           "credentials file unreadable " + e.getClass().getSimpleName());
     }
-  }
-
-  static OauthCredential parse(String stored, Instant now) {
-    JsonNode login;
-    try {
-      login = JSON.readTree(stored).path("claudeAiOauth");
-    } catch (JacksonException _) {
-      return new OauthCredential.Failed("stored login is not JSON");
-    }
-    if (login.isMissingNode() || login.isNull()) {
-      return new OauthCredential.None();
-    }
-    String token = login.path("accessToken").asString("");
-    if (token.isBlank()) {
-      return new OauthCredential.Failed("stored login carries no access token");
-    }
-    JsonNode expiresAt = login.path("expiresAt");
-    if (expiresAt.isNumber() && !Instant.ofEpochMilli(expiresAt.longValue()).isAfter(now)) {
-      return new OauthCredential.Failed(
-          "token expired at "
-              + Instant.ofEpochMilli(expiresAt.longValue())
-              + ", running claude refreshes it");
-    }
-    return new OauthCredential.Token(token, "");
   }
 }

@@ -27,12 +27,12 @@ class BoardWorkspaceTest extends BoardPageContext {
   @Nested
   class WaitingBandAndGroups {
     @Test
-    void taskWaitingOnTheHumanStandsFirstInItsOwnBand() {
+    void taskWaitingOnTheHumanKeepsItsPlaceInItsProjectGroup() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
       openLiveBoard();
-      assertThat(getPage().locator("#tasks .row .alias")).hasText(new String[] {"a2", "a1"});
-      assertThat(getPage().locator("#tasks .group.yours .alias")).hasText(new String[] {"a2"});
+      assertThat(getPage().locator("#tasks .group.project .alias"))
+          .hasText(new String[] {"a1", "a2"});
       assertThat(getPage().locator("#pane article .alias")).hasText("a2");
     }
 
@@ -61,26 +61,6 @@ class BoardWorkspaceTest extends BoardPageContext {
       openBoard();
 
       assertThat(getPage()).hasTitle("(1) jagt");
-    }
-
-    @Test
-    void rowWaitingOnTheHumanNamesItsProjectWhereSeveralShareTheBand() {
-      long now = getBreakable().nowMillis();
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
-      getState()
-          .putTask(
-              "ABC-2",
-              TaskStateBuilder.of(
-                      "beta",
-                      BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
-                      TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(now))
-                  .ticket(tb -> tb.alias("b2"))
-                  .build());
-      openBoard();
-
-      assertThat(getPage().locator("#tasks .group.yours .row-facts")).containsText("alpha");
-      assertThat(getPage().locator("#tasks .group.project .row-facts")).not().containsText("beta");
     }
 
     @Test

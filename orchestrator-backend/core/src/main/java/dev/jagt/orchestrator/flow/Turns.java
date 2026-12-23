@@ -3,9 +3,12 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.session.StopHold;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.turn.Turn.Holder;
 import java.util.Map;
 import java.util.Objects;
@@ -106,5 +109,15 @@ public final class Turns {
 
   private static Holder of(TaskStatus status) {
     return Objects.requireNonNull(HOLDERS.get(status));
+  }
+
+  /** The digest of the last word an agent reported over MCP, what its next turn answers. */
+  public static String answeredBy(TaskState task) {
+    return Turn.digestOf(
+        task.standing().history().reversed().stream()
+            .filter(move -> move.origin() == ActionOrigin.MCP)
+            .findFirst()
+            .map(move -> move.status() + "\n" + (move.why() == null ? "" : move.why()))
+            .orElse(""));
   }
 }

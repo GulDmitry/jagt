@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -139,6 +140,7 @@ final class TaskReducerArbitraries {
             Arbitraries.just(new TaskMove.TurnClosed()),
             Arbitraries.just(new TaskMove.GitTrusted(GitTrust.of(Map.of("b", "2")))),
             Arbitraries.just(new TaskMove.GitChanged("b changed")),
+            Arbitraries.just(new TaskMove.TrustNarrowed(Set.of("a"))),
             Arbitraries.just(new TaskMove.RepoAsked("registry")),
             Arbitraries.just(new TaskMove.RepoUnasked()),
             Arbitraries.of("t1", "t2")

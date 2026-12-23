@@ -108,6 +108,7 @@ stateDiagram-v2
     %% data scenarios ready
     %% data checks green
     %% data approval required
+    %% data undeployable
     %% data shell escape
     %% data git distrusted
     %% data merged now

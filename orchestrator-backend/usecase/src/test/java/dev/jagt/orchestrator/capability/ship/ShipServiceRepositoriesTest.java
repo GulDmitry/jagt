@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.ship;
 
+import static dev.jagt.orchestrator.capability.ship.TestMergedWebTaskBuilder.mergedWebTask;
 import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,11 +20,11 @@ import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ShipServiceRepositoriesTest {
-
   @TempDir private Path root;
   private ShipWorldModel world;
 
@@ -144,66 +145,6 @@ class ShipServiceRepositoriesTest {
   }
 
   @Test
-  void opensOneNewRequestWhereTheMergedRequestsRepositoryHoldsNewWork() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
-                .repos(
-                    List.of(
-                        new TaskRepo("demo", "/wt", null, "http://mr/1"),
-                        new TaskRepo("web", "/wt-web", null, "http://mr/2").withMergedByHost()))
-                .ticket(tb -> tb.title("t"))
-                .build());
-    when(world.changes().snapshot("web", "/wt-web", "master"))
-        .thenReturn(repoChange("web").withAheadOfTarget(true).build());
-
-    world.ships().ship("ABC-42");
-
-    assertThat(world.tasks().instructionShipped())
-        .contains("demo: /wt, merges into main — its request is already open")
-        .contains("web: /wt-web, merges into master — NO request yet, open one");
-  }
-
-  @Test
-  void leavesOutTheMergedRequestsRepositoryThatHoldsNoNewWork() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
-                .repos(
-                    List.of(
-                        new TaskRepo("demo", "/wt", null, "http://mr/1"),
-                        new TaskRepo("web", "/wt-web", null, "http://mr/2").withMergedByHost()))
-                .ticket(tb -> tb.title("t"))
-                .build());
-    when(world.changes().snapshot("web", "/wt-web", "master"))
-        .thenReturn(repoChange("web").build());
-
-    Outcome outcome = world.ships().ship("ABC-42");
-
-    assertThat(world.tasks().instructionShipped()).doesNotContain("web: /wt-web");
-    assertThat(outcome.message()).contains("nothing to ship in web");
-  }
-
-  @Test
-  void namesTheExactTitleAndTheRepositoryWhoseRequestIsStillMissing() {
-    String instruction =
-        ShipFacts.of(
-            "ABC-42 Widget layout is off",
-            "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
-            false,
-            "");
-
-    assertThat(instruction)
-        .contains("EXACTLY \"ABC-42 Widget layout is off\"")
-        .contains("demo: /wt, merges into dev — NO request yet, open one");
-  }
-
-  @Test
   void tellsTheAgentWhichRepositoryOfTwoRepoTaskIsRoundBehind() {
     String instruction =
         ShipFacts.of(
@@ -218,5 +159,49 @@ class ShipServiceRepositoriesTest {
     assertThat(instruction)
         .contains("demo: /wt, merges into dev — its request is already open")
         .contains("web: /wt-web, merges into dev — NO request yet, open one");
+  }
+
+  @Nested
+  class MergedRequests {
+
+    @Test
+    void opensOneNewRequestWhereTheMergedRequestsRepositoryHoldsNewWork() {
+      world.state().putTask("ABC-42", mergedWebTask().build());
+      when(world.changes().snapshot("web", "/wt-web", "master"))
+          .thenReturn(repoChange("web").withAheadOfTarget(true).build());
+
+      world.ships().ship("ABC-42");
+
+      assertThat(world.tasks().instructionShipped())
+          .contains("demo: /wt, merges into main — its request is already open")
+          .contains("web: /wt-web, merges into master — NO request yet, open one");
+    }
+
+    @Test
+    void leavesOutTheMergedRequestsRepositoryThatHoldsNoNewWork() {
+      world.state().putTask("ABC-42", mergedWebTask().build());
+      when(world.changes().snapshot("web", "/wt-web", "master"))
+          .thenReturn(repoChange("web").build());
+
+      Outcome outcome = world.ships().ship("ABC-42");
+
+      assertThat(world.tasks().instructionShipped()).doesNotContain("web: /wt-web");
+      assertThat(outcome.message()).contains("nothing to ship in web");
+    }
+
+    @Test
+    void namesTheExactTitleAndTheRepositoryWhoseRequestIsStillMissing() {
+      String instruction =
+          ShipFacts.of(
+              "ABC-42 Widget layout is off",
+              "ABC-42",
+              List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
+              false,
+              "");
+
+      assertThat(instruction)
+          .contains("EXACTLY \"ABC-42 Widget layout is off\"")
+          .contains("demo: /wt, merges into dev — NO request yet, open one");
+    }
   }
 }

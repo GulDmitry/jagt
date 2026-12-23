@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.job.session;
 import static dev.jagt.orchestrator.job.TestWatchdogTaskBuilder.watchedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -36,7 +36,7 @@ class WatchdogServiceSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
+    assertThat(Silence.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 
   @Test
@@ -46,7 +46,7 @@ class WatchdogServiceSilenceTest {
 
     world.getWatchdog().ended("ABC-1", "Error: bad config");
 
-    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Silence.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("the session ended: Error: bad config");
   }
 
@@ -111,6 +111,6 @@ class WatchdogServiceSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
+    assertThat(Silence.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 }

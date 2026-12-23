@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.port.MergedRefresh;
+import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;

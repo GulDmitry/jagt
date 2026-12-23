@@ -1,0 +1,84 @@
+package dev.jagt.orchestrator.protocol.read;
+
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.protocol.Violation;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * A rule of the arbiter's brief that has an outcome, held on the component of the reply it governs:
+ * a reply breaking one is refused in the turn, naming that component.
+ */
+public enum JudgementRule {
+  FAILURE_NOT_READY("failure", "a failure answers `not ready` and nothing else"),
+  READY_NO_BLOCKER(
+      "verdict", "`ready` beside a blocking, wrong or unproven finding is `not ready`"),
+  QUESTION_ASKS(
+      "question", "the verdict `question` carries the one question the human must decide"),
+  FINDING_PATTERN(
+      "findings", "a blocking, wrong or unproven finding names its pattern in two to four words"),
+  UNPROVEN_SHOWS("findings", "an unproven finding is a `show:` request"),
+  PREMISE_PROVEN("premises", "every premise a `ready` verdict rests on carries its `provenBy`"),
+  PRESS_MOVE_ID("press", "a press is one move id, never words"),
+  NEW_TASK_LINE("newTask", "a new task is one line");
+
+  private final String component;
+  private final String expected;
+
+  JudgementRule(String component, String expected) {
+    this.component = component;
+    this.expected = expected;
+  }
+
+  /** The component of {@code Judgement} this rule governs. */
+  public String component() {
+    return component;
+  }
+
+  public Optional<Violation> refusing(Judgement judged) {
+    return breaks(judged) ? Optional.of(new Violation(component(), expected)) : Optional.empty();
+  }
+
+  public static List<Violation> refusals(Judgement judged) {
+    return Arrays.stream(values()).flatMap(rule -> rule.refusing(judged).stream()).toList();
+  }
+
+  private boolean breaks(Judgement judged) {
+    return switch (this) {
+      case FAILURE_NOT_READY ->
+          !judged.failure().isBlank()
+              && (judged.verdict() == Verdict.READY || judged.verdict() == Verdict.QUESTION);
+      case READY_NO_BLOCKER ->
+          judged.verdict() == Verdict.READY && judged.findings().stream().anyMatch(Finding::stops);
+      case QUESTION_ASKS -> judged.verdict() == Verdict.QUESTION && judged.question().isBlank();
+      case FINDING_PATTERN ->
+          judged.findings().stream()
+              .filter(Finding::stops)
+              .anyMatch(finding -> !isWithin(words(finding.pattern()), 2, 4));
+      case UNPROVEN_SHOWS ->
+          judged.findings().stream()
+              .anyMatch(finding ->
+                  finding.is(Finding.Severity.UNPROVEN)
+                      && !finding.issue().strip().startsWith("show:"));
+      case PREMISE_PROVEN ->
+          judged.verdict() == Verdict.READY
+              && judged.premises().stream().anyMatch(premise -> premise.provenBy().isBlank());
+      case PRESS_MOVE_ID ->
+          judged.press() instanceof Press.Move move
+              && move.id().codePoints().anyMatch(Character::isWhitespace);
+      case NEW_TASK_LINE -> judged.newTask().strip().lines().count() > 1;
+    };
+  }
+
+  private static int words(String text) {
+    return text.isBlank() ? 0 : text.strip().split("\\s+").length;
+  }
+
+  private static boolean isWithin(int count, int least, int most) {
+    return count >= least && count <= most;
+  }
+}

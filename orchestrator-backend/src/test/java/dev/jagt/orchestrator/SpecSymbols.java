@@ -69,7 +69,8 @@ public final class SpecSymbols {
     symbol.matches();
     String type = symbol.group(1);
     String member = symbol.group(2);
-    boolean fixture = type.endsWith("Test") || type.endsWith("Fitness");
+    boolean fixture =
+        type.endsWith("Test") || type.endsWith("Fitness") || type.endsWith("Properties");
     String source = (fixture ? all : main).get(type);
     if (source == null) {
       return OTHER_PARTIES.contains(type)

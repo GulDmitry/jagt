@@ -22,13 +22,13 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class NotePosterTest {
-
   private final RequestNotes notes = mock(RequestNotes.class);
   private final ReviewLedger ledger = mock(ReviewLedger.class);
   private final NotePoster poster = new NotePoster(notes, ledger);
@@ -181,22 +181,28 @@ class NotePosterTest {
     verifyNoInteractions(notes);
   }
 
-  @Test
-  void answerLeavesAPostedEntryOnTheHostThreadItAnswers() {
-    NotePoster.Posting posting =
-        poster.post(subject, new NotePoster.Note("h1", "k2", "T9", "Done", "31", NoteAnchor.NONE));
+  @Nested
+  class Replies {
 
-    assertThat(posting.entries()).containsExactly(new LedgerEntry.Posted("T9", "k2"));
-  }
+    @Test
+    void answerLeavesPostedEntryOnTheHostThreadItAnswers() {
+      NotePoster.Posting posting =
+          poster.post(
+              subject, new NotePoster.Note("h1", "k2", "T9", "Done", "31", NoteAnchor.NONE));
 
-  @Test
-  void replyInsideThreadIsPostedWithoutLine() {
-    NotePoster.Posting posting =
-        poster.post(subject, new NotePoster.Note("h1", "k1", "T9", "Done", "31", NoteAnchor.NONE));
+      assertThat(posting.entries()).containsExactly(new LedgerEntry.Posted("T9", "k2"));
+    }
 
-    ArgumentCaptor<NoteDraft> draft = ArgumentCaptor.forClass(NoteDraft.class);
-    verify(notes).post(any(), any(), draft.capture());
-    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.POSTED);
-    assertThat(draft.getValue().body()).doesNotContain("jagt-thread");
+    @Test
+    void replyInsideThreadIsPostedWithoutLine() {
+      NotePoster.Posting posting =
+          poster.post(
+              subject, new NotePoster.Note("h1", "k1", "T9", "Done", "31", NoteAnchor.NONE));
+
+      ArgumentCaptor<NoteDraft> draft = ArgumentCaptor.forClass(NoteDraft.class);
+      verify(notes).post(any(), any(), draft.capture());
+      assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.POSTED);
+      assertThat(draft.getValue().body()).doesNotContain("jagt-thread");
+    }
   }
 }

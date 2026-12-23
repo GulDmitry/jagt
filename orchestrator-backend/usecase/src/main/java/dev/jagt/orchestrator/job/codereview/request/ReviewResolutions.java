@@ -47,10 +47,6 @@ public class ReviewResolutions {
     return answers;
   }
 
-  public static String number(String noteId) {
-    return ReplyBlocks.number(noteId);
-  }
-
   private Optional<String> replies(RequestLedger row) {
     if (row.taskId().isBlank()) {
       return Optional.empty();

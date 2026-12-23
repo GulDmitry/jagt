@@ -73,7 +73,7 @@ class ReviewLedgerTest {
   }
 
   @Test
-  void openingARequestAlreadyHeldAddsNoEntry() {
+  void openingRequestAlreadyHeldAddsNoEntry() {
     ReviewLedger ledger = new ReviewLedger(paths);
     ledger.append(request, new LedgerEntry.Opened(request.url(), "shop", ""));
     ledger.append(request, new LedgerEntry.Opened(request.url(), "shop", ""));
@@ -99,7 +99,7 @@ class ReviewLedgerTest {
   }
 
   @Test
-  void appendingToARequestOfTheOldFormatKeepsWhatItHeld() throws IOException {
+  void appendingToRequestOfTheOldFormatKeepsWhatItHeld() throws IOException {
     Files.createDirectories(data.resolve("jagt"));
     Files.writeString(data.resolve("jagt/code-review.json"), OLD_ROWS);
     ReviewLedger ledger = new ReviewLedger(paths);

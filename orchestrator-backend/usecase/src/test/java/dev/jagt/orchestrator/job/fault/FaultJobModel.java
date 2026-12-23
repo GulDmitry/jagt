@@ -1,23 +1,15 @@
 package dev.jagt.orchestrator.job.fault;
 
-import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder.masterDeployJob;
-import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.autoReviewScheduler;
 import static dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder.yourMoveJob;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
-import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.job.PointSweep;
-import dev.jagt.orchestrator.job.StepClocks;
-import dev.jagt.orchestrator.job.deploy.DeployPress;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
-import dev.jagt.orchestrator.job.reconcile.DeployEffect;
-import dev.jagt.orchestrator.job.reconcile.ReconcileJob;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
 import dev.jagt.orchestrator.notify.ChannelPosts;
@@ -61,22 +53,7 @@ final class FaultJobModel {
         watchdogService()
             .withRoot(root)
             .build(state, ports.getProbe(), clock, mock(SessionEndings.class)),
-        new ReconcileJob(
-            reconciliations,
-            new StepClocks(OrchestratorProperties.defaults(), config, ports.getReach()),
-            config,
-            ports.getWorktrees(),
-            reconcileEffects(state)
-                .build(
-                    List.of(
-                        new DeployEffect(
-                            ports.getCodeHost(),
-                            state,
-                            clock,
-                            new DeployPress(config, ports.getCommands(), state))),
-                    stops,
-                    rateLimitEnding(state).build(),
-                    stuckLog(root).build())),
+        new FaultReconcileModel(root, scene, ports).build(state, config, stops, reconciliations),
         masterDeployJob().build(config, ports.getCommands(), ports.getDiffs(), stops, state, clock),
         new TicketCloseJob(
             config,
@@ -89,10 +66,16 @@ final class FaultJobModel {
             .build(
                 state,
                 new TestFixedConfigServiceBuilder(autoReviewScheduler().enabledConfig()).build(),
-                ports.getSweep(),
+                ports.getCapabilities().getSweep(),
                 Runnable::run,
                 clock,
                 new FakeJobFaults()),
-        yourMoveJob().build(state, ports.getNotifications(), ports.getWorktrees(), config, clock));
+        yourMoveJob()
+            .build(
+                state,
+                ports.getCapabilities().getNotifications(),
+                ports.getWorktrees(),
+                config,
+                clock));
   }
 }

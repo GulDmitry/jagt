@@ -22,9 +22,11 @@ class ArchivedTranscriptsTest {
 
   @BeforeEach
   void transcriptsOfAnArchiveRetainingForThirtyDays() throws Exception {
-    Files.writeString(
-        root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 30\n");
-    ConfigService config = configService().withRoot(root).build(mock(AgentTranscript.class));
+    ConfigService config =
+        configService()
+            .withRoot(root)
+            .withYaml("orchestrator:\n  archive:\n    retentionDays: 30\n")
+            .build(mock(AgentTranscript.class));
     transcripts = new ArchivedTranscripts(config);
     snapshot = Files.createDirectories(root.resolve("archive/261028-101530-ABC-42"));
   }

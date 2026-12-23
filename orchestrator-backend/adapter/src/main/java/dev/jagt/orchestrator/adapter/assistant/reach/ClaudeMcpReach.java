@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.time.Clock;
 import java.time.Duration;

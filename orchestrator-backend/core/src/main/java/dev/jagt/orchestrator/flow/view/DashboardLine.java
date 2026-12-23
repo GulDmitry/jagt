@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.flow.view;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
-import dev.jagt.orchestrator.flow.session.Liveness;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
@@ -71,10 +71,10 @@ public final class DashboardLine {
    * status itself misleads. A session that DID report is quoted whatever its status.
    */
   private static Line silence(TaskState task) {
-    if (!Liveness.silent(task)) {
+    if (!Silence.silent(task)) {
       return Line.NONE;
     }
-    String because = Liveness.silentBecause(task);
+    String because = Silence.silentBecause(task);
     if (because == null || because.isBlank()) {
       because =
           task.standing().status() == TaskStatus.NEW

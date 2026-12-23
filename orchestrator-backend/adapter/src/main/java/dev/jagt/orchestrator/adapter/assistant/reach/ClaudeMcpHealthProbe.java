@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.port.agent.McpHealth;
-import dev.jagt.orchestrator.port.agent.McpVerdict;
-import dev.jagt.orchestrator.port.agent.RequiredMcpServer;
-import dev.jagt.orchestrator.port.agent.RequiredMcpServers;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServer;
+import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServers;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
@@ -53,7 +53,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private final Reach reach;
   private final HostMachine host;
 
-  private Optional<List<Server>> last = Optional.empty();
+  private Optional<List<ListedServer>> last = Optional.empty();
   private long lastAt;
   private List<RequiredMcpServer> judgedSet = List.of();
 
@@ -61,12 +61,12 @@ class ClaudeMcpHealthProbe implements McpHealth {
   public synchronized McpVerdict verdict() {
     if (Thread.currentThread().isInterrupted()) {
       log.atWarn().setMessage("mcp probe skipped").addKeyValue("cause", "thread interrupted").log();
-      return new McpVerdict.Unknown();
+      return McpVerdict.unknown();
     }
     List<RequiredMcpServer> named = required.all();
     if (named.isEmpty()) {
       clearStanding(Set.of());
-      return new McpVerdict.NoneNamed();
+      return McpVerdict.noneNamed();
     }
     // `claude mcp list` takes neither --mcp-config nor --strict-mcp-config, so with a declared set
     // it reports the servers of a resolution the read never used.
@@ -77,13 +77,13 @@ class ClaudeMcpHealthProbe implements McpHealth {
           .addKeyValue("effect", "a failed read gets no server verdict")
           .addKeyValue("fix", settings.declaringFix())
           .log();
-      return new McpVerdict.Unknown();
+      return McpVerdict.unknown();
     }
     if (!named.equals(judgedSet)) {
       judgedSet = named;
       lastAt = 0;
     }
-    return listed().<McpVerdict>map(all -> judged(named, all)).orElseGet(McpVerdict.Unknown::new);
+    return listed().map(all -> judged(named, all)).orElseGet(McpVerdict::unknown);
   }
 
   @Override
@@ -92,7 +92,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
     return verdict();
   }
 
-  private McpVerdict judged(List<RequiredMcpServer> named, List<Server> all) {
+  private McpVerdict judged(List<RequiredMcpServer> named, List<ListedServer> all) {
     Map<String, List<RequiredMcpServer>> byServer =
         named.stream()
             .collect(
@@ -109,16 +109,16 @@ class ClaudeMcpHealthProbe implements McpHealth {
       reach.lost(lost(server, seams, status));
     });
     clearStanding(byServer.keySet());
-    return down.isEmpty() ? new McpVerdict.NoneDown() : new McpVerdict.Down(down);
+    return down.isEmpty() ? McpVerdict.noneDown() : McpVerdict.down(down);
   }
 
-  private String statusOf(String server, List<Server> all) {
+  private String statusOf(String server, List<ListedServer> all) {
     if (settings.disables(server)) {
       return "disabled";
     }
     return all.stream()
         .filter(listed -> listed.name().equals(server))
-        .map(Server::status)
+        .map(ListedServer::status)
         .findFirst()
         .orElse("not listed");
   }
@@ -156,10 +156,10 @@ class ClaudeMcpHealthProbe implements McpHealth {
   public synchronized Optional<List<String>> servers() {
     return listed()
         .map(all ->
-            all.stream().map(Server::name).filter(name -> !settings.disables(name)).toList());
+            all.stream().map(ListedServer::name).filter(name -> !settings.disables(name)).toList());
   }
 
-  private Optional<List<Server>> listed() {
+  private Optional<List<ListedServer>> listed() {
     if (lastAt != 0 && System.nanoTime() - lastAt < FRESH_FOR.toNanos()) {
       return last;
     }
@@ -168,7 +168,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
     return last;
   }
 
-  private Optional<List<Server>> probe() {
+  private Optional<List<ListedServer>> probe() {
     String command = settings.command();
     Processes.Result result;
     try {
@@ -199,13 +199,8 @@ class ClaudeMcpHealthProbe implements McpHealth {
           .log();
       return Optional.empty();
     }
-    List<Server> servers =
-        result
-            .stdout()
-            .lines()
-            .map(ClaudeMcpHealthProbe::serverAndStatus)
-            .flatMap(Optional::stream)
-            .toList();
+    List<ListedServer> servers =
+        result.stdout().lines().map(ListedServer::parse).flatMap(Optional::stream).toList();
     // No server line at all: answering "nothing is down" would clear the failure that was asked
     // about.
     if (servers.isEmpty()) {
@@ -218,37 +213,4 @@ class ClaudeMcpHealthProbe implements McpHealth {
     }
     return Optional.of(servers);
   }
-
-  /**
-   * A server line reads {@code <name>: <how it starts> - <marker> <verdict> — <detail>}, or it is
-   * not one.
-   */
-  private static Optional<Server> serverAndStatus(String line) {
-    int named = line.indexOf(": ");
-    int verdictAt = markedVerdict(line);
-    if (named < 0 || verdictAt < named) {
-      return Optional.empty();
-    }
-    String verdict = line.substring(verdictAt + 3).trim();
-    int detail = verdict.indexOf(" — ");
-    String status = detail < 0 ? verdict : verdict.substring(0, detail);
-    return Optional.of(
-        new Server(line.substring(0, named), status.trim().replaceFirst("^[^\\p{L}]+", "")));
-  }
-
-  /**
-   * The tick / cross / bang the CLI prints is what separates a server line from any other line
-   * carrying {@code " - "}, a failure detail included.
-   */
-  private static int markedVerdict(String line) {
-    for (int at = line.lastIndexOf(" - "); at >= 0; at = line.lastIndexOf(" - ", at - 1)) {
-      String rest = line.substring(at + 3).stripLeading();
-      if (!rest.isEmpty() && !Character.isLetterOrDigit(rest.charAt(0))) {
-        return at;
-      }
-    }
-    return -1;
-  }
-
-  private record Server(String name, String status) {}
 }

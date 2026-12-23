@@ -1,10 +1,7 @@
 package dev.jagt.orchestrator.capability.done;
 
-import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.task.SnapshotName;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,8 +10,6 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -44,25 +39,19 @@ public class FinishedArtifacts {
   static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
   private final StateService stateService;
-  private final Path store;
-  private final Clock clock;
   private final ObjectMapper mapper;
   private final ArchivedTranscripts transcripts;
   private final ArchiveTrimming trimming;
 
   public FinishedArtifacts(
       StateService stateService,
-      Layout layout,
-      Clock clock,
       ObjectMapper mapper,
       ArchivedTranscripts transcripts,
       ArchiveTrimming trimming) {
     this.stateService = stateService;
-    this.clock = clock;
     this.mapper = mapper;
     this.transcripts = transcripts;
     this.trimming = trimming;
-    this.store = layout.archive();
   }
 
   /**
@@ -76,9 +65,7 @@ public class FinishedArtifacts {
   }
 
   private Optional<Kept> copy(FinishedTask finished, Path worktree) {
-    Path into =
-        store.resolve(
-            SnapshotName.of(LocalDateTime.now(clock), TaskName.slug(finished.identity().id())));
+    Path into = trimming.snapshotFor(finished.identity().id());
     FinishedTask archived = finished;
     boolean kept = false;
     try {

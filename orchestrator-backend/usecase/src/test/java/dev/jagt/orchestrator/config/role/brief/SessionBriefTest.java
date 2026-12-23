@@ -137,9 +137,9 @@ class SessionBriefTest {
       delimiter = '|',
       value = {
         "START|Read task_notes.md (if present) and task_context.md",
-        "START|One carried from a previous session keeps the board's status until a change begins",
+        "START|A carried one keeps the board's status until a change begins",
         "START|answer a question and end your turn unreported",
-        "START|report IN_PROGRESS when it begins",
+        "START|then report IN_PROGRESS",
         "CONTEXT|sets up and resets its own state",
         "CONTEXT|passes twice in a row before REVIEW_PENDING",
         "CONTEXT|that ticket's work is not yours to build",

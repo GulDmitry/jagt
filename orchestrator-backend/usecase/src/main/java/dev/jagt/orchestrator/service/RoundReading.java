@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** Every request of a task read into ONE round, or the reason there is no round to judge. */
@@ -71,12 +72,9 @@ public class RoundReading {
             .filter(TaskRepo::hasReviewRequest)
             .filter(repo -> !repo.finished())
             .toList();
-    if (reviewed.isEmpty()) {
-      return noRequest(taskId);
-    }
-    Optional<Refused> unshipped = unshipped(taskId, task.orElseThrow());
-    if (unshipped.isPresent()) {
-      return unshipped.get();
+    ReadOutcome before = beforeSweep(taskId, reviewed, task);
+    if (before != null) {
+      return before;
     }
     List<TaskRepo> kept = new ArrayList<>();
     List<ReviewFacts> rounds = new ArrayList<>();
@@ -97,8 +95,7 @@ public class RoundReading {
       if (!standing(read.get())) {
         return gone(repo);
       }
-      noteMerged(taskId, repo, read.get(), started);
-      if (read.get().request().merged()) {
+      if (mergedOnHost(taskId, repo, read.get(), started)) {
         continue;
       }
       RoundIds ids =
@@ -111,12 +108,30 @@ public class RoundReading {
       rounds.add(read.get());
       idsRead.add(named);
     }
+    return merged(taskId, kept, rounds, idsRead, tip, started);
+  }
+
+  private ReadOutcome merged(
+      String taskId,
+      List<TaskRepo> kept,
+      List<ReviewFacts> rounds,
+      List<RoundIds.Read> idsRead,
+      String tip,
+      TaskState started) {
     if (kept.isEmpty()) {
       return noRequest(taskId);
     }
     unreadRounds.readable(taskId);
     return RoundMerging.round(
         taskId, kept, rounds, idsRead, tip, Generation.of(Generation.Kind.HEAD, started));
+  }
+
+  private @Nullable ReadOutcome beforeSweep(
+      String taskId, List<TaskRepo> reviewed, Optional<TaskState> task) {
+    if (reviewed.isEmpty()) {
+      return noRequest(taskId);
+    }
+    return unshipped(taskId, task.orElseThrow()).orElse(null);
   }
 
   private static TaskProject project(String taskId, TaskRepo repo) {
@@ -127,13 +142,14 @@ public class RoundReading {
     return reviewRound.read(project(taskId, repo), Objects.requireNonNull(repo.mrUrl()));
   }
 
-  private void noteMerged(String taskId, TaskRepo repo, ReviewFacts read, TaskState started) {
+  private boolean mergedOnHost(String taskId, TaskRepo repo, ReviewFacts read, TaskState started) {
     if (read.request().merged()) {
       mergedRequests.hostSaidMerged(
           taskId,
           Objects.requireNonNull(repo.project()),
           Generation.of(Generation.Kind.ROUND, started));
     }
+    return read.request().merged();
   }
 
   private boolean leaves(String taskId, TaskRepo repo, ReviewFacts read) {

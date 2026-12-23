@@ -104,15 +104,6 @@ public final class FakeFaultWorld implements AutoCloseable {
     return standing.outcome();
   }
 
-  /** A verb pressed twice on one arrival, or a point posted twice for one key, was told twice. */
-  public List<String> toldTwice() {
-    return scene.trace().toldTwice();
-  }
-
-  public List<String> failures() {
-    return scene.trace().failures();
-  }
-
   /** Each task the reconcile job found stuck, as its line of {@code stuck.jsonl}. */
   public List<String> stuck() {
     Path file = root.resolve("stuck.jsonl");
@@ -123,8 +114,9 @@ public final class FakeFaultWorld implements AutoCloseable {
     }
   }
 
-  public List<String> trace() {
-    return scene.trace().lines();
+  /** What the run told, what it failed on and what it said twice. */
+  FaultTraceModel trace() {
+    return scene.trace();
   }
 
   public String told(String schedule) {

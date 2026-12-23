@@ -50,12 +50,12 @@ public class DeployTargets {
 
   /** The open repositories a deploy lands in: those naming a deploy branch. */
   public List<Target> deployable(TaskState task) {
-    return open(task).stream().filter(DeployTargets::hasDeployBranch).toList();
+    return open(task).stream().filter(Target::hasDeployBranch).toList();
   }
 
   /** The open ones a deploy passes over because no deploy branch is configured. */
   public List<Target> skipped(TaskState task) {
-    return open(task).stream().filter(target -> !hasDeployBranch(target)).toList();
+    return open(task).stream().filter(target -> !target.hasDeployBranch()).toList();
   }
 
   /** No open request of the task names a deploy branch in the configuration as it stands now. */
@@ -71,10 +71,6 @@ public class DeployTargets {
             config != null && !Objects.requireNonNullElse(config.deployBranch(), "").isBlank());
   }
 
-  private static boolean hasDeployBranch(Target target) {
-    return !target.deployBranch().isBlank();
-  }
-
   /**
    * The repositories an undo has something to take out, and ONLY those: a repository that never
    * landed must not stand between a human and the merge that is live, whatever became of its
@@ -85,7 +81,7 @@ public class DeployTargets {
     for (Deployment.Target recorded :
         Optional.ofNullable(task.work().deployment()).map(Deployment::targets).orElse(List.of())) {
       if (recorded.landed()) {
-        landed.add(recorded(recorded, configService.project(recorded.project())));
+        landed.add(Target.recorded(recorded, configService.project(recorded.project())));
       }
     }
     return landed;
@@ -96,16 +92,6 @@ public class DeployTargets {
     return Optional.ofNullable(configService.load().projects().get(project))
         .filter(config -> config.deployBranch() != null && !config.deployBranch().isBlank())
         .map(config -> new Target(project, config, Objects.requireNonNull(config.deployBranch())));
-  }
-
-  /**
-   * Read where the project is still configured: a recipe for the human must survive one that was
-   * removed.
-   */
-  public Optional<String> deployBranch(String project) {
-    return Optional.ofNullable(configService.load().projects().get(project))
-        .map(ProjectConfig::deployBranch)
-        .filter(branch -> !branch.isBlank());
   }
 
   /**
@@ -121,23 +107,27 @@ public class DeployTargets {
         .flatMap(Deployment::conflictedTarget)
         .filter(recorded -> projects.containsKey(recorded.project()))
         .map(recorded ->
-            recorded(recorded, Objects.requireNonNull(projects.get(recorded.project()))));
-  }
-
-  /** The branch the press recorded, the configured one where the record holds none. */
-  private static Target recorded(Deployment.Target recorded, ProjectConfig config) {
-    return new Target(
-        recorded.project(),
-        config,
-        recorded.deployBranch().isBlank()
-            ? Objects.requireNonNullElse(config.deployBranch(), "")
-            : recorded.deployBranch());
+            Target.recorded(recorded, Objects.requireNonNull(projects.get(recorded.project()))));
   }
 
   public record Target(String project, ProjectConfig config, String deployBranch) {
 
     public Path path() {
       return Path.of(config.path());
+    }
+
+    boolean hasDeployBranch() {
+      return !deployBranch.isBlank();
+    }
+
+    /** The branch the press recorded, the configured one where the record holds none. */
+    static Target recorded(Deployment.Target recorded, ProjectConfig config) {
+      return new Target(
+          recorded.project(),
+          config,
+          recorded.deployBranch().isBlank()
+              ? Objects.requireNonNullElse(config.deployBranch(), "")
+              : recorded.deployBranch());
     }
   }
 }

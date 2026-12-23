@@ -27,7 +27,9 @@ public class TurnMarks {
    * Master's profile.
    */
   public void refused(String taskId) {
-    stateService.reduce(stateService.canonicalTaskId(taskId), TaskTurns::closed);
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.turns().turnClosed(task, task.standing().lastActiveAt()));
   }
 
   public void left(String taskId, String step) {

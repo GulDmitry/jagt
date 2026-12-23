@@ -56,6 +56,11 @@ public enum AssistantCallKind {
     return this == MASTER_REVIEW ? OptionalInt.of(12) : OptionalInt.empty();
   }
 
+  /** A round, plan and answer are held to the reply rules; a stop answer has its own form. */
+  public boolean heldToReplyRules() {
+    return byMaster() && this != MASTER_STOP;
+  }
+
   /** Whether the Master made the call. */
   public boolean byMaster() {
     return this == MASTER_REVIEW

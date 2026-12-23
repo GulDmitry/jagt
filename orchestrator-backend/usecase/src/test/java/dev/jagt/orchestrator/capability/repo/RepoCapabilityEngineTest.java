@@ -38,7 +38,7 @@ class RepoCapabilityEngineTest {
   @BeforeEach
   void engineOverStateInTheTempRoot() {
     state = stateService().withRoot(root).build();
-    engine = repoEngine().build(state, attachment, mock(AgentPresence.class));
+    engine = repoEngine().build(state, new RepoCapability(attachment), mock(AgentPresence.class));
   }
 
   @Test

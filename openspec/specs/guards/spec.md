@@ -141,7 +141,8 @@ whose exit wakes the session and a call timeout. A loop or `sleep` only in quote
 ### Requirement: An edit waits for a whole read of its rule's doc
 `scripts/guards/read-first.sh` SHALL refuse an edit of a file a rule pointer covers until the session has read its doc whole.
 A read by one of the session's agents counts. A Read with `offset` or `limit` does not.
-The guard SHALL read only the session's own logs, and only the bytes added since its last check, so an edit costs the same whatever a log weighs.
+The guard SHALL read only the session's own logs, and only the bytes added since its last check.
+So an edit costs the same whatever a log weighs.
 #### Scenario: A session read the first lines
 - **WHEN** the session's only Read of the doc has `limit: 5` **THEN** the edit is refused, naming the doc
 #### Scenario: A session read the whole doc
@@ -151,7 +152,8 @@ The guard SHALL read only the session's own logs, and only the bytes added since
 
 ### Requirement: A done keeps the session logs for the retention
 Where `archive.retentionDays` is set, `done` SHALL copy each readable session log of the task up to 10 MB to
-`transcripts/<n>-<name>` in its snapshot, and `transcripts` of `finished.json` and of the `finished.jsonl` line SHALL name the copies.
+`transcripts/<n>-<name>` in its snapshot.
+The `transcripts` of `finished.json` and of the `finished.jsonl` line SHALL name the copies.
 A log past 10 MB, gone or unreadable keeps its original path; `<n>-<name>.not-kept` names the size of one past 10 MB.
 Unset, no log is copied.
 

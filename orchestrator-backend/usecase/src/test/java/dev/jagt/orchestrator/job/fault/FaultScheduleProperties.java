@@ -26,7 +26,7 @@ class FaultScheduleProperties {
         soft.assertThat(world.outcome())
             .as(world.told(schedule.toString()))
             .isEqualTo(schedule.pinned());
-        soft.assertThat(world.failures()).as(world.told(schedule.toString())).isEmpty();
+        soft.assertThat(world.trace().failures()).as(world.told(schedule.toString())).isEmpty();
       });
     }
   }
@@ -50,8 +50,10 @@ class FaultScheduleProperties {
         soft.assertThat(world.outcome())
             .as(world.told(faults.toString()))
             .isIn(FaultEndingModel.endings(ALLOWED, faults));
-        soft.assertThat(world.failures()).as(world.told(faults.toString())).isEmpty();
-        soft.assertThat(world.toldTwice()).as(world.told(faults.toString())).isEmpty();
+        soft.assertThat(world.trace().failures()).as(world.told(faults.toString())).isEmpty();
+        soft.assertThat(world.trace().tellings().toldTwice())
+            .as(world.told(faults.toString()))
+            .isEmpty();
       });
     }
   }
@@ -62,12 +64,12 @@ class FaultScheduleProperties {
     List<String> first;
     try (FakeFaultWorld world = new FakeFaultWorld(seed)) {
       world.runSettling(faults);
-      first = world.trace();
+      first = world.trace().lines();
     }
     try (FakeFaultWorld again = new FakeFaultWorld(seed)) {
       again.runSettling(faults);
 
-      assertThat(again.trace()).isEqualTo(first);
+      assertThat(again.trace().lines()).isEqualTo(first);
     }
   }
 
@@ -91,7 +93,7 @@ class FaultScheduleProperties {
 
       assertSoftly(soft -> {
         soft.assertThat(world.breaches()).as(world.told(replay)).isEmpty();
-        soft.assertThat(world.failures()).as(world.told(replay)).isEmpty();
+        soft.assertThat(world.trace().failures()).as(world.told(replay)).isEmpty();
         soft.assertThat(world.stuck()).as(world.told(replay)).isEmpty();
       });
     }
@@ -102,12 +104,12 @@ class FaultScheduleProperties {
     List<String> first;
     try (FakeFaultWorld world = new FakeFaultWorld(seed)) {
       world.runChecked(FaultRunModel.steps(seed));
-      first = world.trace();
+      first = world.trace().lines();
     }
     try (FakeFaultWorld again = new FakeFaultWorld(seed)) {
       again.runChecked(FaultRunModel.steps(seed));
 
-      assertThat(again.trace()).isEqualTo(first);
+      assertThat(again.trace().lines()).isEqualTo(first);
     }
   }
 

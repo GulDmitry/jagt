@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static dev.jagt.orchestrator.board.TestAlphaAndBetaTaskBuilder.alphaAndBetaTask;
+import static dev.jagt.orchestrator.board.TestPastPollWindowTaskBuilder.pastPollWindow;
 import static dev.jagt.orchestrator.board.TestSharedBranchTaskBuilder.onSharedBranch;
 import static dev.jagt.orchestrator.board.TestShipsStoppedTaskBuilder.stoppedOnShips;
 import static dev.jagt.orchestrator.board.TestStalledPollTaskBuilder.stalledPollTask;
@@ -227,12 +228,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(requested))
-                  .round(rb ->
-                      rb.mrCreatedAt(
-                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(getBreakable().nowMillis()))
+              pastPollWindow(
+                      alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)),
+                      getBreakable().nowMillis())
                   .build());
 
       openLiveBoard();
@@ -249,12 +247,10 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("!7")))
-                  .round(rb ->
-                      rb.mrCreatedAt(
-                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(getBreakable().nowMillis()))
+              pastPollWindow(
+                      alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                          .repos(List.of(alphaRepo("ABC-1").withMrUrl("!7"))),
+                      getBreakable().nowMillis())
                   .build());
 
       openLiveBoard();
@@ -422,7 +418,8 @@ class BoardCardTest extends BoardPageContext {
       assertThat(getPage().locator("#tasks .row .badge"))
           .hasText(new String[] {"relay the failed checks", "you can deploy it"});
       assertThat(getPage().locator("#waiting")).hasText("1 need your action");
-      assertThat(getPage().locator("#tasks .group.yours .alias")).hasText(new String[] {"a1"});
+      assertThat(getPage().locator("#tasks .group.project .alias"))
+          .hasText(new String[] {"a1", "a2"});
     }
 
     @Test
@@ -629,12 +626,9 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(requested))
-                  .round(rb ->
-                      rb.mrCreatedAt(
-                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(getBreakable().nowMillis()))
+              pastPollWindow(
+                      alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)),
+                      getBreakable().nowMillis())
                   .build());
       page.setViewportSize(1300, 190);
 
