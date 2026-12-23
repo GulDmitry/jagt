@@ -32,6 +32,8 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `guardsTest` | each contributor guard refuses what it names and passes what it must | shellcheck, bats, jq | unknown |
 | `standTest -Pmodelfree` | recorded task flows replayed in jagt's container, and the server scenarios (start, login, a task to review, MCP door, `/state` p95) on `-Pengine=host`, `compose` or `kind`; JVM kill, container or pod replacement and an image upgrade on the old volume | docker, kind, kubectl | see `measurements.md` |
 | `standTest` | live scenarios with a real agent | tokens | ~10–13 min |
+| `:stand:realWorkRun -Pcase=<id> -Ptrack=server\|desktop` | one case of the real-work corpus on its example projects in a throwaway home, its record in `stand/build/realwork/`; ends when `finish` appears in the home. After a release, in the post-release batch, never in `test` or CI ([0299](../decisions/0299-an-emulated-real-work-run-stands-beside-the-stand.md)) | tokens; docker but with `-Pengine=host` | unknown |
+| `:stand:realWorkRun -Pdry` | the same home with a scripted session for the agent: intake opens the case's ticket, and each project's pipeline, retry, deploy and peer commands run once | git, tmux, python3 | unknown |
 | `promptEval`, `roleEval` | the brief and the Master judge their cases right | tokens | unknown |
 | `roleEval -ProleCases=30,32` | only the role's cases whose file number prefix is named (`30-*.yml`); a prefix matching no file fails the task | as `roleEval` | unknown |
 | `roleEval -ProleCli=opencode` | a role's cases, the Master's but, on `-PopencodeEndpoint` and `-ProleModel`, keyed by the variable `-PopencodeApiKeyEnv` names | opencode | unknown |

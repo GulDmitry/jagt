@@ -56,7 +56,7 @@ public final class StandConfig {
     }
   }
 
-  static void install(Path shipped, Path root) throws IOException {
+  public static void install(Path shipped, Path root) throws IOException {
     try (var dists = Files.newDirectoryStream(shipped, "*.dist")) {
       for (Path file : dists) {
         Files.copy(file, root.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);

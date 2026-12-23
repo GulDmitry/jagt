@@ -1,0 +1,118 @@
+package dev.jagt.orchestrator.stand.realwork;
+
+import dev.jagt.orchestrator.stand.ServerRun;
+import dev.jagt.orchestrator.stand.StandClock;
+import dev.jagt.orchestrator.stand.StandFailure;
+import dev.jagt.orchestrator.stand.StandShell;
+import dev.jagt.orchestrator.stand.realwork.home.RealWorkHome;
+import dev.jagt.orchestrator.stand.realwork.home.RunTrack;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Runs one case of the corpus on one track and writes its record. A dry run ends once the scripted
+ * session hands its work back and the projects' own commands answered; a live run ends when the
+ * file {@code finish} appears in its home.
+ */
+public final class RealWorkRun {
+
+  private static final String SEEDS = "/realwork";
+  private static final String DRY = "dry";
+  private static final String READY = "REVIEW_PENDING";
+  private static final String PLANNED = "PLAN_PENDING";
+  private static final Duration OPENING = Duration.ofMinutes(2);
+  private static final Duration LIVE = Duration.ofHours(12);
+
+  private final RealWorkCase work;
+  private final RunTrack track;
+  private final boolean dry;
+
+  private RealWorkRun(RealWorkCase work, RunTrack track, boolean dry) {
+    this.work = work;
+    this.track = track;
+    this.dry = dry;
+  }
+
+  /**
+   * Arguments: the case id, the track, {@code dry} or {@code live}, the file the record goes to.
+   */
+  public static void main(String[] args) throws IOException, URISyntaxException {
+    RealWorkCase work =
+        RealWorkCorpus.shipped().cases().stream()
+            .filter(one -> one.id().equals(args[0]))
+            .findFirst()
+            .orElseThrow(() -> new StandFailure("the real-work corpus holds no case " + args[0]));
+    RealWorkRun run = new RealWorkRun(work, RunTrack.named(args[1]), DRY.equals(args[2]));
+    Path record = Path.of(args[3]).toAbsolutePath();
+    Files.createDirectories(record.getParent());
+    Files.writeString(record, run.record().text());
+  }
+
+  private RealWorkRecord record() throws IOException, URISyntaxException {
+    URL seeds = RealWorkRun.class.getResource(SEEDS);
+    if (seeds == null) {
+      throw new StandFailure(SEEDS + " is not on the stand's classpath");
+    }
+    String scenario = "realwork-" + work.id() + "-" + track.id();
+    RealWorkHome home = new RealWorkHome(work, track, dry, Path.of(seeds.toURI()));
+    try (ServerRun run = ServerRun.start(scenario, home)) {
+      List<String> observed = new ArrayList<>();
+      run.board().run("intake");
+      if (dry) {
+        if (!work.arrives().tickets().isEmpty()) {
+          await(() -> statuses(run).containsValue(PLANNED), OPENING, "no task reached " + PLANNED);
+          statuses(run).keySet().forEach(task -> run.board().press(task, "approve-plan"));
+          await(() -> statuses(run).containsValue(READY), OPENING, "no task reached " + READY);
+        }
+        observed.addAll(
+            new FixtureProof(StandShell::run, run.root(), freePort()).answers(work.projects()));
+      } else {
+        Path finish = run.root().resolve("finish");
+        await(() -> Files.exists(finish), LIVE, finish + " never appeared");
+      }
+      statuses(run).forEach((task, status) -> observed.add("task " + task + ": " + status));
+      run.passed();
+      return new RealWorkRecord(work, track, observed);
+    }
+  }
+
+  private static Map<String, String> statuses(ServerRun run) {
+    Map<String, String> statuses = new TreeMap<>();
+    for (Map.Entry<String, JsonNode> task : run.board().state().path("tasks").properties()) {
+      statuses.put(task.getKey(), task.getValue().path("status").asString());
+    }
+    return statuses;
+  }
+
+  private static void await(Check done, Duration limit, String otherwise) {
+    Instant deadline = StandClock.now().plus(limit);
+    while (!done.holds()) {
+      if (StandClock.now().isAfter(deadline)) {
+        throw new StandFailure(otherwise + " within " + limit);
+      }
+      StandClock.pause(Duration.ofSeconds(1));
+    }
+  }
+
+  private static int freePort() throws IOException {
+    try (ServerSocket socket = new ServerSocket(0)) {
+      return socket.getLocalPort();
+    }
+  }
+
+  @FunctionalInterface
+  private interface Check {
+    boolean holds();
+  }
+}
