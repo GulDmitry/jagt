@@ -18,7 +18,7 @@ const COUNT_PLACEHOLDER = "n";
 
 /** @param {Watch | null | undefined} watch @param {number} now */
 export const watchLine = (watch, now) => {
-  if (!watch || !watch.note) {
+  if (!watch?.note) {
     return null;
   }
   if (watch.state === "WATCHING") {

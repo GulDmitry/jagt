@@ -1,4 +1,4 @@
-import { marked, watchLine } from "./facts.js";
+import { classes, marked, paused, watchLine } from "./facts.js";
 import { t } from "../core/i18n.js";
 
 const SEVERAL = 1;
@@ -10,33 +10,31 @@ const SEVERAL = 1;
  */
 
 /** @param {Action} action */
-export const quickClass = (action) => {
-  if (action.primary) {
-    return "row-verb primary";
-  }
-  return "row-verb";
-};
+export const quickClass = (action) =>
+  classes("row-verb", action.primary && "primary");
 
 /** @param {CardTask} task @param {number} now */
 export const stoppedLine = (task, now) => {
   const watch = watchLine(task.autoReview, now);
-  if (watch?.stalled) {
-    return watch.line;
-  }
-  return null;
+  return (watch?.stalled && watch.line) || null;
 };
+
+/** @param {CardTask} task */
+export const shows = (task) => task.ask && !paused(task);
+
+/** @param {CardTask} task @param {string | null} stopped */
+export const tip = (task, stopped) =>
+  [stopped, paused(task) && task.hint].filter(Boolean).join("\n\n");
 
 /** @param {CardTask} task @param {boolean} selected */
 export const rowClass = (task, selected) =>
-  [
+  classes(
     "row",
     task.owner.toLowerCase(),
     task.attention === "OPTIONAL" && "optional",
     selected && "selected",
     task.flagged && "flagged",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
 /** @param {CardTask} task @param {boolean} changed @param {string | null} stopped */
 export const pickFacts = (task, changed, stopped) =>
