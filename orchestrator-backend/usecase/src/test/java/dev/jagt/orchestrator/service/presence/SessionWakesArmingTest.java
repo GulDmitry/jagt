@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -127,7 +128,7 @@ class SessionWakesArmingTest {
   @Test
   void dropsWakeOnceAnotherTurnOpenedAfterItWasArmed() {
     limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
-    new TaskTurns(state, atStop, checkers)
+    new TaskTurns(state, atStop, checkers, _ -> Facts.Reach.defaults())
         .opened("ABC-42", "context", "a1b2", TaskStatus.IN_PROGRESS);
 
     List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);

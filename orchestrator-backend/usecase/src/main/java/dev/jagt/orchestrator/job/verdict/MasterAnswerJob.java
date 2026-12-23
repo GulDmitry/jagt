@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -65,21 +64,18 @@ public class MasterAnswerJob implements BackgroundJob {
       return;
     }
     Arbiter.Profile profile = config.profile();
-    Facts.Reach reach =
-        Facts.Reach.defaults()
-            .withRequireApproval(configService.load().deploy().requireApprovalOrDefault());
     stateService.tasks().entrySet().stream()
-        .filter(entry -> answers(entry.getValue(), profile, reach, config))
+        .filter(entry -> answers(entry.getValue(), profile, config))
         .findFirst()
         .ifPresent(entry -> answer(entry.getKey(), entry.getValue(), config));
   }
 
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
   private boolean answers(
-      TaskState task, Arbiter.Profile profile, Facts.Reach reach, ConfigFile.ArbiterConfig config) {
+      TaskState task, Arbiter.Profile profile, ConfigFile.ArbiterConfig config) {
     return Move.asking(task.standing().status(), task.standing().report())
         && !planReviewAnswers(task, config)
-        && turns.next(task, profile, reach) == Turn.Holder.Fixed.ARBITER
+        && turns.next(task, profile) == Turn.Holder.Fixed.ARBITER
         && !task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task));
   }
 

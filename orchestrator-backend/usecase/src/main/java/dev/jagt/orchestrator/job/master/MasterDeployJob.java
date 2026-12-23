@@ -61,18 +61,20 @@ public class MasterDeployJob implements TaskJob {
         task.standing().status(), config.deploy().requireApprovalOrDefault())) {
       return;
     }
-    Facts.Reach reach =
-        Facts.Reach.defaults().withRequireApproval(config.deploy().requireApprovalOrDefault());
     String arrival = String.valueOf(task.standing().statusSince());
     // Once per arrival, kept on the task: a refused deploy is not pressed again, nor after a
     // restart.
     if (!profile.may(MasterRight.DEPLOY)
-        || !Facts.checksGreen(task)
-        || turns.next(task, profile, reach) != Turn.Holder.Fixed.ARBITER
+        || !deployable(task)
+        || turns.next(task, profile) != Turn.Holder.Fixed.ARBITER
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
       return;
     }
     marks.pressedDeploy(taskId, arrival);
     press.press(taskId, task, TaskAction.DEPLOY);
+  }
+
+  private boolean deployable(TaskState task) {
+    return Facts.checksGreen(task) && !turns.undeployable(task);
   }
 }

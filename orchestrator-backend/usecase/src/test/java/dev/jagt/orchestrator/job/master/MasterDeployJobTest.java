@@ -81,6 +81,13 @@ class MasterDeployJobTest {
                 .withChecks(c -> c.toBuilder().pipelineStatus("success").build()),
             List.of(TaskAction.DEPLOY)),
         arguments(
+            "approved task whose open requests name no deploy branch",
+            masterDeployJob().withUndeployable(true),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+                .build()
+                .withChecks(c -> c.toBuilder().pipelineStatus("success").build()),
+            List.of()),
+        arguments(
             "deploy the human kept",
             masterDeployJob().withMine(List.of("deploy")),
             TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build(),

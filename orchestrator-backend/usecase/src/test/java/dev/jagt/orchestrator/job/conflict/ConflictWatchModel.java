@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts.WaitingConflict;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
@@ -13,6 +14,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepDoors;
+import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.deploy.Conflict.Progress;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -40,7 +42,11 @@ public final class ConflictWatchModel {
                 state,
                 config,
                 clock,
-                new Checkers(new TaskChart(Composition.builtIn())),
+                new TaskTurns(
+                    state,
+                    clock,
+                    new Checkers(new TaskChart(Composition.builtIn())),
+                    _ -> Facts.Reach.defaults()),
                 mock(DowntimeRecord.class)),
             new ConflictFinish(commands, stops, state, clock));
   }
