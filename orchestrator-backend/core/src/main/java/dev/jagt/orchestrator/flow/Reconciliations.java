@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /** The tick's door: what a task's stored facts land it on, whatever it missed. */
 @RequiredArgsConstructor
@@ -52,18 +53,7 @@ public final class Reconciliations {
     TaskState ticked =
         reducer
             .standing()
-            .ticked(
-                task,
-                budgets.sessionTurn().toMillis(),
-                unshipped,
-                to ->
-                    switch (to) {
-                      case APPROVED -> APPROVED_LINE;
-                      case CI_FAILED -> FAILED_LINE;
-                      case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
-                      default -> REVIEWED_LINE;
-                    },
-                now);
+            .ticked(task, budgets.sessionTurn().toMillis(), unshipped, to -> line(to, task), now);
     if (!ticked.equals(task)) {
       reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay(), Optional.empty()));
       return ticked;
@@ -77,6 +67,25 @@ public final class Reconciliations {
             : decision;
     reconciled.set(new Reconciled(Optional.empty(), taken, reading.stuck()));
     return reducer.standing().attempted(counted, taken, now);
+  }
+
+  private static @Nullable String line(TaskStatus to, TaskState task) {
+    return switch (to) {
+      case APPROVED -> APPROVED_LINE;
+      case CI_FAILED -> FAILED_LINE;
+      case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
+      case NEW,
+          PLAN_PENDING,
+          IN_PROGRESS,
+          VERIFYING,
+          REVIEW_PENDING,
+          SHIPPING,
+          CI_POLLING,
+          REVIEWED,
+          REVERTED,
+          DONE ->
+          REVIEWED_LINE;
+    };
   }
 
   private static Optional<Landed> landed(TaskState task, TaskState ticked) {

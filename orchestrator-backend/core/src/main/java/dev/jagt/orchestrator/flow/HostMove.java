@@ -27,21 +27,21 @@ public sealed interface HostMove extends TaskMove {
    */
   record RequestLinked(
       Map<String, String> byProject, String url, boolean newRound, boolean relinks, boolean opens)
-      implements HostMove {}
+      implements HostMove, TaskMove.Resolvable {}
 
   /**
    * What git found of whether a repository's request is merged into its target; {@code completes}
    * where every repository's request is then merged.
    */
   record MergedByGit(Generation readAt, ProjectName project, boolean merged, boolean completes)
-      implements TaskMove.Observed, HostMove {}
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * The host's word that a repository's request is merged; {@code completes} as in {@link
    * MergedByGit}.
    */
   record MergedByHost(Generation readAt, ProjectName project, boolean completes)
-      implements TaskMove.Observed, HostMove {}
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * The newest commit a read saw pushed; {@code moved} where it is not the head the task already
@@ -50,14 +50,14 @@ public sealed interface HostMove extends TaskMove {
    */
   record HeadSeen(
       Generation readAt, String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
-      implements TaskMove.Observed, HostMove {}
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * What a read listed of the checks on {@code tip}, {@code onHead} where that is the head the task
    * has seen.
    */
   record ChecksRead(Generation readAt, String hostStatus, String tip, boolean onHead)
-      implements TaskMove.Observed, HostMove {}
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /** A round that could not list the checks. */
   record ChecksUnread(Generation readAt, dev.jagt.orchestrator.task.deploy.ChecksUnread read)
@@ -73,7 +73,7 @@ public sealed interface HostMove extends TaskMove {
    * The armed re-run forgotten, and the sent ones too where {@code all}; {@code unarmed} as in
    * {@link HeadSeen}.
    */
-  record InfraCleared(boolean all, InfraPhase unarmed) implements HostMove {}
+  record InfraCleared(boolean all, InfraPhase unarmed) implements HostMove, TaskMove.Resolvable {}
 
   /** The re-run sent. */
   record InfraSent(InfraRetry retry) implements HostMove {}

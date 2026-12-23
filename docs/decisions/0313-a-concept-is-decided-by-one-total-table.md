@@ -26,15 +26,15 @@ Accepted 2026-12-23. Proposal 6 of the whole-project review (JAGT-850).
   - The compiler fails a `switch` that misses a value; a new value of the domain fails until its row is written.
   - Every pair has a row, each with its outcome and its why; "ignored" is an outcome and is written.
 - **A second place deciding the same pair is deleted**: it asks the owner.
-- **The owners are named once**, in the `table-owners` row: status by move (`TaskChart`, `MoveClasses`), fault by
-  step (`StepPolicy`), stop kind by ending (`ConflictEnding`), reply by case (the reply set of 0291), session sign by
-  phase ([0316](0316-session-liveness-is-one-value-derived-from-signs.md)), stop kind by who may be asked
+- **The owners are named once**, as a map in `TableOwnersFitness` (the fitness engine has no custom row key):
+  status by move (`TaskChart`, `MoveClasses`, `Resolving`), fault by step (`StepPolicy`, `Budgets`, `Reconciler`,
+  `Stored`), stop kind by ending (`ConflictEnding`), reply by case (the reply set of 0291), session sign by phase
+  ([0316](0316-session-liveness-is-one-value-derived-from-signs.md)), stop kind by who may be asked
   ([0314](0314-a-master-rule-with-an-outcome-is-a-typed-reply-field.md)).
 - **Hard check**, two rows, each a ratchet at today's count that only falls:
   - `default-arms`: a scan of `default ->` in main; 43, to the arms over an open domain (a string, a number), each
-    named in the row's `except`.
-  - `table-owners` (`TableOwnersFitness`): a main class other than the owner that switches on, or maps from, an
-    owned domain type.
+    named in the row's `except`; a `case null` arm without `default` is an accepted scan limit.
+  - `table-owners`: a main class not the owner that switches on or maps from an owned type, an enum by its labels.
 - A requirement is written per concept ahead of its defects: the spec names the table, a scenario names a row.
 - Cost: two rows, about 6 tables named, the second deciders of stops and replies folded in; one day in four steps.
 

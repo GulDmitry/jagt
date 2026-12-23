@@ -137,9 +137,15 @@ public final class StandingMoves {
   TaskState attempted(TaskState task, Decision decision, long now) {
     Optional<ProgressStep> spending =
         switch (decision) {
+          case null -> throw new IllegalArgumentException("decision");
           case Decision.Retry retry -> Optional.of(retry.step());
           case Decision.Restart restart -> Optional.of(restart.step());
-          case null, default -> Optional.empty();
+          case Decision.Stay _,
+              Decision.Land _,
+              Decision.Rerun _,
+              Decision.Repeat _,
+              Decision.Stop _ ->
+              Optional.empty();
         };
     return spending
         .flatMap(step ->

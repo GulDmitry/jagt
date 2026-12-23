@@ -25,7 +25,23 @@ final class DeployBeat {
       case DeployStep.ReadOn read when read.unread() != null -> after;
       case DeployStep.Retried _ -> beat(after, last(after), now, 1);
       case DeployStep.ReadOn _ -> last(after) == null ? after : beat(after, last(after), now, 0);
-      default ->
+      case DeployStep.Merged _,
+          DeployStep.Fixed _,
+          DeployStep.Conflicted _,
+          DeployStep.RedDisproved _,
+          DeployStep.Pushed _,
+          DeployStep.Blocked _,
+          DeployStep.Reverted _,
+          DeployStep.Discarded _,
+          DeployStep.Dropped _,
+          DeployStep.Asked _,
+          DeployStep.Bare _,
+          DeployStep.RedRead _,
+          DeployStep.Seen _,
+          DeployStep.Referred _,
+          DeployStep.Told _,
+          DeployStep.Held _,
+          DeployStep.Cleared _ ->
           Objects.equals(before.work().deployment(), after.work().deployment())
               ? after
               : beat(after, last(after), now, 0);

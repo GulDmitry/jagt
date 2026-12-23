@@ -35,13 +35,18 @@ final class SessionTurnBeat {
   }
 
   private static boolean answered(TaskState after, List<TaskEffect> effects) {
-    return effects.stream()
-        .anyMatch(effect ->
-            switch (effect) {
-              case TaskEffect.Lands _, TaskEffect.Lifts _, TaskEffect.ClearsStop _ -> true;
-              case TaskEffect.Escalates _ -> true;
-              case TaskEffect.Signs _ -> Liveness.working(after.work().session());
-              case null, default -> false;
-            });
+    return effects.stream().anyMatch(effect -> answers(after, effect));
+  }
+
+  private static boolean answers(TaskState after, TaskEffect effect) {
+    return endsTheTurn(effect)
+        || (effect instanceof TaskEffect.Signs && Liveness.working(after.work().session()));
+  }
+
+  private static boolean endsTheTurn(TaskEffect effect) {
+    return effect instanceof TaskEffect.Lands
+        || effect instanceof TaskEffect.Lifts
+        || effect instanceof TaskEffect.ClearsStop
+        || effect instanceof TaskEffect.Escalates;
   }
 }
