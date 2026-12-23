@@ -41,6 +41,10 @@ orchestrator:
     probeSeconds: 600
     sandbox:
       enabled: false
+      # Locked down: a session reaches Maven Central alone and cannot ask to leave the sandbox.
+      # allowedDomains: [repo.maven.apache.org, repo1.maven.org]
+      # outsideAllowed: false
+      # weakNetwork: false
     visualize:
       enabled: true
   claude:

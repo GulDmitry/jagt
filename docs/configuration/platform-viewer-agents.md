@@ -85,6 +85,9 @@ orchestrator:
       enabled: false      # off: it writes wherever the agent CLI's own rules let it. Linux needs bwrap and socat when true
     #   allowWrite: []    # added to those, e.g. ~/www/specs; the Master's reads read them too, sandbox on or off
     #   excludedCommands: []   # run outside it beside git's remote verbs and ssh, e.g. "~/bin/db-tunnel *"
+    #   allowedDomains: ["*"]  # the hosts Claude's web proxy lets through, the whole list; unset: every host; []: none
+    #   outsideAllowed: true   # false: a session cannot ask to run a command outside the sandbox
+    #   weakNetwork: true      # false: the OS trust store stays closed to the session, so a TLS client needing it, kubectl, fails
     # autoplan:           # a session plans first, unasked, when its task is large or unclear; the plan says why
     #   enabled: false
     #   files: 30         # "large": it changes more files than this
