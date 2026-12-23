@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,6 +82,40 @@ class IntakeHistoryTest {
     history.turnAway("ABC-42", "nothing routes it");
 
     verify(notifications, times(1)).send(any(Notification.class));
+  }
+
+  @Test
+  void tellsHumanTheTypedReasonAnItemWasRefusedWithoutAnyHandStartHint() {
+    history.refuse("ABC-42", new TicketScreen.Refusal(TicketScreen.Kind.REFUSE_PATTERN, "iban"));
+
+    verify(notifications)
+        .send(
+            argThat(sent ->
+                "intake refused ABC-42".equals(sent.title())
+                    && "the ticket's text matches the refuse pattern iban".equals(sent.body())));
+  }
+
+  @Test
+  void tellsARefusedItemOnceAcrossPollsAndAcrossARestart() {
+    TicketScreen.Refusal refusal =
+        new TicketScreen.Refusal(TicketScreen.Kind.ATTACHMENT_TYPE, "xlsx");
+
+    history.refuse("ABC-42", refusal);
+    history.refuse("ABC-42", refusal);
+    new IntakeHistory(stateService, finished, notifications, paths.markerPaths())
+        .refuse("ABC-42", refusal);
+
+    verify(notifications, times(1)).send(any(Notification.class));
+  }
+
+  @Test
+  void triesAgainOnTheNextPollAnItemItRefused() {
+    when(stateService.tasks()).thenReturn(Map.of());
+    when(finished.all()).thenReturn(List.of());
+
+    history.refuse("ABC-42", new TicketScreen.Refusal(TicketScreen.Kind.REFUSE_PATTERN, "iban"));
+
+    assertThat(history.held()).isEmpty();
   }
 
   @Test
