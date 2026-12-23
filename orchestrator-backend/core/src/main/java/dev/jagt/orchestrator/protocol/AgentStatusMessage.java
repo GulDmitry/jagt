@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -121,16 +120,10 @@ public record AgentStatusMessage(
     Set<String> outcomes =
         allowed.values().stream()
             .flatMap(Set::stream)
-            .flatMap(AgentStatusMessage::outcomeWords)
+            .flatMap(OutcomeWords::of)
             .collect(Collectors.toSet());
     return SchemaNarrowing.of(
         SchemaNarrowing.of(SCHEMA, "status", allowed.keySet()), "outcome", outcomes);
-  }
-
-  private static Stream<String> outcomeWords(AgentReport kind) {
-    return kind == AgentReport.PLAIN
-        ? Stream.of(spelled(kind), "no_plan")
-        : Stream.of(spelled(kind));
   }
 
   public AgentStatusMessage {
@@ -192,13 +185,15 @@ public record AgentStatusMessage(
 
   private Optional<Violation> outsideAllowed(MessageContext context) {
     TaskStatus reported = parsedStatus();
-    if (reported == null || context.allows(reported, claimed())) {
+    AgentReport claimed = OutcomeWords.claimed(outcome);
+    if (reported == null || context.allows(reported, claimed)) {
       return Optional.empty();
     }
     String takes =
         new TreeMap<>(context.allowed())
             .entrySet().stream()
-                .map(entry -> entry.getKey() + " with outcome " + outcomes(entry.getValue()))
+                .map(entry ->
+                    entry.getKey() + " with outcome " + OutcomeWords.spelledAll(entry.getValue()))
                 .collect(Collectors.joining("; "));
     return Optional.of(
         new Violation(
@@ -206,20 +201,9 @@ public record AgentStatusMessage(
             "a reply the open step takes, not "
                 + reported
                 + " with outcome "
-                + spelled(claimed())
+                + OutcomeWords.spelled(claimed)
                 + "; it takes "
                 + takes));
-  }
-
-  private static String outcomes(Set<AgentReport> kinds) {
-    return kinds.stream()
-        .map(AgentStatusMessage::spelled)
-        .sorted()
-        .collect(Collectors.joining(", "));
-  }
-
-  private static String spelled(AgentReport kind) {
-    return kind == AgentReport.PLAIN ? "progress" : kind.name().toLowerCase(Locale.ROOT);
   }
 
   /**
@@ -243,7 +227,7 @@ public record AgentStatusMessage(
     } else if (!OFFERED.contains(parsedStatus())) {
       found.add(new Violation("status", "one of " + OFFERED));
     }
-    if (outcome != null && !OUTCOMES.contains(normalised(outcome))) {
+    if (outcome != null && !OUTCOMES.contains(OutcomeWords.normalised(outcome))) {
       found.add(new Violation("outcome", "one of " + OUTCOMES + ", or left out"));
     }
     emptyQuestion().ifPresent(found::add);
@@ -311,7 +295,7 @@ public record AgentStatusMessage(
   }
 
   private Optional<Violation> emptyQuestion() {
-    return claimed() == AgentReport.QUESTION && message == null
+    return OutcomeWords.claimed(outcome) == AgentReport.QUESTION && message == null
         ? Optional.of(new Violation("message", "required with question: the question itself"))
         : Optional.empty();
   }
@@ -321,7 +305,7 @@ public record AgentStatusMessage(
     if (needsProject == null) {
       return Optional.empty();
     }
-    if (outcome == null || !"question".equals(normalised(outcome))) {
+    if (outcome == null || !"question".equals(OutcomeWords.normalised(outcome))) {
       return Optional.of(new Violation("needsProject", "only with outcome=question"));
     }
     if (context.projectsOnTask().contains(needsProject)) {
@@ -358,7 +342,7 @@ public record AgentStatusMessage(
     return Optional.of(
         new Reported(
             Objects.requireNonNull(parsedStatus()),
-            claimed(),
+            OutcomeWords.claimed(outcome),
             message,
             link(context.projectsOnTask()),
             request.reviewRequests(),
@@ -369,24 +353,11 @@ public record AgentStatusMessage(
 
   /** Whether the report says the session waits on a dependency that is down. */
   public boolean waits() {
-    return outcome != null && "wait".equals(normalised(outcome));
+    return outcome != null && "wait".equals(OutcomeWords.normalised(outcome));
   }
 
   private boolean noPlan() {
-    return outcome != null && "no_plan".equals(normalised(outcome));
-  }
-
-  private AgentReport claimed() {
-    if (outcome == null) {
-      return AgentReport.PLAIN;
-    }
-    return switch (normalised(outcome)) {
-      case "question" -> AgentReport.QUESTION;
-      case "permission" -> AgentReport.PERMISSION;
-      case "no_changes" -> AgentReport.NO_CHANGES;
-      case "wait" -> AgentReport.WAIT;
-      case null, default -> AgentReport.PLAIN;
-    };
+    return outcome != null && "no_plan".equals(OutcomeWords.normalised(outcome));
   }
 
   /** The status this message names, or null when it names none this machine has. */
@@ -437,10 +408,6 @@ public record AgentStatusMessage(
         : request.reviewRequests().keySet().stream()
             .filter(key -> !projectsOnTask.contains(key))
             .toList();
-  }
-
-  private static String normalised(String outcome) {
-    return outcome.strip().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
   }
 
   @With

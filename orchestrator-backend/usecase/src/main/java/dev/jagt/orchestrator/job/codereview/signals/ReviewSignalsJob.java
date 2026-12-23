@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
+import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;

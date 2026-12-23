@@ -5,8 +5,8 @@ import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.view.Attention;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +18,7 @@ final class MoveOwners {
   private static final StatusAct NONE = (_, _, _) -> null;
 
   private static final Map<TaskStatus, StatusAct> ACTS =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(
@@ -134,7 +134,7 @@ final class MoveOwners {
 
   private static @Nullable String actOf(
       TaskStatus status, boolean hasReviewRequest, RoundState round, boolean checksPending) {
-    return Totals.row(ACTS, status).of(hasReviewRequest, round, checksPending);
+    return ClosedTable.row(ACTS, status).of(hasReviewRequest, round, checksPending);
   }
 
   private static String approvedAct(boolean hasReviewRequest, boolean checksPending) {

@@ -19,7 +19,7 @@ const restartBar = /** @type {HTMLElement} */ (
 const state = { waiting: new Set() };
 
 const paintRestart = () => {
-  restartBar.classList.toggle("waiting", Boolean(state.waiting.size));
+  restartBar.classList.toggle("due", Boolean(state.waiting.size));
   /** @type {HTMLElement} */ (
     document.getElementById("settings-restart-text")
   ).textContent = t("settings.restart", {

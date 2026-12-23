@@ -53,6 +53,16 @@ public class ExecutorWiring {
     });
   }
 
+  /** Serial: a verify command runs for minutes, so it never runs on the reconcile tick. */
+  @Bean(destroyMethod = "")
+  public Executor baseRedRechecks() {
+    return Executors.newSingleThreadExecutor(task -> {
+      Thread thread = new Thread(task, "base-red-recheck");
+      thread.setDaemon(true);
+      return thread;
+    });
+  }
+
   @Bean(destroyMethod = "")
   public ExecutorService boardBroadcaster() {
     return Executors.newSingleThreadExecutor(task -> {

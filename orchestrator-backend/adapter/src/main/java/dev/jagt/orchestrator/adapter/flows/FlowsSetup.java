@@ -33,34 +33,49 @@ public class FlowsSetup {
     if (flows.setup().isEmpty() || flows.path().isEmpty()) {
       return Optional.empty();
     }
+    try {
+      owed(role, flows);
+      return Optional.empty();
+    } catch (SetupFailed failed) {
+      log.atWarn()
+          .setMessage("flows setup failed")
+          .addKeyValue("reason", failed.reason)
+          .addKeyValue("cause", failed.said)
+          .addKeyValue("effect", "flows unrun")
+          .log();
+      return Optional.of(failed.reason);
+    }
+  }
+
+  private void owed(String role, Flows flows) {
     Path directory = Path.of(flows.path());
     Path mark = markers.flowsSetup(role);
     String locked;
     try {
       locked = fingerprint(directory, flows.lock());
     } catch (IOException e) {
-      return failed("a flows lock file cannot be read", e.toString());
+      throw new SetupFailed("a flows lock file cannot be read in " + directory, e);
     }
     if (!flows.lock().isEmpty() && locked.equals(stored(mark))) {
-      return Optional.empty();
+      return;
     }
-    Optional<String> failure = run(directory, flows);
-    if (failure.isEmpty() && !flows.lock().isEmpty()) {
+    run(directory, flows);
+    if (!flows.lock().isEmpty()) {
       remember(mark, locked);
     }
-    return failure;
   }
 
-  private Optional<String> run(Path directory, Flows flows) {
+  private void run(Path directory, Flows flows) {
     List<String> argv = new ArrayList<>(flows.setup());
     argv.set(0, Executables.resolve(argv.get(0)));
+    Processes.Result ran;
     try {
-      Processes.Result ran = processes.run(directory, flows.timeout(), argv);
-      return ran.exitCode() == 0
-          ? Optional.empty()
-          : failed("the flows setup failed (exit " + ran.exitCode() + ")", said(ran));
+      ran = processes.run(directory, flows.timeout(), argv);
     } catch (IllegalStateException e) {
-      return failed("the flows setup did not finish", e.toString());
+      throw new SetupFailed("the flows setup did not finish in " + directory, e);
+    }
+    if (ran.exitCode() != 0) {
+      throw new SetupFailed("the flows setup failed (exit " + ran.exitCode() + ")", said(ran));
     }
   }
 
@@ -104,13 +119,23 @@ public class FlowsSetup {
     }
   }
 
-  private static Optional<String> failed(String reason, String cause) {
-    log.atWarn()
-        .setMessage("flows setup failed")
-        .addKeyValue("reason", reason)
-        .addKeyValue("cause", cause)
-        .addKeyValue("effect", "flows unrun")
-        .log();
-    return Optional.of(reason);
+  private static final class SetupFailed extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final String reason;
+    private final String said;
+
+    SetupFailed(String reason, String said) {
+      super(reason);
+      this.reason = reason;
+      this.said = said;
+    }
+
+    SetupFailed(String reason, Exception cause) {
+      super(reason, cause);
+      this.reason = reason;
+      this.said = cause.toString();
+    }
   }
 }

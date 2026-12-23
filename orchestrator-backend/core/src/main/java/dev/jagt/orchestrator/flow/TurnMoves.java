@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.function.UnaryOperator;
 
@@ -23,11 +24,6 @@ public final class TurnMoves {
     return JudgeRoundBeat.cleared(engine.step(task, new TaskMove.Said(means)));
   }
 
-  /** {@code task} with a question jagt itself puts, on the status it already has. */
-  TaskState asked(TaskState task, AgentReport means, String message, long now) {
-    return Reduction.stayed(said(task, means), message, false, now);
-  }
-
   /** {@code task} with the report a verb's stamp means. */
   TaskState stamped(TaskState task, AgentReport means) {
     return engine.step(task, new TaskMove.Stamped(means));
@@ -45,6 +41,13 @@ public final class TurnMoves {
   /** {@code task} whose turn a report closed, the next holder's starting at {@code now}. */
   public TaskState turnClosed(TaskState task, long now) {
     return JudgeRoundBeat.cleared(engine.step(task, new TaskMove.TurnClosed(), now));
+  }
+
+  /**
+   * {@code task} with the status and stored parts {@code saved} holds, written back as one move.
+   */
+  public TaskState claimRestored(TaskState task, Standing.PendingClaim.Saved saved, long now) {
+    return saved.restorePartsTo(task.withStatus(saved.status(), saved.message(), now));
   }
 
   /** {@code task} with the turn {@code before} put back where a relay failed to send. */

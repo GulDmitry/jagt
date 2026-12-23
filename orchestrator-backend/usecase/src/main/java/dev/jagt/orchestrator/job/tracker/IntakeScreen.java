@@ -6,7 +6,9 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TicketScreen;
+import dev.jagt.orchestrator.task.ticket.TicketScreen.Kind;
 import java.util.Optional;
+import java.util.regex.PatternSyntaxException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,8 +46,22 @@ public class IntakeScreen {
       return true;
     }
     TicketCopy copy = read.facts().get();
-    Optional<TicketScreen.Refusal> refusal = screen.refusal(copy.text(), copy.attachmentTypes());
+    Optional<TicketScreen.Refusal> refusal = refusalOf(screen, copy);
     refusal.ifPresent(found -> history.refuse(item.key(), found));
     return refusal.isPresent();
+  }
+
+  private static Optional<TicketScreen.Refusal> refusalOf(TicketScreen screen, TicketCopy copy) {
+    try {
+      return screen.refusal(copy.text(), copy.attachmentTypes());
+    } catch (PatternSyntaxException unusable) {
+      log.atWarn()
+          .setMessage("intake screen pattern unusable")
+          .addKeyValue("value", unusable.getPattern())
+          .addKeyValue("cause", unusable.getDescription())
+          .addKeyValue("effect", "every item refused")
+          .log();
+      return Optional.of(new TicketScreen.Refusal(Kind.PATTERN_UNUSABLE, unusable.getPattern()));
+    }
   }
 }

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.ConfigService;

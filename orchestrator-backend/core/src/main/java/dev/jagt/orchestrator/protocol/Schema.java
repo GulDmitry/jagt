@@ -49,12 +49,12 @@ public final class Schema implements Function<@Nullable String, Schema> {
   }
 
   public Schema text(String name, @Nullable String describes) {
-    fields.declare(name, "string", Need.OPTIONAL, describes);
+    fields.declare(name, "string", false, describes);
     return this;
   }
 
   public Schema field(String name, String type, Need need, @Nullable String describes) {
-    fields.declare(name, type, need, describes);
+    fields.declare(name, type, need == Need.REQUIRED, describes);
     return this;
   }
 
@@ -62,7 +62,7 @@ public final class Schema implements Function<@Nullable String, Schema> {
    * The values a field may carry, taken from whatever enumerates them, so the two cannot disagree.
    */
   public Schema choice(String name, Collection<?> values, Need need, @Nullable String describes) {
-    ObjectNode field = fields.declare(name, "string", need, describes);
+    ObjectNode field = fields.declare(name, "string", need == Need.REQUIRED, describes);
     ArrayNode allowed = field.putArray("enum");
     values.forEach(value -> allowed.add(String.valueOf(value)));
     return this;
@@ -76,7 +76,7 @@ public final class Schema implements Function<@Nullable String, Schema> {
 
   /** A list of strings; an absent list and an empty one are the same answer. */
   public Schema texts(String name, Need need, @Nullable String describes) {
-    ObjectNode field = fields.declare(name, "array", need, describes);
+    ObjectNode field = fields.declare(name, "array", need == Need.REQUIRED, describes);
     field.putObject("items").put("type", "string");
     return this;
   }
@@ -90,7 +90,7 @@ public final class Schema implements Function<@Nullable String, Schema> {
       @Nullable String describes,
       List<String> columns,
       Map<String, ? extends Collection<?>> choices) {
-    ObjectNode item = fields.declare(name, "array", Need.OPTIONAL, describes).putObject("items");
+    ObjectNode item = fields.declare(name, "array", false, describes).putObject("items");
     item.put("type", "object");
     ObjectNode props = item.putObject("properties");
     ArrayNode names = item.putArray("required");
@@ -107,7 +107,7 @@ public final class Schema implements Function<@Nullable String, Schema> {
 
   /** A string-to-string object, with examples because a shape is easier shown than described. */
   public Schema pairs(String name, @Nullable String describes, List<Map<String, String>> examples) {
-    ObjectNode field = fields.declare(name, "object", Need.OPTIONAL, describes);
+    ObjectNode field = fields.declare(name, "object", false, describes);
     field.putObject("additionalProperties").put("type", "string");
     if (!examples.isEmpty()) {
       ArrayNode shown = field.putArray("examples");

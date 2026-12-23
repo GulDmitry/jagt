@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.surface.mcp.refusal.JsonRpcReplies;
 import dev.jagt.orchestrator.surface.mcp.refusal.ToolFailure;
+import dev.jagt.orchestrator.surface.mcp.refusal.ToolFailures;
 import dev.jagt.orchestrator.surface.mcp.refusal.ToolOutcomes;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.UncheckedIOException;
@@ -87,12 +88,12 @@ final class ToolCatalog implements McpToolRegistry {
       return toolFailed(
           name,
           e,
-          log.atLevel(ToolFailure.of(e) == ToolFailure.VALIDATION ? Level.INFO : Level.WARN));
+          log.atLevel(ToolFailures.of(e) == ToolFailure.VALIDATION ? Level.INFO : Level.WARN));
     }
   }
 
   private JsonNode toolFailed(String name, Exception e, LoggingEventBuilder event) {
-    ToolFailure failure = ToolFailure.of(e);
+    ToolFailure failure = ToolFailures.of(e);
     event
         .setMessage("mcp tool failed")
         .addKeyValue("tool", name)

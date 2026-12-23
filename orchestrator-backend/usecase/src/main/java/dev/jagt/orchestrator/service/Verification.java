@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.plan.BuildToolCrash;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
-import dev.jagt.orchestrator.service.verify.RequiredChecks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;

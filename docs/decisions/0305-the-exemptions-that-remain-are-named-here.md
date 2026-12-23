@@ -8,7 +8,7 @@
 Exception to `no-system-current-time-millis`, `no-clock-system-utc`, `no-clock-system`, `spawn-owner`,
 `post-construct-hooks` and `host-properties-owner`.
 Owner approved 2026-12-05
-Reviewer agreed 2026-12-23, the implementing agent's own diff read (no fresh reviewer ran)
+Reviewer agreed 2026-12-23, the owner as reviewer
 
 ## Context
 

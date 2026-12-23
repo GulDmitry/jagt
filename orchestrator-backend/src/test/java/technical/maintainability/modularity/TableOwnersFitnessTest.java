@@ -46,9 +46,9 @@ class TableOwnersFitnessTest {
         }
         """);
     Files.writeString(
-        flow.resolve("Budgets.java"),
+        flow.resolve("Pricing.java"),
         """
-        class Budgets {
+        class Pricing {
           int of(ProgressStep step) {
             return switch (step) {
               case ProgressStep.SessionTurn turn -> 2;
@@ -62,7 +62,7 @@ class TableOwnersFitnessTest {
             .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
 
     assertThat(measurement.items())
-        .containsExactly("core/src/main/java/flow/Budgets.java decides on ProgressStep");
+        .containsExactly("core/src/main/java/flow/Pricing.java decides on ProgressStep");
   }
 
   @Test

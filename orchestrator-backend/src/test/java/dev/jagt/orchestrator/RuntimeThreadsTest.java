@@ -34,6 +34,17 @@ class RuntimeThreadsTest {
   }
 
   @Test
+  void baseRedRechecksRunOnTheirOwnDaemonThread() throws Exception {
+    FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
+
+    wiring.baseRedRechecks().execute(running);
+
+    Thread thread = running.get();
+    assertThat(thread.getName()).isEqualTo("base-red-recheck");
+    assertThat(thread.isDaemon()).isTrue();
+  }
+
+  @Test
   void boardBroadcastsOnItsOwnDaemonThread() throws Exception {
     try (var broadcaster = wiring.boardBroadcaster()) {
 

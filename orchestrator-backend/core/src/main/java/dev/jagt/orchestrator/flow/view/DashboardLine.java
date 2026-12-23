@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.flow.view;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.session.Silence;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
@@ -25,7 +25,7 @@ public final class DashboardLine {
       (task, _, link, _) -> RequestLines.requestOrNone(task, link);
 
   private static final Map<TaskStatus, StatusLine> LINES =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(
@@ -63,7 +63,7 @@ public final class DashboardLine {
     if (waitsOn != null) {
       return new Line(Kind.NOTE, "WAITS ON " + waitsOn);
     }
-    return Totals.row(LINES, task.standing().status())
+    return ClosedTable.row(LINES, task.standing().status())
         .of(task, task.standing().message(), usableRequestLink, held);
   }
 

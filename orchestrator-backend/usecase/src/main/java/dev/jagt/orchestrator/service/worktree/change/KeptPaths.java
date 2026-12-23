@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.task.TaskState;
@@ -12,11 +13,13 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /** Whether a task changed a path that the globs of one of its projects name. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class KeptPaths {
 
   /** Named where a path nobody could read may be one of the kept ones. */
@@ -44,7 +47,12 @@ public class KeptPaths {
                   Collectors.toMap(
                       project -> project,
                       project -> globsOf.apply(configService.project(project))));
-    } catch (IllegalArgumentException _) {
+    } catch (IllegalArgumentException unknown) {
+      log.atWarn()
+          .setMessage("kept paths unread")
+          .addKeyValue("cause", Causes.of(unknown))
+          .addKeyValue("effect", "the paths count as possibly kept")
+          .log();
       return Optional.of(UNREAD);
     }
     if (kept.values().stream().allMatch(List::isEmpty)) {

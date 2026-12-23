@@ -11,8 +11,6 @@ import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.worktree.change.NewToShip;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -28,8 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class ShipDueMatrixTest {
 
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
-  private final NewToShip newToShip = mock(NewToShip.class);
+  private final ShipContent content = mock(ShipContent.class);
   private final TaskStops stops = mock(TaskStops.class);
   private final UnansweredFindings findings = mock(UnansweredFindings.class);
   private final UnknownAuthors authors = mock(UnknownAuthors.class);
@@ -83,11 +80,11 @@ class ShipDueMatrixTest {
     ReviewDrafts real = new ReviewDrafts(configService, new FakeCodeHost(Answer.unavailable()));
     TaskState task =
         TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
-    when(newToShip.holds(task)).thenReturn(newWork);
+    when(content.anythingNew(task)).thenReturn(newWork);
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     boolean due =
-        new ShipDue(real, stops, new ShipContent(changes, real, newToShip), findings, authors)
+        new ShipDue(real, stops, content, findings, authors)
             .notDueBecause("ABC-42", task)
             .isEmpty();
 

@@ -13,7 +13,8 @@ public record TestProjectConfigBuilder(
     @Nullable String remote,
     @Nullable String codeHost,
     ProjectConfig.Verify verify,
-    ProjectConfig.Setup setup) {
+    ProjectConfig.Setup setup,
+    List<String> protectedPaths) {
 
   public static TestProjectConfigBuilder projectConfig() {
     return new TestProjectConfigBuilder(
@@ -23,7 +24,8 @@ public record TestProjectConfigBuilder(
         null,
         null,
         new ProjectConfig.Verify(List.of(), null, List.of()),
-        ProjectConfig.Setup.NONE);
+        ProjectConfig.Setup.NONE,
+        List.of());
   }
 
   public TestProjectConfigBuilder withVerifyCommand(List<String> command) {
@@ -40,7 +42,8 @@ public record TestProjectConfigBuilder(
 
   public ProjectConfig build() {
     return new ProjectConfig(
-        new ProjectConfig.Repository(path, List.of(), null, List.of(), List.of(), null, null, null),
+        new ProjectConfig.Repository(
+            path, List.of(), null, List.of(), protectedPaths, null, null, null),
         new ProjectConfig.Branches(baseBranch, deployBranch, remote),
         new ProjectConfig.CodeHost(
             codeHost,

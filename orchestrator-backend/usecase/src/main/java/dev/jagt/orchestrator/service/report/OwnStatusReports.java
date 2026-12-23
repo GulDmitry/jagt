@@ -1,13 +1,10 @@
 package dev.jagt.orchestrator.service.report;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.StandInStatuses;
-import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Reported;
-import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.handback.HandBackGate;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -26,29 +23,14 @@ import org.springframework.stereotype.Service;
 public class OwnStatusReports {
 
   private final StateService stateService;
-  private final HandBackDue due;
+  private final HandBackGate handBacks;
   private final AgentStatusReports statusReports;
   private final MessageContexts contexts;
   private final ReportFollowUps followUps;
 
   public String report(AgentStatusMessage said, String taskId) {
     Optional<Reported> accepted = said.accepted(contexts.contextFor(taskId));
-    Optional<TaskState> handedBack =
-        accepted
-            .map(Reported::status)
-            .filter(status ->
-                StandInStatuses.readByTheArbiter(status) && !StageStatuses.holdsPlan(status))
-            .flatMap(_ -> stateService.task(taskId));
-    handedBack
-        .flatMap(due::invalid)
-        .ifPresent(invalid -> {
-          throw new IllegalArgumentException(invalid);
-        });
-    handedBack
-        .flatMap(task -> due.owed(taskId, task))
-        .ifPresent(owed -> {
-          throw Refusal.byState(owed);
-        });
+    Optional<TaskState> handedBack = handBacks.admit(accepted, taskId);
     Optional<Reported> note =
         accepted.filter(
             reply -> followUps.replies().notes(taskId, reply.status(), reply.claimed()));
@@ -56,7 +38,7 @@ public class OwnStatusReports {
       return statusReports.report(note.get().status(), note.get().detail(), taskId);
     }
     final String answer = statusReports.report(said, taskId);
-    handedBack.ifPresent(task -> followUps.protectedPaths().stopIfChanged(taskId, task));
+    handedBack.ifPresent(task -> handBacks.landed(taskId, task));
     followUps.effects().after(said, taskId);
     accepted.ifPresent(reported -> followUps.effects().linked(reported, taskId));
     return answer;

@@ -381,7 +381,7 @@ dialog form {
   overflow-y: auto;
 }
 
-#settings-restart:not(.waiting) {
+#settings-restart:not(.due) {
   visibility: hidden;
 }
 

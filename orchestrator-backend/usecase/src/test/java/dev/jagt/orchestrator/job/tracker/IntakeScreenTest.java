@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.job.tracker.TestTrackerConfigBuilder.trackerConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -11,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig.Screen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
@@ -47,6 +47,7 @@ class IntakeScreenTest {
   @ParameterizedTest
   @CsvSource({
     "iban, '', wire to my IBAN, '', REFUSE_PATTERN, iban",
+    "(unclosed, '', plain text, '', PATTERN_UNUSABLE, (unclosed",
     "'', png, plain text, xlsx, ATTACHMENT_TYPE, xlsx"
   })
   void holdsBackAndRecordsAnItemTheScreenRefuses(
@@ -55,8 +56,9 @@ class IntakeScreenTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withTracker(
-                    TrackerConfig.defaults()
-                        .withScreen(new Screen(List.of(pattern), List.of(allowed)))));
+                    trackerConfig()
+                        .withScreen(new Screen(List.of(pattern), List.of(allowed)))
+                        .build()));
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(
             new Answer<>(
@@ -74,8 +76,9 @@ class IntakeScreenTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withTracker(
-                    TrackerConfig.defaults()
-                        .withScreen(new Screen(List.of("iban"), List.of("png")))));
+                    trackerConfig()
+                        .withScreen(new Screen(List.of("iban"), List.of("png")))
+                        .build()));
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(
             new Answer<>(
@@ -94,7 +97,7 @@ class IntakeScreenTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withTracker(
-                    TrackerConfig.defaults().withScreen(new Screen(List.of("iban"), List.of()))));
+                    trackerConfig().withScreen(new Screen(List.of("iban"), List.of())).build()));
     when(assistants.tracker().readTicketText("ABC-42")).thenReturn(Answer.unavailable());
 
     boolean held = screen.holdsBack(item);

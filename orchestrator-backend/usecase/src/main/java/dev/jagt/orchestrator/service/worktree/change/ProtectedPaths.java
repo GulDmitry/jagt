@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.task.TaskState;
@@ -8,12 +9,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /** The paths a project keeps from its sessions: a write to one is refused. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ProtectedPaths {
 
   private final ConfigService configService;
@@ -58,7 +61,13 @@ public class ProtectedPaths {
   private Optional<List<String>> globsOf(String project) {
     try {
       return Optional.of(configService.project(project).protectedPaths());
-    } catch (IllegalArgumentException _) {
+    } catch (IllegalArgumentException unknown) {
+      log.atWarn()
+          .setMessage("protected paths unread")
+          .addKeyValue("project", project)
+          .addKeyValue("cause", Causes.of(unknown))
+          .addKeyValue("effect", "no path is protected")
+          .log();
       return Optional.empty();
     }
   }

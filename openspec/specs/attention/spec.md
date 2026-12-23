@@ -117,8 +117,7 @@ per group; a phase counts above the grid, zeros included. One order control, `bo
 by alias, id and title. An alias is the lowest free number.
 #### Scenario: A new round, a status change
 - **WHEN** it opens **THEN** approval drops
-- **WHEN** a task's tier changes to waiting on the human
-- **THEN** its row moves into the band on top; where no tier changes, rows keep their place, in project order
+- **WHEN** a task's tier changes to waiting on the human **THEN** its row moves into the top band; else rows keep their place, in project order
 - **WHEN** the human types in the filter box **THEN** rows narrow by alias, id or title, and no checkbox narrows them by tier
 
 ### Requirement: Three clocks answer three questions
@@ -167,8 +166,7 @@ says it waits. Any other seam only shows the mark. A task's own failed work stil
 - **WHEN** a verify probe or command fails on a registry-fetch line saying 401 or 403 **THEN** the check is listed unverified, the task not stopped
 - **WHEN** a verify fails on a test assertion line saying 403, no line fetching from a registry **THEN** the failure is the tree's own
 - **WHEN** one repository's verify fails on a rejected registry credential and another's on a test **THEN** the first is unverified, the other failed
-- **WHEN** the poll's read fails on a rejected credential
-- **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
+- **WHEN** the poll fails on a rejected credential **THEN** the mark names that seam and its cards say they wait, on the first failed read
 - **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
 #### Scenario: A number that is no status
 - **WHEN** a failed read's text names 401 or 403 only as a plain number, as in an issue key **THEN** no lost-reach mark is raised
@@ -186,8 +184,7 @@ selects its own window, and a window replacing the one in front takes its place 
 - **WHEN** the human works in task `a1`'s session and jagt restarts task `a2`'s session or opens its own window
 - **THEN** `a2`'s window or tab opens without taking focus and `a1` stays in front
 - **WHEN** the human presses Focus on `a2` **THEN** `a2`'s window comes to the front
-- **WHEN** the human looks at task `a2`'s window and jagt restarts `a2`'s session
-- **THEN** `a2`'s new window is in front, never a neighbour of the closed one
+- **WHEN** the human looks at `a2`'s window and jagt restarts `a2`'s session **THEN** `a2`'s new window is in front, never beside the closed one
 
 ### Requirement: A turn end after a progress report is sent back once
 A turn ending at `IN_PROGRESS` on a plain report since it began, no tool running, SHALL be sent back once (`TurnEndVerdicts`); it goes on or hands

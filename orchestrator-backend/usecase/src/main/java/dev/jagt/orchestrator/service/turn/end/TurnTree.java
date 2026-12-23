@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.turn.end;
 
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
-import dev.jagt.orchestrator.service.worktree.change.UncommittedWork;
+import dev.jagt.orchestrator.service.worktree.change.HeldWork;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Optional;
@@ -32,6 +32,6 @@ public class TurnTree {
     }
     String before = turns.of(taskId).mark(ENDED_ON);
     marks.mark(taskId, ENDED_ON, now.get());
-    return before == null ? new UncommittedWork(changes).any(task) : !before.equals(now.get());
+    return before == null ? new HeldWork(changes).uncommitted(task) : !before.equals(now.get());
   }
 }

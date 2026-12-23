@@ -13,8 +13,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
-import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.handback.HandBackGate;
 import dev.jagt.orchestrator.service.report.reply.RefusedReplies;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -41,10 +41,9 @@ class OwnStatusReportsDoorTest {
       """;
 
   private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
-  private final HandBackDue due = mock(HandBackDue.class);
+  private final HandBackGate handBacks = mock(HandBackGate.class);
   private final MessageContexts contexts = mock(MessageContexts.class);
   private final ReportEffects effects = mock(ReportEffects.class);
-  private final ProtectedHandBack protectedPaths = mock(ProtectedHandBack.class);
   private final RefusedReplies refused = mock(RefusedReplies.class);
 
   @TempDir private Path root;
@@ -58,11 +57,10 @@ class OwnStatusReportsDoorTest {
     doorReports =
         new OwnStatusReports(
             state,
-            due,
+            handBacks,
             statusReports,
             contexts,
-            new ReportFollowUps(
-                allowedReplies().withRoot(root).build(state), refused, effects, protectedPaths));
+            new ReportFollowUps(allowedReplies().withRoot(root).build(state), refused, effects));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.DEPLOYED)

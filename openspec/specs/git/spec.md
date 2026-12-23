@@ -93,7 +93,6 @@ A repository whose `codeHost` is `none` is asked for the push alone and no reque
 A request SHALL count as merged when the host says so in a review read, which stands: git alone never sees a squash.
 Otherwise git decides: a merge commit of the target took the branch tip in (`mergedIntoTarget`, after a fetch; a failed fetch is no answer).
 `MergedReadJob` asks again every 5 minutes.
-
 #### Scenario: A merged request
 - **WHEN** `ship ABC-42` and !571 is merged
 - **THEN** nothing is shipped and no SHIPPING step is recorded; a squash counts by the host's word, a never-diverged branch not
@@ -179,7 +178,8 @@ while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN w
 ### Requirement: A repository's change is one snapshot
 `WorktreeChanges.snapshot` SHALL read a repository's change once, as a `RepoChange`:
 `Read` when git answered (`holdsWork`, `holdsChange`, `newToShip` and `uncommitted` answer from it), `Unreadable` with its cause when git failed.
-A caller decides `Unreadable` by name: `ship` refuses one, relaying nothing; only the uncommitted-diff check reads it as clean, since a failed probe must not invert a report.
+A caller decides `Unreadable` by name: `ship` refuses one, relaying nothing;
+only the uncommitted-diff check reads it as clean, since a failed probe must not invert a report.
 #### Scenario: Git fails for a repository
 - **WHEN** git fails for a worktree **THEN** its snapshot is `Unreadable`; `ship` names the project and records no SHIPPING step
 - **AND** the merged-request sweep keeps the repository as holding work, and the owed-request read names it unread

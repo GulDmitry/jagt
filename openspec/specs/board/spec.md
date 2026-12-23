@@ -88,8 +88,7 @@ The page's import map resolves them. A page SHALL load nothing from outside the 
 the style book not counted (`BoardAssetsTest`). A manifest and two PNG icons from the jar make it installable from the URL the banner prints.
 #### Scenario: A shipped file is not what ships
 - **WHEN** `vendor/preact.mjs` differs from the published 11.2.0 by one byte; **THEN** `BoardAssetsTest` fails naming the file
-- **WHEN** a page under `board/` loads a script or a stylesheet from `https://`
-- **THEN** `BoardAssetsTest` fails
+- **WHEN** a page under `board/` loads a script or a stylesheet from `https://` **THEN** `BoardAssetsTest` fails
 - **WHEN** a human installs the board from Chrome or Safari
 - **THEN** it opens in its own window at `/`, and `GET /manifest.webmanifest` answers `application/manifest+json`
 
@@ -141,11 +140,9 @@ stands until a read through that seam succeeds.
 #### Scenario: The human presses the mark, an MCP server or the release feed is down
 - **WHEN** the human signs in through the mark **THEN** the next deploy read through that CLI on that host clears it, no restart
 - **WHEN** the CLI is not installed **THEN** the mark names it and is not pressable
-- **WHEN** the human presses the mark
-- **THEN** the dialog shows the full error as selectable text, a copy of it pastes the same text
+- **WHEN** the human presses the mark **THEN** the dialog shows the full error as selectable text, a copy of it pastes the same text
 - **AND** the dialog stays while the pointer moves
-- **WHEN** a failed read finds an MCP server down
-- **THEN** the mark opens `claude` as the Session tab's login window, `say` types `/mcp`
+- **WHEN** a failed read finds an MCP server down **THEN** the mark opens `claude` as the Session tab's login window, `say` types `/mcp`
 - **AND** a minutely read finding all connected clears the mark
 - **WHEN** a release check cannot read the feed **THEN** the head mark names its driver and host, and the next good read clears it
 - **WHEN** a read starts while an account's MCP connector is still connecting **THEN** the read waits for it, and the header shows no mark
@@ -160,8 +157,7 @@ Where the driver's CLI offers no device flow, its own login prompt shows on the 
 #### Scenario: A login with or without a device flow
 - **WHEN** a code host's CLI offers a device flow and its login starts
 - **THEN** the board shows the one-time code and the device URL whole, and jagt opens no browser
-- **WHEN** a code host's CLI offers no device flow
-- **THEN** its own login prompt shows on the Session tab, and `say` answers it
+- **WHEN** a code host's CLI offers no device flow **THEN** its own login prompt shows on the Session tab, and `say` answers it
 
 ### Requirement: Every enabled model role's log opens in the board's pane
 Each model role that runs SHALL have one chip in the head, named by its id: the Master, acceptance, triage, the code reviewer and any added later.

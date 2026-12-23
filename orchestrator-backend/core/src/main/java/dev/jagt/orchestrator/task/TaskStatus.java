@@ -54,6 +54,11 @@ public enum TaskStatus {
     return this == CI_POLLING;
   }
 
+  /** Deployed, reverted or closed, so nothing more is spent on the task. */
+  public boolean landed() {
+    return this == DEPLOYED || this == REVERTED || this == DONE;
+  }
+
   /** Live on the deploy branch, so its session checks the change where it landed. */
   public boolean checkedWhereItLanded() {
     return this == DEPLOYED;

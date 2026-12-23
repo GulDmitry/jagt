@@ -13,6 +13,7 @@ orchestrator:
   # The only section with no default. `deploy` merges a task into `deployBranch`, which must differ from
   # `baseBranch`, or jagt refuses to start.
   projects:
+    # <p>: a project's name; a key written below it reads as `projects.<p>.<key>`
     my-project:
       path: /absolute/path/to/base/repository   # used as is when it exists; nothing is cloned there
       # url: https://example.com/team/repo.git   # cloned into <data>/projects/<project> where `path` is blank or missing;
