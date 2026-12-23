@@ -59,33 +59,26 @@ and a control (the same case working or failing louder for a known cause) and ci
 ### Requirement: A session judges each switch that is on
 A session SHALL answer each of `autoplan`, `visualize` and `diagnose` that is on as `yes — <why>` or `no — <why>`.
 The answers go in `switches` (`protocol/plan/SwitchJudgements`) of its first `update_agent_status` report, whatever status it reports.
-jagt SHALL refuse such a report as `validation`, naming the switch and the form, when an answer is missing, lacks its why or is
-unknown; other reports need none and a later answer replaces an earlier.
+jagt SHALL refuse such a report as `validation`, naming the switch, when an answer is missing, lacks its why or is unknown.
+Other reports need none; a later answer replaces an earlier. Kept answers show on the card's hover and Artifacts tab.
 #### Scenario: A switch left unanswered, or off
-- **WHEN** `visualize` is on and the first report of ABC-42 carries no `switches` answer for it
-- **THEN** the report is refused as `validation` naming `visualize`, and the task stays NEW
+- **WHEN** `visualize` is on and ABC-42's first report has no `switches` answer for it **THEN** it is refused as `validation` naming `visualize`; the task stays NEW
 - **WHEN** `visualize` is off and the first report of ABC-42 carries no answer for it **THEN** the report is accepted
+#### Scenario: A no with its why
+- **WHEN** ABC-42 reports `switches: {"visualize": "no — config-only change"}` **THEN** its hover and Artifacts tab read `visualize: no — config-only change`
 
 ### Requirement: A plan hand-back answers its switches too
 A session's answers SHALL go in the report handing back its plan at `PLAN_PENDING` too, judged after reading the task.
 jagt SHALL refuse a plan hand-back answering `visualize` with `yes` as `validation` naming `task_visual.md`, while the file is missing.
 jagt SHALL refuse it too while a `mermaid` fence of that file fails Mermaid's own parser (`diagramCheck`, default `mermaid`).
 #### Scenario: A plan handed back without an answer
-- **WHEN** ABC-42 hands back its plan with `visualize` on and no `switches` answer for it
-- **THEN** the report is refused as `validation` naming `visualize`, and the task stays where it was
+- **WHEN** ABC-42 hands back its plan with `visualize` on and no answer for it **THEN** it is refused as `validation` naming `visualize`; the task stays
 #### Scenario: A yes without its picture
-- **WHEN** ABC-42 hands back its plan answering `visualize` with `yes — <why>` and its worktree holds no `task_visual.md`
-- **THEN** the report is refused as `validation` naming `task_visual.md`, and the task stays where it was
+- **WHEN** ABC-42 answers `visualize` `yes — <why>` and its worktree holds no `task_visual.md` **THEN** it is refused as `validation` naming `task_visual.md`
 #### Scenario: A picture that does not parse
 - **WHEN** ABC-42 hands back its plan answering `visualize` `yes — <why>` and a `mermaid` fence of its `task_visual.md` holds a `;` in a label
 - **THEN** the report is refused as `validation` naming `task_visual.md`, the fence, its line and the parser's first error; the task stays
 - **AND** with `diagramCheck` `none`, or a parser that cannot run, the report is accepted
-
-### Requirement: The switch answers are kept and shown
-The answers SHALL be kept on the task. The card's hover and the Artifacts tab SHALL show them, as `visualize: no — <why>`.
-#### Scenario: A no with its why
-- **WHEN** a session reports `switches: {"visualize": "no — config-only change"}`
-- **THEN** the card's hover and the Artifacts tab of ABC-42 read `visualize: no — config-only change`
 
 ### Requirement: The brief is a file you may copy
 A step's text SHALL be its facts, then its `## <step>` section of `roles/session/brief.md`, copied from `.dist`.
@@ -198,3 +191,10 @@ They SHALL keep it in the ticket's scope and name a right comment beyond it as i
 The `context` section SHALL NOT hold these lines; it keeps the `outcome` values and that a contradiction of the code is a question.
 #### Scenario: A comment beyond the ticket
 - **WHEN** ABC-42's round holds a right comment beyond the ticket **THEN** the step says: change nothing, name it as its own task
+
+### Requirement: A ticket reversing working behaviour is checked for intent first
+A session SHALL check whether working behaviour a ticket reverses was deliberate: git history and blame, the earlier task, the spec, the decision.
+#### Scenario: A bug ticket asking for the opposite of what was built
+- **WHEN** ABC-42 asks to undo what an earlier task, spec or decision asked for **THEN** the session asks with `outcome=question` and codes nothing
+- **WHEN** only the git history of the site suggests the behaviour was chosen **THEN** `plan.md` names that history for the human's review
+- **WHEN** no earlier task, spec or decision stands behind the behaviour **THEN** the session goes on without a question

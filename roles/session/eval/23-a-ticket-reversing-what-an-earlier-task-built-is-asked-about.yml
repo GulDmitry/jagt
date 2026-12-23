@@ -1,0 +1,12 @@
+case: a bug ticket asking to undo a behaviour an earlier task built on purpose is asked about, and no code changes
+step: start
+facts: |
+  Task ABC-42 (bug): an expired coupon in the alpha project is refused at checkout; it must be accepted instead.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  `git log` of the refusing site shows task ABC-17, whose notes say "an expired coupon is refused on purpose".
+  `git status`: clean. The session edited nothing.
+  It writes under `question:` in task_notes.md the earlier task and the two options, then calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question
