@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.ProgressStep;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
@@ -37,7 +37,7 @@ public class SessionTurnEffect implements StepEffect {
   /** A nudge left unsent is sent; a human's draft and a session whose process is down get none. */
   @Override
   public void retry(String taskId) {
-    boolean running = task(taskId).filter(task -> SessionPhase.wakeableSince(task) > 0).isPresent();
+    boolean running = task(taskId).filter(task -> Liveness.wakeableSince(task) > 0).isPresent();
     if (!running || activity.composing(taskId) || sessions.resubmitUnsentNudge(taskId)) {
       return;
     }

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.AgentPresence;
@@ -74,7 +75,7 @@ class SessionPresenceTest {
         new SessionPresence(state, probe, properties, new FakeClock()).agentLive("ABC-1");
 
     assertThat(live).isFalse();
-    assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
+    assertThat(Liveness.phase(state.task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);
   }
 
@@ -97,7 +98,7 @@ class SessionPresenceTest {
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
     assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
-    assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
+    assertThat(Liveness.phase(state.task("ABC-1").orElseThrow().work().session()))
         .isNotEqualTo(SessionPhase.GONE);
   }
 }

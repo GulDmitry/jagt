@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.host;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
 import dev.jagt.orchestrator.service.release.Releases;
@@ -62,7 +62,6 @@ public class AutoUpgrade {
   }
 
   private boolean sessionRuns() {
-    return state.tasks().values().stream()
-        .anyMatch(task -> SessionPhase.of(task.work().session()).live());
+    return state.tasks().values().stream().anyMatch(task -> Liveness.live(task.work().session()));
   }
 }

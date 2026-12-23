@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.util.List;
@@ -40,8 +40,7 @@ final class SessionTurnBeat {
             switch (effect) {
               case TaskEffect.Lands _, TaskEffect.Lifts _, TaskEffect.ClearsStop _ -> true;
               case TaskEffect.Escalates _ -> true;
-              case TaskEffect.Signs _ ->
-                  SessionPhase.of(after.work().session()) == SessionPhase.WORKING;
+              case TaskEffect.Signs _ -> Liveness.working(after.work().session());
               case null, default -> false;
             });
   }

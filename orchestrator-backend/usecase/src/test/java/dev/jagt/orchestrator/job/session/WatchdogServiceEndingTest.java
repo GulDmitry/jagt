@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
@@ -53,7 +54,7 @@ class WatchdogServiceEndingTest {
 
     world.getWatchdog().run();
 
-    assertThat(SessionPhase.of(world.getState().task("ABC-1").orElseThrow().work().session()))
+    assertThat(Liveness.phase(world.getState().task("ABC-1").orElseThrow().work().session()))
         .isNotEqualTo(SessionPhase.GONE);
   }
 
@@ -69,9 +70,9 @@ class WatchdogServiceEndingTest {
 
     world.getWatchdog().run();
 
-    assertThat(SessionPhase.of(world.getState().task("ABC-1").orElseThrow().work().session()))
+    assertThat(Liveness.phase(world.getState().task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);
-    assertThat(SessionPhase.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("the session ended: Error: bad config");
   }
 
@@ -96,7 +97,7 @@ class WatchdogServiceEndingTest {
 
     world.getWatchdog().ended("ABC-1", "Error: usage limit");
 
-    assertThat(SessionPhase.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("the session ended: Error: usage limit");
   }
 
@@ -117,8 +118,8 @@ class WatchdogServiceEndingTest {
         .run();
 
     TaskState task = world.getState().task("ABC-42").orElseThrow();
-    assertThat(SessionPhase.of(task.work().session())).isEqualTo(SessionPhase.GONE);
-    assertThat(SessionPhase.silentBecause(task)).isEqualTo("the session ended: zsh: killed agent");
+    assertThat(Liveness.phase(task.work().session())).isEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.silentBecause(task)).isEqualTo("the session ended: zsh: killed agent");
   }
 
   @Nested
@@ -139,7 +140,7 @@ class WatchdogServiceEndingTest {
     void leavesSessionRestartedWhileItsWindowWasReadAsNotGone() {
       world.getWatchdog().run();
 
-      assertThat(SessionPhase.of(world.getState().task("ABC-1").orElseThrow().work().session()))
+      assertThat(Liveness.phase(world.getState().task("ABC-1").orElseThrow().work().session()))
           .isNotEqualTo(SessionPhase.GONE);
     }
 
@@ -149,7 +150,7 @@ class WatchdogServiceEndingTest {
 
       world.getWatchdog().run();
 
-      assertThat(SessionPhase.of(world.getState().task("ABC-1").orElseThrow().work().session()))
+      assertThat(Liveness.phase(world.getState().task("ABC-1").orElseThrow().work().session()))
           .isNotEqualTo(SessionPhase.GONE);
     }
   }

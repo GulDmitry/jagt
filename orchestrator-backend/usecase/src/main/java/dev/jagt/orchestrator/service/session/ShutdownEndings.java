@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.session;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.StateService;
@@ -57,7 +57,7 @@ public class ShutdownEndings implements SmartLifecycle {
   }
 
   private static boolean live(TaskState task) {
-    return SessionPhase.of(task.work().session()).live();
+    return Liveness.live(task.work().session());
   }
 
   private void endSession(String taskId, TaskState task) {

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -74,7 +74,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
 
   @Override
   public @Nullable String held(TaskState task) {
-    if (SessionPhase.of(task.work().session()).live()) {
+    if (Liveness.live(task.work().session())) {
       return null;
     }
     List<String> projects = task.placement().projects();

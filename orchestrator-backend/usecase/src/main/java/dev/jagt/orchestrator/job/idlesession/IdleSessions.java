@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.idlesession;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
@@ -14,13 +14,13 @@ public class IdleSessions {
   private final SessionActivity activity;
 
   public boolean endable(String taskId, TaskState task) {
-    return SessionPhase.of(task.work().session()).live()
+    return Liveness.live(task.work().session())
         && nothingOwed(task)
         && activity.cold(taskId)
         && !activity.composing(taskId);
   }
 
   private static boolean nothingOwed(TaskState task) {
-    return SessionPhase.idlesByDesign(task) && !task.standing().report().asks();
+    return Liveness.idlesByDesign(task) && !task.standing().report().asks();
   }
 }

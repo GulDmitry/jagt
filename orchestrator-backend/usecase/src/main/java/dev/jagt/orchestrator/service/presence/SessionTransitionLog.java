@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
@@ -43,7 +43,7 @@ public class SessionTransitionLog {
           .addKeyValue("to", Objects.toString(now.windowState(), "none"))
           .log();
     }
-    if (before.phase() != SessionPhase.GONE && now.phase() == SessionPhase.GONE) {
+    if (!before.gone() && now.gone()) {
       var gone = log.atInfo().setMessage("session gone").addKeyValue("task", id);
       if (halt != null && halt.cause() != null) {
         gone = gone.addKeyValue("cause", halt.cause());
@@ -52,10 +52,10 @@ public class SessionTransitionLog {
     }
   }
 
-  private record Seen(SessionPhase phase, Session.@Nullable Window window) {
+  private record Seen(boolean gone, Session.@Nullable Window window) {
 
     static Seen of(TaskState task) {
-      return new Seen(SessionPhase.of(task.work().session()), task.work().session().window());
+      return new Seen(Liveness.gone(task.work().session()), task.work().session().window());
     }
 
     Session.Window.@Nullable State windowState() {

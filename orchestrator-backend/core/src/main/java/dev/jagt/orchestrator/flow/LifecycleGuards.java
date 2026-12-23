@@ -18,7 +18,6 @@ import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -82,7 +81,7 @@ final class LifecycleGuards {
     return active.state(STOP) == StopKind.NONE
         && active.state(PLAN) == PlanGate.OPEN
         && active.state(TURN) == TurnKind.CLOSED
-        && active.state(SESSION) != SessionPhase.WORKING;
+        && !active.state(SESSION).working();
   }
 
   private static boolean shippedGreen(Active active) {

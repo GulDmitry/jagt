@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.log.ReadBounds;
@@ -82,7 +82,7 @@ public class MasterBrake {
 
   private static boolean silenceFollowsTheMaster(TaskState task) {
     return task.standing().history().stream()
-            .filter(step -> step.at() <= SessionPhase.silentSince(task))
+            .filter(step -> step.at() <= Liveness.silentSince(task))
             .reduce((_, second) -> second)
             .map(StatusChange::origin)
             .orElse(null)
@@ -102,15 +102,12 @@ public class MasterBrake {
         default -> {}
       }
     }
-    if (SessionPhase.silent(task)
-        && SessionPhase.silentSince(task) != was.silence()
+    if (Liveness.silent(task)
+        && Liveness.silentSince(task) != was.silence()
         && silenceFollowsTheMaster(task)) {
       endings.add(
           new Ending(
-              id,
-              SessionPhase.silentSince(task),
-              true,
-              "silent: " + SessionPhase.silentBecause(task)));
+              id, Liveness.silentSince(task), true, "silent: " + Liveness.silentBecause(task)));
     }
     return endings;
   }
@@ -193,7 +190,7 @@ public class MasterBrake {
     static Seen of(TaskState task) {
       return new Seen(
           task.standing().history().isEmpty() ? 0 : task.standing().history().getLast().at(),
-          SessionPhase.silentSince(task));
+          Liveness.silentSince(task));
     }
   }
 
