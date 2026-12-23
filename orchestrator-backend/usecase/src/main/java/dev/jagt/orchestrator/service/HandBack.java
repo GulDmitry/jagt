@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.change.HeldWork;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;
 import java.nio.file.Files;
@@ -100,7 +101,7 @@ public class HandBack {
         .toList();
   }
 
-  public boolean arbiterReads() {
-    return configService.load().arbiter().running();
+  public boolean arbiterReads(TaskStatus status) {
+    return configService.load().arbiter().profile().headedFor(status);
   }
 }

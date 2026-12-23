@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
@@ -39,8 +38,7 @@ public class Rounds implements PhaseProfiles {
     return RoundState.of(task.standing().report(), drafted)
         .withRepliesWrittenAt(drafted ? DraftFiles.writtenAt(task) : 0)
         .withArbiter(arbiter)
-        .withArbiterReading(
-            StandInStatuses.readByTheArbiter(task.standing().status()) && arbiter.running())
+        .withArbiterReading(arbiter.reads(task.standing().status()))
         .withCheckers(checkers.of(task))
         .withRequestless(requestless.stands(task))
         .withReach(

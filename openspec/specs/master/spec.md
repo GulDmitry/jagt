@@ -65,6 +65,9 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** a round is `ready` and `mine: [ship]`, or the Master ships and `mine: [reply]`
 - **THEN** it ships nothing, or the session leaves `review_replies.md` for you
 - **WHEN** `humanPaths: ["**/auth/**"]` names a changed path, or the paths are unread **THEN** it presses neither; the Master's log names the path
+#### Scenario: A round kept for you
+- **WHEN** `mine: [review]` and a session hands back **THEN** the Master reads no round and the card is yours
+- **AND** the session is not told to wait; a plan is read as ever
 #### Scenario: A verb pressed or kept
 - **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
 - **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`

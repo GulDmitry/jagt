@@ -32,7 +32,9 @@ public enum MasterRight {
   /** Attaching the repository a session asked for to its task. */
   REPO,
   /** Lifting a stop that jagt's loop guards set. */
-  LIFT;
+  LIFT,
+  /** Reading a round a session handed back; a plan is read whatever this says. */
+  REVIEW;
 
   public String id() {
     return name().toLowerCase(Locale.ROOT);

@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.flow.role;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import java.util.Locale;
@@ -36,6 +38,20 @@ public final class Arbiter {
 
     public boolean running() {
       return mode != MasterMode.OFF;
+    }
+
+    /** Whether the Master reads the plan or round standing at {@code status}, not you. */
+    public boolean reads(TaskStatus status) {
+      return running() && StandInStatuses.readByTheArbiter(status) && !keepsTheRound(status);
+    }
+
+    /** Whether the Master reads what stands at {@code status}, once verification has passed. */
+    public boolean headedFor(TaskStatus status) {
+      return running() && StandInStatuses.headedForTheArbiter(status) && !keepsTheRound(status);
+    }
+
+    private boolean keepsTheRound(TaskStatus status) {
+      return status != TaskStatus.PLAN_PENDING && keeps(MasterRight.REVIEW.id());
     }
 
     public boolean may(MasterRight right) {

@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
@@ -169,12 +168,7 @@ public class AgentStatusReports {
             ? "; verification runs first, and the arbiter reads this round once it passes; end your"
                 + " turn"
             : "; the arbiter reads this round next; end your turn";
-    return "Task "
-        + taskId
-        + " -> "
-        + landed
-        + said
-        + (StandInStatuses.headedForTheArbiter(landed) && handBack.arbiterReads() ? next : "");
+    return "Task " + taskId + " -> " + landed + said + (handBack.arbiterReads(landed) ? next : "");
   }
 
   /**

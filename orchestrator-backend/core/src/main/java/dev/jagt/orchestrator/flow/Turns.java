@@ -84,9 +84,7 @@ public final class Turns {
     if (reading.isPresent()) {
       return new Holder.Role(reading.get());
     }
-    return StandInStatuses.readByTheArbiter(status) && profile.running()
-        ? Holder.Fixed.ARBITER
-        : null;
+    return profile.reads(status) ? Holder.Fixed.ARBITER : null;
   }
 
   private static @Nullable Holder deploying(
