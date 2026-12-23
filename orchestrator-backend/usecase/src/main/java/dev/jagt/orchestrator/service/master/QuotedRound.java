@@ -7,6 +7,10 @@ import java.util.List;
 record QuotedRound(
     String request, String ticket, String diff, String decided, List<String> said, String notes) {
 
+  QuotedRound withDiff(String other) {
+    return new QuotedRound(request, ticket, other, decided, said, notes);
+  }
+
   String asked(String heading, String unread) {
     return (request.isBlank()
             ? ""

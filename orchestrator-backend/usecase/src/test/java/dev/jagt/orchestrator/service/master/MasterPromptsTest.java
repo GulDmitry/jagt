@@ -177,6 +177,30 @@ class MasterPromptsTest {
     }
 
     @Test
+    void quotesTheDiffAfterEveryTextTheRolesShare() {
+
+      String prompt =
+          MasterPrompts.quote(
+              "ABC-1",
+              reviewPending,
+              new QuotedRound(
+                  "the request",
+                  "Summary: accept v3 calls",
+                  "+int x;\n",
+                  "- keep the extraction per the human",
+                  List.of("rename it everywhere"),
+                  "disputed: drop v2"));
+
+      assertThat(prompt)
+          .containsSubsequence(
+              "Summary: accept v3 calls",
+              "disputed: drop v2",
+              "- keep the extraction per the human",
+              "rename it everywhere",
+              "<diff>\n+int x;\n</diff>");
+    }
+
+    @Test
     void namesTheRoundsTicketToEachReviewerWhereTheTaskHasOne() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)

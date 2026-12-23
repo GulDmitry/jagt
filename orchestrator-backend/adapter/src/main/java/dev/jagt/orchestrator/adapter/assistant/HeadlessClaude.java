@@ -229,7 +229,14 @@ class HeadlessClaude {
     List<String> calls;
     int refusals;
     try {
-      reply = process.booked(cwd, timeout, fenced, kind, label, promptChars(cmd));
+      reply =
+          process.booked(
+              cwd,
+              timeout,
+              fenced,
+              kind,
+              label,
+              CallSizes.of(cmd, () -> readOnlyTools.resultChars(fence)));
     } finally {
       calls = readOnlyTools.calls(fence);
       refusals = readOnlyTools.refusals(fence);
@@ -270,14 +277,5 @@ class HeadlessClaude {
     return ReplyErrors.gateFailure(replied, refusals > 0, unheard)
         .map(cause -> new HeadlessReply(null, reply.usage(), cause, Math.max(refusals, 1)))
         .orElseGet(() -> reply.refusedBy(refusals));
-  }
-
-  private static int promptChars(List<String> cmd) {
-    int flag = cmd.indexOf("-p");
-    int appended = cmd.indexOf("--append-system-prompt");
-    int prompt = flag > 0 ? cmd.get(flag - 1).length() : 0;
-    return appended >= 0 && appended + 1 < cmd.size()
-        ? prompt + cmd.get(appended + 1).length()
-        : prompt;
   }
 }

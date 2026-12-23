@@ -56,7 +56,7 @@ class AssistantProcess {
       List<String> cmd,
       AssistantCallKind kind,
       String label,
-      int promptChars) {
+      CallSizes sizes) {
     Processes.Result result;
     try {
       result = run(cwd, timeout, cmd);
@@ -72,6 +72,6 @@ class AssistantProcess {
           .log();
       return HeadlessReply.failed(TokenUsage.NONE, "did not return: " + e.getMessage());
     }
-    return replies.judged(result, kind, label, promptChars);
+    return replies.judged(result, kind, label, sizes);
   }
 }

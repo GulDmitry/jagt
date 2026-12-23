@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,26 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 @Slf4j
 class ReadOnlyTools {
-
-  /**
-   * An allow glob needs the literal server before it, so a read is allowed by its verb, server by
-   * server. {@code query} is none: a database server's query runs SQL.
-   */
-  private static final List<String> READ_VERBS =
-      List.of(
-          "get",
-          "list",
-          "search",
-          "read",
-          "fetch",
-          "find",
-          "describe",
-          "lookup",
-          "whoami",
-          "discover");
-
-  /** A read named by what it returns, not by a verb. */
-  private static final List<String> READ_NOUNS = List.of("discussions", "notes");
 
   /**
    * Behind the fence, a second line: a write the human allowed everywhere is denied by its verb.
@@ -137,8 +116,6 @@ class ReadOnlyTools {
                               + "*")))
           .toList();
 
-  private static final Pattern BARE_SERVER = Pattern.compile("mcp__(?!.*__)[^*]+");
-
   private final McpHealth mcp;
   private final AssistantProperties assistant;
   private final ReadScopes scopes;
@@ -161,17 +138,19 @@ class ReadOnlyTools {
                 "hooks",
                 Map.of(
                     "PreToolUse",
-                    List.of(
-                        Map.of(
-                            "hooks",
-                            List.of(
-                                Map.of(
-                                    "type",
-                                    "command",
-                                    "command",
-                                    hooks.readGateCommand(fence),
-                                    "timeout",
-                                    10))))))));
+                    hookOf(hooks.readGateCommand(fence)),
+                    "PostToolUse",
+                    hookOf(hooks.readResultCommand(fence))))));
+  }
+
+  private static List<Map<String, Object>> hookOf(String command) {
+    return List.of(
+        Map.of("hooks", List.of(Map.of("type", "command", "command", command, "timeout", 10))));
+  }
+
+  /** Size of the tool results the run under {@code fence} received, asked before {@link #lift}. */
+  int resultChars(String fence) {
+    return new ResultSizes(hooks.resultFile(fence)).total();
   }
 
   void open(String fence, ReadScope scope) {
@@ -193,6 +172,7 @@ class ReadOnlyTools {
    * unsaid.
    */
   Optional<String> lift(String fence) {
+    new ResultSizes(hooks.resultFile(fence)).discard();
     return scopes.close(fence) ? Optional.empty() : Optional.of("no call reached the read gate");
   }
 
@@ -206,30 +186,9 @@ class ReadOnlyTools {
     return Stream.concat(
             servers.stream()
                 .map(name -> "mcp__" + name.replaceAll("[^A-Za-z0-9_-]", "_"))
-                .flatMap(ReadOnlyTools::readsOf),
-            named(assistant.allowedTools()).stream())
+                .flatMap(McpReads::readsOf),
+            McpReads.named(assistant.allowedTools()).stream())
         .toList();
-  }
-
-  /**
-   * A bare server the human names is its reads; only a tool or a glob named in full widens past
-   * them.
-   */
-  static List<String> named(List<String> tools) {
-    return tools.stream()
-        .flatMap(tool -> BARE_SERVER.matcher(tool).matches() ? readsOf(tool) : Stream.of(tool))
-        .toList();
-  }
-
-  /** The MCP tools among the human's allowed ones, a bare server as its reads. */
-  static List<String> mcpNamed(List<String> allowed) {
-    return named(allowed.stream().filter(tool -> tool.startsWith("mcp__")).toList());
-  }
-
-  private static Stream<String> readsOf(String server) {
-    return Stream.concat(
-        READ_VERBS.stream().map(verb -> server + "__" + verb + "*"),
-        READ_NOUNS.stream().map(noun -> server + "__*" + noun + "*"));
   }
 
   private List<String> declared(String pinned) {

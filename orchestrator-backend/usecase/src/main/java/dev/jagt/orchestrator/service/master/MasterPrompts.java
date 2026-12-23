@@ -309,7 +309,9 @@ final class MasterPrompts {
         + "</output_format>";
   }
 
-  /** What every role of one round reads alike, so the roles after the first find it cached. */
+  /**
+   * What every role reads alike, the diff last: a role's scoped diff then cuts no shared prefix.
+   */
   static String quote(String taskId, TaskState task, QuotedRound read) {
     String link =
         task.ticket().ticketUrl() == null || task.ticket().ticketUrl().isBlank()
@@ -325,9 +327,6 @@ final class MasterPrompts {
         + link
         + ".\n"
         + read.asked("The ticket, read for this round:\n", "")
-        + (read.diff().isBlank()
-            ? ""
-            : "The diff, read for this round:\n<diff>\n" + read.diff() + "</diff>\n")
         + (read.notes().isBlank()
             ? ""
             : "The session's notes:\n<session_notes>\n" + read.notes() + "\n</session_notes>\n")
@@ -338,7 +337,10 @@ final class MasterPrompts {
                 + task.gate().probes().stream().map(Probe::result).collect(Collectors.joining("\n"))
                 + "\n</probes>\n")
         + settled(read.decided())
-        + humanSaid(read.said());
+        + humanSaid(read.said())
+        + (read.diff().isBlank()
+            ? ""
+            : "The diff, read for this round:\n<diff>\n" + read.diff() + "</diff>\n");
   }
 
   static String prompt(PanelRole role) {

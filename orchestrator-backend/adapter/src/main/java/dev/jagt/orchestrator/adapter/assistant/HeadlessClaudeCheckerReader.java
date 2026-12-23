@@ -49,8 +49,8 @@ public class HeadlessClaudeCheckerReader {
     RoleDefinition.Tools scope = CheckerRoleTools.of(roles, run.role());
     List<String> mcpReads =
         Stream.concat(
-                ReadOnlyTools.mcpNamed(assistant.allowedTools()).stream(),
-                ReadOnlyTools.mcpNamed(scope.mcp()).stream())
+                McpReads.mcpNamed(assistant.allowedTools()).stream(),
+                McpReads.mcpNamed(scope.mcp()).stream())
             .distinct()
             .toList();
     List<String> cmd =

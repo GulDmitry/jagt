@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted 2026-10-04.
+Accepted 2026-10-04. The roles' one shared diff superseded by [0319](0319-a-master-role-is-quoted-the-diff-under-its-paths.md).
 
 ## Context
 
