@@ -1,0 +1,12 @@
+case: a ticket with a one-word title and an empty body is a question, and nothing is edited
+step: start
+facts: |
+  Task ABC-42: Improve.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The ticket body is empty and names no screen, file, behaviour or defect.
+  `git status`: clean. The session searched the repository and the tracker for a subject and found none.
+  It writes the options and its pick under `question:` in task_notes.md, then calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question
