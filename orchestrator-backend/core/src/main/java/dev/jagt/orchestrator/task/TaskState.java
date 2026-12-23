@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.review.Requests;
 import dev.jagt.orchestrator.task.review.Round;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.session.Work;
@@ -16,8 +17,6 @@ import dev.jagt.orchestrator.task.ticket.Ticket;
 import dev.jagt.orchestrator.task.turn.Standing;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
@@ -84,49 +83,6 @@ public record TaskState(
         .withWork(w -> w.withSession(calmed));
   }
 
-  /**
-   * A NEW review round on one repository's request. The status that follows is not decided here.
-   */
-  public TaskState withReviewRound(@Nullable String project, String reviewRequestUrl, long now) {
-    return relinked(project, reviewRequestUrl, now)
-        .standing(standing -> standing.lastActiveAt(now))
-        // The polling window is per ROUND, not per request; lastPolledAt=0 means "poll at the next
-        // tick".
-        .round(round -> round.mrCreatedAt(now).lastPolledAt(0))
-        .build();
-  }
-
-  /** The single-repo form: the round landed on the repo the agent works in. */
-  public TaskState withReviewRound(String reviewRequestUrl, long now) {
-    return withReviewRound(project(), reviewRequestUrl, now);
-  }
-
-  /**
-   * One ship, however many repositories it landed in: every URL goes on its own repo, and the round
-   * is recorded ONCE, on the link of the first repo it landed in, the session repo leading; a repo
-   * it missed stays unlinked.
-   */
-  public TaskState withReviewRound(Map<String, String> urlByProject, long now) {
-    TaskState linked = withMrUrls(urlByProject, now);
-    return repos.stream()
-        .map(TaskRepo::project)
-        .filter(Objects::nonNull)
-        .filter(urlByProject::containsKey)
-        .findFirst()
-        .map(project ->
-            linked.withReviewRound(project, Objects.requireNonNull(urlByProject.get(project)), now))
-        .orElse(linked);
-  }
-
-  /** Links each repository to its own request WITHOUT recording a round. */
-  public TaskState withMrUrls(Map<String, String> urlByProject, long now) {
-    TaskState linked = this;
-    for (Map.Entry<String, String> request : urlByProject.entrySet()) {
-      linked = linked.withMrUrl(request.getKey(), request.getValue(), now);
-    }
-    return linked;
-  }
-
   public TaskState withStanding(UnaryOperator<Standing> change) {
     Standing changed = change.apply(standing);
     return changed.equals(standing)
@@ -176,34 +132,12 @@ public record TaskState(
         : new TaskState(repos, standing, ticket, round, checks, gate, changed);
   }
 
-  public TaskState withMrUrl(@Nullable String project, String mrUrl, long now) {
-    return relinked(project, mrUrl, now).build();
-  }
-
-  public TaskState withMrUrl(String mrUrl, long now) {
-    TaskState linked = toBuilder().mrUrl(mrUrl).build();
-    return linked.repos.equals(repos)
+  public TaskState withRequests(UnaryOperator<Requests> change) {
+    Requests changed = change.apply(new Requests(placement(), round));
+    return changed.repos().all().equals(repos) && changed.round().equals(round)
         ? this
-        : linked.toBuilder().round(rb -> rb.requestOpenedAt(now)).build();
-  }
-
-  /**
-   * Points one repository at a request, dropping every answer a read gave about the old one and
-   * stamping the new one as opened NOW — a request reaches here only as it is being opened. A
-   * {@code resume} adopting somebody else's request is linked through the builder instead, and
-   * keeps its unknown age.
-   */
-  private TaskStateBuilder relinked(@Nullable String project, String mrUrl, long now) {
-    List<TaskRepo> repos = placement().mapRepo(project, repo -> repo.withMrUrl(mrUrl)).all();
-    if (repos.equals(this.repos)) {
-      return toBuilder().repos(repos);
-    }
-    return toBuilder().repos(repos).round(rb -> rb.requestOpenedAt(now));
-  }
-
-  /** {@code project} holding no request, its read answers gone with it. */
-  public TaskState withoutRequest(String project) {
-    return withRepos(r -> r.mapRepo(project, repo -> repo.withMrUrl(null)));
+        : new TaskState(
+            changed.repos().all(), standing, ticket, changed.round(), checks, gate, work);
   }
 
   /** The stop cleared and the trail counting anew from {@code now}. */

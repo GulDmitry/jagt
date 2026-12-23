@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,7 +45,7 @@ final class ReconcilerLandingModel {
       case TaskMove.Ticked ticked -> {
         store.hold(
             TaskStateBuilder.of("proj", "/wt", at.status())
-                .mrUrl("http://mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
                 .round(rb -> rb.approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED))
                 .work(wb -> wb.deployment(ticked.redOnDeploy() ? RED_DEPLOY : null))
                 .build()

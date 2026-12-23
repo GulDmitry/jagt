@@ -7,6 +7,8 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -46,7 +48,7 @@ class TaskOffersTest {
   void offersDeployOnRequestWhoseHostListsNoPipeline(TaskStatus status) {
     TaskState task =
         TaskStateBuilder.of("demo", "/wt", status)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("demo", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withChecks(c -> c.toBuilder().pipelineStatus("none").build());
 

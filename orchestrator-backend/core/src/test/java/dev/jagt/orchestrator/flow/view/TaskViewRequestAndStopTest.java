@@ -46,7 +46,7 @@ class TaskViewRequestAndStopTest {
   void carriesTheRequestAgeAndTheApprovalOnlyWhileRequestIsOpen() {
     TaskState open =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://host/mr/1")
+            .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://host/mr/1")))
             .round(rb -> rb.requestOpenedAt(1_700_000_000_000L).approved(true))
             .build();
     TaskState none =
@@ -84,7 +84,7 @@ class TaskViewRequestAndStopTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://host/mr/1")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             null,

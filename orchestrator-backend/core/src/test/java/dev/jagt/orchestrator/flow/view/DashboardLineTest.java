@@ -63,7 +63,8 @@ class DashboardLineTest {
     void saysNothingAboutRequestEverySurfaceCanLinkToItself(TaskStatus status) {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", status)
-              .mrUrl("https://gitlab/x/-/merge_requests/9")
+              .repos(
+                  List.of(TaskRepo.of("p", "/wt").withMrUrl("https://gitlab/x/-/merge_requests/9")))
               .build();
 
       assertThat(
@@ -74,7 +75,9 @@ class DashboardLineTest {
     @Test
     void saysSoWhenTheTaskHasRequestNothingCanLinkTo() {
       TaskState task =
-          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED).mrUrl("javascript:alert(1)").build();
+          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED)
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("javascript:alert(1)")))
+              .build();
 
       assertThat(DashboardLine.forTask(task, null, null, null).text())
           .isEqualTo("PROBLEM: review request link unusable: javascript:alert(1)");
@@ -91,7 +94,7 @@ class DashboardLineTest {
     void saysTheRoundChangedNothing() {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .mrUrl("https://host/mr/440")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://host/mr/440")))
               .standing(
                   sb -> sb.message("every comment already handled").report(AgentReport.NO_CHANGES))
               .build();
@@ -107,7 +110,7 @@ class DashboardLineTest {
     void leavesTheChecksToWhicheverSurfaceIsShowingThem(String pipelineStatus) {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("https://host/mr/501")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://host/mr/501")))
               .build()
               .withChecks(c -> c.toBuilder().pipelineStatus(pipelineStatus).build());
 
@@ -141,7 +144,7 @@ class DashboardLineTest {
     void shoutsInCapsWhenPipelineFailed() {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.CI_FAILED)
-              .mrUrl("https://mr")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://mr")))
               .standing(sb -> sb.message("trigger_commons failed"))
               .build();
 
@@ -185,7 +188,7 @@ class DashboardLineTest {
     void shoutsNeedsInputRatherThanTheMrLinkWhenReviewRoundEndedInQuestion() {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .mrUrl("https://host/mr/425")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://host/mr/425")))
               .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
@@ -200,7 +203,7 @@ class DashboardLineTest {
     void shoutsNeedsInputForQuestionAskedFromStatusThatWaitsOnSomebodyElse(TaskStatus status) {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", status)
-              .mrUrl("https://host/mr/425")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://host/mr/425")))
               .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
@@ -425,7 +428,7 @@ class DashboardLineTest {
     void stillSaysWhoIsWaitedOnWhenTheQuestionCarriesNoWordsOfItsOwn() {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .mrUrl("https://host/mr/441")
+              .repos(List.of(TaskRepo.of("p", "/wt").withMrUrl("https://host/mr/441")))
               .standing(sb -> sb.report(AgentReport.QUESTION))
               .build();
 

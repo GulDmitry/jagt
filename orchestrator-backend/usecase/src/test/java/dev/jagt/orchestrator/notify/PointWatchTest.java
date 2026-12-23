@@ -17,11 +17,13 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +54,9 @@ class PointWatchTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("https://host/proj/-/merge_requests/7")
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", "/wt").withMrUrl("https://host/proj/-/merge_requests/7")))
             .build());
 
     watch.sweep();
@@ -67,7 +71,9 @@ class PointWatchTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("https://host/proj/-/merge_requests/7")
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", "/wt").withMrUrl("https://host/proj/-/merge_requests/7")))
             .build());
 
     watch.sweep();

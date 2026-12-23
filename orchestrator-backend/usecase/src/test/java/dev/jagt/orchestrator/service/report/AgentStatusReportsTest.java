@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -216,7 +217,7 @@ class AgentStatusReportsTest {
       state.putTask(
           "ABC-1",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("https://host/mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
               .ticket(tb -> tb.alias("a1"))
               .build());
       when(worktreeChanges.anyUncommitted(any())).thenReturn(true);
@@ -236,7 +237,7 @@ class AgentStatusReportsTest {
       state.putTask(
           "ABC-1",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("https://host/mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
               .ticket(tb -> tb.alias("a1"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());

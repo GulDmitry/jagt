@@ -14,7 +14,9 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
@@ -85,9 +87,16 @@ class BoardPageContext extends BoardServicesModel {
         .ticket(tb -> tb.alias("a" + key.substring("ABC-".length())));
   }
 
+  TaskRepo alphaRepo(String key) {
+    return TaskRepo.of("alpha", BoardRootModel.ROOT.resolve(key + "-alpha").toString());
+  }
+
   void putReviewTask(String key) {
     state.putTask(
-        key, alphaTask(key, TaskStatus.REVIEW_PENDING).mrUrl("https://host.example/mr/7").build());
+        key,
+        alphaTask(key, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(alphaRepo(key).withMrUrl("https://host.example/mr/7")))
+            .build());
   }
 
   void ask(Page asking, String question) {

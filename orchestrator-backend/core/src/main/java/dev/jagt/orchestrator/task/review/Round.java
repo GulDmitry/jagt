@@ -80,6 +80,11 @@ public record Round(
     return withTrail(RoundTrail.liftedAt(now)).withUntaken(null);
   }
 
+  /** A file written before the trail had its own key holds it as the loop's rounds. */
+  public Round migrated(@Nullable RoundTrail legacy) {
+    return trail != null || legacy == null ? this : withTrail(legacy);
+  }
+
   public Round withTold(ToldOnce changed) {
     return new Round(
         mrCreatedAt,

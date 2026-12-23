@@ -7,8 +7,10 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.statechart.Configuration;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.jqwik.api.Arbitraries;
@@ -66,7 +68,7 @@ class TickAgreementProperties {
             Arbitraries.of(true, false))
         .as((status, pipeline, head, unresolved, approved) ->
             TaskStateBuilder.of("proj", "/wt", status)
-                .mrUrl("http://mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
                 .round(rb -> rb.approved(approved))
                 .build()
                 .withChecks(c ->

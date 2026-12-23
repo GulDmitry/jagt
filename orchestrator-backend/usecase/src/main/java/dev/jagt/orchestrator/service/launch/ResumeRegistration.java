@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.Remote;
-import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
+import dev.jagt.orchestrator.task.ticket.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

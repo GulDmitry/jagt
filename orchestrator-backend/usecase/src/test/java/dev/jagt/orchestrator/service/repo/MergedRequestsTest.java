@@ -37,7 +37,9 @@ class MergedRequestsTest {
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
   private final TaskState reviewed =
-      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/1").build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+          .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+          .build();
 
   @TempDir private Path root;
 
@@ -79,7 +81,7 @@ class MergedRequestsTest {
             state.putTask(
                 "ABC-42",
                 TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-                    .mrUrl("http://mr/2")
+                    .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/2")))
                     .build());
             return true;
           });

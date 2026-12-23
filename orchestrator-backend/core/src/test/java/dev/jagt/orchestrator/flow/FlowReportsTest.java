@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -173,7 +174,7 @@ class FlowReportsTest {
     void refusesHandBackEndingShipTurnOfTaskWhoseRequestIsOpen() {
       TaskState shipping =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING)
-              .mrUrl("https://host.invalid/p/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host.invalid/p/1")))
               .build()
               .withWork(w -> w.withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
       AtomicReference<TaskState> written = new AtomicReference<>();
@@ -272,7 +273,7 @@ class FlowReportsTest {
           TaskStatus.CI_POLLING,
           AgentReport.PLAIN,
           "review request: http://host/1",
-          (_, task) -> task.withMrUrl("http://host/1", 2_000));
+          (_, task) -> task.withRequests(r -> r.withMrUrl("http://host/1", 2_000)));
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       TaskState after =

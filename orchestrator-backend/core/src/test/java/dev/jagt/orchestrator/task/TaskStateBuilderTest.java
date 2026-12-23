@@ -21,7 +21,7 @@ class TaskStateBuilderTest {
   void keepsEverySubRecordFieldItWasGiven() {
     TaskState built =
         TaskStateBuilder.of("sc", "/wt", TaskStatus.NEW)
-            .mrUrl("https://mr/1")
+            .repos(List.of(TaskRepo.of("sc", "/wt").withMrUrl("https://mr/1")))
             .standing(standing -> standing.lastActiveAt(7L).message("hello"))
             .ticket(ticket ->
                 ticket
