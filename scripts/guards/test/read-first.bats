@@ -3,6 +3,8 @@ hook="$BATS_TEST_DIRNAME/../read-first.sh"
 setup() {
   T="$(mktemp -d)"
   R="$T/repo"
+  export TMPDIR="$T/tmp"
+  mkdir -p "$TMPDIR"
   mkdir -p "$R/.claude/rules" "$R/src" "$R/other" "$T/session/subagents"
   git -C "$R" init -q
   printf -- '---\npaths:\n  - "src/**"\n---\n\nThe flow: read **[`docs/flow.md`](../../docs/flow.md#its-rule)** first.\n' >"$R/.claude/rules/flow.md"
@@ -115,5 +117,36 @@ worktree() {
   printf -- '---\npaths:\n  - "backlog/**"\n---\n\nRead **[`docs/flow.md`](../../docs/flow.md)** first.\n' >"$R/.claude/rules/backlog.md"
   mkdir -p "$R/backlog"
   run edit "$R/backlog/task.md"
+  [ "$status" -eq 0 ]
+}
+
+now() {
+  perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'
+}
+
+# bats test_tags=exit:0
+@test "a repeat edit with a 500 MB transcript is answered under 100 ms" {
+  yes "{\"type\":\"user\",\"text\":\"$(head -c 4000 /dev/zero | tr '\0' x)\"}" | head -c 500000000 >"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  start=$(now)
+  run edit "$R/src/Flow.java"
+  elapsed=$(($(now) - start))
+  [ "$status" -eq 0 ]
+  [ "$elapsed" -lt 100 ]
+  start=$(now)
+  run edit "$R/src/Flow.java"
+  elapsed=$(($(now) - start))
+  [ "$status" -eq 0 ]
+  [ "$elapsed" -lt 100 ]
+}
+
+@test "a read written in two halves counts once its line is complete" {
+  printf '{"input":{"file_path":"%s/docs/fl' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+  printf 'ow.md"}}\n' >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
   [ "$status" -eq 0 ]
 }
