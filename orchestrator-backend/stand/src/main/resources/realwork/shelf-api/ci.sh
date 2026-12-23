@@ -49,8 +49,8 @@ state() {
     (cd "$tree" && ./ci.sh) >"$store/$1.log" 2>&1 || status=$?
     rm -rf "$tree"
     if [ "$status" = 70 ]; then
-      echo unknown
-      return
+      echo failed
+      return 70
     fi
     if [ "$status" = 0 ]; then
       echo success >"$store/$1.state"

@@ -53,7 +53,18 @@ class CommandPipelineTest {
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
       assertThat(run.getValue()).containsExactly("/bin/ci-state", "0123abc");
-      assertThat(answer.facts()).contains(new CommitPipeline("running", ""));
+      assertThat(answer.facts()).contains(new CommitPipeline("running", "0123abc"));
+    }
+
+    @Test
+    void aCommitWithNoPipelineHasNoPipelineName() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "none\n", ""));
+
+      Answer<CommitPipeline> answer =
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+
+      assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
 
     @Test
@@ -103,7 +114,7 @@ class CommandPipelineTest {
           command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
       Answer<List<FailedJob>> jobs = command.pipelines().failedJobs(host, "0123abc");
 
-      assertThat(state.facts()).contains(new CommitPipeline("failed", ""));
+      assertThat(state.facts()).contains(new CommitPipeline("failed", "0123abc"));
       assertThat(jobs.facts().get())
           .containsExactly(new FailedJob("0123abc", "0123abc", "infrastructure", true));
     }
