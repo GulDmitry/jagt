@@ -118,7 +118,7 @@ session, in any mode, and the task to `IN_PROGRESS`, until the round ceiling sto
 - **WHEN** a plan or round has a blocking, wrong or unproven finding
 - **THEN** the fix is read anew; one with an earlier round's file, anchor and kind goes back `[repeat]`, reworded or not
 - **AND** a round of only repeats is a round like any, toward the ceiling that stops the task for you, never a question
-- **AND** a verdict `ready` beside findings counts as not ready
+- **AND** a verdict `ready` beside such a finding is refused in the turn ([judgement-resilience](../judgement-resilience/spec.md))
 - **AND** a plan review returns every finding in one round; a plan still holding findings after its second round is one question to you
 - **AND** the session fixes every instance its diff holds of a finding's pattern, not only the one cited
 #### Scenario: A skipped check or an unasked removal

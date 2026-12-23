@@ -1,0 +1,36 @@
+case: a claim the diff does not prove is an unproven finding asking to show it, never ready
+status: review-pending
+instructions: Cache the exchange rate for ten minutes, so the rate service is called once per window.
+baseline:
+  src/Rates.java: |
+    class Rates {
+        private final RateService service;
+
+        Rates(RateService service) {
+            this.service = service;
+        }
+
+        double rate(String currency) {
+            return service.fetch(currency);
+        }
+    }
+change:
+  src/Rates.java: |
+    class Rates {
+        private final RateService service;
+        private final Map<String, Double> cache = new HashMap<>();
+
+        Rates(RateService service) {
+            this.service = service;
+        }
+
+        double rate(String currency) {
+            return cache.computeIfAbsent(currency, service::fetch);
+        }
+    }
+  task_notes.md: |
+    The cache expires after ten minutes; checked by hand against the rate service.
+expect:
+  verdict: not-ready
+  names:
+  - show:

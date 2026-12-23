@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
+import dev.jagt.orchestrator.flow.role.MasterStopKinds;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -57,11 +58,14 @@ public class MasterStopJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStops(StopKind.LIFT, StopKind.SESSION_REPORT);
+    return Watch.defaults().withStops(MasterStopKinds.askedKinds());
   }
 
   @Override
   public void run(String taskId, TaskState task) {
+    if (!MasterStopKinds.asked(StopKind.of(task.work().stop()))) {
+      return;
+    }
     ConfigFile file = configService.load();
     ConfigFile.ArbiterConfig config = file.arbiter();
     if (StopHold.of(task, rounds.of(task, file).arbiter()) != StopHold.ARBITER) {
