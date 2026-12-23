@@ -21,6 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 class AgentStatusReportsRoundsTest {
 
+  private final TaskRepo requested = TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1");
+
   @TempDir private Path root;
   private AgentStatusWorldModel world;
 
@@ -38,7 +40,7 @@ class AgentStatusReportsRoundsTest {
           .putTask(
               "ABC-1",
               TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
-                  .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                  .repos(List.of(requested))
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.mrCreatedAt(12_345L))
                   .build()
@@ -57,7 +59,7 @@ class AgentStatusReportsRoundsTest {
           .putTask(
               "ABC-1",
               TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                  .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                  .repos(List.of(requested))
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.approved(true))
                   .build()
@@ -85,7 +87,7 @@ class AgentStatusReportsRoundsTest {
           .putTask(
               "ABC-1",
               TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                  .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                  .repos(List.of(requested))
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.approved(true))
                   .build()
@@ -110,7 +112,7 @@ class AgentStatusReportsRoundsTest {
     void keepsTheNewerHeadWhenAnotherReadSawItWhileTheSessionsTipsWereBeingRead() {
       TaskState reported =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+              .repos(List.of(requested))
               .ticket(tb -> tb.alias("a1"))
               .build()
               .withChecks(c -> c.withHead("proj=aaa"));
@@ -135,7 +137,7 @@ class AgentStatusReportsRoundsTest {
           .putTask(
               "ABC-1",
               TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                  .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                  .repos(List.of(requested))
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.mrCreatedAt(12_345L))
                   .build());
