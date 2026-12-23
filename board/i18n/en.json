@@ -94,6 +94,7 @@
   "act-stopped.tip": "three tasks the Master moved ended badly in a row, so it only judges now; press to give it act back",
   "header.phase.off": "stop showing only {label}",
   "header.phase.on": "show only {label}",
+  "header.phase.status": "counts: {status}",
   "header.order.alias": "order: alias",
   "header.order.added": "order: added",
   "header.order.alias.tip": "order by alias",

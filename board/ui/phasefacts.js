@@ -14,18 +14,24 @@ export const emptyFacts = (held, showing, on, logStands) => ({
  */
 export const segments = (phases, perPhase, holds) =>
   phases.map(({ id, label }) => {
-    const held = perPhase.filter((task) => task.phase === id).length;
+    const rows = perPhase.filter((task) => task.phase === id);
+    const held = rows.length;
     const pressed = holds(id);
+    const toggle = t(
+      ["header.phase.on", "header.phase.off"][Number(Boolean(pressed))],
+      { label },
+    );
+    const statuses = [...new Set(rows.map((task) => task.statusLabel))];
     return {
       className: ["phase empty", "phase"][Number(Boolean(held))],
       held,
       label,
       phase: id,
       pressed,
-      tip: t(
-        ["header.phase.on", "header.phase.off"][Number(Boolean(pressed))],
-        { label },
-      ),
+      tip: [
+        toggle,
+        ...statuses.map((status) => t("header.phase.status", { status })),
+      ].join("\n"),
     };
   });
 
