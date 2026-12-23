@@ -18,11 +18,13 @@ class HostReadBeatTest {
   private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
+  private final TaskRepo requested = TaskRepo.of("api", "/wt").withMrUrl("http://mr/1");
+
   @Test
   void laterUnreadReadKeepsTheClockOfTheFirstOnTheSameRequest() {
     TaskState unread =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-            .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://mr/1")))
+            .repos(List.of(requested))
             .standing(sb ->
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
@@ -54,7 +56,7 @@ class HostReadBeatTest {
   void listedReadEndsTheBeat() {
     TaskState unread =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-            .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://mr/1")))
+            .repos(List.of(requested))
             .standing(sb ->
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
@@ -68,7 +70,7 @@ class HostReadBeatTest {
   void liftCountsTheClockAfresh() {
     TaskState stopped =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-            .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://mr/1")))
+            .repos(List.of(requested))
             .standing(sb ->
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build()
