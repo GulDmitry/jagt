@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.RepliesInstruction;
 import dev.jagt.orchestrator.service.turn.StepDoors;
+import dev.jagt.orchestrator.service.verify.RequiredChecks;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -70,6 +71,10 @@ public class ShipService {
       return Outcome.nothing(
           "ship " + taskId + ": nothing to ship — no repository of this task holds" + " work");
     }
+    Optional<Outcome> unrun = requiredChecksRefusal(taskId, task, carrying);
+    if (unrun.isPresent()) {
+      return unrun.get();
+    }
     Optional<String> unrecorded =
         carrying.stream()
             .map(target -> unrecordedBase(taskId, target))
@@ -110,6 +115,28 @@ public class ShipService {
                 ? ""
                 : "; review_replies.md is yours to post (postReviewReplies=false)"),
         "shipping");
+  }
+
+  private Optional<Outcome> requiredChecksRefusal(
+      String taskId, TaskState task, List<ShipTarget> carrying) {
+    List<String> unverified = task.checks().unverified();
+    return carrying.stream()
+        .map(target ->
+            Map.entry(
+                target.project(),
+                RequiredChecks.notRun(
+                    configService.project(target.project()).requiredChecks(), unverified)))
+        .filter(unrun -> !unrun.getValue().isEmpty())
+        .findFirst()
+        .map(unrun ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": required check "
+                    + RequiredChecks.named(unrun.getValue())
+                    + " of "
+                    + unrun.getKey()
+                    + " is unverified; nothing is relayed"));
   }
 
   private Outcome notSent(String taskId, TaskState task) {
