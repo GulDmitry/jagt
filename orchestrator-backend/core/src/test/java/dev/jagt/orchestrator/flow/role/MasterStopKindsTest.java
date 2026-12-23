@@ -18,6 +18,7 @@ class MasterStopKindsTest {
     "SESSION_REPORT,true",
     "DEPLOY_READ,false",
     "INPUT_READ,false",
+    "VERIFY_READ,false",
     "PAUSE,false"
   })
   void asksTheMasterOnlyAboutStopThatEndsOnLiftOrTheSessionsReport(StopKind kind, boolean asked) {

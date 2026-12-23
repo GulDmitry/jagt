@@ -185,6 +185,7 @@ final class MoveClasses {
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,
+            StopKind.VERIFY_READ,
             StopKind.PAUSE));
     ignored(
         chart,
@@ -198,6 +199,7 @@ final class MoveClasses {
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,
+            StopKind.VERIFY_READ,
             StopKind.PAUSE));
     ignored(
         chart,
