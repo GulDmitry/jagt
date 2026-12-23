@@ -46,15 +46,21 @@ public final class FixedBugCommits {
     List<Commit> commits = sinceLastRelease();
     Set<String> excepted = CommitExceptions.shas(EXCEPTIONS);
     Set<String> inRange = commits.stream().map(Commit::sha).collect(Collectors.toSet());
+    List<RepeatFixes.Fix> history = RepeatFixes.history();
     return Stream.concat(
-            commits.stream()
-                .filter(commit -> !excepted.contains(commit.sha()))
-                .flatMap(commit ->
-                    Stream.of(
-                        defect(commit),
-                        postmortem(commit),
-                        investigation(commit),
-                        uncaught(commit))),
+            Stream.concat(
+                commits.stream()
+                    .filter(commit -> !excepted.contains(commit.sha()))
+                    .flatMap(commit ->
+                        Stream.of(
+                            defect(commit),
+                            postmortem(commit),
+                            investigation(commit),
+                            uncaught(commit))),
+                history.stream()
+                    .filter(fix -> inRange.contains(fix.sha()))
+                    .filter(fix -> !excepted.contains(fix.sha()))
+                    .map(fix -> RepeatFixes.repeat(fix, history))),
             excepted.stream()
                 .filter(sha -> !inRange.contains(sha))
                 .map(sha ->
