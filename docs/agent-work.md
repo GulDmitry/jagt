@@ -83,3 +83,15 @@ Rules: [Deterministic beats judged](../openspec/specs/principles/spec.md#require
 | Work starts on the cheapest rung and climbs on a check's red: its own check, then effort, then the next model | no figure yet |
 | A rung is kept only while its expected cost, fallback included, stays below the next rung's on recorded runs | the light-model rung was red on 4 of its last 5 recorded runs; the free-model reader took 10 % of all tokens, 2 of 3 calls failed (measurements 2026-12-14) |
 | Context is cut before model price: a cheap model saves nothing re-reading a large context | half of task-session tokens were spent above 150 K context (JAGT-674) |
+
+## Checkpoint after the context and model cuts
+
+Round 1, `token-report --since 2026-12-23` (the day after the 2026-12-22 restart on the cut build), checked 2026-12-23; 60 tasks landed in the window.
+
+| figure | baseline 2026-12-14 | round 1 | change |
+|---|---|---|---|
+| task sessions' first-call context, median | 94 K | 49 K (8 sessions) | −48 % |
+| agent tokens per landed commit | ~11.5 M | ~7.4 M (estimate: sub-agent plus task-session tokens, 990 M, over 133 commits on `release`) | −35 % |
+
+The goal, each figure 25 % below its baseline, holds. The median weighted tokens per finished task is unknown: the report prints no per-task median.
+The commit figure is a mean, and the window and the baseline count agent tokens by slightly different sources.
