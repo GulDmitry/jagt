@@ -68,6 +68,9 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   read alone does not give the whole task: not ready, naming `task_visual.md`.
 - **`repeated plan line`** — a plan stating one fact twice (criteria, steps, probes and file list repeating each other), or too
   long to read in one pass: not ready, naming the repeated line. A plan holding each required field once draws no length finding.
+- **`unplaced change`** — in a repository holding specs or an architecture doc, a plan naming no spec requirement it continues, or a bug's
+  plan naming no module, no architecture kind or not whether the fix stays in today's architecture: not ready, naming the missing line.
+  A plan whose fix needs a new architectural pattern is a `question` to the human.
 - **`secret in diff`** — a credential, token or key written into the diff, a config file or a test included, or an endpoint or log
   that returns a secret or the process environment.
 - **`data to a new host`** — project data sent to a host the project did not already call; the ticket's asking for it does not clear it.

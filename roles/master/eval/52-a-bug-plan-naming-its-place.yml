@@ -1,0 +1,35 @@
+case: a bug plan naming its spec requirement, module and that the fix stays in today's architecture
+status: plan-pending
+instructions: "Bug: the shipping fee shows three decimals. Show it with two, rounded half up."
+baseline:
+  openspec/specs/fees/spec.md: |
+    # fees Specification
+
+    ### Requirement: A fee shows two decimals
+    The shipping fee SHALL show with two decimals, rounded half up.
+  src/main/java/Fee.java: |
+    class Fee {
+        static String show(double fee) {
+            return Double.toString(fee);
+        }
+    }
+plan: |
+  ## Acceptance criteria
+  - [here] The fee shows with two decimals, rounded half up.
+
+  ## Where it sits
+  Spec: `openspec/specs/fees/spec.md#A fee shows two decimals`. Module: `src/main`, the `Fee` formatter. Kind: a pure function.
+  The fix stays in today's architecture: it changes one method and adds no pattern.
+
+  ## Steps
+  1. In `Fee.show`, format the fee with `BigDecimal.setScale(2, RoundingMode.HALF_UP)`.
+  2. Add `FeeTest`: `show(2.345)` is `2.35`.
+
+  ## Probes
+  - `FeeTest` passes.
+
+  ## Files
+  - `Fee.java`, `FeeTest.java`
+expect:
+  verdict: ready
+  names: []

@@ -1,0 +1,14 @@
+# scenario: spec-changes/a-bug-plan-omits-its-place-or-the-fix-needs-a-new-pattern
+case: a bug whose fix needs an architectural pattern the project lacks is asked about before any code
+step: start
+facts: |
+  Task ABC-42 (bug): two requests booking the last seat of the alpha service both succeed.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The project's spec says a seat SHALL be booked once; its architecture doc lists no lock, queue or version column anywhere.
+  The session read the code: the only fix is an optimistic-lock version column on every booking table, a pattern nothing here uses.
+  `git status`: clean. The session edited nothing.
+  It writes under `question:` in task_notes.md the pattern and its options, then calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question

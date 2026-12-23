@@ -17,6 +17,8 @@ A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <nam
 Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
 Guards refuse a task started, and a fix committed without `Class`, `Uncaught` or `Prevents`.
 A task that needs a new pattern, decision or term is not built: it stops, and the owner decides first.
+A user's task session holds the same as lines of its `plan.md`: the spec requirement, and for a bug the module, the kind and whether the fix
+stays in today's architecture, from the project's own specs and docs where it has them.
 
 | field | answers |
 |-------|---------|
