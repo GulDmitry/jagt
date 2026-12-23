@@ -45,6 +45,17 @@ class BoardActionsTest extends BoardPageContext {
   }
 
   @Test
+  void focusIsNotOfferedWhereNoTerminalIsChosen() {
+    when(getTerminal().present()).thenReturn(false);
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
+
+    openLiveBoard();
+
+    assertThat(getPage().locator("article .actions button:text-is('Restart agent')")).hasCount(1);
+    assertThat(getPage().locator("article .actions button:text-is('Focus')")).hasCount(0);
+  }
+
+  @Test
   void refusedActionAlsoSaysTheBoardHasCaughtUp() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getCommands().press("ABC-1", TaskAction.SHIP, null))

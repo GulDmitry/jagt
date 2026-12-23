@@ -31,7 +31,7 @@ class ShippedEditorDefaultTest {
 
     CliEditorDriver driver = new CliEditorDriver(processRunner, shipped);
 
-    assertThat(driver.absent()).isTrue();
+    assertThat(driver.present()).isFalse();
     assertThat(driver.problems()).isEmpty();
     verifyNoInteractions(processRunner);
   }

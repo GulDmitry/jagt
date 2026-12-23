@@ -11,6 +11,11 @@ import org.junit.jupiter.api.Test;
 class NoTerminalDriverTest {
 
   @Test
+  void isNotPresent() {
+    assertThat(new NoTerminalDriver().present()).isFalse();
+  }
+
+  @Test
   void revealsNothingWhenNoTerminalIsChosen() {
     assertThat(new NoTerminalDriver().reveal("jagt"))
         .isEqualTo(TerminalDriver.Revealed.NO_TERMINAL);

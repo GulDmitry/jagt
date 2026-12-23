@@ -9,9 +9,9 @@ import java.util.Optional;
  */
 public interface EditorDriver {
 
-  /** True when no editor is configured: {@link #open} and {@link #openDiff} then only throw. */
-  default boolean absent() {
-    return false;
+  /** False when no editor is configured: {@link #open} and {@link #openDiff} then only throw. */
+  default boolean present() {
+    return true;
   }
 
   /** Why {@link #openDiff} would refuse, naming the key that enables it; empty when it can run. */

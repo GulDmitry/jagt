@@ -109,6 +109,8 @@ stateDiagram-v2
     %% data checks green
     %% data approval required
     %% data undeployable
+    %% data terminal chosen
+    %% data editor chosen
     %% data shell escape
     %% data git distrusted
     %% data merged now

@@ -23,6 +23,11 @@ public class RestartCommand implements GlobalCommand {
   }
 
   @Override
+  public boolean available() {
+    return supervisor.present();
+  }
+
+  @Override
   public String hint() {
     return "restart jagt from the staged jar";
   }

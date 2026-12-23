@@ -64,8 +64,8 @@ A `kitty` or `ghostty` driver SHALL always open its viewer. `orchestrator.openTe
 startup is refused naming `terminal: none`.
 
 #### Scenario: focus with no terminal
-- **WHEN** `orchestrator.terminal` is `none` and the human presses focus
-- **THEN** the board answers with a sentence naming `terminal` as the key that enables it
+- **WHEN** `orchestrator.terminal` is `none`
+- **THEN** the board offers no focus verb and the startup note names `orchestrator.terminal` as the key that enables it
 
 #### Scenario: the retired window key
 - **WHEN** `orchestrator.openTerminalWindow` is set
@@ -162,3 +162,24 @@ The next verification or session starts the stacks again. A failing Docker logs 
 #### Scenario: A stack cannot be stopped between checks
 - **WHEN** Docker fails while a verification's stacks are stopped
 - **THEN** one WARN names the cause and the stacks left running, and the task moves on
+
+### Requirement: Every board requirement holds on every host
+A board requirement SHALL hold on a desktop and on a server, or name the host seam whose `No*` driver withdraws it.
+The seams are `TerminalDriver`, `EditorDriver` and `Supervisor`.
+The board reads no platform, terminal, editor or starter; it renders what `/api/tasks` offers (`hostblind.test.js`, `HostPortGatesFitness`).
+
+#### Scenario: No terminal
+- **WHEN** the starter sets terminal none
+- **THEN** the board offers no focus verb and the legend shows no Focus row
+
+#### Scenario: No editor
+- **WHEN** the starter sets editor none
+- **THEN** diff is not offered and the Diff tab still reads the change
+
+#### Scenario: No supervisor
+- **WHEN** the starter sets supervisor none
+- **THEN** supervise and restart are not listed
+
+#### Scenario: A board file reads the host
+- **WHEN** a board file reads platform, terminal, editor or a starter
+- **THEN** the board scan test fails naming the file

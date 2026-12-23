@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.terminal.CommandWindows;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.AgentSessions;
@@ -26,7 +27,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @MockitoBean(
     types = {
-      EditorDriver.class,
       AgentSessions.class,
       SessionNudges.class,
       McpHealth.class,
@@ -36,6 +36,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
       WindowInput.class
     })
 class BoardServicesModel {
+
+  @Getter(AccessLevel.PROTECTED)
+  @MockitoBean
+  private TerminalDriver terminal;
+
+  @Getter(AccessLevel.PROTECTED)
+  @MockitoBean
+  private EditorDriver editor;
 
   @Getter(AccessLevel.PROTECTED)
   @MockitoBean

@@ -16,8 +16,8 @@ public class NoEditorDriver implements EditorDriver {
           + " to open a worktree.";
 
   @Override
-  public boolean absent() {
-    return true;
+  public boolean present() {
+    return false;
   }
 
   @Override

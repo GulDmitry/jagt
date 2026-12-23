@@ -23,7 +23,7 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
-    List<Problem> problems = new PlatformCheck(properties, host).problems();
+    List<Problem> problems = new PlatformCheck(properties, host, "kitty").problems();
 
     assertThat(problems).extracting(Problem::key).containsExactly("orchestrator.platform");
     assertThat(problems.getFirst().text())
@@ -38,7 +38,7 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
-    assertThat(new PlatformCheck(properties, host).problems()).isEmpty();
+    assertThat(new PlatformCheck(properties, host, "kitty").problems()).isEmpty();
   }
 
   @Test
@@ -48,8 +48,29 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn("Windows 11");
 
-    assertThat(new PlatformCheck(properties, host).problems())
+    assertThat(new PlatformCheck(properties, host, "kitty").problems())
         .extracting(Problem::key)
         .containsExactly("orchestrator.platform");
+  }
+
+  @Test
+  void noteSaysFocusIsNotOfferedAndNamesTheKeyWhenNoTerminalIsChosen() {
+    HostMachine host = mock(HostMachine.class);
+    when(host.osName()).thenReturn("Linux");
+
+    List<Problem> notes =
+        new PlatformCheck(OrchestratorProperties.defaults(), host, "none").notes();
+
+    assertThat(notes).extracting(Problem::key).containsExactly("orchestrator.terminal");
+    assertThat(notes.getFirst().text()).contains("focus is not offered", "`terminal`");
+  }
+
+  @Test
+  void noteIsSilentWhenTerminalIsChosen() {
+    HostMachine host = mock(HostMachine.class);
+    when(host.osName()).thenReturn("Linux");
+
+    assertThat(new PlatformCheck(OrchestratorProperties.defaults(), host, "ghostty").notes())
+        .isEmpty();
   }
 }

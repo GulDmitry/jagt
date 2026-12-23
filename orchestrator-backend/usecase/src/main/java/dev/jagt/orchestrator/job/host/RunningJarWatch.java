@@ -152,7 +152,7 @@ public class RunningJarWatch implements BackgroundJob {
           Notification.install(
               Point.INSTALL.id(),
               "restart needed",
-              supervisor.supervised()
+              supervisor.present()
                   ? "a newer build is staged — press `restart` on the board"
                   : "a newer build is staged — restart to run it"));
       return;
@@ -167,7 +167,7 @@ public class RunningJarWatch implements BackgroundJob {
         Notification.install(
             Point.INSTALL.id(),
             "restart needed",
-            supervisor.supervised()
+            supervisor.present()
                 ? "the running jar was rebuilt — press `restart` on the board"
                 : "the running jar was rebuilt — parts of the board will fail until you restart"));
   }

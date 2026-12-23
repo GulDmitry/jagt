@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 public class NoTerminalDriver implements TerminalDriver {
 
   @Override
+  public boolean present() {
+    return false;
+  }
+
+  @Override
   public void openViewer(List<String> attachCommand, String dedicatedTitle, Path tabCwd) {
     log.atInfo()
         .setMessage("terminal auto-open disabled")

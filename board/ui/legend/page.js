@@ -2,6 +2,7 @@ import { make, span } from "../../core/dom.js";
 import { choice } from "../choice.js";
 import { row } from "./card.js";
 import { t } from "../../core/i18n.js";
+import { verbKeyActions } from "./offeredverbs.js";
 
 const WAITING_SAMPLE = 2;
 
@@ -13,6 +14,11 @@ const verbButton = (className, text, key) => {
   }
   return button;
 };
+
+const verbKeySamples = () =>
+  verbKeyActions().map((action) =>
+    verbButton((action.apart && "apart") || "", action.label, action.key),
+  );
 
 const failedLastRun = () =>
   make(
@@ -83,7 +89,7 @@ const logEntry = (className, level, text) =>
     ),
   );
 
-export const pageRows = () => [
+const allRows = () => [
   row("moved", span("row-title changed", "Login form loses focus")),
   row(
     "plan",
@@ -91,7 +97,7 @@ export const pageRows = () => [
     planChange("removed", "Retry the upload once"),
   ),
   row("rowverb", rowVerb("row-verb primary"), rowVerb("row-verb")),
-  row("verbkey", verbButton("", "Focus", "f"), verbButton("apart", "Done")),
+  row("verbkey", ...verbKeySamples()),
   row("jobfailed", failedLastRun()),
   row("toast", toastEdge("toast"), toastEdge("toast error")),
   row("tabtitle", span(null, "(2) jagt")),
@@ -124,3 +130,6 @@ export const pageRows = () => [
   row("logentry", logEntry("log-line", "INFO", t("sample.done"))),
   row("logfailure", logEntry("log-line danger", "ERROR", t("sample.refused"))),
 ];
+
+export const pageRows = () =>
+  allRows().filter(({ samples }) => Boolean(samples.length));

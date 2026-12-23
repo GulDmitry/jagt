@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class DiffCapabilityTest {
@@ -25,6 +26,15 @@ class DiffCapabilityTest {
     assertThat(outcome.kind()).isEqualTo(Outcome.Kind.NOTHING);
     assertThat(outcome.message()).contains("orchestrator.editor-diff-command");
     verifyNoInteractions(launcher);
+  }
+
+  @Test
+  @Tag("scenario:platform/no-editor")
+  void isOfferedOnlyWhereAnEditorIsChosen() {
+    when(editor.present()).thenReturn(true, false);
+
+    assertThat(new DiffCapability(launcher, editor).offered()).isTrue();
+    assertThat(new DiffCapability(launcher, editor).offered()).isFalse();
   }
 
   @Test

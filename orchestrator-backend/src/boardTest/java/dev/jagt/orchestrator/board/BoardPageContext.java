@@ -119,6 +119,8 @@ class BoardPageContext extends BoardInputModel {
     when(getReviewSweep().sweep(anyString()))
         .thenReturn(
             new ReviewSweepService.SweepResult(ReviewSweepService.SweepResult.Kind.UNCHANGED, ""));
+    when(getTerminal().present()).thenReturn(true);
+    when(getEditor().present()).thenReturn(true);
     state.tasks().keySet().forEach(state::removeTask);
     BoardRootModel.reset();
     session = context;

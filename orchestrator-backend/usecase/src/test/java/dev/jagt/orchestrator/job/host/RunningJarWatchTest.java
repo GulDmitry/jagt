@@ -116,7 +116,7 @@ class RunningJarWatchTest {
       Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
       when(host.jar()).thenReturn(Optional.of(link));
-      when(supervisor.supervised()).thenReturn(true);
+      when(supervisor.present()).thenReturn(true);
       RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
 
       Path newer = Files.writeString(dir.resolve("jagt-run-20260819-120001.jar"), "second build");
@@ -235,7 +235,7 @@ class RunningJarWatchTest {
     void namesTheRestartVerbWhenSupervisorStands(@TempDir Path dir) throws Exception {
       Path jar = Files.writeString(dir.resolve("jagt.jar"), "first build");
       when(host.jar()).thenReturn(Optional.of(jar));
-      when(supervisor.supervised()).thenReturn(true);
+      when(supervisor.present()).thenReturn(true);
       RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
 
       Files.writeString(jar, "a different build entirely");

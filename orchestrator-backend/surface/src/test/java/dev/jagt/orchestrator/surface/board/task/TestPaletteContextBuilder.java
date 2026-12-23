@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReachOffers;
@@ -31,7 +32,7 @@ public record TestPaletteContextBuilder() {
             new Rounds(
                 config,
                 _ -> false,
-                new ReachOffers(() -> false, () -> false, _ -> null),
+                new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),

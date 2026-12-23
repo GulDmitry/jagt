@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.turn;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.report.TestCheckersBuilder.checkers;
+import static dev.jagt.orchestrator.service.report.TestReachOffersBuilder.reachOffers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -10,7 +11,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -62,11 +62,7 @@ class HumanWaitRecorderTest {
             new HumanWaitRecorder(
                 state,
                 new Rounds(
-                    config,
-                    _ -> false,
-                    new ReachOffers(() -> false, () -> false, _ -> null),
-                    _ -> null,
-                    checkers().build()),
+                    config, _ -> false, reachOffers().build(), _ -> null, checkers().build()),
                 clock,
                 checkers().build()));
   }

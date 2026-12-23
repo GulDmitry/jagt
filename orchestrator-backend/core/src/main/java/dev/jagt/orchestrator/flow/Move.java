@@ -77,6 +77,13 @@ public record Move(
     Owner owner =
         MoveOwners.ownerOf(status, hasReviewRequest, round, agentSilent, watch.stopped(), facts);
     Attention attention = MoveOwners.attentionOf(owner, status, round, polled);
+    List<TaskAction> allowed = rules.allowed(status, facts);
+    TaskAction primary =
+        MovePrimaries.revertLeads(
+            status,
+            facts,
+            MovePrimaries.primaryOf(
+                status, hasReviewRequest, round, polled, facts.delivery().checksPending()));
     return new Move(
         phaseOf(status),
         owner,
@@ -88,12 +95,8 @@ public record Move(
             agentSilent,
             attention,
             facts.delivery().checksPending()),
-        rules.allowed(status, facts),
-        MovePrimaries.revertLeads(
-            status,
-            facts,
-            MovePrimaries.primaryOf(
-                status, hasReviewRequest, round, polled, facts.delivery().checksPending())),
+        allowed,
+        primary != null && allowed.contains(primary) ? primary : null,
         MoveHints.hint(status, hasReviewRequest, round, agentSilent, polled, facts));
   }
 

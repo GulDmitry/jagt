@@ -84,6 +84,8 @@ final class TaskOffers {
 
   private static final DataId<Fact> UNDEPLOYABLE = new DataId<>("undeployable", Fact.class);
 
+  private static final DataId<Fact> TERMINAL_CHOSEN = new DataId<>("terminal chosen", Fact.class);
+  private static final DataId<Fact> EDITOR_CHOSEN = new DataId<>("editor chosen", Fact.class);
   private static final DataId<Fact> SHELL_ESCAPE = new DataId<>("shell escape", Fact.class);
 
   private static final DataId<Fact> DISTRUSTED = new DataId<>("git distrusted", Fact.class);
@@ -224,9 +226,9 @@ final class TaskOffers {
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
           offer(TaskAction.SCENARIOS, OPEN, no(LIVE_DEPLOY), yes(SCENARIOS_READY)),
-          offer(TaskAction.FOCUS, ANY),
+          offer(TaskAction.FOCUS, ANY, yes(TERMINAL_CHOSEN)),
           offer(TaskAction.CODE, ANY),
-          offer(TaskAction.DIFF, ANY),
+          offer(TaskAction.DIFF, ANY, yes(EDITOR_CHOSEN)),
           offer(TaskAction.RESPAWN, ANY),
           offer(TaskAction.REFRESH, REFRESH_FROM),
           offer(TaskAction.DONE, ANY));
@@ -272,6 +274,10 @@ final class TaskOffers {
         .states()
         .datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
     chart.states().datum(UNDEPLOYABLE, facts -> Fact.of(facts.facts().reach().undeployable()));
+    chart
+        .states()
+        .datum(TERMINAL_CHOSEN, facts -> Fact.of(facts.facts().reach().host().terminal()));
+    chart.states().datum(EDITOR_CHOSEN, facts -> Fact.of(facts.facts().reach().host().editor()));
     chart.states().datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
     for (Press press : PRESSES) {
       chart.states().datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));

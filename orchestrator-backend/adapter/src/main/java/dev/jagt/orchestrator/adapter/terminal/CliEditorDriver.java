@@ -31,17 +31,17 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
   private final ToolchainProperties properties;
 
   @Override
-  public boolean absent() {
+  public boolean present() {
     List<String> command = properties.editorCommand();
-    return command == null || command.isEmpty();
+    return command != null && !command.isEmpty();
   }
 
   @Override
   public List<Problem> problems() {
     return Stream.of(
-            absent()
-                ? List.<Problem>of()
-                : problems(properties.editorCommand(), "orchestrator.editor-command"),
+            present()
+                ? problems(properties.editorCommand(), "orchestrator.editor-command")
+                : List.<Problem>of(),
             diffIsSet()
                 ? problems(properties.editorDiffCommand(), "orchestrator.editor-diff-command")
                 : List.<Problem>of())

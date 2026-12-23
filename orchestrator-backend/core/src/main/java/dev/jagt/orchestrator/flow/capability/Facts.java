@@ -160,10 +160,19 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean requireApproval,
       boolean undeployable,
       @Nullable String sessionHeld,
-      @Nullable String waitsOn) {
+      @Nullable String waitsOn,
+      Host host) {
 
     public static Reach defaults() {
-      return new Reach(false, false, false, false, null, null);
+      return new Reach(false, false, false, false, null, null, Host.defaults());
+    }
+  }
+
+  /** Which host pieces this machine has: a verb needing one it lacks is not offered. */
+  public record Host(boolean terminal, boolean editor) {
+
+    public static Host defaults() {
+      return new Host(true, true);
     }
   }
 }

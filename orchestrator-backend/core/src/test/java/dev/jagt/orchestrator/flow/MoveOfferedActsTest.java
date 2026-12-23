@@ -123,6 +123,17 @@ class MoveOfferedActsTest {
   }
 
   @Test
+  void leadsWithNoVerbWhereTheSessionsOwnVerbIsWithdrawnForWantOfTerminal() {
+    Facts noTerminal =
+        Facts.defaults().withReach(Facts.Reach.defaults().withHost(new Facts.Host(false, true)));
+
+    Move move = Move.forTask(rules, TaskStatus.IN_PROGRESS, noTerminal, RoundState.NONE, false);
+
+    assertThat(move.actions()).doesNotContain(TaskAction.FOCUS);
+    assertThat(move.primary()).isNull();
+  }
+
+  @Test
   void pointsAtTheSessionRatherThanSweepWhenFailedRunHasNoRequestToReadItFrom() {
     Move move = Move.forTask(rules, TaskStatus.CI_FAILED, Facts.defaults(), RoundState.NONE, false);
 

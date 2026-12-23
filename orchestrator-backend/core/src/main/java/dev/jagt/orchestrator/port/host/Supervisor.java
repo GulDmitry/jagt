@@ -6,7 +6,7 @@ import java.nio.file.Path;
 public interface Supervisor {
 
   /** False where nobody keeps jagt alive. */
-  boolean supervised();
+  boolean present();
 
   /** Registers {@code stagedJar} to run, and to run again whenever it exits. */
   Supervision install(Path stagedJar);

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -32,7 +33,7 @@ class RoundsTest {
       new Rounds(
           configService,
           _ -> false,
-          new ReachOffers(() -> false, () -> false, _ -> null),
+          new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
           _ -> null,
           new Checkers(new TaskChart(Composition.builtIn())));
 
@@ -125,7 +126,7 @@ class RoundsTest {
         new Rounds(
                 configService,
                 standing -> Objects.equals(standing, task),
-                new ReachOffers(() -> false, () -> false, _ -> null),
+                new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn())))
             .of(task, ConfigFile.defaults());
@@ -156,7 +157,7 @@ class RoundsTest {
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false, _ -> null),
+            new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
             _ -> "credential check fails",
             new Checkers(new TaskChart(Composition.builtIn())));
 
@@ -177,7 +178,7 @@ class RoundsTest {
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false, new ReachHold(ledger)),
+            new ReachOffers(() -> false, () -> false, new ReachHold(ledger), Facts.Host::defaults),
             _ -> null,
             new Checkers(new TaskChart(Composition.builtIn())));
 
