@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
@@ -22,7 +22,7 @@ public class SessionActivity {
   private final DraftReads drafts;
 
   boolean cold(TaskState task) {
-    return SessionPhase.cold(
+    return Liveness.cold(
         task.work().session(),
         roles.of(task).transcript(),
         configService.load().agent().cacheLifetimeOrDefault());

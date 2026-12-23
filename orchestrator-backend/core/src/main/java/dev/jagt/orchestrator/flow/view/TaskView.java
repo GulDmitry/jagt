@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -213,7 +213,7 @@ public record TaskView(
             task.standing().status(),
             projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
             round,
-            SessionPhase.silent(task),
+            Liveness.silent(task),
             watch);
     boolean deployed = Facts.deployLive(task);
     DashboardLine.Line line =

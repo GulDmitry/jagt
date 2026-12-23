@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class SessionPhaseTest {
+class LivenessTest {
 
   private static final Session GONE =
       Session.defaults().withHalt(new Session.Halt(Session.Halt.Kind.GONE, 4_000, "boom"));
@@ -45,8 +45,8 @@ class SessionPhaseTest {
               .work(wb -> wb.session(GONE))
               .build();
 
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(4_000);
-      assertThat(SessionPhase.silentBecause(task)).isEqualTo("the session ended: boom");
+      assertThat(Liveness.silentSince(task)).isEqualTo(4_000);
+      assertThat(Liveness.silentBecause(task)).isEqualTo("the session ended: boom");
     }
 
     @Test
@@ -56,7 +56,7 @@ class SessionPhaseTest {
               .work(wb -> wb.session(GONE))
               .build();
 
-      assertThat(SessionPhase.silent(task)).isFalse();
+      assertThat(Liveness.silent(task)).isFalse();
     }
 
     @Test
@@ -67,7 +67,7 @@ class SessionPhaseTest {
               .work(wb -> wb.session(GONE))
               .build();
 
-      assertThat(SessionPhase.silent(task)).isFalse();
+      assertThat(Liveness.silent(task)).isFalse();
     }
 
     @ParameterizedTest
@@ -86,8 +86,8 @@ class SessionPhaseTest {
                           .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
-      assertThat(SessionPhase.silentSince(task)).isZero();
-      assertThat(SessionPhase.wakeableSince(task)).isEqualTo(5_000);
+      assertThat(Liveness.silentSince(task)).isZero();
+      assertThat(Liveness.wakeableSince(task)).isEqualTo(5_000);
     }
 
     @Test
@@ -102,8 +102,8 @@ class SessionPhaseTest {
                           .withWindow(new Session.Window(Session.Window.State.DEAD_SHELL, 1, 0))))
               .build();
 
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(5_000);
-      assertThat(SessionPhase.wakeableSince(task)).isZero();
+      assertThat(Liveness.silentSince(task)).isEqualTo(5_000);
+      assertThat(Liveness.wakeableSince(task)).isZero();
     }
   }
 
@@ -118,7 +118,7 @@ class SessionPhaseTest {
               .withMovedAt(7_000)
               .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null));
 
-      assertThat(SessionPhase.cold(session, runtime, Duration.ofHours(1))).isTrue();
+      assertThat(Liveness.cold(session, runtime, Duration.ofHours(1))).isTrue();
     }
 
     @Test
@@ -127,8 +127,7 @@ class SessionPhaseTest {
       when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
 
       assertThat(
-              SessionPhase.cold(
-                  Session.defaults().withQuietSince(7_000), runtime, Duration.ofHours(1)))
+              Liveness.cold(Session.defaults().withQuietSince(7_000), runtime, Duration.ofHours(1)))
           .isTrue();
     }
 
@@ -137,9 +136,7 @@ class SessionPhaseTest {
       AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
 
-      assertThat(
-              SessionPhase.cold(
-                  Session.defaults().withMovedAt(7_000), runtime, Duration.ofHours(1)))
+      assertThat(Liveness.cold(Session.defaults().withMovedAt(7_000), runtime, Duration.ofHours(1)))
           .isTrue();
     }
 
@@ -148,16 +145,16 @@ class SessionPhaseTest {
       AgentTranscript runtime = mock(AgentTranscript.class);
       Session ended =
           Session.defaults()
-              .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, SessionPhase.IDLE_ENDED));
+              .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, Liveness.IDLE_ENDED));
 
-      assertThat(SessionPhase.cold(ended, runtime, Duration.ofHours(1))).isTrue();
+      assertThat(Liveness.cold(ended, runtime, Duration.ofHours(1))).isTrue();
     }
 
     @Test
     void isNotColdWhenItEndedForAnotherCauseWithinTheCacheLifetime() {
       AgentTranscript runtime = mock(AgentTranscript.class);
 
-      assertThat(SessionPhase.cold(GONE, runtime, Duration.ofHours(1))).isFalse();
+      assertThat(Liveness.cold(GONE, runtime, Duration.ofHours(1))).isFalse();
     }
 
     @Test
@@ -165,7 +162,7 @@ class SessionPhaseTest {
       AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(anyLong(), any())).thenReturn(true);
 
-      assertThat(SessionPhase.cold(Session.defaults(), runtime, Duration.ofHours(1))).isFalse();
+      assertThat(Liveness.cold(Session.defaults(), runtime, Duration.ofHours(1))).isFalse();
     }
   }
 
@@ -178,8 +175,8 @@ class SessionPhaseTest {
               .work(wb -> wb.session(Session.defaults().withQuietSince(3_000)))
               .build();
 
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(3_000);
-      assertThat(SessionPhase.silentBecause(task)).isNull();
+      assertThat(Liveness.silentSince(task)).isEqualTo(3_000);
+      assertThat(Liveness.silentBecause(task)).isNull();
     }
 
     @Test
@@ -199,8 +196,8 @@ class SessionPhaseTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, null))))
               .build();
 
-      assertThat(SessionPhase.silentBecause(failed)).isEqualTo("its turn failed: boom");
-      assertThat(SessionPhase.silentBecause(unexplained)).isEqualTo("its turn failed");
+      assertThat(Liveness.silentBecause(failed)).isEqualTo("its turn failed: boom");
+      assertThat(Liveness.silentBecause(unexplained)).isEqualTo("its turn failed");
     }
 
     @Test
@@ -211,7 +208,7 @@ class SessionPhaseTest {
               .work(wb -> wb.session(Session.defaults().withHalt(idle).withQuietSince(5_000)))
               .build();
 
-      assertThat(SessionPhase.silentBecause(stopped))
+      assertThat(Liveness.silentBecause(stopped))
           .isEqualTo("its turn ended and nothing has moved since");
     }
 
@@ -226,14 +223,32 @@ class SessionPhaseTest {
                           .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
-      assertThat(SessionPhase.silentBecause(task)).isEqualTo("no sign of life, process running");
+      assertThat(Liveness.silentBecause(task)).isEqualTo("no sign of life, process running");
     }
 
     @Test
     void isWorkingOnceTheSessionHasMovedAndNoneBefore() {
-      assertThat(SessionPhase.of(Session.defaults().withMovedAt(1)))
-          .isEqualTo(SessionPhase.WORKING);
-      assertThat(SessionPhase.of(Session.defaults())).isEqualTo(SessionPhase.NONE);
+      assertThat(Liveness.phase(Session.defaults().withMovedAt(1))).isEqualTo(SessionPhase.WORKING);
+      assertThat(Liveness.phase(Session.defaults())).isEqualTo(SessionPhase.NONE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "IDLE,5000,0,IDLE",
+      "IDLE,5000,6000,QUIET",
+      "FAILED,5000,6000,FAILED",
+      "GONE,5000,6000,GONE"
+    })
+    void aHaltAndTheQuietAfterItGiveOnePhaseWhateverOrderTheyWereStored(
+        Session.Halt.Kind kind, long haltAt, long quietSince, SessionPhase expected) {
+      Session session =
+          Session.defaults()
+              .withMovedAt(1_000)
+              .withHalt(new Session.Halt(kind, haltAt, null))
+              .withQuietSince(quietSince);
+
+      assertThat(Liveness.phase(session)).isEqualTo(expected);
+      assertThat(Liveness.phase(session.withMovedAt(9_000))).isEqualTo(expected);
     }
   }
 }

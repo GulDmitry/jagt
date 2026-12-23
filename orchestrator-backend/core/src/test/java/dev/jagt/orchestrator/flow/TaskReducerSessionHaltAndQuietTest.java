@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
@@ -26,7 +27,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState called = REDUCER.turns().signed(failed, new SessionSign.Called(), calledAt);
 
-    assertThat(SessionPhase.of(called.work().session())).isEqualTo(SessionPhase.FAILED);
+    assertThat(Liveness.phase(called.work().session())).isEqualTo(SessionPhase.FAILED);
   }
 
   @Test
@@ -37,7 +38,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState called = REDUCER.turns().signed(ended, new SessionSign.Called(), 2_000);
 
-    assertThat(SessionPhase.of(called.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(called.work().session())).isEqualTo(SessionPhase.WORKING);
   }
 
   @Test
@@ -54,7 +55,7 @@ class TaskReducerSessionHaltAndQuietTest {
                 new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
                 9_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.WORKING);
     assertThat(read.work().session().quietSince()).isZero();
   }
 
@@ -67,7 +68,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState used = REDUCER.turns().signed(failed, new SessionSign.ToolUsed(), usedAt);
 
-    assertThat(SessionPhase.of(used.work().session())).isEqualTo(SessionPhase.FAILED);
+    assertThat(Liveness.phase(used.work().session())).isEqualTo(SessionPhase.FAILED);
   }
 
   @Test
@@ -78,7 +79,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState used = REDUCER.turns().signed(failed, new SessionSign.ToolUsed(), 2_000);
 
-    assertThat(SessionPhase.of(used.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(used.work().session())).isEqualTo(SessionPhase.WORKING);
   }
 
   @Test
@@ -100,7 +101,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState started = REDUCER.turns().signed(failed, new SessionSign.WorkStarted(), 1_000);
 
-    assertThat(SessionPhase.of(started.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(started.work().session())).isEqualTo(SessionPhase.WORKING);
   }
 
   @Test
@@ -116,7 +117,7 @@ class TaskReducerSessionHaltAndQuietTest {
                 new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
                 9_000);
 
-    assertThat(SessionPhase.of(quiet.work().session())).isEqualTo(SessionPhase.QUIET);
+    assertThat(Liveness.phase(quiet.work().session())).isEqualTo(SessionPhase.QUIET);
     assertThat(quiet.work().session().quietSince()).isEqualTo(1_000);
   }
 
@@ -127,7 +128,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
     TaskState late = REDUCER.turns().signed(fresh, new SessionSign.Ended("exited"), 9_000);
 
-    assertThat(SessionPhase.of(late.work().session())).isNotEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(late.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
 
   @Test

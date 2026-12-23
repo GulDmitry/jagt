@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.notify;
 
 import dev.jagt.orchestrator.flow.role.Point;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -74,7 +74,7 @@ final class PointCatalogue {
       standing.add(new Standing(Point.STOPPED, "ask@" + asked));
       return;
     }
-    long since = SessionPhase.silentSinceUnasked(task);
+    long since = Liveness.silentSinceUnasked(task);
     if (since > 0) {
       standing.add(new Standing(Point.STOPPED, "silence@" + since));
     }
