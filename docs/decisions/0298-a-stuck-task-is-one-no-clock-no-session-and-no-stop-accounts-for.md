@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-22, for the owner's review before its code step.
+Accepted 2026-12-23.
 
 ## Context
 
