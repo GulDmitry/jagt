@@ -11,12 +11,13 @@ answers from it. Its guard MUST read `flow/capability/Facts`: an open request, a
 the projection passes as "no" (a spawn per row).
 `TaskReducer` SHALL report every move it applies to `MoveJournal`, which appends it to `records/moves.jsonl`.
 #### Scenario: An action is asked
-- **WHEN** an action is asked
-- **THEN** `FlowRules` allows or refuses it: `ship` is refused once git found every request of ABC-42 merged, !571 included
+- **WHEN** an action is asked **THEN** `FlowRules` allows or refuses it: `ship` is refused once git found every request of ABC-42 merged, !571 too
 #### Scenario: A move is applied
 - **WHEN** a move lands on ABC-42, an edge's or a triage, a telling, a thread read or a repo left, with no time
 - **THEN** `moves.jsonl` gains one line stamped from the clock, and it reads back as the same move; a task with no alias adds none
 - **AND** the journal is a record, read by no status ([0303](../../../docs/decisions/0303-every-applied-move-is-journalled-to-records-moves-jsonl.md))
+#### Scenario: A recorded trail replays
+- **WHEN** a trail's move gives an outcome its expectation lacks **THEN** the build fails naming the trail and the move (`TaskReducerTrailReplayTest`)
 
 ### Requirement: A task is in one of fourteen statuses
 A task SHALL be: `NEW` nothing reported; `PLAN_PENDING` a plan waits for you; `IN_PROGRESS` the agent works; `VERIFYING` jagt runs the project's
@@ -127,8 +128,7 @@ A capability SHALL report `OK` / `RELAYED` / `CONFLICT` / `PARTIAL` / `GONE` plu
 sentence MAY name the status; nothing parses it. `withStatus` MUST appear only in `flow/` and its implementing record. `PARTIAL` SHALL be the one
 refusing outcome, stamped on the task first and thrown second: half a change is recorded.
 #### Scenario: Half a change lands
-- **WHEN** a capability returns `PARTIAL`
-- **THEN** the task is stamped, then it throws
+- **WHEN** a capability returns `PARTIAL` **THEN** the task is stamped, then it throws
 
 ### Requirement: A read lands only on the generation it was taken at
 A fact read from outside SHALL carry the generation it was taken at, as its read began: the session's start count, the head tip, the requests

@@ -1,0 +1,5 @@
+{"alias":"ABC-1","move":{"type":"Reported","status":"IN_PROGRESS","verificationOwed":false},"at":1000,"expect":{"status":"IN_PROGRESS","applied":true}}
+{"alias":"ABC-1","move":{"type":"Reported","status":"REVIEW_PENDING","verificationOwed":true},"at":2000,"expect":{"status":"VERIFYING","applied":true}}
+{"alias":"ABC-1","move":{"type":"Reported","status":"REVIEW_PENDING","verificationOwed":false},"at":3000,"expect":{"status":"REVIEW_PENDING","applied":true}}
+{"alias":"ABC-1","move":{"type":"Reported","status":"CI_POLLING","verificationOwed":false},"at":4000,"expect":{"status":"CI_POLLING","applied":true}}
+{"alias":"ABC-1","move":{"type":"Reported","status":"PLAN_PENDING","verificationOwed":false},"at":5000,"expect":{"status":"CI_POLLING","applied":false}}
