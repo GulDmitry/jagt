@@ -168,6 +168,7 @@ technical:
       instance-state-of-components: { fitness: InstanceStateFitness, governs: count, max: 37 }
       fakes-have-contract: { fitness: FakesHaveContractFitness, governs: count, max: 48, decision: "0304", hint: "a Fake* implementing an interface is used by a concrete subclass of an abstract *ContractTest, the test its real adapter runs; the floor only falls" }
       virtual-clock: { fitness: VirtualClockFitness, governs: count, max: 75, decision: "0304", hint: "a test class builds no Clock of its own (Clock.fixed, offset, tick, a Clock subclass): it takes the virtual FakeClock; the floor only falls" }
+      divergence-twins: { fitness: CiStepTwinsFitness, governs: count, max: 2, decision: "0304", hint: "a ci.yml, codeql.yml or base-image.yml step running a suite job, a Gradle task or a script has its twin in ci-local.sh, linux-suite.sh or codeql-local.sh; the floor only falls" }
       static-state: { engine: archunit, set: all, kind: field, static: true, mutable: true, governs: count, max: 0 }
       post-construct-hooks: { engine: archunit, set: all, kind: method, annotated: jakarta.annotation.PostConstruct, except: AbortedConnectionFilter, exception: "0305", governs: annotation, max: 0 }
       # StandClockTest reads real time (0055)
