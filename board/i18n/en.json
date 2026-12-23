@@ -206,6 +206,8 @@
   "pane.label": "the open task",
   "pane.back": "‹ all tasks",
   "pane.history": "status history",
+  "history.run": "{steps} ×{count}",
+  "history.span": "{from} – {to}",
   "reading": "reading…",
   "pane.no-window": "no window holds this session",
   "pane.nothing-drafted": "Nothing is drafted for this round.",

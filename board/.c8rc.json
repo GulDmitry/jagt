@@ -18,6 +18,7 @@
     "core/time.js",
     "components/cardfacts.js",
     "components/facts.js",
+    "components/historyfacts.js",
     "components/jobfacts.js",
     "components/panefacts.js",
     "components/rows.js",

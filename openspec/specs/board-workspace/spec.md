@@ -41,9 +41,8 @@ A flagged task's alias chip SHALL carry the card's filled flag mark.
 - **THEN** Focus runs on that task and the pane keeps the task it had
 
 ### Requirement: One task is open beside the list
-The picked row SHALL open in a pane as the task's card, whole, and its status history; the pane stays in view while the list scrolls. With
-nothing picked, the first task waiting on the human is open, else the first row. Under 1200 px the pane replaces the list, and `Esc` or its
-back button returns.
+The picked row SHALL open in a pane as the task's card, whole, and its status history; the pane stays in view while the list scrolls. With nothing
+picked, the first task waiting on the human is open, else the first row. Under 1200 px the pane replaces the list; `Esc` or its back button returns.
 #### Scenario: Picking a row
 - **WHEN** the human picks a2's row
 - **THEN** a2's card stands in the pane and its row reads selected
@@ -80,8 +79,7 @@ A shortcut's label SHALL name the modifier of the human's platform: `⌘K` on Ap
 - **THEN** the Code tab is selected, then the Diff tab, and a1's card shows no Code or Diff button
 
 ### Requirement: A page follows a restart
-The push stream's first event SHALL name the run that serves it. A page that reconnects to a different run SHALL load itself again, so it
-never keeps the code of a board that is gone.
+The push stream's first event SHALL name the run serving it. A page reconnecting to another run SHALL load itself again, keeping no gone board's code.
 
 #### Scenario: jagt restarts under an open tab
 - **WHEN** jagt restarts on a new jar while a tab stays open
@@ -117,9 +115,9 @@ its key too, and `Done` carries none and stands apart at the end of its row.
 
 ### Requirement: The history names who asked
 Each step of a task's status history SHALL name who asked for it (`task/turn/ActionOrigin`), the opening step what opened the task: the
-board, the palette, a task session's MCP call, the root session's or the tracker. A step jagt took unasked names nobody. A step whose asker
-gave a reason SHALL show it in the step's hover alone. The history holds 50 steps. Past that the oldest after the opening step drop; the
-opening step stays. Time held per owner leaves out the gap after it.
+board, the palette, a task session's MCP call, the root session's or the tracker. A step jagt took unasked names nobody. A step's reason
+SHALL show in its hover alone. The history holds 50 steps; past that the oldest after the opening step drop. Consecutive repeats of
+one run of steps SHALL show as one entry with its count and span; unfolding shows every step.
 #### Scenario: Opened twice, then the root moves one
 - **WHEN** ABC-42 is opened on the board and ABC-43 by an `initialize_task` call
 - **THEN** ABC-42's first step reads `board` and ABC-43's `mcp`
@@ -131,6 +129,8 @@ opening step stays. Time held per owner leaves out the gap after it.
 #### Scenario: A long task
 - **WHEN** ABC-42 opened on the board takes a 60th step
 - **THEN** its first step still reads `board`, the next 49 are the most recent, and no status is charged the time between
+#### Scenario: A run repeats
+- **WHEN** ABC-42 takes verifying, not shipped and pushing three times **THEN** one entry reads ×3 with its span and unfolds to nine steps
 
 ### Requirement: An item is placed in every project its labels name
 An item whose labels or tracker project match configured projects SHALL be placed in every one of them (`ProjectRouting.projectFor`). The
