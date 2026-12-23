@@ -46,7 +46,8 @@ final class ReducerDoorRules {
           STATE,
           "dev.jagt.orchestrator.task.TaskStateBuilder",
           "dev.jagt.orchestrator.task.StoredTask",
-          "dev.jagt.orchestrator.task.deploy.StoredChecks");
+          "dev.jagt.orchestrator.task.deploy.StoredChecks",
+          "dev.jagt.orchestrator.task.session.StoredWork");
 
   private static final List<List<String>> REDUCER_ONLY =
       List.of(

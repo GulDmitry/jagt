@@ -17,16 +17,18 @@ final class ChartMoveUniverseModel {
   private static final int PRODUCT_LIMIT = 120;
 
   private static final Map<Class<?>, List<Object>> SCALARS =
-      Map.of(
-          boolean.class, List.of(false, true),
-          Boolean.class, List.of(false, true),
-          long.class, List.of(1L),
-          Long.class, List.of(1L),
-          int.class, List.of(1, 2),
-          Integer.class, List.of(1, 2),
-          Map.class, List.of(Map.of()),
-          List.class, List.of(List.of()),
-          Set.class, List.of(Set.of()));
+      Map.ofEntries(
+          Map.entry(boolean.class, List.<Object>of(false, true)),
+          Map.entry(Boolean.class, List.<Object>of(false, true)),
+          Map.entry(long.class, List.<Object>of(1L)),
+          Map.entry(Long.class, List.<Object>of(1L)),
+          Map.entry(int.class, List.<Object>of(1, 2)),
+          Map.entry(Integer.class, List.<Object>of(1, 2)),
+          Map.entry(double.class, List.<Object>of(1.0)),
+          Map.entry(Double.class, List.<Object>of(1.0)),
+          Map.entry(Map.class, List.<Object>of(Map.of())),
+          Map.entry(List.class, List.<Object>of(List.of())),
+          Map.entry(Set.class, List.<Object>of(Set.of())));
 
   private final List<String> roles;
   private final List<String> steps;

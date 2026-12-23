@@ -91,6 +91,7 @@ public final class RoleModules {
       Stream.of(
               "task.TaskState",
               "task.session.Work",
+              "task.session.StoredWork",
               "task.StoredTask",
               "task.FinishedTask",
               "task.plan.Artifact",

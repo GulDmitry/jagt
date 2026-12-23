@@ -11,11 +11,9 @@ import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Requests;
 import dev.jagt.orchestrator.task.review.Round;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.session.Work;
 import dev.jagt.orchestrator.task.ticket.Ticket;
 import dev.jagt.orchestrator.task.turn.Standing;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
@@ -71,16 +69,7 @@ public record TaskState(
 
   public TaskState withStatus(
       TaskStatus status, @Nullable String message, boolean event, long now) {
-    Session session = work.session();
-    Session calmed =
-        session
-            .withQuietSince(0)
-            .withHalt(
-                session.halt() != null && session.halt().kind() == Session.Halt.Kind.IDLE
-                    ? session.halt()
-                    : null);
-    return withStanding(s -> s.withStatus(status, message, event, now))
-        .withWork(w -> w.withSession(calmed));
+    return withStanding(s -> s.withStatus(status, message, event, now)).withWork(Work::afterMove);
   }
 
   public TaskState withStanding(UnaryOperator<Standing> change) {
@@ -147,8 +136,6 @@ public record TaskState(
 
   /** Adds the repository the session asked for, which ends the request. */
   public TaskState withRepo(TaskRepo repo) {
-    List<TaskRepo> grown = new ArrayList<>(repos);
-    grown.add(repo);
-    return toBuilder().repos(grown).work(wb -> wb.repoRequest(null)).build();
+    return withRepos(r -> r.withAttached(repo)).withWork(w -> w.withRepoRequest(null));
   }
 }
