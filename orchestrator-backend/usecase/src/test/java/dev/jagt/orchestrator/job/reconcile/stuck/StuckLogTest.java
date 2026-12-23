@@ -37,8 +37,9 @@ class StuckLogTest {
 
     assertThat(Files.readString(root.resolve("records/stuck.jsonl")))
         .isEqualTo(
-            "{\"at\":500,\"task\":\"ABC-42\",\"alias\":\"cart\",\"status\":\"IN_PROGRESS\","
-                + "\"since\":100,\"ceiling\":\"SESSION_TURN\",\"reason\":\"NO_SESSION\","
+            "{\"at\":1792749600000,\"task\":\"ABC-42\",\"alias\":\"cart\","
+                + "\"status\":\"IN_PROGRESS\",\"since\":100,"
+                + "\"ceiling\":\"SESSION_TURN\",\"reason\":\"NO_SESSION\","
                 + "\"steps\":[{\"status\":\"IN_PROGRESS\",\"at\":100}]}\n");
   }
 
