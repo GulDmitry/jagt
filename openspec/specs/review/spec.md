@@ -93,7 +93,7 @@ or it has no reply; an unread host leaves it.
 
 ### Requirement: One sweep per task
 `ReviewSweepService` SHALL guard one review sweep per task at a time, ticks queueing in `Jobs`.
-A sweep SHALL read every request a task holds. A repository without one SHALL hold the sweep pending only while it holds a
+A sweep SHALL read every open request a task holds, a merged one never again. A repository without one SHALL hold the sweep pending only while it holds a
 change: a commit its target lacks or a changed tracked file, an untracked file alone being the session's own.
 A repository git cannot answer for SHALL make the sweep unreadable, naming it and the cause, until git answers.
 #### Scenario: Tick during a sweep

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.CurrentOrigin;
@@ -18,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a task's facts read from outside its stored state: its agent's window, its ship, and what a
  * press alone reads: the repository's trust, the merges, the findings awaiting an answer and who
- * pressed.
+ * pressed; {@code configured} is the reach the configuration gives the task.
  */
 public record FactSources(
     AgentPresence agents,
@@ -27,7 +28,7 @@ public record FactSources(
     MergedRefresh merged,
     CurrentOrigin origin,
     Function<String, Optional<String>> findings,
-    BooleanSupplier requireApproval) {
+    Function<TaskState, Facts.Reach> configured) {
 
   boolean agentLive(String taskId) {
     try {

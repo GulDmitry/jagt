@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.capability.ship;
 
 /**
  * {@code hasRequest} is asked of THAT repository: one of them can be a round behind after an
- * unfinished ship.
+ * unfinished ship; a merged request is none, so new work there opens a new one.
  */
 public record ShipTarget(
     String project,

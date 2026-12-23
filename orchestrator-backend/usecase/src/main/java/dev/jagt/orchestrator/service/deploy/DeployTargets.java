@@ -30,8 +30,12 @@ public class DeployTargets {
    * misconfigured at the end of the list cannot be discovered half way through.
    */
   public List<Target> all(TaskState task) {
+    return targets(task.repos());
+  }
+
+  private List<Target> targets(List<TaskRepo> repos) {
     List<Target> targets = new ArrayList<>();
-    for (TaskRepo repo : task.repos()) {
+    for (TaskRepo repo : repos) {
       ProjectConfig config = configService.project(Objects.requireNonNull(repo.project()));
       targets.add(
           new Target(
@@ -40,14 +44,31 @@ public class DeployTargets {
     return targets;
   }
 
-  /** The repositories a deploy lands in: those naming a deploy branch. */
-  public List<Target> deployable(TaskState task) {
-    return all(task).stream().filter(DeployTargets::hasDeployBranch).toList();
+  private List<Target> open(TaskState task) {
+    return targets(task.repos().stream().filter(repo -> !repo.finished()).toList());
   }
 
-  /** Those a deploy passes over because no deploy branch is configured. */
+  /** The open repositories a deploy lands in: those naming a deploy branch. */
+  public List<Target> deployable(TaskState task) {
+    return open(task).stream().filter(DeployTargets::hasDeployBranch).toList();
+  }
+
+  /** The open ones a deploy passes over because no deploy branch is configured. */
   public List<Target> skipped(TaskState task) {
-    return all(task).stream().filter(target -> !hasDeployBranch(target)).toList();
+    return open(task).stream().filter(target -> !hasDeployBranch(target)).toList();
+  }
+
+  /** No open request of the task names a deploy branch in the configuration as it stands now. */
+  public boolean undeployable(TaskState task) {
+    return undeployable(task, configService.load().projects());
+  }
+
+  public static boolean undeployable(TaskState task, Map<String, ProjectConfig> projects) {
+    return task.repos().stream()
+        .filter(repo -> !repo.finished())
+        .map(repo -> projects.get(repo.project()))
+        .noneMatch(config ->
+            config != null && !Objects.requireNonNullElse(config.deployBranch(), "").isBlank());
   }
 
   private static boolean hasDeployBranch(Target target) {

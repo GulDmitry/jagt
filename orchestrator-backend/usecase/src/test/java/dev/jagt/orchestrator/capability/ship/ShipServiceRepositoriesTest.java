@@ -144,6 +144,51 @@ class ShipServiceRepositoriesTest {
   }
 
   @Test
+  void opensANewRequestWhereTheMergedRequestsRepositoryHoldsNewWork() {
+    world
+        .state()
+        .putTask(
+            "ABC-42",
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .repos(
+                    List.of(
+                        new TaskRepo("demo", "/wt", null, "http://mr/1"),
+                        new TaskRepo("web", "/wt-web", null, "http://mr/2").withMergedByHost()))
+                .ticket(tb -> tb.title("t"))
+                .build());
+    when(world.changes().snapshot("web", "/wt-web", "master"))
+        .thenReturn(repoChange("web").withAheadOfTarget(true).build());
+
+    world.ships().ship("ABC-42");
+
+    assertThat(world.tasks().instructionShipped())
+        .contains("demo: /wt, merges into main — its request is already open")
+        .contains("web: /wt-web, merges into master — NO request yet, open one");
+  }
+
+  @Test
+  void leavesOutTheMergedRequestsRepositoryThatHoldsNoNewWork() {
+    world
+        .state()
+        .putTask(
+            "ABC-42",
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .repos(
+                    List.of(
+                        new TaskRepo("demo", "/wt", null, "http://mr/1"),
+                        new TaskRepo("web", "/wt-web", null, "http://mr/2").withMergedByHost()))
+                .ticket(tb -> tb.title("t"))
+                .build());
+    when(world.changes().snapshot("web", "/wt-web", "master"))
+        .thenReturn(repoChange("web").build());
+
+    Outcome outcome = world.ships().ship("ABC-42");
+
+    assertThat(world.tasks().instructionShipped()).doesNotContain("web: /wt-web");
+    assertThat(outcome.message()).contains("nothing to ship in web");
+  }
+
+  @Test
   void namesTheExactTitleAndTheRepositoryWhoseRequestIsStillMissing() {
     String instruction =
         ShipFacts.of(

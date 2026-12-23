@@ -82,6 +82,8 @@ final class TaskOffers {
   private static final DataId<Fact> APPROVAL_REQUIRED =
       new DataId<>("approval required", Fact.class);
 
+  private static final DataId<Fact> UNDEPLOYABLE = new DataId<>("undeployable", Fact.class);
+
   private static final DataId<Fact> SHELL_ESCAPE = new DataId<>("shell escape", Fact.class);
 
   private static final DataId<Fact> DISTRUSTED = new DataId<>("git distrusted", Fact.class);
@@ -191,12 +193,14 @@ final class TaskOffers {
               DEPLOY_REQUEST,
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
+              no(UNDEPLOYABLE),
               yes(REVIEW_REQUEST)),
           offer(
               TaskAction.DEPLOY,
               EnumSet.of(APPROVED),
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
+              no(UNDEPLOYABLE),
               yes(REVIEW_REQUEST),
               yes(CHECKS_GREEN)),
           offer(
@@ -204,6 +208,7 @@ final class TaskOffers {
               EnumSet.of(REVIEWED),
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
+              no(UNDEPLOYABLE),
               yes(REVIEW_REQUEST),
               yes(CHECKS_GREEN),
               no(APPROVAL_REQUIRED)),
@@ -266,6 +271,7 @@ final class TaskOffers {
     chart
         .states()
         .datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
+    chart.states().datum(UNDEPLOYABLE, facts -> Fact.of(facts.facts().reach().undeployable()));
     chart.states().datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
     for (Press press : PRESSES) {
       chart.states().datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));

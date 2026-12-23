@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
@@ -45,7 +46,7 @@ class FlowEngineInterceptorTest {
           _ -> false,
           () -> ActionOrigin.BOARD,
           _ -> Optional.empty(),
-          () -> false);
+          _ -> Facts.Reach.defaults());
   private final TaskState inProgress =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS).build();
 

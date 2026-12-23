@@ -35,6 +35,24 @@ class TaskOffersTest {
   }
 
   @ParameterizedTest
+  @CsvSource({
+    "REVIEWED,true,false",
+    "APPROVED,true,false",
+    "REVIEWED,false,true",
+    "APPROVED,false,true"
+  })
+  void offersDeployOnlyWhileAnOpenRequestNamesADeployBranch(
+      TaskStatus status, boolean undeployable, boolean offered) {
+    Facts facts =
+        Facts.defaults()
+            .withDelivery(
+                Facts.Delivery.defaults().withHasReviewRequest(true).withChecksGreen(true))
+            .withReach(Facts.Reach.defaults().withUndeployable(undeployable));
+
+    assertThat(rules.allows(status, TaskAction.DEPLOY, facts)).isEqualTo(offered);
+  }
+
+  @ParameterizedTest
   @CsvSource({"REVIEWED", "APPROVED"})
   void offersNoDeployWhileTheChecksAreNotGreenOnTheHead(TaskStatus status) {
     Facts facts =

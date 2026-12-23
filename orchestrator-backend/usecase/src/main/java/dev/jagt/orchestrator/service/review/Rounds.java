@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.reach.SessionHold;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.task.TaskState;
@@ -46,6 +47,7 @@ public class Rounds implements PhaseProfiles {
             offers
                 .facts(task)
                 .withRequireApproval(config.deploy().requireApprovalOrDefault())
+                .withUndeployable(DeployTargets.undeployable(task, config.projects()))
                 .withSessionHeld(hold.held(task)));
   }
 

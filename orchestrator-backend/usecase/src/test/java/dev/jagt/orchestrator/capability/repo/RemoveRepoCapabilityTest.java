@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
@@ -45,7 +46,7 @@ class RemoveRepoCapabilityTest {
           _ -> false,
           () -> ActionOrigin.BOARD,
           _ -> Optional.empty(),
-          () -> false);
+          _ -> Facts.Reach.defaults());
 
   @Test
   void keepsTheTaskMessageAndTellsTheHumanWhenTheRepositoryLeft() {

@@ -69,6 +69,7 @@ public class RoundReading {
     List<TaskRepo> reviewed =
         task.map(TaskState::repos).orElse(List.of()).stream()
             .filter(TaskRepo::hasReviewRequest)
+            .filter(repo -> !repo.finished())
             .toList();
     if (reviewed.isEmpty()) {
       return noRequest(taskId);
@@ -97,6 +98,9 @@ public class RoundReading {
         return gone(repo);
       }
       noteMerged(taskId, repo, read.get(), started);
+      if (read.get().request().merged()) {
+        continue;
+      }
       RoundIds ids =
           reviewRound.roundIds(
               project(taskId, repo), Objects.requireNonNull(repo.mrUrl()), read.get());
