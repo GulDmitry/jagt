@@ -1,9 +1,12 @@
 package dev.jagt.orchestrator.job.fault;
 
+import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
 import dev.jagt.orchestrator.job.reconcile.ReconcileJob;
+import dev.jagt.orchestrator.job.review.AutoReviewScheduler;
+import dev.jagt.orchestrator.job.review.YourMoveJob;
 import dev.jagt.orchestrator.job.session.WatchdogService;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.service.RoundOutcome;
@@ -17,6 +20,7 @@ record FaultStackModel(
     StandingClaims claims,
     ReviewRound round,
     RoundOutcome outcome,
+    FlowEngine engine,
     Jobs jobs) {
 
   record Jobs(
@@ -24,5 +28,7 @@ record FaultStackModel(
       ReconcileJob reconcile,
       MasterDeployJob deploy,
       TicketCloseJob close,
-      PointSweep points) {}
+      PointSweep points,
+      AutoReviewScheduler autoReview,
+      YourMoveJob yourMove) {}
 }

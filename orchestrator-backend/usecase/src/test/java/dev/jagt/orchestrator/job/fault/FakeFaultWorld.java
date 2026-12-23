@@ -32,6 +32,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private final FaultPortsModel ports = new FaultPortsModel();
   private final FaultStandingModel standing;
   private final FaultPlayModel play;
+  private final FaultInvariantsModel invariants;
 
   public FakeFaultWorld(long seed) {
     FakeClock clock = new FakeClock();
@@ -70,10 +71,23 @@ public final class FakeFaultWorld implements AutoCloseable {
     play =
         new FaultPlayModel(
             scene, services, new FaultTicksModel(scene, services, ports, tick), standing);
+    invariants = new FaultInvariantsModel(scene, standing);
   }
 
   public void run(List<FaultEventModel> schedule) {
     schedule.forEach(play::play);
+  }
+
+  /** Each step played in order, the invariants asked after every one. */
+  public void runChecked(List<FaultEventModel> steps) {
+    steps.forEach(step -> {
+      play.play(step);
+      invariants.afterStep(step);
+    });
+  }
+
+  public List<String> breaches() {
+    return invariants.breaches();
   }
 
   /** Each fault followed by a tick, then green checks and ticks enough for every step to land. */
@@ -121,6 +135,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   public void close() {
     // A fake whose answers reach back to it is never collected until it is cleared.
     ports.close();
+    invariants.close();
     try (Stream<Path> files = Files.walk(root)) {
       files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
     } catch (IOException e) {

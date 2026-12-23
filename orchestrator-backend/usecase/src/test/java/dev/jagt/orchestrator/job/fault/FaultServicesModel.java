@@ -6,9 +6,18 @@ import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configServi
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 
+import dev.jagt.orchestrator.capability.deploy.DeployCapability;
+import dev.jagt.orchestrator.capability.done.DoneCapability;
+import dev.jagt.orchestrator.capability.ship.ShipCapability;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
+import dev.jagt.orchestrator.flow.Composition;
+import dev.jagt.orchestrator.flow.FactSources;
+import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.RoundOutcome;
@@ -20,11 +29,15 @@ import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.testing.FakeAgentPresence;
 import dev.jagt.orchestrator.testing.FakeAgentRuntime;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 final class FaultServicesModel {
@@ -74,6 +87,31 @@ final class FaultServicesModel {
     }
   }
 
+  private FlowEngine engine(StateService state) {
+    return new FlowEngine(
+        state,
+        new Capabilities(
+            List.of(
+                new ShipCapability(ports.getShips()),
+                new DeployCapability(ports.getDeploys()),
+                new DoneCapability(
+                    ports.getRetirement(),
+                    ports.getFinished(),
+                    ports.getArtifacts(),
+                    ports.getFolders())),
+            List.of()),
+        new FactSources(
+            new FakeAgentPresence(),
+            _ -> false,
+            _ -> Optional.empty(),
+            _ -> false,
+            () -> ActionOrigin.BOARD,
+            _ -> Optional.empty(),
+            () -> false),
+        scene.clock(),
+        new FlowRules(new TaskChart(Composition.builtIn())));
+  }
+
   private FaultStackModel built(StateService state) {
     var clock = scene.clock();
     FlowReports flow = flowReports().build(state, clock);
@@ -95,6 +133,7 @@ final class FaultServicesModel {
         claims,
         new ReviewRound(ports.getReader(), ports.getCodeHost(), new ReachLedger()),
         new RoundOutcome(new RoundRecord(state, clock, causes), ports.getRelay(), config),
+        engine(state),
         jobs.build(state, config, stops, flowReports().reconciliations(state, clock)));
   }
 }

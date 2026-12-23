@@ -20,13 +20,25 @@ public final class FakesHaveContractFitness implements Fitness {
   }
 
   static List<String> uncovered(Collection<JavaClass> classes) {
-    var contractRuns = classes.stream().filter(FakesHaveContractFitness::runsContract).toList();
     return classes.stream()
         .filter(FakesHaveContractFitness::isFake)
-        .filter(fake -> contractRuns.stream().noneMatch(run -> uses(run, fake)))
+        .filter(fake -> !isContractHeld(classes, fake))
         .map(JavaClass::getName)
         .sorted()
         .toList();
+  }
+
+  public static boolean hasContractHeldFake(Collection<JavaClass> classes, JavaClass port) {
+    return classes.stream()
+        .filter(FakesHaveContractFitness::isFake)
+        .filter(fake -> fake.isAssignableTo(port.getName()))
+        .anyMatch(fake -> isContractHeld(classes, fake));
+  }
+
+  private static boolean isContractHeld(Collection<JavaClass> classes, JavaClass fake) {
+    return classes.stream()
+        .filter(FakesHaveContractFitness::runsContract)
+        .anyMatch(run -> uses(run, fake));
   }
 
   private static boolean isFake(JavaClass type) {

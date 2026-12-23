@@ -39,6 +39,13 @@ A project SHALL pin its behaviour by unit, property, contract, integration, end-
 #### Scenario: The emulated real-work run
 - **WHEN** it runs, by name after a release, server track first **THEN** jagt works two interacting example projects unattended, all on the machine
 - **AND** a watching session reads board, `state.json` and logs per step against each case's reaction and end state; a divergence is a finding (0299)
+#### Scenario: The simulated world misses a job or a port
+- **WHEN** a `BackgroundJob` or a capability is imported by no file of the world in `job/fault`, or a port it answers has no contract-held fake
+- **THEN** `jobs-outside-simulation` or `ports-unfaked-in-simulation` fails when its count rises, and asks to lower it when it falls
+#### Scenario: A seeded run of any steps
+- **WHEN** `FaultScheduleProperties` plays the steps one seed names: faults, presses, host reads, polls, ticks and restarts
+- **THEN** after every step the invariants S1 to S7 hold, nothing is told twice and no ERROR line is logged
+- **AND** a failure prints its seed and steps, and the same seed replays the same trace
 
 ### Requirement: A test is held to the standard of its kind
 A test SHALL reach an assertion, build a class through production's constructor and share only a builder, a fake or a scanner.

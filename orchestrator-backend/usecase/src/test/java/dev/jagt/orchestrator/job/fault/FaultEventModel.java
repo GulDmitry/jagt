@@ -25,7 +25,14 @@ public enum FaultEventModel {
   PARTIAL(Group.OUTSIDE),
   TRACKER_OFFLINE(Group.OUTSIDE),
   POST_FAILS(Group.OUTSIDE),
-  RESTART(Group.RESTART);
+  RESTART(Group.RESTART),
+  PRESS_ANSWER(Group.PRESS),
+  PRESS_SHIP(Group.PRESS),
+  PRESS_DEPLOY(Group.PRESS),
+  PRESS_DONE(Group.PRESS),
+  HOST_READ(Group.HOST_READ),
+  AUTO_POLL(Group.JOB),
+  YOUR_MOVE(Group.JOB);
 
   private final Group group;
 
@@ -42,7 +49,18 @@ public enum FaultEventModel {
   }
 
   public static List<FaultEventModel> faults() {
-    return Stream.of(values()).filter(event -> event != TICK).toList();
+    return Stream.of(values()).filter(FaultEventModel::isFault).toList();
+  }
+
+  public static List<FaultEventModel> steps() {
+    return List.of(values());
+  }
+
+  private boolean isFault() {
+    return group != Group.TICK
+        && group != Group.PRESS
+        && group != Group.HOST_READ
+        && group != Group.JOB;
   }
 
   public String spelled() {
@@ -54,6 +72,9 @@ public enum FaultEventModel {
     SESSION,
     CHECKS,
     OUTSIDE,
-    RESTART
+    RESTART,
+    PRESS,
+    HOST_READ,
+    JOB
   }
 }
