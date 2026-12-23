@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.DateTimeException;
@@ -59,7 +60,7 @@ public class LogTail {
       return List.of();
     }
     List<String> all = ReadBounds.lastLines(file, READ_BYTES).lines().toList();
-    return all.subList(Math.max(0, all.size() - LINES), all.size());
+    return ListTail.last(all, LINES);
   }
 
   private String readable(String line) {

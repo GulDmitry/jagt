@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +26,7 @@ final class DecisionRounds {
   }
 
   static <T> List<T> last(List<T> all) {
-    return new ArrayList<>(all.subList(Math.max(0, all.size() - MasterDecisions.KEPT), all.size()));
+    return new ArrayList<>(ListTail.last(all, MasterDecisions.KEPT));
   }
 
   static SettledRounds read(TaskState task) {

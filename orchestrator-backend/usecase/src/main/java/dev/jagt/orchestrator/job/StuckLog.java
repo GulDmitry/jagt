@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.text.ListTail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -118,7 +119,7 @@ public class StuckLog {
       List<StatusChange> steps) {
 
     public Line {
-      steps = steps.subList(Math.max(0, steps.size() - StopLog.Steps.MAX), steps.size());
+      steps = ListTail.last(steps, StopLog.Steps.MAX);
     }
   }
 }
