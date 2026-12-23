@@ -1,6 +1,13 @@
 import { badgeClass, marked, statusClass } from "./facts.js";
 import { html, when } from "./html.js";
-import { pickFacts, quickClass, rowClass, stoppedLine } from "./rows.js";
+import {
+  pickFacts,
+  quickClass,
+  rowClass,
+  shows,
+  stoppedLine,
+  tip,
+} from "./rows.js";
 import { duration } from "../core/format.js";
 import { t } from "../core/i18n.js";
 
@@ -12,14 +19,12 @@ export { grouped } from "./rows.js";
  * @typedef {import("./rows.js").Group} Group
  */
 
-/** @param {{ task: CardTask }} props */
-const Badge = ({ task }) =>
-  html`<span class=${badgeClass(task)}>${task.ask}</span>`;
-
 /** @param {{ task: CardTask, stopped: string | null, project?: boolean, now: number }} props */
 const RowFacts = ({ task, stopped, project, now }) =>
   html`<span class="row-line row-facts">
-    <span class=${statusClass(task, stopped)} data-tip=${stopped || null}
+    <span
+      class=${statusClass(task, stopped)}
+      data-tip=${tip(task, stopped) || null}
       >${task.statusLabel}${" "}
       <span class="age">${duration(now - task.statusSince)}</span></span
     >
@@ -47,7 +52,10 @@ const Pick = ({ task, selected, changed, stopped, project, now }) =>
       <span class=${when(changed, "row-title changed", "row-title")}
         >${task.title || task.id}</span
       >
-      ${when(task.ask, html`<${Badge} task=${task} />`)}
+      ${when(
+        shows(task),
+        html`<span class=${badgeClass(task)}>${task.ask}</span>`,
+      )}
     </span>
     <${RowFacts}
       task=${task}
