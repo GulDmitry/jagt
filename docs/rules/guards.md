@@ -28,6 +28,23 @@ A review judges a check against this file. The records it condenses keep the evi
 `ToolGate` fails open, `ReadGate` closed: a stopped jagt refusing a session's every call would read as a rule.
 The CLI's `onFailure: "block"` (2.1.309) would close it, and stays off for that reason.
 
+## Three layers stand between a session and the outside
+
+1. **CLI gate**: `PreToolUse` calls jagt, and `ToolGate` refuses a line, with its reason to the model.
+2. **CLI permissions**: the `settings.local.json` allow-list, else the auto-mode classifier.
+   The allow-list is jagt's plus `agentAllowedTools`: a ship's request write is pre-approved, never guessed at.
+3. **jagt `pre-push`**: `.jagt/hooks`, git's own. It refuses another branch or a delete; an own-branch push reaches
+   the project's own hooks, then `origin`. It catches a CLI with no hooks of its own.
+
+- What layer 1 refuses, and what still passes it:
+  [0022](../decisions/0022-the-resume-rebase-is-the-one-rewrite-and-the-guard-is-a-guardrail.md),
+  [0025](../decisions/0025-the-board-is-no-way-around-the-token.md),
+  [0026](../decisions/0026-the-guards-gaps-after-round-three.md), [0028](../decisions/0028-what-the-guards-still-pass-after-round-four.md),
+  [0029](../decisions/0029-what-the-guards-still-pass-after-round-five.md), [0030](../decisions/0030-what-the-guards-still-pass-after-round-six.md).
+- Nothing is ever written into the repository's `.git/hooks`.
+- Event hooks (`Stop`, `Notification`, `SessionStart`) only report to `/api/agent/session`; liveness is read from the CLI's
+  own log, so a session out of tokens still reaches the board.
+
 ## Contributor guards: `scripts/guards`, shell on stdin, exit 2 blocks, any other outcome passes
 
 | guard | judges | block-list | behind it | known to pass |
