@@ -13,7 +13,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.gradle.api.GradleException;
 
 /** The main-source classes the fix commits of the last 30 days return to most. */
@@ -59,6 +62,24 @@ public final class HotSpots {
   }
 
   public List<Spot> top() {
+    return spots()
+        .sorted(Comparator.comparingInt(Spot::fixes).reversed().thenComparing(Spot::name))
+        .limit(TOP)
+        .toList();
+  }
+
+  /** The ten classes the fix commits touched in most distinct families. */
+  public List<Spot> topByFamilies() {
+    return spots()
+        .sorted(
+            Comparator.comparingInt((Spot spot) -> spot.families().size())
+                .reversed()
+                .thenComparing(Spot::name))
+        .limit(TOP)
+        .toList();
+  }
+
+  private Stream<Spot> spots() {
     Instant since = clock.instant().minus(WINDOW);
     requireHistory(since);
     List<String> log =
@@ -71,21 +92,25 @@ public final class HotSpots {
             "--name-only",
             "--format=" + COMMIT_MARK + "%(trailers:key=Defect-family,valueonly,separator=%x2C)");
     Map<String, Integer> fixes = new HashMap<>();
-    boolean fix = false;
+    Map<String, SortedSet<String>> families = new HashMap<>();
+    List<String> current = List.of();
     for (String line : log) {
       if (line.startsWith(COMMIT_MARK)) {
-        fix = isFix(line.substring(COMMIT_MARK.length()));
-      } else if (fix
+        current = fixFamilies(line.substring(COMMIT_MARK.length()));
+      } else if (!current.isEmpty()
           && MAIN_SOURCE.matcher(line).matches()
           && Files.isRegularFile(root.resolve(line))) {
         fixes.merge(line, 1, Integer::sum);
+        families.computeIfAbsent(line, _ -> new TreeSet<>()).addAll(current);
       }
     }
     return fixes.entrySet().stream()
-        .map(entry -> new Spot(simpleName(entry.getKey()), entry.getValue(), lines(entry.getKey())))
-        .sorted(Comparator.comparingInt(Spot::fixes).reversed().thenComparing(Spot::name))
-        .limit(TOP)
-        .toList();
+        .map(entry ->
+            new Spot(
+                simpleName(entry.getKey()),
+                entry.getValue(),
+                lines(entry.getKey()),
+                families.get(entry.getKey())));
   }
 
   private void requireHistory(Instant since) {
@@ -104,10 +129,11 @@ public final class HotSpots {
     }
   }
 
-  private static boolean isFix(String families) {
-    return Arrays.stream(families.split(","))
+  private static List<String> fixFamilies(String trailers) {
+    return Arrays.stream(trailers.split(","))
         .map(String::strip)
-        .anyMatch(family -> !family.isEmpty() && !family.equals("L"));
+        .filter(family -> !family.isEmpty() && !family.equals("L"))
+        .toList();
   }
 
   private static String simpleName(String path) {
@@ -123,11 +149,15 @@ public final class HotSpots {
     }
   }
 
-  /** One class, the fix commits that touched it and its current length. */
-  public record Spot(String name, int fixes, int lines) {
+  /** One class, the fix commits that touched it, its current length and the families they span. */
+  public record Spot(String name, int fixes, int lines, SortedSet<String> families) {
 
     public String line() {
       return name + " " + fixes + " " + lines;
+    }
+
+    public Stream<String> familyLines() {
+      return families.stream().map(family -> name + " " + family);
     }
   }
 }

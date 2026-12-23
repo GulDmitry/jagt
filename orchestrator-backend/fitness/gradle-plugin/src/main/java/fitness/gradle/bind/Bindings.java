@@ -22,6 +22,8 @@ public final class Bindings {
           "gradle:contexts", Bindings::contexts,
           "gradle:runs-without-time-limit",
               (root, _, function, _) -> Checks.unlimited(root, function),
+          "gradle:families-per-class",
+              (root, _, function, _) -> ToolChecks.reported(root, function),
           "gradle:warnings-not-failing", (root, _, function, _) -> Checks.warnings(root, function),
           "osv-scanner:known-vulnerabilities",
               (root, _, function, _) -> ToolChecks.vulnerabilities(root, function));

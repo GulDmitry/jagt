@@ -198,3 +198,9 @@ A gate no stack meets yet SHALL be listed here by what is missing, never silent,
 - **WHEN** `waitReport` runs on a task whose record holds waits **THEN** it prints each reason with its count and hours; a wait still open ends now
 - **AND** agent active time counts model gaps up to 5 min, tool calls up to 30 min once (shell calls apart), naming each missing log
 - **AND** unaccounted time is the wall clock less agent active time, human wait and downtime; it prints ids, durations and reasons only
+
+### Requirement: A class fixed in many families fails the build
+The row `families-per-class` SHALL fail when one main class took fix commits of more distinct defect families than its ceiling in 30 days, and when the count fell below it.
+#### Scenario: A class gains a family past the ceiling
+- **WHEN** the fix commits of 30 days touch one main class under more distinct `Defect-family:` values than `L` excepted exceed the ceiling **THEN** `families-per-class` fails naming the class and its families
+- **AND** a count below the ceiling fails asking to lower it
