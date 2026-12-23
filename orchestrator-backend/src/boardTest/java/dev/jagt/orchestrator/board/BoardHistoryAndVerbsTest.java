@@ -52,7 +52,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
             Objects.requireNonNull(getPage().locator("#pane button.apart").boundingBox()).x)
         .isGreaterThan(
             Objects.requireNonNull(
-                    getPage().locator("#pane button[data-action=respawn]").boundingBox())
+                    getPage().locator("#pane button[data-action=focus]").boundingBox())
                 .x);
   }
 

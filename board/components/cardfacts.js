@@ -8,6 +8,7 @@ import { t } from "../core/i18n.js";
  */
 
 export { badgeClass } from "./facts.js";
+export { bothNames } from "../core/format.js";
 
 export const flagTexts = () => ({
   label: t("card.flag"),
@@ -28,7 +29,7 @@ export const verbClass = (action, quiet = false) =>
     .filter(Boolean)
     .join(" ") || NO_CLASS;
 
-const NEWEST = -1;
+export const NEWEST = -1;
 const LIST_PLACEHOLDER = "list";
 const COUNT_PLACEHOLDER = "n";
 
@@ -37,13 +38,22 @@ const UNDRAWN = new Set(["session", "tab"]);
 
 /** @typedef {{ group?: string, items: { action: Action }[] }} Row */
 
+/** @param {{ action: Action }} item */
+const place = ({ action }) =>
+  Number(Boolean(action.apart)) || -Number(Boolean(action.primary));
+
+/** @param {Action} action */
+const shelved = (action) => Boolean(action.rare) && !action.primary;
+
 /** @param {CardTask} task */
-export const actionRows = (task) => {
+const drawn = (task) =>
+  (task.actions || []).filter((each) => !UNDRAWN.has(each.group));
+
+/** @param {Action[]} actions */
+const rowsOf = (actions) => {
   /** @type {Row[]} */
   const grouped = [];
-  for (const action of (task.actions || []).filter(
-    (each) => !UNDRAWN.has(each.group),
-  )) {
+  for (const action of actions) {
     let row = grouped.at(NEWEST);
     if (!row || row.group !== action.group) {
       row = { group: action.group, items: [] };
@@ -51,13 +61,26 @@ export const actionRows = (task) => {
     }
     row.items.push({ action });
   }
-  /** @param {{ action: Action }} item */
-  const last = (item) => Number(Boolean(item.action.apart));
   grouped.forEach((each) =>
-    each.items.sort((one, other) => last(one) - last(other)),
+    each.items.sort((one, other) => place(one) - place(other)),
   );
   return grouped;
 };
+
+/** @param {CardTask} task */
+export const actionRows = (task) =>
+  rowsOf(drawn(task).filter((each) => !shelved(each)));
+
+/** @param {CardTask} task */
+export const overflowRows = (task) =>
+  rowsOf(drawn(task).filter((each) => shelved(each)));
+
+/** @param {CardTask} task */
+export const overflowTip = (task) =>
+  overflowRows(task)
+    .flatMap((row) => row.items)
+    .map(({ action }) => [action.label, action.key].filter(Boolean).join(" "))
+    .join("\n");
 
 /** @param {CardTask} task */
 export const detailClass = (task) => {

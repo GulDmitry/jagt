@@ -70,7 +70,8 @@ input {
   font: revert;
 }
 
-button {
+button,
+summary {
   font: inherit;
   border: 1px solid color-mix(in srgb, var(--text) 55%, var(--panel));
   background: var(--panel);
@@ -666,7 +667,6 @@ header .waiting {
   color: var(--danger);
 }
 
-/* Plain <pre> inside: a report is written in columns, and a table would only misrepresent them. */
 #report {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -717,7 +717,6 @@ dialog form .report-head {
   display: none;
 }
 
-/* The two facts a round's replies carry, in weight and colour only: no report grows a separator or a box. */
 .block {
   font-weight: 700;
 }
@@ -786,9 +785,47 @@ dialog form .report-head {
   padding: 3px 8px;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+summary:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.overflow {
+  position: relative;
+  margin-left: auto;
+}
+
+.overflow > summary {
+  list-style: none;
+  padding: 3px 8px;
+  color: var(--muted);
+}
+
+.overflow-menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 4;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.overflow-menu .actions[data-group] {
+  flex-direction: column;
+  margin: 0;
+}
+
+.overflow-menu .actions[data-group] + .actions[data-group] {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.overflow-menu .actions[data-group] > button {
+  text-align: left;
 }
 
 #reports {
@@ -1229,7 +1266,6 @@ main {
   white-space: nowrap;
 }
 
-/* A shrink weight far above the title's: the badge ends in "…" first, the title only at the badge's floor. */
 .row-line .badge {
   flex: 0 100000 auto;
   min-width: 8ch;
@@ -1279,7 +1315,6 @@ main {
   opacity: 0.92;
 }
 
-/* Where no verb is the deploy, the state says the work is live: same colour, one mark. */
 .status.live {
   color: var(--ok);
 }
@@ -1298,7 +1333,6 @@ main {
   color: var(--ok);
 }
 
-/* A STOPPED poll hands the move back: a ring on its request, never a fifth thing in the row. */
 .mr-age.stalled,
 .repos.stalled,
 .status.stalled {
@@ -1511,8 +1545,6 @@ main {
   border-left-color: var(--danger);
 }
 
-/* A verdict is filled — a red square failed, a green disc passed — and a run still going is a hollow pulsing ring,
-   so the three read apart in greyscale and with the animation switched off. No dot at all is a verdict nothing here can read. */
 .checks {
   width: 9px;
   height: 9px;
@@ -1547,7 +1579,6 @@ main {
   }
 }
 
-/* A verb whose last run is live wears it itself: the meta row is the busiest on a card. Colour only. */
 .again:not(.primary),
 .again:not(.primary):hover:not(:disabled) {
   border-color: var(--ok);

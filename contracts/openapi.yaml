@@ -716,7 +716,7 @@ components:
         triage: {type: string}
     TaskAction:
       type: object
-      required: [id, label, hint, key, primary, again, readOnly, group, onRow, apart]
+      required: [id, label, hint, key, primary, again, readOnly, group, onRow, apart, rare]
       properties:
         id: {type: string}
         label: {type: string}
@@ -728,6 +728,7 @@ components:
         group: {type: string}
         onRow: {type: boolean}
         apart: {type: boolean}
+        rare: {type: boolean}
     TaskAutoReview:
       type: object
       required: [state, nextPollAt]

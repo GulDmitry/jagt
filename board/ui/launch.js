@@ -8,10 +8,7 @@ const dialog = /** @type {HTMLDialogElement} */ (
   document.getElementById("launch-dialog")
 );
 const form = /** @type {HTMLFormElement} */ (document.getElementById("launch"));
-const ref = /** @type {HTMLInputElement} */ (document.getElementById("ref"));
-const strategy = /** @type {HTMLSelectElement} */ (
-  document.getElementById("strategy")
-);
+const { baseBranch, notes, plan, ref, strategy } = form;
 
 export const open = () => {
   if (!dialog.open) {
@@ -84,11 +81,6 @@ export const render = () => {
   }
 };
 
-const plan = /** @type {HTMLInputElement} */ (document.getElementById("plan"));
-const notes = /** @type {HTMLInputElement} */ (
-  document.getElementById("notes")
-);
-
 form.addEventListener("change", () =>
   /** @type {HTMLElement} */ (
     document.getElementById("launch-state")
@@ -117,9 +109,7 @@ submits(form, {
   send: () => {
     alternatives.hidden = true;
     return send({
-      baseBranch: /** @type {HTMLInputElement} */ (
-        document.getElementById("base-branch")
-      ).value,
+      baseBranch: baseBranch.value,
       notes: notes.value,
       planned: plan.checked,
       project: projects.chosen(),

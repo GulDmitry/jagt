@@ -28,6 +28,7 @@ class BoardActionConfirmsTest extends BoardPageContext {
                 .build());
 
     openLiveBoard();
+    getPage().locator("article details.overflow > summary").click();
     button(getPage(), "Revert").click();
     String asked = DialogsModel.dismissedQuestion(getPage());
 

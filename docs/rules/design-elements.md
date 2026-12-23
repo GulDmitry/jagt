@@ -40,6 +40,8 @@
 - `td.last.failed` in `--danger` — a job's last run failed.
 - toast edge, 3px — `.toast` `--ok`, `.toast.error` `--danger`: the verb ran, or was refused.
 - a verb's key drawn after its name (`data-key`); `button.apart` muted at the row's end until hovered.
+- `details.overflow` ⋯ at a card's row end, its `.overflow-menu` listing the rare verbs with their keys, a rule between groups;
+  a rare verb that is the highlighted move stands on the card instead.
 - `body.stale` at half opacity — the backend is gone and nothing on the page runs; `.chip.bad` says so.
 - the tab's title `(n) jagt` and an icon — a red `!` something broke, else an amber dot something waits.
 - absence — no dot, no tick, no badge: the expected state, the hover saying which. **Absence is the cheapest mark**:
