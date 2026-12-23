@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-23. Accepted with the commit landing its last step (guard, rule test, spec delta).
+Accepted 2026-12-23. Applies from this record's commit date on, never retroactively.
 
 ## Context
 

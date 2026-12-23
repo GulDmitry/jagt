@@ -15,14 +15,12 @@ A plan is not gated. The session names the change `<key>-<slug>` and writes its 
 - **WHEN** a session hands back ABC-42 in a repository holding `openspec/` with no `openspec/changes/abc-42/`
 - **THEN** it is refused, told to set `skip_specs: true` where no behaviour changes, else to write the delta as `openspec instructions` says
 #### Scenario: A change without a proposal
-- **WHEN** `openspec/changes/abc-42/` validates but holds no `proposal.md`
-- **THEN** the hand-back is refused naming `proposal.md`
+- **WHEN** `openspec/changes/abc-42/` validates but holds no `proposal.md` **THEN** the hand-back is refused naming `proposal.md`
 #### Scenario: An invalid change
 - **WHEN** `openspec/changes/abc-42/` holds no delta and no `skip_specs: true`
 - **THEN** the hand-back is refused with what `openspec validate --strict` said
 #### Scenario: A repository keeping no specs
-- **WHEN** the repository holds no `openspec/`
-- **THEN** nothing is owed
+- **WHEN** the repository holds no `openspec/` **THEN** nothing is owed
 #### Scenario: A delta archive cannot apply
 - **WHEN** a change validates but names a requirement archive cannot apply (MODIFIED of a missing one, ADDED of an existing one)
 - **THEN** the hand-back is refused with the diagnostic code and message the archive gave
@@ -49,8 +47,7 @@ jagt SHALL run the `openspec` CLI with `OPENSPEC_TELEMETRY=0` (`OpenSpecCli`).
 A repository holding `openspec/` is refused naming the install, which is the human's to fix, when the CLI is missing or older than 2.4.2.
 That version is the OpenSpec row of [`docs/technology-sources.md`](../../../docs/technology-sources.md).
 #### Scenario: CLI missing
-- **WHEN** the CLI is not installed and the repository holds `openspec/`
-- **THEN** the hand-back is refused naming `npm i -g @fission-ai/openspec`
+- **WHEN** the CLI is not installed and the repository holds `openspec/` **THEN** the hand-back is refused naming `npm i -g @fission-ai/openspec`
 #### Scenario: CLI too old
 - **WHEN** the CLI reports 2.4.1 and the repository holds `openspec/`
 - **THEN** the hand-back and the ship are refused naming `npm i -g @fission-ai/openspec@2.4.2`
@@ -67,8 +64,7 @@ A change SHALL be the task's whatever the case of its name, its slug included.
 - **WHEN** `api` names its specs in `docs`, and ABC-42 holds no worktree of `docs`
 - **THEN** the hand-back and the ship are refused, naming `needsProject: docs`
 #### Scenario: A root the CLI cannot read
-- **WHEN** a project's spec root is not a folder named `openspec`
-- **THEN** the hand-back is refused saying so
+- **WHEN** a project's spec root is not a folder named `openspec` **THEN** the hand-back is refused saying so
 
 ### Requirement: A fixed bug names its case
 A fixed bug SHALL be written as one WHEN/THEN from the real timeline, then matched against the capability's scenarios by WHEN and state.
@@ -83,8 +79,7 @@ Its commit says `Case: existing <scenario>`, `Case: new <scenario>` or `Case: no
 - **WHEN** the trigger has a scenario but the state or timing of the defect is not in it
 - **THEN** the change adds a scenario for it before the code, and the commit says `Case: new`
 #### Scenario: A fix to the build
-- **WHEN** a defect lies in a Gradle file, a CI workflow or the harness
-- **THEN** the commit says `Case: none` and owes no scenario
+- **WHEN** a defect lies in a Gradle file, a CI workflow or the harness **THEN** the commit says `Case: none` and owes no scenario
 
 ### Requirement: A fixed bug adds a chart region only for a condition of its own
 A condition that must hold across moves and needs its own exit SHALL become a region or state of the TaskChart (decision 0110).
@@ -93,21 +88,20 @@ A wrong edge between existing states SHALL be one edge row.
 - **WHEN** a defect is a condition surviving several moves and ending only on its own event
 - **THEN** the fix adds a region or state with that exit
 #### Scenario: A move landing on the wrong state
-- **WHEN** a defect is a move taking a wrong edge between two existing states
-- **THEN** the fix changes one edge row
+- **WHEN** a defect is a move taking a wrong edge between two existing states **THEN** the fix changes one edge row
 
 ### Requirement: A Defect-family commit carries its postmortem
 A commit with `Defect-family: <A-M>` SHALL carry `Case: new <scenario> | existing <scenario> | none`
-and one trailer each of `Written: <introducing sha>`, `Uncaught: <why no test or review caught it>`
-and `Unseen: <why nobody saw it running>`. Each answer names its durable fix: a rule, a test pattern, a guard or a log.
+and one trailer each of `Written: <introducing sha>`, `Uncaught: <layer> — <why>` and `Unseen: <why>`.
+Each answer names its durable fix. `Uncaught` SHALL start with one of the [template](../../../docs/defect-investigation.md)'s layers.
 `FixedBugCaseFitness` SHALL fail a Defect-family commit after its cutoff without `Case`,
 or touching main code with neither an openspec file nor `Case: existing`.
 #### Scenario: A fix without a case
-- **WHEN** a Defect-family commit has no `Case` trailer
-- **THEN** the rule test names it
+- **WHEN** a Defect-family commit has no `Case` trailer **THEN** the rule test names it
 #### Scenario: A main-code fix naming a new case without a spec file
-- **WHEN** a Defect-family commit touches main code, says `Case: new` and holds no openspec file
-- **THEN** the rule test names it
+- **WHEN** a Defect-family commit touches main code, says `Case: new` and holds no openspec file **THEN** the rule test names it
+#### Scenario: An Uncaught trailer naming no layer
+- **WHEN** a commit's `Uncaught` starts with no layer **THEN** the rule test names it
 
 ### Requirement: A defect is investigated before it is fixed
 A bug task SHALL be created at priority high with `Broken`, `Written`, `Uncaught`, `Unseen` and `Prevents`.
@@ -120,14 +114,12 @@ A Defect-family commit SHALL also carry `Kind`, `Holds`, `Prevents`, `Class` and
 - **OR** its `Spec` is not gap, weak or broken plus an `openspec/specs/<capability>/spec.md#<Requirement>` link
 - **THEN** the rule test names the commit and the missing trailer
 #### Scenario: A fix needing an architecture change
-- **WHEN** the fix needs a change to the architecture
-- **THEN** the task stops with a question to the owner before the fix is built
+- **WHEN** the fix needs a change to the architecture **THEN** the task stops with a question to the owner before the fix is built
 #### Scenario: A bug created without its analysis
 - **WHEN** a bug task is created without `Broken`, `Written`, `Uncaught`, `Unseen` or `Prevents`, or below priority high
 - **THEN** the guard refuses it and names the missing field
 #### Scenario: A bug started without its plan
-- **WHEN** a bug task is set In Progress and its notes hold no `Cause:` or `Plan:`
-- **THEN** the guard refuses it
+- **WHEN** a bug task is set In Progress and its notes hold no `Cause:` or `Plan:` **THEN** the guard refuses it
 
 ### Requirement: A task continues what exists
 Every task SHALL name, before it is built, the requirement or decision it continues, as
@@ -196,5 +188,13 @@ A Purpose edit needs none. A size limit is met inside a delta, never by a direct
 #### Scenario: A Purpose edit
 - **WHEN** a commit changes only a spec's Purpose **THEN** the rule test passes it
 #### Scenario: A spec or change the CLI refuses
-- **WHEN** a spec or an open change fails `openspec validate --strict`
-- **THEN** `SpecsValidTest` names its type, id and issue
+- **WHEN** a spec or an open change fails `openspec validate --strict` **THEN** `SpecsValidTest` names its type, id and issue
+
+### Requirement: A repeat fix closes its class by structure
+A Defect-family commit is a repeat when its `Class` was fixed within 14 days, or its `Written` is a fix (decision 0308).
+A repeat SHALL name a fitness row, rule test or type in `Prevents`. Else it says its class's register row is open with a proposal.
+The rule starts at decision 0308's commit date, never retroactive.
+#### Scenario: A repeat closed by a test alone
+- **WHEN** a repeat's `Prevents` names only a test **THEN** the rule test names the commit and the structural options
+#### Scenario: A repeat closed by structure
+- **WHEN** a repeat's `Prevents` names a fitness row, a rule test or a type **THEN** the rule test passes it

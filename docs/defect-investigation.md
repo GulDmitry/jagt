@@ -28,7 +28,7 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 | `Written` | the introducing sha |
 | `Uncaught` | the missing layer, then why: `<layer> — <why>`, the layer one of the six below |
 | `Unseen` | why nobody saw it running |
-| `Prevents` | the fitness row, rule test, scenario or guard keeping the class from recurring |
+| `Prevents` | the fitness row, rule test, scenario or guard keeping the class from recurring; a repeat (its `Class` fixed within 14 days, or its `Written` itself a fix) names a fitness row, rule test or type, or says the class's register row is open with a proposal ([0308](decisions/0308-a-repeat-fix-of-a-class-closes-it-by-structure.md)) |
 
 Uncaught layers:
 
