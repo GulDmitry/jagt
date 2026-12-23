@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.review.LoopBreaker;
+import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
@@ -745,7 +746,8 @@ public record ConfigFile(
       @Nullable String file,
       @With(AccessLevel.NONE) @Nullable String criteriaField,
       @With(AccessLevel.NONE) @Nullable Intake intake,
-      @With(AccessLevel.NONE) @Nullable String mcpServer) {
+      @With(AccessLevel.NONE) @Nullable String mcpServer,
+      @Nullable Screen screen) {
 
     private static final String FILE_WORKFLOW = "file";
 
@@ -767,7 +769,15 @@ public record ConfigFile(
           null,
           null,
           null,
+          null,
           null);
+    }
+
+    /** What a ticket may not hold for intake to take it; screens nothing where unset. */
+    public TicketScreen screenOrEmpty() {
+      return screen == null
+          ? TicketScreen.defaults()
+          : new TicketScreen(screen.patterns(), screen.attachmentTypes());
     }
 
     /** Blank where no server is named. */
@@ -833,5 +843,18 @@ public record ConfigFile(
     /** {@code maxYours}: the open tasks waiting on the human past which intake starts none. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Intake(@Nullable Integer maxYours) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Screen(
+        @Nullable List<String> refusePatterns, @Nullable List<String> allowedAttachmentTypes) {
+
+      List<String> patterns() {
+        return refusePatterns == null ? List.of() : refusePatterns;
+      }
+
+      List<String> attachmentTypes() {
+        return allowedAttachmentTypes == null ? List.of() : allowedAttachmentTypes;
+      }
+    }
   }
 }

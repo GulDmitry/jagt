@@ -24,7 +24,8 @@ class IntakeJobTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final IntakeQueue queue = mock(IntakeQueue.class);
   private final IntakeStart starts = mock(IntakeStart.class);
-  private final IntakeJob job = new IntakeJob(configService, queue, starts);
+  private final IntakeScreen screen = mock(IntakeScreen.class);
+  private final IntakeJob job = new IntakeJob(configService, queue, starts, screen);
 
   @Test
   void takesNothingOffTheTrackerWhileIntakeIsOff() {
@@ -70,6 +71,31 @@ class IntakeJobTest {
     job.run();
 
     verify(starts, never()).start(second);
+  }
+
+  @Test
+  void startsNoTaskOnAnItemTheScreenHoldsBackAndStillStartsTheNext() {
+    IntakeCandidates.Ready refused =
+        new IntakeCandidates.Ready(TicketFacts.defaults().withKey("ABC-1"), TokenUsage.NONE);
+    IntakeCandidates.Ready allowed =
+        new IntakeCandidates.Ready(TicketFacts.defaults().withKey("ABC-2"), TokenUsage.NONE);
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withTracker(
+                    TrackerConfig.defaults()
+                        .withMode("take")
+                        .withWorkflow("jira")
+                        .withAssignee("jdoe")
+                        .withStartStatus("In Progress")));
+    when(queue.waiting(any())).thenReturn(Optional.of(List.of(refused, allowed)));
+    when(screen.holdsBack(refused.item())).thenReturn(true);
+    when(starts.start(allowed)).thenReturn(true);
+
+    job.run();
+
+    verify(starts, never()).start(refused);
+    verify(starts).start(allowed);
   }
 
   @Test

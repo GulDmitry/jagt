@@ -273,6 +273,9 @@ orchestrator:
     criteriaField: ""     # the tracker field holding acceptance criteria when it is no part of the description; blank reads none
     intake:
       maxYours: 3         # `take`: no item is started while this many open tasks wait on you; unset has no cap
+    screen:
+      refusePatterns: []         # `take`: regular expressions, case aside; an item whose text matches one is never taken, its ticket untouched
+      allowedAttachmentTypes: [] # `take`: file extensions; set, an item with an attachment of another type is never taken; empty allows all
     everyMinutes: 10      # a task the tracker has not moved is then asked about ever less often,
                           # doubling to twice a day, so a deploy nobody finishes stops costing reads
   # It writes what placed an item no label could place to `memory/routing.md`, one rule per line, each with

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
@@ -258,7 +259,18 @@ class ConfigFileTest {
     void namesTheConfiguredCriteriaFieldWithoutItsSurroundingSpaces() {
       ConfigFile.TrackerConfig tracker =
           new ConfigFile.TrackerConfig(
-              null, null, null, null, null, null, null, null, " Acceptance Criteria ", null, null);
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              " Acceptance Criteria ",
+              null,
+              null,
+              null);
 
       assertThat(tracker.criteriaFieldOrBlank()).isEqualTo("Acceptance Criteria");
     }
@@ -287,6 +299,38 @@ class ConfigFileTest {
 
       assertThat(config.tracker().projectsOrAll()).containsExactly("ABC");
       assertThat(config.tracker().maxYours()).isEqualTo(3);
+    }
+
+    @Test
+    void readsTheTakeScreenBesideTheIntakeCap() {
+      ConfigFile config =
+          new JsonMapper()
+              .readValue(
+                  """
+                  {"tracker":{"screen":{"refusePatterns":["iban"],\
+                  "allowedAttachmentTypes":["png"]}}}\
+                  """,
+                  ConfigFile.class);
+
+      TicketScreen screen = config.tracker().screenOrEmpty();
+
+      assertThat(screen.refusePatterns()).containsExactly("iban");
+      assertThat(screen.allowedAttachmentTypes()).containsExactly("png");
+    }
+
+    @Test
+    void readsTheScreenAsEmptyWhereOnlyOneOfItsTwoListsIsSet() {
+      ConfigFile config =
+          new JsonMapper()
+              .readValue(
+                  "{\"tracker\":{\"screen\":{\"refusePatterns\":[\"iban\"]}}}", ConfigFile.class);
+
+      assertThat(config.tracker().screenOrEmpty().allowedAttachmentTypes()).isEmpty();
+    }
+
+    @Test
+    void screensNothingWhereTheTrackerHasNoScreen() {
+      assertThat(ConfigFile.TrackerConfig.defaults().screenOrEmpty().isEmpty()).isTrue();
     }
 
     @Test

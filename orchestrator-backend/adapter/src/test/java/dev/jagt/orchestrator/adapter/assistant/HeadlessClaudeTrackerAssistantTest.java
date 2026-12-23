@@ -103,6 +103,32 @@ class HeadlessClaudeTrackerAssistantTest {
     }
 
     @Test
+    void carriesTheAttachmentTypesTheModelListedAndAsksForThem() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"text":"# Summary","attachmentTypes":["png","xlsx"]}}\
+              """,
+              ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.attachmentTypes()).containsExactly("png", "xlsx");
+      assertThat(String.join(" ", runner.command())).contains("Answer attachmentTypes with");
+    }
+
+    @Test
+    void readsNoAttachmentTypesWhereTheModelListedNone() {
+      runner.answering(
+          new Processes.Result(0, "{\"structured_output\":{\"text\":\"# Summary\"}}", ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.attachmentTypes()).isEmpty();
+    }
+
+    @Test
     void namesTheCustomFieldHoldingTheCriteriaWhenOneIsConfigured() {
       when(configService.load())
           .thenReturn(
@@ -118,6 +144,7 @@ class HeadlessClaudeTrackerAssistantTest {
                           null,
                           null,
                           "Acceptance Criteria",
+                          null,
                           null,
                           null)));
 

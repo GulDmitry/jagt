@@ -75,7 +75,8 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + " Answer fingerprint with the id of every comment in the tracker's order, then the"
             + " description's last-modified timestamp, each copied exactly as the tracker shows it"
             + " and joined by commas; empty where the tracker shows none of them, never one you"
-            + " compute or guess."
+            + " compute or guess. Answer attachmentTypes with the lowercase file extension of every"
+            + " attachment, one entry each, empty where the item has none."
             + criteria(configService.load().tracker().criteriaFieldOrBlank())
             + FAILURE
             + DATA_RULE
@@ -137,7 +138,10 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
   }
 
   static TicketCopy copy(JsonNode n) {
-    return new TicketCopy(n.path("text").asString("").strip(), n.path("fingerprint").asString(""));
+    List<String> attachmentTypes = new ArrayList<>();
+    n.path("attachmentTypes").forEach(t -> attachmentTypes.add(t.asString("")));
+    return new TicketCopy(
+        n.path("text").asString("").strip(), n.path("fingerprint").asString(""), attachmentTypes);
   }
 
   private static String criteria(String field) {
