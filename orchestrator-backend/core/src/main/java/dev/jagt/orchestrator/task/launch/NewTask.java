@@ -29,6 +29,10 @@ public record NewTask(
     return new NewTask(taskId, keys, instructions, mode, branchStrategy, baseBranch, issue);
   }
 
+  public NewTask withBaseBranch(String branch) {
+    return new NewTask(taskId, projectKeys, instructions, mode, branchStrategy, branch, issue);
+  }
+
   public @Nullable String title() {
     return issue.title();
   }

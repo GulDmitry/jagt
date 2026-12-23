@@ -48,6 +48,7 @@ orchestrator:
 |-----|---------|
 | `path` | absolute path to the base repository |
 | `baseBranch` | where task branches are cut from. **Read-only**: jagt never pushes here |
+| `baseByMarker` | a map from a ticket label to a base branch: a task whose ticket carries the label is cut from that branch and its request targets it; the first label that names one wins, and a base typed with `do ABC-42 from <branch>` wins over it. Unset, every task is cut from `baseBranch`; `maxTasks` still caps open tasks, never queues them |
 | `deployBranch` | target of `deploy`; omit to disable deploy here. Equal to `baseBranch` is refused |
 | `labels` | ticket labels placing an item in this project where `do` names none; a label naming two projects goes to the router |
 | `about` | one line saying what this repository is, for placing an item its labels do not; every session's briefing shows it as what that project holds |

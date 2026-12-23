@@ -10,6 +10,7 @@ orchestrator:
     my-project:
       url: https://example.com/team/repo.git   # projects: cloned into the data folder; replace this placeholder, it cannot clone
       baseBranch: origin/main                  # projects
+      # baseByMarker: {hotfix: origin/production}   # projects
       # approvedDesign: "design-approved"      # projects
       # requiredChecks: []                     # projects
   platform: linux                              # platform

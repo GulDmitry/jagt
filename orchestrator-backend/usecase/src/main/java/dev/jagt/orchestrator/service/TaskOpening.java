@@ -115,6 +115,20 @@ class TaskOpening {
             .toList());
   }
 
+  /**
+   * A base the human typed stays; else the first project's marker, if one of the ticket's labels
+   * names it, is the base.
+   */
+  static NewTask withMarkedBase(NewTask request, ConfigFile config) {
+    String key = request.projectKey();
+    ProjectConfig project = key == null ? null : config.projects().get(key);
+    if (project == null || (request.baseBranch() != null && !request.baseBranch().isBlank())) {
+      return request;
+    }
+    String marked = project.baseByMarkerOf(request.labels());
+    return marked == null ? request : request.withBaseBranch(marked);
+  }
+
   Map<String, BranchStrategy> strategies(NewTask request, ConfigFile config) {
     Map<String, BranchStrategy> strategies = new LinkedHashMap<>();
     List<String> unplaceable = new ArrayList<>();
