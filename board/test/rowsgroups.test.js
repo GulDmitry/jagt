@@ -5,7 +5,7 @@ import { test } from "node:test";
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
 
-test("yoursComeFirstThenTheRest whenOneProject", () => {
+test("aWaitingRowKeepsItsPlace whenOneProject", () => {
   const tasks = [
     { attention: "OPTIONAL", id: "1", project: "b" },
     { attention: "REQUIRED", id: "2", project: "a" },
@@ -15,10 +15,7 @@ test("yoursComeFirstThenTheRest whenOneProject", () => {
 
   assert.deepEqual(
     groups.map((group) => [group.name, group.tasks.map((one) => one.id)]),
-    [
-      ["list.yours", ["2"]],
-      ["list.rest", ["1"]],
-    ],
+    [["", ["1", "2"]]],
   );
 });
 
@@ -30,7 +27,7 @@ test("theRestIsUnnamed whenNothingIsYours", () => {
   assert.deepEqual(groups, [{ kind: "project", name: "", tasks }]);
 });
 
-test("theRestSplitsByProjectName whenProjectsAreMany", () => {
+test("everyRowStaysInItsProjectGroup whenProjectsAreMany", () => {
   const tasks = [
     { attention: "OPTIONAL", id: "1", project: "b" },
     { attention: "OPTIONAL", id: "2", project: "a" },
@@ -46,9 +43,8 @@ test("theRestSplitsByProjectName whenProjectsAreMany", () => {
       group.tasks.map((one) => one.id),
     ]),
     [
-      ["list.yours", "yours", ["3"]],
       ["a", "project", ["2"]],
-      ["b", "project", ["1"]],
+      ["b", "project", ["1", "3"]],
     ],
   );
 });
