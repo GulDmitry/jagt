@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.git;
 
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -197,7 +198,7 @@ public final class WorktreeHooks {
   }
 
   private static void write(Path script, String content) throws IOException {
-    Files.writeString(script, content);
+    AtomicFiles.write(script, content);
     Files.setPosixFilePermissions(script, EXECUTABLE);
   }
 

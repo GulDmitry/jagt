@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.AppliedMove;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HostMove;
 import dev.jagt.orchestrator.flow.TaskMove;
+import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,8 +17,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -54,6 +58,33 @@ class MoveJournalTest {
     assertThat(lines).hasSize(2);
     assertThat(mapper.readValue(lines.get(0), AppliedMove.class)).isEqualTo(passed);
     assertThat(mapper.readValue(lines.get(1), AppliedMove.class)).isEqualTo(approval);
+  }
+
+  static Stream<Turn.Holder> holders() {
+    return Stream.of(Turn.Holder.Fixed.HUMAN, new Turn.Holder.Role("qa"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("holders")
+  void aWaitsNotedLineReadsBackWithItsHolder(Turn.Holder holder, @TempDir Path root)
+      throws IOException {
+    MoveJournal journal =
+        new MoveJournal(
+            mapper,
+            clock,
+            new OrchestratorPaths(
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .recordPaths());
+    AppliedMove noted = new AppliedMove("ABC-42", new TaskMove.WaitsNoted(holder, true, 300), 400);
+
+    journal.record(noted);
+
+    String line = Files.readString(root.resolve("records/moves.jsonl")).strip();
+    assertThat(mapper.readValue(line, AppliedMove.class)).isEqualTo(noted);
   }
 
   @Test

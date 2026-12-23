@@ -2,12 +2,10 @@ package dev.jagt.orchestrator.job.codereview.signals;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -37,13 +35,7 @@ public class ReviewStats {
     Path file = codeReview.stats();
     Line line = new Line(Instant.now(clock).toString(), request, note, kind, rating, brief);
     try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file,
-          MAPPER.writeValueAsString(line) + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
+      AtomicFiles.append(file, MAPPER.writeValueAsString(line) + "\n");
     } catch (IOException unwritten) {
       throw new UncheckedIOException("cannot write " + file, unwritten);
     }

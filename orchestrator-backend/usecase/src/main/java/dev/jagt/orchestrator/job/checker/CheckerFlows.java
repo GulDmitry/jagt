@@ -6,8 +6,8 @@ import dev.jagt.orchestrator.port.worktree.FlowRunner;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.FlowResult;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class CheckerFlows {
 
   private void write(Path file, AcceptanceVerdict verdict) {
     try {
-      Files.writeString(file, verdict.report(role.id()));
+      AtomicFiles.write(file, verdict.report(role.id()));
     } catch (IOException unwritten) {
       log.atWarn()
           .setMessage("acceptance report not written")

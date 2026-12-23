@@ -135,6 +135,8 @@ sealed interface TaskEffect {
     record PutsHolderFirst() implements Written {}
 
     record NarrowsTrust(Set<String> entries) implements Written {}
+
+    record Books(TaskMove.Bookkeeping move) implements Written {}
   }
 
   record LinksRequests(Map<String, String> byProject, String url, boolean newRound)

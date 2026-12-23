@@ -78,7 +78,7 @@ public final class WorktreeFiles {
         }
       }
       if (!additions.isEmpty()) {
-        Files.writeString(
+        FileIo.write(
             exclude,
             current.isEmpty() || current.endsWith("\n")
                 ? current + additions

@@ -28,9 +28,9 @@ public class GateRefusals {
     return toolGate
         .refusal(command, taskBranch, port, remote)
         .map(reason -> {
-          stateService.updateTask(
+          stateService.reduce(
               Objects.requireNonNull(taskBranch),
-              task -> task.withGate(g -> g.refused(RefusalKind.SESSION_LINE)));
+              (reducer, task) -> reducer.books().refused(task, RefusalKind.SESSION_LINE, 1));
           log.atInfo().setMessage("session line refused").addKeyValue("task", taskBranch).log();
           return reason;
         });
@@ -51,9 +51,9 @@ public class GateRefusals {
   /** The calls of a read made for {@code taskId} that the read gate refused; none is no write. */
   public void readGate(String taskId, int refused) {
     if (refused > 0) {
-      stateService.updateTask(
+      stateService.reduce(
           stateService.canonicalTaskId(taskId),
-          task -> task.withGate(g -> g.refused(RefusalKind.READ_GATE, refused)));
+          (reducer, task) -> reducer.books().refused(task, RefusalKind.READ_GATE, refused));
       log.atInfo()
           .setMessage("read calls refused")
           .addKeyValue("task", taskId)
@@ -64,7 +64,7 @@ public class GateRefusals {
 
   private String refuseWrite(
       String taskId, @Nullable String file, String reason, RefusalKind kind, String cause) {
-    stateService.updateTask(taskId, task -> task.withGate(g -> g.refused(kind)));
+    stateService.reduce(taskId, (reducer, task) -> reducer.books().refused(task, kind, 1));
     log.atInfo()
         .setMessage("write refused")
         .addKeyValue("task", taskId)

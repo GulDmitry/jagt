@@ -3,11 +3,10 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -149,12 +148,7 @@ public class MasterDecisions {
       return;
     }
     try {
-      Files.writeString(
-          file,
-          decided.strip() + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
+      AtomicFiles.append(file, decided.strip() + "\n");
     } catch (IOException unwritable) {
       log.atWarn()
           .setMessage("master decision unrecorded")

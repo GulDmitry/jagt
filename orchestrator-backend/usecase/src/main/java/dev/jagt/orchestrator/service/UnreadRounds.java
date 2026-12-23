@@ -34,12 +34,12 @@ public class UnreadRounds {
 
   void unread(String taskId, String request, Observation.Cause cause) {
     AtomicBoolean third = new AtomicBoolean();
-    stateService.updateTask(
+    stateService.reduce(
         taskId,
-        task -> {
+        (reducer, task) -> {
           RoundTrail grown = task.round().trailOrNone().withUnread(cause);
           third.set(grown.unread().size() == ASKED_AT && !task.standing().report().asks());
-          return task.withRound(r -> r.withTrail(grown));
+          return reducer.books().unreadNoted(task, cause);
         });
     if (third.get()) {
       claims.ask(taskId, AgentReport.QUESTION, question(request, cause));
@@ -47,12 +47,7 @@ public class UnreadRounds {
   }
 
   void readable(String taskId) {
-    stateService.updateTask(
-        taskId,
-        task ->
-            task.round().trailOrNone().unread().isEmpty()
-                ? task
-                : task.withRound(r -> r.withTrail(r.trailOrNone().withoutUnread())));
+    stateService.reduce(taskId, (reducer, task) -> reducer.books().unreadCleared(task));
   }
 
   private static String question(String request, Observation.Cause cause) {

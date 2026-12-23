@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,29 @@ class TaskReducerAppliedMovesTest {
     assertThat(triaged.work().stop()).extracting(TaskStop::triage).isEqualTo(read);
     assertThat(applied)
         .containsExactly(new AppliedMove("ABC-42", new TaskMove.StopTriaged(stop.key(), read), 0));
+  }
+
+  @Test
+  void reportsAMarkKeptOnAStepAndItsRemoval() {
+    TaskState marked = reducer.books().marked(task, "ship", "APPROVED");
+
+    assertThat(marked.work().turnOrNone().mark("ship")).isEqualTo("APPROVED");
+    assertThat(reducer.books().unmarked(marked, "ship").work().turnOrNone().mark("ship")).isNull();
+    assertThat(applied)
+        .containsExactly(
+            new AppliedMove("ABC-42", new TaskMove.Marked("ship", "APPROVED"), 0),
+            new AppliedMove("ABC-42", new TaskMove.Unmarked("ship"), 0));
+  }
+
+  @Test
+  void countsTheSpendOfALogOnceWhereItsMarkStillStandsAtTheStartOfTheRead() {
+    TokenUsage usage = TokenUsage.ofCall(10, 0, 5, 0.25);
+    TaskState counted = reducer.books().spendCounted(task, "/log", 0, usage, 40);
+
+    TaskState again = reducer.books().spendCounted(counted, "/log", 0, usage, 40);
+
+    assertThat(again.gate().agentSpendOrNone().markFor("/log")).isEqualTo(40);
+    assertThat(again.gate().agentSpendOrNone().usageOrNone()).isEqualTo(usage);
   }
 
   @Test

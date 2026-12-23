@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -44,9 +44,7 @@ final class LedgerFile {
       text.append(MAPPER.writeValueAsString(line)).append('\n');
     }
     try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+      AtomicFiles.append(file, text.toString());
     } catch (IOException unwritten) {
       throw new UncheckedIOException("cannot append to " + file, unwritten);
     }

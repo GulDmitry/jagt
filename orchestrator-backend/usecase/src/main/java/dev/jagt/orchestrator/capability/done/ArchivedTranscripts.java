@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.capability.done;
 
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -51,11 +51,10 @@ public class ArchivedTranscripts {
       String name = "%02d-%s".formatted(number, source.getFileName());
       long bytes = Files.size(source);
       if (bytes > FinishedArtifacts.MAX_FILE_BYTES) {
-        Files.writeString(
+        AtomicFiles.write(
             folder.resolve(name + ".not-kept"),
             "%s was %d bytes, past the %d kept"
-                .formatted(source.getFileName(), bytes, FinishedArtifacts.MAX_FILE_BYTES),
-            StandardCharsets.UTF_8);
+                .formatted(source.getFileName(), bytes, FinishedArtifacts.MAX_FILE_BYTES));
         return original;
       }
       Path copied = folder.resolve(name);

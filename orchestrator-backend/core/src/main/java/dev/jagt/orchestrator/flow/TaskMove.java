@@ -8,13 +8,17 @@ import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +58,7 @@ public sealed interface TaskMove
         TaskMove.HolderFirst,
         TaskMove.TrustNarrowed,
         TaskMove.Resolvable,
+        TaskMove.Bookkeeping,
         HostMove {
 
   /** A move carrying flags only the record can say, filled in by {@code Resolving}. */
@@ -227,6 +232,54 @@ public sealed interface TaskMove
 
   /** The trusted git entries only a repository that left held, taken out. */
   record TrustNarrowed(Set<String> entries) implements TaskMove {}
+
+  /** What jagt keeps on a task about its own work: no region stands on it, no edge takes it. */
+  sealed interface Bookkeeping extends TaskMove {}
+
+  /** {@code value} kept under the step {@code step}. */
+  record Marked(String step, String value) implements Bookkeeping {}
+
+  /** The mark of {@code step} taken out. */
+  record Unmarked(String step) implements Bookkeeping {}
+
+  /** The digest of the tree the last ship pressed on. */
+  record ShipTreeKept(String digest) implements Bookkeeping {}
+
+  /** A tool call refused {@code times} times, for {@code kind}. */
+  record Refused(RefusalKind kind, int times) implements Bookkeeping {}
+
+  /** Tokens an assistant call spent for the task. */
+  record UsageCharged(TokenUsage usage) implements Bookkeeping {}
+
+  /** What the session log {@code log} spent past {@code from}, counted once. */
+  record SpendCounted(String log, long from, TokenUsage usage, long mark) implements Bookkeeping {}
+
+  /** The human waits brought in line with {@code holder}, read at {@code now}. */
+  record WaitsNoted(Turn.Holder holder, boolean judged, long now) implements Bookkeeping {}
+
+  /** A review round read unread for {@code cause}, added to the trail. */
+  record UnreadNoted(Observation.Cause cause) implements Bookkeeping {}
+
+  /** The unread reads of the round, once a read has come whole. */
+  record UnreadCleared() implements Bookkeeping {}
+
+  /** The count of fresh starts, and when the last one was taken. */
+  record FreshStartsSet(int count, long at) implements Bookkeeping {}
+
+  /** A stop the task owes, written once the stop itself can be. */
+  record StopOwed(TaskStop stop) implements Bookkeeping {}
+
+  /** The branch the task's ship targets. */
+  record BaseBranchSet(String branch) implements Bookkeeping {}
+
+  /** What the probes of the gate found. */
+  record ProbesRecorded(List<Probe> probes) implements Bookkeeping {}
+
+  /** Names the checks could not verify, added to those already kept. */
+  record UnverifiedAdded(List<String> names) implements Bookkeeping {}
+
+  /** When the round was last polled. */
+  record PolledAt(long at) implements Bookkeeping {}
 
   /** A repository added to the task, which ends any request. */
   record RepoAttached(TaskRepo repo) implements TaskMove {}

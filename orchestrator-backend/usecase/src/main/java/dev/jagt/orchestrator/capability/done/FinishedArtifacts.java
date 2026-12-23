@@ -3,9 +3,9 @@ package dev.jagt.orchestrator.capability.done;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -78,10 +78,9 @@ public class FinishedArtifacts {
         copyArtifact(worktree.resolve(name), into, name);
       }
       archived = finished.withTranscripts(transcripts.into(into, finished.transcripts()));
-      Files.writeString(
+      AtomicFiles.write(
           into.resolve("finished.json"),
-          mapper.writerWithDefaultPrettyPrinter().writeValueAsString(archived),
-          StandardCharsets.UTF_8);
+          mapper.writerWithDefaultPrettyPrinter().writeValueAsString(archived));
       kept = true;
     } catch (IOException | UncheckedIOException | JacksonException e) {
       log.atWarn()
@@ -122,10 +121,9 @@ public class FinishedArtifacts {
     }
     long bytes = Files.size(artifact);
     if (bytes > MAX_FILE_BYTES) {
-      Files.writeString(
+      AtomicFiles.write(
           into.resolve(name + ".not-kept"),
-          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES),
-          StandardCharsets.UTF_8);
+          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES));
     } else {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
     }

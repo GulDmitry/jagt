@@ -79,7 +79,7 @@ class RoundReadingIdsTest {
                   .isEqualTo(ReviewSweepService.SweepResult.Kind.UNREADABLE);
               assertThat(refused.result().message()).contains("CAPPED", "reads again");
             });
-    verify(stateService).updateTask(eq("ABC-1"), any());
+    verify(stateService).reduce(eq("ABC-1"), any());
   }
 
   @Test
@@ -90,7 +90,7 @@ class RoundReadingIdsTest {
 
     reading.read("ABC-1");
 
-    verify(stateService).updateTask(eq("ABC-1"), any());
+    verify(stateService).reduce(eq("ABC-1"), any());
   }
 
   @Test

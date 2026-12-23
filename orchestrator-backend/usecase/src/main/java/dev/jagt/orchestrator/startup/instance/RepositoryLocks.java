@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -130,7 +131,7 @@ public class RepositoryLocks {
 
   private void write(Path lock) {
     try {
-      Files.writeString(lock, instance.name() + " " + ProcessHandle.current().pid() + "\n");
+      AtomicFiles.write(lock, instance.name() + " " + ProcessHandle.current().pid() + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("repository lock not written")

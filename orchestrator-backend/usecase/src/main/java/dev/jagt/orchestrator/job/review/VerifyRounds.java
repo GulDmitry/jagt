@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -58,14 +57,8 @@ class VerifyRounds {
   }
 
   void unverified(String taskId, List<String> names) {
-    stateService.updateTask(
-        taskId,
-        current ->
-            current.withChecks(checks ->
-                checks.withUnverified(
-                    Stream.concat(checks.unverified().stream(), names.stream())
-                        .distinct()
-                        .toList())));
+    stateService.reduce(
+        taskId, (reducer, current) -> reducer.books().unverifiedAdded(current, names));
   }
 
   boolean stillThisRound(String taskId, TaskState taken, Step step) {

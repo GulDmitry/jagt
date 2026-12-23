@@ -29,11 +29,12 @@ final class Classes<E, F> {
       Set<Class<?>> kinds,
       Map<Class<?>, Set<String>> scope,
       Map<Class<?>, String> owners,
+      Set<Class<?>> bookkept,
       List<ClassDecls.Declared> declared,
       List<Region<E, F>> regions,
       List<Transition<E, F>> transitions) {
     this.kinds = kinds;
-    this.scope = new ClassScope<>(kinds, scope, owners, regions);
+    this.scope = new ClassScope<>(kinds, scope, owners, bookkept, regions);
     this.declared = declared;
     this.regions = regions;
     this.transitions = transitions;

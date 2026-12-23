@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.host;
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
 import dev.jagt.orchestrator.service.release.Sha256;
 import dev.jagt.orchestrator.service.release.Versions;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -76,7 +77,7 @@ public class ReleaseStaging {
     }
     Path folder = Files.createDirectory(staging.resolve(version));
     Files.move(jar, folder.resolve(JAR));
-    Files.writeString(folder.resolve(Versions.SUM), want + "  " + JAR + "\n");
+    AtomicFiles.write(folder.resolve(Versions.SUM), want + "  " + JAR + "\n");
     return folder;
   }
 

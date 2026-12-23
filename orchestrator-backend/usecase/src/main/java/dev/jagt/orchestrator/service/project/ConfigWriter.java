@@ -68,7 +68,7 @@ public class ConfigWriter {
       return;
     }
     try {
-      Files.writeString(file, "orchestrator:\n  projects: {}\n", StandardCharsets.UTF_8);
+      AtomicFiles.write(file, "orchestrator:\n  projects: {}\n");
     } catch (IOException e) {
       throw failed(ConfigWriteFailed.Reason.NOT_WRITABLE, file, Causes.of(e), e);
     }

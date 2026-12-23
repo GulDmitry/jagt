@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.port;
 
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 
 /** What the machine needs of wherever tasks are kept: find one, and change one. */
 public interface TaskStore {
@@ -12,7 +11,4 @@ public interface TaskStore {
 
   /** The id a short alias stands for, or the argument itself when it is already an id. */
   String canonicalTaskId(String idOrAlias);
-
-  /** Applies {@code update} to the task and persists it; false when there was no such task. */
-  boolean updateTask(String taskId, UnaryOperator<TaskState> update);
 }

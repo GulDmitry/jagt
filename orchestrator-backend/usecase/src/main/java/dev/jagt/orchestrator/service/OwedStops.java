@@ -15,10 +15,9 @@ public class OwedStops {
 
   public void owe(String taskId, TaskStop.Trigger trigger, String evidence) {
     String id = state.canonicalTaskId(taskId);
-    state.updateTask(
+    state.reduce(
         id,
-        task ->
-            task.withStanding(
-                s -> s.withOwedStop(new TaskStop(trigger, clock.millis(), evidence))));
+        (reducer, task) ->
+            reducer.books().stopOwed(task, new TaskStop(trigger, clock.millis(), evidence)));
   }
 }

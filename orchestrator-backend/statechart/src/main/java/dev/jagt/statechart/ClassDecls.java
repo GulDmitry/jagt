@@ -14,6 +14,7 @@ final class ClassDecls {
   private final Map<Class<?>, Set<String>> scope = new LinkedHashMap<>();
   private final List<Declared> declared = new ArrayList<>();
   private final Map<Class<?>, String> owners = new LinkedHashMap<>();
+  private final Set<Class<?>> bookkept = new LinkedHashSet<>();
 
   void moves(Class<?> type) {
     root = Optional.of(type);
@@ -25,6 +26,10 @@ final class ClassDecls {
 
   void ownedByRole(Class<?> kind, String role) {
     owners.put(kind, role);
+  }
+
+  void bookkeeping(Class<?> kind) {
+    bookkept.add(kind);
   }
 
   void declare(
@@ -40,6 +45,7 @@ final class ClassDecls {
         root.map(Classes::leaves).orElse(Set.of()),
         Map.copyOf(scope),
         Map.copyOf(owners),
+        Set.copyOf(bookkept),
         List.copyOf(declared),
         regions,
         transitions);

@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.port.agent.CliDriver;
 import dev.jagt.orchestrator.port.agent.SessionLog;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.CliDrivers;
-import dev.jagt.orchestrator.task.usage.AgentSpend;
 import java.nio.file.Path;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,14 +47,11 @@ public class AgentSpendReader {
     // window once.
     LogSpend.since(logOf(taskId), log, from)
         .ifPresent(advance ->
-            stateService.updateTask(
+            stateService.reduce(
                 taskId,
-                task -> {
-                  AgentSpend counted = task.gate().agentSpendOrNone();
-                  return counted.markFor(name) == from
-                      ? task.withGate(g ->
-                          g.withAgentSpend(counted.plus(advance.usage(), name, advance.mark())))
-                      : task;
-                }));
+                (reducer, task) ->
+                    reducer
+                        .books()
+                        .spendCounted(task, name, from, advance.usage(), advance.mark())));
   }
 }

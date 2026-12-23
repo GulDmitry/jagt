@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.job.usage;
 
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -43,8 +44,10 @@ class AlertLedger {
   void keep(Map<String, String> firedIn) {
     Properties write = new Properties();
     write.putAll(firedIn);
-    try (Writer out = Files.newBufferedWriter(file)) {
+    try {
+      StringWriter out = new StringWriter();
       write.store(out, null);
+      AtomicFiles.write(file, out.toString());
     } catch (IOException e) {
       log.atWarn()
           .setMessage("usage alerts not kept")
