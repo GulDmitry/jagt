@@ -29,12 +29,12 @@ The rest are optional, and what selects each is in `jagt.desktop.yml.dist`:
 
 | technology | needed for |
 |---|---|
-| [Codex CLI](https://developers.openai.com/codex/cli) + [Node 18+](https://nodejs.org/) | `agent.cli: codex` — an alternative to Claude Code for the agents, reached over a stdio bridge |
+| [Codex CLI](https://developers.openai.com/codex/cli) + [Node](https://nodejs.org/) 18+ | `agent.cli: codex` — an alternative to Claude Code for the agents, reached over a stdio bridge |
 | [OpenCode](https://opencode.ai/) | `agent.cli: opencode` — an alternative for the agents, on a local model through `opencode.endpoint` |
 | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | macOS notifications you can click; without it, osascript banners you cannot |
 | [libnotify](https://gitlab.gnome.org/GNOME/libnotify) + a daemon such as [dunst](https://dunst-project.org/) | Linux notifications; GNOME and KDE bring the daemon, a bare WM does not |
 | [lsof](https://github.com/lsof-org/lsof), `pkill` | reaping a worktree's leftover processes on `done`; said once at start and skipped when absent |
-| [Docker](https://www.docker.com/) | `standTest` runs jagt's container; without it the run is skipped, `-Pengine=host` runs the host; `-Pengine=kind` also needs [kind](https://kind.sigs.k8s.io/) and kubectl |
+| [Docker](https://www.docker.com/) | `standTest` runs jagt's container; without it the run is skipped, `-Pengine=host` runs the host; `-Pengine=kind` also needs [kind](https://kind.sigs.k8s.io/) and [kubectl](https://kubernetes.io/docs/reference/kubectl/) |
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | a repository holding `openspec/`: its hand-back is gated and `ship` folds the change; `npm i -g @fission-ai/openspec@2.4.2`; an older CLI is refused |
 
 ## Where an installed jagt keeps things
