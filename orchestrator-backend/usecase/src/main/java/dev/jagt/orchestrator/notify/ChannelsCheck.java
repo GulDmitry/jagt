@@ -28,7 +28,7 @@ public class ChannelsCheck implements StartupCheck {
 
   private final ConfigService config;
   private final RouteProblems routes;
-  private final List<ChannelDriver> drivers;
+  private final ChannelDrivers drivers;
   private final DroppedChannels dropped;
 
   public ChannelsCheck(
@@ -38,7 +38,7 @@ public class ChannelsCheck implements StartupCheck {
       DroppedChannels dropped) {
     this.config = config;
     this.routes = routes;
-    this.drivers = List.copyOf(drivers);
+    this.drivers = new ChannelDrivers(drivers);
     this.dropped = dropped;
   }
 
@@ -106,17 +106,14 @@ public class ChannelsCheck implements StartupCheck {
   private List<Problem> channelProblems(String name, @Nullable ChannelDef def) {
     String key = CHANNELS + name;
     String kind = def == null ? null : def.kind();
-    if (def == null
-        || kind == null
-        || drivers.stream().noneMatch(driver -> driver.kind().equals(kind))) {
+    if (def == null || kind == null || drivers.ofKind(kind).isEmpty()) {
       return List.of(
           new Problem(
               key + ".kind",
               key + ".kind is '" + kind + "'; the kinds jagt can tell through are " + kinds()));
     }
     List<Problem> problems = new ArrayList<>();
-    drivers.stream()
-        .filter(driver -> driver.kind().equals(kind))
+    drivers.ofKind(kind).stream()
         .flatMap(driver -> driver.faults(addressOf(name, kind, def)).stream())
         .forEach(fault ->
             problems.add(
@@ -131,11 +128,11 @@ public class ChannelsCheck implements StartupCheck {
   }
 
   private boolean needsSecret(String kind) {
-    return drivers.stream().anyMatch(driver -> driver.kind().equals(kind) && driver.needsSecret());
+    return drivers.ofKind(kind).stream().anyMatch(ChannelDriver::needsSecret);
   }
 
   private List<String> kinds() {
-    return drivers.stream().map(ChannelDriver::kind).sorted().toList();
+    return drivers.kinds();
   }
 
   private static ChannelAddress addressOf(String name, String kind, ChannelDef def) {
