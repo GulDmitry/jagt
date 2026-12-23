@@ -50,6 +50,7 @@ properties, JaCoCo and `pitestDiff` and keep compile, lint and the unit and rule
 - **WHEN** a test task or a CI job declares none **THEN** `unlimited-runs` or `ci-jobs-without-timeout` fails
 ### Requirement: Documents stay inside their budgets and link true
 A rule, a page, a decision and a spec SHALL stay within their line budgets, and every relative link and anchor SHALL reach its target.
+Governs: `openspec/specs/**`, `docs/rules/**`, `docs/decisions/**`
 #### Scenario: A document outgrows its budget
 - **WHEN** a decision passes 50 lines, a rule 100 or a page 200 **THEN** `decision-lines`, `rule-lines` or `page-lines` fails naming it
 #### Scenario: A link is broken
@@ -62,6 +63,10 @@ An architectural decision SHALL have its record, a spec capability its `docs/fea
 ### Requirement: Practices name their checks
 A scenario of this capability SHALL name only test classes that exist, and every rule under `docs/rules` SHALL be reached from practices.
 Every row of the `AGENTS.md` read-first table SHALL have one case in `docs/eval`: a typical task and the files it needs.
+Governs: `.claude/rules/*.md`, `scripts/guards/read-first.sh`, `docs/practices.md`, `orchestrator-backend/build-logic/src/main/java/dev/jagt/gradle/testsfor/**`
+#### Scenario: A requirement governs a path that is gone
+- **WHEN** a `Governs:` glob of a requirement matches no file **THEN** `SpecGovernsTest` fails naming the requirement and the glob
+- **AND** `testsFor` prints each requirement whose glob matches a changed path as a `read: openspec/specs/<name>/spec.md#<title>` line
 #### Scenario: A scenario names a class that is not in the tree
 - **WHEN** a scenario of this capability names a test class that exists in no source set **THEN** `EngineeringSpecTest` fails naming it
 #### Scenario: A rule is not reached
