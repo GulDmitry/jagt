@@ -46,7 +46,7 @@ class MergedReadJobTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
             .mrUrl("http://mr/1")
             .build()
-            .withMerged("proj", true));
+            .withRepos(r -> r.withMerged("proj", true)));
     ConfigService config = mock(ConfigService.class);
     BranchPosition branchPosition = mock(BranchPosition.class);
     when(config.project("proj"))
@@ -72,7 +72,7 @@ class MergedReadJobTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .mrUrl("http://mr/1")
             .build()
-            .withMerged("proj", true);
+            .withRepos(r -> r.withMerged("proj", true));
 
     new MergedReadJob(merged).runOn(Map.of("ABC-42", done));
 

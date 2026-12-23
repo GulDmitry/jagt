@@ -272,7 +272,7 @@ class ReconciliationsTickLandingTest {
         Arguments.of(
             "request merged",
             TaskStatus.CI_POLLING,
-            (UnaryOperator<TaskState>) task -> task.withMerged("proj", true)),
+            (UnaryOperator<TaskState>) task -> task.withRepos(r -> r.withMerged("proj", true))),
         Arguments.of(
             "a stop",
             TaskStatus.CI_POLLING,

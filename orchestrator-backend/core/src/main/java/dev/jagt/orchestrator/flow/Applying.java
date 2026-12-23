@@ -111,11 +111,13 @@ final class Applying {
       case TaskEffect.DropsRepoRequest _ -> task.withWork(w -> w.withRepoRequest(null));
       case TaskEffect.AttachesRepo attaches -> task.withRepo(attaches.repo());
       case TaskEffect.Places places -> placed(task, places);
-      case TaskEffect.LeavesRepo leaves -> task.withoutRepo(leaves.project());
+      case TaskEffect.LeavesRepo leaves -> task.withRepos(r -> r.withoutRepo(leaves.project()));
       case TaskEffect.Written written -> Writing.apply(task, written);
       case TaskEffect.LinksRequests links -> linked(task, links, now);
-      case TaskEffect.MergesRequest merges -> task.withMerged(merges.project(), merges.merged());
-      case TaskEffect.MergesRequestByHost merges -> task.withMergedByHost(merges.project());
+      case TaskEffect.MergesRequest merges ->
+          task.withRepos(r -> r.withMerged(merges.project(), merges.merged()));
+      case TaskEffect.MergesRequestByHost merges ->
+          task.withRepos(r -> r.withMergedByHost(merges.project()));
       case TaskEffect.ResetsChecks _ -> task.withChecks(Checks::withChecksReset);
       case TaskEffect.ResetsApproval _ -> task.withRound(r -> r.withApproved(null));
       case TaskEffect.ResetsInfra _ -> task.withChecks(c -> c.withInfraRetries(List.of()));

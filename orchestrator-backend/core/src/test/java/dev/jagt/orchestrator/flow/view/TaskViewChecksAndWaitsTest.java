@@ -193,7 +193,7 @@ class TaskViewChecksAndWaitsTest {
         TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED)
             .mrUrl("https://host/x/-/merge_requests/1")
             .build()
-            .withMerged("api", true);
+            .withRepos(r -> r.withMerged("api", true));
 
     TaskView view =
         TaskView.of(

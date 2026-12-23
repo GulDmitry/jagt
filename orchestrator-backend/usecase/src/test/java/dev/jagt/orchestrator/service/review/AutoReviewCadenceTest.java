@@ -216,7 +216,7 @@ class AutoReviewCadenceTest {
               .mrUrl("https://host/x/-/merge_requests/1")
               .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
               .build()
-              .withMerged("proj", true);
+              .withRepos(r -> r.withMerged("proj", true));
 
       assertThat(cadence.watch(task, shipped + 60_000).state())
           .isEqualTo(AutoReviewWatch.State.NONE);

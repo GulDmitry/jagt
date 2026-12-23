@@ -103,14 +103,15 @@ class TaskStateTest {
             .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
             .build();
 
-    assertThat(task.withoutRepo("api").project()).isEqualTo("web");
+    assertThat(task.withRepos(r -> r.withoutRepo("api")).project()).isEqualTo("web");
   }
 
   @Test
   void keepsTheOnlyRepositoryOfTheTask() {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.withoutRepo("api").placement().projects()).containsExactly("api");
+    assertThat(task.withRepos(r -> r.withoutRepo("api")).placement().projects())
+        .containsExactly("api");
   }
 
   @Test
