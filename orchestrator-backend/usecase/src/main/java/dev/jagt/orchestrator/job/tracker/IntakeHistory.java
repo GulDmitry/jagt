@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
+import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
@@ -46,13 +47,9 @@ public class IntakeHistory {
 
   /** Said once per key: a human reads it, and a second copy every poll is not a second fact. */
   public void turnAway(String key, String cause) {
-    if (loaded.compareAndSet(false, true)) {
-      told.addAll(kept());
-    }
-    if (!told.add(key)) {
+    if (!firstTelling(key)) {
       return;
     }
-    keep(key);
     log.atWarn()
         .setMessage("intake turned an item away")
         .addKeyValue("ref", key)
@@ -63,6 +60,26 @@ public class IntakeHistory {
             Point.HOUSEKEEPING.id(),
             "intake cannot start " + key,
             cause + " — start it with the board's `do " + key + " <project>`"));
+  }
+
+  /**
+   * Said once per key, with its kind. The notice names the pattern or the attachment type that
+   * refused the ticket, never the text that matched.
+   */
+  public void refuse(String key, TicketScreen.Refusal refusal) {
+    if (!firstTelling(key)) {
+      return;
+    }
+    log.atWarn()
+        .setMessage("intake refused an item")
+        .addKeyValue("ref", key)
+        .addKeyValue("kind", refusal.kind().id())
+        .addKeyValue("value", refusal.detail())
+        .addKeyValue("effect", "ticket untouched")
+        .log();
+    notifications.send(
+        Notification.housekeeping(
+            Point.HOUSEKEEPING.id(), "intake refused " + key, refusal.reason()));
   }
 
   /** Said once per pause: the poll after it reads fewer tasks than {@code max} ends the pause. */
@@ -84,6 +101,17 @@ public class IntakeHistory {
 
   public void pauseOff() {
     told.remove(PAUSE);
+  }
+
+  private boolean firstTelling(String key) {
+    if (loaded.compareAndSet(false, true)) {
+      told.addAll(kept());
+    }
+    if (!told.add(key)) {
+      return false;
+    }
+    keep(key);
+    return true;
   }
 
   private List<String> kept() {

@@ -58,6 +58,9 @@ orchestrator:
     mcpServer: ""                              # tracker: the name `claude mcp list` gives your tracker's connector; blank judges none
     assignee: ${JAGT_TRACKER_USER:}            # tracker: the tracker user whose items `take` starts
     criteriaField: ""                          # tracker: the tracker field holding acceptance criteria when it is no part of the description; blank reads none
+    screen:
+      refusePatterns: []                       # tracker: regular expressions, case aside; an item whose text matches one is never taken, its ticket untouched
+      allowedAttachmentTypes: []               # tracker: file extensions; set, an item with an attachment of another type is never taken; empty allows all
   # notifications:
   #   channels:
   #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # the variable's NAME

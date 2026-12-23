@@ -18,8 +18,7 @@
   [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
 - **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip.
   [spec](../openspec/specs/attention/spec.md#requirement-the-badge-names-the-act)
-- **Notifications routed per point** — `notifications.channels` and `notifications.points` route each point (`your-move`, `stopped`,
-  `auto-review`, `conflict-stalled`, `deployed`, …) of a task's life to a channel, once, with your own text.
+- **Notifications routed per point** — `notifications.channels`/`.points` route each point of a task's life to a channel, once, with your own text.
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-point-is-routed-to-the-channels-jagtyml-lists-told-once-per-key)
 - **Teams channel** — A `teams` channel posts a point as an Adaptive Card to a Workflows webhook, its links as buttons.
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-teams-channel-posts-an-adaptive-card-to-a-workflows-webhook)
@@ -69,8 +68,7 @@
 - **Several repositories** — One task spans several repositories, a worktree in each; `add-repo` attaches one, `remove-repo` drops one.
   [spec](../openspec/specs/repo-attach/spec.md#requirement-a-running-task-gains-a-repository)
 - **Trust before credentials** — Git runs with your credentials only under config and hooks you trusted; only you adopt a change.
-  [spec](../openspec/specs/git-trust/spec.md#requirement-git-with-the-humans-credentials-waits-for-trust)
-  [spec](../openspec/specs/git-trust/spec.md#requirement-only-the-human-adopts-a-change)
+  [spec](../openspec/specs/git-trust/spec.md)
 - **Guards** — A session writes only in its worktrees and tool caches, pushes only its own branch, no force or skipped hooks.
   [spec](../openspec/specs/guards/spec.md#requirement-a-session-writes-only-inside-its-task)
   [spec](../openspec/specs/guards/spec.md#requirement-a-refusal-is-counted-on-its-task)
@@ -110,6 +108,8 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-a-ticket-is-read-through-the-humans-mcp-servers)
 - **Tracker intake and close** — Ready tickets open tasks, done ones close them, Markdown files too; `tracker.mode`, off by default.
   `tracker.intake.maxYours` caps it on your reviews. [spec](../openspec/specs/unattended-work/spec.md#requirement-three-jobs-read-the-tracker)
+- **Take screen** — `tracker.screen` refuses at take a ticket matching a pattern or carrying a disallowed attachment type; empty by default.
+  [spec](../openspec/specs/protocol/spec.md#requirement-tracker-stages-open-and-close-tasks)
 - **Says why** — A session's report and a new task each give one sentence why, read in the step's hover.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
 

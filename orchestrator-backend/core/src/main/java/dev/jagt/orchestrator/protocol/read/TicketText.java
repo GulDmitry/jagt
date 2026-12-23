@@ -13,6 +13,7 @@ public final class TicketText {
       Schema.answer()
           .field("text", "string", Need.REQUIRED, null)
           .field("fingerprint", "string", Need.OPTIONAL, null)
+          .texts("attachmentTypes", Need.OPTIONAL, null)
           .field("failure", "string", Need.REQUIRED, null);
 
   private TicketText() {}

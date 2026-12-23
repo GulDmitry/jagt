@@ -21,6 +21,7 @@ public class IntakeJob implements BackgroundJob {
   private final ConfigService configService;
   private final IntakeQueue queue;
   private final IntakeStart starts;
+  private final IntakeScreen screen;
 
   @Override
   public String id() {
@@ -51,6 +52,9 @@ public class IntakeJob implements BackgroundJob {
     // Stamped as the tracker's so the record says who chose each repository, which is what a later
     // routing may learn from and what it must not.
     for (IntakeCandidates.Ready ready : queue.waiting(tracker).orElse(List.of())) {
+      if (screen.holdsBack(ready.item())) {
+        continue;
+      }
       if (!OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready))) {
         return;
       }
