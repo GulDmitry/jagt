@@ -176,35 +176,6 @@ public record TaskState(
         : new TaskState(repos, standing, ticket, round, checks, gate, changed);
   }
 
-  /** The status and the stored parts a claim writes. */
-  public Standing.PendingClaim.Saved saved() {
-    return new Standing.PendingClaim.Saved(
-        standing.status(),
-        standing.message(),
-        standing.report(),
-        gate.planGate(),
-        gate.planApproved(),
-        work.deployment());
-  }
-
-  /** The status, line and deployment {@code read} had, written back as one move. */
-  public TaskState restoredFrom(TaskState read, long now) {
-    return withStatus(read.standing.status(), read.standing.message(), now).toBuilder()
-        .standing(sb -> sb.report(read.standing.report()))
-        .gate(gb -> gb.planGate(read.gate.planGate()).planApproved(read.gate.planApproved()))
-        .work(wb -> wb.deployment(read.work.deployment()))
-        .build();
-  }
-
-  /** The status and stored parts {@code saved} holds, written back as one move. */
-  public TaskState restoredFrom(Standing.PendingClaim.Saved saved, long now) {
-    return withStatus(saved.status(), saved.message(), now).toBuilder()
-        .standing(sb -> sb.report(saved.report()))
-        .gate(gb -> gb.planGate(saved.planGate()).planApproved(saved.planApproved()))
-        .work(wb -> wb.deployment(saved.deployment()))
-        .build();
-  }
-
   public TaskState withMrUrl(@Nullable String project, String mrUrl, long now) {
     return relinked(project, mrUrl, now).build();
   }
