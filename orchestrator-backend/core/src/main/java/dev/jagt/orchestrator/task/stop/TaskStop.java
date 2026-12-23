@@ -178,6 +178,13 @@ public record TaskStop(
         "Read the change to it: accept it, or send the session back to undo it",
         Ends.LIFT,
         false),
+    BUDGET(
+        Kind.GUARD,
+        "task budget spent",
+        "Raise usageLimits.perTask in jagt.yml and restart jagt: a lift under the same limit"
+            + " stops it again",
+        Ends.LIFT,
+        false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
     private final Kind kind;

@@ -110,6 +110,12 @@ const STOPS = [
     "a protected path changed",
     "Read the change to it: accept it, or send the session back to undo it",
   ],
+  [
+    "BUDGET",
+    "GUARD",
+    "task budget spent",
+    "Raise usageLimits.perTask in jagt.yml and restart jagt: a lift under the same limit stops it again",
+  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 
