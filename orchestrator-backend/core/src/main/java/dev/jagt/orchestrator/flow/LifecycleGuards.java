@@ -21,9 +21,12 @@ import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.statechart.Active;
 import dev.jagt.statechart.DataId;
+import java.util.Map;
+import java.util.function.Predicate;
 
 final class LifecycleGuards {
 
@@ -34,6 +37,25 @@ final class LifecycleGuards {
   static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
 
   static final DataId<Fact> UNSHIPPED = new DataId<>("unshipped", Fact.class);
+
+  private static final Map<TaskStatus, Predicate<Active>> CONCLUDES =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(TaskStatus.APPROVED, active -> settled(active) && approved(active)),
+              Map.entry(TaskStatus.REVIEWED, active -> settled(active) && !approved(active)),
+              Map.entry(TaskStatus.NEW, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.PLAN_PENDING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.IN_PROGRESS, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.VERIFYING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.REVIEW_PENDING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.SHIPPING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.CI_POLLING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.CI_FAILED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DEPLOY_CONFLICT, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DEPLOYED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.REVERTED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DONE, LifecycleGuards::redRead)));
 
   private LifecycleGuards() {}
 
@@ -51,26 +73,14 @@ final class LifecycleGuards {
   }
 
   static boolean concludes(Active active, TaskStatus to) {
-    return switch (to) {
-      case APPROVED -> settled(active) && approved(active);
-      case REVIEWED -> settled(active) && !approved(active);
-      case NEW,
-          PLAN_PENDING,
-          IN_PROGRESS,
-          VERIFYING,
-          REVIEW_PENDING,
-          SHIPPING,
-          CI_POLLING,
-          CI_FAILED,
-          DEPLOY_CONFLICT,
-          DEPLOYED,
-          REVERTED,
-          DONE ->
-          read(active)
-              && active.state(STOP) == StopKind.NONE
-              && active.datum(RED) == Fact.YES
-              && active.state(INFRA) != InfraPhase.ARMED;
-    };
+    return Totals.row(CONCLUDES, to).test(active);
+  }
+
+  private static boolean redRead(Active active) {
+    return read(active)
+        && active.state(STOP) == StopKind.NONE
+        && active.datum(RED) == Fact.YES
+        && active.state(INFRA) != InfraPhase.ARMED;
   }
 
   private static boolean approved(Active active) {

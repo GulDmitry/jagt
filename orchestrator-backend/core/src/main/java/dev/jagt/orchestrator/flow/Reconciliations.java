@@ -4,10 +4,13 @@ import dev.jagt.orchestrator.flow.FlowReports.Landed;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import java.time.Clock;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -20,6 +23,25 @@ public final class Reconciliations {
   private static final String APPROVED_LINE = "approved — checks green, request approved";
 
   private static final String FAILED_LINE = "checks failed on the pushed head";
+
+  private static final Map<TaskStatus, Function<TaskState, @Nullable String>> LINES =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(TaskStatus.APPROVED, _ -> APPROVED_LINE),
+              Map.entry(TaskStatus.CI_FAILED, _ -> FAILED_LINE),
+              Map.entry(TaskStatus.DEPLOY_CONFLICT, Reconciliations::standing),
+              Map.entry(TaskStatus.DEPLOYED, Reconciliations::standing),
+              Map.entry(TaskStatus.NEW, Reconciliations::reviewed),
+              Map.entry(TaskStatus.PLAN_PENDING, Reconciliations::reviewed),
+              Map.entry(TaskStatus.IN_PROGRESS, Reconciliations::reviewed),
+              Map.entry(TaskStatus.VERIFYING, Reconciliations::reviewed),
+              Map.entry(TaskStatus.REVIEW_PENDING, Reconciliations::reviewed),
+              Map.entry(TaskStatus.SHIPPING, Reconciliations::reviewed),
+              Map.entry(TaskStatus.CI_POLLING, Reconciliations::reviewed),
+              Map.entry(TaskStatus.REVIEWED, Reconciliations::reviewed),
+              Map.entry(TaskStatus.REVERTED, Reconciliations::reviewed),
+              Map.entry(TaskStatus.DONE, Reconciliations::reviewed)));
 
   private final ReducingStore tasks;
   private final Clock clock;
@@ -70,22 +92,15 @@ public final class Reconciliations {
   }
 
   private static @Nullable String line(TaskStatus to, TaskState task) {
-    return switch (to) {
-      case APPROVED -> APPROVED_LINE;
-      case CI_FAILED -> FAILED_LINE;
-      case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
-      case NEW,
-          PLAN_PENDING,
-          IN_PROGRESS,
-          VERIFYING,
-          REVIEW_PENDING,
-          SHIPPING,
-          CI_POLLING,
-          REVIEWED,
-          REVERTED,
-          DONE ->
-          REVIEWED_LINE;
-    };
+    return Totals.row(LINES, to).apply(task);
+  }
+
+  private static String reviewed(TaskState task) {
+    return REVIEWED_LINE;
+  }
+
+  private static @Nullable String standing(TaskState task) {
+    return task.standing().message();
   }
 
   private static Optional<Landed> landed(TaskState task, TaskState ticked) {

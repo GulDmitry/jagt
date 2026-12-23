@@ -4,8 +4,10 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +18,36 @@ import org.jspecify.annotations.Nullable;
  * green"): what it says about its progress is not what a human is owed here.
  */
 public final class DashboardLine {
+
+  private static final StatusLine HELD = (task, _, _, held) -> heldOrSilent(task, held);
+
+  private static final StatusLine REQUEST =
+      (task, _, link, _) -> RequestLines.requestOrNone(task, link);
+
+  private static final Map<TaskStatus, StatusLine> LINES =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(
+                  TaskStatus.CI_FAILED,
+                  (_, message, _, _) -> problem(orDefault(message, "checks failed"))),
+              Map.entry(
+                  TaskStatus.DEPLOY_CONFLICT,
+                  (task, message, _, _) -> RequestLines.deployConflictLine(task, message)),
+              Map.entry(
+                  TaskStatus.REVIEW_PENDING,
+                  (task, message, link, _) -> RequestLines.reviewPendingLine(task, message, link)),
+              Map.entry(TaskStatus.NEW, HELD),
+              Map.entry(TaskStatus.IN_PROGRESS, HELD),
+              Map.entry(TaskStatus.SHIPPING, HELD),
+              Map.entry(TaskStatus.PLAN_PENDING, REQUEST),
+              Map.entry(TaskStatus.VERIFYING, REQUEST),
+              Map.entry(TaskStatus.CI_POLLING, REQUEST),
+              Map.entry(TaskStatus.REVIEWED, REQUEST),
+              Map.entry(TaskStatus.APPROVED, REQUEST),
+              Map.entry(TaskStatus.DEPLOYED, REQUEST),
+              Map.entry(TaskStatus.REVERTED, REQUEST),
+              Map.entry(TaskStatus.DONE, REQUEST)));
 
   private DashboardLine() {}
 
@@ -31,15 +63,8 @@ public final class DashboardLine {
     if (waitsOn != null) {
       return new Line(Kind.NOTE, "WAITS ON " + waitsOn);
     }
-    String message = task.standing().message();
-    return switch (task.standing().status()) {
-      case CI_FAILED -> problem(orDefault(message, "checks failed"));
-      case DEPLOY_CONFLICT -> RequestLines.deployConflictLine(task, message);
-      case REVIEW_PENDING -> RequestLines.reviewPendingLine(task, message, usableRequestLink);
-      case NEW, IN_PROGRESS, SHIPPING -> heldOrSilent(task, held);
-      case PLAN_PENDING, VERIFYING, CI_POLLING, REVIEWED, APPROVED, DEPLOYED, REVERTED, DONE ->
-          RequestLines.requestOrNone(task, usableRequestLink);
-    };
+    return Totals.row(LINES, task.standing().status())
+        .of(task, task.standing().message(), usableRequestLink, held);
   }
 
   private static @Nullable Line outranking(TaskState task) {
@@ -115,5 +140,11 @@ public final class DashboardLine {
   public record Line(Kind kind, String text) {
 
     static final Line NONE = new Line(Kind.NONE, "");
+  }
+
+  @FunctionalInterface
+  private interface StatusLine {
+
+    Line of(TaskState task, @Nullable String message, @Nullable String link, @Nullable String held);
   }
 }

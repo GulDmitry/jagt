@@ -252,11 +252,8 @@ public final class ReadVerbs {
 
   /**
    * One row. A repository's config may name a program for a diff or a text conversion, so a row
-   * with {@code runsConfiguredProgram} runs only with both {@code --no-ext-diff --no-textconv}.
+   * with {@code runsProgram} runs only with both {@code --no-ext-diff --no-textconv}.
    */
   public record Verb(
-      Set<String> options,
-      Set<String> valuedShort,
-      boolean runsConfiguredProgram,
-      boolean takesCount) {}
+      Set<String> options, Set<String> valuedShort, boolean runsProgram, boolean takesCount) {}
 }

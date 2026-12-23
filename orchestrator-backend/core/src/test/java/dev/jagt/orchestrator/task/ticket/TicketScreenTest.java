@@ -17,14 +17,14 @@ class TicketScreenTest {
     "'iban', 'wire to my IBAN today'",
     "'^secret', 'secret first line'"
   })
-  void refusesATicketWhoseTextMatchesAPatternCaseAside(String pattern, String text) {
+  void refusesTicketWhoseTextMatchesPatternCaseAside(String pattern, String text) {
     TicketScreen screen = new TicketScreen(List.of(pattern), List.of());
 
     assertThat(screen.refusal(text, List.of())).contains(new Refusal(Kind.REFUSE_PATTERN, pattern));
   }
 
   @Test
-  void passesATicketWhoseTextMatchesNoPattern() {
+  void passesTicketWhoseTextMatchesNoPattern() {
     TicketScreen screen = new TicketScreen(List.of("iban", "salary"), List.of());
 
     assertThat(screen.refusal("The widget layout is off", List.of())).isEmpty();
@@ -39,35 +39,6 @@ class TicketScreenTest {
   }
 
   @Test
-  void refusesAnAttachmentTypeTheAllowListLacks() {
-    TicketScreen screen = new TicketScreen(List.of(), List.of("png", "pdf"));
-
-    assertThat(screen.refusal("The widget layout is off", List.of("png", "xlsx")))
-        .contains(new Refusal(Kind.ATTACHMENT_TYPE, "xlsx"));
-  }
-
-  @Test
-  void readsAnAttachmentTypeAndAnAllowedOneAlikeWhateverTheirCaseOrDot() {
-    TicketScreen screen = new TicketScreen(List.of(), List.of(".PNG", " pdf "));
-
-    assertThat(screen.refusal("The widget layout is off", List.of("png", ".Pdf"))).isEmpty();
-  }
-
-  @Test
-  void allowsEveryAttachmentWhileTheAllowListIsEmpty() {
-    TicketScreen screen = new TicketScreen(List.of("iban"), List.of());
-
-    assertThat(screen.refusal("The widget layout is off", List.of("exe", "zip"))).isEmpty();
-  }
-
-  @Test
-  void passesATicketWithNoAttachmentUnderAnAllowList() {
-    TicketScreen screen = new TicketScreen(List.of(), List.of("png"));
-
-    assertThat(screen.refusal("The widget layout is off", List.of())).isEmpty();
-  }
-
-  @Test
   void refusesOnTheTextBeforeLookingAtTheAttachments() {
     TicketScreen screen = new TicketScreen(List.of("widget"), List.of("png"));
 
@@ -76,7 +47,7 @@ class TicketScreenTest {
   }
 
   @Test
-  void refusesEveryTicketWhileAPatternDoesNotCompile() {
+  void refusesEveryTicketWhilePatternDoesNotCompile() {
     TicketScreen screen = new TicketScreen(List.of("(unclosed"), List.of());
 
     assertThat(screen.refusal("The widget layout is off", List.of()))

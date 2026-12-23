@@ -42,33 +42,36 @@ final class Writing {
     };
   }
 
-  private static TaskState booked(TaskState task, TaskMove.Bookkeeping move) {
+  private static TaskState booked(TaskState task, Bookkeeping move) {
     return switch (move) {
       case null -> throw new IllegalArgumentException("move");
-      case TaskMove.Marked marked -> task.withWork(w -> w.withMark(marked.step(), marked.value()));
-      case TaskMove.Unmarked unmarked -> task.withWork(w -> w.withoutMark(unmarked.step()));
-      case TaskMove.ShipTreeKept kept -> task.withStanding(s -> s.withLastShipTree(kept.digest()));
-      case TaskMove.Refused refused ->
+      case Bookkeeping.Marked marked ->
+          task.withWork(w -> w.withMark(marked.step(), marked.value()));
+      case Bookkeeping.Unmarked unmarked -> task.withWork(w -> w.withoutMark(unmarked.step()));
+      case Bookkeeping.ShipTreeKept kept ->
+          task.withStanding(s -> s.withLastShipTree(kept.digest()));
+      case Bookkeeping.Refused refused ->
           task.withGate(g -> g.refused(refused.kind(), refused.times()));
-      case TaskMove.UsageCharged charged -> task.withGate(g -> g.withUsageAdded(charged.usage()));
-      case TaskMove.SpendCounted counted -> spent(task, counted);
-      case TaskMove.WaitsNoted noted ->
+      case Bookkeeping.UsageCharged charged ->
+          task.withGate(g -> g.withUsageAdded(charged.usage()));
+      case Bookkeeping.SpendCounted counted -> spent(task, counted);
+      case Bookkeeping.WaitsNoted noted ->
           HumanWaits.noted(task, noted.holder(), noted.judged(), noted.now());
-      case TaskMove.UnreadNoted noted ->
+      case Bookkeeping.UnreadNoted noted ->
           task.withRound(r -> r.withTrail(r.trailOrNone().withUnread(noted.cause())));
-      case TaskMove.UnreadCleared _ -> unreadCleared(task);
-      case TaskMove.FreshStartsSet set ->
+      case Bookkeeping.UnreadCleared _ -> unreadCleared(task);
+      case Bookkeeping.FreshStartsSet set ->
           task.withWork(w -> w.withFreshStarts(set.count(), set.at()));
-      case TaskMove.StopOwed owed -> task.withStanding(s -> s.withOwedStop(owed.stop()));
-      case TaskMove.BaseBranchSet set -> task.withTicket(t -> t.withBaseBranch(set.branch()));
-      case TaskMove.ProbesRecorded probes -> task.withGate(g -> g.withProbes(probes.probes()));
-      case TaskMove.UnverifiedAdded added ->
+      case Bookkeeping.StopOwed owed -> task.withStanding(s -> s.withOwedStop(owed.stop()));
+      case Bookkeeping.BaseBranchSet set -> task.withTicket(t -> t.withBaseBranch(set.branch()));
+      case Bookkeeping.ProbesRecorded probes -> task.withGate(g -> g.withProbes(probes.probes()));
+      case Bookkeeping.UnverifiedAdded added ->
           task.withChecks(c ->
               c.withUnverified(
                   Stream.concat(c.unverified().stream(), added.names().stream())
                       .distinct()
                       .toList()));
-      case TaskMove.PolledAt polled -> task.withRound(r -> r.withLastPolledAt(polled.at()));
+      case Bookkeeping.PolledAt polled -> task.withRound(r -> r.withLastPolledAt(polled.at()));
     };
   }
 
@@ -78,7 +81,7 @@ final class Writing {
         : task.withRound(r -> r.withTrail(r.trailOrNone().withoutUnread()));
   }
 
-  private static TaskState spent(TaskState task, TaskMove.SpendCounted counted) {
+  private static TaskState spent(TaskState task, Bookkeeping.SpendCounted counted) {
     AgentSpend before = task.gate().agentSpendOrNone();
     return before.markFor(counted.log()) == counted.from()
         ? task.withGate(

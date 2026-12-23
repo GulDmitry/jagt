@@ -185,11 +185,12 @@ class SchemaTest {
     }
 
     @Test
-    void offersOfAChoiceOnlyTheValuesGivenThatItAlreadyOffered() {
+    void offersOfChoiceOnlyTheValuesGivenThatItAlreadyOffered() {
       Schema schema =
           Schema.of("What it does").choice("kind", List.of("a", "b", "c"), Need.REQUIRED, null);
 
-      JsonNode narrowed = mapper.readTree(schema.narrowing("kind", List.of("c", "a", "z")).json());
+      JsonNode narrowed =
+          mapper.readTree(SchemaNarrowing.of(schema, "kind", List.of("c", "a", "z")).json());
 
       assertThat(narrowed.path("properties").path("kind").path("enum"))
           .extracting(JsonNode::asString)
@@ -203,7 +204,7 @@ class SchemaTest {
               .text("note", "Free words")
               .choice("kind", List.of("a", "b"), Need.REQUIRED, null);
 
-      JsonNode narrowed = mapper.readTree(schema.narrowing("kind", List.of("a")).json());
+      JsonNode narrowed = mapper.readTree(SchemaNarrowing.of(schema, "kind", List.of("a")).json());
 
       assertThat(narrowed.path("description").asString()).isEqualTo("What it does");
       assertThat(narrowed.path("properties").path("note").path("description").asString())
@@ -212,10 +213,10 @@ class SchemaTest {
     }
 
     @Test
-    void narrowsACopyAndLeavesTheSchemaOfferingEverything() {
+    void narrowsCopyAndLeavesTheSchemaOfferingEverything() {
       Schema schema = Schema.answer().choice("kind", List.of("a", "b"), Need.REQUIRED, null);
 
-      Schema narrowed = schema.narrowing("kind", List.of("a"));
+      Schema narrowed = SchemaNarrowing.of(schema, "kind", List.of("a"));
 
       assertThat(mapper.readTree(narrowed.json()).path("properties").path("kind").path("enum"))
           .extracting(JsonNode::asString)
@@ -226,10 +227,10 @@ class SchemaTest {
     }
 
     @Test
-    void refusesToNarrowAFieldThatIsNoChoice() {
+    void refusesToNarrowFieldThatIsNoChoice() {
       Schema schema = Schema.answer().text("note", null);
 
-      assertThatThrownBy(() -> schema.narrowing("note", List.of("a")))
+      assertThatThrownBy(() -> SchemaNarrowing.of(schema, "note", List.of("a")))
           .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.view.Attention;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -14,16 +15,41 @@ final class MoveOwners {
 
   private static final String SESSION_TAB = "open the Session tab";
 
-  private static final Map<TaskStatus, String> REQUEST_ACTS =
-      Map.of(
-          TaskStatus.CI_POLLING, "read the review",
-          TaskStatus.CI_FAILED, "relay the failed checks",
-          TaskStatus.REVERTED, "ship a fix");
+  private static final StatusAct NONE = (_, _, _) -> null;
 
-  private static final Map<TaskStatus, String> FIXED_ACTS =
-      Map.of(
-          TaskStatus.DEPLOY_CONFLICT, "resolve the conflict",
-          TaskStatus.PLAN_PENDING, "read the plan");
+  private static final Map<TaskStatus, StatusAct> ACTS =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(
+                  TaskStatus.REVIEW_PENDING,
+                  (hasReviewRequest, round, _) -> reviewPendingAct(hasReviewRequest, round)),
+              Map.entry(
+                  TaskStatus.CI_POLLING,
+                  (hasReviewRequest, _, _) -> hasReviewRequest ? "read the review" : SESSION_TAB),
+              Map.entry(
+                  TaskStatus.CI_FAILED,
+                  (hasReviewRequest, _, _) ->
+                      hasReviewRequest ? "relay the failed checks" : SESSION_TAB),
+              Map.entry(
+                  TaskStatus.REVERTED,
+                  (hasReviewRequest, _, _) -> hasReviewRequest ? "ship a fix" : SESSION_TAB),
+              Map.entry(
+                  TaskStatus.REVIEWED,
+                  (hasReviewRequest, _, _) ->
+                      hasReviewRequest ? "check for the approval" : "close the task"),
+              Map.entry(
+                  TaskStatus.APPROVED,
+                  (hasReviewRequest, _, checksPending) ->
+                      approvedAct(hasReviewRequest, checksPending)),
+              Map.entry(TaskStatus.DEPLOY_CONFLICT, (_, _, _) -> "resolve the conflict"),
+              Map.entry(TaskStatus.PLAN_PENDING, (_, _, _) -> "read the plan"),
+              Map.entry(TaskStatus.NEW, NONE),
+              Map.entry(TaskStatus.IN_PROGRESS, NONE),
+              Map.entry(TaskStatus.VERIFYING, NONE),
+              Map.entry(TaskStatus.SHIPPING, NONE),
+              Map.entry(TaskStatus.DEPLOYED, NONE),
+              Map.entry(TaskStatus.DONE, NONE)));
 
   private MoveOwners() {}
 
@@ -108,15 +134,7 @@ final class MoveOwners {
 
   private static @Nullable String actOf(
       TaskStatus status, boolean hasReviewRequest, RoundState round, boolean checksPending) {
-    return switch (status) {
-      case REVIEW_PENDING -> reviewPendingAct(hasReviewRequest, round);
-      case CI_POLLING, CI_FAILED, REVERTED ->
-          hasReviewRequest ? REQUEST_ACTS.get(status) : SESSION_TAB;
-      case REVIEWED -> hasReviewRequest ? "check for the approval" : "close the task";
-      case APPROVED -> approvedAct(hasReviewRequest, checksPending);
-      case DEPLOY_CONFLICT, PLAN_PENDING -> FIXED_ACTS.get(status);
-      case NEW, IN_PROGRESS, VERIFYING, SHIPPING, DEPLOYED, DONE -> null;
-    };
+    return Totals.row(ACTS, status).of(hasReviewRequest, round, checksPending);
   }
 
   private static String approvedAct(boolean hasReviewRequest, boolean checksPending) {
@@ -161,5 +179,11 @@ final class MoveOwners {
     return Owner.of(
         Turns.next(
             status, round.report(), StopHold.NONE, round.checkers(), round.arbiter(), facts));
+  }
+
+  @FunctionalInterface
+  private interface StatusAct {
+
+    @Nullable String of(boolean hasReviewRequest, RoundState round, boolean checksPending);
   }
 }
