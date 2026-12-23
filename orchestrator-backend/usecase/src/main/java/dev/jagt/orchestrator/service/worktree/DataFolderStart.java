@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.worktree;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
+import dev.jagt.orchestrator.service.git.WorktreeList;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -181,12 +182,12 @@ public class DataFolderStart {
 
   private void repairWorktrees(Path clone) {
     List<String> command = new ArrayList<>(List.of("git", "worktree", "repair"));
-    processes
-        .run(clone, GIT_TIMEOUT, List.of("git", "worktree", "list", "--porcelain"))
-        .stdout()
-        .lines()
-        .filter(line -> line.startsWith("worktree "))
-        .map(line -> Path.of(line.substring("worktree ".length())))
+    WorktreeList.parse(
+            processes
+                .run(clone, GIT_TIMEOUT, List.of("git", "worktree", "list", "--porcelain"))
+                .stdout())
+        .paths()
+        .stream()
         .filter(worktree -> !worktree.equals(clone) && Files.isDirectory(worktree))
         .forEach(worktree -> command.add(worktree.toString()));
     Processes.Result repair = processes.run(clone, GIT_TIMEOUT, command);
