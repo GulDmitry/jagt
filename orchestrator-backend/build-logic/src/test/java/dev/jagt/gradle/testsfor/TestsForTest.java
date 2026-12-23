@@ -213,7 +213,61 @@ class TestsForTest {
     assertThat(plan.lines())
         .contains(
             GRADLE + "900 ./gradlew :test --tests '*SpecLimitsTest' -x pitestDiff",
-            GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.maintainability");
+            GRADLE
+                + "600 ./gradlew fitness -Pfitness.block=technical.maintainability.analysability");
+  }
+
+  @Test
+  void runsOnlyTheFitnessBlockOfTheRowWhoseGlobCoversTheChangedFile(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                FITNESS_YML,
+                """
+                technical:
+                  security:
+                    ci-rule: { engine: scan, glob: "../.github/workflows/ci.yml", regex: "x", governs: count, max: 0 }
+                    doc-rule: { engine: scan, glob: "../docs/*.md", regex: "x", governs: count, max: 0 }
+                  maintainability:
+                    modularity:
+                      script-rule: { engine: scan, glob: "../scripts/*.sh", regex: "x", governs: count, max: 0 }
+                """)
+            .file(".github/workflows/ci.yml", "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(".github/workflows/ci.yml"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.security")
+        .noneMatch(line -> line.contains("technical.maintainability"));
+  }
+
+  @Test
+  void runsOneFitnessLinePerBlockWhenRowsOfTwoBlocksCoverTheChangedFile(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                FITNESS_YML,
+                """
+                technical:
+                  maintainability:
+                    modularity:
+                      a-rule: { engine: scan, glob: "../a/*.md", regex: "x", governs: count, max: 0 }
+                  security:
+                    integrity:
+                      b-rule: { engine: scan, glob: "../a/*.md", regex: "x", governs: count, max: 0 }
+                """)
+            .file("a/x.md", "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("a/x.md"));
+
+    assertThat(plan.lines())
+        .contains(
+            GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.maintainability.modularity",
+            GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.security.integrity");
   }
 
   @Test
