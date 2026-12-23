@@ -429,6 +429,9 @@ class ConfigServiceTest {
               notesEvery: 10m
               sandbox:
                 enabled: true
+                allowedDomains: [repo.maven.apache.org]
+                outsideAllowed: false
+                weakNetwork: false
               autoplan:
                 files: 12
             worktree:

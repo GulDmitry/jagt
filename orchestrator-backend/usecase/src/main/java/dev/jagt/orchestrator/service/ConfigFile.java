@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
+import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TrackerMode;
@@ -545,16 +546,36 @@ public record ConfigFile(
         @With(AccessLevel.NONE) @Nullable Integer freshStartCap) {}
   }
 
-  /** Both lists add to what jagt always allows; neither replaces it. */
+  /**
+   * Both lists add to what jagt always allows; neither replaces it. {@code allowedDomains} is the
+   * whole list of hosts a session reaches, unset: every host; the two switches default on.
+   */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @With
   public record SandboxConfig(
       @Nullable Boolean enabled,
       @Nullable List<String> allowWrite,
-      @Nullable List<String> excludedCommands) {
+      @Nullable List<String> excludedCommands,
+      @With(AccessLevel.NONE) @Nullable List<String> allowedDomains,
+      @With(AccessLevel.NONE) @Nullable Boolean outsideAllowed,
+      @With(AccessLevel.NONE) @Nullable Boolean weakNetwork) {
 
     public static SandboxConfig defaults() {
-      return new SandboxConfig(null, null, null);
+      return new SandboxConfig(null, null, null, null, null, null);
+    }
+
+    public List<String> allowedDomainsOrEvery() {
+      return allowedDomains == null
+          ? Sandbox.EVERY_DOMAIN
+          : allowedDomains.stream().map(String::strip).filter(domain -> !domain.isEmpty()).toList();
+    }
+
+    public boolean outsideAllowedOrDefault() {
+      return outsideAllowed == null || outsideAllowed;
+    }
+
+    public boolean weakNetworkOrDefault() {
+      return weakNetwork == null || weakNetwork;
     }
 
     public boolean enabledOrDefault() {

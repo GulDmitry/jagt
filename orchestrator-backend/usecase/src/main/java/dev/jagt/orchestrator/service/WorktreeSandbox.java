@@ -48,10 +48,14 @@ final class WorktreeSandbox {
         .map(WorktreeSandbox::real)
         .forEach(writable::add);
     return Sandbox.on(
-        List.copyOf(writable),
-        Stream.concat(EXCLUDED.stream(), config.excludedCommandsOrEmpty().stream())
-            .distinct()
-            .toList());
+            List.copyOf(writable),
+            Stream.concat(EXCLUDED.stream(), config.excludedCommandsOrEmpty().stream())
+                .distinct()
+                .toList())
+        .withNetwork(
+            config.allowedDomainsOrEvery(),
+            config.outsideAllowedOrDefault(),
+            config.weakNetworkOrDefault());
   }
 
   static Sandbox scratch(SandboxConfig config, Path folder, Path home, Path tempDir) {
