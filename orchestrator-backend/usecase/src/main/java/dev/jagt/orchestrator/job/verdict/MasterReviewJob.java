@@ -76,6 +76,7 @@ public class MasterReviewJob implements BackgroundJob {
                     .filter(written -> written.answers(entry.getValue()))
                     .isPresent(),
                 questionsAnswered))
+        .filter(entry -> config.profile().reads(entry.getValue().standing().status()))
         .filter(entry -> !panel.preShipPending(entry.getKey()))
         .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()

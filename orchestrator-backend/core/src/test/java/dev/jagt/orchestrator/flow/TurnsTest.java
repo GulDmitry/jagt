@@ -37,7 +37,9 @@ class TurnsTest {
           "off", Arbiter.Profile.OFF,
           "judge", new Arbiter.Profile(MasterMode.JUDGE, Set.of()),
           "act-mine-plan", new Arbiter.Profile(MasterMode.ACT, Set.of("plan")),
-          "act", new Arbiter.Profile(MasterMode.ACT, Set.of()));
+          "act", new Arbiter.Profile(MasterMode.ACT, Set.of()),
+          "act-keeps-review", new Arbiter.Profile(MasterMode.ACT, Set.of("review")),
+          "judge-keeps-review", new Arbiter.Profile(MasterMode.JUDGE, Set.of("review")));
 
   private static final Facts WITH_REQUEST =
       Facts.defaults()
@@ -193,6 +195,10 @@ class TurnsTest {
       "IN_PROGRESS, QUESTION, judge, HUMAN",
       "IN_PROGRESS, PERMISSION, act, HUMAN",
       "PLAN_PENDING, QUESTION, judge, ARBITER",
+      "PLAN_PENDING, PLAIN, act-keeps-review, ARBITER",
+      "PLAN_PENDING, PLAIN, judge-keeps-review, ARBITER",
+      "REVIEW_PENDING, PLAIN, act-keeps-review, HUMAN",
+      "REVIEW_PENDING, PLAIN, judge-keeps-review, HUMAN",
       "REVIEWED, PLAIN, act, ARBITER",
       "APPROVED, PLAIN, act-mine-plan, ARBITER",
       "APPROVED, PLAIN, judge, HUMAN",

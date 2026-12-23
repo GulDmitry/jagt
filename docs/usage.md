@@ -124,7 +124,8 @@ A reader between the session and you, on by default.
 
 It judges by the shipped brief; to edit one, copy `roles/master/brief.md.dist` and set `roles.master.brief`.
 `roles.master.mine` keeps named steps and verbs yours in `act`, `[scope, plan, replan, deploy, revert]` unset;
-`scope` is a question asked before the plan; what you type to a session overrules it.
+`scope` is a question asked before the plan; `review` keeps each handed-back round yours, the Master reads plans only;
+what you type to a session overrules it.
 Each step is a line in the Master's log, opened from its chip on the board.
 
 ## The code reviewer

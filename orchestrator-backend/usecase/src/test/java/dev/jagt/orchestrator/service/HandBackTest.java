@@ -35,15 +35,24 @@ class HandBackTest {
       new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));
 
   @ParameterizedTest
-  @CsvSource({"judge,true", "act,true", "off,false"})
-  void readsWhetherTheMasterIsRunningFromTheConfiguredMode(String mode, boolean expected) {
+  @CsvSource({
+    "judge,none,REVIEW_PENDING,true",
+    "act,none,REVIEW_PENDING,true",
+    "off,none,REVIEW_PENDING,false",
+    "act,review,REVIEW_PENDING,false",
+    "act,review,VERIFYING,false",
+    "act,review,PLAN_PENDING,true"
+  })
+  void readsWhatTheMasterRunsOnAndMineDoesNotKeep(
+      String mode, String mine, TaskStatus status, boolean expected) {
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults().withArbiter(new ArbiterConfig(mode, null, null, null, null)));
+            ConfigFile.defaults()
+                .withArbiter(new ArbiterConfig(mode, null, null, List.of(mine), null)));
     HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
 
-    assertThat(handBack.arbiterReads()).isEqualTo(expected);
+    assertThat(handBack.arbiterReads(status)).isEqualTo(expected);
   }
 
   @Test

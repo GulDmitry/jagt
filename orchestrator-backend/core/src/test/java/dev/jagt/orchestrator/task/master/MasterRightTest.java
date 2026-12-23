@@ -46,7 +46,7 @@ class MasterRightTest {
     assertThat(MasterRight.ids())
         .containsExactly(
             "ship", "deploy", "revert", "reply", "answer", "scope", "plan", "replan", "repo",
-            "lift");
+            "lift", "review");
   }
 
   @ParameterizedTest

@@ -50,7 +50,8 @@ orchestrator:
                                # a `model` column in the brief's role table overrides it for that role
       # mine: [scope, plan, replan, deploy, revert]  # steps and verbs that stay YOURS in `act`: ship, deploy + revert (together), reply,
                                # answer, scope (a question before the plan), plan (a task's first), replan (every later one), repo,
-                               # lift, or any other verb id (done, trust, pause, remove-repo, a command).
+                               # lift, review (a handed-back round; the Master reads plans only), or any other verb id (done, trust, pause,
+                               # remove-repo, a command).
                                # Unset: [scope, plan, replan, deploy, revert]; [] hands the Master every verb. Anything not listed the Master may do;
                                # a plan you opened in `plan` mode is always yours
     acceptance:             # checks a deployed change against its ticket on a running environment
