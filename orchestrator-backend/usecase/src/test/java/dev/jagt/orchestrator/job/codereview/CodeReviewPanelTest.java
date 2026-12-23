@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
@@ -59,7 +60,7 @@ class CodeReviewPanelTest {
             ledger);
     Subject other = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");
 
-    panel.review(other, RequestChange.defaults(), root, "");
+    panel.review(other, RequestChange.defaults(), root, "", Settings.defaults());
 
     Mockito.verify(ledger).append(other, new LedgerEntry.Spent(0.75));
   }

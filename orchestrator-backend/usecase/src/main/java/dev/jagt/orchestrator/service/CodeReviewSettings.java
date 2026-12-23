@@ -32,7 +32,11 @@ public class CodeReviewSettings {
     Settings read = fromFiles(paths.root().resolve("roles").resolve(ROLE));
     Boolean enabled = configService.load().role(ROLE).enabled();
     return new Settings(
-        enabled == null || enabled, read.postOthers(), read.maxDiffLines(), assistant.maxCostUsd());
+        enabled == null || enabled,
+        read.postOthers(),
+        read.maxDiffLines(),
+        assistant.maxCostUsd(),
+        read.coldRead());
   }
 
   private static Settings fromFiles(Path folder) {
@@ -64,7 +68,8 @@ public class CodeReviewSettings {
             .filter(lines -> lines > 0)
             .findFirst()
             .orElse(below.maxDiffLines()),
-        below.maxCostUsd());
+        below.maxCostUsd(),
+        flag(document.get("coldRead"), below.coldRead()));
   }
 
   private static boolean flag(@Nullable Object written, boolean standing) {
@@ -73,12 +78,14 @@ public class CodeReviewSettings {
 
   /**
    * {@code maxDiffLines} is an estimate: a diff past it is skipped. {@code maxCostUsd} is what the
-   * third-party reads of one request may cost together, the assistant's own ceiling.
+   * third-party reads of one request may cost together, the assistant's own ceiling. {@code
+   * coldRead} adds a first call that sees the diff alone.
    */
-  public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
+  public record Settings(
+      boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd, boolean coldRead) {
 
     public static Settings defaults() {
-      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_COST_USD);
+      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_COST_USD, false);
     }
   }
 }

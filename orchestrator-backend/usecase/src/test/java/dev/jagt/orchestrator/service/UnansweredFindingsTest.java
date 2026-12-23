@@ -93,7 +93,8 @@ class UnansweredFindingsTest {
     TaskState task = TaskStateBuilder.of("proj", "/wt", status).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.empty());
-    when(settings.load()).thenReturn(new CodeReviewSettings.Settings(enabled, false, 5000, 1.0));
+    when(settings.load())
+        .thenReturn(new CodeReviewSettings.Settings(enabled, false, 5000, 1.0, false));
     when(changes.reviewKey(task)).thenReturn("t1");
     when(readiness.mayShip("ABC-42", "t1")).thenReturn(mayShip);
 

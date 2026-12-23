@@ -30,7 +30,7 @@ class BotAnswerJobTest {
   @CsvSource({"t1, true", "t1, false", "'', false"})
   void answersNothingOnOwnRequestOrWithoutPostOthers(String taskId, boolean postOthers) {
     Subject subject = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", taskId);
-    when(settings.load()).thenReturn(new Settings(true, postOthers, 5000, 1));
+    when(settings.load()).thenReturn(new Settings(true, postOthers, 5000, 1, false));
     when(configService.load().role(CodeReviewSettings.ROLE).modelOrInherited()).thenReturn("m");
     when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(subject), Set.of()));
 
@@ -42,7 +42,7 @@ class BotAnswerJobTest {
   @Test
   void answersBotOnRequestNoTaskHoldsWithPostOthers() {
     Subject subject = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");
-    Settings read = new Settings(true, true, 5000, 1);
+    Settings read = new Settings(true, true, 5000, 1, false);
     when(settings.load()).thenReturn(read);
     when(configService.load().role(CodeReviewSettings.ROLE).modelOrInherited()).thenReturn("m");
     when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(subject), Set.of()));
@@ -54,7 +54,7 @@ class BotAnswerJobTest {
 
   @Test
   void answersNothingWhenTheRoleIsOff() {
-    when(settings.load()).thenReturn(new Settings(false, true, 5000, 1));
+    when(settings.load()).thenReturn(new Settings(false, true, 5000, 1, false));
 
     job.run();
 
