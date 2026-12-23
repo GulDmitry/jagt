@@ -74,7 +74,7 @@ class TaskLifecycleToolsScopeTest {
                                 null,
                                 null,
                                 null),
-                            new ProjectConfig.Branches("origin/main", "dev", null),
+                            new ProjectConfig.Branches("origin/main", "dev", null, Map.of()),
                             ProjectConfig.CodeHost.defaults(),
                             new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));

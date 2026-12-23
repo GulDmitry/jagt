@@ -19,6 +19,7 @@ orchestrator:
       #                             # blank = the project's path
       baseBranch: origin/main       # tasks are cut from here; jagt never pushes to it
       deployBranch: dev             # omit to disable deploy for this project
+      # baseByMarker: {hotfix: origin/production}   # a ticket label to the base its task is cut from and its request targets; unset, `baseBranch`
       # labels: [proj, my-project]  # ticket labels suggesting this project where `do` names none
       # about: "the Java backend behind the customer portal"   # what this repository IS, in one line, for
       #                             # placing an item no label places; its path is used where you write none

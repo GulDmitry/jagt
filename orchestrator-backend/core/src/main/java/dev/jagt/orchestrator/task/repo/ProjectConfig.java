@@ -5,7 +5,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -28,7 +31,7 @@ public record ProjectConfig(
       String path, String baseBranch, @Nullable String deployBranch, List<String> labels) {
     this(
         new Repository(path, labels, null, List.of(), List.of(), null, null, null),
-        new Branches(baseBranch, deployBranch, null),
+        new Branches(baseBranch, deployBranch, null, Map.of()),
         CodeHost.defaults(),
         new Verify(List.of(), null, List.of()),
         Setup.NONE);
@@ -99,6 +102,18 @@ public record ProjectConfig(
 
   public @Nullable String remote() {
     return branches.remote();
+  }
+
+  /**
+   * The base branch the first of {@code ticketLabels} naming a marker maps to; null where none
+   * does.
+   */
+  public @Nullable String baseByMarkerOf(List<String> ticketLabels) {
+    return ticketLabels.stream()
+        .map(branches.baseByMarker()::get)
+        .filter(base -> base != null && !base.isBlank())
+        .findFirst()
+        .orElse(null);
   }
 
   public @Nullable String codeHost() {
@@ -224,11 +239,23 @@ public record ProjectConfig(
 
   /**
    * {@code remote}: the remote branches are shared through; blank is origin, none a repository kept
-   * on this machine.
+   * on this machine. {@code baseByMarker}: a ticket label to the base branch a task carrying it is
+   * cut from, none by default.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Branches(
-      String baseBranch, @Nullable String deployBranch, @Nullable String remote) {}
+      String baseBranch,
+      @Nullable String deployBranch,
+      @Nullable String remote,
+      Map<String, String> baseByMarker) {
+
+    public Branches {
+      baseByMarker =
+          baseByMarker == null
+              ? Map.of()
+              : Collections.unmodifiableMap(new LinkedHashMap<>(baseByMarker));
+    }
+  }
 
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record CodeHost(

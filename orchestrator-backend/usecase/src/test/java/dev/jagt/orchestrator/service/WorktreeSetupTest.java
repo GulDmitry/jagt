@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -271,7 +272,7 @@ class WorktreeSetupTest {
                       null,
                       localFiles.toString(),
                       null),
-                  new ProjectConfig.Branches("origin/main", null, null),
+                  new ProjectConfig.Branches("origin/main", null, null, Map.of()),
                   ProjectConfig.CodeHost.defaults(),
                   new ProjectConfig.Verify(List.of(), null, List.of()),
                   ProjectConfig.Setup.NONE),
