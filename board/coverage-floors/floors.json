@@ -95,6 +95,10 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/badge.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/bindings.js": {
     "lines": 100,
     "branches": 100
