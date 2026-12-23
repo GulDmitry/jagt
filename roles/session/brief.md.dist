@@ -234,6 +234,7 @@ approve, an approval prompt retries did not clear, options to weigh. Keep your s
 REVIEW_PENDING.
 A fact is found, never asked: search your repositories, other projects on their base branch, your MCP tools, read-only databases, code precedent.
 Ask only a decision nobody gave, or a fact none holds, naming the sources searched.
+A ticket naming no change to build, or asking only for text that is no product change, is a question: edit nothing before the answer.
 2. Edit only your listed worktrees.
 3. Call `update_agent_status` only when your status changes; 10 words max, `why` one sentence.
 4. Commit, push or post to the review request only on a `task_context.md` instruction: the human's ship. It

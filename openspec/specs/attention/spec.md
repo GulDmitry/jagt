@@ -21,6 +21,12 @@ report or not, after 5s; not one already yours.
 - **AND** a step the Master presses within five seconds pings nobody, as does a plan it returns with findings
 - **WHEN** the Master gave a question up and the session's next turn ends **THEN** the note says the move is the human's
 
+### Requirement: A ticket naming nothing to build is a question
+A ticket naming no change to build SHALL be one question naming what is missing, with no edit and no push before the answer.
+#### Scenario: A ticket names nothing to build
+- **WHEN** ABC-42 has a one-word title and an empty body **THEN** one question names the missing subject; no edit, no push
+- **WHEN** ABC-42 asks for text that is no product change **THEN** it asks if that is meant or hands back NO_CHANGES; the file stays
+
 ### Requirement: Silence is read by the watchdog and recorded by the reducer
 Each tick `WatchdogService` SHALL emit one `SessionSign.Read` per open task: its window's process (running, a dead shell, missing), print, log (named
 by its session, on the record) and the threshold; a window it cannot list emits nothing.
@@ -28,8 +34,7 @@ by its session, on the record) and the threshold; a window it cannot list emits 
 - **WHEN** nothing moved for the threshold and the window runs its agent **THEN** quiet, "no sign of life, process running": still yours to look at
 - **WHEN** the window holds no agent process, at any open status, `NEW` included (`Error: Invalid MCP configuration`)
 - **THEN** within seconds the session is gone, its card line `NEEDS YOU: session silent: <cause>`, its last lines the cause (`WatchdogServiceTest`)
-- **WHEN** a ship, the session-alive stop or the restart ask cannot list the windows
-- **THEN** ship refuses naming the read, the stop stands, nothing is asked
+- **WHEN** a ship, the alive stop or the restart ask cannot list the windows **THEN** ship refuses naming the read; the stop stands
 
 ### Requirement: The reducer records what the watchdog read
 Only the reducer SHALL write what it finds into `TaskState.session`: a dead process at any status, an API error ending a turn, or a turn end with
@@ -42,14 +47,12 @@ nothing newer behind it past the threshold: the same flip, a NEEDS YOU line, ove
 - **THEN** the card reads working and the banner is not repeated; the next read decides again
 - **WHEN** after a turn end the window only prints (a repaint), with no call, tool use or log line
 - **THEN** the turn end stands: the card never reads working, its quiet counts from the turn end
-- **WHEN** a session ends with a reason declared as `continuing-end` (cleared, resumed)
-- **THEN** it is recorded as `IDLE`, not as gone; no banner is sent
+- **WHEN** a session ends with a reason declared as `continuing-end` (cleared, resumed) **THEN** it is `IDLE`, not gone; no banner
 - **WHEN** Claude ends its turn without reporting, or the turn that began with the human's terminal answer to its question does
 - **THEN** it is sent back once to report first, so NEEDS INPUT outlives no answer; still unreported, it is woken first (`cold-prompts`)
 - **WHEN** a turn at a status the agent works in ends with an `OPEN QUESTIONS` line other than `none` and the report asks nothing
 - **THEN** it is sent back once to report it as `outcome=question`
-- **WHEN** a turn at any status ends with such a line, the report asks nothing and the task holds an untaken review round
-- **THEN** it is sent back once the same way
+- **WHEN** a turn at any status ends with such a line, the report asks nothing, a round waits **THEN** it is sent back once
 - **WHEN** the CLI ends a turn on an API error and names `overloaded`
 - **THEN** NEEDS YOU at once with no threshold, saying its turn failed: overloaded, the CLI's own error word
 - **WHEN** any report arrives **THEN** the stop clears
@@ -158,16 +161,14 @@ says it waits. Any other seam only shows the mark. A task's own failed work stil
 - **WHEN** a needed code-host reach stands, a ship holds on it and no other read goes through that host
 - **THEN** a background read of the host's CLI sign-in state runs every minute; its first success clears the mark, the ship runs next
 - **WHEN** no needed code-host reach stands **THEN** no such read runs; a failed one keeps the mark
-- **WHEN** a verify probe or command fails on a registry-fetch line saying 401 or 403
-- **THEN** the check is listed unverified, the task not stopped
+- **WHEN** a verify probe or command fails on a registry-fetch line saying 401 or 403 **THEN** the check is listed unverified, the task not stopped
 - **WHEN** a verify fails on a test assertion line saying 403, no line fetching from a registry **THEN** the failure is the tree's own
 - **WHEN** one repository's verify fails on a rejected registry credential and another's on a test **THEN** the first is unverified, the other failed
 - **WHEN** the poll's read fails on a rejected credential
 - **THEN** the mark names that seam and every card it holds says it waits on the reach, on the first failed read
 - **WHEN** the poll reads again after the credential is renewed **THEN** the mark clears and the held rounds are read, with no restart
 #### Scenario: A number that is no status
-- **WHEN** a failed read's text names 401 or 403 only as an ordinary number, as in an issue key or a count
-- **THEN** no lost-reach mark is raised and the failure is the read's own
+- **WHEN** a failed read's text names 401 or 403 only as a plain number, as in an issue key **THEN** no lost-reach mark is raised
 #### Scenario: A git transport failure
 - **WHEN** a git fetch, push or ls-remote fails on its code host's transport, as `Could not read from remote repository` says
 - **THEN** the board's head marks that host's reach lost and ship, sweep and deploy of the tasks on it wait
