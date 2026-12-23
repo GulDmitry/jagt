@@ -258,7 +258,7 @@ class ConfigFileTest {
     void namesTheConfiguredCriteriaFieldWithoutItsSurroundingSpaces() {
       ConfigFile.TrackerConfig tracker =
           new ConfigFile.TrackerConfig(
-              null, null, null, null, null, null, null, null, " Acceptance Criteria ", null);
+              null, null, null, null, null, null, null, null, " Acceptance Criteria ", null, null);
 
       assertThat(tracker.criteriaFieldOrBlank()).isEqualTo("Acceptance Criteria");
     }
@@ -522,7 +522,7 @@ class ConfigFileTest {
                               "origin/main", "dev", null),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost(
                               own,
-                              null,
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Naming.NONE,
                               List.of(),
                               List.of(),
                               List.of(),

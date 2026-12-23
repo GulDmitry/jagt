@@ -167,6 +167,7 @@ technical:
       wither-count: { fitness: WitherCountFitness, governs: count, min: 81 }
       guard-is-the-statecharts: { engine: scan, set: all, glob: "**/*Guard.java", except: "**/flow/**,**/dev/jagt/statechart/**", per: name, governs: count, max: 0, hint: "guard is the statechart's transition condition (flow/, dev.jagt.statechart): name a precondition, a check or a boundary (docs/rules/glossary.md)" }
     testability:
+      probe-ignores-allowed-tools: { engine: scan, set: all, glob: "**/assistant/reach/*.java", per: file, regex: "\\.allowedTools\\(\\)", governs: count, max: 0, decision: "0318", hint: "the MCP probe judges the servers the seams name (RequiredMcpServers), never assistant.allowedTools, a tool permission" }
       autowired-fields: { engine: archunit, set: all, kind: field, annotated: org.springframework.beans.factory.annotation.Autowired, governs: annotation, max: 0 }
       instance-state-of-components: { fitness: InstanceStateFitness, governs: count, max: 37 }
       fakes-have-contract: { fitness: FakesHaveContractFitness, governs: count, max: 48, decision: "0304", hint: "a Fake* implementing an interface is used by a concrete subclass of an abstract *ContractTest, the test its real adapter runs; the floor only falls" }

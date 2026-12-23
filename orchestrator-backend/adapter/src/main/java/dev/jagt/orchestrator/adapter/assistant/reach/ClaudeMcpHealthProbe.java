@@ -1,18 +1,24 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
-import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.McpVerdict;
+import dev.jagt.orchestrator.port.agent.RequiredMcpServer;
+import dev.jagt.orchestrator.port.agent.RequiredMcpServers;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.OneLine;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,7 +26,7 @@ import org.springframework.stereotype.Component;
 /**
  * A model whose tool never loaded answers "does not exist" exactly like a host whose item is gone.
  * Empty is NOT established and never "nothing is down" — a probe that could not run would otherwise
- * clear the failure it was called to explain.
+ * clear the failure it was called to explain. Only the servers a seam names are judged.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,12 +37,6 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private static final Duration TIMEOUT = Duration.ofSeconds(25);
 
   /**
-   * A warning line, not an inventory: an install with 20 servers must not push the read's url off
-   * screen.
-   */
-  private static final int MAX_LISTED = 8;
-
-  /**
    * Every probe starts every configured server, so asking again this soon costs seconds and learns
    * nothing.
    */
@@ -45,79 +45,108 @@ class ClaudeMcpHealthProbe implements McpHealth {
   /** The CLI's word for a server that is up. */
   private static final String CONNECTED = "Connected";
 
-  private static final String MCP_PREFIX = "mcp__";
-
   static final String DRIVER = "claude-mcp";
-  static final String HOST = "mcp";
 
   private final ProcessRunner processRunner;
-  private final ClaudeProperties claude;
-  private final AssistantProperties assistant;
+  private final ClaudeMcpSettings settings;
+  private final RequiredMcpServers required;
   private final Reach reach;
   private final HostMachine host;
 
   private Optional<List<Server>> last = Optional.empty();
   private long lastAt;
+  private List<RequiredMcpServer> judgedSet = List.of();
 
   @Override
-  public synchronized Optional<List<String>> brokenServers() {
+  public synchronized McpVerdict verdict() {
     if (Thread.currentThread().isInterrupted()) {
       log.atWarn().setMessage("mcp probe skipped").addKeyValue("cause", "thread interrupted").log();
-      return Optional.empty();
+      return new McpVerdict.Unknown();
+    }
+    List<RequiredMcpServer> named = required.all();
+    if (named.isEmpty()) {
+      clearStanding(Set.of());
+      return new McpVerdict.NoneNamed();
     }
     // `claude mcp list` takes neither --mcp-config nor --strict-mcp-config, so with a declared set
-    // it
-    // reports the servers of a resolution the read never used.
-    if (!assistant.mcpConfig().isBlank()) {
+    // it reports the servers of a resolution the read never used.
+    if (settings.pinsServers()) {
       log.atWarn()
           .setMessage("mcp probe skipped")
           .addKeyValue("cause", "orchestrator.assistant.mcp-config set")
           .addKeyValue("effect", "a failed read gets no server verdict")
-          .addKeyValue(
-              "fix",
-              claude.command()
-                  + " --strict-mcp-config --mcp-config "
-                  + assistant.mcpConfig()
-                  + " --setting-sources "
-                  + assistant.settingSources()
-                  + ", then /mcp: a declared server carries its own login")
+          .addKeyValue("fix", settings.declaringFix())
           .log();
-      return Optional.empty();
+      return new McpVerdict.Unknown();
     }
-    Optional<List<String>> broken =
-        listed().map(all -> broken(all.stream().filter(this::needed).toList()));
-    broken.ifPresent(this::reported);
-    return broken;
-  }
-
-  private boolean needed(Server server) {
-    List<String> named =
-        assistant.allowedTools().stream()
-            .filter(tool -> tool.startsWith(MCP_PREFIX))
-            .map(tool -> tool.substring(MCP_PREFIX.length()).split("__", 2)[0])
-            .toList();
-    String toolPrefix = server.name().replaceAll("[^A-Za-z0-9_-]", "_");
-    return named.isEmpty()
-        || named.stream().anyMatch(glob -> toolPrefix.matches(glob.replace("*", ".*")));
+    if (!named.equals(judgedSet)) {
+      judgedSet = named;
+      lastAt = 0;
+    }
+    return listed().<McpVerdict>map(all -> judged(named, all)).orElseGet(McpVerdict.Unknown::new);
   }
 
   @Override
-  public synchronized Optional<List<String>> brokenServersNow() {
+  public synchronized McpVerdict verdictNow() {
     lastAt = 0;
-    return brokenServers();
+    return verdict();
   }
 
-  private void reported(List<String> broken) {
-    if (broken.isEmpty()) {
-      reach.reached(DRIVER, HOST);
-      return;
+  private McpVerdict judged(List<RequiredMcpServer> named, List<Server> all) {
+    Map<String, List<RequiredMcpServer>> byServer =
+        named.stream()
+            .collect(
+                Collectors.groupingBy(
+                    RequiredMcpServer::server, LinkedHashMap::new, Collectors.toList()));
+    List<String> down = new ArrayList<>();
+    byServer.forEach((server, seams) -> {
+      String status = statusOf(server, all);
+      if (CONNECTED.equals(status)) {
+        reach.reached(DRIVER, server);
+        return;
+      }
+      down.add(server + " (" + status + ")");
+      reach.lost(lost(server, seams, status));
+    });
+    clearStanding(byServer.keySet());
+    return down.isEmpty() ? new McpVerdict.NoneDown() : new McpVerdict.Down(down);
+  }
+
+  private String statusOf(String server, List<Server> all) {
+    if (settings.disables(server)) {
+      return "disabled";
     }
-    reach.lost(
-        new ReachLost(
+    return all.stream()
+        .filter(listed -> listed.name().equals(server))
+        .map(Server::status)
+        .findFirst()
+        .orElse("not listed");
+  }
+
+  private ReachLost lost(String server, List<RequiredMcpServer> seams, String status) {
+    String needs =
+        seams.stream()
+            .map(
+                seam -> seam.project().isBlank() ? seam.seam() : seam.seam() + " " + seam.project())
+            .distinct()
+            .collect(Collectors.joining(", "));
+    ReachNeed need =
+        seams.stream().anyMatch(RequiredMcpServer::holdsWork)
+            ? ReachNeed.NEEDED
+            : ReachNeed.OPTIONAL;
+    return new ReachLost(
             DRIVER,
-            HOST,
-            List.of(claude.command()),
-            "MCP server down: " + String.join(", ", broken)));
+            server,
+            List.of(settings.command()),
+            "MCP server down: " + server + " (" + status + "), read through by " + needs)
+        .withNeed(need);
+  }
+
+  /** A mark of a server no seam names any more, the pre-seam one included, ends here. */
+  private void clearStanding(Set<String> named) {
+    reach.standing().stream()
+        .filter(lost -> DRIVER.equals(lost.driver()) && !named.contains(lost.host()))
+        .forEach(lost -> reach.reached(lost.scope().project(), DRIVER, lost.host()));
   }
 
   /**
@@ -125,7 +154,9 @@ class ClaudeMcpHealthProbe implements McpHealth {
    */
   @Override
   public synchronized Optional<List<String>> servers() {
-    return listed().map(all -> all.stream().map(Server::name).toList());
+    return listed()
+        .map(all ->
+            all.stream().map(Server::name).filter(name -> !settings.disables(name)).toList());
   }
 
   private Optional<List<Server>> listed() {
@@ -138,20 +169,21 @@ class ClaudeMcpHealthProbe implements McpHealth {
   }
 
   private Optional<List<Server>> probe() {
+    String command = settings.command();
     Processes.Result result;
     try {
-      result = processRunner.run(host.temp(), TIMEOUT, List.of(claude.command(), "mcp", "list"));
+      result = processRunner.run(host.temp(), TIMEOUT, List.of(command, "mcp", "list"));
     } catch (Processes.Stopped _) {
       log.atInfo()
           .setMessage("mcp probe stopped with jagt")
-          .addKeyValue("cmd", claude.command() + " mcp list")
+          .addKeyValue("cmd", command + " mcp list")
           .addKeyValue("effect", "no verdict, the next start asks again")
           .log();
       return Optional.empty();
     } catch (Processes.CommandFailed e) {
       log.atError()
           .setMessage("mcp probe failed")
-          .addKeyValue("cmd", claude.command() + " mcp list")
+          .addKeyValue("cmd", command + " mcp list")
           .addKeyValue("cause", e.toString())
           .log();
       return Optional.empty();
@@ -159,7 +191,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
     if (result.exitCode() != 0) {
       log.atError()
           .setMessage("mcp probe failed")
-          .addKeyValue("cmd", claude.command() + " mcp list")
+          .addKeyValue("cmd", command + " mcp list")
           .addKeyValue("exit", result.exitCode())
           .addKeyValue(
               "cause",
@@ -179,27 +211,12 @@ class ClaudeMcpHealthProbe implements McpHealth {
     if (servers.isEmpty()) {
       log.atError()
           .setMessage("mcp probe listed no server")
-          .addKeyValue("cmd", claude.command() + " mcp list")
+          .addKeyValue("cmd", command + " mcp list")
           .addKeyValue("cause", OneLine.clipped(result.stdout()))
           .log();
       return Optional.empty();
     }
-    return Optional.of(
-        servers.stream().filter(server -> !claude.disablesServer(server.name())).toList());
-  }
-
-  private static List<String> broken(List<Server> servers) {
-    List<String> broken =
-        servers.stream()
-            .filter(server -> !CONNECTED.equals(server.status()))
-            .map(Server::toString)
-            .toList();
-    if (broken.size() <= MAX_LISTED) {
-      return broken;
-    }
-    List<String> capped = new ArrayList<>(broken.subList(0, MAX_LISTED));
-    capped.add("and " + (broken.size() - MAX_LISTED) + " more");
-    return capped;
+    return Optional.of(servers);
   }
 
   /**
@@ -233,11 +250,5 @@ class ClaudeMcpHealthProbe implements McpHealth {
     return -1;
   }
 
-  private record Server(String name, String status) {
-
-    @Override
-    public String toString() {
-      return name + " (" + status + ")";
-    }
-  }
+  private record Server(String name, String status) {}
 }

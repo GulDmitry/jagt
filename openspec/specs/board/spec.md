@@ -132,10 +132,8 @@ stands until a read through that seam succeeds.
 - **WHEN** the code host's CLI is signed out of `git.example.invalid` while ABC-42 and ABC-43 are deployed
 - **THEN** no card stops; the header says the CLI is not logged in there, its hover the driver's login command
 - **WHEN** a code-host read fails on an expired token **THEN** the head shows the mark naming driver and host, and no card stops
-- **WHEN** a read through an optional seam (error tracker, notification channel, tracker intake) fails on one
-- **THEN** the mark shows with its row optional, and every task's work goes on
-- **WHEN** a seam rejects a credential jagt read from an environment variable
-- **THEN** the hover names the variable and says jagt reads it at start, so a restart applies the renewed value
+- **WHEN** a read through an optional seam (error tracker, notification channel, tracker intake) fails on one **THEN** the mark shows with its row optional, and every task's work goes on
+- **WHEN** a seam rejects a credential jagt read from an environment variable **THEN** the hover names the variable and says jagt reads it at start, so a restart applies the renewed value
 - **WHEN** the next read through that seam succeeds **THEN** the mark clears and every held step runs, with no restart
 - **WHEN** three reaches stand lost in two projects and two seams
 - **THEN** one mark with count 3, its hover listing each row's project, seam, host, cause and fix
@@ -146,13 +144,14 @@ stands until a read through that seam succeeds.
 #### Scenario: The human presses the mark, an MCP server or the release feed is down
 - **WHEN** the human signs in through the mark **THEN** the next deploy read through that CLI on that host clears it, no restart
 - **WHEN** the CLI is not installed **THEN** the mark names it and is not pressable
-- **WHEN** the human presses the mark
-- **THEN** the dialog shows the full error as selectable text, a copy of it pastes the same text, and it stays while the pointer moves
-- **WHEN** a failed read finds an MCP server down
-- **THEN** the mark opens `claude` as the Session tab's login window, `say` types `/mcp`; a minutely read finding all connected clears it
+- **WHEN** the human presses the mark **THEN** the dialog shows the full error as selectable text, a copy of it pastes the same text, and it stays while the pointer moves
+- **WHEN** a failed read finds an MCP server down **THEN** the mark opens `claude` as the Session tab's login window, `say` types `/mcp`; a minutely read finding all connected clears it
 - **WHEN** a release check cannot read the feed **THEN** the head mark names its driver and host, and the next good read clears it
-- **WHEN** `assistant.allowedTools` names the servers reads use and the CLI lists another needing a login **THEN** the header shows no mark
 - **WHEN** a read starts while an account's MCP connector is still connecting **THEN** the read waits for it, and the header shows no mark
+#### Scenario: An unused MCP server is not a lost reach
+- **WHEN** a seam names its MCP server and the CLI lists others needing a login; **THEN** the header shows no mark
+- **WHEN** the server a seam names needs a login; **THEN** the mark names the seam and the server, and that seam's work is held
+- **WHEN** no seam names a server and a read fails; **THEN** the read shows its server and cause, and the header shows no mark
 
 ### Requirement: A login jagt opens shows its code whole
 A login jagt opens SHALL open no browser: the board shows the login's one-time code and device URL whole.

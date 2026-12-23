@@ -2,7 +2,9 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -13,9 +15,13 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
+import dev.jagt.orchestrator.port.agent.McpVerdict;
+import dev.jagt.orchestrator.port.agent.RequiredMcpServer;
+import dev.jagt.orchestrator.port.agent.RequiredMcpServers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -27,9 +33,9 @@ import org.junit.jupiter.api.Test;
 class ClaudeMcpHealthProbeTest {
 
   @Nested
-  class ReachVerdicts {
+  class NamedServers {
     @Test
-    void namesEveryServerReadCannotUseAndNoneItCan() {
+    void namesEveryNamedServerThatIsNotConnected() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -38,195 +44,430 @@ class ClaudeMcpHealthProbeTest {
                   """
                   Checking MCP server health...
                   context7: npx -y @upstash/context7-mcp - ✔ Connected
-                  plugin:acme:gitlab: sh -c exec docker run -i --rm acme/gitlab-mcp - ✘ Failed to connect \
+                  acme gitlab: sh -c exec docker run -i --rm acme/gitlab-mcp - ✘ Failed to connect \
                   — -32000: Connection closed
                   acme tracker: https://mcp.example.com/mcp (HTTP) - ! Needs authentication
                   """,
                   ""));
-
-      var broken =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .brokenServers();
-
-      assertThat(broken)
-          .contains(
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(
               List.of(
-                  "plugin:acme:gitlab (Failed to connect)", "acme tracker (Needs authentication)"));
-    }
+                  new RequiredMcpServer("codeHost", "web", "acme gitlab"),
+                  new RequiredMcpServer("tracker", "", "acme tracker")));
 
-    @Test
-    void judgesOnlyServersTheAllowedToolsName() {
-      ProcessRunner runner = mock(ProcessRunner.class);
-      when(runner.run(any(Path.class), any(Duration.class), any()))
-          .thenReturn(
-              new Processes.Result(
-                  0,
-                  """
-                  claude.ai gitlab: https://mcp.example.com/gitlab - ! Needs authentication
-                  claude.ai Chat: https://mcp.example.com/chat - ! Needs authentication
-                  """,
-                  ""));
-
-      var broken =
+      var verdict =
           new ClaudeMcpHealthProbe(
                   runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty().withAllowedTools(List.of("mcp__claude_ai_gitlab")),
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
                   mock(Reach.class),
                   FakeHost.machine())
-              .brokenServers();
+              .verdict();
 
-      assertThat(broken).contains(List.of("claude.ai gitlab (Needs authentication)"));
+      assertThat(verdict)
+          .isEqualTo(
+              new McpVerdict.Down(
+                  List.of(
+                      "acme gitlab (Failed to connect)", "acme tracker (Needs authentication)")));
     }
 
     @Test
-    void clearsTheReachLossWhenOnlyAnUnneededServerIsDown() {
+    void marksNoReachLostForUnusedServersNeedingALogin() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
                   0,
                   """
-                  claude.ai gitlab: https://mcp.example.com/gitlab - ✔ Connected
-                  claude.ai Chat: https://mcp.example.com/chat - ! Needs authentication
+                  acme gitlab: https://mcp.example.com/gitlab - ✔ Connected
+                  s1: https://mcp.example.com/1 - ! Needs authentication
+                  s2: https://mcp.example.com/2 - ! Needs authentication
+                  s3: https://mcp.example.com/3 - ! Needs authentication
+                  s4: https://mcp.example.com/4 - ! Needs authentication
+                  s5: https://mcp.example.com/5 - ! Needs authentication
+                  s6: https://mcp.example.com/6 - ! Needs authentication
                   """,
                   ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       Reach reach = mock(Reach.class);
 
-      new ClaudeMcpHealthProbe(
-              runner,
-              ClaudeProperties.defaults(),
-              AssistantProperties.empty().withAllowedTools(List.of("mcp__claude_ai_gitlab")),
-              reach,
-              FakeHost.machine())
-          .brokenServers();
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
+                  reach,
+                  FakeHost.machine())
+              .verdict();
 
-      verify(reach).reached(ClaudeMcpHealthProbe.DRIVER, ClaudeMcpHealthProbe.HOST);
+      assertThat(verdict).isEqualTo(new McpVerdict.NoneDown());
+      verify(reach, never()).lost(any());
     }
 
     @Test
-    void marksReachLostWithItsLoginWhenOneServerIsDown() {
+    void holdsTheCodeHostsWorkWhenItsServerNeedsALogin() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
-                  0,
-                  "acme tracker: https://mcp.example.com/mcp (HTTP) - ! Needs authentication\n",
-                  ""));
+                  0, "acme gitlab: https://mcp.example.com/gitlab - ! Needs authentication\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       Reach reach = mock(Reach.class);
 
       new ClaudeMcpHealthProbe(
               runner,
-              ClaudeProperties.defaults(),
-              AssistantProperties.empty(),
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
               reach,
               FakeHost.machine())
-          .brokenServers();
+          .verdict();
 
       verify(reach)
           .lost(
               new ReachLost(
-                  "claude-mcp",
-                  "mcp",
-                  List.of("claude"),
-                  "MCP server down: acme tracker (Needs authentication)"));
+                      "claude-mcp",
+                      "acme gitlab",
+                      List.of("claude"),
+                      "MCP server down: acme gitlab (Needs authentication),"
+                          + " read through by codeHost web")
+                  .withNeed(ReachNeed.NEEDED));
     }
 
     @Test
-    void clearsTheReachLossWhenEveryServerIsConnected() {
+    void onlyShowsTheTrackersLossWithoutHoldingWork() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0, "acme tracker: https://mcp.example.com/mcp - ! Needs authentication\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
+      Reach reach = mock(Reach.class);
+
+      new ClaudeMcpHealthProbe(
+              runner,
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
+              reach,
+              FakeHost.machine())
+          .verdict();
+
+      verify(reach)
+          .lost(
+              new ReachLost(
+                      "claude-mcp",
+                      "acme tracker",
+                      List.of("claude"),
+                      "MCP server down: acme tracker (Needs authentication), read through by tracker")
+                  .withNeed(ReachNeed.OPTIONAL));
+    }
+
+    @Test
+    void clearsTheMarkOfAServerThatIsConnected() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+      Reach reach = mock(Reach.class);
+
+      new ClaudeMcpHealthProbe(
+              runner,
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
+              reach,
+              FakeHost.machine())
+          .verdict();
+
+      verify(reach).reached("claude-mcp", "acme gitlab");
+    }
+
+    @Test
+    void clearsTheMarkOfAServerNoSeamNamesAnyMore() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+      Reach reach = mock(Reach.class);
+      when(reach.standing())
+          .thenReturn(
+              List.of(new ReachLost("claude-mcp", "mcp", List.of("claude"), "MCP server down")));
+
+      new ClaudeMcpHealthProbe(
+              runner,
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
+              reach,
+              FakeHost.machine())
+          .verdict();
+
+      verify(reach).reached("", "claude-mcp", "mcp");
+    }
+
+    @Test
+    void reportsANamedServerTheCliDoesNotListAsDown() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
                   0, "context7: npx -y @upstash/context7-mcp - ✔ Connected\n", ""));
-      Reach reach = mock(Reach.class);
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .verdict();
+
+      assertThat(verdict).isEqualTo(new McpVerdict.Down(List.of("acme gitlab (not listed)")));
+    }
+
+    @Test
+    void reportsANamedServerOfADisabledPluginAsDisabled() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  "plugin:acme-tracker:tracker: https://mcp.example.com/mcp - ✔ Connected\n",
+                  ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("tracker", "", "plugin:acme-tracker:tracker")));
+
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(
+                      new ClaudeProperties("", "", "", List.of("acme-tracker@market")),
+                      AssistantProperties.empty()),
+                  required,
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .verdict();
+
+      assertThat(verdict)
+          .isEqualTo(new McpVerdict.Down(List.of("plugin:acme-tracker:tracker (disabled)")));
+    }
+
+    @Test
+    void readsTheNamesAgainstTheListOfTheCliInUse() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
       new ClaudeMcpHealthProbe(
               runner,
-              ClaudeProperties.defaults(),
-              AssistantProperties.empty(),
-              reach,
+              new ClaudeMcpSettings(
+                  new ClaudeProperties("other-cli", "", "", List.of()),
+                  AssistantProperties.empty()),
+              required,
+              mock(Reach.class),
               FakeHost.machine())
-          .brokenServers();
+          .verdict();
 
-      verify(reach).reached("claude-mcp", "mcp");
+      verify(runner)
+          .run(any(Path.class), any(Duration.class), eq(List.of("other-cli", "mcp", "list")));
     }
+  }
 
+  @Nested
+  class NothingNamed {
     @Test
-    void reportsProbeThatFailedAsUnknownRatherThanAsNothingBeingDown() {
+    void judgesNoServerAndAsksTheCliNothing() {
       ProcessRunner runner = mock(ProcessRunner.class);
-      when(runner.run(any(Path.class), any(Duration.class), any()))
-          .thenReturn(new Processes.Result(1, "", "claude: command not found"));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all()).thenReturn(List.of());
 
-      var broken =
+      var verdict =
           new ClaudeMcpHealthProbe(
                   runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
                   mock(Reach.class),
                   FakeHost.machine())
-              .brokenServers();
+              .verdict();
 
-      assertThat(broken).isEmpty();
+      assertThat(verdict).isEqualTo(new McpVerdict.NoneNamed());
+      verifyNoInteractions(runner);
     }
 
     @Test
-    void probeStoppedWithJagtLogsNoError() {
+    void ignoresServersTheAllowedToolsName() {
       ProcessRunner runner = mock(ProcessRunner.class);
-      when(runner.run(any(Path.class), any(Duration.class), any()))
-          .thenThrow(new Processes.Stopped(List.of("claude", "mcp", "list")));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all()).thenReturn(List.of());
 
-      try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
-        new ClaudeMcpHealthProbe(
-                runner,
-                ClaudeProperties.defaults(),
-                AssistantProperties.empty(),
-                mock(Reach.class),
-                FakeHost.machine())
-            .brokenServers();
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(
+                      ClaudeProperties.defaults(),
+                      AssistantProperties.empty()
+                          .withAllowedTools(List.of("mcp__claude_ai_gitlab"))),
+                  required,
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .verdict();
 
-        assertThat(log.events()).extracting(ILoggingEvent::getLevel).doesNotContain(Level.ERROR);
-      }
+      assertThat(verdict).isEqualTo(new McpVerdict.NoneNamed());
+      verifyNoInteractions(runner);
+    }
+
+    @Test
+    void clearsEveryStandingMarkOfTheProbe() {
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all()).thenReturn(List.of());
+      Reach reach = mock(Reach.class);
+      when(reach.standing())
+          .thenReturn(
+              List.of(
+                  new ReachLost("claude-mcp", "acme gitlab", List.of("claude"), "down"),
+                  new ReachLost("gh", "git.example.invalid", List.of(), "signed out")));
+
+      new ClaudeMcpHealthProbe(
+              mock(ProcessRunner.class),
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
+              reach,
+              FakeHost.machine())
+          .verdict();
+
+      verify(reach).reached("", "claude-mcp", "acme gitlab");
+      verify(reach, never()).reached("", "gh", "git.example.invalid");
     }
   }
 
   @Nested
   class UnknownAnswers {
     @Test
-    void reportsOutputThatNamesNoServerAsUnknownRatherThanAsNothingBeingDown() {
+    void reportsAProbeThatFailedAsUnknownRatherThanAsNothingBeingDown() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(new Processes.Result(1, "", "claude: command not found"));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .verdict();
+
+      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
+    }
+
+    @Test
+    void logsNoErrorForAProbeStoppedWithJagt() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenThrow(new Processes.Stopped(List.of("claude", "mcp", "list")));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+
+      try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
+        new ClaudeMcpHealthProbe(
+                runner,
+                new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                required,
+                mock(Reach.class),
+                FakeHost.machine())
+            .verdict();
+
+        assertThat(log.events()).extracting(ILoggingEvent::getLevel).doesNotContain(Level.ERROR);
+      }
+    }
+
+    @Test
+    void reportsOutputNamingNoServerAsUnknownRatherThanAsNothingBeingDown() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
                   0, "No MCP servers configured. Use `claude mcp add` to add one.", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
 
-      var broken =
+      var verdict =
           new ClaudeMcpHealthProbe(
                   runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
                   mock(Reach.class),
                   FakeHost.machine())
-              .brokenServers();
+              .verdict();
 
-      assertThat(broken).isEmpty();
+      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
     }
 
     @Test
-    void namesTheLoginDeclaredServerNeedsWhereItCannotJudgeOne() {
+    void refusesToJudgeServersThatAreDeclaredRatherThanResolvedByTheCli() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+
+      var verdict =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  new ClaudeMcpSettings(
+                      ClaudeProperties.defaults(),
+                      AssistantProperties.empty()
+                          .withMcpConfig("{\"mcpServers\":{\"acme\":{\"command\":\"x\"}}}")),
+                  required,
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .verdict();
+
+      assertThat(verdict).isEqualTo(new McpVerdict.Unknown());
+      verifyNoInteractions(runner);
+    }
+
+    @Test
+    void namesTheLoginADeclaredServerNeedsWhereItCannotJudgeOne() {
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
+
       try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
         new ClaudeMcpHealthProbe(
                 mock(ProcessRunner.class),
-                ClaudeProperties.defaults(),
-                AssistantProperties.empty().withMcpConfig("/opt/acme/servers.json"),
+                new ClaudeMcpSettings(
+                    ClaudeProperties.defaults(),
+                    AssistantProperties.empty().withMcpConfig("/opt/acme/servers.json")),
+                required,
                 mock(Reach.class),
                 FakeHost.machine())
-            .brokenServers();
+            .verdict();
 
         assertThat(log.events())
             .filteredOn(event -> "mcp probe skipped".equals(event.getMessage()))
@@ -238,27 +479,12 @@ class ClaudeMcpHealthProbeTest {
                     + " its own login");
       }
     }
+  }
 
+  @Nested
+  class ServerListing {
     @Test
-    void refusesToJudgeServersThatAreDeclaredRatherThanResolvedByTheCli() {
-      ProcessRunner runner = mock(ProcessRunner.class);
-
-      var broken =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty()
-                      .withMcpConfig("{\"mcpServers\":{\"acme\":{\"command\":\"x\"}}}"),
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .brokenServers();
-
-      assertThat(broken).isEmpty();
-      verifyNoInteractions(runner);
-    }
-
-    @Test
-    void readsTheVerdictOfServerWhoseFailureDetailItselfHoldsDash() {
+    void readsTheVerdictOfAServerWhoseFailureDetailItselfHoldsADash() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -268,17 +494,21 @@ class ClaudeMcpHealthProbeTest {
                   acme tracker: https://mcp.example.com/mcp (HTTP) - ✘ Failed to connect — HTTP 401 - unauthorized
                   """,
                   ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
 
-      var broken =
+      var verdict =
           new ClaudeMcpHealthProbe(
                   runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  required,
                   mock(Reach.class),
                   FakeHost.machine())
-              .brokenServers();
+              .verdict();
 
-      assertThat(broken).contains(List.of("acme tracker (Failed to connect)"));
+      assertThat(verdict)
+          .isEqualTo(new McpVerdict.Down(List.of("acme tracker (Failed to connect)")));
     }
 
     @Test
@@ -287,29 +517,55 @@ class ClaudeMcpHealthProbeTest {
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
               new Processes.Result(
-                  0,
-                  """
-                  context7: npx -y @upstash/context7-mcp - ✔ Connected
-                  """,
-                  ""));
+                  0, "acme gitlab: https://mcp.example.com/gitlab - ✔ Connected\n", ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
       var probe =
           new ClaudeMcpHealthProbe(
               runner,
-              ClaudeProperties.defaults(),
-              AssistantProperties.empty(),
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
               mock(Reach.class),
               FakeHost.machine());
 
-      probe.brokenServers();
+      probe.verdict();
       var servers = probe.servers();
 
-      assertThat(servers).contains(List.of("context7"));
+      assertThat(servers).contains(List.of("acme gitlab"));
       verify(runner, times(1)).run(any(Path.class), any(Duration.class), any());
     }
-  }
 
-  @Nested
-  class ServerListing {
+    @Test
+    void asksTheCliAgainWhenTheNamedSetChanged() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  acme gitlab: https://mcp.example.com/gitlab - ✔ Connected
+                  acme tracker: https://mcp.example.com/mcp - ✔ Connected
+                  """,
+                  ""));
+      RequiredMcpServers required = mock(RequiredMcpServers.class);
+      when(required.all())
+          .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")))
+          .thenReturn(List.of(new RequiredMcpServer("tracker", "", "acme tracker")));
+      var probe =
+          new ClaudeMcpHealthProbe(
+              runner,
+              new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+              required,
+              mock(Reach.class),
+              FakeHost.machine());
+
+      probe.verdict();
+      probe.verdict();
+
+      verify(runner, times(2)).run(any(Path.class), any(Duration.class), any());
+    }
+
     @Test
     void listsEveryServerTheCliKnowsByNameConnectedOrNot() {
       ProcessRunner runner = mock(ProcessRunner.class);
@@ -326,8 +582,8 @@ class ClaudeMcpHealthProbeTest {
       var servers =
           new ClaudeMcpHealthProbe(
                   runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
+                  new ClaudeMcpSettings(ClaudeProperties.defaults(), AssistantProperties.empty()),
+                  mock(RequiredMcpServers.class),
                   mock(Reach.class),
                   FakeHost.machine())
               .servers();
@@ -336,92 +592,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void listsAllEightBrokenServersWithoutMoreLine() {
-      ProcessRunner runner = mock(ProcessRunner.class);
-      when(runner.run(any(Path.class), any(Duration.class), any()))
-          .thenReturn(
-              new Processes.Result(
-                  0,
-                  """
-                  s1: cmd - ✘ Failed to connect
-                  s2: cmd - ✘ Failed to connect
-                  s3: cmd - ✘ Failed to connect
-                  s4: cmd - ✘ Failed to connect
-                  s5: cmd - ✘ Failed to connect
-                  s6: cmd - ✘ Failed to connect
-                  s7: cmd - ✘ Failed to connect
-                  s8: cmd - ✘ Failed to connect
-                  """,
-                  ""));
-
-      var broken =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .brokenServers();
-
-      assertThat(broken)
-          .contains(
-              List.of(
-                  "s1 (Failed to connect)",
-                  "s2 (Failed to connect)",
-                  "s3 (Failed to connect)",
-                  "s4 (Failed to connect)",
-                  "s5 (Failed to connect)",
-                  "s6 (Failed to connect)",
-                  "s7 (Failed to connect)",
-                  "s8 (Failed to connect)"));
-    }
-
-    @Test
-    void capsTheBrokenListAtEightAndCountsTheRest() {
-      ProcessRunner runner = mock(ProcessRunner.class);
-      when(runner.run(any(Path.class), any(Duration.class), any()))
-          .thenReturn(
-              new Processes.Result(
-                  0,
-                  """
-                  s1: cmd - ✘ Failed to connect
-                  s2: cmd - ✘ Failed to connect
-                  s3: cmd - ✘ Failed to connect
-                  s4: cmd - ✘ Failed to connect
-                  s5: cmd - ✘ Failed to connect
-                  s6: cmd - ✘ Failed to connect
-                  s7: cmd - ✘ Failed to connect
-                  s8: cmd - ✘ Failed to connect
-                  s9: cmd - ✘ Failed to connect
-                  s10: cmd - ✘ Failed to connect
-                  """,
-                  ""));
-
-      var broken =
-          new ClaudeMcpHealthProbe(
-                  runner,
-                  ClaudeProperties.defaults(),
-                  AssistantProperties.empty(),
-                  mock(Reach.class),
-                  FakeHost.machine())
-              .brokenServers();
-
-      assertThat(broken)
-          .contains(
-              List.of(
-                  "s1 (Failed to connect)",
-                  "s2 (Failed to connect)",
-                  "s3 (Failed to connect)",
-                  "s4 (Failed to connect)",
-                  "s5 (Failed to connect)",
-                  "s6 (Failed to connect)",
-                  "s7 (Failed to connect)",
-                  "s8 (Failed to connect)",
-                  "and 2 more"));
-    }
-
-    @Test
-    void ignoresServersOfDisabledPluginSoTheyNeverMarkTheBoard() {
+    void leavesServersOfADisabledPluginOutOfTheList() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -432,19 +603,19 @@ class ClaudeMcpHealthProbeTest {
                   context7: npx -y @upstash/context7-mcp - ✔ Connected
                   """,
                   ""));
-      Reach reach = mock(Reach.class);
 
-      var broken =
+      var servers =
           new ClaudeMcpHealthProbe(
                   runner,
-                  new ClaudeProperties("", "", "", List.of("acme-tracker@market")),
-                  AssistantProperties.empty(),
-                  reach,
+                  new ClaudeMcpSettings(
+                      new ClaudeProperties("", "", "", List.of("acme-tracker@market")),
+                      AssistantProperties.empty()),
+                  mock(RequiredMcpServers.class),
+                  mock(Reach.class),
                   FakeHost.machine())
-              .brokenServers();
+              .servers();
 
-      assertThat(broken).contains(List.of());
-      verify(reach).reached("claude-mcp", "mcp");
+      assertThat(servers).contains(List.of("context7"));
     }
   }
 }

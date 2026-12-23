@@ -111,7 +111,7 @@ class ReviewReaderTest {
 
     paid.readRequest("https://other.example.com/g/p/-/merge_requests/7");
 
-    verify(mcp).brokenServers();
+    verify(mcp).verdict();
   }
 
   @Test
@@ -124,7 +124,7 @@ class ReviewReaderTest {
 
     paid.readRequest("https://other.example.com/g/p/-/merge_requests/7");
 
-    verify(mcp, never()).brokenServers();
+    verify(mcp, never()).verdict();
   }
 
   @Test

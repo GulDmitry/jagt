@@ -106,7 +106,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **Nothing below `flow/` decides a status.** `withStatus` lives in `flow/` and the record implementing it (`FlowDoorsFitness`).
 - **Only `adapter/` names an OS or a vendor.** `core/` imports no Spring.
 - **Every third-party service or technology is a seam chosen in `jagt.yml`**: a port, a driver per vendor, a key with a
-  default — never guessed from a name, a URL or a host ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
+  default, its MCP server named; never guessed from a name or host ([0318](docs/decisions/0318-an-mcp-server-is-named-on-its-seam.md)).
 - **jagt's own reach failing is the board's, never a card's**: one mark on the board's head; only a task's own failure stops it.
   Lombok: [`lombok.md`](docs/rules/style/lombok.md) alone.
 - **The board has no build step, no CDN and no external asset** ([`docs/rules/design.md`](docs/rules/design.md)).
