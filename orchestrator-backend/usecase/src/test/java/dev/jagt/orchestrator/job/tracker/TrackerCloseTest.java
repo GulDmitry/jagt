@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,21 +45,24 @@ class TrackerCloseTest {
 
   @Test
   void closesTaskWhoseItemLandedAndWhoseWorktreeHoldsNothingUncommitted() {
-    when(changes.uncommitted(task)).thenReturn(Optional.of(false));
+    when(changes.snapshot(task)).thenReturn(Map.of("proj", repoChange("proj").build()));
 
     assertThat(close.closes("ABC-42", task)).isTrue();
   }
 
   @Test
   void refusesToCloseOverWorkNobodyHasCommitted() {
-    when(changes.uncommitted(task)).thenReturn(Optional.of(true));
+    when(changes.snapshot(task))
+        .thenReturn(Map.of("proj", repoChange("proj").withTrackedChanged(true).build()));
 
     assertThat(close.closes("ABC-42", task)).isFalse();
   }
 
   @Test
-  void refusesToCloseWhenGitCouldNotSayWhatTheWorktreeHolds() {
-    when(changes.uncommitted(task)).thenReturn(Optional.empty());
+  void refusesToCloseWhenGitCouldNotSayWhatOneWorktreeHolds() {
+    when(changes.snapshot(task))
+        .thenReturn(
+            Map.of("proj", repoChange("proj").build(), "web", repoChange("web").unreadable()));
 
     assertThat(close.closes("ABC-42", task)).isFalse();
   }
@@ -67,7 +72,7 @@ class TrackerCloseTest {
     when(tickets.read("ABC-42")).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
 
     assertThat(close.closes("ABC-42", task)).isFalse();
-    verify(changes, never()).uncommitted(any());
+    verify(changes, never()).snapshot(any());
   }
 
   @Test
@@ -87,7 +92,7 @@ class TrackerCloseTest {
     when(workflow.closesWork(waiting)).thenReturn(false);
 
     assertThat(close.closes("ABC-42", task)).isFalse();
-    verify(changes, never()).uncommitted(any());
+    verify(changes, never()).snapshot(any());
   }
 
   @Test

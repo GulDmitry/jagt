@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -98,7 +99,7 @@ class DebugToolsTest {
         String name,
         Audience audience,
         Effect effect,
-        Schema schema,
+        Function<@Nullable String, Schema> schema,
         Class<T> message,
         BiFunction<T, @Nullable String, MessageContext> context,
         MessageHandler<T> handler) {

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.event.Level;
@@ -140,7 +141,7 @@ public final class McpProtocolService implements McpToolRegistry {
       String name,
       Audience audience,
       Effect effect,
-      Schema schema,
+      Function<@Nullable String, Schema> schema,
       Class<T> message,
       BiFunction<T, @Nullable String, MessageContext> context,
       MessageHandler<T> handler) {

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -30,14 +31,12 @@ final class ToolCatalog implements McpToolRegistry {
       String name,
       Audience audience,
       Effect effect,
-      Schema schema,
+      Function<@Nullable String, Schema> schema,
       Class<T> message,
       BiFunction<T, @Nullable String, MessageContext> context,
       MessageHandler<T> handler) {
     ToolHandler tool = MessageTool.of(mapper, name, audience, message, context, handler);
-    if (tools.putIfAbsent(
-            name, new ToolSpec(name, audience, effect, mapper.readTree(schema.json()), tool))
-        != null) {
+    if (tools.putIfAbsent(name, new ToolSpec(name, audience, effect, schema, tool)) != null) {
       throw new IllegalStateException("Two MCP tool groups both declare '" + name + "'");
     }
   }
@@ -59,11 +58,12 @@ final class ToolCatalog implements McpToolRegistry {
     tools.values().stream()
         .filter(spec -> spec.audience().admits(callerTaskId))
         .forEach(spec -> {
+          ObjectNode schema =
+              (ObjectNode) mapper.readTree(spec.schemaFor().apply(callerTaskId).json());
           ObjectNode tool = list.addObject();
           tool.put("name", spec.name());
-          tool.put("description", spec.schema().path("description").asString(""));
+          tool.put("description", schema.path("description").asString(""));
           tool.putObject("annotations").put("readOnlyHint", spec.effect() == Effect.REPORTS);
-          ObjectNode schema = (ObjectNode) spec.schema().deepCopy();
           schema.remove("description");
           tool.set("inputSchema", schema);
         });
@@ -71,5 +71,9 @@ final class ToolCatalog implements McpToolRegistry {
   }
 
   record ToolSpec(
-      String name, Audience audience, Effect effect, JsonNode schema, ToolHandler handler) {}
+      String name,
+      Audience audience,
+      Effect effect,
+      Function<@Nullable String, Schema> schemaFor,
+      ToolHandler handler) {}
 }

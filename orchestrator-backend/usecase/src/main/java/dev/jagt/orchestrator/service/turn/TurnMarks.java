@@ -9,10 +9,7 @@ import java.util.HexFormat;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * The marks a turn carries on its task: the Master's, the ship's tree and the refused reply's
- * close.
- */
+/** The marks a turn carries on its task: the Master's and the ship's tree. */
 @Component
 @RequiredArgsConstructor
 public class TurnMarks {
@@ -21,16 +18,6 @@ public class TurnMarks {
   public static final String PRESSED_SHIP = "press:ship";
 
   private final StateService stateService;
-
-  /**
-   * A reply refused stops its task first, and a stopped task's turn is the human's whatever the
-   * Master's profile.
-   */
-  public void refused(String taskId) {
-    stateService.reduce(
-        stateService.canonicalTaskId(taskId),
-        (reducer, task) -> reducer.turns().turnClosed(task, task.standing().lastActiveAt()));
-  }
 
   public void left(String taskId, String step) {
     stateService.reduce(

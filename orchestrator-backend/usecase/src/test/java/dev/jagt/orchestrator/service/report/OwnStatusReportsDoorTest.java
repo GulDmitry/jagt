@@ -1,35 +1,31 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAllowedRepliesBuilder.allowedReplies;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.config.role.brief.SessionCases;
-import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.journal.MissLog;
+import dev.jagt.orchestrator.service.report.reply.RefusedReplies;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
-import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class OwnStatusReportsDoorTest {
 
@@ -49,6 +45,7 @@ class OwnStatusReportsDoorTest {
   private final MessageContexts contexts = mock(MessageContexts.class);
   private final ReportEffects effects = mock(ReportEffects.class);
   private final ProtectedHandBack protectedPaths = mock(ProtectedHandBack.class);
+  private final RefusedReplies refused = mock(RefusedReplies.class);
 
   @TempDir private Path root;
 
@@ -58,22 +55,14 @@ class OwnStatusReportsDoorTest {
   @BeforeEach
   void wireDoor() {
     state = stateService().withRoot(root).build();
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults().withRoot(root.toString()).withData(root.toString()),
-            FakeHost.machine());
-    ReplyDoor realDoor =
-        new ReplyDoor(
-            new SessionCases(paths),
-            state,
-            new MissLog(new JsonMapper(), paths.recordPaths(), new FakeClock()));
     doorReports =
         new OwnStatusReports(
             state,
             due,
             statusReports,
             contexts,
-            new ReportFollowUps(realDoor, effects, protectedPaths));
+            new ReportFollowUps(
+                allowedReplies().withRoot(root).build(state), refused, effects, protectedPaths));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.DEPLOYED)
@@ -131,29 +120,34 @@ class OwnStatusReportsDoorTest {
   }
 
   @Test
-  void refusesReplyNoCaseOfTheOpenTurnsStepTakesAndAppliesNothing() throws Exception {
+  void judgesReplyNoCaseOfTheOpenTurnsStepTakesAsRefusedAndRecordsIt() throws Exception {
 
     Files.createDirectories(root.resolve("roles/session"));
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
+    when(contexts.sessionContextFor("ABC-42")).thenReturn(MessageContext.NONE);
+    when(effects.judged(any())).thenAnswer(call -> call.getArgument(0));
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "fixed", null, null, Map.of());
 
-    assertThatThrownBy(() -> doorReports.report(handBack, "ABC-42"))
-        .isInstanceOfSatisfying(
-            Refusal.class, refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.STATE));
-    verify(statusReports, never()).report(handBack, "ABC-42");
+    MessageContext judged = doorReports.contextFor(handBack, "ABC-42");
+
+    assertThat(judged.allows(TaskStatus.REVIEW_PENDING, AgentReport.PLAIN)).isFalse();
+    verify(refused).refused(eq("ABC-42"), eq(TaskStatus.DEPLOYED), any(), eq(judged.allowed()));
   }
 
   @Test
-  void stopsTheTaskForTheHumanOnReplyNoCaseTakes() throws Exception {
+  void recordsNoRefusalForReplyTheCaseOfTheOpenTurnsStepTakes() throws Exception {
 
     Files.createDirectories(root.resolve("roles/session"));
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    AgentStatusMessage handBack =
-        new AgentStatusMessage("REVIEW_PENDING", "fixed", null, null, Map.of());
+    when(contexts.sessionContextFor("ABC-42")).thenReturn(MessageContext.NONE);
+    when(effects.judged(any())).thenAnswer(call -> call.getArgument(0));
+    AgentStatusMessage broke =
+        new AgentStatusMessage("IN_PROGRESS", "the page 500s", null, null, Map.of());
 
-    assertThatThrownBy(() -> doorReports.report(handBack, "ABC-42")).isInstanceOf(Refusal.class);
+    MessageContext judged = doorReports.contextFor(broke, "ABC-42");
 
-    verify(effects).refused(any(), any());
+    assertThat(judged.allows(TaskStatus.IN_PROGRESS, AgentReport.PLAIN)).isTrue();
+    verifyNoInteractions(refused);
   }
 }

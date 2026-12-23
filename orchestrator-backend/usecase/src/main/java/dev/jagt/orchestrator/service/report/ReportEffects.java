@@ -19,8 +19,7 @@ import org.springframework.stereotype.Component;
  * What a session's report sets going once it is applied: a wake after the next wait of {@code
  * infraWait.backoff} for a report of a wait, and a stop once the session has answered {@code
  * wait-over} with a wait as many times as there are waits. That stop keeps asking at the last wait,
- * until the session reports something but a wait. A reply no case takes closes its turn for the
- * human. Both stops are owed: the reconcile job writes them.
+ * until the session reports something but a wait. The stop is owed: the reconcile job writes it.
  */
 @Component
 @RequiredArgsConstructor
@@ -44,15 +43,6 @@ public class ReportEffects {
   /** The rules a report is judged by, told whether a wait is something jagt does here. */
   public MessageContext judged(MessageContext context) {
     return properties.waits() ? context : context.refusingWaits();
-  }
-
-  /**
-   * A reply refused owes its task a stop for the human and closes its turn, so its next report is
-   * not refused for the same step again.
-   */
-  public void refused(String taskId, String why) {
-    doors.owed().owe(taskId, TaskStop.Trigger.MISS, why);
-    turns.marks().refused(taskId);
   }
 
   /** Called once the report is applied, so the turn it closed is the one a wake is armed for. */

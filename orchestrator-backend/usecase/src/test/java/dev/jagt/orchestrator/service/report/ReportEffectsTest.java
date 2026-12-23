@@ -122,18 +122,6 @@ class ReportEffectsTest {
   }
 
   @Test
-  void owesTheMissStopForReplyNoCaseTakes() {
-    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-
-    effects.refused("ABC-42", "no case for this step");
-
-    assertThat(state.task("ABC-42").orElseThrow().standing().pendingStop())
-        .extracting(TaskStop::trigger, TaskStop::evidence)
-        .containsExactly(TaskStop.Trigger.MISS, "no case for this step");
-    verify(stops, never()).stop("ABC-42", TaskStop.Trigger.MISS, "no case for this step");
-  }
-
-  @Test
   void armsNothingForReportThatIsNoWait() {
     state.putTask(
         "ABC-42",

@@ -21,7 +21,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -110,6 +113,25 @@ public record AgentStatusMessage(
               List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
           .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
 
+  /** The form a caller whose open step takes {@code allowed} is given; empty narrows nothing. */
+  public static Schema schemaFor(Map<TaskStatus, Set<AgentReport>> allowed) {
+    if (allowed.isEmpty()) {
+      return SCHEMA;
+    }
+    Set<String> outcomes =
+        allowed.values().stream()
+            .flatMap(Set::stream)
+            .flatMap(AgentStatusMessage::outcomeWords)
+            .collect(Collectors.toSet());
+    return SCHEMA.narrowing("status", allowed.keySet()).narrowing("outcome", outcomes);
+  }
+
+  private static Stream<String> outcomeWords(AgentReport kind) {
+    return kind == AgentReport.PLAIN
+        ? Stream.of(spelled(kind), "no_plan")
+        : Stream.of(spelled(kind));
+  }
+
   public AgentStatusMessage {
     // Blank is absent: a field the sender left as "" must read the same as one it left out.
     status = absent(status);
@@ -163,7 +185,40 @@ public record AgentStatusMessage(
       }
     }
     found.addAll(reportViolations(context));
+    outsideAllowed(context).ifPresent(found::add);
     return List.copyOf(found);
+  }
+
+  private Optional<Violation> outsideAllowed(MessageContext context) {
+    TaskStatus reported = parsedStatus();
+    if (reported == null || context.allows(reported, claimed())) {
+      return Optional.empty();
+    }
+    String takes =
+        new TreeMap<>(context.allowed())
+            .entrySet().stream()
+                .map(entry -> entry.getKey() + " with outcome " + outcomes(entry.getValue()))
+                .collect(Collectors.joining("; "));
+    return Optional.of(
+        new Violation(
+            "status",
+            "a reply the open step takes, not "
+                + reported
+                + " with outcome "
+                + spelled(claimed())
+                + "; it takes "
+                + takes));
+  }
+
+  private static String outcomes(Set<AgentReport> kinds) {
+    return kinds.stream()
+        .map(AgentStatusMessage::spelled)
+        .sorted()
+        .collect(Collectors.joining(", "));
+  }
+
+  private static String spelled(AgentReport kind) {
+    return kind == AgentReport.PLAIN ? "progress" : kind.name().toLowerCase(Locale.ROOT);
   }
 
   /**

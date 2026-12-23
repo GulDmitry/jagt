@@ -55,7 +55,7 @@ final class FaultAnswersModel {
         .when(ports.getCodeHost())
         .openThreads(anyString(), anyString());
     doAnswer(_ -> scene.deploy().tip()).when(ports.getWorktrees()).pushedTips(any());
-    doAnswer(_ -> false).when(ports.getWorktrees()).anythingNewToShip(any());
+    doAnswer(_ -> false).when(ports.getNewToShip()).holds(any());
     doAnswer(_ -> reads.review()).when(ports.getReader()).read(anyString(), anyString());
     doAnswer(call -> reads.session(call.getArgument(1), call.getArgument(2)))
         .when(ports.getProbe())

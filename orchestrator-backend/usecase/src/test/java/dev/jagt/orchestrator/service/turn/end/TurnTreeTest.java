@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.turn.end;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -14,6 +15,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +47,8 @@ class TurnTreeTest {
   void theFirstEndWithUncommittedWorkIsChanged() {
     when(changes.state(task)).thenReturn(Optional.of("h:1"));
     when(turns.of("ABC-1")).thenReturn(Turn.none());
-    when(changes.anyUncommitted(task)).thenReturn(true);
+    when(changes.snapshot(task))
+        .thenReturn(Map.of("proj", repoChange("proj").withTrackedChanged(true).build()));
 
     assertThat(new TurnTree(changes, turns, marks).changedSinceLastEnd("ABC-1", task)).isTrue();
     verify(marks).mark("ABC-1", "turn-end:tree", "h:1");
@@ -55,6 +58,7 @@ class TurnTreeTest {
   void theFirstEndOnCleanTreeIsNotChanged() {
     when(changes.state(task)).thenReturn(Optional.of("h:1"));
     when(turns.of("ABC-1")).thenReturn(Turn.none());
+    when(changes.snapshot(task)).thenReturn(Map.of("proj", repoChange("proj").build()));
 
     assertThat(new TurnTree(changes, turns, marks).changedSinceLastEnd("ABC-1", task)).isFalse();
   }

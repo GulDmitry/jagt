@@ -61,9 +61,14 @@ Validation SHALL report every violation at once, each naming the field and what 
 ### Requirement: The shape and the tool are declared once
 `protocol/Schema` SHALL render what a caller is given out of the fields a message declares. An enum comes from
 whatever enumerates it (`ReportLandings.reportable`), never a list beside it. `McpToolRegistry` has one way to declare a
-tool, taking a message class, so a tool skipping validation does not compile.
+tool, taking a message class and its schema rendered for the caller, so a tool skipping validation does not compile.
+The report tool's `status` and `outcome` choices SHALL be the replies the caller's open step takes (`AllowedReplies`),
+narrowed from the declared choices (`Schema.narrowing`), never widened; a caller with no open step, or the Master, gets them all.
 #### Scenario: A status is added
 - **WHEN** a session may report a new status **THEN** the schema offers it with no other edit
+#### Scenario: The open step takes few replies
+- **WHEN** a session lists tools while its step takes only `IN_PROGRESS` with `progress`
+- **THEN** `update_agent_status` offers `IN_PROGRESS` and the outcomes `progress` and `no_plan`; the Master's list offers every status
 
 ### Requirement: A session's refusal is a correction
 A refusal SHALL come back from the session's call, never a block or a human's question. `surface/mcp/refusal/ToolFailure` reads
@@ -119,7 +124,6 @@ your allow rules included; unreachable, every call. An answer never reaching it 
 #### Scenario: A read named by what it returns
 - **WHEN** a round's read calls `mr_discussions`, `whoami` or `discover_tools`, then a tool the gate refuses
 - **THEN** the first three run, and the read fails once, never asked again for the same refusal
-
 #### Scenario: No server reaches the tracker, or no summary
 - **WHEN** no MCP server reaches the tracker of `do ABC-42 <project>`
 - **THEN** the read fails naming what stopped it, and the task carries no title
@@ -130,7 +134,6 @@ your allow rules included; unreachable, every call. An answer never reaching it 
 Off by default, a tracker stage SHALL open or close a task with no human action (`tracker`).
 `tracker.screen`, empty by default, SHALL hold refuse patterns over a ticket's text and an allow-list of attachment types.
 A match SHALL refuse the take before any session reads it, with a typed reason, the ticket untouched.
-
 #### Scenario: Start and landed stages
 - **WHEN** an item reaches the start stage, then the landed stage
 - **THEN** its task opens itself, then closes itself, its work having left the worktree
@@ -139,7 +142,6 @@ A match SHALL refuse the take before any session reads it, with a typed reason, 
 ### Requirement: An MCP caller is a task or the Master, never assumed
 A call whose `X-Working-Directory` lies in a task's worktree SHALL be that task's. Else it SHALL present the
 `master-token` beside `state.json`, drawn at each start (`surface/mcp/refusal/MasterToken`), to be the Master's, or be refused 401.
-
 #### Scenario: Nobody in particular
 - **WHEN** a tokenless `curl`, or a worktree no task holds, calls
 - **THEN** it is refused, never the Master
@@ -152,7 +154,6 @@ A call whose `X-Working-Directory` lies in a task's worktree SHALL be that task'
 ### Requirement: A tool says whether it changes anything
 `McpToolRegistry` SHALL take an `Effect` for every tool, and `tools/list` SHALL carry `readOnlyHint` from it. A read, or a
 report to jagt, SHALL be `REPORTS`; every other tool SHALL be `CHANGES`.
-
 #### Scenario: A session where only calls that change nothing go through
 - **WHEN** a session runs where only calls that change nothing go through
 - **THEN** it still reports its status and its question to the board

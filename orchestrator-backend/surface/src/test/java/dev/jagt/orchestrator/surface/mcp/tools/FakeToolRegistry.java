@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.surface.mcp.ToolHandler;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -28,7 +29,7 @@ public final class FakeToolRegistry implements McpToolRegistry {
       String name,
       Audience audience,
       Effect effect,
-      Schema schema,
+      Function<@Nullable String, Schema> schema,
       Class<T> message,
       BiFunction<T, @Nullable String, MessageContext> context,
       MessageHandler<T> handler) {

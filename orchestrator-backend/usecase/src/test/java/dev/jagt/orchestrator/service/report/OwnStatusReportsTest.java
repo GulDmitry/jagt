@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAllowedRepliesBuilder.allowedReplies;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.reply.RefusedReplies;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -31,17 +33,23 @@ class OwnStatusReportsTest {
   private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
   private final MessageContexts contexts = mock(MessageContexts.class);
   private final HandBackDue due = mock(HandBackDue.class);
-  private final ReplyDoor door = mock(ReplyDoor.class);
   private final ReportEffects effects = mock(ReportEffects.class);
   private final ProtectedHandBack protectedPaths = mock(ProtectedHandBack.class);
 
   @TempDir private Path root;
 
   private StateService state;
+  private ReportFollowUps followUps;
 
   @BeforeEach
   void wire() {
     state = stateService().withRoot(root).build();
+    followUps =
+        new ReportFollowUps(
+            allowedReplies().withRoot(root).build(state),
+            mock(RefusedReplies.class),
+            effects,
+            protectedPaths);
   }
 
   @Test
@@ -53,13 +61,7 @@ class OwnStatusReportsTest {
     when(due.invalid(any())).thenReturn(Optional.empty());
     when(due.owed(any(), any()))
         .thenReturn(Optional.of("write task_notes.md before handing the round back"));
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of());
 
@@ -76,13 +78,7 @@ class OwnStatusReportsTest {
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
     when(due.invalid(any())).thenReturn(Optional.of("task_notes.md names the model 'gpt'"));
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of());
 
@@ -101,13 +97,7 @@ class OwnStatusReportsTest {
             .repos(List.of(new TaskRepo("proj", root.toString(), "git@host:team/proj.git", null)))
             .build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
 
     reports.report(
         new AgentStatusMessage(
@@ -126,13 +116,7 @@ class OwnStatusReportsTest {
     AgentStatusMessage working =
         new AgentStatusMessage("IN_PROGRESS", "still going", null, null, Map.of());
     when(statusReports.report(working, "ABC-1")).thenReturn("Task ABC-1 -> IN_PROGRESS");
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
 
     reports.report(working, "ABC-1");
 
@@ -145,13 +129,7 @@ class OwnStatusReportsTest {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
 
     reports.report(new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of()), "ABC-1");
 
@@ -164,13 +142,7 @@ class OwnStatusReportsTest {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
 
     reports.report(
         new AgentStatusMessage("IN_PROGRESS", "still going", null, null, Map.of()), "ABC-1");
@@ -187,13 +159,7 @@ class OwnStatusReportsTest {
     AgentStatusMessage plan =
         new AgentStatusMessage("PLAN_PENDING", "plan ready", null, null, Map.of());
     when(statusReports.report(plan, "ABC-1")).thenReturn("Task ABC-1 -> PLAN_PENDING");
-    OwnStatusReports reports =
-        new OwnStatusReports(
-            state,
-            due,
-            statusReports,
-            contexts,
-            new ReportFollowUps(door, effects, protectedPaths));
+    OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, contexts, followUps);
 
     String answer = reports.report(plan, "ABC-1");
 
