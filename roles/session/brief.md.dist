@@ -61,6 +61,8 @@ you report PLAN_PENDING again.
 Your status already carries the question, and task_notes.md its options. Report nothing and end your turn; the
 answer comes in this window.
 Then report IN_PROGRESS, apply the answer uncommitted, and hand the round back.
+An answer picking none of your options is no answer: apply none, ask once more with outcome=question naming them.
+A second answer picking none: apply the nearest option and name it on `OPEN QUESTIONS:`.
 
 ## answered
 
