@@ -29,6 +29,11 @@ A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.
 - **WHEN** `jagt.yml` sets `multiplexer: herdr` and `viewer.session: agents`
 - **THEN** herdr runs every session under the name `agents`
 
+### Requirement: A viewer is a herdr client, not a terminal holding its command
+Before a task starts or Focus raises the viewer, jagt SHALL read the process table and open the viewer unless a process whose own executable is herdr runs `session attach <session>`.
+#### Scenario: The attach client exited and its terminal stays
+- **WHEN** only a terminal process carrying `herdr session attach jagt` as an argument runs - **THEN** jagt opens the viewer again in the same terminal instance
+
 ### Requirement: A herdr window is a tab named for its task
 A herdr window SHALL be a tab labelled with its name, in the workspace labelled with the session. Opening one SHALL first close any same-named tab.
 The agent's line SHALL replace the tab's shell and end in a 15s tail, after which the tab closes with no shell left. A revived window SHALL
