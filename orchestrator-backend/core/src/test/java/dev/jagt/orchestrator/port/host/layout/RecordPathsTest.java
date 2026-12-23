@@ -13,6 +13,7 @@ class RecordPathsTest {
     RecordPaths records = new RecordPaths(new Layout(Path.of("/d"), Path.of("/s/own.json")));
 
     assertThat(records.stops()).isEqualTo(Path.of("/d/records/stops.jsonl"));
+    assertThat(records.stuck()).isEqualTo(Path.of("/d/records/stuck.jsonl"));
     assertThat(records.finished()).isEqualTo(Path.of("/d/records/finished.jsonl"));
   }
 }
