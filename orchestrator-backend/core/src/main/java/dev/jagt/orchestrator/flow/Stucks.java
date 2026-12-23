@@ -11,7 +11,8 @@ import java.util.Optional;
 
 /**
  * Reads whether a task stands where no clock, no session and no stop accounts for it. A task the
- * human, the Master or a checker holds is theirs; a step in flight with a beat is its row's.
+ * human, the Master or a checker holds is theirs, and a deployed task rests until the done verb; a
+ * step in flight with a beat is its row's.
  */
 record Stucks(Reconciler reconciler, Budgets budgets) {
 
@@ -61,7 +62,10 @@ record Stucks(Reconciler reconciler, Budgets budgets) {
   private static boolean ownsTurn(Holder holder) {
     return switch (holder) {
       case null -> throw new IllegalArgumentException("holder");
-      case Holder.Fixed fixed -> fixed == Holder.Fixed.HUMAN || fixed == Holder.Fixed.ARBITER;
+      case Holder.Fixed fixed ->
+          fixed == Holder.Fixed.HUMAN
+              || fixed == Holder.Fixed.ARBITER
+              || fixed == Holder.Fixed.NOBODY;
       case Holder.Role role -> true;
     };
   }

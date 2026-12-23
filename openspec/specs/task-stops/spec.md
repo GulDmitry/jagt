@@ -43,7 +43,7 @@ The reconcile job SHALL append `{at, task, alias, status, since, ceiling, reason
 - **THEN** nothing is relayed, reported, recorded or stopped, and the log says `verification outdated`; one on its own round is relayed as before
 #### Scenario: A stop or a stuck task is logged
 - **WHEN** ABC-42 stops after 22 status changes and 22 relayed rounds **THEN** one line is appended to `stops.jsonl`, `steps` its newest 20
-- **WHEN** ABC-42 is `IN_PROGRESS` past its turn budget, no session, no turn beat **THEN** one `NO_SESSION` line; none if `DONE`, stopped or held
+- **WHEN** ABC-42 is `IN_PROGRESS` past its turn budget, no session or beat **THEN** one `NO_SESSION` line; none if `DONE`, stopped, held, `DEPLOYED`
 
 ### Requirement: A stopped task waits for your lift
 Nothing unattended SHALL poll, relay into, read, answer, ship or deploy a stopped task, but the triage read, which

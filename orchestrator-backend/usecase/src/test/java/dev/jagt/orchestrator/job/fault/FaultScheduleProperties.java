@@ -55,7 +55,7 @@ class FaultScheduleProperties {
     }
   }
 
-  @Property(tries = 50)
+  @Property
   void scheduleRunTwiceUnderOneSeedTracesTheSameEvents(
       @ForAll long seed, @ForAll("schedules") List<FaultEventModel> faults) {
     List<String> first;
@@ -67,6 +67,16 @@ class FaultScheduleProperties {
       again.runSettling(faults);
 
       assertThat(again.trace()).isEqualTo(first);
+    }
+  }
+
+  @Property
+  void noSeedEndsWithTaskNoClockSessionOrStopAccountsFor(
+      @ForAll long seed, @ForAll("schedules") List<FaultEventModel> faults) {
+    try (FakeFaultWorld world = new FakeFaultWorld(seed)) {
+      world.runSettling(faults);
+
+      assertThat(world.stuck()).as(world.told(faults.toString())).isEmpty();
     }
   }
 
