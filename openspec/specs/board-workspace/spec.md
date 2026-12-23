@@ -28,8 +28,7 @@ A flagged task's alias chip SHALL carry the card's filled flag mark.
 - **WHEN** a1's title is wider than its row, with or without a badge
 - **THEN** the badge ends in `…` first, and only then the title; hovering a clipped one shows it whole, and one that fits shows no tip
 #### Scenario: A poll stops on a closed task
-- **WHEN** a1's poll stops while a2 is open
-- **THEN** a1's row rings its status
+- **WHEN** a1's poll stops while a2 is open **THEN** a1's row rings its status
 #### Scenario: A task is flagged
 - **WHEN** a task is flagged
 - **THEN** its row leads its group
@@ -37,8 +36,7 @@ A flagged task's alias chip SHALL carry the card's filled flag mark.
 #### Scenario: A paused task
 - **WHEN** a task is paused **THEN** its row shows no badge and `‖ paused` with its age once; hovering the status holds the hint
 #### Scenario: Focus from the list
-- **WHEN** the human presses the row verb of a task that is not open
-- **THEN** Focus runs on that task and the pane keeps the task it had
+- **WHEN** the human presses the row verb of a task not open **THEN** Focus runs on it and the pane keeps the task it had
 
 ### Requirement: One task is open beside the list
 The picked row SHALL open in a pane as the task's card, whole, and its status history; the pane stays in view while the list scrolls. With nothing
@@ -186,12 +184,14 @@ open, its last non-blank screen line shows above the message line. With no windo
 - **WHEN** no window holds the session
 - **THEN** the message line is disabled and says why
 
-### Requirement: A task's refused Master reads are in its title's hover
+### Requirement: A task's Master facts are in its title's hover
 The card's title hover SHALL read `Master reads refused: N` once the read gate refused a Master call for the task.
-It replaces the unseen warning: no mark, colour or legend row, and the card stays as tall.
+It SHALL read `You keep: …` and `Master holds: …` for the plan rights; both replace the unseen warning: no mark, control or legend row.
 #### Scenario: Reads were refused
 - **WHEN** the read gate refused 3 Master calls for ABC-42; **THEN** its title's hover reads `Master reads refused: 3`
 - **WHEN** none was refused; **THEN** the hover has no such line
+#### Scenario: A card names the rights you keep
+- **WHEN** `mine` keeps `plan`, `replan` and ABC-42 has `replan` handed **THEN** its hover reads `You keep: plan` and `Master holds: replan`
 
 ### Requirement: A phase's count names the statuses it counts
 A phase's hover SHALL list the distinct status words of the rows it counts, paused and stopped tasks included under their phase. The phase names stay.

@@ -77,7 +77,8 @@ class BoardContractTest {
                 "https://example.test/pr/1", 4L, true, Pipeline.GREEN, "success", false),
             new TaskView.Replies(false, 5L, AutoReviewWatch.watching(6L), Map.of("a", "yes")),
             new TaskView.Delivery(
-                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")), true));
+                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")), true),
+            new TaskView.Rights(List.of("replan"), List.of("plan")));
 
     String json = new JsonMapper().writeValueAsString(view);
 

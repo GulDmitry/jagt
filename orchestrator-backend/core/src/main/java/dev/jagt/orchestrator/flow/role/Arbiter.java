@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -58,13 +59,36 @@ public final class Arbiter {
       return mode == MasterMode.ACT && !mine.contains(right.id());
     }
 
-    public boolean keeps(TaskAction action, TaskState task) {
-      return mine.contains(action.id())
-          || step(action, task).map(right -> mine.contains(right.id())).orElse(false);
+    /**
+     * Whether the Master may act under {@code right} on {@code task}, its handed rights included.
+     */
+    public boolean may(MasterRight right, TaskState task) {
+      return mode == MasterMode.ACT && !keepsOn(right.id(), task);
+    }
+
+    /**
+     * The ids of the handable rights the human keeps on {@code task}; none unless the Master acts.
+     */
+    public List<String> keptOn(TaskState task) {
+      return mode == MasterMode.ACT
+          ? MasterRight.handable().stream()
+              .map(MasterRight::id)
+              .filter(id -> keepsOn(id, task))
+              .toList()
+          : List.of();
     }
 
     public boolean keeps(String verb) {
       return mine.contains(verb.strip().toLowerCase(Locale.ROOT));
+    }
+
+    public boolean keeps(TaskAction action, TaskState task) {
+      return keepsOn(action.id(), task)
+          || step(action, task).map(right -> keepsOn(right.id(), task)).orElse(false);
+    }
+
+    private boolean keepsOn(String word, TaskState task) {
+      return mine.contains(word) && !task.work().arbiterOrNone().handed().contains(word);
     }
 
     /** The move {@code id} names where the Master holds it, else none. */
@@ -76,7 +100,7 @@ public final class Arbiter {
 
     /** Whether the Master may approve the plan that waits on {@code task}. */
     public boolean mayApprovePlan(TaskState task) {
-      return may(planRight(task));
+      return may(planRight(task), task);
     }
 
     /**
@@ -86,7 +110,8 @@ public final class Arbiter {
      */
     public boolean mayAnswerBeforeThePlan(TaskState task) {
       return may(
-          StageStatuses.holdsPlan(task.standing().status()) ? planRight(task) : MasterRight.SCOPE);
+          StageStatuses.holdsPlan(task.standing().status()) ? planRight(task) : MasterRight.SCOPE,
+          task);
     }
 
     private static Optional<MasterRight> step(TaskAction action, TaskState task) {

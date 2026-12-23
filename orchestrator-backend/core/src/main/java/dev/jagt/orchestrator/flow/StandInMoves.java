@@ -44,6 +44,11 @@ public final class StandInMoves {
     return noted(task, new MasterNote.LiftedStops(count));
   }
 
+  /** {@code task} whose human handed the Master {@code right} alone, or took it back. */
+  public TaskState arbiterHanded(TaskState task, String right, boolean handed) {
+    return noted(task, new MasterNote.Handed(right, handed));
+  }
+
   /**
    * {@code task} with the fingerprint of the verdict jagt wrote for its Master, answering {@code
    * round}.

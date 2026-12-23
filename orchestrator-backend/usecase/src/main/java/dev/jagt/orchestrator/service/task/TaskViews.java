@@ -55,12 +55,13 @@ public class TaskViews {
         tasks.entrySet().stream()
             .map(entry ->
                 TaskView.of(
-                    rules,
-                    entry.getKey(),
-                    entry.getValue(),
-                    rounds.of(entry.getValue(), config),
-                    cadence.watch(entry.getValue(), now),
-                    deployBranches))
+                        rules,
+                        entry.getKey(),
+                        entry.getValue(),
+                        rounds.of(entry.getValue(), config),
+                        cadence.watch(entry.getValue(), now),
+                        deployBranches)
+                    .withKept(config.arbiter().profile().keptOn(entry.getValue())))
             .toList();
     return new Snapshot(views, cadence, List.copyOf(config.projects().keySet()));
   }

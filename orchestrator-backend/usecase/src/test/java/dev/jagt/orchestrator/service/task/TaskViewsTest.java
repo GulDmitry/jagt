@@ -24,6 +24,7 @@ import java.util.Optional;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -79,6 +80,41 @@ class TaskViewsTest {
           .singleElement()
           .extracting(view -> view.replies().repliesWrittenAt())
           .isEqualTo(0L);
+    }
+  }
+
+  @Nested
+  class KeptRightsOnTheCard {
+    @BeforeEach
+    void theMasterActs() {
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-card-names-the-rights-you-keep")
+    void listsTheHandableRightsMineKeepsWhereNoneIsHanded() {
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.rights().kept())
+          .isEqualTo(List.of("scope", "plan", "replan"));
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-card-names-the-rights-you-keep")
+    void dropsTheRightHandedToTheMasterFromTheKeptOnesAndListsItHanded() {
+      TaskState task =
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .build()
+              .withWork(w -> w.withMaster(w.arbiterOrNone().withHanded("replan", true)));
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.rights().kept(), view -> view.rights().handed())
+          .containsExactly(List.of("scope", "plan"), List.of("replan"));
     }
   }
 

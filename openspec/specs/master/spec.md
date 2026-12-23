@@ -94,6 +94,7 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** `mine` is unset, the task opened in `plan` mode, or `mine` holds the plan's right (`plan` a task's first, `replan` each later)
 - **THEN** it approves nothing and records the plan as read; the plan waits for your `approve-plan`
 - **WHEN** a later plan holds and `mine: [plan]`, or a first plan and `mine: [replan]` **THEN** the Master approves it, no press asked of you
+- **AND** a plan right `mine` keeps, handed by `act ABC-42 replan`, is the Master's on ABC-42 alone until `act ABC-42 replan back`
 #### Scenario: A plan handed back with a question
 - **WHEN** a session hands back `PLAN_PENDING` with a question, whatever `mine` holds
 - **THEN** the review, not an answer without the plan, answers it; no verdict means one more ask, then you
@@ -103,8 +104,7 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **AND** the session is told nothing and keeps its status; a plan stays `PLAN_PENDING`, its `approve-plan` yours, the Master's log names the cause
 #### Scenario: A session asks for a permission
 - **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied
-- **THEN** the Master never answers: no model grants a right, so the question is yours
-- **AND** when they repeat, after three an answer that changes the approach, in the same session; the ninth is a runaway, yours
+- **THEN** it is yours: no model grants a right; a repeat gets a new approach after three, the ninth is a runaway, yours
 
 ### Requirement: Instructions never land inside your line
 A nudge SHALL wait while the human types in the window; one left in the input SHALL get Enter again, three times at most, then be reported failed, and
