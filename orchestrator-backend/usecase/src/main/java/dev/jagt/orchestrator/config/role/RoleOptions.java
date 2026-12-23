@@ -152,7 +152,9 @@ public record RoleOptions(
         driver.isEmpty() ? NONE : driver,
         text(flows, "path"),
         words(flows.get("command")),
-        timeout);
+        timeout,
+        words(flows.get("setup")),
+        words(flows.get("lock")));
   }
 
   private static String text(Map<?, ?> document, String key) {
@@ -195,14 +197,22 @@ public record RoleOptions(
   public record Environment(String url, String landed) {}
 
   @With
-  public record Flows(String driver, String path, List<String> command, Duration timeout) {
+  public record Flows(
+      String driver,
+      String path,
+      List<String> command,
+      Duration timeout,
+      List<String> setup,
+      List<String> lock) {
 
     public Flows {
       command = List.copyOf(command);
+      setup = List.copyOf(setup);
+      lock = List.copyOf(lock);
     }
 
     public static Flows defaults() {
-      return new Flows(NONE, "", List.of(), Duration.ofMinutes(10));
+      return new Flows(NONE, "", List.of(), Duration.ofMinutes(10), List.of(), List.of());
     }
 
     public boolean used() {
