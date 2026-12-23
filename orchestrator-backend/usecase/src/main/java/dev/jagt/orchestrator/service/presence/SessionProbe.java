@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.presence;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
@@ -13,13 +14,16 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /** What can be read of a task's session without a hook, none of it costing a token. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class SessionProbe {
 
   private final ConfigService configService;
@@ -85,14 +89,27 @@ public class SessionProbe {
    * What the agent printed on its way out; a window that cannot be captured only costs the words.
    */
   private @Nullable String exitTail(String taskId) {
+    Tail tail = capturedTail(taskId);
+    if (tail instanceof Tail.Unread unread) {
+      log.atWarn()
+          .setMessage("exit tail unread")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", unread.cause())
+          .addKeyValue("effect", "the read carries no words of the exit")
+          .log();
+    }
+    return tail instanceof Tail.Printed printed ? printed.words() : null;
+  }
+
+  private Tail capturedTail(String taskId) {
     try {
       return sessions
           .exitTail(taskId)
           .filter(printed -> !printed.isBlank())
-          .map(OneLine::clipped)
-          .orElse(null);
-    } catch (IllegalStateException _) {
-      return null;
+          .<Tail>map(printed -> new Tail.Printed(Objects.requireNonNull(OneLine.clipped(printed))))
+          .orElseGet(Tail.Silent::new);
+    } catch (IllegalStateException unread) {
+      return new Tail.Unread(Causes.of(unread));
     }
   }
 
@@ -109,6 +126,16 @@ public class SessionProbe {
             ? 0
             : roles.of(task).transcript().lastSessionActivity(Path.of(worktree)).orElse(0);
     return Math.max(derived, named == null ? 0 : FileStamps.modified(Path.of(named)));
+  }
+
+  /** Exactly one of three: what the window printed, nothing, or a window that could not be read. */
+  private sealed interface Tail {
+
+    record Printed(String words) implements Tail {}
+
+    record Silent() implements Tail {}
+
+    record Unread(String cause) implements Tail {}
   }
 
   /** What a session's harness says about it; a turn ending says only that a turn ended. */
