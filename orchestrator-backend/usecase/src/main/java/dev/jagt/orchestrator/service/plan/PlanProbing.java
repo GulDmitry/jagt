@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.gate.ToolGate;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.Remote;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -119,7 +120,7 @@ public class PlanProbing {
 
   private static String excerpt(String output) {
     List<String> lines = output.strip().lines().toList();
-    String tail = String.join("\n", lines.subList(Math.max(0, lines.size() - LINES), lines.size()));
+    String tail = String.join("\n", ListTail.last(lines, LINES));
     String capped = tail.length() <= CHARACTERS ? tail : tail.substring(tail.length() - CHARACTERS);
     return Optional.of(capped).filter(text -> !text.isBlank()).map(text -> "\n" + text).orElse("");
   }

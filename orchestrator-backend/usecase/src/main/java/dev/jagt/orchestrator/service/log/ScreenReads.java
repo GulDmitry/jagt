@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.log;
 
 import dev.jagt.orchestrator.protocol.debug.ScreenRead;
 import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,6 @@ public class ScreenReads {
 
   private static String lastLines(String shown, int count) {
     List<String> lines = shown.lines().toList();
-    return String.join("\n", lines.subList(Math.max(0, lines.size() - count), lines.size()));
+    return String.join("\n", ListTail.last(lines, count));
   }
 }
