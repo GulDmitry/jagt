@@ -11,6 +11,7 @@ final class FaultTraceModel {
   private final List<String> lines = new ArrayList<>();
   private final List<String> failures = new ArrayList<>();
   private final List<String> tellings = new ArrayList<>();
+  private final List<String> breaches = new ArrayList<>();
 
   FaultTraceModel(FakeClock clock) {
     this.clock = clock;
@@ -31,6 +32,14 @@ final class FaultTraceModel {
 
   void tell(String telling) {
     tellings.add(telling);
+  }
+
+  void breach(String breach) {
+    breaches.add(breach);
+  }
+
+  List<String> breaches() {
+    return List.copyOf(breaches);
   }
 
   void fail(String failure) {

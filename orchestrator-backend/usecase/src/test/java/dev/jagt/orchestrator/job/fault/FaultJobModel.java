@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.job.fault;
 import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder.masterDeployJob;
 import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
+import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.autoReviewScheduler;
+import static dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder.yourMoveJob;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
 import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
@@ -24,7 +26,9 @@ import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -80,6 +84,15 @@ final class FaultJobModel {
             new TrackerClose(ports.getTickets(), ports.getWorkflow(), ports.getWorktrees()),
             ports.getCommands(),
             clock),
-        new PointSweep(pointWatch().withRoot(root).build(state, sink)));
+        new PointSweep(pointWatch().withRoot(root).build(state, sink)),
+        autoReviewScheduler()
+            .build(
+                state,
+                new TestFixedConfigServiceBuilder(autoReviewScheduler().enabledConfig()).build(),
+                ports.getSweep(),
+                Runnable::run,
+                clock,
+                new FakeJobFaults()),
+        yourMoveJob().build(state, ports.getNotifications(), ports.getWorktrees(), config, clock));
   }
 }
