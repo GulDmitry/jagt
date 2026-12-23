@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MasterRulesFitnessTest {
 
   @Test
-  void namesALineWithAnOutcomeWordAndNoFieldOrPressId() {
+  void namesLineWithOutcomeWordAndNoFieldOrPressId() {
     List<String> lines = List.of("Only a finding stops a round.", "Quiet text.");
 
     assertThat(MasterRulesFitness.unruled("brief", lines, Set.of("verdict")))
@@ -17,21 +17,21 @@ class MasterRulesFitnessTest {
   }
 
   @Test
-  void passesALineNamingAFieldInBackticksWhateverItsOutcomeWord() {
+  void passesLineNamingFieldInBackticksWhateverItsOutcomeWord() {
     List<String> lines = List.of("A `verdict` of ready is never given on a stat alone.");
 
     assertThat(MasterRulesFitness.unruled("brief", lines, Set.of("verdict"))).isEmpty();
   }
 
   @Test
-  void doesNotTakeAFieldNamedOutsideBackticksOrOnlyAsPartOfAnotherToken() {
+  void doesNotTakeFieldNamedOutsideBackticksOrOnlyAsPartOfAnotherToken() {
     List<String> lines = List.of("A verdict must hold.", "A `verdict: sound` plan must hold.");
 
     assertThat(MasterRulesFitness.unruled("brief", lines, Set.of("verdict"))).hasSize(2);
   }
 
   @Test
-  void readsEveryMoveOfTheCasesAsAPressId() {
+  void readsEveryMoveOfTheCasesAsPressId() {
     List<String> cases = List.of("## ship", "move: ship", "at: REVIEW_PENDING", "move: add-repo");
 
     assertThat(MasterRulesFitness.pressIds(cases)).containsExactlyInAnyOrder("ship", "add-repo");
