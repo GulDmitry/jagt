@@ -196,7 +196,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `TerminalDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver` |
 | `EditorDriver` | `adapter/terminal/{CliEditorDriver,NoEditorDriver}` |
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
-| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
+| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `service/repo/MergedRequests`, `job/codereview/request/ReviewLedger`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `McpVerdict`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 

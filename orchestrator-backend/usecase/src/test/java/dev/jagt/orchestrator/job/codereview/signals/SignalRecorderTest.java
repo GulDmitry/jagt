@@ -8,25 +8,25 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.CodeReviewPanel;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
-import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewResolutions;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class SignalRecorderTest {
 
-  private final ReviewLedger ledger = mock(ReviewLedger.class);
   private final ReviewStats stats = mock(ReviewStats.class);
   private final CodeReviewPanel panel = mock(CodeReviewPanel.class);
   private final ReviewResolutions resolutions = mock(ReviewResolutions.class);
-  private final SignalRecorder recorder = new SignalRecorder(ledger, stats, panel, resolutions);
-  private final LedgerRow row = LedgerRow.of("https://h/a/b/pull/7", "shop", "t1");
+  private final SignalRecorder recorder = new SignalRecorder(stats, panel, resolutions);
+  private final RequestLedger row = RequestLedger.of("https://h/a/b/pull/7", "shop", "t1");
   private final RequestNote ours =
       RequestNote.defaults()
           .withId("21")
@@ -70,12 +70,23 @@ class SignalRecorderTest {
   }
 
   @Test
+  void changedCountsAreHandedToTheLedgerAsASignalledEntry() {
+    when(panel.brief()).thenReturn("brief");
+    when(resolutions.answered(row)).thenReturn(Map.of());
+
+    recorder.record(row, Map.of("21", ours), Map.of(), Map.of("21", new Reaction(2, 1)));
+
+    verify(panel).record(row.holder(), List.of(new LedgerEntry.Signalled("21", "2/1/unknown")));
+  }
+
+  @Test
   void unchangedCountsWriteNoLine() {
     when(panel.brief()).thenReturn("brief");
     when(resolutions.answered(row)).thenReturn(Map.of());
 
     recorder.record(
-        row.withCounts(Map.of("21", "2/1/unknown")),
+        new RequestLedger(
+            row.url(), "shop", "t1", List.of(new LedgerEntry.Signalled("21", "2/1/unknown"))),
         Map.of("21", ours),
         Map.of(),
         Map.of("21", new Reaction(2, 1)));
@@ -89,7 +100,8 @@ class SignalRecorderTest {
     when(resolutions.answered(row)).thenReturn(Map.of());
 
     recorder.record(
-        row.withCounts(Map.of("21", "1/0/unknown")),
+        new RequestLedger(
+            row.url(), "shop", "t1", List.of(new LedgerEntry.Signalled("21", "1/0/unknown"))),
         Map.of("21", ours),
         Map.of(),
         Map.of("21", new Reaction(1, 0)));

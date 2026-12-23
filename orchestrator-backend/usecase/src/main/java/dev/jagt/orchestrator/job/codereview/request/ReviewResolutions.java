@@ -29,7 +29,7 @@ public class ReviewResolutions {
   private final StateService stateService;
 
   /** The verdict per note number, as {@code fixed}, {@code no-change} or {@code question}. */
-  public Map<String, String> answered(LedgerRow row) {
+  public Map<String, String> answered(RequestLedger row) {
     return replies(row).map(ReviewResolutions::parse).orElse(Map.of());
   }
 
@@ -51,7 +51,7 @@ public class ReviewResolutions {
     return ReplyBlocks.number(noteId);
   }
 
-  private Optional<String> replies(LedgerRow row) {
+  private Optional<String> replies(RequestLedger row) {
     if (row.taskId().isBlank()) {
       return Optional.empty();
     }

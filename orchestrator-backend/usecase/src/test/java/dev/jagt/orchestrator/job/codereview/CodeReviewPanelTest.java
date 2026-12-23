@@ -1,13 +1,12 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -25,10 +24,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 class CodeReviewPanelTest {
@@ -42,7 +39,7 @@ class CodeReviewPanelTest {
   private final ReviewLedger ledger = mock(ReviewLedger.class);
 
   @Test
-  void thirdPartyReadIsChargedToTheRequestsLedgerRow() throws Exception {
+  void thirdPartyReadIsChargedToTheRequestsLedger() throws Exception {
     Files.createDirectories(root.resolve("roles/code-reviewer"));
     Files.writeString(root.resolve("roles/code-reviewer/brief.md.dist"), "the brief");
     when(paths.root()).thenReturn(root);
@@ -57,16 +54,13 @@ class CodeReviewPanelTest {
         new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), ledger, new FakeJobFaults()),
-            new PreShipCoverage(stateService().withRoot(root).build()));
+            new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
+            new PreShipCoverage(stateService().withRoot(root).build()),
+            ledger);
     Subject other = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");
 
     panel.review(other, RequestChange.defaults(), root, "");
 
-    ArgumentCaptor<UnaryOperator<LedgerRow>> change = ArgumentCaptor.captor();
-    Mockito.verify(ledger).update(any(), any(), any(), change.capture());
-    LedgerRow after =
-        change.getValue().apply(LedgerRow.of(other.url(), "shop", "").withCostUsd(1.0));
-    assertThat(after.signals().costUsd()).isEqualTo(1.75);
+    Mockito.verify(ledger).append(other, new LedgerEntry.Spent(0.75));
   }
 }

@@ -46,14 +46,15 @@ class ReviewResolutionsTest {
                     .build()));
 
     Map<String, String> answered =
-        resolutions.answered(LedgerRow.of("https://h/a/b/pull/7", "shop", "t1"));
+        resolutions.answered(RequestLedger.of("https://h/a/b/pull/7", "shop", "t1"));
 
     assertThat(answered).containsOnly(Map.entry("21", "fixed"), Map.entry("30", "no-change"));
   }
 
   @Test
   void requestNoTaskHoldsHasNoAnswers() {
-    assertThat(resolutions.answered(LedgerRow.of("https://h/a/b/pull/7", "shop", ""))).isEmpty();
+    assertThat(resolutions.answered(RequestLedger.of("https://h/a/b/pull/7", "shop", "")))
+        .isEmpty();
   }
 
   @Test

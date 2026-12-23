@@ -35,8 +35,9 @@ class CodeReviewPanelFailuresTest {
     new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), ledger, faults),
-            new PreShipCoverage(stateService().withRoot(root).build()))
+            new ReviewReads(new RoundReader(assistants), faults),
+            new PreShipCoverage(stateService().withRoot(root).build()),
+            ledger)
         .unread(Answer.failed(TokenUsage.NONE, "the host refused"));
 
     assertThat(faults.causes()).containsExactly("the host refused");
@@ -51,8 +52,9 @@ class CodeReviewPanelFailuresTest {
     new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), ledger, faults),
-            new PreShipCoverage(stateService().withRoot(root).build()))
+            new ReviewReads(new RoundReader(assistants), faults),
+            new PreShipCoverage(stateService().withRoot(root).build()),
+            ledger)
         .review(other, RequestChange.defaults(), root, "");
 
     assertThat(faults.causes()).containsExactly("the code reviewer's brief is unreadable");

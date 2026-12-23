@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import dev.jagt.orchestrator.job.codereview.request.DiffAnchors;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
@@ -14,7 +15,6 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -44,8 +44,8 @@ public class CodeReviewRound {
     if (subject.own() || !settings.postOthers()) {
       return;
     }
-    Optional<LedgerRow> row = ledger.row(subject.url());
-    if (row.map(standing -> standing.spentUp(settings.maxCostUsd())).orElse(false)) {
+    RequestLedger request = ledger.request(subject.url());
+    if (request.spentUp(settings.maxCostUsd())) {
       log.atDebug()
           .setMessage("code review spend ceiling reached")
           .addKeyValue("request", subject.url())
@@ -73,8 +73,10 @@ public class CodeReviewRound {
           .log();
       return;
     }
-    List<String> heads = row.map(LedgerRow::heads).orElse(List.of());
-    if (heads.contains(change.headSha()) || heads.size() >= allowed(change)) {
+    List<String> heads = request.heads();
+    if (heads.contains(change.headSha())
+        || request.failed(change.headSha())
+        || heads.size() >= allowed(change)) {
       return;
     }
     if (change.diff().lines().count() > settings.maxDiffLines()) {
@@ -83,7 +85,7 @@ public class CodeReviewRound {
           .addKeyValue("request", subject.url())
           .addKeyValue("limit", settings.maxDiffLines())
           .log();
-      reviewed(subject, change.headSha());
+      panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.SKIPPED)));
       return;
     }
     judge(subject, change, model);
@@ -113,14 +115,19 @@ public class CodeReviewRound {
             .setMessage("code review failed")
             .addKeyValue("request", subject.url())
             .addKeyValue("cause", judged.failure())
-            .addKeyValue("effect", "the head stays unreviewed and is read again")
+            .addKeyValue("effect", "the head stays unreviewed until it changes")
             .log();
+        panel.record(subject, List.of(new LedgerEntry.Failed(change.headSha(), judged.failure())));
         return;
       }
       if (post(subject, change, judged.findings())) {
-        reviewed(subject, change.headSha());
+        panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.REVIEWED)));
       }
     }
+  }
+
+  private static LedgerEntry read(String head, LedgerEntry.Read.Coverage coverage) {
+    return new LedgerEntry.Read(head, coverage);
   }
 
   private boolean post(Subject subject, RequestChange change, List<Finding> findings) {
@@ -128,15 +135,17 @@ public class CodeReviewRound {
       if (finding.is(Finding.Severity.NOISE)) {
         continue;
       }
-      NotePoster.Outcome outcome = postOne(subject, change, finding);
-      if (outcome == NotePoster.Outcome.FAILED || outcome == NotePoster.Outcome.DROPPED) {
+      NotePoster.Posting posting = postOne(subject, change, finding);
+      panel.record(subject, posting.entries());
+      if (posting.outcome() == NotePoster.Outcome.FAILED
+          || posting.outcome() == NotePoster.Outcome.DROPPED) {
         return false;
       }
     }
     return true;
   }
 
-  private NotePoster.Outcome postOne(Subject subject, RequestChange change, Finding finding) {
+  private NotePoster.Posting postOne(Subject subject, RequestChange change, Finding finding) {
     String head = change.headSha();
     String key =
         NotePoster.digest(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
@@ -145,29 +154,13 @@ public class CodeReviewRound {
     int line = DiffAnchors.lineOf(change.diff(), finding.file(), finding.anchor());
     return poster.post(
         subject,
-        head,
-        key,
-        threadKey,
-        text(finding),
-        "",
-        new NoteAnchor(finding.file(), line, head));
+        new NotePoster.Note(
+            head, key, threadKey, text(finding), "", new NoteAnchor(finding.file(), line, head)));
   }
 
   static String text(Finding finding) {
     return finding.file().isBlank()
         ? finding.issue()
         : "`" + finding.file() + "`: " + finding.issue();
-  }
-
-  private void reviewed(Subject subject, String head) {
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> {
-          List<String> heads = new ArrayList<>(row.heads());
-          heads.add(head);
-          return row.withHeads(heads);
-        });
   }
 }

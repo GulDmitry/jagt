@@ -1,15 +1,13 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
@@ -61,7 +59,7 @@ class ReviewSignalsJobRatingTest {
         RequestNote.defaults().withId("6").withThread("th1").withBody("the lock is held");
     RequestNote stranger =
         RequestNote.defaults().withId("7").withThread("th9").withBody("unrelated");
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.ledger().requests()).thenReturn(List.of(world.row()));
     world.listsNothing();
     world.notesAre(
         world.row().url(),
@@ -86,12 +84,12 @@ class ReviewSignalsJobRatingTest {
     world.job().run();
 
     verify(world.notes(), times(reads)).notes("shop", subject.url());
-    verify(world.ledger(), times(reads)).update(eq(subject.url()), eq("shop"), eq(taskId), any());
+    verify(recorder, times(reads)).opened(RequestLedger.of(subject.url(), "shop", taskId));
   }
 
   @Test
   void readsRequestOnceWhereItIsListedAndHoldsRow() {
-    LedgerRow held = LedgerRow.of("https://h/a/b/9", "shop", "t1");
+    RequestLedger held = RequestLedger.of("https://h/a/b/9", "shop", "t1");
     Subject subject = new Subject("shop", held.url(), "r", "t1");
     world.ledgerHolds(held);
     world.listsSubjects(subject);
