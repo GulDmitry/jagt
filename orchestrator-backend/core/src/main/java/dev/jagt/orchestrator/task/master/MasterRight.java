@@ -36,6 +36,13 @@ public enum MasterRight {
   /** Reading a round a session handed back; a plan is read whatever this says. */
   REVIEW;
 
+  /**
+   * The rights a human hands over for one task: the plan gate's, which every plan decision reads.
+   */
+  public static List<MasterRight> handable() {
+    return List.of(SCOPE, PLAN, REPLAN);
+  }
+
   public String id() {
     return name().toLowerCase(Locale.ROOT);
   }

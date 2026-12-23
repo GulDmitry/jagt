@@ -7,8 +7,10 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -131,5 +133,45 @@ class MasterRightTest {
 
     assertThat(new Arbiter.Profile(mode, Set.of(mine)).holds(id, task))
         .isEqualTo(Optional.ofNullable(held));
+  }
+
+  @Test
+  @Tag("scenario:master/a-plan-in-act")
+  void anotherTaskStillWaitsForTheHumanWhereOneTaskIsHanded() {
+    TaskState handed =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(true))
+            .build()
+            .withWork(w -> w.withMaster(w.arbiterOrNone().withHanded("replan", true)));
+    TaskState other =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(true))
+            .build();
+    Arbiter.Profile profile = new Arbiter.Profile(MasterMode.ACT, Set.of("replan"));
+
+    assertThat(List.of(profile.mayApprovePlan(handed), profile.mayApprovePlan(other)))
+        .containsExactly(true, false);
+  }
+
+  @Test
+  @Tag("scenario:master/a-plan-in-act")
+  void takingTheRightBackReturnsTheNextLaterPlanToTheHuman() {
+    TaskState taken =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(true))
+            .build()
+            .withWork(w -> w.withMaster(w.arbiterOrNone().withHanded("replan", true)))
+            .withWork(w -> w.withMaster(w.arbiterOrNone().withHanded("replan", false)));
+
+    assertThat(new Arbiter.Profile(MasterMode.ACT, Set.of("replan")).mayApprovePlan(taken))
+        .isFalse();
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-card-names-the-rights-you-keep")
+  void keepsNoRightOnTheCardWhereTheMasterDoesNotAct() {
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING).build();
+
+    assertThat(new Arbiter.Profile(MasterMode.JUDGE, Set.of("plan")).keptOn(task)).isEmpty();
   }
 }

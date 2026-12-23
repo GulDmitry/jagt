@@ -137,6 +137,8 @@
   "card.flag.tip": "важное — запоминается только в этом браузере",
   "card.tier.tip": "сессия работает на уровень модели выше, на {model}",
   "card.master-refused.tip": "Чтения Мастера отклонены: {n}",
+  "card.rights.handed.tip": "За Мастером: {list}",
+  "card.rights.kept.tip": "За вами: {list}",
   "meta.next-poll": "следующий опрос {when}",
   "request": "запрос",
   "assistant": "ассистент недоступен",

@@ -133,7 +133,8 @@ final class TaskReducerArbitraries {
                     new MasterNote.Left("deploy x"),
                     new MasterNote.Took(),
                     new MasterNote.Unanswered("u"),
-                    new MasterNote.Sealed("s", 4))
+                    new MasterNote.Sealed("s", 4),
+                    new MasterNote.Handed("replan", true))
                 .map(note -> new TaskMove.MasterNoted(note, MasterPhase.LEFT)),
             Arbitraries.just(new TaskMove.Checked.Passed("acceptance", "api@abc", false)),
             Arbitraries.just(new TaskMove.Checked.RoundSent("acceptance", "d1", "- row", false)),

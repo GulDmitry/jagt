@@ -136,7 +136,9 @@ class TaskViewTest {
             "stop",
             "waiting",
             "unverified",
-            "repliesWrittenAt");
+            "repliesWrittenAt",
+            "handed",
+            "kept");
   }
 
   @Test

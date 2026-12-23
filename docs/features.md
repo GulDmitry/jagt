@@ -92,6 +92,8 @@
 - **Master brief** — The Master judges by a brief you copy, edit. [spec](../openspec/specs/master/spec.md#requirement-the-master-judges-by-a-brief)
 - **Master acts for you** — The Master ships and answers; plan and deploy stay yours. Key: `orchestrator.roles.master.mode`, `act` by default.
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
+- **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; the card's hover lists who holds which.
+  [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
 - **Lessons** — When you disagree with the Master, it offers a lesson and changes no brief.
   [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
 - **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
