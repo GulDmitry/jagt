@@ -22,6 +22,7 @@ final class Selection {
   private final Set<String> rules = new LinkedHashSet<>();
   private final Set<String> fitnessBlocks = new LinkedHashSet<>();
   private final Set<String> roleEvals = new LinkedHashSet<>();
+  private final Set<String> shellTests = new LinkedHashSet<>();
   private final Set<Need> needs = EnumSet.noneOf(Need.class);
 
   Set<String> projects() {
@@ -54,6 +55,10 @@ final class Selection {
 
   Set<String> roleEvals() {
     return roleEvals;
+  }
+
+  Set<String> shellTests() {
+    return shellTests;
   }
 
   void need(Need need) {

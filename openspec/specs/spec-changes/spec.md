@@ -81,15 +81,6 @@ Its commit says `Case: existing <scenario>`, `Case: new <scenario>` or `Case: no
 #### Scenario: A fix to the build
 - **WHEN** a defect lies in a Gradle file, a CI workflow or the harness **THEN** the commit says `Case: none` and owes no scenario
 
-### Requirement: A fixed bug adds a chart region only for a condition of its own
-A condition that must hold across moves and needs its own exit SHALL become a region or state of the TaskChart (decision 0110).
-A wrong edge between existing states SHALL be one edge row.
-#### Scenario: A flag that outlives moves
-- **WHEN** a defect is a condition surviving several moves and ending only on its own event
-- **THEN** the fix adds a region or state with that exit
-#### Scenario: A move landing on the wrong state
-- **WHEN** a defect is a move taking a wrong edge between two existing states **THEN** the fix changes one edge row
-
 ### Requirement: A Defect-family commit carries its postmortem
 A commit with `Defect-family: <A-M>` SHALL carry `Case: new <scenario> | existing <scenario> | none`
 and one trailer each of `Class: <class>`, `Uncaught: <layer> — <why>` and `Prevents: <row, test, scenario or guard>`.
@@ -169,13 +160,6 @@ an exemption names its path and its reason.
 - **WHEN** a tracked document in scope is linked from nowhere reachable from AGENTS.md
 - **THEN** `DocLinksTest` fails naming it
 
-### Requirement: A third-party technology names the source it was checked against
-`docs/technology-sources.md` SHALL hold one row for each installation prerequisite, optional ones included, and each direct build plugin:
-its official source, the version used (an unpinned one names why), the date checked. A refresh re-checks rows over 90 days; no test reads the clock.
-#### Scenario: A technology with no checked source
-- **WHEN** a prerequisite or a direct build plugin has no row in `docs/technology-sources.md`, or a row lacks its source, version or date
-- **THEN** `TechnologySourcesTest` fails naming it
-
 ### Requirement: A spec changes only by its change
 A commit editing a spec's body under `openspec/specs/` SHALL carry the archived change that did it (`SpecEditByChangeFitness`).
 A Purpose edit needs none. A size limit is met inside a delta, never by a direct edit.
@@ -197,3 +181,14 @@ The rule starts at decision 0308's commit date, never retroactive.
 - **WHEN** a repeat's `Prevents` names only a test **THEN** the rule test names the commit and the structural options
 #### Scenario: A repeat closed by structure
 - **WHEN** a repeat's `Prevents` names a fitness row, a rule test or a type **THEN** the rule test passes it
+
+### Requirement: A scenario is pinned by a test that names it
+A scenario's ID SHALL be `<capability>/<slug of its title>`, and a test SHALL name each scenario it pins by a marker (decision 0321).
+The marker is `@Tag("scenario:<id>")` in JUnit, `// scenario: <id>` in a board test and `# scenario: <id>` in a bats file or an eval case.
+`testsFor` SHALL run each test naming a scenario of a change delta.
+#### Scenario: A marker names no scenario
+- **WHEN** a marker names an ID no spec holds **THEN** `scenario-tags-name-a-scenario` fails naming it
+#### Scenario: A scenario no test pins
+- **WHEN** a change leaves more scenarios unpinned than `unpinned-scenarios` allows **THEN** it fails naming each
+#### Scenario: A change touches a scenario
+- **WHEN** a change delta holds a scenario a test names **THEN** `testsFor` runs that test

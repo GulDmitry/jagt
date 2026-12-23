@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -268,6 +269,50 @@ class TestsForTest {
         .contains(
             GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.maintainability.modularity",
             GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.security.integrity");
+  }
+
+  @Test
+  @Tag("scenario:spec-changes/a-change-touches-a-scenario")
+  void runsEveryTestNamingScenarioOfChangeDelta(@TempDir Path repo) throws Exception {
+    String delta = "openspec/changes/abc-42/specs/board/spec.md";
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(FITNESS_YML, FITNESS_YML_TEXT)
+            .file(delta, "#### Scenario: A card grows\n- **WHEN** x\n#### Scenario: Other one\n")
+            .file(
+                "orchestrator-backend/usecase/src/test/java/u/CardTest.java",
+                "@Tag(\"scenario:board/a-card-grows\")\nclass CardTest {}")
+            .file(
+                "orchestrator-backend/usecase/src/test/java/u/MarginTest.java",
+                "@Tag(\"scenario:board/a-card-grows-more\")\nclass MarginTest {}")
+            .file("scripts/guards/test/card.bats", "# scenario: board/other-one\n")
+            .file("board/test/card.test.js", "// scenario: board/a-card-grows\n")
+            .file("roles/judge/eval/01.yml", "# scenario: board/a-card-grows\ncase: x\n")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(delta));
+
+    assertThat(String.join("\n", plan.lines()))
+        .contains(
+            ":usecase:test --tests '*CardTest'", "timeout 600 bats scripts/guards/test/card.bats")
+        .contains("roleEval -Prole=judge", "boardTest")
+        .doesNotContain("MarginTest");
+  }
+
+  @Test
+  void runsNoScenarioTestForChangeThatTouchesNoDelta(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(FITNESS_YML, FITNESS_YML_TEXT)
+            .file("openspec/specs/board/spec.md", "#### Scenario: A card grows\n")
+            .file(
+                "orchestrator-backend/usecase/src/test/java/u/CardTest.java",
+                "@Tag(\"scenario:board/a-card-grows\")\nclass CardTest {}")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("openspec/specs/board/spec.md"));
+
+    assertThat(String.join("\n", plan.lines())).doesNotContain("CardTest");
   }
 
   @Test

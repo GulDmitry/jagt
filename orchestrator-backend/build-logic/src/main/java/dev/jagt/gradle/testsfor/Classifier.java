@@ -29,6 +29,7 @@ final class Classifier {
   private final Repo repo;
   private final Layout layout;
   private final Selection selection;
+  private final ScenarioTests scenarioTests;
   private final Map<String, List<String>> named = new HashMap<>();
   private ScanRows scanRows;
   private Map<String, List<String>> scanners;
@@ -37,6 +38,7 @@ final class Classifier {
     this.repo = repo;
     this.layout = layout;
     this.selection = selection;
+    this.scenarioTests = new ScenarioTests(repo, layout, selection);
   }
 
   void take(String path) {
@@ -58,6 +60,7 @@ final class Classifier {
       selection.fitnessBlocks().addAll(blocks);
     }
     readFirstDoc(path);
+    scenarioTests.take(path);
     testsScanning(path);
     if (like(path, ".github/*", "*/.github/*", "scripts/*", "*/scripts/*")) {
       selection.rules("CiWorkflow", "ImageJar", "QualityGates");
