@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
+import dev.jagt.orchestrator.task.text.ListTail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
 import java.util.List;
@@ -54,8 +55,8 @@ public class StopLog {
     public static final int MAX = RoundTrail.MAX_ROUNDS;
 
     public Steps {
-      history = history.subList(Math.max(0, history.size() - MAX), history.size());
-      trail = trail.subList(Math.max(0, trail.size() - MAX), trail.size());
+      history = ListTail.last(history, MAX);
+      trail = ListTail.last(trail, MAX);
     }
   }
 }
