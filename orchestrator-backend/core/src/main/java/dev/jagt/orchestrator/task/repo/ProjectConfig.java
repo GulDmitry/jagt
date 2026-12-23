@@ -27,7 +27,7 @@ public record ProjectConfig(
   public ProjectConfig(
       String path, String baseBranch, @Nullable String deployBranch, List<String> labels) {
     this(
-        new Repository(path, labels, null, List.of(), null, null, null),
+        new Repository(path, labels, null, List.of(), List.of(), null, null, null),
         new Branches(baseBranch, deployBranch, null),
         CodeHost.defaults(),
         new Verify(List.of(), null),
@@ -59,6 +59,7 @@ public record ProjectConfig(
             held.labels(),
             held.about(),
             held.humanPaths(),
+            held.protectedPaths(),
             held.url(),
             held.localFiles(),
             held.specs()),
@@ -78,6 +79,10 @@ public record ProjectConfig(
 
   public List<String> humanPaths() {
     return repository.humanPaths();
+  }
+
+  public List<String> protectedPaths() {
+    return repository.protectedPaths();
   }
 
   public @Nullable SpecRoot specs() {
@@ -185,7 +190,8 @@ public record ProjectConfig(
    * blank = its path. {@code url}: cloned into the data folder where {@code path} is blank or
    * missing. {@code localFiles}: the folder {@code worktree.copyGlobs} copies from; blank = its
    * path. {@code specs}: where the repository's behaviour is recorded as specs; null = in itself,
-   * where the spec tool looks by default.
+   * where the spec tool looks by default. {@code protectedPaths}: globs of repository paths no
+   * session changes.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Repository(
@@ -193,6 +199,7 @@ public record ProjectConfig(
       List<String> labels,
       @Nullable String about,
       List<String> humanPaths,
+      List<String> protectedPaths,
       @Nullable String url,
       @Nullable String localFiles,
       @Nullable SpecRoot specs) {
@@ -200,6 +207,7 @@ public record ProjectConfig(
     public Repository {
       labels = labels == null ? List.of() : List.copyOf(labels);
       humanPaths = humanPaths == null ? List.of() : List.copyOf(humanPaths);
+      protectedPaths = protectedPaths == null ? List.of() : List.copyOf(protectedPaths);
     }
   }
 

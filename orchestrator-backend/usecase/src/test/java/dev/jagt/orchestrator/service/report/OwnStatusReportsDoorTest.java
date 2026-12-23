@@ -48,6 +48,7 @@ class OwnStatusReportsDoorTest {
   private final HandBackDue due = mock(HandBackDue.class);
   private final MessageContexts contexts = mock(MessageContexts.class);
   private final ReportEffects effects = mock(ReportEffects.class);
+  private final ProtectedHandBack protectedPaths = mock(ProtectedHandBack.class);
 
   @TempDir private Path root;
 
@@ -68,7 +69,11 @@ class OwnStatusReportsDoorTest {
             new MissLog(new JsonMapper(), paths.recordPaths(), new FakeClock()));
     doorReports =
         new OwnStatusReports(
-            state, due, statusReports, contexts, new ReportFollowUps(realDoor, effects));
+            state,
+            due,
+            statusReports,
+            contexts,
+            new ReportFollowUps(realDoor, effects, protectedPaths));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.DEPLOYED)

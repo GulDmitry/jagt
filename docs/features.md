@@ -93,6 +93,9 @@
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
 - **Lessons** — When you disagree with the Master, it offers a lesson and changes no brief.
   [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
+- **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
+  Key: `projects.<p>.protectedPaths`, empty by default.
+  [spec](../openspec/specs/master/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
 
 ## Platform · [spec](../openspec/specs/platform/spec.md) · [supervisor](../openspec/specs/supervisor/spec.md)
 - **Keep awake** — The machine stays awake while the Master acts, polls run or tasks are being taken. Key: `orchestrator.keepAwake`, off by default.

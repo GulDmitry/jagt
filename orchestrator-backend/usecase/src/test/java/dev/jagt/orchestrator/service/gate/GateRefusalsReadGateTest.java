@@ -8,7 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -21,7 +23,9 @@ import org.mockito.ArgumentCaptor;
 class GateRefusalsReadGateTest {
 
   private final StateService state = mock(StateService.class);
-  private final GateRefusals refusals = new GateRefusals(state, new ToolGate(List.of()));
+  private final GateRefusals refusals =
+      new GateRefusals(
+          state, new ToolGate(List.of()), new ProtectedPaths(mock(ConfigService.class)));
 
   @Test
   void addsTheRefusedCallsToTheReadGateCountOfTheCanonicalTask() {

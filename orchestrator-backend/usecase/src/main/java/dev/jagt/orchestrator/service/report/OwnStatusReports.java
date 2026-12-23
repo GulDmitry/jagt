@@ -60,6 +60,7 @@ public class OwnStatusReports {
                   + " turn.");
         });
     String answer = statusReports.report(said, taskId);
+    handedBack.ifPresent(task -> followUps.protectedPaths().stopIfChanged(taskId, task));
     followUps.effects().after(said, taskId);
     accepted.ifPresent(reported -> followUps.effects().linked(reported, taskId));
     return answer;

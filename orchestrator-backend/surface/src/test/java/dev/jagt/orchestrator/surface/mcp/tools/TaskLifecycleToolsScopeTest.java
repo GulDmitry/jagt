@@ -70,6 +70,7 @@ class TaskLifecycleToolsScopeTest {
                                 List.of("backend"),
                                 "the order API",
                                 List.of(),
+                                List.of(),
                                 null,
                                 null,
                                 null),

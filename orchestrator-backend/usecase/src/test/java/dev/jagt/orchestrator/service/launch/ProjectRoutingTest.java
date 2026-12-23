@@ -147,7 +147,7 @@ class ProjectRoutingTest {
     ProjectConfig wordy =
         new ProjectConfig(
             new ProjectConfig.Repository(
-                "/api", List.of(), "x".repeat(400), List.of(), null, null, null),
+                "/api", List.of(), "x".repeat(400), List.of(), List.of(), null, null, null),
             new ProjectConfig.Branches("origin/main", "dev", null),
             ProjectConfig.CodeHost.defaults(),
             new ProjectConfig.Verify(List.of(), null),

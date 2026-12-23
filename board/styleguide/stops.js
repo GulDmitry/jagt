@@ -104,6 +104,12 @@ const STOPS = [
     "too many fresh sessions",
     "The task outgrew its sessions: split it, or raise agent.freshStartCap",
   ],
+  [
+    "PROTECTED_PATH",
+    "GUARD",
+    "a protected path changed",
+    "Read the change to it: accept it, or send the session back to undo it",
+  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 

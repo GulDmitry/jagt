@@ -267,6 +267,7 @@ class WorktreeSetupTest {
                       List.of(),
                       null,
                       List.of(),
+                      List.of(),
                       null,
                       localFiles.toString(),
                       null),
