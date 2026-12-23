@@ -97,9 +97,9 @@ public final class ClaudeSettingsJson {
   }
 
   /**
-   * Claude's sandbox reaches the network through a web proxy alone, so every host is allowed there;
-   * a socket and a local port stay open for a container client and a tunnel, the OS trust store for
-   * a TLS client.
+   * Claude's sandbox reaches the network through a web proxy alone, which lets through the hosts
+   * the sandbox names, every host by default; a socket and a local port stay open for a container
+   * client and a tunnel, the OS trust store for a TLS client.
    */
   public static ObjectNode sandboxJson(Sandbox sandbox) {
     ObjectNode root = JSON.createObjectNode();
@@ -110,8 +110,8 @@ public final class ClaudeSettingsJson {
     block.put("enabled", true);
     block.put("failIfUnavailable", true);
     block.put("autoAllowBashIfSandboxed", true);
-    block.put("allowUnsandboxedCommands", true);
-    block.put("enableWeakerNetworkIsolation", true);
+    block.put("allowUnsandboxedCommands", sandbox.outsideAllowed());
+    block.put("enableWeakerNetworkIsolation", sandbox.weakNetwork());
     block.set("excludedCommands", JSON.valueToTree(sandbox.excludedCommands()));
     block
         .withObjectProperty("filesystem")
@@ -119,7 +119,8 @@ public final class ClaudeSettingsJson {
             "allowWrite",
             JSON.valueToTree(sandbox.writable().stream().map(Path::toString).toList()));
     ObjectNode network = block.withObjectProperty("network");
-    network.putArray("allowedDomains").add("*");
+    ArrayNode domains = network.putArray("allowedDomains");
+    sandbox.allowedDomains().forEach(domains::add);
     network.put("allowLocalBinding", true);
     network.put("allowAllUnixSockets", true);
     return root;
