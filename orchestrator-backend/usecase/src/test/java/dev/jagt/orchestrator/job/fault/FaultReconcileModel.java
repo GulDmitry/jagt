@@ -35,7 +35,7 @@ final class FaultReconcileModel {
         reconciliations,
         new StepClocks(OrchestratorProperties.defaults(), config, ports.getReach()),
         config,
-        ports.getWorktrees(),
+        ports.getNewToShip(),
         reconcileEffects(state)
             .build(
                 List.of(

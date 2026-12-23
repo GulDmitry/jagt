@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.protocol.plan.PlanRepositories;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.change.NothingToShip;
+import dev.jagt.orchestrator.service.worktree.change.UncommittedWork;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -32,11 +33,11 @@ public class HandBack {
   private final ConfigService configService;
 
   public boolean anyUncommitted(TaskState task) {
-    return worktreeChanges.anyUncommitted(task);
+    return new UncommittedWork(worktreeChanges).any(task);
   }
 
   public boolean nothingToShip(TaskState task) {
-    return new NothingToShip(worktreeChanges, configService).holds(task);
+    return new NothingToShip(worktreeChanges).holds(task);
   }
 
   public String pushedTips(TaskState task) {

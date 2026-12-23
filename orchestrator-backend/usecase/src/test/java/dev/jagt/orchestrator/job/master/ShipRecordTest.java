@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -20,13 +21,14 @@ class ShipRecordTest {
   private final TurnMarks turns = mock(TurnMarks.class);
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final ReviewDrafts drafts = mock(ReviewDrafts.class);
+  private final ShipContent content = new ShipContent(changes, drafts, mock(NewToShip.class));
 
   @Test
   void pressRecordsTheTreeItShipped() {
     TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
 
-    new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
+    new ShipRecord(turns, changes, content).pressedOn("ABC-1", task);
 
     verify(turns).mark("ABC-1", TurnMarks.PRESSED_SHIP, "tree-1;");
     verify(turns).shippedOn("ABC-1", "tree-1;");
@@ -37,7 +39,7 @@ class ShipRecordTest {
     TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
 
-    new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
+    new ShipRecord(turns, changes, content).pressedOn("ABC-1", task);
 
     verify(changes, times(1)).state(task);
   }
@@ -47,7 +49,7 @@ class ShipRecordTest {
     TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.empty());
 
-    new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
+    new ShipRecord(turns, changes, content).pressedOn("ABC-1", task);
 
     verifyNoInteractions(turns);
   }
@@ -58,7 +60,7 @@ class ShipRecordTest {
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
     when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
 
-    new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
+    new ShipRecord(turns, changes, content).pressedOn("ABC-1", task);
 
     verify(turns).mark("ABC-1", TurnMarks.PRESSED_SHIP, "tree-1;|drafts:d1");
     verify(turns).shippedOn("ABC-1", "tree-1;");

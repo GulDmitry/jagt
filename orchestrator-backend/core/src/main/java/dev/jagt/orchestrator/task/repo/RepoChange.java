@@ -8,12 +8,6 @@ import dev.jagt.orchestrator.task.observe.ProjectName;
 public sealed interface RepoChange extends Observation {
 
   /**
-   * Whether the repository holds work no ship has carried: all its work once its request is
-   * finished, else what is new to ship. Ignorance counts as holding it.
-   */
-  boolean carries(boolean finished);
-
-  /**
    * Git answered for every question asked of the repository. {@code untracked} is read only where
    * no tracked file changed: the derived answers never need it then.
    */
@@ -50,11 +44,6 @@ public sealed interface RepoChange extends Observation {
     public boolean uncommitted() {
       return trackedChanged || untracked;
     }
-
-    @Override
-    public boolean carries(boolean finished) {
-      return finished ? holdsWork() : newToShip();
-    }
   }
 
   /** Git failed for this repository; no question about it has an answer. */
@@ -63,11 +52,6 @@ public sealed interface RepoChange extends Observation {
     @Override
     public Coverage coverage() {
       return Coverage.NONE;
-    }
-
-    @Override
-    public boolean carries(boolean finished) {
-      return true;
     }
   }
 }

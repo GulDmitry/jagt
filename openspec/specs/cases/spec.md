@@ -121,14 +121,15 @@ restart repeats none.
 
 ### Requirement: What no case names is a miss
 A miss SHALL be refused: a step no case names at its status (`by:` jagt, human or master; a session's MCP call
-sets off jagt's), a report no case takes (`by: session`) or a Master move no case allows. It SHALL be written as
+sets off jagt's), a reply the open step does not take (`by: session`) or a Master move no case allows. It SHALL be written as
 `{at, task, step, status, by}` to `misses.jsonl` beside `state.json` (rolled at 1 MB).
-It SHALL stop the task until a human's `lift`, hover `no case sends <step> at <STATUS>, set off by <by>`,
-but never for a Master move: it is asked again. Only a human extends the cases.
+A step miss SHALL stop the task until a human's `lift`, never a Master move.
+A reply miss SHALL be refused in the report call and stop the task at the third in one turn.
 
 #### Scenario: A step at a status no case names
 - **WHEN** a deploy check is relayed to ABC-42 at IN_PROGRESS and `deploy` is sent at DEPLOYED alone
 - **THEN** the session hears nothing, `misses.jsonl` holds the line for ABC-42, and the card asks `lift the stop`
+- **AND** its hover reads `no case sends deploy at DEPLOYED, set off by jagt`
 
 #### Scenario: A step set off by someone its case does not name
 - **WHEN** you set off `deploy` at DEPLOYED and its only case says `by: jagt`
@@ -149,18 +150,20 @@ but never for a Master move: it is asked again. Only a human extends the cases.
 #### Scenario: A miss the Master set off
 - **WHEN** the Master's second answer to ABC-42's question is refused on unchanged input
 - **THEN** the question stands for you, the task has no stop, and nothing waits for a `lift`
+- **AND** only a human extends the cases
 
 #### Scenario: A report is applied where a case takes it
 - **WHEN** a report arrives while a turn is open
-- **THEN** it is applied only where a case naming the turn's step takes its status and kind
-- **AND** a turn opened by joined steps takes what any of their cases takes
+- **THEN** it is applied only where a case naming the turn's step takes its status and kind; joined steps take what any of their cases takes
 - **AND** a report with no turn open, or to a step no case names, is applied as before
 - **AND** ABC-42's open deploy check taking IN_PROGRESS from its session sends ABC-42 back to work
 
 #### Scenario: A reply no case takes
 - **WHEN** ABC-42's deploy check is open and its session reports CI_POLLING
-- **THEN** the report is refused and not applied, the turn passes to the human, and the card asks `lift the stop`
+- **THEN** the call is refused in the turn naming the replies the step takes, nothing is applied, and ABC-42 is not stopped
 - **AND** `misses.jsonl` names `deploy` with `by: session`, `got` and `expected`
+- **WHEN** the session then reports a reply the step takes **THEN** it is applied and no `lift` is owed
+- **WHEN** ABC-42's session sends a third reply of one turn that the step does not take **THEN** the card asks `lift the stop`
 
 #### Scenario: A ship with nothing new to push
 - **WHEN** the Master ships ABC-42 whose tree is clean and branch pushed, and its session replies CI_POLLING with `no_changes`

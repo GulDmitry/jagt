@@ -1,13 +1,17 @@
 package dev.jagt.orchestrator.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.NoArguments;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
 import dev.jagt.orchestrator.protocol.read.RoundRead;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -167,6 +171,92 @@ class SchemaTest {
                   + "\"additionalProperties\":{\"type\":\"string\"},\"examples\":[{\"api\":\"https://host/1\"}]}},"
                   + "\"required\":[]}");
       assertThat(bare).doesNotContain("examples");
+    }
+  }
+
+  @Nested
+  class PerCallerForm {
+    @Test
+    void givesEveryoneWhoAsksTheSameFixedSchema() {
+      Schema schema = Schema.answer().text("note", null);
+
+      assertThat(schema.apply("ABC-42")).isSameAs(schema);
+      assertThat(schema.apply(null)).isSameAs(schema);
+    }
+
+    @Test
+    void offersOfAChoiceOnlyTheValuesGivenThatItAlreadyOffered() {
+      Schema schema =
+          Schema.of("What it does").choice("kind", List.of("a", "b", "c"), Need.REQUIRED, null);
+
+      JsonNode narrowed = mapper.readTree(schema.narrowing("kind", List.of("c", "a", "z")).json());
+
+      assertThat(narrowed.path("properties").path("kind").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactly("a", "c");
+    }
+
+    @Test
+    void keepsTheDescriptionTheOtherFieldsAndTheRequiredOnes() {
+      Schema schema =
+          Schema.of("What it does")
+              .text("note", "Free words")
+              .choice("kind", List.of("a", "b"), Need.REQUIRED, null);
+
+      JsonNode narrowed = mapper.readTree(schema.narrowing("kind", List.of("a")).json());
+
+      assertThat(narrowed.path("description").asString()).isEqualTo("What it does");
+      assertThat(narrowed.path("properties").path("note").path("description").asString())
+          .isEqualTo("Free words");
+      assertThat(narrowed.path("required")).extracting(JsonNode::asString).containsExactly("kind");
+    }
+
+    @Test
+    void narrowsACopyAndLeavesTheSchemaOfferingEverything() {
+      Schema schema = Schema.answer().choice("kind", List.of("a", "b"), Need.REQUIRED, null);
+
+      Schema narrowed = schema.narrowing("kind", List.of("a"));
+
+      assertThat(mapper.readTree(narrowed.json()).path("properties").path("kind").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactly("a");
+      assertThat(mapper.readTree(schema.json()).path("properties").path("kind").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactly("a", "b");
+    }
+
+    @Test
+    void refusesToNarrowAFieldThatIsNoChoice() {
+      Schema schema = Schema.answer().text("note", null);
+
+      assertThatThrownBy(() -> schema.narrowing("note", List.of("a")))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void offersTheReportToolOnlyTheStatusesAndOutcomesTheOpenStepTakes() {
+      Map<TaskStatus, Set<AgentReport>> allowed =
+          Map.of(
+              TaskStatus.CI_FAILED,
+              Set.of(AgentReport.QUESTION),
+              TaskStatus.IN_PROGRESS,
+              Set.of(AgentReport.PLAIN));
+
+      JsonNode properties =
+          mapper.readTree(AgentStatusMessage.schemaFor(allowed).json()).path("properties");
+
+      assertThat(properties.path("status").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactly("IN_PROGRESS", "CI_FAILED");
+      assertThat(properties.path("outcome").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactlyInAnyOrder("progress", "no_plan", "question");
+    }
+
+    @Test
+    void offersTheReportToolEverythingWhereNoStepNarrowsIt() {
+      assertThat(AgentStatusMessage.schemaFor(Map.of()).json())
+          .isEqualTo(AgentStatusMessage.SCHEMA.json());
     }
   }
 

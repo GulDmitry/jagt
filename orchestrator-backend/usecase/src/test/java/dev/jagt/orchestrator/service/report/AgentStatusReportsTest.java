@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.report;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,7 +96,8 @@ class AgentStatusReportsTest {
   @Test
   void recordsRoundWithDiffWhenTheWorktreeContradictsNoChangesClaim() {
     state.putTask("ABC-1", agentStatusReports().openRequestTask());
-    when(worktreeChanges.anyUncommitted(any())).thenReturn(true);
+    when(worktreeChanges.snapshot(any(TaskState.class)))
+        .thenReturn(Map.of("proj", repoChange("proj").withUntracked(true).build()));
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(

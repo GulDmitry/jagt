@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.job.StepClocks;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class ReconcileJob implements TaskJob {
   private final Reconciliations flow;
   private final StepClocks clocks;
   private final ConfigService config;
-  private final WorktreeChanges changes;
+  private final NewToShip newToShip;
   private final ReconcileEffects effects;
 
   @Override
@@ -55,7 +55,7 @@ public class ReconcileJob implements TaskJob {
             taskId,
             clocks.budgets(),
             config.load().arbiter().profile(),
-            () -> changes.anythingNewToShip(task));
+            () -> newToShip.holds(task));
     reconciled
         .landed()
         .ifPresent(landed ->

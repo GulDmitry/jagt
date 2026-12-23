@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -36,7 +36,7 @@ class ReconcileJobDecisionTest {
   void decisionForStepWithNoEffectChangesNothing(Decision decision) {
     Reconciliations flow = mock(Reconciliations.class);
     ConfigService config = mock(ConfigService.class);
-    WorktreeChanges changes = mock(WorktreeChanges.class);
+    NewToShip newToShip = mock(NewToShip.class);
     TaskStops stops = mock(TaskStops.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
@@ -46,7 +46,7 @@ class ReconcileJobDecisionTest {
             flow,
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
-            changes,
+            newToShip,
             reconcileEffects(mock(StateService.class)).build(List.of(), stops));
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
@@ -71,7 +71,7 @@ class ReconcileJobDecisionTest {
             flow,
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
-            mock(WorktreeChanges.class),
+            mock(NewToShip.class),
             reconcileEffects(mock(StateService.class)).build(List.of(turn), mock(TaskStops.class)));
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());

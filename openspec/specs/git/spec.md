@@ -29,7 +29,6 @@ task's own branch onto its request's target. The resume or the session pushes it
 ### Requirement: A task never shares a branch with its base
 `detachUpstream` SHALL unset the inherited `origin/<baseBranch>` at creation. Each
 git call locks its repository (shared checkout). A task named after a base or deploy branch MUST be refused.
-
 #### Scenario: A task named after the base branch
 - **WHEN** a task is named after the base or a deploy branch **THEN** it is refused
 
@@ -70,7 +69,6 @@ Every press starts the merge over unless the human's own work sits there
 ### Requirement: Commits carry task work, approved once
 A commit SHALL carry task work, never jagt's plumbing (`WorktreeFiles.generated`, out of every diff jagt reads); a modified `AGENTS.md` is the
 agent's. A ship approves ONE commit: only the next relay replaces `task_context.md`; re-reading it is no permission.
-
 #### Scenario: Follow-up
 - **WHEN** one more change after a ship: instruct the session **THEN** back uncommitted for review; only a new `ship` lands it
 
@@ -180,12 +178,14 @@ while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN w
 
 ### Requirement: A repository's change is one snapshot
 `WorktreeChanges.snapshot` SHALL read a repository's change once, as a `RepoChange`:
-`Read` when git answered, `Unreadable` with its cause when git failed.
-`holdsWork`, `holdsChange`, `newToShip` and `uncommitted` answer from it.
-A caller decides `Unreadable` by name and never as clean. `ship` refuses one, relaying nothing.
+`Read` when git answered (`holdsWork`, `holdsChange`, `newToShip` and `uncommitted` answer from it), `Unreadable` with its cause when git failed.
+A caller decides `Unreadable` by name: `ship` refuses one, relaying nothing; only the uncommitted-diff check reads it as clean, since a failed probe must not invert a report.
 #### Scenario: Git fails for a repository
 - **WHEN** git fails for a worktree **THEN** its snapshot is `Unreadable`; `ship` names the project and records no SHIPPING step
 - **AND** the merged-request sweep keeps the repository as holding work, and the owed-request read names it unread
+#### Scenario: A job meets an unreadable repository
+- **WHEN** reconcile, the ship content or a hostless ship reads one **THEN** it owes a ship; the tracker close is held back, naming the project
+- **WHEN** a hand-back reads one **THEN** it holds work, so no round is recorded as no changes, and it holds no uncommitted diff
 
 ### Requirement: Each request is a track of its own
 A task's facts SHALL be read over its open tracks: a track is one repository and its request, finished once the host or git says it merged.

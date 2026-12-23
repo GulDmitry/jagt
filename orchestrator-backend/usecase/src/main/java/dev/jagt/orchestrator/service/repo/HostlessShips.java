@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 public class HostlessShips implements RequestlessShip {
 
   private final ConfigService configService;
-  private final WorktreeChanges changes;
+  private final NewToShip newToShip;
 
   @Override
   public boolean stands(TaskState task) {
@@ -29,6 +29,6 @@ public class HostlessShips implements RequestlessShip {
     ConfigFile config = configService.load();
     return task.repos().stream()
             .allMatch(repo -> config.hasNoCodeHost(Objects.requireNonNull(repo.project())))
-        && !changes.anythingNewToShip(task);
+        && !newToShip.holds(task);
   }
 }

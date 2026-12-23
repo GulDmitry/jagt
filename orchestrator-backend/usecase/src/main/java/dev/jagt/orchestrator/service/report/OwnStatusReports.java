@@ -9,7 +9,11 @@ import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -46,19 +50,11 @@ public class OwnStatusReports {
           throw Refusal.byState(owed);
         });
     Optional<Reported> note =
-        accepted.filter(reply -> followUps.door().notes(taskId, reply.status(), reply.claimed()));
+        accepted.filter(
+            reply -> followUps.replies().notes(taskId, reply.status(), reply.claimed()));
     if (note.isPresent()) {
       return statusReports.report(note.get().status(), note.get().detail(), taskId);
     }
-    accepted
-        .flatMap(reply -> followUps.door().refusal(taskId, reply.status(), reply.claimed()))
-        .ifPresent(why -> {
-          followUps.effects().refused(taskId, why);
-          throw Refusal.byState(
-              "jagt refuses this report: no case takes it as a reply to the step you were sent,"
-                  + " so it was not applied and the task is stopped for the human. End your"
-                  + " turn.");
-        });
     String answer = statusReports.report(said, taskId);
     handedBack.ifPresent(task -> followUps.protectedPaths().stopIfChanged(taskId, task));
     followUps.effects().after(said, taskId);
@@ -66,8 +62,30 @@ public class OwnStatusReports {
     return answer;
   }
 
-  /** The rules a session's report is judged by. */
-  public MessageContext contextFor(String taskId) {
-    return followUps.effects().judged(contexts.sessionContextFor(taskId));
+  /** The replies the task's open step takes, by status; empty narrows nothing. */
+  public Map<TaskStatus, Set<AgentReport>> allowed(String taskId) {
+    return followUps.replies().of(taskId);
+  }
+
+  /**
+   * The rules a session's report is judged by, the replies its open step takes among them. A report
+   * valid but for that set is written to the miss log here: the judgement runs once per call.
+   */
+  public MessageContext contextFor(AgentStatusMessage said, String taskId) {
+    MessageContext context =
+        followUps
+            .effects()
+            .judged(contexts.sessionContextFor(taskId))
+            .withAllowed(followUps.replies().of(taskId));
+    said.accepted(context)
+        .filter(reply -> !context.allows(reply.status(), reply.claimed()))
+        .ifPresent(reply ->
+            stateService
+                .task(taskId)
+                .ifPresent(task ->
+                    followUps
+                        .refused()
+                        .refused(taskId, task.standing().status(), reply, context.allowed())));
+    return context;
   }
 }

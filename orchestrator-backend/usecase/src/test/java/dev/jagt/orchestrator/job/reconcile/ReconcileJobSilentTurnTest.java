@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -47,7 +47,7 @@ class ReconcileJobSilentTurnTest {
             new Reconciliations(state, clock),
             new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
-            mock(WorktreeChanges.class),
+            mock(NewToShip.class),
             reconcileEffects(state).build(List.of(turn), stops));
     state.putTask(
         "ABC-42",

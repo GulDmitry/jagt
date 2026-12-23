@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.RoundRelay;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.util.ArrayDeque;
@@ -30,6 +31,7 @@ final class FaultPortsModel {
   private final CommandService commands =
       FaultUnscriptedModel.port(CommandService.class, "commands");
   private final WorktreeChanges worktrees = FaultUnscriptedModel.port(WorktreeChanges.class, "git");
+  private final NewToShip newToShip = FaultUnscriptedModel.port(NewToShip.class, "git");
   private final WorktreeDiffs diffs = FaultUnscriptedModel.port(WorktreeDiffs.class, "git");
   private final RoundRelay relay = FaultUnscriptedModel.port(RoundRelay.class, "session relay");
   private final TicketReader tickets = FaultUnscriptedModel.port(TicketReader.class, "tracker");
@@ -42,8 +44,8 @@ final class FaultPortsModel {
 
   void close() {
     Stream.of(
-            codeHost, reader, probe, commands, worktrees, relay, tickets, workflow, channel, reach,
-            later)
+            codeHost, reader, probe, commands, worktrees, newToShip, relay, tickets, workflow,
+            channel, reach, later)
         .forEach(Mockito.framework()::clearInlineMock);
     capabilities.close();
   }
