@@ -284,10 +284,10 @@ the build or checks. That fix, or a small one in a ticket-changed file, is a sid
 never a large refactoring: name each in task_notes.md and the request, never plan.md alone.
 13. A user-visible change follows the repository's style book or design system, else the nearest element of its kind.
 A new pattern is a question (rule 1).
-14. Batch independent reads in one call, each a line range;
+14. Batch independent reads in one call, each a line range or `file#heading`;
 build or lint runs quiet or reads its summary in its own call; fix every failure it names before a rerun;
 never re-read the always-loaded rule file.
-A sleeping shell loop is refused: background the run or set a call timeout.
+A sleeping shell loop is refused: background it or set a call timeout.
 Run a check once per change, on what you touched; the full checks once per slice.
 15. In a repository holding `openspec/`, write your change `<key>-<slug>`
 with its `proposal.md`; format: `openspec instructions specs --change <key>-<slug>`.

@@ -2,7 +2,7 @@
 
 What jagt does, one capability per row: read a spec when its Purpose matches the task.
 Why is in the [decisions](../../docs/decisions/README.md), the words in the [glossary](../../docs/rules/glossary.md),
-the ideology in the [principles](../../docs/principles.md).
+the ideology in the [principles](../../docs/principles.md), the code each capability governs in the [index](governs.md).
 
 ## Tasks and their flow
 

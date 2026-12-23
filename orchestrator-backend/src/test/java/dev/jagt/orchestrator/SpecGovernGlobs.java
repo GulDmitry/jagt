@@ -8,39 +8,68 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class SpecGovernGlobs {
 
   private static final Pattern GLOB = Pattern.compile("`([^`]+)`");
-  private static final Pattern IGNORED =
-      Pattern.compile("(.*/)?(\\.git|build|node_modules|\\.gradle)/.*");
-  private static final Path ROOT = Path.of("..");
+  private static final Pattern INDEX_ROW = Pattern.compile("\\| (\\S+) \\| `([^`]+)` \\|");
+  private static final Pattern MAIN =
+      Pattern.compile("(.*/src/main/java/.*\\.java|board/(?!vendor/).*|roles/.*|scripts/.*)");
+  private static final Path INDEX = Path.of("../openspec/specs/governs.md");
 
   private SpecGovernGlobs() {}
 
   public static List<String> dangling() {
     List<Path> files = treeFiles();
-    return DocFiles.specs().stream().flatMap(spec -> danglingIn(spec, files)).toList();
+    return governed().stream()
+        .filter(governed -> matchesNone(governed.glob(), files))
+        .map(governed -> governed.origin() + " -> " + governed.glob())
+        .toList();
   }
 
-  private static Stream<String> danglingIn(Path spec, List<Path> files) {
+  public static long ungovernedMainFiles() {
+    List<PathMatcher> matchers =
+        governed().stream()
+            .map(governed -> FileSystems.getDefault().getPathMatcher("glob:" + governed.glob()))
+            .toList();
+    return treeFiles().stream()
+        .filter(file -> MAIN.matcher(file.toString()).matches())
+        .filter(file -> matchers.stream().noneMatch(matcher -> matcher.matches(file)))
+        .count();
+  }
+
+  private static List<Governed> governed() {
+    return Stream.concat(
+            DocFiles.specs().stream().flatMap(SpecGovernGlobs::inRequirements), inIndex())
+        .toList();
+  }
+
+  private static Stream<Governed> inRequirements(Path spec) {
     return DocText.requirementTexts(spec).entrySet().stream()
-        .flatMap(requirement -> danglingIn(requirement, files))
-        .map(found -> spec + " -> " + found);
+        .flatMap(requirement -> inRequirement(spec, requirement));
   }
 
-  private static Stream<String> danglingIn(
-      Map.Entry<String, String> requirement, List<Path> files) {
+  private static Stream<Governed> inRequirement(Path spec, Map.Entry<String, String> requirement) {
     return requirement
         .getValue()
         .lines()
         .filter(line -> line.startsWith("Governs:"))
         .flatMap(line -> GLOB.matcher(line).results())
-        .map(glob -> glob.group(1))
-        .filter(glob -> matchesNone(glob, files))
-        .map(glob -> requirement.getKey() + " -> " + glob);
+        .map(glob -> new Governed(spec + " -> " + requirement.getKey(), glob.group(1)));
+  }
+
+  private static Stream<Governed> inIndex() {
+    try {
+      return Files.readAllLines(INDEX).stream()
+          .map(INDEX_ROW::matcher)
+          .filter(Matcher::matches)
+          .map(row -> new Governed(INDEX + " -> " + row.group(1), row.group(2)));
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read " + INDEX, e);
+    }
   }
 
   private static boolean matchesNone(String glob, List<Path> files) {
@@ -49,14 +78,8 @@ public final class SpecGovernGlobs {
   }
 
   private static List<Path> treeFiles() {
-    try (Stream<Path> walk = Files.walk(ROOT)) {
-      return walk.filter(Files::isRegularFile)
-          .map(ROOT::relativize)
-          .filter(file -> !IGNORED.matcher(file.toString()).matches())
-          .filter(file -> !file.startsWith(".claude/worktrees"))
-          .toList();
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot walk the tree under " + ROOT, e);
-    }
+    return DocFiles.trackedFiles().stream().map(Path::of).toList();
   }
+
+  private record Governed(String origin, String glob) {}
 }
