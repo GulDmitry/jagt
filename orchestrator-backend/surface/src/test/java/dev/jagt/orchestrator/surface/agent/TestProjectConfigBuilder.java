@@ -18,7 +18,7 @@ public record TestProjectConfigBuilder(
             "/repo", List.of(), null, List.of(), protectedPaths, null, null, null),
         new ProjectConfig.Branches(base, deploy, remote),
         ProjectConfig.CodeHost.defaults(),
-        new ProjectConfig.Verify(List.of(), null),
+        new ProjectConfig.Verify(List.of(), null, List.of()),
         new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
   }
 }

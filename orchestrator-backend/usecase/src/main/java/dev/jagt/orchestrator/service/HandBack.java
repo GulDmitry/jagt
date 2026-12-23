@@ -51,9 +51,8 @@ public class HandBack {
   public boolean verificationOwed(TaskState task) {
     return !task.gate().probes().isEmpty()
         || task.repos().stream()
-            .anyMatch(repo ->
-                !Verification.command(configService.load().projects().get(repo.project()))
-                    .isEmpty());
+            .anyMatch(
+                repo -> Verification.owed(configService.load().projects().get(repo.project())));
   }
 
   public PlanProbes.Read planProbes(TaskState task) {

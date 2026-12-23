@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.plan.BuildToolCrash;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
+import dev.jagt.orchestrator.service.verify.RequiredChecks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -111,13 +112,20 @@ public class Verification {
 
   private Optional<String> failureOf(TaskRepo repo) {
     ProjectConfig project = configService.load().projects().get(repo.project());
-    List<String> command = command(project);
-    if (project == null || command.isEmpty()) {
+    if (project == null) {
       return Optional.empty();
+    }
+    List<String> command = command(project);
+    if (command.isEmpty()) {
+      return missed(repo, project.requiredChecks(), "has no verifyCommand to run it");
     }
     Processes.Result result = run(repo, project, command);
     if (result.exitCode() == 0) {
-      return Optional.empty();
+      return missed(
+          repo,
+          RequiredChecks.withoutOutput(
+              project.requiredChecks(), result.stdout() + "\n" + result.stderr()),
+          "left no output in `" + String.join(" ", command) + "`");
     }
     log.atInfo()
         .setMessage("verification failed")
@@ -134,6 +142,19 @@ public class Verification {
             + result.exitCode()
             + "\n"
             + BuildOutput.tail(result));
+  }
+
+  private Optional<String> missed(TaskRepo repo, List<String> checks, String reason) {
+    if (checks.isEmpty()) {
+      return Optional.empty();
+    }
+    log.atInfo()
+        .setMessage("required check missed")
+        .addKeyValue("project", repo.project())
+        .addKeyValue("value", String.join(",", checks))
+        .log();
+    return Optional.of(
+        "[" + repo.project() + "] required check " + RequiredChecks.named(checks) + " " + reason);
   }
 
   private Processes.Result run(TaskRepo repo, ProjectConfig project, List<String> command) {
@@ -156,5 +177,10 @@ public class Verification {
    */
   static List<String> command(@Nullable ProjectConfig project) {
     return project == null || project.verifyCommand() == null ? List.of() : project.verifyCommand();
+  }
+
+  /** Whether the project owes a verification run: it names a command or a required check. */
+  static boolean owed(@Nullable ProjectConfig project) {
+    return !command(project).isEmpty() || (project != null && !project.requiredChecks().isEmpty());
   }
 }

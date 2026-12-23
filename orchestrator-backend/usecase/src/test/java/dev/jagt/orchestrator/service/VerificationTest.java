@@ -60,6 +60,32 @@ class VerificationTest {
                   TestProjectConfigBuilder.projectConfig()
                       .withVerifyCommand(List.of("npm", "test"))
                       .build()));
+  private final ConfigFile npmProjectRequiringE2e =
+      ConfigFile.defaults()
+          .withProjects(
+              Map.of(
+                  "proj",
+                  TestProjectConfigBuilder.projectConfig()
+                      .withVerifyCommand(List.of("npm", "test"))
+                      .withRequiredChecks(List.of("e2e"))
+                      .build()));
+  private final ConfigFile npmProjectRequiringE2eAndLint =
+      ConfigFile.defaults()
+          .withProjects(
+              Map.of(
+                  "proj",
+                  TestProjectConfigBuilder.projectConfig()
+                      .withVerifyCommand(List.of("npm", "test"))
+                      .withRequiredChecks(List.of("e2e", "lint"))
+                      .build()));
+  private final ConfigFile commandlessProjectRequiringE2e =
+      ConfigFile.defaults()
+          .withProjects(
+              Map.of(
+                  "proj",
+                  TestProjectConfigBuilder.projectConfig()
+                      .withRequiredChecks(List.of("e2e"))
+                      .build()));
   private final ConfigFile npmProjectAndWeb =
       ConfigFile.defaults()
           .withProjects(
@@ -180,6 +206,76 @@ class VerificationTest {
           () -> signals.add("signal"));
 
       assertThat(signals).hasSize(2);
+    }
+  }
+
+  @Nested
+  class RequiredCheckRun {
+    @Test
+    void refusesNamingTheCheckWhereAPassingRunLeftNoOutputOfIt() {
+      when(config.load()).thenReturn(npmProjectRequiringE2e);
+      when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
+          .thenReturn(new Processes.Result(0, "unit ok", ""));
+
+      List<String> failure =
+          verification.failures(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
+
+      assertThat(failure)
+          .containsExactly("[proj] required check `e2e` left no output in `npm test`");
+    }
+
+    @Test
+    void namesOnlyTheCheckLeftWithoutOutputWhereAnotherLeftSome() {
+      when(config.load()).thenReturn(npmProjectRequiringE2eAndLint);
+      when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
+          .thenReturn(new Processes.Result(0, "lint ok", ""));
+
+      List<String> failure =
+          verification.failures(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
+
+      assertThat(failure)
+          .containsExactly("[proj] required check `e2e` left no output in `npm test`");
+    }
+
+    @Test
+    void refusesNamingTheCheckWhereTheProjectHasNoVerifyCommand() {
+      when(config.load()).thenReturn(commandlessProjectRequiringE2e);
+
+      List<String> failure =
+          verification.failures(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
+
+      assertThat(failure)
+          .containsExactly("[proj] required check `e2e` has no verifyCommand to run it");
+      verifyNoInteractions(processes);
+    }
+
+    @Test
+    void acceptsTheRunWhereEveryCheckLeftOutputOnEitherStream() {
+      when(config.load()).thenReturn(npmProjectRequiringE2eAndLint);
+      when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
+          .thenReturn(new Processes.Result(0, "e2e ok", "lint ok"));
+
+      List<String> failure =
+          verification.failures(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
+
+      assertThat(failure).isEmpty();
+    }
+
+    @Test
+    void keepsTheExitFailureTextWhereTheRunFailedWithARequiredCheckListed() {
+      when(config.load()).thenReturn(npmProjectRequiringE2e);
+      when(processes.run(eq(Path.of("/wt")), any(), eq(List.of("npm", "test"))))
+          .thenReturn(new Processes.Result(2, "", "red"));
+
+      List<String> failure =
+          verification.failures(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
+
+      assertThat(failure).containsExactly("[proj] `npm test` exited 2\nred");
     }
   }
 

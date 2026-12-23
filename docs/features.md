@@ -112,6 +112,8 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-tracker-stages-open-and-close-tasks)
 - **Says why** — A session's report and a new task each give one sentence why, read in the step's hover.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
+- **Required checks** — `projects.<p>.requiredChecks` names checks a verify run must leave output of; a hand-back or ship without one is refused, naming it.
+  [spec](../openspec/specs/protocol/spec.md#requirement-a-projects-required-checks-leave-output)
 
 ## Review · [spec](../openspec/specs/review/spec.md) · [code review](features/code-review.md)
 - **Review threads** — Each is fixed, declined with why, or asked. [spec](../openspec/specs/review/spec.md#requirement-the-brief-routes-each-thread)

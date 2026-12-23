@@ -150,7 +150,7 @@ class ProjectRoutingTest {
                 "/api", List.of(), "x".repeat(400), List.of(), List.of(), null, null, null),
             new ProjectConfig.Branches("origin/main", "dev", null),
             ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null),
+            new ProjectConfig.Verify(List.of(), null, List.of()),
             ProjectConfig.Setup.NONE);
     when(configService.load())
         .thenReturn(

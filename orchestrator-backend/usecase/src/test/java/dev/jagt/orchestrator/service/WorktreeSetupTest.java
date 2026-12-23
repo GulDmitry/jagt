@@ -273,7 +273,7 @@ class WorktreeSetupTest {
                       null),
                   new ProjectConfig.Branches("origin/main", null, null),
                   ProjectConfig.CodeHost.defaults(),
-                  new ProjectConfig.Verify(List.of(), null),
+                  new ProjectConfig.Verify(List.of(), null, List.of()),
                   ProjectConfig.Setup.NONE),
               project,
               worktree,

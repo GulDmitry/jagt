@@ -30,7 +30,7 @@ public record ProjectConfig(
         new Repository(path, labels, null, List.of(), List.of(), null, null, null),
         new Branches(baseBranch, deployBranch, null),
         CodeHost.defaults(),
-        new Verify(List.of(), null),
+        new Verify(List.of(), null, List.of()),
         Setup.NONE);
   }
 
@@ -115,6 +115,10 @@ public record ProjectConfig(
 
   public @Nullable Integer verifyMinutes() {
     return verify.minutes();
+  }
+
+  public List<String> requiredChecks() {
+    return verify.requiredChecks();
   }
 
   /**
@@ -298,15 +302,21 @@ public record ProjectConfig(
 
   /**
    * {@code command}: run in the worktree before a hand-back reaches a human, empty = nothing;
-   * {@code minutes}: null, zero or negative = 20.
+   * {@code minutes}: null, zero or negative = 20; {@code requiredChecks}: names a verify run must
+   * leave output of, empty = none.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Verify(
       @JsonProperty("verifyCommand") List<String> command,
-      @JsonProperty("verifyMinutes") @Nullable Integer minutes) {
+      @JsonProperty("verifyMinutes") @Nullable Integer minutes,
+      @JsonProperty("requiredChecks") List<String> requiredChecks) {
 
     public Verify {
       command = command == null ? List.of() : List.copyOf(command);
+      requiredChecks =
+          requiredChecks == null
+              ? List.of()
+              : requiredChecks.stream().filter(name -> !name.isBlank()).toList();
     }
   }
 

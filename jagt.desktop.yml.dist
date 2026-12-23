@@ -27,6 +27,8 @@ orchestrator:
       # verifyCommand: ["./gradlew", "test"]   # jagt runs it in the worktree before a hand-back reaches you;
                                                # a failing run goes back to the agent, never to your IDE
       # verifyMinutes: 20   # minutes the verify command may run before jagt stops it; 20 where you write none
+      # requiredChecks: [e2e]   # names a verify run must leave output of, and CI jobs a ship must not leave unverified; a
+                                               # hand-back or ship lacking one is refused as a failed check naming it; empty where you write none
       # setupCommand: ["sh", "-c", "cp -al ../node_modules ."]   # run once in every new worktree of this project, after
                                                # `worktree.copyGlobs` and before the session starts; {branch} and {worktree} are filled;
                                                # a non-zero exit or the limit fails the start, no session opens

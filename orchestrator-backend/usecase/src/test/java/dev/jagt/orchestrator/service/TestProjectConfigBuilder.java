@@ -14,17 +14,25 @@ public record TestProjectConfigBuilder(
     @Nullable String codeHost,
     List<String> verifyCommand,
     @Nullable Integer verifyMinutes,
+    List<String> requiredChecks,
     ProjectConfig.Setup setup) {
 
   public static TestProjectConfigBuilder projectConfig() {
     return new TestProjectConfigBuilder(
-        "/repo", "origin/main", "dev", null, null, List.of(), null, ProjectConfig.Setup.NONE);
+        "/repo",
+        "origin/main",
+        "dev",
+        null,
+        null,
+        List.of(),
+        null,
+        List.of(),
+        ProjectConfig.Setup.NONE);
   }
 
   public ProjectConfig build() {
     return new ProjectConfig(
-        new ProjectConfig.Repository(
-            path, List.of(), null, List.of(), List.of(), null, null, null),
+        new ProjectConfig.Repository(path, List.of(), null, List.of(), List.of(), null, null, null),
         new ProjectConfig.Branches(baseBranch, deployBranch, remote),
         new ProjectConfig.CodeHost(
             codeHost,
@@ -35,7 +43,7 @@ public record TestProjectConfigBuilder(
             List.of(),
             List.of(),
             ProjectConfig.Review.NONE),
-        new ProjectConfig.Verify(verifyCommand, verifyMinutes),
+        new ProjectConfig.Verify(verifyCommand, verifyMinutes, requiredChecks),
         setup);
   }
 }

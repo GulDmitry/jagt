@@ -71,7 +71,7 @@ class WorkspaceRequestsRefusalTest {
                                 null),
                             new ProjectConfig.Branches("main", null, "none"),
                             ProjectConfig.CodeHost.defaults(),
-                            new ProjectConfig.Verify(List.of(), null),
+                            new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));
 
     world.propose("ABC-42");

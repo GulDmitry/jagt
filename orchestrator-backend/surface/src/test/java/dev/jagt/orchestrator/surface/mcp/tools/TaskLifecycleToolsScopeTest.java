@@ -76,7 +76,7 @@ class TaskLifecycleToolsScopeTest {
                                 null),
                             new ProjectConfig.Branches("origin/main", "dev", null),
                             ProjectConfig.CodeHost.defaults(),
-                            new ProjectConfig.Verify(List.of(), null),
+                            new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));
     FakeToolRegistry registered = new FakeToolRegistry();
     new TaskLifecycleTools(
