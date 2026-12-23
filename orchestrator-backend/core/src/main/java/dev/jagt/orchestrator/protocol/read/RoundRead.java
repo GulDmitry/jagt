@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -57,19 +58,26 @@ public final class RoundRead {
   }
 
   /** Empty means the answer can be acted on. */
-  public static List<Violation> violations(Judgement judged) {
+  public static List<Violation> violations(AssistantCallKind kind, Judgement judged) {
+    List<Violation> unread = vocabulary(judged);
+    return !unread.isEmpty() || !MasterReplyRule.governs(kind)
+        ? unread
+        : MasterReplyRule.refusals(judged);
+  }
+
+  private static List<Violation> vocabulary(Judgement judged) {
     return judged.verdict() == Verdict.UNREAD && judged.failure().isBlank()
         ? List.of(new Violation("verdict", "one of " + String.join(", ", VERDICTS)))
         : List.of();
   }
 
-  /** The judgement an answer still unread after its retries is: failed, naming the cause. */
-  public static Judgement closed(Judgement judged) {
-    List<Violation> unread = violations(judged);
+  /** The judgement an answer still refused after its retries is: failed, naming the cause. */
+  public static Judgement closed(AssistantCallKind kind, Judgement judged) {
+    List<Violation> unread = violations(kind, judged);
     return unread.isEmpty()
         ? judged
         : Judgement.failed(
-            "the review answered outside the vocabulary: "
+            "the review answer was refused: "
                 + String.join("; ", unread.stream().map(Violation::toString).toList()));
   }
 }

@@ -9,8 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * A round read whose answer is judged: a word outside the vocabulary is asked again once, told what
- * it got wrong, and ends as a failed judgement naming it.
+ * A round read whose answer is judged: a word outside the vocabulary, or a Master's reply breaking
+ * a {@code MasterReplyRule}, is asked again once, told what it got wrong, and ends as a failed
+ * judgement naming it.
  */
 @Component
 @RequiredArgsConstructor
@@ -23,8 +24,8 @@ public class RoundReader {
             RetryPolicy.ROUND_READ,
             "round",
             corrections -> assistants.reviewer().review(round.correcting(corrections)),
-            RoundRead::violations)
-        .map(RoundRead::closed);
+            judged -> RoundRead.violations(round.kind(), judged))
+        .map(judged -> RoundRead.closed(round.kind(), judged));
   }
 
   public boolean loadsMcpServer() {

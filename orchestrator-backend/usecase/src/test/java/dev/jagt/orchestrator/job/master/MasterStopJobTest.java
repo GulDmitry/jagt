@@ -52,6 +52,10 @@ class MasterStopJobTest {
             masterStopJob()
                 .withStop(new TaskStop(TaskStop.Trigger.STALLED, 9, "3 idle rounds"))
                 .withMaster(Master.defaults().withLiftedStops(1))),
+        arguments(
+            "stop ending on a host read, a kind the master is not asked about",
+            masterStopJob()
+                .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 5, "checks cannot be read"))),
         arguments("master that only judges", masterStopJob().withMode("judge")),
         arguments(
             "task the master left to the human",
