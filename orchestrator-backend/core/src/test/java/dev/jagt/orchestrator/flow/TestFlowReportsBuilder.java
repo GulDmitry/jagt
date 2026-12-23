@@ -24,6 +24,11 @@ public record TestFlowReportsBuilder(long millis) {
         store, checkers, new ReportRules(chart), new ReportWrites(clock(), checkers));
   }
 
+  public TaskReducer reducer() {
+    return new TaskReducer(
+        new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
+  }
+
   public StandingClaims claims(ReducingStore store) {
     return new StandingClaims(store, clock(), build(store));
   }
