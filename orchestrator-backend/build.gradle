@@ -36,6 +36,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation libs.archunit
+    testImplementation libs.jgrapht.core
     testImplementation 'fitness:junit'
     testImplementation libs.json.schema.validator
     testImplementation libs.jsonschema.generator

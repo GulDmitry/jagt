@@ -2,14 +2,10 @@ package fitness.gradle.bind;
 
 import fitness.core.FitnessFunction;
 import fitness.gradle.check.CheckstyleCheck;
-import fitness.gradle.check.ItemsCheck;
 import fitness.gradle.check.RunMeasured;
 import fitness.gradle.check.VulnerabilityCheck;
+import fitness.gradle.report.ReportedItemsCheck;
 import java.io.File;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import org.gradle.api.GradleException;
@@ -32,29 +28,21 @@ final class ToolChecks {
   }
 
   /** A row whose items are the lines of the report file one named task writes. */
-  static TaskProvider<ItemsCheck> reported(Project root, FitnessFunction function) {
+  static TaskProvider<ReportedItemsCheck> reported(Project root, FitnessFunction function) {
     Object task = function.selectors().get("task");
     Object glob = function.selectors().get("glob");
     if (task == null || glob == null || root.getTasks().findByName(task.toString()) == null) {
       throw new GradleException(
           "fitness: " + function.id() + " names no reporting task and file: " + task + ", " + glob);
     }
-    Path report = root.getProjectDir().toPath().resolve(glob.toString());
-    TaskProvider<ItemsCheck> check =
-        CheckRegistration.register(root, ItemsCheck.class, "fitness-" + function.id(), function);
+    TaskProvider<ReportedItemsCheck> check =
+        CheckRegistration.register(
+            root, ReportedItemsCheck.class, "fitness-" + function.id(), function);
     check.configure(measure -> {
       measure.dependsOn(task.toString());
-      measure.getItems().set(root.provider(() -> lines(report)));
+      measure.getReport().set(root.getLayout().getProjectDirectory().file(glob.toString()));
     });
     return check;
-  }
-
-  private static List<String> lines(Path report) {
-    try {
-      return Files.readAllLines(report);
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot read " + report, e);
-    }
   }
 
   /** The warnings the Checkstyle tasks of every module reported, counted after they ran. */

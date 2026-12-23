@@ -26,6 +26,8 @@ technical.maintainability.modularity.StepEffectPerStepFitness
 technical.maintainability.modularity.StepEffectsRunNoJobFitness
 technical.maintainability.modularity.RingSourcesFitness
 technical.maintainability.modularity.RingsFitness
+technical.maintainability.modularity.PackageCyclesFitness
+technical.maintainability.modularity.ClassCyclesFitness
 technical.maintainability.modularity.RoleNamesFitness
 technical.maintainability.modularity.RoleNamesOutsideFitness
 technical.maintainability.modularity.TaskOpeningDoorsFitness
