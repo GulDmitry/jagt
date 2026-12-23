@@ -6,6 +6,7 @@
 ## Status
 
 Accepted 2026-12-23. Applies from this record's commit date on, never retroactively.
+Amended by [0317](0317-a-fix-commit-carries-class-uncaught-and-prevents.md): its checkers read three postmortem trailers.
 
 ## Context
 
