@@ -322,6 +322,10 @@ orchestrator:
     thresholds: [80, 95]      # % of a window, each told once per window period
     paidThresholds: [80, 95]  # % of paid usage's monthly limit; the first paid spend is always told
     wakeOnReset: false        # say one line to a session that stopped on a full window, when it resets
+    # perTask:                # a task passing one limit stops as BUDGET, naming spent and limit; unset: no ceiling, whatever `enabled` says; a change needs a restart
+    #   tokens: 5000000       # every token the task's sessions and jagt's reads handled
+    #   costUsd: 25           # their cost at list price
+    #   wallClock: 8h         # since the task's first recorded step
 
   # ── Safety ─────────────────────────────────────────────────────────────────────────────────────────────────
   startupChecks: true     # refuse to start when part of the installation is missing
