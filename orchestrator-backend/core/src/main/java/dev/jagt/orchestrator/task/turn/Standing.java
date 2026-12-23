@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,9 @@ public record Standing(
     // The last beat of each step in flight, by step id.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, StepBeat> beats,
     // The open claim and the stops owed, which stay until they are written.
-    @Nullable Pending pending) {
+    @Nullable Pending pending,
+    // How many times each stop was set on this task, lifted or not; empty until the first.
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<TaskStop.Trigger, Integer> stopTally) {
 
   /**
    * The log cannot be unbounded, so the oldest entries drop; the first stays, for it says who
@@ -43,6 +46,7 @@ public record Standing(
   public Standing {
     history = List.copyOf(history);
     beats = Map.copyOf(beats);
+    stopTally = Map.copyOf(stopTally);
   }
 
   /**
@@ -60,7 +64,8 @@ public record Standing(
         report,
         record ? appended(known, new StatusChange(to, now, null)) : known,
         beats,
-        pending);
+        pending,
+        stopTally);
   }
 
   /**
@@ -75,11 +80,12 @@ public record Standing(
         report,
         appended(seeded(now), new StatusChange(status, now, null)),
         beats,
-        pending);
+        pending,
+        stopTally);
   }
 
   public Standing touched(long now) {
-    return new Standing(status, now, message, report, seeded(now), beats, pending);
+    return new Standing(status, now, message, report, seeded(now), beats, pending, stopTally);
   }
 
   public Standing withReport(AgentReport changed) {
@@ -114,6 +120,14 @@ public record Standing(
     return withPending(new Pending(claim(), owed));
   }
 
+  /** Counts one more stop of {@code trigger}, which a lift does not take back. */
+  public Standing stopped(TaskStop.Trigger trigger) {
+    Map<TaskStop.Trigger, Integer> counted = new EnumMap<>(TaskStop.Trigger.class);
+    counted.putAll(stopTally);
+    counted.merge(trigger, 1, Integer::sum);
+    return toBuilder().stopTally(counted).build();
+  }
+
   public Standing withoutOwedStops() {
     return withPending(new Pending(claim(), List.of()));
   }
@@ -124,19 +138,21 @@ public record Standing(
   }
 
   private Standing withPending(@Nullable Pending changed) {
-    return new Standing(status, lastActiveAt, message, report, history, beats, changed);
+    return new Standing(status, lastActiveAt, message, report, history, beats, changed, stopTally);
   }
 
   public Standing withBeat(String step, StepBeat beat) {
     Map<String, StepBeat> changed = new HashMap<>(beats);
     changed.put(step, beat);
-    return new Standing(status, lastActiveAt, message, report, history, changed, pending);
+    return new Standing(
+        status, lastActiveAt, message, report, history, changed, pending, stopTally);
   }
 
   public Standing withoutBeat(String step) {
     Map<String, StepBeat> changed = new HashMap<>(beats);
     changed.remove(step);
-    return new Standing(status, lastActiveAt, message, report, history, changed, pending);
+    return new Standing(
+        status, lastActiveAt, message, report, history, changed, pending, stopTally);
   }
 
   /**
@@ -206,7 +222,8 @@ public record Standing(
     }
     List<StatusChange> restamped = new ArrayList<>(history);
     restamped.set(restamped.size() - 1, stamp.apply(restamped.getLast()));
-    return new Standing(status, lastActiveAt, message, report, restamped, beats, pending);
+    return new Standing(
+        status, lastActiveAt, message, report, restamped, beats, pending, stopTally);
   }
 
   private static List<StatusChange> appended(List<StatusChange> history, StatusChange change) {
@@ -223,7 +240,8 @@ public record Standing(
         .status(TaskStatus.NEW)
         .report(AgentReport.PLAIN)
         .history(List.of())
-        .beats(Map.of());
+        .beats(Map.of())
+        .stopTally(Map.of());
   }
 
   /** The open claim and the stops owed, oldest first. */
@@ -289,7 +307,8 @@ public record Standing(
       @Nullable AgentReport report,
       @Nullable List<StatusChange> history,
       @Nullable Map<String, StepBeat> beats,
-      @Nullable Pending pending) {
+      @Nullable Pending pending,
+      @Nullable Map<TaskStop.Trigger, Integer> stopTally) {
 
     public Standing read() {
       return new Standing(
@@ -299,7 +318,8 @@ public record Standing(
           report == null ? AgentReport.PLAIN : report,
           history == null ? List.of() : history,
           beats == null ? Map.of() : beats,
-          pending);
+          pending,
+          stopTally == null ? Map.of() : stopTally);
     }
   }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -267,10 +268,24 @@ class FinishedTaskTest {
               new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               6_000L,
               new FinishedTask.Spend(0, null, null, null),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
+              new FinishedTask.Course(
+                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
               List.of());
 
       assertThat(task.tookMillis()).isZero();
+    }
+
+    @Test
+    void keepsHowOftenEachStopWasSetAfterItsLift() {
+      var task =
+          FinishedTask.of(
+              "ABC-1",
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                  .standing(sb -> sb.stopTally(Map.of(TaskStop.Trigger.BUDGET, 1)))
+                  .build(),
+              6_000L);
+
+      assertThat(task.course().stops()).isEqualTo(Map.of(TaskStop.Trigger.BUDGET, 1));
     }
 
     @Test
@@ -375,7 +390,8 @@ class FinishedTaskTest {
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofUnpricedCall(10, 0, 10), TokenUsage.ofCall(10, 0, 10, 1.0)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
+              new FinishedTask.Course(
+                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
@@ -389,7 +405,8 @@ class FinishedTaskTest {
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofCall(10, 0, 10, 1.0), TokenUsage.ofUnpricedCall(10, 0, 10)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
+              new FinishedTask.Course(
+                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
@@ -403,7 +420,8 @@ class FinishedTaskTest {
               9L,
               new FinishedTask.Spend(
                   0, 1.0, TokenUsage.ofCall(10, 0, 10, 0.5), TokenUsage.ofCall(10, 0, 10, 0.5)),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
+              new FinishedTask.Course(
+                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isFalse();
@@ -416,7 +434,8 @@ class FinishedTaskTest {
               new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
               9L,
               new FinishedTask.Spend(0, null, TokenUsage.ofUnpricedCall(10, 0, 10), null),
-              new FinishedTask.Course(List.of(), 0, null, Map.of(), List.of(), null, null),
+              new FinishedTask.Course(
+                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
               List.of());
 
       assertThat(task.spend().costIsLowerBound()).isFalse();

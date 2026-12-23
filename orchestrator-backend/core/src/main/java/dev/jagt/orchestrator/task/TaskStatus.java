@@ -59,6 +59,16 @@ public enum TaskStatus {
     return this == DEPLOYED || this == REVERTED || this == DONE;
   }
 
+  /** A reviewer accepted the change. */
+  public boolean approved() {
+    return this == APPROVED;
+  }
+
+  /** The change is live on the deploy branch. */
+  public boolean deployed() {
+    return this == DEPLOYED;
+  }
+
   /** Live on the deploy branch, so its session checks the change where it landed. */
   public boolean checkedWhereItLanded() {
     return this == DEPLOYED;
