@@ -14,7 +14,7 @@ public final class MasterStopKinds {
   public static boolean asked(StopKind kind) {
     return switch (kind) {
       case LIFT, SESSION_REPORT -> true;
-      case NONE, HOST_READ, SESSION_ALIVE, DEPLOY_READ, INPUT_READ, PAUSE -> false;
+      case NONE, HOST_READ, SESSION_ALIVE, DEPLOY_READ, INPUT_READ, VERIFY_READ, PAUSE -> false;
     };
   }
 

@@ -13,6 +13,7 @@ public enum StopKind {
   SESSION_REPORT,
   DEPLOY_READ,
   INPUT_READ,
+  VERIFY_READ,
   PAUSE;
 
   /** Every kind a stop can stand in but a human's pause. */

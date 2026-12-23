@@ -120,8 +120,8 @@ public record TaskStop(
     BASE_RED(
         Kind.GUARD,
         "the base is red",
-        "Wait until the base compiles, then lift: a lift before it fails the same way",
-        Ends.LIFT,
+        "Wait until the base compiles: the next green run of the verify command ends the stop",
+        Ends.VERIFY_READ,
         true),
     INFRA(
         Kind.BROKEN,
@@ -223,8 +223,8 @@ public record TaskStop(
     /**
      * What ends a stop: a human's lift, a read of the checks that shows the outside condition gone,
      * the session's window running again, a report of the session that is no wait, a read of the
-     * deploy's pipeline, a read of what an acceptance round is given, or, for a human's pause, only
-     * the human's lift.
+     * deploy's pipeline, a read of what an acceptance round is given, a green run of the verify
+     * command, or, for a human's pause, only the human's lift.
      */
     public enum Ends {
       LIFT,
@@ -233,6 +233,7 @@ public record TaskStop(
       SESSION_REPORT,
       DEPLOY_READ,
       INPUT_READ,
+      VERIFY_READ,
       PAUSE
     }
   }
