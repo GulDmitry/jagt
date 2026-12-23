@@ -123,7 +123,8 @@ public record AgentStatusMessage(
             .flatMap(Set::stream)
             .flatMap(AgentStatusMessage::outcomeWords)
             .collect(Collectors.toSet());
-    return SCHEMA.narrowing("status", allowed.keySet()).narrowing("outcome", outcomes);
+    return SchemaNarrowing.of(
+        SchemaNarrowing.of(SCHEMA, "status", allowed.keySet()), "outcome", outcomes);
   }
 
   private static Stream<String> outcomeWords(AgentReport kind) {

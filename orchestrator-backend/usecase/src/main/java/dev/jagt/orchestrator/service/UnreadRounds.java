@@ -39,7 +39,7 @@ public class UnreadRounds {
         (reducer, task) -> {
           RoundTrail grown = task.round().trailOrNone().withUnread(cause);
           third.set(grown.unread().size() == ASKED_AT && !task.standing().report().asks());
-          return reducer.books().unreadNoted(task, cause);
+          return reducer.records().unreadNoted(task, cause);
         });
     if (third.get()) {
       claims.ask(taskId, AgentReport.QUESTION, question(request, cause));
@@ -47,7 +47,7 @@ public class UnreadRounds {
   }
 
   void readable(String taskId) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.books().unreadCleared(task));
+    stateService.reduce(taskId, (reducer, task) -> reducer.records().unreadCleared(task));
   }
 
   private static String question(String request, Observation.Cause cause) {

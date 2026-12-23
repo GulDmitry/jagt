@@ -108,7 +108,7 @@ public class AutoReviewScheduler implements BackgroundJob {
         fetches,
         () ->
             stateService.reduce(
-                taskId, (reducer, t) -> reducer.books().polledAt(t, clock.millis())));
+                taskId, (reducer, t) -> reducer.records().polledAt(t, clock.millis())));
   }
 
   enum Action {

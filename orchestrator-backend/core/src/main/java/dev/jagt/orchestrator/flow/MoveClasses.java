@@ -86,21 +86,7 @@ final class MoveClasses {
     chart.classes().addressed(TaskMove.ThreadsRead.class, CHECKS);
     chart.classes().addressed(TaskMove.HolderFirst.class, REPO);
     chart.classes().addressed(TaskMove.TrustNarrowed.class, GIT);
-    chart.classes().bookkeeping(TaskMove.Marked.class);
-    chart.classes().bookkeeping(TaskMove.Unmarked.class);
-    chart.classes().bookkeeping(TaskMove.ShipTreeKept.class);
-    chart.classes().bookkeeping(TaskMove.Refused.class);
-    chart.classes().bookkeeping(TaskMove.UsageCharged.class);
-    chart.classes().bookkeeping(TaskMove.SpendCounted.class);
-    chart.classes().bookkeeping(TaskMove.WaitsNoted.class);
-    chart.classes().bookkeeping(TaskMove.UnreadNoted.class);
-    chart.classes().bookkeeping(TaskMove.UnreadCleared.class);
-    chart.classes().bookkeeping(TaskMove.FreshStartsSet.class);
-    chart.classes().bookkeeping(TaskMove.StopOwed.class);
-    chart.classes().bookkeeping(TaskMove.BaseBranchSet.class);
-    chart.classes().bookkeeping(TaskMove.ProbesRecorded.class);
-    chart.classes().bookkeeping(TaskMove.UnverifiedAdded.class);
-    chart.classes().bookkeeping(TaskMove.PolledAt.class);
+    bookkeeping(chart);
     chart.classes().ownedByRole(TaskMove.MasterNoted.class, RegionRole.Kind.ARBITER.name());
     chart.classes().ownedByRole(TaskMove.Checked.ReadEnded.class, RegionRole.Kind.CHECKER.name());
     chart.classes().ownedByRole(TaskMove.Checked.Passed.class, RegionRole.Kind.CHECKER.name());
@@ -111,6 +97,24 @@ final class MoveClasses {
     lifecycle(chart);
     progress(chart);
     delivery(chart);
+  }
+
+  private static void bookkeeping(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
+    chart.classes().bookkeeping(Bookkeeping.Marked.class);
+    chart.classes().bookkeeping(Bookkeeping.Unmarked.class);
+    chart.classes().bookkeeping(Bookkeeping.ShipTreeKept.class);
+    chart.classes().bookkeeping(Bookkeeping.Refused.class);
+    chart.classes().bookkeeping(Bookkeeping.UsageCharged.class);
+    chart.classes().bookkeeping(Bookkeeping.SpendCounted.class);
+    chart.classes().bookkeeping(Bookkeeping.WaitsNoted.class);
+    chart.classes().bookkeeping(Bookkeeping.UnreadNoted.class);
+    chart.classes().bookkeeping(Bookkeeping.UnreadCleared.class);
+    chart.classes().bookkeeping(Bookkeeping.FreshStartsSet.class);
+    chart.classes().bookkeeping(Bookkeeping.StopOwed.class);
+    chart.classes().bookkeeping(Bookkeeping.BaseBranchSet.class);
+    chart.classes().bookkeeping(Bookkeeping.ProbesRecorded.class);
+    chart.classes().bookkeeping(Bookkeeping.UnverifiedAdded.class);
+    chart.classes().bookkeeping(Bookkeeping.PolledAt.class);
   }
 
   private static void lifecycle(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {

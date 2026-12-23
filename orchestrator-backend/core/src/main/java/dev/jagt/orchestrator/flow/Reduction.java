@@ -38,7 +38,7 @@ final class Reduction {
   }
 
   private List<TaskEffect> effectsOf(TaskState task, TaskMove move) {
-    if (move instanceof TaskMove.Bookkeeping bookkeeping) {
+    if (move instanceof Bookkeeping bookkeeping) {
       return List.of(new TaskEffect.Written.Books(bookkeeping));
     }
     Phases phases = Phases.of(task);

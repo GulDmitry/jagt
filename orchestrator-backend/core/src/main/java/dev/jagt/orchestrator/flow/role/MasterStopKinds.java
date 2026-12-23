@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.flow.role;
 
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.task.Totals;
 import java.util.Arrays;
+import java.util.Map;
 
 /**
  * Which stops the Master is asked about, one row per kind: a loop jagt suspects ends on a lift or
@@ -9,13 +11,24 @@ import java.util.Arrays;
  */
 public final class MasterStopKinds {
 
+  private static final Map<StopKind, Boolean> ASKED =
+      Totals.over(
+          StopKind.class,
+          Map.of(
+              StopKind.LIFT, true,
+              StopKind.SESSION_REPORT, true,
+              StopKind.NONE, false,
+              StopKind.HOST_READ, false,
+              StopKind.SESSION_ALIVE, false,
+              StopKind.DEPLOY_READ, false,
+              StopKind.INPUT_READ, false,
+              StopKind.VERIFY_READ, false,
+              StopKind.PAUSE, false));
+
   private MasterStopKinds() {}
 
   public static boolean asked(StopKind kind) {
-    return switch (kind) {
-      case LIFT, SESSION_REPORT -> true;
-      case NONE, HOST_READ, SESSION_ALIVE, DEPLOY_READ, INPUT_READ, VERIFY_READ, PAUSE -> false;
-    };
+    return Totals.row(ASKED, kind);
   }
 
   public static StopKind[] askedKinds() {

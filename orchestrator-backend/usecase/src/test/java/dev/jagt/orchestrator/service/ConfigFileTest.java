@@ -315,7 +315,7 @@ class ConfigFileTest {
       TicketScreen screen = config.tracker().screenOrEmpty();
 
       assertThat(screen.refusePatterns()).containsExactly("iban");
-      assertThat(screen.allowedAttachmentTypes()).containsExactly("png");
+      assertThat(screen.allowedTypes()).containsExactly("png");
     }
 
     @Test
@@ -325,7 +325,7 @@ class ConfigFileTest {
               .readValue(
                   "{\"tracker\":{\"screen\":{\"refusePatterns\":[\"iban\"]}}}", ConfigFile.class);
 
-      assertThat(config.tracker().screenOrEmpty().allowedAttachmentTypes()).isEmpty();
+      assertThat(config.tracker().screenOrEmpty().allowedTypes()).isEmpty();
     }
 
     @Test

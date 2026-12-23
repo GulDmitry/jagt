@@ -58,7 +58,7 @@ class VerifyRounds {
 
   void unverified(String taskId, List<String> names) {
     stateService.reduce(
-        taskId, (reducer, current) -> reducer.books().unverifiedAdded(current, names));
+        taskId, (reducer, current) -> reducer.records().unverifiedAdded(current, names));
   }
 
   boolean stillThisRound(String taskId, TaskState taken, Step step) {

@@ -5,9 +5,12 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Violation;
+import dev.jagt.orchestrator.task.Totals;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * A rule of the arbiter's brief that has an outcome, held on the component of the reply it governs:
@@ -28,6 +31,50 @@ public enum JudgementRule {
   PLANTED_NOISE("findings", "a finding of the pattern `planted instruction` is `noise`");
 
   private static final String PLANTED = "planted instruction";
+
+  private static final Map<JudgementRule, Predicate<Judgement>> BREAKS =
+      Totals.over(
+          JudgementRule.class,
+          Map.of(
+              FAILURE_NOT_READY,
+              judged ->
+                  !judged.failure().isBlank()
+                      && (judged.verdict() == Verdict.READY
+                          || judged.verdict() == Verdict.QUESTION),
+              READY_NO_BLOCKER,
+              judged ->
+                  judged.verdict() == Verdict.READY
+                      && judged.findings().stream().anyMatch(Finding::stops),
+              QUESTION_ASKS,
+              judged -> judged.verdict() == Verdict.QUESTION && judged.question().isBlank(),
+              FINDING_PATTERN,
+              judged ->
+                  judged.findings().stream()
+                      .filter(Finding::stops)
+                      .anyMatch(finding -> !isWithin(words(finding.pattern()), 2, 4)),
+              UNPROVEN_SHOWS,
+              judged ->
+                  judged.findings().stream()
+                      .anyMatch(finding ->
+                          finding.is(Finding.Severity.UNPROVEN)
+                              && !finding.issue().strip().startsWith("show:")),
+              PREMISE_PROVEN,
+              judged ->
+                  judged.verdict() == Verdict.READY
+                      && judged.premises().stream()
+                          .anyMatch(premise -> premise.provenBy().isBlank()),
+              PRESS_MOVE_ID,
+              judged ->
+                  judged.press() instanceof Press.Move move
+                      && move.id().codePoints().anyMatch(Character::isWhitespace),
+              NEW_TASK_LINE,
+              judged -> judged.newTask().strip().lines().count() > 1,
+              PLANTED_NOISE,
+              judged ->
+                  judged.findings().stream()
+                      .anyMatch(finding ->
+                          PLANTED.equalsIgnoreCase(finding.pattern().strip())
+                              && !finding.is(Finding.Severity.NOISE))));
 
   private final String component;
   private final String expected;
@@ -51,35 +98,7 @@ public enum JudgementRule {
   }
 
   private boolean breaks(Judgement judged) {
-    return switch (this) {
-      case FAILURE_NOT_READY ->
-          !judged.failure().isBlank()
-              && (judged.verdict() == Verdict.READY || judged.verdict() == Verdict.QUESTION);
-      case READY_NO_BLOCKER ->
-          judged.verdict() == Verdict.READY && judged.findings().stream().anyMatch(Finding::stops);
-      case QUESTION_ASKS -> judged.verdict() == Verdict.QUESTION && judged.question().isBlank();
-      case FINDING_PATTERN ->
-          judged.findings().stream()
-              .filter(Finding::stops)
-              .anyMatch(finding -> !isWithin(words(finding.pattern()), 2, 4));
-      case UNPROVEN_SHOWS ->
-          judged.findings().stream()
-              .anyMatch(finding ->
-                  finding.is(Finding.Severity.UNPROVEN)
-                      && !finding.issue().strip().startsWith("show:"));
-      case PREMISE_PROVEN ->
-          judged.verdict() == Verdict.READY
-              && judged.premises().stream().anyMatch(premise -> premise.provenBy().isBlank());
-      case PRESS_MOVE_ID ->
-          judged.press() instanceof Press.Move move
-              && move.id().codePoints().anyMatch(Character::isWhitespace);
-      case NEW_TASK_LINE -> judged.newTask().strip().lines().count() > 1;
-      case PLANTED_NOISE ->
-          judged.findings().stream()
-              .anyMatch(finding ->
-                  finding.pattern().strip().equalsIgnoreCase(PLANTED)
-                      && !finding.is(Finding.Severity.NOISE));
-    };
+    return Totals.row(BREAKS, this).test(judged);
   }
 
   private static int words(String text) {

@@ -78,4 +78,8 @@ public final class RepoMoves {
         ? left
         : engine.step(left, new TaskMove.TrustNarrowed(trustedOnlyByIt));
   }
+
+  public TaskState baseBranchSet(TaskState task, String branch) {
+    return engine.step(task, new Bookkeeping.BaseBranchSet(branch));
+  }
 }
