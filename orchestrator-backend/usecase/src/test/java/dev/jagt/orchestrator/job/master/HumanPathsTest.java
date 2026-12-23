@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.worktree.change.KeptPaths;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -24,13 +25,14 @@ class HumanPathsTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
+  private final HumanPaths humanPaths = new HumanPaths(new KeptPaths(configService, changes));
 
   @Test
   void readsNoPathWhereTheProjectKeepsNone() {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
 
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+    Optional<String> touched = humanPaths.touched(task);
 
     assertThat(touched).isEmpty();
     verifyNoInteractions(changes);
@@ -43,18 +45,18 @@ class HumanPathsTest {
             .repos(List.of(TaskRepo.of(null, "/wt")))
             .build();
 
-    Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
+    Optional<String> touched = humanPaths.touched(unnamed);
 
-    assertThat(touched).contains(HumanPaths.UNREAD);
+    assertThat(touched).contains(KeptPaths.UNREAD);
   }
 
   @Test
   void keepsTheStepWithTheHumanWhereTheTaskNamesProjectNobodyConfigured() {
     when(configService.project("demo")).thenThrow(new IllegalArgumentException("no project demo"));
 
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+    Optional<String> touched = humanPaths.touched(task);
 
-    assertThat(touched).contains(HumanPaths.UNREAD);
+    assertThat(touched).contains(KeptPaths.UNREAD);
   }
 
   @Nested
@@ -66,7 +68,14 @@ class HumanPathsTest {
           .thenReturn(
               new ProjectConfig(
                   new ProjectConfig.Repository(
-                      "/repo", List.of(), null, List.of("**/auth/**"), null, null, null),
+                      "/repo",
+                      List.of(),
+                      null,
+                      List.of("**/auth/**"),
+                      List.of(),
+                      null,
+                      null,
+                      null),
                   new ProjectConfig.Branches("origin/main", "dev", null),
                   ProjectConfig.CodeHost.defaults(),
                   new ProjectConfig.Verify(List.of(), null),
@@ -78,7 +87,7 @@ class HumanPathsTest {
       when(changes.paths(task))
           .thenReturn(Optional.of(Map.of("demo", List.of("README.md", "src/auth/Login.java"))));
 
-      Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+      Optional<String> touched = humanPaths.touched(task);
 
       assertThat(touched).contains("demo/src/auth/Login.java");
     }
@@ -87,7 +96,7 @@ class HumanPathsTest {
     void namesNothingWhereNoChangedPathIsKept() {
       when(changes.paths(task)).thenReturn(Optional.of(Map.of("demo", List.of("README.md"))));
 
-      Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+      Optional<String> touched = humanPaths.touched(task);
 
       assertThat(touched).isEmpty();
     }
@@ -96,9 +105,9 @@ class HumanPathsTest {
     void keepsTheStepWithTheHumanWhereTheChangedPathsCouldNotBeRead() {
       when(changes.paths(task)).thenReturn(Optional.empty());
 
-      Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+      Optional<String> touched = humanPaths.touched(task);
 
-      assertThat(touched).contains(HumanPaths.UNREAD);
+      assertThat(touched).contains(KeptPaths.UNREAD);
     }
   }
 }

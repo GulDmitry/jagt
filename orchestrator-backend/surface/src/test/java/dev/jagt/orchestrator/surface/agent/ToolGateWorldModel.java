@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.gate.GateRefusals;
 import dev.jagt.orchestrator.service.gate.ToolGate;
+import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -53,7 +54,8 @@ record ToolGateWorldModel(
             Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC),
             configService,
             envelope,
-            new GateRefusals(stateService, new ToolGate(List.of()))),
+            new GateRefusals(
+                stateService, new ToolGate(List.of()), new ProtectedPaths(configService))),
         TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build());
   }
 }

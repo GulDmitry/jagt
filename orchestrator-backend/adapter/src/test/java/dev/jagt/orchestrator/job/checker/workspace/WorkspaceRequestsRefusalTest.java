@@ -65,6 +65,7 @@ class WorkspaceRequestsRefusalTest {
                                 List.of(),
                                 null,
                                 List.of(),
+                                List.of(),
                                 null,
                                 null,
                                 null),

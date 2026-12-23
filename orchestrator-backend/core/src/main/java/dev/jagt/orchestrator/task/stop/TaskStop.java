@@ -172,6 +172,12 @@ public record TaskStop(
         "The task outgrew its sessions: split it, or raise agent.freshStartCap",
         Ends.LIFT,
         false),
+    PROTECTED_PATH(
+        Kind.GUARD,
+        "a protected path changed",
+        "Read the change to it: accept it, or send the session back to undo it",
+        Ends.LIFT,
+        false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
     private final Kind kind;

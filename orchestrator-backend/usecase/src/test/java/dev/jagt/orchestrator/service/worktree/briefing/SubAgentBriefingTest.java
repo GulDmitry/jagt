@@ -572,7 +572,14 @@ class SubAgentBriefingTest {
       ProjectConfig docs =
           new ProjectConfig(
               new ProjectConfig.Repository(
-                  "/repo/docs", List.of(), "the user guide", List.of(), null, null, null),
+                  "/repo/docs",
+                  List.of(),
+                  "the user guide",
+                  List.of(),
+                  List.of(),
+                  null,
+                  null,
+                  null),
               new ProjectConfig.Branches("origin/main", null, null),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null),
