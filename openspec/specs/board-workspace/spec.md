@@ -161,7 +161,8 @@ router is asked only where no label matched and several projects are configured;
 The open task SHALL have the tabs Overview, Drafted review, Artifacts, Code, Diff and Session, in that order, in one row.
 The selected one is underlined, the card's verbs apart; Code and Diff have no button. Overview: status history, newest first.
 Session: the live terminal (`session-stream`) and the Keys row. Drafted review: the drafted replies. Artifacts: the worktree's
-documents (`Artifact`) now, in declared order, the picked one rendered. Code: the worktree. Diff: the change (`board-diff`).
+documents (`Artifact`) now, in declared order, the picked one rendered. Code: the worktree, its header holding the one
+open-in-editor verb, drawn only where the task offers `code`. Diff: the change (`board-diff`).
 #### Scenario: The views read as tabs
 - **WHEN** ABC-42's pane is open
 - **THEN** the six tabs stand in one row under the card, the selected one underlined
@@ -177,6 +178,11 @@ documents (`Artifact`) now, in declared order, the picked one rendered. Code: th
 - **THEN** the tab wears the your-move mark
 - **AND** an offer whose `part` names a tab, replies today, is not drawn on the card
 - **AND** opening the tab clears the mark, and a later write brings it back; the last opening is kept in this browser only
+#### Scenario: The editor from the Code tab
+- **WHEN** ABC-42 offers `code` and its Code tab is open
+- **THEN** the tab's header holds one open-in-editor button
+- **WHEN** ABC-42 offers no `code` verb
+- **THEN** the header holds no such button
 
 ### Requirement: One message line is docked under every tab
 One message line SHALL be docked at the bottom of the pane

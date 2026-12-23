@@ -219,6 +219,7 @@
   "code.cut": "Cut here; narrow the search.",
   "code.files": "Files",
   "code.changes": "Changes",
+  "code.editor": "Open in editor",
   "list.label": "tasks",
   "list.yours": "yours",
   "list.rest": "the rest",
