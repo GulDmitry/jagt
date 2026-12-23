@@ -30,7 +30,7 @@ public class ChannelPosts {
   static final String DRIVER = "notification";
 
   private final Map<Key, Pending> pending = new ConcurrentHashMap<>();
-  private final List<ChannelDriver> drivers;
+  private final ChannelDrivers drivers;
   private final Reach reach;
   private final Executor delivery;
   private final ScheduledExecutorService retries;
@@ -40,7 +40,7 @@ public class ChannelPosts {
       Reach reach,
       @Qualifier("notificationDelivery") Executor delivery,
       @Qualifier("notificationRetries") ScheduledExecutorService retries) {
-    this.drivers = List.copyOf(drivers);
+    this.drivers = new ChannelDrivers(drivers);
     this.reach = reach;
     this.delivery = delivery;
     this.retries = retries;
@@ -92,8 +92,7 @@ public class ChannelPosts {
   }
 
   private ChannelDriver driverOf(ChannelAddress address) {
-    return drivers.stream()
-        .filter(driver -> driver.kind().equals(address.kind()))
+    return drivers.ofKind(address.kind()).stream()
         .findFirst()
         .orElseThrow(() -> new PortFailure("no driver of kind " + address.kind()));
   }
