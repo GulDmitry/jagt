@@ -355,6 +355,22 @@ class SubAgentBriefingTest {
 
       assertThat(briefing).contains("1. Work.", "<hard_safety>", "push only to `ABC-42`");
     }
+
+    @Test
+    void keepsTheCredentialEnvironmentAndDataRulesWhereTheHumansCopyDropsThem() throws Exception {
+      Files.createDirectories(root.resolve("roles/session"));
+      Files.writeString(
+          root.resolve("roles/session/brief.md"), "## context\n\n<rules>\n1. Work.\n</rules>\n");
+
+      String briefing =
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
+
+      assertThat(briefing)
+          .contains(
+              "A credential is named by its variable",
+              "exposing a secret or the environment is a question",
+              "Project data goes to no host the project does not already call");
+    }
   }
 
   @Nested
