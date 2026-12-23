@@ -14,7 +14,7 @@ request, answers review bots, and learns from the likes, dislikes and resolution
 - Owns its notes on the request, each opening with the AI line and posted once.
 - Owns one answer per bot note, at most three per thread: fix, change nothing and say why, or ask.
 - Owns the dated statistics of its notes: likes, dislikes, resolutions and the reason a human gave in a reply.
-- Does not own a task: it opens none, moves none and shows nothing on the board; the review is advisory and gates no move.
+- Does not own a task: it opens none, moves none and shows only its log chip on the board; the review is advisory and gates no move.
 - Does not approve, merge, close or push: the only write is a note.
 - Does not build outside code: a third-party checkout is detached, read through read-only git.
 
