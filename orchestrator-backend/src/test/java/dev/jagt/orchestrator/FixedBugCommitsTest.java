@@ -98,8 +98,8 @@ class FixedBugCommitsTest {
       Commit fix =
           new Commit(
               SHA,
-              "A fix\n\nDefect-family: B\nWritten: abc1234\nUncaught: no rule test\nUnseen: no lo"
-                  + "g\n",
+              "A fix\n\nDefect-family: B\nClass: stop writers\nUncaught: no rule test\nPrevents: a"
+                  + " rule test\n",
               List.of("build.gradle"));
 
       assertThat(FixedBugCommits.postmortem(fix)).isEmpty();
@@ -110,7 +110,7 @@ class FixedBugCommitsTest {
       Commit fix =
           new Commit(
               SHA,
-              "A fix\n\nDefect-family: B\nWritten: abc1234\nUnseen: no log\n",
+              "A fix\n\nDefect-family: B\nClass: stop writers\nPrevents: a rule test\n",
               List.of("build.gradle"));
 
       assertThat(FixedBugCommits.postmortem(fix))
@@ -118,101 +118,36 @@ class FixedBugCommitsTest {
     }
 
     @Test
-    void defectFamilyCommitWithEmptyWrittenAndNoUnseenNamesBoth() {
+    void defectFamilyCommitWithoutClassNamesIt() {
       Commit fix =
           new Commit(
               SHA,
-              "A fix\n\nDefect-family: B\nWritten: \nUncaught: no rule test\n",
+              "A fix\n\nDefect-family: B\nUncaught: no rule test\nPrevents: a rule test\n",
               List.of("build.gradle"));
 
       assertThat(FixedBugCommits.postmortem(fix))
-          .contains("no Written trailer")
-          .contains("no Unseen trailer");
+          .isEqualTo("012345678 carries Defect-family and no Class trailer");
     }
 
     @Test
-    void defectFamilyCommitWithEveryInvestigationTrailerPasses() {
+    void defectFamilyCommitWithEmptyPreventsNamesIt() {
       Commit fix =
           new Commit(
               SHA,
-              """
-              A fix
-
-              Defect-family: B
-              Kind: core
-              Holds: today
-              Prevents: a rule test
-              Spec: gap openspec/specs/board/spec.md#A card shows its owner
-              Class: stop writers
-              """,
+              "A fix\n\nDefect-family: B\nClass: x\nUncaught: no rule test\nPrevents: \n",
               List.of("build.gradle"));
 
-      assertThat(FixedBugCommits.investigation(fix)).isEmpty();
+      assertThat(FixedBugCommits.postmortem(fix))
+          .isEqualTo("012345678 carries Defect-family and no Prevents trailer");
     }
 
     @Test
-    void defectFamilyCommitWithoutSpecOrClassNamesEach() {
-      Commit fix =
-          new Commit(
-              SHA,
-              "A fix\n\nDefect-family: B\nKind: core\nHolds: today\nPrevents: a rule test\n",
-              List.of("build.gradle"));
+    void defectFamilyCommitWithNoneOfTheThreeNamesEach() {
+      Commit fix = new Commit(SHA, "A fix\n\nDefect-family: B\n", List.of("build.gradle"));
 
-      assertThat(FixedBugCommits.investigation(fix))
-          .contains("no Spec trailer")
-          .contains("no Class trailer");
-    }
-
-    @Test
-    void specTrailerWithoutVerdictNamesTheCommit() {
-      Commit fix =
-          new Commit(
-              SHA,
-              """
-              A fix
-
-              Defect-family: B
-              Kind: core
-              Holds: today
-              Prevents: a rule test
-              Spec: openspec/specs/board/spec.md#A card shows its owner
-              Class: x
-              """,
-              List.of("build.gradle"));
-
-      assertThat(FixedBugCommits.investigation(fix))
-          .isEqualTo(
-              "012345678 has a Spec trailer that is not gap, weak or broken and an openspec"
-                  + " requirement link");
-    }
-
-    @Test
-    void specTrailerNamingNoRequirementNamesTheCommit() {
-      Commit fix =
-          new Commit(
-              SHA,
-              """
-              A fix
-
-              Defect-family: B
-              Kind: core
-              Holds: today
-              Prevents: a rule test
-              Spec: broken board
-              Class: x
-              """,
-              List.of("build.gradle"));
-
-      assertThat(FixedBugCommits.investigation(fix)).contains("has a Spec trailer");
-    }
-
-    @Test
-    void defectFamilyCommitWithoutKindHoldsOrPreventsNamesEach() {
-      Commit fix = new Commit(SHA, "A fix\n\nDefect-family: B\nHolds: \n", List.of("build.gradle"));
-
-      assertThat(FixedBugCommits.investigation(fix))
-          .contains("no Kind trailer")
-          .contains("no Holds trailer")
+      assertThat(FixedBugCommits.postmortem(fix))
+          .contains("no Class trailer")
+          .contains("no Uncaught trailer")
           .contains("no Prevents trailer");
     }
   }
@@ -299,13 +234,6 @@ class FixedBugCommitsTest {
       Commit feature = new Commit(SHA, "A feature\n", List.of("build.gradle"));
 
       assertThat(FixedBugCommits.postmortem(feature)).isEmpty();
-    }
-
-    @Test
-    void commitWithoutDefectFamilyNeedsNoInvestigation() {
-      Commit feature = new Commit(SHA, "A feature\n", List.of("build.gradle"));
-
-      assertThat(FixedBugCommits.investigation(feature)).isEmpty();
     }
   }
 }
