@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -563,7 +564,7 @@ class ConfigFileTest {
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Repository(
                               "/repo", List.of(), null, List.of(), List.of(), null, null, null),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Branches(
-                              "origin/main", "dev", null),
+                              "origin/main", "dev", null, Map.of()),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost(
                               own,
                               dev.jagt.orchestrator.task.repo.ProjectConfig.Naming.NONE,

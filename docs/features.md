@@ -31,6 +31,7 @@
 - **Lost reach on the head** — A lost reach (code host, MCP server) is one head mark, no card's stop; login on the Session tab, OAuth by pasted URL.
   [spec](../openspec/specs/board/spec.md#requirement-a-lost-reach-shows-in-the-boards-head)
 - **Cut-short starts** — A restart keeps one on the head till `resume <key>` or `resume <key> discard`. [spec](../openspec/specs/task-start/spec.md)
+- **A base per ticket label** — `baseByMarker` cuts a task from the base its label maps to. [spec](../openspec/specs/task-start/spec.md)
 - **Settings dialog on the gear** — Theme, language, `jagt.yml` in sections. [spec](../openspec/specs/board-settings/spec.md)
 - **Board as its own app** — `board/` from the jar or `orchestrator.board.dir`; coupled by `contracts/`. [spec](../openspec/specs/board-app/spec.md)
 - **A plan folded to what you judge** — `plan.md` opens with the idea, the defect, the criteria and the open decisions; each implementation

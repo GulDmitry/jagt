@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,7 @@ class ProjectConfigTest {
                   null,
                   null,
                   null),
-              new ProjectConfig.Branches("origin/main", "release", null),
+              new ProjectConfig.Branches("origin/main", "release", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
@@ -56,7 +57,7 @@ class ProjectConfigTest {
                   null,
                   null,
                   null),
-              new ProjectConfig.Branches("main", "dev", null),
+              new ProjectConfig.Branches("main", "dev", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
@@ -109,7 +110,7 @@ class ProjectConfigTest {
           new ProjectConfig(
               new ProjectConfig.Repository(
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
-              new ProjectConfig.Branches("upstream/main", "dev", "upstream"),
+              new ProjectConfig.Branches("upstream/main", "dev", "upstream", Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
@@ -123,7 +124,7 @@ class ProjectConfigTest {
           new ProjectConfig(
               new ProjectConfig.Repository(
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
-              new ProjectConfig.Branches("main", "main", "none"),
+              new ProjectConfig.Branches("main", "main", "none", Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
@@ -141,7 +142,7 @@ class ProjectConfigTest {
           new ProjectConfig(
               new ProjectConfig.Repository(
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
-              new ProjectConfig.Branches("main", "dev", null),
+              new ProjectConfig.Branches("main", "dev", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), written, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
@@ -210,6 +211,33 @@ class ProjectConfigTest {
       var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
 
       assertThat(project.credentialChecks()).isEmpty();
+    }
+
+    @Test
+    void mapsTheFirstTicketLabelNamingMarkerToItsBase() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","baseByMarker":{"hotfix":"origin/production","urgent":"origin/urgent"}}\
+          """;
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.baseByMarkerOf(List.of("backend", "urgent", "hotfix")))
+          .isEqualTo("origin/urgent");
+    }
+
+    @Test
+    void mapsNoBaseWhereNoTicketLabelNamesMarker() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","baseByMarker":{"hotfix":"origin/production"}}\
+          """;
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.baseByMarkerOf(List.of("backend"))).isNull();
+      assertThat(
+              new ProjectConfig("/repos/parser", "main", "dev", List.of())
+                  .baseByMarkerOf(List.of("hotfix")))
+          .isNull();
     }
   }
 }

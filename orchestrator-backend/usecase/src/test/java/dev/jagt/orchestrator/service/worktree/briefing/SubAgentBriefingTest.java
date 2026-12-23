@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.AutoplanConfig;
 import dev.jagt.orchestrator.service.DiagnoseConfig;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
@@ -570,20 +571,11 @@ class SubAgentBriefingTest {
           Path.of("../../roles/session/brief.md.dist"),
           root.resolve("roles/session/brief.md.dist"));
       ProjectConfig docs =
-          new ProjectConfig(
-              new ProjectConfig.Repository(
-                  "/repo/docs",
-                  List.of(),
-                  "the user guide",
-                  List.of(),
-                  List.of(),
-                  null,
-                  null,
-                  null),
-              new ProjectConfig.Branches("origin/main", null, null),
-              ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), null, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+          TestProjectConfigBuilder.projectConfig()
+              .withPath("/repo/docs")
+              .withDeployBranch(null)
+              .withAbout("the user guide")
+              .build();
 
       String briefing =
           agent.of(

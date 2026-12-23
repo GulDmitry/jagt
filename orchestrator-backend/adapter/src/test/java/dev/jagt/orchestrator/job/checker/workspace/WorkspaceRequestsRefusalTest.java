@@ -69,7 +69,7 @@ class WorkspaceRequestsRefusalTest {
                                 null,
                                 null,
                                 null),
-                            new ProjectConfig.Branches("main", null, "none"),
+                            new ProjectConfig.Branches("main", null, "none", Map.of()),
                             ProjectConfig.CodeHost.defaults(),
                             new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));

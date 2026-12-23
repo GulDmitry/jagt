@@ -2,30 +2,71 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 @With
 public record TestProjectConfigBuilder(
-    String path,
+    ProjectConfig.Repository repository,
     String baseBranch,
     @Nullable String deployBranch,
     @Nullable String remote,
+    Map<String, String> baseByMarker,
     @Nullable String codeHost,
     ProjectConfig.Verify verify,
-    ProjectConfig.Setup setup,
-    List<String> protectedPaths) {
+    ProjectConfig.Setup setup) {
 
   public static TestProjectConfigBuilder projectConfig() {
     return new TestProjectConfigBuilder(
-        "/repo",
+        new ProjectConfig.Repository(
+            "/repo", List.of(), null, List.of(), List.of(), null, null, null),
         "origin/main",
         "dev",
         null,
+        Map.of(),
         null,
         new ProjectConfig.Verify(List.of(), null, List.of()),
-        ProjectConfig.Setup.NONE,
-        List.of());
+        ProjectConfig.Setup.NONE);
+  }
+
+  public TestProjectConfigBuilder withPath(String path) {
+    return withRepository(
+        new ProjectConfig.Repository(
+            path,
+            List.of(),
+            repository.about(),
+            List.of(),
+            repository.protectedPaths(),
+            null,
+            null,
+            null));
+  }
+
+  public TestProjectConfigBuilder withAbout(@Nullable String about) {
+    return withRepository(
+        new ProjectConfig.Repository(
+            repository.path(),
+            List.of(),
+            about,
+            List.of(),
+            repository.protectedPaths(),
+            null,
+            null,
+            null));
+  }
+
+  public TestProjectConfigBuilder withProtectedPaths(List<String> protectedPaths) {
+    return withRepository(
+        new ProjectConfig.Repository(
+            repository.path(),
+            List.of(),
+            repository.about(),
+            List.of(),
+            protectedPaths,
+            null,
+            null,
+            null));
   }
 
   public TestProjectConfigBuilder withVerifyCommand(List<String> command) {
@@ -42,9 +83,8 @@ public record TestProjectConfigBuilder(
 
   public ProjectConfig build() {
     return new ProjectConfig(
-        new ProjectConfig.Repository(
-            path, List.of(), null, List.of(), protectedPaths, null, null, null),
-        new ProjectConfig.Branches(baseBranch, deployBranch, remote),
+        repository,
+        new ProjectConfig.Branches(baseBranch, deployBranch, remote, baseByMarker),
         new ProjectConfig.CodeHost(
             codeHost,
             ProjectConfig.Naming.NONE,

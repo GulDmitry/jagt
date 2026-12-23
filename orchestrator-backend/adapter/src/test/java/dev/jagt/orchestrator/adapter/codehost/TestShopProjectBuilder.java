@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.codehost;
 
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +25,7 @@ public record TestShopProjectBuilder(
     return new ProjectConfig(
         new ProjectConfig.Repository(
             "/repo/shop", List.of(), null, List.of(), List.of(), null, null, null),
-        new ProjectConfig.Branches("origin/main", "dev", null),
+        new ProjectConfig.Branches("origin/main", "dev", null, Map.of()),
         new ProjectConfig.CodeHost(
             kind,
             ProjectConfig.Naming.NONE,

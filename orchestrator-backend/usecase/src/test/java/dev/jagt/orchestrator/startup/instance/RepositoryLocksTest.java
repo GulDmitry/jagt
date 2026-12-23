@@ -150,7 +150,7 @@ class RepositoryLocksTest {
                                 "https://example.com/shop.git",
                                 null,
                                 null),
-                            new ProjectConfig.Branches("main", null, null),
+                            new ProjectConfig.Branches("main", null, null, Map.of()),
                             ProjectConfig.CodeHost.defaults(),
                             new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));

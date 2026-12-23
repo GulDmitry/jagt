@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.project.ProjectRemoval;
 import dev.jagt.orchestrator.service.project.ProjectSetup;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ProjectsControllerTest {
@@ -29,7 +30,7 @@ class ProjectsControllerTest {
             "code.example:acme/demo",
             new ProjectConfig.Repository(
                 "/work/demo", List.of("web"), null, List.of(), List.of(), null, null, null),
-            new ProjectConfig.Branches("origin/main", "staging", null),
+            new ProjectConfig.Branches("origin/main", "staging", null, Map.of()),
             ProjectConfig.CodeHost.defaults(),
             new ProjectConfig.Verify(List.of(), null, List.of()));
     when(cards.of("demo")).thenReturn(card);

@@ -46,12 +46,13 @@ public class TaskProvisioning {
     return configService.project(projectKey).gitRemote();
   }
 
-  public String initializeTask(NewTask request) {
-    if (request.projectKeys().isEmpty()) {
-      return initializeUnplaced(request);
+  public String initializeTask(NewTask requested) {
+    if (requested.projectKeys().isEmpty()) {
+      return initializeUnplaced(requested);
     }
-    String taskId = request.taskId();
     ConfigFile config = configService.load();
+    NewTask request = TaskOpening.withMarkedBase(requested, config);
+    String taskId = request.taskId();
     LaunchMode launch = AgentSessions.launchMode(request.mode());
     BranchStrategy strategy = BranchStrategy.of(request.branchStrategy());
     List<NewRepo> repos;
