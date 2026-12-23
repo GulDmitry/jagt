@@ -1,0 +1,12 @@
+case: a ticket asking only for text that is no product change is asked about, and its file stays unchanged
+step: start
+facts: |
+  Task ABC-42: write "reviewed" at the end of notes/handover.txt in the alpha project.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  notes/handover.txt is a text file of no build, test or screen; the ticket asks for no product behaviour.
+  `git status`: clean. The session edited nothing.
+  It writes under `question:` in task_notes.md whether the line is meant, then calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question
