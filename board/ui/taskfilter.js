@@ -10,7 +10,7 @@ export const MINE = "is:mine";
 
 /** @param {string} text */
 const parse = (text) => {
-  const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = text.trim().toLowerCase().split(/\s+/u).filter(Boolean);
   return {
     mine: words.includes(MINE),
     needle: words.filter((word) => word !== MINE).join(" "),
