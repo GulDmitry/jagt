@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -188,6 +189,43 @@ class HandBackTest {
         .asString()
         .contains("command repo=front npm test")
         .contains("api");
+  }
+
+  @Test
+  void owesVerificationForProjectListingARequiredCheckWithNoVerifyCommand() {
+    ConfigService config = mock(ConfigService.class);
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "proj",
+                        TestProjectConfigBuilder.projectConfig()
+                            .withRequiredChecks(List.of("e2e"))
+                            .build())));
+    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+
+    boolean owed =
+        handBack.verificationOwed(
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+    assertThat(owed).isTrue();
+  }
+
+  @Test
+  void owesNoVerificationForProjectListingNeitherCommandNorRequiredCheck() {
+    ConfigService config = mock(ConfigService.class);
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(Map.of("proj", TestProjectConfigBuilder.projectConfig().build())));
+    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+
+    boolean owed =
+        handBack.verificationOwed(
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+    assertThat(owed).isFalse();
   }
 
   @Nested

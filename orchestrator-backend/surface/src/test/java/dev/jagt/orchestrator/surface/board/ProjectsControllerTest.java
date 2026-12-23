@@ -31,7 +31,7 @@ class ProjectsControllerTest {
                 "/work/demo", List.of("web"), null, List.of(), List.of(), null, null, null),
             new ProjectConfig.Branches("origin/main", "staging", null),
             ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null));
+            new ProjectConfig.Verify(List.of(), null, List.of()));
     when(cards.of("demo")).thenReturn(card);
 
     assertThat(projects.card("demo")).isSameAs(card);

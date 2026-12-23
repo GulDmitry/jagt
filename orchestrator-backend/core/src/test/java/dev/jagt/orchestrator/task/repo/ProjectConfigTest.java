@@ -30,7 +30,7 @@ class ProjectConfigTest {
                   null),
               new ProjectConfig.Branches("origin/main", "release", null),
               ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
 
       assertThat(project.aboutOrPath()).isEqualTo("the PDF parser behind the intake form");
@@ -58,7 +58,7 @@ class ProjectConfigTest {
                   null),
               new ProjectConfig.Branches("main", "dev", null),
               ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
       var undeclared = new ProjectConfig("/repos/parser", "main", "dev", List.of());
 
@@ -111,7 +111,7 @@ class ProjectConfigTest {
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("upstream/main", "dev", "upstream"),
               ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
 
       assertThat(project.baseBranchName()).isEqualTo("main");
@@ -125,7 +125,7 @@ class ProjectConfigTest {
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("main", "main", "none"),
               ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Verify(List.of(), null, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
 
       assertThat(project.deploysIntoTheBaseBranch()).isTrue();
@@ -143,10 +143,34 @@ class ProjectConfigTest {
                   "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("main", "dev", null),
               ProjectConfig.CodeHost.defaults(),
-              new ProjectConfig.Verify(List.of(), written),
+              new ProjectConfig.Verify(List.of(), written, List.of()),
               new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
 
       assertThat(project.verifyTimeoutOrDefault()).isEqualTo(Duration.ofMinutes(20));
+    }
+
+    @Test
+    void readsTheRequiredChecksWrittenAndDropsBlankOnes() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","requiredChecks":["e2e"," ","lint"]}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.requiredChecks()).containsExactly("e2e", "lint");
+    }
+
+    @Test
+    void requiresNoCheckWhereNoneIsWritten() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main"}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.requiredChecks()).isEmpty();
     }
 
     @Test

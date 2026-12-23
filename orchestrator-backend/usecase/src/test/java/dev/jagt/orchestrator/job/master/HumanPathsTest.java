@@ -68,17 +68,10 @@ class HumanPathsTest {
           .thenReturn(
               new ProjectConfig(
                   new ProjectConfig.Repository(
-                      "/repo",
-                      List.of(),
-                      null,
-                      List.of("**/auth/**"),
-                      List.of(),
-                      null,
-                      null,
-                      null),
+                      "/repo", List.of(), null, List.of("**/auth/**"), List.of(), null, null, null),
                   new ProjectConfig.Branches("origin/main", "dev", null),
                   ProjectConfig.CodeHost.defaults(),
-                  new ProjectConfig.Verify(List.of(), null),
+                  new ProjectConfig.Verify(List.of(), null, List.of()),
                   new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null)));
     }
 

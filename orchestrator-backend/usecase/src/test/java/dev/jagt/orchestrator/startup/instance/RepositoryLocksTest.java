@@ -152,7 +152,7 @@ class RepositoryLocksTest {
                                 null),
                             new ProjectConfig.Branches("main", null, null),
                             ProjectConfig.CodeHost.defaults(),
-                            new ProjectConfig.Verify(List.of(), null),
+                            new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));
 
     new RepositoryLocks(configService, Instance.of("t1")).take();
