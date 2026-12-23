@@ -110,6 +110,7 @@ final class MoveClasses {
     chart.classes().bookkeeping(Bookkeeping.UnreadNoted.class);
     chart.classes().bookkeeping(Bookkeeping.UnreadCleared.class);
     chart.classes().bookkeeping(Bookkeeping.FreshStartsSet.class);
+    chart.classes().bookkeeping(Bookkeeping.PartsSet.class);
     chart.classes().bookkeeping(Bookkeeping.StopOwed.class);
     chart.classes().bookkeeping(Bookkeeping.BaseBranchSet.class);
     chart.classes().bookkeeping(Bookkeeping.ProbesRecorded.class);

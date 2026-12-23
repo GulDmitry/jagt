@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import java.util.Objects;
@@ -78,6 +79,11 @@ public final class DashboardLine {
     // moving its task.
     if (report.asks() && task.standing().status() != TaskStatus.DONE) {
       return needsInput(report, task.standing().message());
+    }
+    Optional<PartRun> asking =
+        task.gate().parts().stream().filter(part -> part.asks() != null).findFirst();
+    if (asking.isPresent()) {
+      return new Line(Kind.YOURS, "NEEDS INPUT: " + asking.get().asks());
     }
     Optional<Conflict> conflict =
         task.work().currentConflict(task.standing()).filter(Conflict::stalled);

@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.launch.TaskName;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -66,7 +67,16 @@ public class AgentWindows {
   }
 
   int kill(String taskId) {
-    return taskWindows.killTaskWindows(session(taskId), taskId);
+    int parts =
+        stateService
+            .task(taskId)
+            .map(task ->
+                task.gate().parts().stream()
+                    .mapToInt(part ->
+                        taskWindows.killTaskWindows(session(taskId), part.windowKey(taskId)))
+                    .sum())
+            .orElse(0);
+    return parts + taskWindows.killTaskWindows(session(taskId), taskId);
   }
 
   void revive(String session, String taskId, @Nullable String alias, Path worktreePath) {
@@ -84,9 +94,13 @@ public class AgentWindows {
     return windowScreen.taskWindowState(session, taskId) == WindowScreen.WindowState.AGENT_RUNNING;
   }
 
-  /** {@code at} is the tier a stop moved the session to; without one it starts on its own model. */
+  /**
+   * {@code at} is the tier a stop moved the session to; without one it starts on its own model.
+   * {@code windowKey} is the task's id, or {@link PartRun#windowKey} for the window of one part.
+   */
   String openTab(
       String taskId,
+      String windowKey,
       @Nullable String alias,
       Path worktreePath,
       LaunchMode mode,
@@ -97,7 +111,7 @@ public class AgentWindows {
     taskWindows.openTaskWindow(
         session,
         taskWindows.sessionName(config.viewer().session()),
-        taskId,
+        windowKey,
         alias,
         worktreePath,
         mode,

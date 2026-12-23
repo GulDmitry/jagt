@@ -129,6 +129,7 @@ class TaskViewTest {
             "requestOpenedAt",
             "history",
             "deployed",
+            "parts",
             "autoReview",
             "pipeline",
             "pipelineSaid",

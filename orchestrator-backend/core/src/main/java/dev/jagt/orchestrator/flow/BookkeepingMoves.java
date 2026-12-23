@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.List;
 
 /** The moves of what jagt keeps on a task about its own work: marks, refusals, spend and waits. */
 public final class BookkeepingMoves {
@@ -47,6 +49,10 @@ public final class BookkeepingMoves {
 
   public TaskState freshStartsSet(TaskState task, int count, long at) {
     return engine.step(task, new Bookkeeping.FreshStartsSet(count, at));
+  }
+
+  public TaskState partsSet(TaskState task, List<PartRun> parts) {
+    return engine.step(task, new Bookkeeping.PartsSet(parts));
   }
 
   public TaskState stopOwed(TaskState task, TaskStop stop) {

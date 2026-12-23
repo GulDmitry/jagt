@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.absent;
 import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.StageStatuses;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -106,6 +108,10 @@ public record AgentStatusMessage(
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
                   + " pipeline or the human ends the hold on the deploy.")
           .text("taskId", "Task id or alias; your own task when left out.")
+          .text(
+              "part",
+              "Only a session opened for one part of a plan: the part's id, given with every"
+                  + " hand-back so that part ends and the task moves on once all parts ended.")
           .pairs(
               SwitchJudgements.FIELD,
               SwitchJudgements.DESCRIBES,
@@ -411,9 +417,17 @@ public record AgentStatusMessage(
   }
 
   @With
-  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+  public record Request(
+      @Nullable String reviewRequestUrl,
+      Map<String, String> reviewRequests,
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String part) {
+
+    public Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+      this(reviewRequestUrl, reviewRequests, null);
+    }
 
     public Request {
+      part = absent(part);
       reviewRequestUrl = absent(reviewRequestUrl);
       reviewRequests =
           reviewRequests == null

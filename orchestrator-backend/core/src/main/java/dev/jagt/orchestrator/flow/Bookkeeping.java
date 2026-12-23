@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -40,6 +41,9 @@ public sealed interface Bookkeeping extends TaskMove {
 
   /** The count of fresh starts, and when the last one was taken. */
   record FreshStartsSet(int count, long at) implements Bookkeeping {}
+
+  /** The parts of the plan, each with its progress, as they now stand. */
+  record PartsSet(List<PartRun> parts) implements Bookkeeping {}
 
   /** A stop the task owes, written once the stop itself can be. */
   record StopOwed(TaskStop stop) implements Bookkeeping {}

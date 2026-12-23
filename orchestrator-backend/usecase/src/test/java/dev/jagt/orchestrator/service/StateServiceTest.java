@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.task.usage.Metered;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -337,7 +338,7 @@ class StateServiceTest {
       state.putTask(
           "ABC-1",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .gate(gb -> gb.usage(TokenUsage.ofCall(25_000, 100, 170, 0.05)))
+              .gate(gb -> gb.metered(new Metered(TokenUsage.ofCall(25_000, 100, 170, 0.05), null)))
               .build());
 
       String written = Files.readString(stateFile);

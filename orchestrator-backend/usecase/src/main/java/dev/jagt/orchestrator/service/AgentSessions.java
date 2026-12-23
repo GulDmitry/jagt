@@ -32,7 +32,7 @@ public class AgentSessions {
 
   public void startAgent(
       String taskId, @Nullable String alias, Path worktreePath, LaunchMode mode) {
-    windows.openTab(taskId, alias, worktreePath, mode, null);
+    windows.openTab(taskId, taskId, alias, worktreePath, mode, null);
   }
 
   /**
@@ -72,7 +72,12 @@ public class AgentSessions {
         taskId, (reducer, was) -> reducer.gates().planAsked(was, launch == LaunchMode.PLAN));
     String session =
         windows.openTab(
-            taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()), launch, null);
+            taskId,
+            taskId,
+            task.ticket().alias(),
+            Path.of(task.placement().worktreePath()),
+            launch,
+            null);
     return "New "
         + runtime.displayName()
         + " session started for "

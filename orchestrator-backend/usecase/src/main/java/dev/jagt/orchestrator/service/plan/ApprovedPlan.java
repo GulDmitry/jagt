@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.plan;
 
+import dev.jagt.orchestrator.service.PartSessions;
 import dev.jagt.orchestrator.service.repo.UnaffectedRepos;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ public class ApprovedPlan {
   private final PlanBaseline baseline;
   private final UnaffectedRepos unaffected;
   private final PlanVerdict verdict;
+  private final PartSessions parts;
 
   /**
    * Whether the task had no repository and now holds the plan's; throws {@link Unplaceable} where
@@ -30,6 +32,15 @@ public class ApprovedPlan {
   /** Whether the plan's head calls its ticket sound. */
   public boolean sound(String taskId) {
     return verdict.sound(taskId);
+  }
+
+  public boolean composed(String taskId) {
+    return parts.composed(taskId);
+  }
+
+  /** The sessions of the parts whose parts ended open; no single session is told. */
+  public void openParts(String taskId) {
+    parts.openReady(taskId);
   }
 
   public void leave(String taskId) {

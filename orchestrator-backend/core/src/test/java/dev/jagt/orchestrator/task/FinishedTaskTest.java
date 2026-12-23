@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
+import dev.jagt.orchestrator.task.usage.Metered;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
@@ -329,10 +330,11 @@ class FinishedTaskTest {
               "ABC-1",
               TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
                   .gate(gb ->
-                      gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-                          .agentSpend(
+                      gb.metered(
+                          new Metered(
+                              TokenUsage.ofCall(10, 0, 10, 0.5),
                               new AgentSpend(
-                                  TokenUsage.ofCall(10, 0, 10, 2.0), java.util.Map.of())))
+                                  TokenUsage.ofCall(10, 0, 10, 2.0), java.util.Map.of()))))
                   .build(),
               2L);
 
@@ -345,7 +347,7 @@ class FinishedTaskTest {
           FinishedTask.of(
               "ABC-1",
               TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
-                  .gate(gb -> gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5)))
+                  .gate(gb -> gb.metered(new Metered(TokenUsage.ofCall(10, 0, 10, 0.5), null)))
                   .build(),
               2L);
 
@@ -359,11 +361,12 @@ class FinishedTaskTest {
               "ABC-1",
               TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
                   .gate(gb ->
-                      gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-                          .agentSpend(
+                      gb.metered(
+                          new Metered(
+                              TokenUsage.ofCall(10, 0, 10, 0.5),
                               new AgentSpend(
                                   TokenUsage.ofCall(30, 5, 20, 2.0),
-                                  java.util.Map.of("/logs/a.jsonl", 9L))))
+                                  java.util.Map.of("/logs/a.jsonl", 9L)))))
                   .build(),
               2L);
 

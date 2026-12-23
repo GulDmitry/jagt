@@ -71,10 +71,11 @@ class FinishedArtifactsTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
             .ticket(tb -> tb.alias("a1").title("a thing"))
             .gate(gb ->
-                gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-                    .agentSpend(
+                gb.metered(
+                    new dev.jagt.orchestrator.task.usage.Metered(
+                        TokenUsage.ofCall(10, 0, 10, 0.5),
                         new AgentSpend(
-                            TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L))))
+                            TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L)))))
             .build();
     state.putTask("ABC-42", spent);
 

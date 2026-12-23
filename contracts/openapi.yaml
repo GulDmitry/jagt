@@ -694,6 +694,7 @@ components:
           additionalProperties: {type: string}
         repos: {type: array, items: {$ref: '#/components/schemas/TaskRepo'}}
         deployed: {type: boolean}
+        parts: {type: array, items: {type: string}}
     TaskStep:
       type: object
       required: [status, label, at]

@@ -109,6 +109,20 @@ class OwnStatusReportsTest {
   }
 
   @Test
+  void answersPartHandBackWithoutLandingTheTaskWhileOtherPartsRun() {
+    AgentStatusMessage handBack =
+        new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of())
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1"));
+    when(handBacks.partEnded(handBack, "ABC-1")).thenReturn(Optional.of("Part p1 ended"));
+
+    String answer = reports.report(handBack, "ABC-1");
+
+    assertThat(answer).isEqualTo("Part p1 ended");
+    verify(statusReports, never()).report(any(AgentStatusMessage.class), any());
+    verify(handBacks, never()).admit(any(), any());
+  }
+
+  @Test
   void passesPlanThroughWithoutAskingForNotes() {
 
     AgentStatusMessage plan =

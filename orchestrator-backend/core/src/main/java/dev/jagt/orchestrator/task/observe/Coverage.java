@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.task.observe;
 
-/** Parts seen of the parts the source holds; a source with no part counted is never whole. */
+/** Pieces seen of the pieces the source holds; a source with no piece counted is never whole. */
 public record Coverage(int seen, int held) {
 
   public static final Coverage NONE = new Coverage(0, 0);

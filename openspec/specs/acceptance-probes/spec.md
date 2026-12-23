@@ -35,10 +35,8 @@ custom field; where it has none the session writes them. A criterion of a part t
 - **THEN** the session reads the ticket with every field and the plan lists each criterion, tagged
 
 #### Scenario: A ticket without criteria, or a criterion for another part
-- **WHEN** ABC-42 names no acceptance criteria
-- **THEN** the plan holds criteria the session wrote, each tagged `, own`
-- **WHEN** a criterion of ABC-42 describes the frontend and the task builds the backend
-- **THEN** the plan keeps it as `- [elsewhere: frontend] <text>`
+- **WHEN** ABC-42 names no acceptance criteria **THEN** the plan holds criteria the session wrote, each tagged `, own`
+- **WHEN** a criterion of ABC-42 describes the frontend and the task builds the backend **THEN** the plan keeps it as `- [elsewhere: frontend] <text>`
 
 ### Requirement: A plan without valid criteria is refused
 jagt SHALL refuse a PLAN_PENDING report whose `plan.md` is missing, lacks the section or holds an item without a valid tag, as `validation`.
@@ -69,8 +67,7 @@ A command SHALL run under `ToolGate` and the worktree's own git hooks (`PlanProb
 
 #### Scenario: A probe fails, or names a repository
 - **WHEN** a probe fails **THEN** the session gets that probe and its output, and the task is IN_PROGRESS
-- **WHEN** a task of repositories `api` and `front` carries `command repo=front npm test`
-- **THEN** it runs in `front`'s worktree, `PWD` included
+- **WHEN** a task of repositories `api` and `front` carries `command repo=front npm test` **THEN** it runs in `front`'s worktree, `PWD` included
 
 #### Scenario: A probe the guard or the worktree refuses
 - **WHEN** a command probe is `git push origin main` **THEN** it never runs and fails with the guard's refusal
@@ -122,10 +119,8 @@ A flow that could not be run or found, or whose test passed only on retry or was
 - **WHEN** flow `AC-1`'s test passed on its second attempt **THEN** its result is `unprovable`
 
 #### Scenario: The command cannot start, or no driver is configured
-- **WHEN** the configured command is missing or the flows repository is unreachable
-- **THEN** every flow is `unprovable` and none is `failed`
-- **WHEN** `roles/acceptance/role.yml` and its `.dist` name no `flows.driver`
-- **THEN** every flow is `unprovable` and nothing runs
+- **WHEN** the configured command is missing or the flows repository is unreachable **THEN** every flow is `unprovable` and none is `failed`
+- **WHEN** `roles/acceptance/role.yml` and its `.dist` name no `flows.driver` **THEN** every flow is `unprovable` and nothing runs
 
 ### Requirement: Flows run only on a listed environment
 A run SHALL be refused before any process starts when its base URL is no url of the folder's `environments`;
@@ -180,12 +175,10 @@ An `UNCHANGED_FAILURE` stop's next step SHALL name a probe needing a stack it do
 #### Scenario: An exec with no stack up, or the stack started first
 - **WHEN** a plan lists `command docker compose exec app ./check` and no `compose up` probe of its repository before it
 - **THEN** the report is refused as `validation`, naming the probe and the `compose up` probe to list first
-- **WHEN** a `command docker compose up -d --wait` probe of that repository is listed before the exec
-- **THEN** the plan passes the check
+- **WHEN** a `command docker compose up -d --wait` probe of that repository is listed before the exec **THEN** the plan passes the check
 
 #### Scenario: A task stops on the same failure
-- **WHEN** a task stops on `UNCHANGED_FAILURE`
-- **THEN** the hover's next step names a probe execing into a stack no earlier probe starts
+- **WHEN** a task stops on `UNCHANGED_FAILURE` **THEN** the hover's next step names a probe execing into a stack no earlier probe starts
 
 ### Requirement: A build tool's own crash is no verdict on the code
 A verify command or probe failing on the build tool's own exception, no test failed, SHALL run once more and not be relayed.
@@ -197,3 +190,11 @@ A second such failure SHALL list the check unverified, naming the tool error; th
 - **WHEN** the second run fails the same way
 - **THEN** the check is listed unverified, naming the exception, and the task is not stopped
 - **WHEN** the output names a failed test as well **THEN** it is relayed as the tree's failure
+
+### Requirement: A plan may split the task into parts
+`plan.md` MAY hold a `## Parts` section of `- [<id>] <repo>: <slice>` items, ending ` (after: <id>, …)` where one waits (`protocol/plan/PlanParts`).
+A PLAN_PENDING report SHALL be refused as `validation` naming the part: repeated id, repository outside the task, unknown `after`, cycle.
+Approval SHALL open a session per part from the block; its brief holds its slice and the contract of its `after` parts; reports carry `part=<id>`.
+#### Scenario: A part naming a repository the task lacks, or waiting in a cycle
+- **WHEN** a task of `api` and `web` reports a part `p1` naming `docs` **THEN** it is refused as `validation` naming `p1`
+- **WHEN** `p1` is `after: p2` and `p2` is `after: p1` **THEN** it is refused naming both; no block means one session, as before
