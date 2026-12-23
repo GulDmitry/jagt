@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
 import dev.jagt.orchestrator.port.host.Layout;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.SnapshotName;
 import dev.jagt.orchestrator.task.FinishedTask;
@@ -17,7 +16,6 @@ import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -28,8 +26,9 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * One snapshot per `done`, copied beside `state.json` before its worktree goes: the task's
- * documents and its `finished.json`, in a directory named to the second so a reopened task keeps
- * every snapshot. Past the byte budget the oldest entries go first.
+ * documents, its session logs where `archive.retentionDays` is set, and its `finished.json`, in a
+ * directory named to the second so a reopened task keeps every snapshot. {@link ArchiveTrimming}
+ * holds the store to its byte budget.
  *
  * <p>Never read back — a record for a human's final review, so old directories stay as written and
  * nothing parses them. The day code reads one this changes, and a stamp comes before the first
@@ -41,44 +40,49 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class FinishedArtifacts {
 
-  private static final String LEGACY_ZIP_PREFIX = "archive-";
-
   /** A document this big is a runaway write, not a plan somebody will read. */
   static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
   private final StateService stateService;
   private final Path store;
   private final Clock clock;
-  private final ConfigService config;
   private final ObjectMapper mapper;
+  private final ArchivedTranscripts transcripts;
+  private final ArchiveTrimming trimming;
 
   public FinishedArtifacts(
       StateService stateService,
       Layout layout,
       Clock clock,
-      ConfigService config,
-      ObjectMapper mapper) {
+      ObjectMapper mapper,
+      ArchivedTranscripts transcripts,
+      ArchiveTrimming trimming) {
     this.stateService = stateService;
     this.clock = clock;
-    this.config = config;
     this.mapper = mapper;
+    this.transcripts = transcripts;
+    this.trimming = trimming;
     this.store = layout.archive();
   }
+
+  /** The snapshot, and the record as it stands in it: its transcripts name the archived copies. */
+  public record Kept(Path snapshot, FinishedTask record) {}
 
   /**
    * Called while the worktree still exists: after retirement there is nothing left to copy. The
    * snapshot, where one was kept.
    */
-  public Optional<Path> keep(FinishedTask finished) {
+  public Optional<Kept> keep(FinishedTask finished) {
     return stateService
         .task(finished.identity().id())
         .flatMap(task -> copy(finished, Path.of(task.placement().worktreePath())));
   }
 
-  private Optional<Path> copy(FinishedTask finished, Path worktree) {
+  private Optional<Kept> copy(FinishedTask finished, Path worktree) {
     Path into =
         store.resolve(
             SnapshotName.of(LocalDateTime.now(clock), TaskName.slug(finished.identity().id())));
+    FinishedTask archived = finished;
     boolean kept = false;
     try {
       Files.createDirectories(into);
@@ -89,9 +93,10 @@ public class FinishedArtifacts {
         Files.createDirectories(into.resolve(name).getParent());
         copyArtifact(worktree.resolve(name), into, name);
       }
+      archived = finished.withTranscripts(transcripts.into(into, finished.transcripts()));
       Files.writeString(
           into.resolve("finished.json"),
-          mapper.writerWithDefaultPrettyPrinter().writeValueAsString(finished),
+          mapper.writerWithDefaultPrettyPrinter().writeValueAsString(archived),
           StandardCharsets.UTF_8);
       kept = true;
     } catch (IOException | UncheckedIOException | JacksonException e) {
@@ -101,8 +106,8 @@ public class FinishedArtifacts {
           .addKeyValue("cause", e.toString())
           .log();
     }
-    trimToBudget(into);
-    return kept ? Optional.of(into) : Optional.empty();
+    trimming.trim(into);
+    return kept ? Optional.of(new Kept(into, archived)) : Optional.empty();
   }
 
   private static List<String> expanded(Path worktree) throws IOException {
@@ -139,69 +144,6 @@ public class FinishedArtifacts {
           StandardCharsets.UTF_8);
     } else {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-    }
-  }
-
-  private void trimToBudget(Path newest) {
-    try {
-      long budget = config.load().archive().maxBytesOrDefault();
-      List<Path> entries = entriesOldestFirst();
-      long total = 0;
-      for (Path entry : entries) {
-        total += bytes(entry);
-      }
-      for (Path entry : entries) {
-        if (total <= budget || entry.equals(newest)) {
-          break;
-        }
-        total -= bytes(entry);
-        deleteTree(entry);
-        log.atInfo()
-            .setMessage("finished artifacts dropped")
-            .addKeyValue("entry", entry.getFileName())
-            .addKeyValue("budget", budget)
-            .log();
-      }
-    } catch (IOException | IllegalStateException | UncheckedIOException e) {
-      log.atWarn()
-          .setMessage("finished artifacts not trimmed")
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "the store stays past its budget until the next done")
-          .log();
-    }
-  }
-
-  private List<Path> entriesOldestFirst() throws IOException {
-    try (Stream<Path> stored = Files.list(store)) {
-      return stored
-          .sorted(
-              Comparator.comparing((Path entry) -> !isLegacyZip(entry))
-                  .thenComparing(Path::getFileName))
-          .toList();
-    }
-  }
-
-  private static boolean isLegacyZip(Path entry) {
-    return entry.getFileName().toString().startsWith(LEGACY_ZIP_PREFIX);
-  }
-
-  private static long bytes(Path root) throws IOException {
-    try (Stream<Path> walk = Files.walk(root)) {
-      long total = 0;
-      for (Path file : walk.filter(Files::isRegularFile).toList()) {
-        total += Files.size(file);
-      }
-      return total;
-    }
-  }
-
-  private static void deleteTree(Path root) throws IOException {
-    List<Path> paths;
-    try (Stream<Path> walk = Files.walk(root)) {
-      paths = walk.sorted(Comparator.reverseOrder()).toList();
-    }
-    for (Path path : paths) {
-      Files.deleteIfExists(path);
     }
   }
 }

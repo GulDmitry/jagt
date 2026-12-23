@@ -21,6 +21,8 @@ orchestrator:
   maxTasks: 4                                  # maxTasks: an estimate, each task's agent CLI takes a few hundred MB of the pod's 4Gi
   onStop: end                                  # onStop
   logging: console                             # logging
+  # archive:
+  #   retentionDays: 30                        # archive.retentionDays: unset, a `done` keeps no session log; set, it keeps each beside its snapshot and archive.maxMegabytes spares a younger one
   agent:
     # routes: {chore: 2}  # agent.routes: docs/configuration.md#choosing-models
     contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
