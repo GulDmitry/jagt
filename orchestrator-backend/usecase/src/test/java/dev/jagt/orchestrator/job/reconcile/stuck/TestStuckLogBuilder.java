@@ -2,10 +2,8 @@ package dev.jagt.orchestrator.job.reconcile.stuck;
 
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import tools.jackson.databind.json.JsonMapper;
 
 public record TestStuckLogBuilder(Path root) {
@@ -17,7 +15,7 @@ public record TestStuckLogBuilder(Path root) {
   public StuckLog build() {
     return new StuckLog(
         new JsonMapper(),
-        Clock.fixed(Instant.ofEpochMilli(500), ZoneOffset.UTC),
+        new FakeClock(),
         new RecordPaths(new Layout(root, root.resolve("state.json"))));
   }
 }
