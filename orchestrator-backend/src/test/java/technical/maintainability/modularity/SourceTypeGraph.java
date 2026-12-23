@@ -32,7 +32,8 @@ final class SourceTypeGraph {
   private static final Pattern TYPE_NAME = Pattern.compile("\\b[A-Z]\\w*");
   private static final Pattern NOISE =
       Pattern.compile(
-          "\"\"\"(?:\\\\.|[^\\\\])*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])'"
+          "\"\"\"(?:[^\"\\\\]|\\\\.|\"(?!\"\"))*+\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*+\""
+              + "|'(?:\\\\.|[^'\\\\\\n])'"
               + "|/\\*.*?\\*/|//[^\\n]*",
           Pattern.DOTALL);
 

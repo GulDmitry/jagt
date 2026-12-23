@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SourceCyclesFitnessTest {
 
@@ -104,5 +106,27 @@ class SourceCyclesFitnessTest {
             .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"", "\"\"\"\n"})
+  void readsAnyLengthOfStringLiteralWithoutOverflowingTheStack(
+      String opening, @TempDir Path backend) throws IOException {
+    Path pkg = backend.resolve("core/src/main/java/app/flow");
+    Files.createDirectories(pkg);
+    Files.writeString(
+        pkg.resolve("Ping.java"),
+        "package app.flow;\nclass Ping { Pong other; String s = "
+            + opening
+            + "a".repeat(200_000)
+            + opening.strip()
+            + "; }\n");
+    Files.writeString(pkg.resolve("Pong.java"), "package app.flow;\nclass Pong { Ping other; }\n");
+
+    var measurement =
+        new ClassCyclesFitness()
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+
+    assertThat(measurement.items()).containsExactly("cycle: app.flow.Ping <-> app.flow.Pong");
   }
 }
