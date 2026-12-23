@@ -114,5 +114,5 @@ test("theCodeTabOffersTheEditor whenTheTaskOffersCodeAmongOtherVerbs", () => {
 test("theCodeTabOffersNoEditor whenTheTaskOffersNoCodeVerb", () => {
   const verb = editorVerb(/** @type {never} */ ({ actions: [{ id: "run" }] }));
 
-  assert.equal(verb, undefined);
+  assert.equal(typeof verb, "undefined");
 });
