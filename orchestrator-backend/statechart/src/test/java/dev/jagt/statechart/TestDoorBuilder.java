@@ -30,6 +30,29 @@ record TestDoorBuilder() {
     return builder;
   }
 
+  static StatechartBuilder<Nudge, String, String> shoveAddressed() {
+    return Statechart.<Nudge, String, String>builder()
+        .states()
+        .region(DOOR, Door.SHUT)
+        .classes()
+        .moves(Nudge.class)
+        .classes()
+        .addressed(Nudge.Shove.class, DOOR);
+  }
+
+  static StatechartBuilder<Nudge, String, String> shovedOnly() {
+    StatechartBuilder<Nudge, String, String> builder = shoveAddressed();
+    builder
+        .transitions()
+        .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
+        .to(Door.SHUT);
+    builder
+        .transitions()
+        .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+        .to(Door.OPEN);
+    return builder;
+  }
+
   static StatechartBuilder<Nudge, String, String> tuggedOnlyWhenShut() {
     StatechartBuilder<Nudge, String, String> builder = shovedBothWays();
     builder

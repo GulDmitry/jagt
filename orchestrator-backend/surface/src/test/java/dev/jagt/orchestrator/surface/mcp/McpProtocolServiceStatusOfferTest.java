@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -34,64 +33,25 @@ class McpProtocolServiceStatusOfferTest {
 
   private final JsonMapper mapper = new JsonMapper();
 
-  @Test
-  void offersSessionOnlyTheStatusesItMayReport(@TempDir Path root) {
-    StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
-    McpProtocolService protocol =
-        new McpProtocolService(
-            mapper,
-            TestBuildPropertiesBuilder.buildProperties().build(),
-            state,
-            new FakeClock(),
-            List.of(
-                new StatusTools(
-                    mock(AgentStatusReports.class),
-                    mock(MessageContexts.class),
-                    mock(OwnStatusReports.class),
-                    new CallerScope(state),
-                    mock(Notifications.class))));
-
-    JsonNode response =
-        protocol
-            .handle(
-                mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
-                null,
-                true)
-            .orElseThrow();
-
-    JsonNode statusEnum =
-        StreamSupport.stream(response.path("result").path("tools").spliterator(), false)
-            .filter(tool -> "update_agent_status".equals(tool.path("name").asString()))
-            .findFirst()
-            .orElseThrow()
-            .path("inputSchema")
-            .path("properties")
-            .path("status")
-            .path("enum");
-    assertThat(statusEnum)
-        .extracting(JsonNode::asString)
-        .containsExactly(
-            "PLAN_PENDING", "IN_PROGRESS", "REVIEW_PENDING", "SHIPPING", "CI_POLLING", "CI_FAILED");
-  }
-
   static Stream<Arguments> openSteps() {
+    List<String> everyStatus =
+        List.of(
+            "PLAN_PENDING", "IN_PROGRESS", "REVIEW_PENDING", "SHIPPING", "CI_POLLING", "CI_FAILED");
+    Map<TaskStatus, Set<AgentReport>> pollingOnly =
+        Map.of(TaskStatus.CI_POLLING, Set.of(AgentReport.PLAIN));
     return Stream.of(
-        arguments(Map.of(TaskStatus.CI_POLLING, Set.of(AgentReport.PLAIN)), List.of("CI_POLLING")),
-        arguments(
-            Map.of(),
-            List.of(
-                "PLAN_PENDING",
-                "IN_PROGRESS",
-                "REVIEW_PENDING",
-                "SHIPPING",
-                "CI_POLLING",
-                "CI_FAILED")));
+        arguments(true, pollingOnly, everyStatus),
+        arguments(false, pollingOnly, List.of("CI_POLLING")),
+        arguments(false, Map.of(), everyStatus));
   }
 
   @ParameterizedTest
   @MethodSource("openSteps")
-  void offersSessionTheStatusesItsOpenStepTakesAndEveryOneWhereNoStepNamesThem(
-      Map<TaskStatus, Set<AgentReport>> allowed, List<String> offered, @TempDir Path root) {
+  void offersSessionTheStatusesItsOpenStepTakesAndEveryOneToTheMasterOrWhereNoStepNamesThem(
+      boolean master,
+      Map<TaskStatus, Set<AgentReport>> allowed,
+      List<String> offered,
+      @TempDir Path root) {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
@@ -119,8 +79,8 @@ class McpProtocolServiceStatusOfferTest {
                 protocol
                     .handle(
                         mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
-                        root.toString(),
-                        false)
+                        master ? null : root.toString(),
+                        master)
                     .orElseThrow()
                     .path("result")
                     .path("tools")

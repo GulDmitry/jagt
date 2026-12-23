@@ -93,7 +93,7 @@
   [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
 - **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
   Key: `projects.<p>.protectedPaths`, empty by default.
-  [spec](../openspec/specs/master/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
+  [spec](../openspec/specs/guards/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
 
 ## Platform · [spec](../openspec/specs/platform/spec.md) · [supervisor](../openspec/specs/supervisor/spec.md)
 - **Keep awake** — The machine stays awake while the Master acts, polls run or tasks are being taken. Key: `orchestrator.keepAwake`, off by default.
@@ -112,7 +112,7 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-tracker-stages-open-and-close-tasks)
 - **Says why** — A session's report and a new task each give one sentence why, read in the step's hover.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
-- **Required checks** — `projects.<p>.requiredChecks` names checks a verify run must leave output of; a hand-back or ship without one is refused, naming it.
+- **Required checks** — `projects.<p>.requiredChecks` names checks a verify run must leave output of; a hand-back or ship lacking one is refused.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-projects-required-checks-leave-output)
 
 ## Review · [spec](../openspec/specs/review/spec.md) · [code review](features/code-review.md)
@@ -186,20 +186,7 @@
 - **A real statechart** — Harel/SCXML: nested and parallel states, history, completion, choices. [spec](../openspec/specs/statechart/spec.md)
 
 ## Unattended work · [spec](../openspec/specs/unattended-work/spec.md)
-- **Auto-review** — jagt polls an open request for comments, only reading and drafting. Key: `orchestrator.autoReview.enabled`, off by default.
-  [spec](../openspec/specs/unattended-work/spec.md#requirement-the-auto-review-poll-only-reads-and-drafts)
-- **Task activity log** — `activity` lists every status change of live and finished tasks, filtered by kind and project; a live line opens it.
-  [spec](../openspec/specs/unattended-work/spec.md#requirement-the-activity-report-is-the-task-activity-log)
-- **Stops and what ends them** — Bad endings, the hourly cap, loops, pauses and `stop` halt work until lifted; a repeat lifts on a stronger tier.
-  [spec](../openspec/specs/master/spec.md#requirement-act-stops-itself-after-three-bad-endings)
-  [spec](../openspec/specs/unattended-work/spec.md#requirement-a-task-has-a-ceiling-of-unattended-moves-an-hour)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-jagt-stops-a-task-it-suspects-it-is-looping)
-  [spec](../openspec/specs/cases/spec.md#requirement-what-no-case-names-is-a-miss)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-in-act-the-master-decides-a-stop-for-a-suspected-loop)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-triage-reads-a-stop-onto-its-hover)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-you-pause-a-started-task)
-  [spec](../openspec/specs/board-verbs/spec.md#requirement-a-board-wide-stop-halts-all-work-until-your-lift)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-a-repeated-failure-lifts-on-the-next-tier)
+- **Auto-review, activity log, stops** — a read-only poll, status changes, work halted until lifted: [their own page](features/unattended-work.md).
 
 ## Usage limits · [spec](../openspec/specs/usage-limits/spec.md)
 - **Limits and spend** — warned once per period, a spend ceiling, the week's cost per accepted task: [their own page](features/usage-limits.md).

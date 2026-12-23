@@ -747,7 +747,7 @@ public record ConfigFile(
       @With(AccessLevel.NONE) @Nullable String criteriaField,
       @With(AccessLevel.NONE) @Nullable Intake intake,
       @With(AccessLevel.NONE) @Nullable String mcpServer,
-      @Nullable Screen screen) {
+      @With(AccessLevel.NONE) @Nullable Screen screen) {
 
     private static final String FILE_WORKFLOW = "file";
 

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.flow.role;
 
 import dev.jagt.orchestrator.flow.session.StopKind;
-import dev.jagt.orchestrator.task.Totals;
+import dev.jagt.orchestrator.task.ClosedTable;
 import java.util.Arrays;
 import java.util.Map;
 
@@ -12,7 +12,7 @@ import java.util.Map;
 public final class MasterStopKinds {
 
   private static final Map<StopKind, Boolean> ASKED =
-      Totals.over(
+      ClosedTable.over(
           StopKind.class,
           Map.of(
               StopKind.LIFT, true,
@@ -28,7 +28,7 @@ public final class MasterStopKinds {
   private MasterStopKinds() {}
 
   public static boolean asked(StopKind kind) {
-    return Totals.row(ASKED, kind);
+    return ClosedTable.row(ASKED, kind);
   }
 
   public static StopKind[] askedKinds() {

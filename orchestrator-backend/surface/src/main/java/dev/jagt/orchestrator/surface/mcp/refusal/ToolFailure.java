@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.surface.mcp.refusal;
 
-import dev.jagt.orchestrator.flow.view.Refusal;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 
@@ -25,15 +24,5 @@ public enum ToolFailure {
 
   public String wire() {
     return name().toLowerCase(Locale.ROOT);
-  }
-
-  public static ToolFailure of(Exception thrown) {
-    return switch (thrown) {
-      case ToolRefusal refusal -> refusal.failure();
-      case Refusal _ -> BUSINESS;
-      case IllegalArgumentException _ -> VALIDATION;
-      case IllegalStateException _ -> BUSINESS;
-      case null, default -> TRANSIENT;
-    };
   }
 }

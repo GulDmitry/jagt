@@ -202,8 +202,8 @@ public record RoleOptions(
       String path,
       List<String> command,
       Duration timeout,
-      List<String> setup,
-      List<String> lock) {
+      @With(AccessLevel.NONE) List<String> setup,
+      @With(AccessLevel.NONE) List<String> lock) {
 
     public Flows {
       command = List.copyOf(command);

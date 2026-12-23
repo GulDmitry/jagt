@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.flow.capability;
 
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.Totals;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -168,7 +168,7 @@ public enum TaskAction {
   private static final Confirmation UNASKED = (_, _, _) -> Optional.empty();
 
   private static final Map<TaskAction, Confirmation> CONFIRMATIONS =
-      Totals.over(
+      ClosedTable.over(
           TaskAction.class,
           Map.ofEntries(
               Map.entry(
@@ -232,7 +232,7 @@ public enum TaskAction {
    * is asked. {@code targets} names, one line per repository, the branch the press writes.
    */
   public Optional<String> confirmation(String taskId, List<String> targets) {
-    return Totals.row(CONFIRMATIONS, this).of(this, taskId, String.join("\n", targets));
+    return ClosedTable.row(CONFIRMATIONS, this).of(this, taskId, String.join("\n", targets));
   }
 
   /**

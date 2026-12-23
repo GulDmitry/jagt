@@ -100,8 +100,7 @@ the ideology in the [principles](../../docs/principles.md).
 | capability | Purpose |
 |------------|---------|
 | [usage-limits](usage-limits/spec.md) | Holds what the agent CLI's subscription used, shown and told; read it before changing a limit read or a wake. |
-| [cost-per-accepted](cost-per-accepted/spec.md) | Holds what a shipped task really cost, all spend over what shipped; read it before changing the weekly cost figure. |
-| [unpriced-cost](unpriced-cost/spec.md) | Holds how a cost jagt cannot price counts as a lower bound; read it before changing a price or a cost booking. |
+| [unpriced-cost](unpriced-cost/spec.md) | Holds how a cost jagt cannot price counts as a lower bound, and what a shipped task cost; read it before changing a price, a booking or a cost figure. |
 
 ## Specification and engineering
 

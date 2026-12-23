@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.service.TestIntakeHistoryBuilder.intakeHistory;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -8,14 +9,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.ticket.TicketScreen;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -30,18 +28,11 @@ class IntakeHistoryRefusalTest {
   private final Notifications notifications = mock(Notifications.class);
   @TempDir private Path root;
 
-  private OrchestratorPaths paths;
   private IntakeHistory history;
 
   @BeforeEach
   void historyOverStateOnDisk() {
-    paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
-    history = new IntakeHistory(stateService, finished, notifications, paths.markerPaths());
+    history = intakeHistory().withRoot(root).build(stateService, finished, notifications);
   }
 
   @Test
@@ -62,7 +53,9 @@ class IntakeHistoryRefusalTest {
 
     history.refuse("ABC-42", refusal);
     history.refuse("ABC-42", refusal);
-    new IntakeHistory(stateService, finished, notifications, paths.markerPaths())
+    intakeHistory()
+        .withRoot(root)
+        .build(stateService, finished, notifications)
         .refuse("ABC-42", refusal);
 
     verify(notifications, times(1)).send(any(Notification.class));

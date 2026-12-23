@@ -135,32 +135,11 @@ The card reads `you paused` and `lift your pause`, never `jagt stopped`. A `depl
 - **THEN** its `pause_task` stops ABC-42 as your `pause` does, the stop reading "until the managers answer"
 - **AND** where `pause` is not offered, `pause_task` is refused and nothing is stopped
 
-### Requirement: Triage reads a stop onto its hover
-With `roles.triage.enabled` set, a stop SHALL be read once by the `triage` role (`StopTriagePanel`) through the Master's reader, its
-spend the Master review's. Its answer SHALL be a line of the stop's hover, `triage reads: <who> — <class> (<family>), lift looks <safe|unsafe>`:
-`<who>` one of `session`, `master`, `case`, `jagt` or `none`, `<family>` a `Defect-family` letter A to M or `unknown`. The read
-SHALL press, send, notify and write nothing, to git or the code host included.
-#### Scenario: A stop is triaged
-- **WHEN** `roles.triage.enabled` is set and ABC-42 stops
-- **THEN** the stop is read once, its hover gains a `triage reads: …` line, and the log says `stop triaged`
-#### Scenario: Triage is unset
-- **WHEN** `roles.triage.enabled` is not set and ABC-42 stops **THEN** nothing is read and the hover is the stop's own
-#### Scenario: A lift ends the read
-- **WHEN** you lift ABC-42's stop and it stops again **THEN** the line is gone with the first stop, and the second is read afresh
-#### Scenario: A stop someone else holds
-- **WHEN** ABC-42's stop stands while the task is paused or the Master holds the stop
-- **THEN** it is not read until the Master leaves it
-#### Scenario: The read fails
-- **WHEN** the read of ABC-42's stop fails **THEN** the hover says `triage could not read: <cause>` and that stop is not read again
-#### Scenario: Whatever triage reads, nothing moves
-- **WHEN** triage reads ABC-42's stop as `lift safe`
-- **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
-
 ### Requirement: A repeated failure lifts on the next tier
 `lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session fresh on the next rung of `agent.tiers`,
 which may name another CLI. The work carries over through `task_notes.md`. Any other stop, and the last rung, lift as before.
 The Master's `lift` is the same verb; nothing lifts on a rung unasked.
-A repeated failure naming files the task changed none of SHALL stop on BASE_RED instead, which ends on a passing re-run of the verify command and lifts on its own rung.
+A repeated failure naming only files the task did not change SHALL stop on BASE_RED instead. That stop lifts on its own rung.
 #### Scenario: A repeated failure is lifted on the next tier
 - **WHEN** ABC-42 stops on UNCHANGED_FAILURE on rung one, `sonnet` at `medium`, and `agent.tiers` holds `sonnet` at `high` next, and you press `lift`
 - **THEN** the stop is lifted, its count starts anew, and the session starts fresh on `sonnet` at `high` with the same `task_notes.md`
@@ -179,13 +158,15 @@ A repeated failure naming files the task changed none of SHALL stop on BASE_RED 
 - **THEN** the next start is on its starting rung, and the record names no higher rung as running
 
 ### Requirement: A red base ends when the verify command passes
-A `BASE_RED` stop SHALL end on `VERIFY_READ`: `BaseRedRecheckJob` runs the project's verify command again every 15 minutes while the stop stands,
-for 3 days from the stop, and ends it on the first run that passes. The ending clears the failed tree's record, so the next hand-back is verified afresh.
-A run that fails, or a stop older than 3 days, leaves the stop to a human's `lift`. `UNCHANGED_FAILURE` is never re-run: it is a judgement.
-jagt's own `setupCommand` runs before the session starts ([task-start](../task-start/spec.md)), so a verify the job starts never precedes it.
+A `BASE_RED` stop SHALL end on `VERIFY_READ`. Every 15 minutes for 3 days from the stop, `ReconcileJob` finds the project's verify command due.
+A background executor runs it, one run per task. The first run that passes ends the stop and clears the failed tree's record, so the next
+hand-back is verified afresh. A run that fails, or a stop older than 3 days, leaves the stop to a human's `lift`.
+`UNCHANGED_FAILURE` is never re-run: it is a judgement.
 #### Scenario: The base turns green
 - **WHEN** ABC-42 stopped on BASE_RED because a module was not installed yet, and a later run of the verify command passes
-- **THEN** the stop ends, the log says `stop voided by read` with `read=verify command`, and the next hand-back is verified again
+- **THEN** the stop ends, the log says `stop voided by read` with `ref=verify command`, and the next hand-back is verified again
+#### Scenario: A due recheck never holds the tick
+- **WHEN** ABC-42's recheck is due and takes minutes **THEN** the tick runs no command and ABC-42 starts no second run meanwhile
 #### Scenario: The base stays red
 - **WHEN** the verify command still fails at the next run **THEN** the stop stands
 #### Scenario: An old stop is left alone
@@ -211,3 +192,9 @@ Any instruction written to the session's context SHALL carry the untaken round's
 #### Scenario: A ship instruction after an untaken round
 - **WHEN** ABC-42 holds an untaken round and a ship instruction is written to its context
 - **THEN** the context carries the instruction and the round's brief, headed as the instruction to take, also after a fresh or carried start
+
+### Requirement: A verify the job starts never precedes the setup command
+jagt's own `setupCommand` SHALL run before the session starts ([task-start](../task-start/spec.md)), so a verify the job starts never precedes it.
+#### Scenario: A project holds a setup command
+- **WHEN** a project holds a `setupCommand` and a session of it starts
+- **THEN** the setup command runs before the session and so before any verify the job starts

@@ -27,6 +27,9 @@ public interface StepEffect {
   /** What a task standing as its facts say calls for from the step's kind, whatever its beat. */
   default void settled(String taskId) {}
 
+  /** What the step's kind reads for a task stopped on a stop its read ends, on its own beat. */
+  default void held(String taskId) {}
+
   /** The evidence {@code stop} is written with, its row's own words where the step adds none. */
   default String evidence(String taskId, TaskStop stop) {
     return stop.evidence();

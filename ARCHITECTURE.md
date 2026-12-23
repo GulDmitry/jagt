@@ -6,11 +6,9 @@ Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrato
 `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
 
 ## Contents
-[The kinds](#the-kinds) · [Who decides](#who-decides) · [The rings](#the-rings) · [The flow machine](#the-flow-machine) ·
-[The artifact chain](#the-artifact-chain) · [Ports and who answers them](#ports-and-who-answers-them) ·
-[The package map](#the-package-map) · [Where a new thing goes](#where-a-new-thing-goes) · [The board is two rings too](#the-board-is-two-rings-too) ·
-[The agent system is a ring](#the-agent-system-is-a-ring) · [Assembly validation](#assembly-validation) · [The build](#the-build)
-
+[Kinds](#the-kinds) · [Who decides](#who-decides) · [Rings](#the-rings) · [Flow machine](#the-flow-machine) · [Artifact chain](#the-artifact-chain) ·
+[Ports](#ports-and-who-answers-them) · [Package map](#the-package-map) · [Where things go](#where-a-new-thing-goes) ·
+[Board](#the-board-is-two-rings-too) · [Agent system](#the-agent-system-is-a-ring) · [Assembly](#assembly-validation) · [Build](#the-build)
 ## The kinds
 
 Anything that runs, tells, decides, or is done to a task is one of the **kinds**: one interface — in `port/` when
@@ -201,8 +199,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 
 ## The package map
 
-Every package of every module as it stands on disk, one line each; `PackagesTest` fails on a package missing here, on a row with no package,
-on a package of more than ten classes and on one of a single class ([0166](docs/decisions/0166-packages-are-architecture.md)).
+Every package of every module as it stands on disk, one line each; `PackagesTest` fails on a package or a row missing, or one over its limit.
 
 | package | module | holds |
 |---------|--------|-------|
@@ -280,13 +277,14 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/deploy` | usecase | deploy checks, pipelines and infra retries |
 | `job/host` | usecase | jobs about the install: keep-awake, the running-jar watch and the newer-release check |
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
-| `job/codereview` | usecase | the code reviewer: jobs, subjects, checkout, panel, the read before a ship |
-| `job/codereview/role` | usecase | the code reviewer's `ModelRole`: its log chip on the board |
+| `job/codereview` | usecase | the code reviewer: jobs, its model role, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, note poster |
 | `job/codereview/request/head` | usecase | the request's head as read: its detached checkout and the diff lines a finding anchors to |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |
+| `job/reconcile/usage` | usecase | what the usage limits say of a task: its rate-limit stop and end, and its budget stop |
+| `job/reconcile/verification` | usecase | the verifying step's effect and the stop on a failure repeated on one tree |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
 | `job/idlesession` | usecase | which idle sessions end, and their ending |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
@@ -318,6 +316,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/release` | usecase | the kept newer release and the switch of `current` to it |
 | `service/repo` | usecase | repositories: remotes, departures, hostless ships, merged requests |
 | `service/report` | usecase | status reports and their effects |
+| `service/report/handback` | usecase | what a hand-back must meet to be let through: its due notes and the protected paths |
+| `service/report/reply` | usecase | the replies a session's open step takes and the ones it refuses |
 | `service/review` | usecase | review rounds: cadence, drafts, sweep |
 | `service/role` | usecase | installed roles, their beans, settings and config origins |
 | `service/role/folder` | usecase | the role folders under `roles/` and the definition each one stands for, as a chart role |
@@ -427,7 +427,6 @@ A partner that cannot move without widening keeps its package whole until its pa
 | support another host, tracker, agent or OS | one adapter behind its port, plus the `@ConditionalOnProperty` value |
 
 - A verb reaches the board from `TaskAction`: `Move.actions()` is legal only, `FlowEngine` refuses the rest, `startup/FlowCheck` one nobody offers.
-  **The surface holds no list** — the usual way to break that is building a button in `board/components/Card.js`.
 - **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
   before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
   split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).

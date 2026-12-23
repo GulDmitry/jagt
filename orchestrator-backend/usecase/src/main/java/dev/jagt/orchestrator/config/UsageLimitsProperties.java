@@ -41,11 +41,6 @@ public record UsageLimitsProperties(
         enabled, every, thresholds, paidThresholds, wakeOnReset, perTask);
   }
 
-  public UsageLimitsProperties withPerTask(PerTask perTask) {
-    return new UsageLimitsProperties(
-        enabled, every, thresholds, paidThresholds, wakeOnReset, perTask);
-  }
-
   /** A wake needs a read of the limits, so it follows {@code enabled}. */
   public boolean wakes() {
     return enabled && wakeOnReset;

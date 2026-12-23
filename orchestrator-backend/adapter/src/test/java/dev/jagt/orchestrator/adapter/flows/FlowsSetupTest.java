@@ -103,14 +103,14 @@ class FlowsSetupTest {
         new FakeProcesses().answering(new Processes.Result(1, "", "network down"), "ci");
     MarkerPaths markers = new MarkerPaths(new Layout(data, null));
     Files.createDirectories(data.resolve("jagt"));
-    Files.writeString(markers.flowsSetup("acceptance"), HASH_OF_B);
+    Files.writeString(markers.flowsSetup("acceptance"), "stale");
 
     Optional<String> failure =
         new FlowsSetup(processes, markers)
             .ensure("acceptance", setupFlows().withPath(flowsDir.toString()).build());
 
     assertThat(failure).get().asString().contains("exit 1");
-    assertThat(Files.readString(markers.flowsSetup("acceptance"))).isEqualTo(HASH_OF_B);
+    assertThat(Files.readString(markers.flowsSetup("acceptance"))).isEqualTo("stale");
   }
 
   @Test

@@ -36,7 +36,7 @@ public final class StandingClaims {
         taskId,
         (reducer, task) -> {
           found.set(true);
-          return reducer.turns().asked(task, kind, message, clock.millis());
+          return Reduction.stayed(reducer.turns().said(task, kind), message, false, clock.millis());
         });
     return found.get();
   }
@@ -101,9 +101,9 @@ public final class StandingClaims {
     }
     undone.set(true);
     long now = clock.millis();
-    return reducer
-        .turns()
-        .turnClosed(ClaimRestore.of(task, Standing.PendingClaim.Saved.of(read), now), now)
+    TurnMoves turns = reducer.turns();
+    return turns
+        .turnClosed(turns.claimRestored(task, Standing.PendingClaim.Saved.of(read), now), now)
         .withStanding(s -> s.withoutBeat(JudgeRoundBeat.STEP));
   }
 
@@ -124,13 +124,12 @@ public final class StandingClaims {
     }
     retried.set(true);
     long now = clock.millis();
-    TaskState undone = reducer.turns().turnClosed(ClaimRestore.of(task, open.before(), now), now);
-    TaskState restored = ClaimRestore.of(undone, open.after(), now);
+    TurnMoves turns = reducer.turns();
+    TaskState undone = turns.turnClosed(turns.claimRestored(task, open.before(), now), now);
+    TaskState restored = turns.claimRestored(undone, open.after(), now);
     TaskState relayed =
-        reducer
-            .turns()
-            .relayed(
-                restored, open.turn().step(), open.turn().digest(), open.turn().answered(), now);
+        turns.relayed(
+            restored, open.turn().step(), open.turn().digest(), open.turn().answered(), now);
     Standing.PendingClaim again =
         new Standing.PendingClaim(open.before(), open.after(), relayed.work().turnOrNone());
     TaskState claimed = relayed.withStanding(s -> s.withClaim(again));
@@ -148,7 +147,9 @@ public final class StandingClaims {
     Standing.PendingClaim open = task.standing().claim();
     TaskState base =
         open != null && task.work().turnOrNone().sameTurnAs(open.turn())
-            ? reducer.turns().turnClosed(ClaimRestore.of(task, open.before(), now), now)
+            ? reducer
+                .turns()
+                .turnClosed(reducer.turns().claimRestored(task, open.before(), now), now)
             : task;
     TaskState cleared = base.withStanding(s -> s.withClaim(null).withoutBeat(JudgeRoundBeat.STEP));
     return reducer.standIn().arbiterLeft(cleared, "judge round");

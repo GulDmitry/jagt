@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Stuck;
 import dev.jagt.orchestrator.job.StuckLog;
 import dev.jagt.orchestrator.job.reconcile.exhausted.ExhaustedRows;
-import dev.jagt.orchestrator.job.usage.RateLimitEnding;
+import dev.jagt.orchestrator.job.reconcile.usage.UsageEffect;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -26,7 +26,7 @@ public class ReconcileEffects {
   private final List<StepEffect> effects;
   private final TaskStops stops;
   private final ExhaustedRows exhausted;
-  private final RateLimitEnding limit;
+  private final UsageEffect usage;
   private final StuckLog stuckLog;
 
   public void apply(String taskId, Decision decision, long statusSince) {
@@ -50,14 +50,22 @@ public class ReconcileEffects {
     stuck.ifPresent(found -> stuckLog.recordOnce(taskId, task, found));
   }
 
+  public void overBudget(String taskId, TaskState task) {
+    usage.overBudget(taskId, task);
+  }
+
+  public void held(String taskId) {
+    effects.forEach(effect -> effect.held(taskId));
+  }
+
   public void settle(String taskId) {
     effects.forEach(effect -> effect.settled(taskId));
     exhausted.cleared(taskId);
-    limit.endIfReset(taskId);
+    usage.endIfReset(taskId);
   }
 
   private void stopped(String taskId, Decision.Stop decision, StepEffect effect) {
-    TaskStop earned = limit.named(taskId, decision.stop());
+    TaskStop earned = usage.named(taskId, decision.stop());
     stops
         .stop(taskId, earned.trigger(), effect.evidence(taskId, earned))
         .filter(standing -> standing.trigger() == earned.trigger() && !decision.owed())

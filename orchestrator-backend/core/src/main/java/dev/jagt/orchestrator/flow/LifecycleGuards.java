@@ -20,8 +20,8 @@ import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.flow.session.TurnKind;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.statechart.Active;
 import dev.jagt.statechart.DataId;
@@ -39,7 +39,7 @@ final class LifecycleGuards {
   static final DataId<Fact> UNSHIPPED = new DataId<>("unshipped", Fact.class);
 
   private static final Map<TaskStatus, Predicate<Active>> CONCLUDES =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(TaskStatus.APPROVED, active -> settled(active) && approved(active)),
@@ -73,7 +73,7 @@ final class LifecycleGuards {
   }
 
   static boolean concludes(Active active, TaskStatus to) {
-    return Totals.row(CONCLUDES, to).test(active);
+    return ClosedTable.row(CONCLUDES, to).test(active);
   }
 
   private static boolean redRead(Active active) {
