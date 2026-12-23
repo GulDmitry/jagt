@@ -1,6 +1,6 @@
 # The board's design code
 
-[← AGENTS.md](../../AGENTS.md) · [marks and elements](design-elements.md)
+[← AGENTS.md](../../AGENTS.md) · [marks and elements](design-elements.md) · [UX architecture](design/ux.md)
 
 **The storybook is the board's own `Help` report** (AGENTS.md "Interfaces": one legend row per mark): `board/ui/legend.js`.
 Every legend row is a mark, bar a **transient** one inside an open control
