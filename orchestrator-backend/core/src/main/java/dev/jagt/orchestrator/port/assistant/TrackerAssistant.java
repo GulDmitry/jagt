@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.assistant;
 
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.List;
 
@@ -19,8 +20,11 @@ public interface TrackerAssistant {
    */
   Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections);
 
-  /** The item's summary, description, acceptance criteria and comments, verbatim. */
-  Answer<String> readTicketText(String ticketRef);
+  /**
+   * The item's summary, description, acceptance criteria and comments, verbatim, with the tracker's
+   * own marks of its last change.
+   */
+  Answer<TicketCopy> readTicketText(String ticketRef);
 
   /**
    * Lists the keys of the work items matching {@code query}, phrased by the tracker's own workflow.

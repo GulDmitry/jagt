@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -72,9 +73,9 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
 
-    Answer<String> answer = assistant.readTicketText("ABC-1");
+    Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
-    assertThat(answer.facts()).contains("Greet World.");
+    assertThat(answer.facts().map(TicketCopy::text)).contains("Greet World.");
   }
 
   @Test
@@ -88,7 +89,7 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
 
-    Answer<String> answer = assistant.readTicketText("ABC-1");
+    Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
     assertThat(answer.facts()).isEmpty();
   }

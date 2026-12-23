@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
 import java.util.Map;
@@ -52,7 +53,9 @@ class TicketPrefetchJobTest {
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-42"))
-        .thenReturn(new Answer<>(Optional.of("Summary: accept v3 calls"), TokenUsage.NONE));
+        .thenReturn(
+            new Answer<>(
+                Optional.of(new TicketCopy("Summary: accept v3 calls", "")), TokenUsage.NONE));
 
     job.runOn(tasks);
 
@@ -113,7 +116,9 @@ class TicketPrefetchJobTest {
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-45"))
-        .thenReturn(new Answer<>(Optional.of("Summary: accept v3 calls"), TokenUsage.NONE));
+        .thenReturn(
+            new Answer<>(
+                Optional.of(new TicketCopy("Summary: accept v3 calls", "")), TokenUsage.NONE));
     job.runOn(tasks);
     Assistants restartAssistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
     TicketTexts restartedTickets = ticketTexts().build(restartAssistants, state, paths);

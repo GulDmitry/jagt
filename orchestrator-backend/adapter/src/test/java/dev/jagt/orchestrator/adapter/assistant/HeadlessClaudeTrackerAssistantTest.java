@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -78,11 +79,27 @@ class HeadlessClaudeTrackerAssistantTest {
               0, "{\"structured_output\":{\"text\":\"  # Summary\\nbody  \"}}", ""),
           new Processes.Result(0, "{\"structured_output\":{\"text\":\"  \"}}", ""));
 
-      var copied = assistant.readTicketText("ABC-42").facts();
-      var empty = assistant.readTicketText("ABC-42").facts();
+      var copied = assistant.readTicketText("ABC-42").facts().map(TicketCopy::text);
+      var empty = assistant.readTicketText("ABC-42").facts().map(TicketCopy::text);
 
       assertThat(copied).contains("# Summary\nbody");
       assertThat(empty).isEmpty();
+    }
+
+    @Test
+    void carriesTheFingerprintTheModelCopiedAndAsksForIt() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"text":"# Summary","fingerprint":"c1,c2,2026-12-01"}}\
+              """,
+              ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.fingerprint()).isEqualTo("c1,c2,2026-12-01");
+      assertThat(String.join(" ", runner.command())).contains("Answer fingerprint with the id");
     }
 
     @Test
