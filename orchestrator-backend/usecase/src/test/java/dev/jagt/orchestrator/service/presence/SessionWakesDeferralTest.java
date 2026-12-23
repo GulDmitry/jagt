@@ -1,17 +1,14 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
-import static dev.jagt.orchestrator.service.presence.TestSubscriptionUsageBuilder.subscriptionUsage;
-import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
+import static dev.jagt.orchestrator.service.presence.TestSessionWakesBuilder.sessionWakes;
+import static dev.jagt.orchestrator.service.presence.TestUsageLimitWakesBuilder.usageLimitWakes;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
-import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -21,7 +18,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,17 +40,10 @@ class SessionWakesDeferralTest {
     state = stateService().withRoot(dir).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     atReset = Clock.fixed(RESET, ZoneOffset.UTC);
-    wakesAtReset = new SessionWakes(state, new TurnMarks(state), atReset);
     Clock atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
-    wakesAtStop = new SessionWakes(state, new TurnMarks(state), atStop);
-    SubscriptionUsage usage = subscriptionUsage().withReset(RESET).fullWindow();
-    limitWakes =
-        new UsageLimitWakes(
-            new UsageLimits(Optional.of(usage)),
-            UsageLimitsProperties.defaults().withWakeOnReset(true),
-            wakesAtStop,
-            atStop,
-            sessionRoles().build());
+    wakesAtStop = sessionWakes().build(state, atStop);
+    wakesAtReset = sessionWakes().build(state, atReset);
+    limitWakes = usageLimitWakes().withReset(RESET).build(wakesAtStop, atStop);
   }
 
   @Test

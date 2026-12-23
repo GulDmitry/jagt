@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import java.time.Clock;
@@ -25,6 +26,10 @@ public record TestMasterAnswerJobBuilder(@Nullable List<String> mine) {
   public ConfigFile config() {
     return ConfigFile.defaults()
         .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, mine, null));
+  }
+
+  public MasterAnswerJob build(StateService state, PanelAnswer panel, MasterAnswers answers) {
+    return build(state, new TestFixedConfigServiceBuilder(config()).build(), panel, answers);
   }
 
   public MasterAnswerJob build(

@@ -12,7 +12,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -34,20 +33,17 @@ class MasterAnswerJobLeftToHumanTest {
 
   @TempDir private Path root;
 
-  private ConfigService config;
+  private StateService state;
   private PanelAnswer panel;
   private MasterAnswers answers;
-  private StateService state;
   private MasterAnswerJob job;
 
   @BeforeEach
-  void setUp() throws Exception {
-    config = mock(ConfigService.class);
+  void setUp() {
+    state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
-    state = stateService().withRoot(root).build();
-    when(config.load()).thenReturn(masterAnswerJob().config());
-    job = masterAnswerJob().build(state, config, panel, answers);
+    job = masterAnswerJob().build(state, panel, answers);
   }
 
   @Test
@@ -85,7 +81,7 @@ class MasterAnswerJobLeftToHumanTest {
             .withStatus(TaskStatus.PLAN_PENDING)
             .withMessage("plan revised, approve?")
             .build());
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of(kept)).config());
+    job = masterAnswerJob().withMine(List.of(kept)).build(state, panel, answers);
 
     job.run();
 
@@ -110,7 +106,7 @@ class MasterAnswerJobLeftToHumanTest {
   void leavesTheQuestionToTheHumanWhoKeptAnswering() {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of("answer")).config());
+    job = masterAnswerJob().withMine(List.of("answer")).build(state, panel, answers);
 
     job.run();
 
@@ -154,7 +150,7 @@ class MasterAnswerJobLeftToHumanTest {
     state.putTask(
         "ABC-1",
         askingTask().withMessage("needs the registry").withRepoRequest("registry").build());
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of("repo")).config());
+    job = masterAnswerJob().withMine(List.of("repo")).build(state, panel, answers);
 
     job.run();
 

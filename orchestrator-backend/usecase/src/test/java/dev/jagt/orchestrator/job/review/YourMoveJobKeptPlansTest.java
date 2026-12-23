@@ -8,11 +8,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
@@ -41,11 +40,15 @@ class YourMoveJobKeptPlansTest {
     state = stateService().withRoot(root).build();
     notifications = mock(Notifications.class);
     WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
-    ConfigService configService = mock(ConfigService.class);
     clock = new FakeClock();
     TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("plan"));
-    when(configService.load()).thenReturn(moves.config());
-    job = moves.build(state, notifications, worktreeChanges, configService, clock);
+    job =
+        moves.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(moves.config()).build(),
+            clock);
   }
 
   @Test

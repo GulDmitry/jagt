@@ -9,14 +9,10 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ShipResult;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -43,14 +39,7 @@ class MasterVerdictsShipNotDueLogTest {
     ready = round.ready(1);
     state = stateService().withRoot(root).build();
     reviewPending = round.reviewPending();
-    verdicts =
-        round.verdicts(
-            state,
-            mock(SessionRelay.class),
-            mock(SessionTyping.class),
-            ship,
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    verdicts = round.verdicts(state, mock(), mock(), ship, new MasterDecisions(mock()), mock());
   }
 
   @Test

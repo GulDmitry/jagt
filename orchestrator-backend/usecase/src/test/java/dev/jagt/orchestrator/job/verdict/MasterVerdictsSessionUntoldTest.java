@@ -9,16 +9,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -47,15 +43,7 @@ class MasterVerdictsSessionUntoldTest {
     acting = round.acting();
     state = stateService().withRoot(root).build();
     reviewPending = round.reviewPending();
-    MasterShip ship = mock(MasterShip.class);
-    verdicts =
-        round.verdicts(
-            state,
-            sessions,
-            mock(SessionTyping.class),
-            ship,
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    verdicts = round.verdicts(state, sessions, mock(), mock(), new MasterDecisions(mock()), mock());
     guardFlipEarly = round.guardInverted(0);
   }
 

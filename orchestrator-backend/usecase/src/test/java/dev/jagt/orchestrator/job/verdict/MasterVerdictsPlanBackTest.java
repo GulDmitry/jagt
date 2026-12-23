@@ -6,18 +6,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -46,14 +42,7 @@ class MasterVerdictsPlanBackTest {
     acting = round.acting();
     judging = round.judging();
     state = stateService().withRoot(root).build();
-    verdicts =
-        round.verdicts(
-            state,
-            sessions,
-            mock(SessionTyping.class),
-            mock(MasterShip.class),
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    verdicts = round.verdicts(state, sessions, mock(), mock(), new MasterDecisions(mock()), mock());
   }
 
   @Test

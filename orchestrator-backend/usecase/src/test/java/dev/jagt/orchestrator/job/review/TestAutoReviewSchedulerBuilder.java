@@ -9,9 +9,9 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
@@ -39,7 +39,8 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
   }
 
   public ConfigFile enabledConfig() {
-    return ConfigFile.defaults().withAutoReview(AutoReviewConfig.defaults().withEnabled(true));
+    return ConfigFile.defaults()
+        .withAutoReview(ConfigFile.AutoReviewConfig.defaults().withEnabled(true));
   }
 
   public SweepResult pendingSweep() {
@@ -63,6 +64,21 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
         .withMrUrl("http://mr/2")
         .withMrCreatedAt(now - Duration.ofMinutes(30).toMillis())
         .build();
+  }
+
+  public AutoReviewScheduler build(StateService state, ReviewSweepService sweep) {
+    return build(state, new TestFixedConfigServiceBuilder(enabledConfig()).build(), sweep);
+  }
+
+  public AutoReviewScheduler build(
+      StateService state, ReviewSweepService sweep, Executor executor, Clock clock) {
+    return build(
+        state,
+        new TestFixedConfigServiceBuilder(enabledConfig()).build(),
+        sweep,
+        executor,
+        clock,
+        new FakeJobFaults());
   }
 
   public AutoReviewScheduler build(

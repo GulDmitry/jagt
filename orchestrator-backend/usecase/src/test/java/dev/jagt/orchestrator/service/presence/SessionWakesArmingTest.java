@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
-import static dev.jagt.orchestrator.service.presence.TestSubscriptionUsageBuilder.subscriptionUsage;
+import static dev.jagt.orchestrator.service.presence.TestSessionWakesBuilder.sessionWakes;
+import static dev.jagt.orchestrator.service.presence.TestUsageLimitWakesBuilder.usageLimitWakes;
 import static dev.jagt.orchestrator.testing.TestCliDriverBuilder.cliDriver;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +14,6 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -50,17 +50,9 @@ class SessionWakesArmingTest {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     checkers = new Checkers(new TaskChart(Composition.builtIn()));
     atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
-    wakesAtStop = new SessionWakes(state, new TurnMarks(state), atStop);
-    Clock atReset = Clock.fixed(RESET, ZoneOffset.UTC);
-    wakesAtReset = new SessionWakes(state, new TurnMarks(state), atReset);
-    SubscriptionUsage usage = subscriptionUsage().withReset(RESET).fullWindow();
-    limitWakes =
-        new UsageLimitWakes(
-            new UsageLimits(Optional.of(usage)),
-            UsageLimitsProperties.defaults().withWakeOnReset(true),
-            wakesAtStop,
-            atStop,
-            sessionRoles().build());
+    wakesAtStop = sessionWakes().build(state, atStop);
+    wakesAtReset = sessionWakes().build(state, Clock.fixed(RESET, ZoneOffset.UTC));
+    limitWakes = usageLimitWakes().withReset(RESET).build(wakesAtStop, atStop);
   }
 
   @ParameterizedTest

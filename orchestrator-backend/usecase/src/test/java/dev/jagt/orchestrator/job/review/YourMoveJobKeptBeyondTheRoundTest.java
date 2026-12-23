@@ -8,11 +8,10 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -34,21 +33,17 @@ class YourMoveJobKeptBeyondTheRoundTest {
   @TempDir private Path root;
 
   private WorktreeChanges worktreeChanges;
-  private ConfigService configService;
   private StateService state;
   private Notifications notifications;
   private FakeClock clock;
-  private MasterReview reviews;
   private String worktree;
 
   @BeforeEach
   void youWatchingAnEmptyState() throws IOException {
     state = stateService().withRoot(root).build();
     notifications = mock(Notifications.class);
-    configService = mock(ConfigService.class);
     worktreeChanges = mock(WorktreeChanges.class);
     clock = new FakeClock();
-    reviews = new MasterReview(new ReviewSeal(state));
     Files.createDirectories(root.resolve("wt"));
     worktree = root.resolve("wt").toString();
   }
@@ -57,8 +52,13 @@ class YourMoveJobKeptBeyondTheRoundTest {
   void tapsYouOnceForAnApprovedTaskWhenYouKeptTheDeploy() {
     TestYourMoveJobBuilder moves =
         yourMoveJob().withMode("act").withMine(List.of("deploy", "revert"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        moves.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(moves.config()).build(),
+            clock);
     state.putTask(
         "ABC-1",
         yourMoveTask()
@@ -86,8 +86,13 @@ class YourMoveJobKeptBeyondTheRoundTest {
   @Test
   void namesTheDraftedRepliesWhenShipTheMasterMadeLeftThemForYou() throws IOException {
     TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("reply", "ship"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        moves.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(moves.config()).build(),
+            clock);
     Files.writeString(root.resolve("wt/review_replies.md"), "to thread 1: done\n");
     state.putTask(
         "ABC-1",
@@ -98,11 +103,12 @@ class YourMoveJobKeptBeyondTheRoundTest {
             .build());
     job.run();
     TaskState drafted = state.task("ABC-1").orElseThrow();
-    reviews.write(
-        "ABC-1",
-        drafted,
-        bareMasterReview().withRound(drafted.standing().statusSince()).build(),
-        "");
+    new MasterReview(new ReviewSeal(state))
+        .write(
+            "ABC-1",
+            drafted,
+            bareMasterReview().withRound(drafted.standing().statusSince()).build(),
+            "");
 
     job.run();
     clock.advance(Duration.ofSeconds(10));
@@ -114,8 +120,13 @@ class YourMoveJobKeptBeyondTheRoundTest {
   @Test
   void tapsYouOnceForRepositoryRequestYouKeptTheAttachingOf() {
     TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("repo"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        moves.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(moves.config()).build(),
+            clock);
     state.putTask("ABC-1", yourMoveTask().withMessage("step 1").build());
     job.run();
     state.putTask(
@@ -140,8 +151,13 @@ class YourMoveJobKeptBeyondTheRoundTest {
   @Test
   void tapsYouOnceForQuestionWhenYouKeptAnswering() {
     TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("answer"));
-    when(configService.load()).thenReturn(moves.config());
-    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        moves.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(moves.config()).build(),
+            clock);
     state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
     job.run();
     state.putTask(

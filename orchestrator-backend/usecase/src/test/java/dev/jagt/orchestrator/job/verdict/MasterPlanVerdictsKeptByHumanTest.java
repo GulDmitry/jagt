@@ -11,13 +11,9 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
-import dev.jagt.orchestrator.service.plan.ApprovedPlan;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -48,7 +44,7 @@ class MasterPlanVerdictsKeptByHumanTest {
   @BeforeEach
   void setUp() throws Exception {
     sessions = mock(SessionRelay.class);
-    decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
+    decisions = spy(new MasterDecisions(mock()));
     TestMasterPlanVerdictsBuilder plans = masterPlanVerdicts().withRoot(root);
     acting = plans.acting();
     actingNoKeepList = plans.actingNoKeepList();
@@ -56,14 +52,7 @@ class MasterPlanVerdictsKeptByHumanTest {
     planHolds = plans.planHolds();
     state = stateService().withRoot(root).build();
     plainPlan = plans.plainPlan();
-    verdicts =
-        plans.build(
-            state,
-            sessions,
-            mock(SessionTyping.class),
-            mock(ApprovedPlan.class),
-            decisions,
-            mock(AgentStatusReports.class));
+    verdicts = plans.build(state, sessions, mock(), mock(), decisions, mock());
   }
 
   @Test

@@ -5,18 +5,13 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -50,14 +45,7 @@ class MasterVerdictsRepeatedRoundsTest {
     acting = round.acting();
     state = stateService().withRoot(root).build();
     reviewPending = round.reviewPending();
-    verdicts =
-        round.verdicts(
-            state,
-            mock(SessionRelay.class),
-            mock(SessionTyping.class),
-            mock(MasterShip.class),
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    verdicts = round.verdicts(state, mock(), mock(), mock(), new MasterDecisions(mock()), mock());
     delayNeverPinned =
         new MasterVerdict(
             ReviewKind.NOT_READY,

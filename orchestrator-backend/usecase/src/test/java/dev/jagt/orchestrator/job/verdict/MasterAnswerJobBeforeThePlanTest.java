@@ -14,7 +14,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
@@ -35,17 +34,15 @@ class MasterAnswerJobBeforeThePlanTest {
 
   private StateService state;
   private PanelAnswer panel;
-  private ConfigService config;
+  private MasterAnswers answers;
   private MasterAnswerJob job;
 
   @BeforeEach
-  void setUp() throws Exception {
+  void setUp() {
     state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
-    config = mock(ConfigService.class);
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of("plan")).config());
-    MasterAnswers answers = mock(MasterAnswers.class);
-    job = masterAnswerJob().build(state, config, panel, answers);
+    answers = mock(MasterAnswers.class);
+    job = masterAnswerJob().withMine(List.of("plan")).build(state, panel, answers);
   }
 
   @Test
@@ -75,7 +72,7 @@ class MasterAnswerJobBeforeThePlanTest {
             .withPlanGate(gate)
             .withMessage("the ticket leaves the retry count open, which one?")
             .build());
-    when(config.load()).thenReturn(masterAnswerJob().withMine(List.of("scope")).config());
+    job = masterAnswerJob().withMine(List.of("scope")).build(state, panel, answers);
 
     job.run();
 
