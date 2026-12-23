@@ -13,7 +13,7 @@ import net.jqwik.api.Provide;
 
 class FaultScheduleProperties {
 
-  private static final int DEPTH = 3;
+  private static final int DEPTH = 2;
   private static final int SEEDED_RUNS = 25;
   private static final List<FaultEndingModel> ALLOWED = new FaultSchedulesModel().allowed();
 

@@ -82,7 +82,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   public void runChecked(List<FaultEventModel> steps) {
     steps.forEach(step -> {
       play.play(step);
-      invariants.afterStep(step);
+      invariants.afterStep(step, stuck());
     });
   }
 
