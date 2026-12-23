@@ -74,10 +74,7 @@ class BoardCardTest extends BoardPageContext {
     void offersTheRequestUnagedWhileNoReadHasSaidWhenItWasOpened() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)).build());
 
       openLiveBoard();
 
@@ -88,10 +85,7 @@ class BoardCardTest extends BoardPageContext {
     void opensTheReviewRequestFromTheAgeItIsWearing() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)).build());
 
       openLiveBoard();
 
@@ -196,10 +190,7 @@ class BoardCardTest extends BoardPageContext {
     void showsTheStatusInWordsWithItsOwnAgeInsideTheSameChip() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)).build());
 
       openLiveBoard();
 
@@ -417,10 +408,7 @@ class BoardCardTest extends BoardPageContext {
     void interruptsForBlockedTaskAndOnlyOffersTheNextMoveForOneThatCanWait() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_FAILED)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).repos(List.of(requested)).build());
       getState()
           .putTask(
               "ABC-2",
@@ -441,10 +429,7 @@ class BoardCardTest extends BoardPageContext {
     void asksForNothingOnCardWhoseChangeIsAlreadyDeployed() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.DEPLOYED)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOYED).repos(List.of(requested)).build());
 
       openLiveBoard();
 
@@ -540,10 +525,7 @@ class BoardCardTest extends BoardPageContext {
     void hoveringTheRevertButtonShowsThatItTakesOnlyTheLastDeployBackOut() {
       getState()
           .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.DEPLOYED)
-                  .repos(List.of(requested))
-                  .build());
+              "ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOYED).repos(List.of(requested)).build());
 
       openLiveBoard();
       button(getPage(), "Revert").hover();
