@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public final class FakeArchUnitEngine implements Engine {
+public final class StubArchUnitEngine implements Engine {
 
   @Override
   public String name() {
