@@ -152,6 +152,39 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
   }
 
   @Test
+  void aRepeatedRunShowsOnceWithItsCountAndUnfoldsToEveryStep() {
+    long now = getBreakable().nowMillis();
+    List<StatusChange> history =
+        List.of(
+            new StatusChange(TaskStatus.PLAN_PENDING, now - 1_000_000, null),
+            new StatusChange(TaskStatus.IN_PROGRESS, now - 900_000, null),
+            new StatusChange(TaskStatus.CI_FAILED, now - 800_000, null),
+            new StatusChange(TaskStatus.REVIEW_PENDING, now - 700_000, null),
+            new StatusChange(TaskStatus.IN_PROGRESS, now - 600_000, null),
+            new StatusChange(TaskStatus.CI_FAILED, now - 500_000, null),
+            new StatusChange(TaskStatus.REVIEW_PENDING, now - 400_000, null),
+            new StatusChange(TaskStatus.IN_PROGRESS, now - 300_000, null),
+            new StatusChange(TaskStatus.CI_FAILED, now - 200_000, null),
+            new StatusChange(TaskStatus.REVIEW_PENDING, now - 100_000, null));
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                .standing(sb -> sb.lastActiveAt(now).history(history))
+                .build());
+    openBoard();
+
+    assertThat(getPage().locator("#pane .history ol").first().locator("> li")).hasCount(2);
+    assertThat(getPage().locator("#pane .history summary")).containsText("×3");
+    assertThat(getPage().locator("#pane .history details li").first()).not().isVisible();
+
+    getPage().locator("#pane .history summary").click();
+
+    assertThat(getPage().locator("#pane .history details li")).hasCount(9);
+    assertThat(getPage().locator("#pane .history details li").first()).isVisible();
+  }
+
+  @Test
   void stepsReasonReadsInItsHoverAndNowhereOnThePage() {
     long now = getBreakable().nowMillis();
     getState()
