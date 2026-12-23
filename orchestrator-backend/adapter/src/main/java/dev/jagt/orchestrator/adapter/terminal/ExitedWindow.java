@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -41,8 +42,6 @@ public final class ExitedWindow {
     }
     List<String> printed =
         lines.subList(0, exited).stream().filter(line -> !line.isBlank()).toList();
-    return Optional.of(
-        String.join(
-            "\n", printed.subList(Math.max(0, printed.size() - TAIL_LINES), printed.size())));
+    return Optional.of(String.join("\n", ListTail.last(printed, TAIL_LINES)));
   }
 }

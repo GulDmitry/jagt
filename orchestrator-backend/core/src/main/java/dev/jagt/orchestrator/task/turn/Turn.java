@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task.turn;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -117,7 +118,7 @@ public record Turn(
     boolean continues = this.step.equals(step) && answered.equals(marks.get(step + ANSWERS));
     List<Long> grown = new ArrayList<>(continues ? run : List.of());
     grown.add(now);
-    return grown.subList(Math.max(0, grown.size() - MAX_RUN), grown.size());
+    return ListTail.last(grown, MAX_RUN);
   }
 
   private Map<String, String> with(String step, String value) {
