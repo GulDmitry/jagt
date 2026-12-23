@@ -55,7 +55,7 @@ A model never decides legality; the machine never judges; no role asks what the 
 | a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `ReportLandings.reportable`, `FlowEngine`, `Reconciliations.reconcile`, `FlowDoorsFitness` · 0006, 0268 |
 | a move | what the chart allows, offered as `Move.actions()` | press an offered one; the Master holds a Master case | `FlowRules.allows`, `MoveClasses`, `CaseDoor` · 0006, 0264, 0214 |
 | a guard | the line of a tool call or a push, never its intent | nothing: its line is refused, never argued | `ToolGate`, `ReadGate`, `WorktreeHooks` · 0004, 0027, 0044 |
-| a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRerunEffect`, `LoopBreaker` · 0105, 0133, 0260 |
+| a retry | each job's own policy today, one `Reconciler` run by `job/reconcile/ReconcileJob` (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRerunEffect`, `LoopBreaker`, `ReconcileJob` · 0105, 0133, 0260 |
 | a push | one task branch per session, by a ship instruction; a shared branch only by deploy or revert | push its own branch when told | `ToolGate`, `WorktreeHooks`, `DeployRunner` · 0005, 0044 |
 | a deploy | the saga record, one runner; `deploy.onApproval` | the Master presses it only if `mine` leaves `deploy` out | `DeployRunner`, `CaseDoor`, `MasterCheck` · 0112, 0201, 0214 |
 | a plan approval | the human, or the Master when `mine` leaves `plan` out | judge the plan; the first and a later plan are two rights | `Turns.next`, `MasterRight.PLAN`/`REPLAN` · 0064, 0214, 0245 |
@@ -108,7 +108,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 | `FlowReports` | door two: a task's report (`ReportRules`, `ReportLandings.reportable`), the host's reads (`DeployReports`) and the tick landing them (`Reconciliations`) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
 | `Generation` | the counter a read was taken at; a landing on a state that moved past it is dropped ([0261](docs/decisions/0261-a-read-carries-its-generation-and-every-fault-meets-every-step.md)) |
 | `task/observe/Observation` | a fact read from outside, typed, naming its coverage and its unread variant with a cause; text never becomes one unparsed ([0291](docs/decisions/0291-every-fact-the-chart-reads-is-a-typed-observation.md)) |
-| `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked, no production caller yet |
+| `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked; `job/reconcile/ReconcileJob` is its production caller |
 | `ProgressStep` | a piece of work in flight jagt waits on, one of six, derived from the stored facts, never stored |
 | `StepPolicy` | one step's row: the retries and restarts a missed beat earns, the red reads, then its named stop |
 | `Beat` | a step's last sign: since, last at, attempts, red reads |

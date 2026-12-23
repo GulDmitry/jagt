@@ -5,7 +5,8 @@
 Every task is reviewed against the architecture before it is created; every defect is also investigated.
 A task's description carries `Spec`, `Kind`, `Holds` and `Terms`; a bug task also `Broken` and the other four,
 and is created at priority high at least.
-A fix's commit carries `Kind`, `Holds` and the bug's four, one trailer each.
+A fix's commit carries `Class`, `Uncaught` and `Prevents`, one trailer each, and no other postmortem trailer is asked
+([0317](decisions/0317-a-fix-commit-carries-class-uncaught-and-prevents.md)).
 A bug's notes hold its plan before the fix is built: `Cause:` with each code site, `Plan:` with its steps, the heavy
 model's verdict on them. `arch-review-before-board.sh` refuses a bug created without a field and one started without them.
 A bug's notes also hold `Thin:` before its fix: `no`, or `yes <concept>; Structure: <single writer, typed table, derived value or
@@ -14,8 +15,7 @@ analysis before its fix, and the guard refuses a start without the line.
 A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <name>`) and
 `Principle:` (a decision, a `P<n>` of its register, or `new <proposal>`, which the owner decides first).
 Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
-A fix commit holds `Spec: gap | weak | broken <requirement>` and `Class:`.
-Guards refuse a task started or a fix committed without them.
+Guards refuse a task started, and a fix committed without `Class`, `Uncaught` or `Prevents`.
 A task that needs a new pattern, decision or term is not built: it stops, and the owner decides first.
 
 | field | answers |
