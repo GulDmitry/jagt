@@ -146,6 +146,7 @@ class RepositoryLocksTest {
                                 List.of(),
                                 null,
                                 List.of(),
+                                List.of(),
                                 "https://example.com/shop.git",
                                 null,
                                 null),

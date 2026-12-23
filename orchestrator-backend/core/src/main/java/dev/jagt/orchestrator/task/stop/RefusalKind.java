@@ -13,6 +13,8 @@ public enum RefusalKind {
   GIT_STATE,
   /** A write to a file the plan has not been approved for. */
   PLAN_FIRST,
+  /** A write to a path its project keeps from sessions. */
+  PROTECTED_PATH,
   /** A tool call of a model read that the read gate refused. */
   READ_GATE;
 

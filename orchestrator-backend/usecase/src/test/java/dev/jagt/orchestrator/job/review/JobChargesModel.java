@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.master.ReviewedRounds;
 import dev.jagt.orchestrator.service.master.RoundFacts;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,7 +42,7 @@ record JobChargesModel(RoundFacts facts, ChargedReviews charged) {
             new TrustedGitState(
                 state, new RepositoryReads(git.git(), FakeHost.machine(), git.removal())),
             List::of,
-            new GateRefusals(state, new ToolGate(List.of())));
+            new GateRefusals(state, new ToolGate(List.of()), new ProtectedPaths(base.config())));
     return new JobChargesModel(facts, charged);
   }
 }

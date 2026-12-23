@@ -20,6 +20,7 @@ A review judges a check against this file. The records it condenses keep the evi
 | `LoopbackOrRootToken` | `/mcp` and `/api/agent/` under `auth: password`, from a peer off loopback or forwarded | allow-list: the Master token | `NotThePage` first; loopback peers pass as ever |
 | `ToolGate` | a session's shell line or a plan's command probe, `git worktree add` and a loop that sleeps included | block-list over one line, fails open | the worktree's `pre-push` |
 | `PlanFirst` | a session's file write while its plan waits | allow-list: `plan.md`, `task_visual.md`, `task_notes.md` | the human, who reads the diff |
+| `ProtectedPaths` | a session's file write to a path its project's `protectedPaths` names | block-list of globs, fails open | the `PROTECTED_PATH` stop of a hand-back whose diff changes one |
 | `HostCliLine` | `gh`/`glab` wherever a line names them | a word reader, not a shell | the code host's branch protection |
 | `.jagt/hooks/pre-push` | a push leaving a session's worktree | refusals the session could edit: another branch, a deletion, a commit carrying an `Artifact` at the root (list generated from `Artifact`; `WorktreeWritersFitness` keeps every literal writer on it) | the code host's branch protection |
 | `TaskOffers` git-trust read (`GitDistrust`) | `ship`, `deploy`, `revert`, a Master read | a digest per config key and hook, against the trusted one | the human's `trust` |
@@ -90,6 +91,7 @@ Its promises are bats cases; one left without a case is a row of `contract-gaps.
 | An MCP read sends its arguments out; a local server's read verb reads outside the worktrees | a read tool writes, or one named takes a path |
 | An excluded command, the Edit tool, an MCP server, a Unix socket | a write lands outside the task so |
 | A file written through the shell while the plan waits: `tee`, `sed -i`, a redirect | shell writes during planning are seen in practice |
+| A protected path written through the shell: `tee`, `sed -i`, a redirect | a hand-back diff changes one and no stop follows |
 | A runtime declaring no `gate` event: Codex keeps its read-only sandbox for a plan | its CLI gains a hook jagt can answer |
 | A host write on an address no read of the host returned: only `closeRequest` is judged against the remote's host | a `retryFailed` address comes from a session, or a write is added that takes one |
 

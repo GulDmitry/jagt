@@ -28,7 +28,7 @@ class ProjectsControllerTest {
             "demo",
             "code.example:acme/demo",
             new ProjectConfig.Repository(
-                "/work/demo", List.of("web"), null, List.of(), null, null, null),
+                "/work/demo", List.of("web"), null, List.of(), List.of(), null, null, null),
             new ProjectConfig.Branches("origin/main", "staging", null),
             ProjectConfig.CodeHost.defaults(),
             new ProjectConfig.Verify(List.of(), null));

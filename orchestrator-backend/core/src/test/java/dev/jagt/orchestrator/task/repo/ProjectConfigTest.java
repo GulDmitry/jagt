@@ -24,6 +24,7 @@ class ProjectConfigTest {
                   List.of(),
                   "the PDF parser behind the intake form",
                   List.of(),
+                  List.of(),
                   null,
                   null,
                   null),
@@ -47,7 +48,14 @@ class ProjectConfigTest {
       var declared =
           new ProjectConfig(
               new ProjectConfig.Repository(
-                  "/repos/parser", List.of(), null, List.of("db/migration/**"), null, null, null),
+                  "/repos/parser",
+                  List.of(),
+                  null,
+                  List.of("db/migration/**"),
+                  List.of(),
+                  null,
+                  null,
+                  null),
               new ProjectConfig.Branches("main", "dev", null),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null),
@@ -100,7 +108,7 @@ class ProjectConfigTest {
       var project =
           new ProjectConfig(
               new ProjectConfig.Repository(
-                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+                  "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("upstream/main", "dev", "upstream"),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null),
@@ -114,7 +122,7 @@ class ProjectConfigTest {
       var project =
           new ProjectConfig(
               new ProjectConfig.Repository(
-                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+                  "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("main", "main", "none"),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null),
@@ -132,7 +140,7 @@ class ProjectConfigTest {
       var project =
           new ProjectConfig(
               new ProjectConfig.Repository(
-                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+                  "/repos/parser", List.of(), null, List.of(), List.of(), null, null, null),
               new ProjectConfig.Branches("main", "dev", null),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), written),

@@ -1,0 +1,23 @@
+package dev.jagt.orchestrator.service.report;
+
+import dev.jagt.orchestrator.service.OwedStops;
+import dev.jagt.orchestrator.service.worktree.change.KeptPaths;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.stop.TaskStop;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** A hand-back whose diff changes a path its project protects owes the task a stop. */
+@Component
+@RequiredArgsConstructor
+public class ProtectedHandBack {
+
+  private final KeptPaths kept;
+  private final OwedStops owed;
+
+  public void stopIfChanged(String taskId, TaskState task) {
+    kept.touched(task, ProjectConfig::protectedPaths)
+        .ifPresent(path -> owed.owe(taskId, TaskStop.Trigger.PROTECTED_PATH, path));
+  }
+}
