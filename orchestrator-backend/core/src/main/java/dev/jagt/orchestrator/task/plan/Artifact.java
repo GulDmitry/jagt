@@ -25,6 +25,8 @@ public enum Artifact {
   VISUAL("task_visual.md"),
   /** The one instruction standing right now, and no older one. */
   CONTEXT("task_context.md"),
+  /** The one instruction standing for one part of the task, beside the task's own. */
+  PART_CONTEXT("task_context-*.md"),
   /** What the task was opened with, which no relay overwrites. */
   REQUEST("task_request.md"),
   /**
@@ -47,6 +49,10 @@ public enum Artifact {
   EVIDENCE("acceptance/");
 
   private final String fileName;
+
+  public static String partContextFileName(String partId) {
+    return PART_CONTEXT.fileName.replace("*", partId);
+  }
 
   public String fileName() {
     return fileName;

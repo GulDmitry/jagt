@@ -10,9 +10,11 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.view.Attention;
 import dev.jagt.orchestrator.flow.view.DashboardLine;
 import dev.jagt.orchestrator.flow.view.Owner;
+import dev.jagt.orchestrator.flow.view.PartView;
 import dev.jagt.orchestrator.flow.view.Phase;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -77,7 +79,9 @@ class BoardContractTest {
                 "https://example.test/pr/1", 4L, true, Pipeline.GREEN, "success", false),
             new TaskView.Replies(false, 5L, AutoReviewWatch.watching(6L), Map.of("a", "yes")),
             new TaskView.Delivery(
-                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")), true),
+                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")),
+                true,
+                List.of(new PartView("p1", "demo", PartRun.State.RUNNING))),
             new TaskView.Rights(List.of("replan"), List.of("plan")),
             new TaskView.Cache(7L));
 

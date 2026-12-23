@@ -29,7 +29,7 @@ export const watchLine = (watch, now) => {
   return { line: `${watch.label} — ${watch.note}`, stalled: true };
 };
 
-// Equality rather than a negation: a projection missing the field would throw inside the render and blank the board.
+// Equality, not negation: a projection missing the field would throw and blank the board.
 /** @param {CardTask} task */
 export const marked = (task) =>
   ["RED", "RUNNING", "GREEN"].includes(task.pipeline);
@@ -118,6 +118,7 @@ export const statusTip = (task, stalled) => {
     task.unverified?.length &&
       t("meta.unverified", { checks: task.unverified.join(", ") }),
     live && t("meta.live"),
+    task.parts?.join("\n"),
   ];
   return { live, tip: parts.filter(Boolean).join("\n\n") };
 };

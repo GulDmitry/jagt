@@ -29,6 +29,10 @@ public class OwnStatusReports {
   private final ReportFollowUps followUps;
 
   public String report(AgentStatusMessage said, String taskId) {
+    Optional<String> partEnded = handBacks.partEnded(said, taskId);
+    if (partEnded.isPresent()) {
+      return partEnded.get();
+    }
     Optional<Reported> accepted = said.accepted(contexts.contextFor(taskId));
     Optional<TaskState> handedBack = handBacks.admit(accepted, taskId);
     Optional<Reported> note =

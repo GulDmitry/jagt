@@ -61,16 +61,16 @@ public class PlanApproval {
     boolean placed = plan.settle(id);
     SessionStanding read =
         stateService.task(id).map(SessionStanding::of).orElse(SessionStanding.ABSENT);
-    if (claim == null) {
+    boolean composed = plan.composed(id);
+    if (claim == null || composed) {
       stateService.reduce(id, (reducer, task) -> reducer.gates().planApproved(task));
     }
-    String facts = reader + ": the plan holds.";
-    boolean told =
-        claim == null
-            ? relay.relay(id, Step.PLAN, facts, delivery(placed), read)
-            : relay.relay(id, Step.PLAN, facts, delivery(placed), opened(claim));
+    boolean told = composed || relayed(id, reader, placed, claim, read);
     if (claim != null && !told) {
       stateService.reduce(id, (reducer, task) -> reducer.gates().planApproved(task));
+    }
+    if (composed) {
+      plan.openParts(id);
     }
     plan.leave(id);
     log.atInfo()
@@ -79,6 +79,18 @@ public class PlanApproval {
         .addKeyValue("reader", reader)
         .log();
     return told;
+  }
+
+  private boolean relayed(
+      String id,
+      String reader,
+      boolean placed,
+      StepRelay.@Nullable Claim claim,
+      SessionStanding read) {
+    String facts = reader + ": the plan holds.";
+    return claim == null
+        ? relay.relay(id, Step.PLAN, facts, delivery(placed), read)
+        : relay.relay(id, Step.PLAN, facts, delivery(placed), opened(claim));
   }
 
   /** A task just placed starts a fresh session in its new primary: its plan carries the context. */

@@ -88,7 +88,7 @@ class TaskStateTest {
             .withRound(r -> r.withApproved(true))
             .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "")));
 
-    assertThat(found.gate().agentSpend()).isEqualTo(spend);
+    assertThat(found.gate().agentSpendOrNone()).isEqualTo(spend);
     assertThat(found.gate().gitTrust()).isEqualTo(trust);
     assertThat(found.gate().probes()).isEqualTo(probes);
     assertThat(found.round().approved()).isTrue();

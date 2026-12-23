@@ -24,15 +24,16 @@ The filter box (`/`) matches alias, ticket number or title, and the token `is:mi
 Each task SHALL be one row of at most two lines: alias, title, badge (none while paused) and the one verb the server marks `onRow`;
 then the status with its age and the checks dot. A row whose poll stopped rings its status.
 A flagged task's alias chip SHALL carry the card's filled flag mark.
+A task of parts SHALL stay one row, its hover listing each part's repository and state; a part asking the human shows NEEDS INPUT naming its id.
 #### Scenario: A title too long for its row
 - **WHEN** a1's title is wider than its row, with or without a badge
 - **THEN** the badge ends in `…` first, and only then the title; hovering a clipped one shows it whole, and one that fits shows no tip
 #### Scenario: A poll stops on a closed task
 - **WHEN** a1's poll stops while a2 is open **THEN** a1's row rings its status
 #### Scenario: A task is flagged
-- **WHEN** a task is flagged
-- **THEN** its row leads its group
-- **AND** its alias chip shows the filled flag mark; a cleared flag leaves the chip bare
+- **WHEN** a task is flagged **THEN** its row leads its group and its alias chip shows the filled flag mark, bare once cleared
+#### Scenario: A task of parts
+- **WHEN** ABC-42 has `p1` running and `p2` asking **THEN** one row shows, its hover lists both, and its line reads NEEDS INPUT naming `p2`
 #### Scenario: A paused task
 - **WHEN** a task is paused **THEN** its row shows no badge and `‖ paused` with its age once; hovering the status holds the hint
 #### Scenario: Focus from the list
@@ -42,8 +43,7 @@ A flagged task's alias chip SHALL carry the card's filled flag mark.
 The picked row SHALL open in a pane as the task's card, whole, and its status history; the pane stays in view while the list scrolls. With nothing
 picked, the first task waiting on the human is open, else the first row. Under 1200 px the pane replaces the list; `Esc` or its back button returns.
 #### Scenario: Picking a row
-- **WHEN** the human picks a2's row
-- **THEN** a2's card stands in the pane and its row reads selected
+- **WHEN** the human picks a2's row **THEN** a2's card stands in the pane and its row reads selected
 #### Scenario: A link names a task
 - **WHEN** a banner opens the board on `?task=a2` and the human clears the filter
 - **THEN** every row is back and a2 stays open
@@ -52,8 +52,7 @@ picked, the first task waiting on the human is open, else the first row. Under 1
 The page's title SHALL read `(n) jagt` while n tasks wait on the human, and `jagt` otherwise. Its icon SHALL wear a red dot while a task
 shows a problem, a job's last run failed or `act` stopped. Else it wears an amber one while a task waits.
 #### Scenario: One task waits
-- **WHEN** one task's checks fail
-- **THEN** the title reads `(1) jagt`
+- **WHEN** one task's checks fail **THEN** the title reads `(1) jagt`
 
 ### Requirement: A change while closed is bold
 A row whose status moved since the human last had it open SHALL show its title bold until it is opened. What was seen is kept in this

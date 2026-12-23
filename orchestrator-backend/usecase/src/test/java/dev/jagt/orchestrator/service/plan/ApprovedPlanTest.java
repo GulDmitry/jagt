@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.PartSessions;
 import dev.jagt.orchestrator.service.repo.UnaffectedRepos;
 import org.junit.jupiter.api.Test;
 
@@ -14,12 +15,14 @@ class ApprovedPlanTest {
   private final PlanBaseline baseline = mock(PlanBaseline.class);
   private final UnaffectedRepos unaffected = mock(UnaffectedRepos.class);
   private final PlanVerdict verdict = mock(PlanVerdict.class);
+  private final PartSessions parts = mock(PartSessions.class);
 
   @Test
   void keepsThePlanAsBaselineAndSaysTheTaskWasPlacedWhereItHadNoRepository() {
     when(placement.place("ABC-1")).thenReturn(true);
 
-    boolean placed = new ApprovedPlan(placement, baseline, unaffected, verdict).settle("ABC-1");
+    boolean placed =
+        new ApprovedPlan(placement, baseline, unaffected, verdict, parts).settle("ABC-1");
 
     assertThat(placed).isTrue();
     verify(baseline).keep("ABC-1");
@@ -29,7 +32,8 @@ class ApprovedPlanTest {
   void keepsThePlanAsBaselineAndSaysNothingWasPlacedWhereTheTaskHeldOneRepository() {
     when(placement.place("ABC-1")).thenReturn(false);
 
-    boolean placed = new ApprovedPlan(placement, baseline, unaffected, verdict).settle("ABC-1");
+    boolean placed =
+        new ApprovedPlan(placement, baseline, unaffected, verdict, parts).settle("ABC-1");
 
     assertThat(placed).isFalse();
     verify(baseline).keep("ABC-1");
@@ -39,13 +43,15 @@ class ApprovedPlanTest {
   void callsThePlanSoundWhereItsHeadIsRead() {
     when(verdict.sound("ABC-1")).thenReturn(true);
 
-    assertThat(new ApprovedPlan(placement, baseline, unaffected, verdict).sound("ABC-1")).isTrue();
+    assertThat(new ApprovedPlan(placement, baseline, unaffected, verdict, parts).sound("ABC-1"))
+        .isTrue();
   }
 
   @Test
   void callsThePlanNotSoundWhereItsHeadIsNotRead() {
     when(verdict.sound("ABC-1")).thenReturn(false);
 
-    assertThat(new ApprovedPlan(placement, baseline, unaffected, verdict).sound("ABC-1")).isFalse();
+    assertThat(new ApprovedPlan(placement, baseline, unaffected, verdict, parts).sound("ABC-1"))
+        .isFalse();
   }
 }

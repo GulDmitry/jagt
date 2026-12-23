@@ -62,6 +62,7 @@ final class Writing {
       case Bookkeeping.UnreadCleared _ -> unreadCleared(task);
       case Bookkeeping.FreshStartsSet set ->
           task.withWork(w -> w.withFreshStarts(set.count(), set.at()));
+      case Bookkeeping.PartsSet set -> task.withGate(g -> g.withParts(set.parts()));
       case Bookkeeping.StopOwed owed -> task.withStanding(s -> s.withOwedStop(owed.stop()));
       case Bookkeeping.BaseBranchSet set -> task.withTicket(t -> t.withBaseBranch(set.branch()));
       case Bookkeeping.ProbesRecorded probes -> task.withGate(g -> g.withProbes(probes.probes()));

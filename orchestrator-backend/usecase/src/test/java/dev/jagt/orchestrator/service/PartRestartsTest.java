@@ -1,0 +1,93 @@
+package dev.jagt.orchestrator.service;
+
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.plan.PartRun;
+import dev.jagt.orchestrator.testing.FakeClock;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.OptionalLong;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class PartRestartsTest {
+
+  private static final Path WORKTREE = Path.of("/wt");
+  private static final String CONTEXT = FreshReason.CONTEXT_LIMIT.cause();
+
+  private final ConfigService config = mock(ConfigService.class, RETURNS_DEEP_STUBS);
+  private final SessionRoles roles = mock(SessionRoles.class, RETURNS_DEEP_STUBS);
+  private final PartFreshStarts budget = mock(PartFreshStarts.class);
+  private final PartSessions sessions = mock(PartSessions.class);
+  private final FakeClock clock = new FakeClock();
+  private final PartRun first = PartRun.declared("p1", "proj", "the endpoint", List.of());
+  private final PartRun second = PartRun.declared("p2", "proj", "the page", List.of());
+  private TaskState task;
+  private PartRestarts restarts;
+
+  @BeforeEach
+  void holdsTwoLivePartsOfOneWorktreeOverTheLimit() {
+    task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .build()
+            .withGate(g -> g.withParts(List.of(first, second)));
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(100_000);
+    when(roles.of(task).transcript().lastContextTokens(WORKTREE))
+        .thenReturn(OptionalLong.of(150_000));
+    when(roles.of(task).transcript().lastSessionActivity(WORKTREE))
+        .thenReturn(OptionalLong.of(clock.millis() - 60_000));
+    when(sessions.live(eq("ABC-42"), any())).thenReturn(true);
+    when(sessions.worktreeOf(eq(task), any())).thenReturn(WORKTREE);
+    when(budget.admit(eq("ABC-42"), anyString(), eq(CONTEXT)))
+        .thenReturn(FreshStartBudget.Verdict.OPEN);
+    restarts = new PartRestarts(config, roles, budget, sessions, clock);
+  }
+
+  @Test
+  void startsOnlyOnePartPerWorktreeOverTheLimitPerPass() {
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions).reopen("ABC-42", "p1");
+    verify(sessions, never()).reopen("ABC-42", "p2");
+  }
+
+  @Test
+  void leavesTheSessionBeAtOrUnderTheLimit() {
+    when(roles.of(task).transcript().lastContextTokens(WORKTREE))
+        .thenReturn(OptionalLong.of(100_000));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void leavesWorkingSessionBeWhereItLoggedOneSecondAgo() {
+    when(roles.of(task).transcript().lastSessionActivity(WORKTREE))
+        .thenReturn(OptionalLong.of(clock.millis() - 1_000));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void opensNoSessionWhereThePartIsCapped() {
+    when(budget.admit("ABC-42", "p1", CONTEXT)).thenReturn(FreshStartBudget.Verdict.CAPPED);
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+}
