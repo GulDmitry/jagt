@@ -1,3 +1,6 @@
+import * as badge from "./badge.js";
+
+const NONE = 0;
 const LOCAL = "#filter, #gear, #gear-dialog section[id], [data-t=close]";
 
 /** @param {Element} node @param {boolean} yes */
@@ -17,4 +20,5 @@ export const connected = (yes) => {
   /** @type {HTMLElement} */ (document.getElementById("offline")).hidden = yes;
   document.body.classList.toggle("stale", !yes);
   settle(document.body, yes);
+  badge.show(NONE);
 };

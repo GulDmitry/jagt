@@ -36,6 +36,8 @@ A card carries `data-action`, never a closure, so a rebuilt card cannot act for 
 #### Scenario: The backend goes away
 - **WHEN** the push connection drops, or misses two beats; **THEN** the board dims and says `backend unreachable` until it reconnects
 - **AND** every control that writes to the backend is inert; the filter, theme and language, local to the browser, still answer
+- **AND** the installed board's app icon shows the header's count, 2 when two tasks wait, and no badge at 0 or an unreachable backend
+- **WHEN** the browser lacks `navigator.setAppBadge`; **THEN** the board renders as before and nothing throws
 
 ### Requirement: A banner leads to its task
 A desktop banner SHALL click through to its task (`UserNotifier.notify(…, link)`), macOS-only: no caller may depend on it.
@@ -131,11 +133,9 @@ stands until a read through that seam succeeds.
 - **WHEN** a seam rejects a credential jagt read from an environment variable
 - **THEN** the hover names the variable and says jagt reads it at start, so a restart applies the renewed value
 - **WHEN** the next read through that seam succeeds **THEN** the mark clears and every held step runs, with no restart
-- **WHEN** three reaches stand lost in two projects and two seams
-- **THEN** one mark with count 3, its hover listing each row's project, seam, host, cause and fix
+- **WHEN** three reaches are lost in two projects, two seams; **THEN** one mark counts 3, its hover listing each row's project, seam, host, cause, fix
 - **WHEN** one of them reads green **THEN** only that row leaves and the count is 2
-- **WHEN** two projects lose the same seam on the same host and one project's read turns green
-- **THEN** both stood as two rows, and only that project's row leaves
+- **WHEN** two projects lose the same seam on the same host and one turns green; **THEN** both stood as two rows, and only that project's row leaves
 - **WHEN** the Master reads the lost reaches **THEN** it gets the rows the hover lists plus the tasks each holds
 #### Scenario: The human presses the mark, an MCP server or the release feed is down
 - **WHEN** the human signs in through the mark **THEN** the next deploy read through that CLI on that host clears it, no restart

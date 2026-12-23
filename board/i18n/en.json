@@ -263,7 +263,7 @@
   "legend.row.jobfailed": "in the jobs: the last run failed, its age in red · its dot and a path check’s are the checks dot",
   "legend.row.toast": "a verb’s answer, passing: it ran · it was refused",
   "legend.row.tabtitle": "the tab’s title: how many tasks wait on you; its icon wears an amber dot, or red when something broke",
-  "legend.row.interruptions": "in the header: how many cards are an interruption; press it to list only those",
+  "legend.row.interruptions": "in the header: how many cards are an interruption; press it to list only those · the installed app’s icon shows the same number",
   "legend.row.headerstate": "in the header: nothing polls the requests · a job whose last run failed, pressed for the jobs · the Master presses the buttons you would · a role’s name, pressed: its log follows in the pane, pressed again, it hides",
   "legend.row.headerpaused": "in the header: ‖ you stopped the board, dashed, pressed to lift the stop",
   "legend.row.headerbroken": "in the header: a start jagt's restart cut short, kept until you resume or discard it · this page is cut off from the backend, and nothing on it can run · the model provider failed repeatedly, so headless reads wait for one probe · jagt lost its reach to a seam, a number counting several, the hover listing each with its fix, pressed to read the errors and log in · a step ran out of its retries and restarts and stopped its task, the hover naming each with its cause and what ends the stop",
