@@ -175,7 +175,7 @@ class MasterVerdictFileTest {
   }
 
   @Test
-  void asksTheHumanWhenRoleCouldNotReadTheRound() {
+  void saysUnreadWhenRoleCouldNotReadTheRound() {
     String file =
         MasterVerdictFile.of(
             "ABC-42",
@@ -188,7 +188,7 @@ class MasterVerdictFileTest {
             """
             The chaplain could not read the round: no tracker tool in this session
 
-            VERDICT: question
+            VERDICT: unread
             """);
   }
 

@@ -63,8 +63,28 @@ public class MasterVerdicts {
         }
         yield asked;
       }
+      case UNREAD -> unread(taskId, task, verdict);
       case READY -> ready(taskId, task, verdict, config);
     };
+  }
+
+  /**
+   * Nobody asked anything, so the session is told nothing and keeps its status: a plan stays {@code
+   * PLAN_PENDING} with its approval the human's.
+   */
+  private boolean unread(String taskId, TaskState task, MasterVerdict verdict) {
+    if (decisions.settled(task, verdict.round())) {
+      return false;
+    }
+    decisions.returned(task, verdict.round(), List.of());
+    log.atWarn()
+        .setMessage("master read failed")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", OneLine.clipped(verdict.question()))
+        .addKeyValue("effect", "the session keeps its status and the move is the human's")
+        .log();
+    return false;
   }
 
   private boolean ready(

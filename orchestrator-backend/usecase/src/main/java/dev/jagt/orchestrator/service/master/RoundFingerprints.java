@@ -91,7 +91,7 @@ public class RoundFingerprints {
             && reviews
                 .stored(task)
                 .filter(review -> review.readsInputsOf(task, own.get(), inputs))
-                .filter(review -> MasterVerdict.of(review).kind() != ReviewKind.QUESTION)
+                .filter(review -> MasterVerdict.of(review).kind().judged())
                 .isPresent();
     return same && reviews.restamp(taskId, task);
   }

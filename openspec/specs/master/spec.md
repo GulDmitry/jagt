@@ -94,6 +94,9 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** a session hands back `PLAN_PENDING` with a question, whatever `mine` holds
 - **THEN** the review, not an answer without the plan, answers it; no verdict means one more ask, then you
 - **AND** a `ready` verdict sends its findings first, then approves only where it may
+#### Scenario: A plan or round no role could read
+- **WHEN** every role fails to read a plan or round, or none reads it **THEN** the verdict is unread, not a question: nobody asked
+- **AND** the session is told nothing and keeps its status; a plan stays `PLAN_PENDING`, its `approve-plan` yours, the Master's log names the cause
 #### Scenario: A session asks for a permission
 - **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied
 - **THEN** the Master never answers: no model grants a right, so the question is yours
