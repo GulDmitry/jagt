@@ -65,7 +65,7 @@ Every other `app.css` class, once: what it is, its token, when it shows.
 | `.doc-names`, `.diff`, `.mermaid` | the documents to choose from; the Diff tab, per repository; a diagram, its source until drawn | `--accent` pressed, `--muted`, `--mono` | the reading tabs |
 | `.dock`, `.peek`, `.say` | the pane's foot: the agent's last screen line, the form sending the session a line | `--bg`, `--mono` | a session window |
 | `.log-scroll`, `.log-lines`, `.log-head` | a log: its scroll box, its entries, what precedes the first entry or its empty note | `--muted` | a log is shown |
-| `.report-head`, `.dialog-foot` | a dialog's title bar with its close; its foot, the state slot then the submit | `--panel`, `--line` | every dialog |
+| `.report-head`, `.dialog-foot`, `.due` | a dialog's title bar with its close; its foot, the state slot then the submit; `.due` shows the settings foot, which holds its height hidden | `--panel`, `--line` | every dialog; `.due` the settings restart foot |
 | `.field`, `.field-row`, `.checkbox`, `.choice`, `.hint` | a form: a labelled input, inputs side by side, a labelled checkbox, a radio group of four options at most (`ui/choice.js`), a setting's default-or-set note | `--muted`, `--chip-bg`, `--accent` chosen | dialogs, the gear, settings |
 | `.checks-list` | a new project's check lines, hidden when empty | — | adding a project |
 | `.jobs`, `.job-id`, `.jobs-table` | the Jobs report: its table, a job's id, the body holding it, which hides the plain text | `--line`, `--chip-bg`, `--mono` | the Jobs report |

@@ -5,15 +5,15 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What a ticket may not hold for a machine to take it: {@code refusePatterns} are searched, case
  * aside, in its text, and a non-empty {@code allowedTypes} lets in only the attachment types it
- * lists. Both empty screens nothing. A pattern that does not compile refuses every ticket: a screen
- * that cannot judge waves none through.
+ * lists. Both empty screens nothing. A pattern that does not compile throws {@link
+ * java.util.regex.PatternSyntaxException}: the caller refuses the ticket, as a screen that cannot
+ * judge waves none through.
  */
 public record TicketScreen(List<String> refusePatterns, List<String> allowedTypes) {
 
@@ -42,15 +42,11 @@ public record TicketScreen(List<String> refusePatterns, List<String> allowedType
   }
 
   private static Optional<Refusal> byText(String pattern, String text) {
-    try {
-      boolean matches =
-          Pattern.compile(pattern, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
-              .matcher(text)
-              .find();
-      return matches ? Optional.of(new Refusal(Kind.REFUSE_PATTERN, pattern)) : Optional.empty();
-    } catch (PatternSyntaxException _) {
-      return Optional.of(new Refusal(Kind.PATTERN_UNUSABLE, pattern));
-    }
+    boolean matches =
+        Pattern.compile(pattern, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+            .matcher(text)
+            .find();
+    return matches ? Optional.of(new Refusal(Kind.REFUSE_PATTERN, pattern)) : Optional.empty();
   }
 
   private Optional<Refusal> byAttachment(List<String> attachmentTypes) {

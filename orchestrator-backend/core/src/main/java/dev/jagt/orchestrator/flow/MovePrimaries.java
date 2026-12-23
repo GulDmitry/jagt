@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +20,7 @@ final class MovePrimaries {
   private static final StatusPrimary FOCUS = fixed(TaskAction.FOCUS);
 
   private static final Map<TaskStatus, StatusPrimary> PRIMARIES =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(
@@ -91,7 +91,7 @@ final class MovePrimaries {
       boolean draftedReplies,
       boolean polled,
       boolean checksPending) {
-    return Totals.row(PRIMARIES, status)
+    return ClosedTable.row(PRIMARIES, status)
         .of(hasReviewRequest, report, draftedReplies, polled, checksPending);
   }
 

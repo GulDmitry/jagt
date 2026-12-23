@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.capability.ship;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.verify.RequiredChecks;
+import dev.jagt.orchestrator.service.RequiredChecks;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;

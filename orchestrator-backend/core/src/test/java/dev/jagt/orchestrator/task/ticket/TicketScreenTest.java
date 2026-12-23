@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.task.ticket;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.task.ticket.TicketScreen.Kind;
 import dev.jagt.orchestrator.task.ticket.TicketScreen.Refusal;
 import java.util.List;
+import java.util.regex.PatternSyntaxException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -47,11 +49,13 @@ class TicketScreenTest {
   }
 
   @Test
-  void refusesEveryTicketWhilePatternDoesNotCompile() {
+  void throwsNamingThePatternWhenItDoesNotCompile() {
     TicketScreen screen = new TicketScreen(List.of("(unclosed"), List.of());
 
-    assertThat(screen.refusal("The widget layout is off", List.of()))
-        .contains(new Refusal(Kind.PATTERN_UNUSABLE, "(unclosed"));
+    assertThatThrownBy(() -> screen.refusal("The widget layout is off", List.of()))
+        .isInstanceOf(PatternSyntaxException.class)
+        .extracting(failure -> ((PatternSyntaxException) failure).getPattern())
+        .isEqualTo("(unclosed");
   }
 
   @Test

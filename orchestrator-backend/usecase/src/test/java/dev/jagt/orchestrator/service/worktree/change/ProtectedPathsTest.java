@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
+import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -32,13 +33,7 @@ class ProtectedPathsTest {
         .thenReturn(new ProjectConfig("/repo/api", "origin/main", "dev", List.of()));
     when(configService.project("web"))
         .thenReturn(
-            new ProjectConfig(
-                new ProjectConfig.Repository(
-                    "/repo/web", List.of(), null, List.of(), List.of("ci/**"), null, null, null),
-                new ProjectConfig.Branches("origin/main", "dev", null),
-                ProjectConfig.CodeHost.defaults(),
-                new ProjectConfig.Verify(List.of(), null, List.of()),
-                ProjectConfig.Setup.NONE));
+            projectConfig().withPath("/repo/web").withProtectedPaths(List.of("ci/**")).build());
   }
 
   @ParameterizedTest

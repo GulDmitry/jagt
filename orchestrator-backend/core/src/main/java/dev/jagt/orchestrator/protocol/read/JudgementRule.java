@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Violation;
-import dev.jagt.orchestrator.task.Totals;
+import dev.jagt.orchestrator.task.ClosedTable;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +33,7 @@ public enum JudgementRule {
   private static final String PLANTED = "planted instruction";
 
   private static final Map<JudgementRule, Predicate<Judgement>> BREAKS =
-      Totals.over(
+      ClosedTable.over(
           JudgementRule.class,
           Map.of(
               FAILURE_NOT_READY,
@@ -98,7 +98,7 @@ public enum JudgementRule {
   }
 
   private boolean breaks(Judgement judged) {
-    return Totals.row(BREAKS, this).test(judged);
+    return ClosedTable.row(BREAKS, this).test(judged);
   }
 
   private static int words(String text) {

@@ -217,6 +217,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .tabs button[data-tab=artifacts]"))
         .hasAttribute("aria-selected", "true");
     assertThat(getPage().locator("#pane .doc h1")).hasText("The plan");
-    assertThat(getPage().locator("article .badge:not([data-file])")).hasCount(1);
+    assertThat(getPage().locator("button.pick[data-select=ABC-9] .badge:not([data-file])"))
+        .hasCount(1);
   }
 }

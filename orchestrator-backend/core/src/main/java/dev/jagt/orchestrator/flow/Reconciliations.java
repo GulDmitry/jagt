@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.FlowReports.Landed;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +25,7 @@ public final class Reconciliations {
   private static final String FAILED_LINE = "checks failed on the pushed head";
 
   private static final Map<TaskStatus, Function<TaskState, @Nullable String>> LINES =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(TaskStatus.APPROVED, _ -> APPROVED_LINE),
@@ -92,7 +92,7 @@ public final class Reconciliations {
   }
 
   private static @Nullable String line(TaskStatus to, TaskState task) {
-    return Totals.row(LINES, to).apply(task);
+    return ClosedTable.row(LINES, to).apply(task);
   }
 
   private static String reviewed(TaskState task) {

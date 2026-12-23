@@ -23,12 +23,15 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class FlowsRunnerTest {
 
-  @Test
-  void everyFlowIsUnprovableAndNothingRunsWhereTheFolderNamesNoDriver(@TempDir Path root)
-      throws Exception {
+  @ParameterizedTest
+  @CsvSource({"acceptance, no flows driver is named in", "audit, no role audit is installed"})
+  void everyFlowIsUnprovableAndNothingRunsWhereNoDriverOrRoleAnswers(
+      String role, String reason, @TempDir Path root) throws Exception {
     Processes processes = mock(Processes.class);
 
     List<FlowResult> results =
@@ -38,11 +41,14 @@ class FlowsRunnerTest {
                     .build(mock(AgentTranscript.class), mock(ActStops.class)),
                 new PlaywrightRunner(processes),
                 new FlowsSetup(processes, new MarkerPaths(new Layout(root, null))))
-            .run("acceptance", root, List.of("AC-1", "AC-2"), "https://alpha.test");
+            .run(role, root, List.of("AC-1", "AC-2"), "https://alpha.test");
 
     assertThat(results)
         .extracting(FlowResult::verdict)
         .containsExactly(Verdict.UNPROVABLE, Verdict.UNPROVABLE);
+    assertThat(results)
+        .extracting(FlowResult::reason)
+        .allSatisfy(r -> assertThat(r).contains(reason));
     verify(processes, never()).run(any(), any(), anyMap(), anyList());
   }
 
@@ -102,26 +108,5 @@ class FlowsRunnerTest {
     assertThat(processes.issued()).hasSize(2);
     assertThat(processes.issued().getFirst()).contains("ci");
     assertThat(processes.issued().getLast()).contains("--reporter=json");
-  }
-
-  @Test
-  void everyFlowIsUnprovableForRoleThatIsNotInstalled(@TempDir Path root) throws Exception {
-    Processes processes = mock(Processes.class);
-
-    List<FlowResult> results =
-        new FlowsRunner(
-                acceptanceRoleSettings()
-                    .withRoot(root)
-                    .build(mock(AgentTranscript.class), mock(ActStops.class)),
-                new PlaywrightRunner(processes),
-                new FlowsSetup(processes, new MarkerPaths(new Layout(root, null))))
-            .run("audit", root, List.of("AC-1"), "https://alpha.test");
-
-    assertThat(results)
-        .singleElement()
-        .satisfies(result -> {
-          assertThat(result.verdict()).isEqualTo(Verdict.UNPROVABLE);
-          assertThat(result.reason()).contains("no role audit is installed");
-        });
   }
 }

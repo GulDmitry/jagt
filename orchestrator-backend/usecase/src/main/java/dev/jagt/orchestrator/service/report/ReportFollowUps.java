@@ -6,7 +6,4 @@ import org.springframework.stereotype.Component;
 
 @Component
 public record ReportFollowUps(
-    AllowedReplies replies,
-    RefusedReplies refused,
-    ReportEffects effects,
-    ProtectedHandBack protectedPaths) {}
+    AllowedReplies replies, RefusedReplies refused, ReportEffects effects) {}

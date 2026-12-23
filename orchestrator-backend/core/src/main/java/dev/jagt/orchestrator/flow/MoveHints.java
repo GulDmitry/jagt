@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.Totals;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -13,7 +13,7 @@ final class MoveHints {
   private static final StatusHint WORKING = fixed("agent is working; no action required");
 
   private static final Map<TaskStatus, StatusHint> HINTS =
-      Totals.over(
+      ClosedTable.over(
           TaskStatus.class,
           Map.ofEntries(
               Map.entry(TaskStatus.NEW, WORKING),
@@ -104,7 +104,7 @@ final class MoveHints {
 
   private static String statusHint(
       TaskStatus status, boolean hasReviewRequest, RoundState round, boolean polled, Facts facts) {
-    return Totals.row(HINTS, status).of(hasReviewRequest, round, polled, facts);
+    return ClosedTable.row(HINTS, status).of(hasReviewRequest, round, polled, facts);
   }
 
   @FunctionalInterface

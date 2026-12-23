@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.reconcile.exhausted.TestExhaustedRowsBuilder.exhaustedRows;
+import static dev.jagt.orchestrator.job.reconcile.usage.TestUsageEffectBuilder.usageEffect;
 import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 
 import dev.jagt.orchestrator.job.StuckLog;
@@ -27,6 +28,7 @@ public record TestReconcileEffectsBuilder(StateService state) {
 
   public ReconcileEffects build(
       List<StepEffect> effects, TaskStops stops, RateLimitEnding limit, StuckLog stuckLog) {
-    return new ReconcileEffects(effects, stops, exhaustedRows(state).build(), limit, stuckLog);
+    return new ReconcileEffects(
+        effects, stops, exhaustedRows(state).build(), usageEffect(limit).build(stops), stuckLog);
   }
 }
