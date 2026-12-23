@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
+import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,7 +49,7 @@ class SessionProbeTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(log.toString())));
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), running, sessionRoles().build());
+          sessionProbe().build(mock(ConfigService.class), running, mock(DowntimeRecord.class));
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -65,8 +66,12 @@ class SessionProbeTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(stale.toString())));
       SessionProbe probe =
-          new SessionProbe(
-              mock(ConfigService.class), running, sessionRoles().withTranscript(runtime).build());
+          sessionProbe()
+              .build(
+                  mock(ConfigService.class),
+                  running,
+                  sessionRoles().withTranscript(runtime).build(),
+                  mock(DowntimeRecord.class));
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -84,13 +89,37 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, sessions, sessionRoles().build())
+          sessionProbe()
+              .build(config, sessions, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
           .isEqualTo(
               new SessionSign.Read(
                   Session.Window.State.RUNNING, 9_990_000L, 0, 9_700_000L, 300_000, null));
+    }
+
+    @Test
+    void leavesTheTimeJagtWasDownOutOfTheSessionsSilence() {
+      ConfigService config = mock(ConfigService.class);
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      SessionScreens sessions = mock(SessionScreens.class);
+      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      when(sessions.printedAt(anyString())).thenReturn(8_400_000L);
+      DowntimeRecord downtimes = mock(DowntimeRecord.class);
+      when(downtimes.overlap(1_000_000L, 8_500_000L)).thenReturn(7_300_000L);
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(1_000_000L))
+              .build();
+
+      SessionSign.Read read =
+          sessionProbe().build(config, sessions, downtimes).read("ABC-1", task, 300_000, 8_500_000);
+
+      assertThat(read)
+          .isEqualTo(
+              new SessionSign.Read(
+                  Session.Window.State.RUNNING, 0, 0, 1_000_000L, 7_600_000L, null));
     }
 
     @Test
@@ -104,7 +133,8 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build())
+          sessionProbe()
+              .build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -124,7 +154,8 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build())
+          sessionProbe()
+              .build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);
