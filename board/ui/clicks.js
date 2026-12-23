@@ -1,13 +1,13 @@
 import * as flags from "./flags.js";
 import * as selection from "./selection.js";
 import * as tabs from "./tabs.js";
-import { closest } from "../core/dom.js";
+import { byId, closest } from "../core/dom.js";
 import { press } from "./say.js";
 
 /** @typedef {HTMLElement | SVGElement} Hit */
 /** @typedef {[selector: string, handle: (hit: Hit) => void, repaints: boolean]} Route */
 
-const board = /** @type {HTMLElement} */ (document.getElementById("board"));
+const board = byId("board");
 
 /** @param {Hit} hit @param {string} name */
 const datum = (hit, name) => /** @type {string} */ (hit.dataset[name]);
@@ -49,7 +49,10 @@ export const onClick = ({ action, repaint }) => {
     ...routes,
     [
       "button[data-action]",
-      (hit) => action(datum(hit, "task"), datum(hit, "action")),
+      (hit) => {
+        hit.closest("details")?.removeAttribute("open");
+        action(datum(hit, "task"), datum(hit, "action"));
+      },
       false,
     ],
   ];

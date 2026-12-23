@@ -1,11 +1,10 @@
+import { byId, fieldOf } from "../core/dom.js";
 import { api } from "../core/api.js";
-import { fieldOf } from "../core/dom.js";
 import { sending } from "./submit.js";
 import { t } from "../core/i18n.js";
 
-const form = /** @type {HTMLFormElement} */ (
-  document.getElementById("project-form")
-);
+/** @type {HTMLFormElement} */
+const form = byId("project-form");
 
 /** @param {string} name */
 const said = (name) => fieldOf(form, name).value.trim();

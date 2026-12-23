@@ -1,5 +1,5 @@
+import { byId, make } from "../core/dom.js";
 import { href, label } from "../core/tasklink.js";
-import { make } from "../core/dom.js";
 import { now } from "../core/clock.js";
 import { t } from "../core/i18n.js";
 import { withSeconds } from "../core/time.js";
@@ -7,8 +7,8 @@ import { withSeconds } from "../core/time.js";
 const ERROR_MS = 12000;
 const INFO_MS = 7000;
 
-const toasts = /** @type {HTMLElement} */ (document.getElementById("toasts"));
-const opener = /** @type {HTMLElement} */ (document.getElementById("show-log"));
+const toasts = byId("toasts");
+const opener = byId("show-log");
 /** @typedef {import("../core/tasklink.js").About} About */
 /** @type {{ time: string, level: string, message: string, about: About | null }[]} */
 const rows = [];

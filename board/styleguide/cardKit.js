@@ -37,7 +37,7 @@ export const tools = [
   verb("code", "Code", "tab"),
   verb("diff", "Diff", "tab"),
   verb("focus", "Focus", "tool", { key: "f", onRow: true }),
-  verb("respawn", "Restart agent", "tool"),
+  verb("respawn", "Restart agent", "tool", { rare: true }),
 ];
 /**
  * @param {Partial<CardTask> & { id: string, statusLabel: string }} fields

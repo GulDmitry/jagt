@@ -1,11 +1,11 @@
 import "./settings.js";
 import { choose, current, languages, t } from "../core/i18n.js";
+import { byId } from "../core/dom.js";
 import { choice } from "./choice.js";
 
-const gear = /** @type {HTMLElement} */ (document.getElementById("gear"));
-const dialog = /** @type {HTMLDialogElement} */ (
-  document.getElementById("gear-dialog")
-);
+const gear = byId("gear");
+/** @type {HTMLDialogElement} */
+const dialog = byId("gear-dialog");
 const root = document.documentElement;
 
 /** @param {string} chosen */
@@ -32,8 +32,7 @@ const pickTheme = (chosen) => {
 };
 
 /** @param {string} id @param {Node} control */
-const into = (id, control) =>
-  /** @type {HTMLElement} */ (document.getElementById(id)).append(control);
+const into = (id, control) => byId(id).append(control);
 
 const stored = root.dataset.theme;
 into(
@@ -66,8 +65,7 @@ const offered = languages().then((found) =>
 fetch("/api/session")
   .then((response) => response.json())
   .then(({ login }) => {
-    /** @type {HTMLElement} */ (document.getElementById("gear-logout")).hidden =
-      !login;
+    byId("gear-logout").hidden = !login;
   })
   .catch(() => null);
 gear.onclick = () =>

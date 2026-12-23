@@ -54,6 +54,9 @@ const blockHead = () =>
 /** @param {string} className @param {string} text */
 const detailLine = (className, text) => make("div", className, text);
 
+const overflowMark = () =>
+  make("details", "overflow", "", make("summary", "", "⋯"));
+
 const markRows = () => [
   row("edges", edge("you"), edge("agent"), edge("ci"), edge("")),
   row(
@@ -76,6 +79,7 @@ const markRows = () => [
     aged("status live", "done", "3d"),
     aged("status paused", "‖ paused", "2m"),
   ),
+  row("overflow", overflowMark()),
   row(
     "deployed",
     make("button", "", "Deploy"),

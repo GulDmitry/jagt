@@ -10,7 +10,8 @@ Per-task verbs SHALL come from `Move.actions()`, a row per `TaskAction.Group`; a
 A renamed verb still answers to its old spelling, unadvertised (`TaskAction.RENAMED`). A hint names the Session tab or a board verb, never `focus`.
 #### Scenario: Which buttons change something
 - **WHEN** the human reads a card's buttons
-- **THEN** the top row moves the task on; the bottom row only looks or restarts; the Session tab holds `refresh` (MCP `refresh_files`)
+- **THEN** the top row moves the task on; the bottom row only looks; restarts wait behind the overflow
+- **AND** the Session tab holds `refresh` (MCP `refresh_files`)
 
 ### Requirement: A plan and a repository request have their own verbs
 `approve-plan` SHALL replace the CLI plan mode's approval dialog and its go-ahead hint. `add-repo` SHALL replace the answer typed to a session
@@ -67,7 +68,6 @@ A refusal never tells the human to run git: it names the facts and `hand-off`.
 - **WHEN** ABC-42's deploy push was rejected because the deploy branch moved and the human types `hand-off ABC-42`
 - **THEN** its session is told the deploy worktree, the branch and `git merge origin/<deploy branch>`
 - **AND** the Master in `judge` or `act` may press it too
-
 #### Scenario: Nothing to hand
 - **WHEN** `hand-off ABC-42` and no repository of it stands in a git case
 - **THEN** it is refused, saying so, and the session is told nothing
@@ -78,10 +78,8 @@ The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Ent
 #### Scenario: A menu is answered
 - **WHEN** the human presses Down, then Enter, on a running session's Session tab
 - **THEN** each key reaches the session's window once, in that order
-
 #### Scenario: A name outside the set
 - **WHEN** a request names a key that is not in the set **THEN** it is refused and nothing reaches the session
-
 #### Scenario: No agent runs
 - **WHEN** a key is pressed for a task whose window holds no running agent
 - **THEN** a sentence says so and nothing is sent
@@ -90,15 +88,12 @@ The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Ent
 `run` SHALL replace typing the CLI's shell escape into the say field: a `Move.actions()` row of group `session`, drawn on the Session tab
 beside Send and on no card. The line is typed behind the escape `AgentLaunch.shellEscape` names, into a warm or a cold session alike, never relayed
 as words under the brief. A runtime naming none offers no `run`.
-
 #### Scenario: A warm session
 - **WHEN** the human runs `ls` on a running Claude session's Session tab
 - **THEN** `!ls` is typed into its window and Enter pressed
-
 #### Scenario: A cold session
 - **WHEN** the session has lost its cache and the human runs `ls`
 - **THEN** `!ls` is typed into its window; `task_context.md` is not written
-
 #### Scenario: A CLI without a shell escape
 - **WHEN** the session's CLI names no shell escape
 - **THEN** the task offers no `run` and the Session tab shows no Run button
@@ -106,14 +101,11 @@ as words under the brief. A runtime naming none offers no `run`.
 ### Requirement: A shell line is its own argument and never logged
 The Master SHALL hold `run` like every human verb (`press_task`, its line in `line`, never in `project`);
 a verb taking no line refuses one, and `run` refuses a project. The log keeps that a line ran and its length, never the line.
-
 #### Scenario: What the log keeps
 - **WHEN** a line runs
 - **THEN** one log line names the task and the line's length, and holds no part of the line
-
 #### Scenario: The line has its own argument
 - **WHEN** `run` is pressed with a line **THEN** the line arrives as `line` and `project` stays empty
-
 #### Scenario: A project is not a line
 - **WHEN** a project is named for `run`, or a line for any other verb
 - **THEN** it is refused and nothing is written
@@ -198,3 +190,11 @@ A stopped card SHALL name its cause once, on its stop badge; its title stays the
 - **WHEN** ABC-42 is stopped on SHIPS
 - **THEN** its badge reads `lift the stop — ships with no new note` and neither its title nor its hint repeats that reason
 - **AND** hovering `Lift stop` says that auto-review and the arbiter may move the task again
+
+### Requirement: Rare verbs stand behind one overflow
+A card SHALL lead its row with the highlighted move. Verbs marked `rare` SHALL stand behind one `⋯` overflow, each with its key.
+A rare verb that is the highlighted move stands on the card. Keys and the palette run an overflow verb as any other.
+#### Scenario: A deployed task is open
+- **WHEN** a deployed task's card is open **THEN** `Restart agent` is behind the overflow, one press from the card, and `Revert` with it
+#### Scenario: Revert is the highlighted move
+- **WHEN** `Revert` is the highlighted move **THEN** it stands on the card, not behind the overflow

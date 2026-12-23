@@ -67,7 +67,7 @@ class BoardContractTest {
                         "hint",
                         "s",
                         new TaskView.ActionView.Emphasis(true, false, true),
-                        new TaskView.ActionView.Placement("main", true, false))),
+                        new TaskView.ActionView.Placement("main", true, false, false))),
                 Map.of("ship", "Sure?"),
                 "detail",
                 DashboardLine.Kind.NOTE,

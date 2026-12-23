@@ -210,6 +210,7 @@ class BoardActionsTest extends BoardPageContext {
       try {
         assertThat(button(getPage(), "Focus")).isEnabled();
         assertThat(button(getPage(), "Ship")).isDisabled();
+        getPage().locator("article details.overflow > summary").click();
         assertThat(button(getPage(), "Restart agent")).isDisabled();
       } finally {
         sweeping.countDown();

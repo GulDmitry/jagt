@@ -168,6 +168,7 @@ class TaskViewTest {
             "again",
             "onRow",
             "apart",
+            "rare",
             "key");
   }
 

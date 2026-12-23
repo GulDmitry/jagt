@@ -263,7 +263,7 @@ public record TaskView(
                         action == move.primary() && move.owner() == Owner.YOU,
                         deployed && action == TaskAction.DEPLOY,
                         action.readOnly()),
-                    new ActionView.Placement(action.group().id(), action.onRow(), action.apart())))
+                    ActionView.Placement.of(action)))
             .toList();
     return new TaskView(
         new Identity(
@@ -523,7 +523,12 @@ public record TaskView(
 
     public record Emphasis(boolean primary, boolean again, boolean readOnly) {}
 
-    public record Placement(String group, boolean onRow, boolean apart) {}
+    public record Placement(String group, boolean onRow, boolean apart, boolean rare) {
+
+      static Placement of(TaskAction action) {
+        return new Placement(action.group().id(), action.onRow(), action.apart(), action.rare());
+      }
+    }
   }
 
   public record RepoView(@Nullable String project, @Nullable String reviewRequestUrl) {}

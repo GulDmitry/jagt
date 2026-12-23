@@ -449,9 +449,9 @@ class BoardCardTest extends BoardPageContext {
 
       assertThat(getPage().locator("article .actions button"))
           .hasText(
-              new String[] {"Check review", "Deploy", "Pause", "Done", "Focus", "Restart agent"});
+              new String[] {"Deploy", "Check review", "Pause", "Done", "Focus", "Restart agent"});
       assertThat(getPage().locator("article .actions[data-group=\"flow\"] button"))
-          .hasText(new String[] {"Check review", "Deploy", "Pause", "Done"});
+          .hasText(new String[] {"Deploy", "Check review", "Pause", "Done"});
       assertThat(getPage().locator("article .actions[data-group=\"tool\"] button"))
           .hasText(new String[] {"Focus", "Restart agent"});
       assertThat(getPage().locator("article .actions button.primary")).hasText("Deploy");
@@ -526,6 +526,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOYED).repos(List.of(requested)).build());
 
       openLiveBoard();
+      getPage().locator("article details.overflow > summary").click();
       button(getPage(), "Revert").hover();
 
       assertThat(getPage().locator("#tip")).isVisible();

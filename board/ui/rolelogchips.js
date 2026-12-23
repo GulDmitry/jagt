@@ -1,11 +1,9 @@
 import * as rolelog from "./rolelog.js";
 import * as store from "../core/store.js";
-import { make } from "../core/dom.js";
+import { byId, make } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-const roleLogs = /** @type {HTMLElement} */ (
-  document.getElementById("role-logs")
-);
+const roleLogs = byId("role-logs");
 
 /** @param {string} role */
 const logChip = (role) => {

@@ -1,17 +1,13 @@
 import * as store from "../core/store.js";
+import { byId } from "../core/dom.js";
 import { verdictOf } from "../core/grammar.js";
 
-export const ask = /** @type {HTMLInputElement} */ (
-  document.getElementById("ask")
-);
-const verdict = /** @type {HTMLElement} */ (
-  document.getElementById("palette-state")
-);
+/** @type {HTMLInputElement} */
+export const ask = byId("ask");
+const verdict = byId("palette-state");
 
 export const refreshSuggestions = () => {
-  /** @type {HTMLElement} */ (
-    document.getElementById("ask-options")
-  ).replaceChildren(
+  byId("ask-options").replaceChildren(
     ...store.verbs().map((verb) =>
       Object.assign(document.createElement("option"), {
         label: verb.hint,

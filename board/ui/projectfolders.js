@@ -1,9 +1,9 @@
 import { api } from "../core/api.js";
+import { byId } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-const folders = /** @type {HTMLDataListElement} */ (
-  document.getElementById("project-folders")
-);
+/** @type {HTMLDataListElement} */
+const folders = byId("project-folders");
 const state = { listed: 0 };
 
 /** @param {string} value @param {string} label */
