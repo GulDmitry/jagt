@@ -52,11 +52,10 @@ final class Classifier {
           "PracticesPage",
           "EngineeringSpec");
     }
-    if (scanRows().governsSize(path)) {
-      selection.need(Selection.Need.SIZE_ROWS);
-    }
-    if (scanRows().scans(path)) {
+    Set<String> blocks = scanRows().blocksCovering(path);
+    if (!blocks.isEmpty()) {
       selection.rules("Fitness");
+      selection.fitnessBlocks().addAll(blocks);
     }
     readFirstDoc(path);
     testsScanning(path);
