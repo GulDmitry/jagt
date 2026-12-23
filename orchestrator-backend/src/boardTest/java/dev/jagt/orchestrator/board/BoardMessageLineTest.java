@@ -69,7 +69,7 @@ class BoardMessageLineTest extends BoardPageContext {
 
     assertThat(getPage().locator("#pane .dock .say input")).isDisabled();
     assertThat(getPage().locator("#pane .dock .say input"))
-        .hasAttribute("placeholder", "no window holds this session, so there is nobody to tell");
+        .hasAttribute("placeholder", "no window holds it");
     assertThat(getPage().locator("#pane .dock .say button").first()).isDisabled();
   }
 

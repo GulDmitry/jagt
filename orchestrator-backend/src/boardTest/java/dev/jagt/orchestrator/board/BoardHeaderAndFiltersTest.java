@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -301,6 +302,33 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getPage().locator("#tasks .row-title").hover();
 
       assertThat(getPage().locator("#tip")).hasText(whole);
+    }
+
+    @Test
+    void rowBadgeEndsInEllipsisBeforeRowTitleDoes() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.title("Refund webhook retries with backoff"))
+                  .work(wb ->
+                      wb.stop(
+                          new TaskStop(
+                              TaskStop.Trigger.SHIPS,
+                              1_700_000_000_000L,
+                              "a ship asked past 3 without a new note")))
+                  .build());
+      openBoard();
+
+      Object badgeClipped =
+          getPage()
+              .locator("#tasks .row-line .badge")
+              .evaluate("e => e.scrollWidth > e.clientWidth");
+      Object titleClipped =
+          getPage().locator("#tasks .row-title").evaluate("e => e.scrollWidth > e.clientWidth");
+
+      org.assertj.core.api.Assertions.assertThat(badgeClipped).isEqualTo(true);
+      org.assertj.core.api.Assertions.assertThat(titleClipped).isEqualTo(false);
     }
 
     @Test

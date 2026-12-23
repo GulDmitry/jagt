@@ -170,6 +170,7 @@ class TaskViewRequestAndStopTest {
   void carriesTheStopsReasonEvidenceAdviceAndTimeWhereJagtStoppedTheTask() {
     TaskState stopped =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
+            .ticket(ticket -> ticket.title("Export the audit trail"))
             .work(wb ->
                 wb.stop(
                     new TaskStop(
@@ -188,6 +189,8 @@ class TaskViewRequestAndStopTest {
             Map.of("api", "dev"));
 
     assertThat(view.ask()).isEqualTo("lift the stop — ships with no new note");
+    assertThat(view.title()).isEqualTo("Export the audit trail");
+    assertThat(view.asking().hint()).doesNotContain("ships with no new note");
     assertThat(view.stop())
         .isEqualTo(
             new TaskView.Stop(

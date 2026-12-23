@@ -1,4 +1,4 @@
-import { MOMENT, card, ordinal, tools, verb } from "./cardKit.js";
+import { MOMENT, card, lift, ordinal, tools, verb } from "./cardKit.js";
 import { when } from "../components/html.js";
 
 const STOPS = [
@@ -124,11 +124,7 @@ const FIRST_ID = 200;
 export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
   const paused = kind === "PAUSE";
   return card(`${trigger} (${kind}): ${reason}`, {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: `p${ordinal(at)}`,
     ask: when(
       paused,
@@ -146,6 +142,6 @@ export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
     status: "IN_PROGRESS",
     statusLabel: when(paused, "‖ paused", "agent working"),
     stop: { at: MOMENT, evidence: reason, kind, next, reason },
-    title: `A task stopped: ${reason}`,
+    title: "Export the audit trail as CSV",
   });
 });
