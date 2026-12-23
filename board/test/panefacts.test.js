@@ -116,3 +116,9 @@ test("theCodeTabOffersNoEditor whenTheTaskOffersNoCodeVerb", () => {
 
   assert.equal(typeof verb, "undefined");
 });
+
+test("theCodeTabOffersNoEditor whenTheTaskCarriesNoActions", () => {
+  const verb = editorVerb(/** @type {never} */ ({}));
+
+  assert.equal(typeof verb, "undefined");
+});
