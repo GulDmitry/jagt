@@ -6,6 +6,7 @@
   [spec](../openspec/specs/acceptance-probes/spec.md#requirement-a-plan-declares-its-probes-in-one-form)
 - **Probes and flows** — jagt records what the plan's probes printed; the acceptance read names flows, run on a listed environment as report rows.
   [spec](../openspec/specs/acceptance-probes/spec.md#requirement-jagt-runs-the-probes-at-verifying)
+- **Parts** — A plan may split a task into parts, one session each, on one card. [spec](../openspec/specs/acceptance-probes/spec.md)
 - **Tagged criteria** — A plan lists the ticket's acceptance criteria, each tagged here, elsewhere or wrong; one without is refused.
   [spec](../openspec/specs/acceptance-probes/spec.md#requirement-a-plan-carries-its-tagged-acceptance-criteria)
 
@@ -16,8 +17,7 @@
   [spec](../openspec/specs/attention/spec.md#requirement-silence-is-read-by-the-watchdog-and-recorded-by-the-reducer)
 - **Attention tiers** — What needs you is ranked, counted in the header and filterable by whose move it is.
   [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
-- **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip.
-  [spec](../openspec/specs/attention/spec.md#requirement-the-badge-names-the-act)
+- **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip. [spec](../openspec/specs/attention/spec.md)
 - **Notifications routed per point** — `notifications.channels`/`.points` route each point of a task's life to a channel, once, with your own text.
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-point-is-routed-to-the-channels-jagtyml-lists-told-once-per-key)
 - **Teams channel** — A `teams` channel posts a point as an Adaptive Card to a Workflows webhook, its links as buttons.

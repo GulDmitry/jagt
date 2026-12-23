@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
+import dev.jagt.orchestrator.task.usage.Metered;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.Map;
 import lombok.With;
@@ -17,8 +18,9 @@ public record TestSpentTaskBuilder(String worktree, Map<String, Long> sessionLog
 
   public TaskState build() {
     return TaskStateBuilder.of("proj", worktree, TaskStatus.APPROVED)
-        .gate(
-            gate -> gate.agentSpend(new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), sessionLogs)))
+        .gate(gate ->
+            gate.metered(
+                new Metered(null, new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), sessionLogs))))
         .build();
   }
 }

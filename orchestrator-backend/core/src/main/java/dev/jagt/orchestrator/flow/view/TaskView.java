@@ -308,7 +308,8 @@ public record TaskView(
             task.repos().stream()
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
-            deployed),
+            deployed,
+            PartView.of(task)),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
         new Cache(0));
   }
@@ -451,7 +452,9 @@ public record TaskView(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.
       List<RepoView> repos,
       // Whether its code is on a shared branch RIGHT NOW; only a revert takes it back off.
-      boolean deployed) {}
+      boolean deployed,
+      // Empty unless the approved plan split the task: its one row holds them.
+      List<PartView> parts) {}
 
   /**
    * {@code reason} is the stop in a few words, {@code evidence} what it saw, {@code next} what a

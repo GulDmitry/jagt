@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
+import dev.jagt.orchestrator.task.usage.Metered;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -34,7 +35,8 @@ class BudgetEffectTest {
     StateService state = stateService().withRoot(root).build();
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .gate(gb -> gb.usage(new TokenUsage(1, 1_000_000, 100_000, 100_000, 1.0)))
+            .gate(gb ->
+                gb.metered(new Metered(new TokenUsage(1, 1_000_000, 100_000, 100_000, 1.0), null)))
             .build();
     state.putTask("ABC-42", task);
 
@@ -56,8 +58,10 @@ class BudgetEffectTest {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .gate(gb ->
-                gb.usage(new TokenUsage(1, 10, 0, 10, 3.0))
-                    .agentSpend(new AgentSpend(new TokenUsage(1, 10, 0, 10, 3.0), Map.of())))
+                gb.metered(
+                    new Metered(
+                        new TokenUsage(1, 10, 0, 10, 3.0),
+                        new AgentSpend(new TokenUsage(1, 10, 0, 10, 3.0), Map.of()))))
             .build();
     state.putTask("ABC-42", task);
 
@@ -109,7 +113,8 @@ class BudgetEffectTest {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .standing(sb -> sb.history(List.of(first)))
-            .gate(gb -> gb.usage(new TokenUsage(1, 900_000_000, 0, 0, 9_000.0)))
+            .gate(
+                gb -> gb.metered(new Metered(new TokenUsage(1, 900_000_000, 0, 0, 9_000.0), null)))
             .build();
     state.putTask("ABC-42", task);
 
@@ -123,7 +128,7 @@ class BudgetEffectTest {
     StateService state = stateService().withRoot(root).build();
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-            .gate(gb -> gb.usage(new TokenUsage(1, 2_000_000, 0, 0, 1.0)))
+            .gate(gb -> gb.metered(new Metered(new TokenUsage(1, 2_000_000, 0, 0, 1.0), null)))
             .build();
     state.putTask("ABC-42", task);
 

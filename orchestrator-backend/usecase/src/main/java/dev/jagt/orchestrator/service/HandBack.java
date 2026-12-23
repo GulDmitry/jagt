@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.plan.PlanCriteria;
+import dev.jagt.orchestrator.protocol.plan.PlanParts;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.protocol.plan.PlanRepositories;
 import dev.jagt.orchestrator.service.review.Rounds;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.plan.Probe;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,16 +75,30 @@ public class HandBack {
                         "jagt could not read it; check its permissions"))));
   }
 
+  /** The parts the plan declares now; one the task already holds keeps its progress. */
+  public List<PartRun> planParts(TaskState task) {
+    Path plan = Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName());
+    String text = Files.isRegularFile(plan) ? FileIo.read(plan).orElse("") : "";
+    return PlanParts.partsIn(text).stream()
+        .map(part ->
+            task.gate().parts().stream()
+                .filter(held -> held.id().equals(part.id()) && held.repo().equals(part.repo()))
+                .findFirst()
+                .orElseGet(
+                    () -> PartRun.declared(part.id(), part.repo(), part.slice(), part.after())))
+        .toList();
+  }
+
   private static PlanProbes.Read planRead(String plan, List<String> projects) {
     PlanProbes.Read probes = PlanProbes.of(plan);
+    List<String> taskRepos = projects.isEmpty() ? PlanRepositories.changedIn(plan) : projects;
     List<Violation> violations =
         Stream.of(
                 probes.violations(),
                 PlanCriteria.violationsIn(plan),
                 PlanRepositories.violationsIn(plan, projects),
-                foreignRepos(
-                    probes.probes(),
-                    projects.isEmpty() ? PlanRepositories.changedIn(plan) : projects))
+                PlanParts.violationsIn(plan, taskRepos),
+                foreignRepos(probes.probes(), taskRepos))
             .flatMap(List::stream)
             .toList();
     return new PlanProbes.Read(probes.probes(), violations);

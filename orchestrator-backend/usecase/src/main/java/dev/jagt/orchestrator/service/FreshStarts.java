@@ -138,6 +138,7 @@ public class FreshStarts {
     }
     windows.openTab(
         taskId,
+        taskId,
         task.ticket().alias(),
         Path.of(task.placement().worktreePath()),
         LaunchMode.WORK,
