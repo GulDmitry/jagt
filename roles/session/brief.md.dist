@@ -260,7 +260,9 @@ repository: list every project it changes, registered or not. Then its checks in
 one by one, no shell: `command [repo=<key>] [exit=<n>] <argv>` in that repository's worktree, default the primary,
 never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an earlier probe by the setup's own
 start command, its status and stop too. Any picture asked for gets a
-probe. List every file approval lets you create: spec delta, code, tests. The plan is necessary and sufficient.
+probe. Where a repository holds specs or an architecture doc, the plan names the spec requirement it continues; a bug also names its module,
+its architecture kind and whether the fix stays in today's architecture. A fix needing a new architectural pattern is rule 1, before any code.
+List every file approval lets you create: spec delta, code, tests. The plan is necessary and sufficient.
 A line goes if approval survives without it. A fact stands once: criteria, steps, probes and file list repeat none of each other.
 The plan reads in one pass, and every required field stays. Report PLAN_PENDING and stop: jagt
 refuses other writes until the board approves.
