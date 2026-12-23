@@ -67,7 +67,8 @@ class TaskStateHoldsTest {
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState given =
-        task.withBaseBranch("release").withGate(g -> g.withPlanGate(PlanGate.REQUIRED));
+        task.withTicket(t -> t.withBaseBranch("release"))
+            .withGate(g -> g.withPlanGate(PlanGate.REQUIRED));
 
     assertThat(given.ticket().baseBranchOr("main")).isEqualTo("release");
     assertThat(given.gate().planGate()).isEqualTo(PlanGate.REQUIRED);

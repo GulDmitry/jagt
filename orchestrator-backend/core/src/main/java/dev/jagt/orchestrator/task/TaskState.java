@@ -135,7 +135,7 @@ public record TaskState(
         : new TaskState(repos, changed, ticket, round, checks, gate, work);
   }
 
-  private TaskState withTicket(UnaryOperator<Ticket> change) {
+  public TaskState withTicket(UnaryOperator<Ticket> change) {
     Ticket changed = change.apply(ticket);
     return changed.equals(ticket)
         ? this
@@ -275,9 +275,5 @@ public record TaskState(
     return toBuilder()
         .repos(repos.stream().filter(repo -> !project.equals(repo.project())).toList())
         .build();
-  }
-
-  public TaskState withBaseBranch(String baseBranch) {
-    return withTicket(t -> t.withBaseBranch(baseBranch));
   }
 }
