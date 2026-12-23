@@ -5,13 +5,23 @@
 # that rule names, whole: a Read with offset or limit opens the doc, it does not read it. Only the edited file's own
 # tree counts: a worktree's copy for an edit in that worktree, never another tree's copy. The read-first order of
 # AGENTS.md held for every change. An edit outside the tree, a tree with no rules, a file under backlog/ (not code) or
-# an unreadable transcript passes.
+# an unreadable transcript passes. It reads only the session's own transcripts, and only their bytes added since its
+# last check, keeping the whole reads in an index under $TMPDIR: an edit costs the same whatever a transcript weighs.
 tab=$(printf '\t')
 IFS=$tab read -r file transcript
-dir=$(cd "$(dirname "$file")" 2>/dev/null && pwd -P) || exit 0
-root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
+case $file in */*) fileDir=${file%/*} ;; *) fileDir=. ;; esac
+dirs=$(cd "$fileDir" 2>/dev/null && { pwd -P; pwd; }) || exit 0
+dir=${dirs%%"
+"*}
+logical=${dirs#*"
+"}
+root=$dir
+while [ ! -e "$root/.git" ]; do
+  [ -n "$root" ] || exit 0
+  root=${root%/*}
+done
+root=${root:-/}
 case $dir in "$root") rel=${file##*/} ;; "$root"/*) rel=${dir#"$root"/}/${file##*/} ;; *) exit 0 ;; esac
-logical=$(cd "$(dirname "$file")" && pwd)
 logical=${logical%"${dir#"$root"}"}
 case $rel in backlog/*) exit 0 ;; esac
 [ -r "$transcript" ] || exit 0
@@ -25,16 +35,60 @@ pairs=$(awk '
     doc = substr($0, RSTART + 8, RLENGTH - 8)
     for (i = 1; i <= g; i++) print globs[i] "\t" doc
   }' "$@")
+state="${TMPDIR:-/tmp}/jagt-read-first-${USER:-user}"
+sessionKey=${transcript##*/}
+offsets="$state/$sessionKey.offsets"
+reads="$state/$sessionKey.reads"
+nl='
+'
+offsetOf() {
+  off=0
+  [ -r "$offsets" ] || return 0
+  while IFS=$tab read -r o s; do
+    [ "$s" = "$1" ] && off=$o
+  done <"$offsets"
+}
+# Appends the whole reads of the lines added to one transcript since its recorded offset; a line still being written
+# waits for the next check, so only a complete line moves the offset.
+indexChunk() {
+  src=$1
+  size=$2
+  chunk="$state/$sessionKey.chunk.$$"
+  tail -c +$((off + 1)) "$src" >"$chunk"
+  lastByte=$(tail -c 1 "$chunk"; echo x)
+  consumed=$size
+  [ "$lastByte" = "$nl"x ] || consumed=$((size - $(tail -n 1 "$chunk" | wc -c)))
+  grep -aF '"file_path"' "$chunk" | grep -Eoas '\{[^{}]*"file_path": ?"[^"]*"[^{}]*\}' |
+    sed -n '/"offset"/d; /"limit"/d; s/.*"file_path": \{0,1\}"//; s/".*//p' >>"$reads"
+  rm -f "$chunk"
+}
+indexed=
+indexNewReads() {
+  indexed=1
+  [ -d "$state" ] || mkdir -p "$state" 2>/dev/null
+  sizes=$(wc -c "$transcript" "${transcript%.jsonl}"/subagents/*.jsonl 2>/dev/null)
+  next=
+  moved=
+  while read -r size src; do
+    [ "$src" = total ] && continue
+    offsetOf "$src"
+    if [ "$off" -gt "$size" ]; then : >"$reads"; off=0; fi
+    consumed=$off
+    if [ "$size" -gt "$off" ]; then indexChunk "$src" "$size"; moved=1; fi
+    next="$next$consumed$tab$src$nl"
+  done <<EOF
+$sizes
+EOF
+  [ -z "$moved" ] || printf '%s' "$next" >"$offsets"
+}
 wholeRead() {
-  grep -Eohs "\{[^{}]*\"file_path\": ?\"[^\"]*/$1\"[^{}]*\}" "$transcript" "${transcript%.jsonl}"/subagents/*.jsonl |
-    grep -Ev '"(offset|limit)"' |
-    sed -n 's/.*"file_path": \{0,1\}"\([^"]*\)".*/\1/p' |
-    {
-      while IFS= read -r path; do
-        [ "$path" = "$root/$1" ] || [ "$path" = "$logical/$1" ] || [ "$path" -ef "$root/$1" ] && exit 0
-      done
-      exit 1
-    }
+  [ -n "$indexed" ] || indexNewReads
+  [ -r "$reads" ] || return 1
+  while IFS= read -r path; do
+    case $path in */"$1") ;; *) continue ;; esac
+    [ "$path" = "$root/$1" ] || [ "$path" = "$logical/$1" ] || [ "$path" -ef "$root/$1" ] && return 0
+  done <"$reads"
+  return 1
 }
 missing=
 while IFS=$tab read -r glob doc; do
