@@ -1,10 +1,8 @@
 import * as store from "../core/store.js";
-import { closest, make, span } from "../core/dom.js";
+import { byId, closest, make, span } from "../core/dom.js";
 
-const toggle = /** @type {HTMLElement} */ (
-  document.getElementById("reports-toggle")
-);
-const list = /** @type {HTMLElement} */ (document.getElementById("reports"));
+const toggle = byId("reports-toggle");
+const list = byId("reports");
 
 export const close = () => {
   const wasOpen = !list.hidden;

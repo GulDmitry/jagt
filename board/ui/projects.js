@@ -1,10 +1,10 @@
 import * as store from "../core/store.js";
 import { api, refusal } from "../core/api.js";
-import { make, span } from "../core/dom.js";
+import { byId, make, span } from "../core/dom.js";
 import { byName } from "./projectorder.js";
 import { t } from "../core/i18n.js";
 
-const group = /** @type {HTMLElement} */ (document.getElementById("project"));
+const group = byId("project");
 /** @type {{ rendered: string | null }} */
 const state = {
   rendered: null,

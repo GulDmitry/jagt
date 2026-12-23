@@ -1,4 +1,5 @@
 import * as badge from "./badge.js";
+import { byId } from "../core/dom.js";
 
 const NONE = 0;
 const LOCAL = "#filter, #gear, #gear-dialog section[id], [data-t=close]";
@@ -17,7 +18,7 @@ const settle = (node, yes) => {
 
 /** @param {boolean} yes */
 export const connected = (yes) => {
-  /** @type {HTMLElement} */ (document.getElementById("offline")).hidden = yes;
+  byId("offline").hidden = yes;
   document.body.classList.toggle("stale", !yes);
   settle(document.body, yes);
   badge.show(NONE);

@@ -1,23 +1,18 @@
 import * as store from "../core/store.js";
 import { ReportBody } from "../components/Report.js";
+import { byId } from "../core/dom.js";
 import { html } from "../components/html.js";
 import { render } from "preact";
 
-/** @param {string} id */
-const element = (id) =>
-  /** @type {HTMLElement} */ (document.getElementById(id));
-
-const report = /** @type {HTMLDialogElement} */ (
-  document.getElementById("report")
-);
-const reportTitle = element("report-title");
-const reportBody = element("report-body");
-const reportScroll = element("report-scroll");
-const reportSection = element("report-section");
-const reportLine = element("report-line");
-const sayInput = /** @type {HTMLInputElement} */ (
-  document.getElementById("say")
-);
+/** @type {HTMLDialogElement} */
+const report = byId("report");
+const reportTitle = byId("report-title");
+const reportBody = byId("report-body");
+const reportScroll = byId("report-scroll");
+const reportSection = byId("report-section");
+const reportLine = byId("report-line");
+/** @type {HTMLInputElement} */
+const sayInput = byId("say");
 
 export const isOpen = () => report.open;
 /** @param {() => void} listener */
@@ -72,6 +67,5 @@ const closeOnBackdrop = (dialog) => {
   });
 };
 
-/** @type {HTMLElement} */ (document.getElementById("close-report")).onclick =
-  () => report.close();
+byId("close-report").onclick = () => report.close();
 closeOnBackdrop(report);

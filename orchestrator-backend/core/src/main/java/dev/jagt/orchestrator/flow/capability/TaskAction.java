@@ -149,6 +149,9 @@ public enum TaskAction {
   /** The verb that ends the task. */
   private static final Set<TaskAction> APART = EnumSet.of(DONE);
 
+  /** Verbs a card keeps behind one overflow unless they are the highlighted move. */
+  private static final Set<TaskAction> RARE = EnumSet.of(RESPAWN, REVERT);
+
   /**
    * One letter a key runs the verb by on an open task; a verb that cannot be taken back has none.
    */
@@ -263,6 +266,10 @@ public enum TaskAction {
 
   public boolean apart() {
     return APART.contains(this);
+  }
+
+  public boolean rare() {
+    return RARE.contains(this);
   }
 
   /** Empty where no key runs the verb. */

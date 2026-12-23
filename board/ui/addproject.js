@@ -1,18 +1,15 @@
+import { byId, submitButton } from "../core/dom.js";
 import { clear, read, watchPath } from "./projectcheck.js";
 import { api } from "../core/api.js";
 import { save } from "./projectsave.js";
-import { submitButton } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-const dialog = /** @type {HTMLDialogElement} */ (
-  document.getElementById("project-dialog")
-);
-const form = /** @type {HTMLFormElement} */ (
-  document.getElementById("project-form")
-);
-const path = /** @type {HTMLInputElement} */ (
-  document.getElementById("project-path")
-);
+/** @type {HTMLDialogElement} */
+const dialog = byId("project-dialog");
+/** @type {HTMLFormElement} */
+const form = byId("project-form");
+/** @type {HTMLInputElement} */
+const path = byId("project-path");
 /** @type {{ editing: string | null }} */
 const state = {
   editing: null,
@@ -20,9 +17,7 @@ const state = {
 
 /** @param {string | null} key */
 const titled = (key) => {
-  const title = /** @type {HTMLElement} */ (
-    document.getElementById("project-title")
-  );
+  const title = byId("project-title");
   let submitKey = "project.submit.save";
   if (key) {
     title.textContent = t("project.edit", { key });
@@ -42,9 +37,7 @@ const reset = (key = null) => {
   clear();
   state.editing = key;
   titled(key);
-  /** @type {HTMLInputElement} */ (
-    document.getElementById("project-key")
-  ).readOnly = Boolean(key);
+  /** @type {HTMLInputElement} */ (byId("project-key")).readOnly = Boolean(key);
 };
 
 export const open = () => {
@@ -103,6 +96,5 @@ document.addEventListener("project-form", (event) => {
 watchPath(() => state.editing);
 save({ done: () => dialog.close(), editing: () => state.editing });
 
-/** @type {HTMLElement} */ (document.getElementById("close-project")).onclick =
-  () => dialog.close();
+byId("close-project").onclick = () => dialog.close();
 dialog.addEventListener("close", () => reset());

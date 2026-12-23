@@ -1,10 +1,10 @@
 import * as filters from "./filters.js";
 import * as order from "./order.js";
 import * as store from "../core/store.js";
+import { byId, closest, make, span } from "../core/dom.js";
 import { clearLabel, emptyFacts, orderFacts, segments } from "./phasefacts.js";
-import { closest, make, span } from "../core/dom.js";
 
-const phaseBar = /** @type {HTMLElement} */ (document.getElementById("phases"));
+const phaseBar = byId("phases");
 
 /** @param {ReturnType<typeof segments>[number]} one @param {number} index */
 const segmentNodes = (one, index) => {
@@ -40,11 +40,8 @@ const tailNodes = () => {
 
 /** @param {ReturnType<typeof emptyFacts>} empty */
 const paintEmpty = (empty) => {
-  /** @type {HTMLElement} */ (document.getElementById("empty")).hidden =
-    empty.emptyHidden;
-  const filtered = /** @type {HTMLElement} */ (
-    document.getElementById("filtered")
-  );
+  byId("empty").hidden = empty.emptyHidden;
+  const filtered = byId("filtered");
   filtered.hidden = empty.filteredHidden;
   if (!filtered.hidden) {
     filtered.textContent = empty.filtered;

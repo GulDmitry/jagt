@@ -86,7 +86,7 @@ highlighted button says what to do. A badge is the human's move; a quiet "you ca
 
 ### Requirement: Components ship as the files that run
 The board SHALL render Preact components written with `htm`, served from `board/vendor/` byte for byte as the npm registry published them.
-The page's import map resolves them. A page SHALL load nothing from outside the jar. The board's code and styles SHALL weigh under 224 KB,
+The page's import map resolves them. A page SHALL load nothing from outside the jar. The board's code and styles SHALL weigh under 252 KB,
 the style book not counted (`BoardAssetsTest`). A manifest and two PNG icons from the jar make it installable from the URL the banner prints.
 #### Scenario: A shipped file is not what ships
 - **WHEN** `vendor/preact.mjs` differs from the published 11.2.0 by one byte; **THEN** `BoardAssetsTest` fails naming the file

@@ -51,6 +51,10 @@
     "lines": 100,
     "branches": 89
   },
+  "components/Verbs.js": {
+    "lines": 100,
+    "branches": 90
+  },
   "components/cardfacts.js": {
     "lines": 100,
     "branches": 96

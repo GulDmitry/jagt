@@ -13,6 +13,9 @@ export const make = (tag, className, text = "", ...children) => {
 export const span = (className, text = "") =>
   make("span", className || "", text);
 
+/** @template {HTMLElement} [T=HTMLElement] @param {string} id @returns {T} */
+export const byId = (id) => /** @type {T} */ (document.getElementById(id));
+
 /** @template {HTMLElement | SVGElement} T @param {T} node @param {string} label @returns {T} */
 export const named = (node, label) => {
   node.setAttribute("role", "img");
