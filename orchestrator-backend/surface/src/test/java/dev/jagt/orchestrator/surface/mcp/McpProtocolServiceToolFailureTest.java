@@ -135,7 +135,7 @@ class McpProtocolServiceToolFailureTest {
             new FakeClock(),
             List.of(refusing));
 
-    try (FakeLogCapture log = new FakeLogCapture(McpProtocolService.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(ToolCatalog.class)) {
       protocol.handle(
           mapper.readTree(
               "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\","

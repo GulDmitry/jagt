@@ -3,9 +3,11 @@ package dev.jagt.orchestrator.surface.agent;
 import static dev.jagt.orchestrator.surface.agent.TestProjectConfigBuilder.projectConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.protocol.ToolCall;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -14,7 +16,7 @@ import dev.jagt.orchestrator.task.stop.RefusalKind;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +39,7 @@ class AgentToolGateControllerProtectedPathTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"Edit", "MultiEdit", "Write", "NotebookEdit"})
-  void refusesEveryWriteToolOnAProtectedPathNamingThePathAndTheKey(String tool) {
+  void refusesEveryWriteToolOnProtectedPathNamingThePathAndTheKey(String tool) {
     var answered =
         world
             .controller()
@@ -54,7 +56,7 @@ class AgentToolGateControllerProtectedPathTest {
   }
 
   @Test
-  void refusesAProtectedFileNamedWithoutAFolderAndCountsTheRefusal() {
+  void refusesProtectedFileNamedWithoutFolderAndCountsTheRefusal() {
     var answered =
         world
             .controller()
@@ -64,19 +66,21 @@ class AgentToolGateControllerProtectedPathTest {
                 new MockHttpServletRequest());
 
     assertThat(answered.getBody()).isNotNull();
-    ArgumentCaptor<UnaryOperator<TaskState>> write = ArgumentCaptor.captor();
-    verify(world.stateService()).updateTask(eq("ABC-1"), write.capture());
+    ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> write = ArgumentCaptor.captor();
+    verify(world.stateService(), times(2)).reduce(eq("ABC-1"), write.capture());
     var refusals =
         write
-            .getValue()
-            .apply(TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+            .getAllValues()
+            .getLast()
+            .apply(
+                world.reducer(), TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
             .gate()
             .refusals();
     assertThat(refusals).containsExactly(Map.entry(RefusalKind.PROTECTED_PATH, 1));
   }
 
   @Test
-  void letsAWriteThroughOnAPathTheProjectDoesNotProtect() {
+  void letsWriteThroughOnPathTheProjectDoesNotProtect() {
     var answered =
         world
             .controller()
@@ -89,7 +93,7 @@ class AgentToolGateControllerProtectedPathTest {
   }
 
   @Test
-  void letsAWriteThroughOnAProtectedNameOutsideTheWorktree() {
+  void letsWriteThroughOnProtectedNameOutsideTheWorktree() {
     var answered =
         world
             .controller()
