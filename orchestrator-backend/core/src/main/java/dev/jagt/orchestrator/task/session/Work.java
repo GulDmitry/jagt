@@ -128,6 +128,11 @@ public record Work(
     return new Work(session, turn, waits, stop, project, deployment, roles, master);
   }
 
+  /** A status move ends the session's quiet and clears a failed or gone halt. */
+  public Work afterMove() {
+    return toBuilder().session(session.calmed()).build();
+  }
+
   public Work withMaster(Master changed) {
     return new Work(
         session,

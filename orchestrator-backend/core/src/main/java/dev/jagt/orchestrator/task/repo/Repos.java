@@ -109,6 +109,12 @@ public record Repos(List<TaskRepo> all) {
         : this;
   }
 
+  public Repos withAttached(TaskRepo repo) {
+    List<TaskRepo> grown = new ArrayList<>(all);
+    grown.add(repo);
+    return new Repos(grown);
+  }
+
   public boolean isPrimary(String project) {
     return project.equals(primary().project());
   }

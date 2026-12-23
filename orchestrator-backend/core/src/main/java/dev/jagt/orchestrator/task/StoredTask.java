@@ -1,28 +1,17 @@
 package dev.jagt.orchestrator.task;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.StoredChecks;
-import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Round;
 import dev.jagt.orchestrator.task.review.RoundTrail;
-import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.session.Work;
+import dev.jagt.orchestrator.task.session.StoredWork;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.ticket.Ticket;
-import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.HumanWait;
-import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Standing;
-import dev.jagt.orchestrator.task.turn.StatusChange;
-import dev.jagt.orchestrator.task.turn.StepBeat;
-import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,75 +21,28 @@ import org.jspecify.annotations.Nullable;
 @JsonIgnoreProperties(ignoreUnknown = true)
 record StoredTask(
     @JsonUnwrapped Placement placement,
-    @JsonUnwrapped ReadStanding standing,
+    @JsonUnwrapped Standing.Stored standing,
     @JsonUnwrapped Ticket ticket,
     @JsonUnwrapped Round round,
     @JsonUnwrapped StoredChecks checks,
     @JsonUnwrapped Holds gate,
-    @JsonUnwrapped ReadWork work,
+    @JsonUnwrapped StoredWork work,
     @JsonUnwrapped Unmigrated unmigrated) {
 
   TaskState read() {
+    TaskStop legacyStop = unmigrated.loop() == null ? null : unmigrated.loop().stop();
     return new TaskState(
         placement.repos() == null ? List.of() : placement.repos(),
-        migratedStanding(),
+        standing.read(),
         ticket,
         round.migrated(unmigrated.loop() == null ? null : unmigrated.loop().asTrail()),
         checks.read(unmigrated.pipelineUnread()),
         gate,
-        migratedWork());
-  }
-
-  private Standing migratedStanding() {
-    AgentReport stored = standing.report();
-    List<StatusChange> history = standing.history();
-    @Nullable Map<String, StepBeat> beats = standing.beats();
-    return new Standing(
-        standing.status(),
-        standing.lastActiveAt(),
-        standing.message(),
-        stored == null ? AgentReport.PLAIN : stored,
-        history == null ? List.of() : history,
-        beats == null ? Map.of() : beats,
-        standing.pending());
-  }
-
-  private Work migratedWork() {
-    List<HumanWait> waits = work.waits();
-    return new Work(
-        Session.migrated(work.session(), unmigrated.silentSince()),
-        work.turn(),
-        waits == null ? List.of() : waits,
-        Loop.stop(work.stop(), unmigrated.loop()),
-        work.repoRequest(),
-        work.deployment(),
-        work.roles() == null ? Map.of() : work.roles(),
-        work.master());
+        work.read(unmigrated.silentSince(), legacyStop));
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record Placement(@Nullable List<TaskRepo> repos) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadStanding(
-      TaskStatus status,
-      @JsonProperty("lastActiveTimestamp") long lastActiveAt,
-      @Nullable String message,
-      @Nullable AgentReport report,
-      @Nullable List<StatusChange> history,
-      @Nullable Map<String, StepBeat> beats,
-      Standing.@Nullable Pending pending) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadWork(
-      @Nullable Session session,
-      @Nullable Turn turn,
-      @Nullable List<HumanWait> waits,
-      @Nullable TaskStop stop,
-      @Nullable String repoRequest,
-      @Nullable Deployment deployment,
-      @Nullable Map<String, RoleRecord> roles,
-      @Nullable Master master) {}
 
   /**
    * What only a file written before the current shape holds, each read once and rewritten where it
@@ -118,10 +60,6 @@ record StoredTask(
 
     RoundTrail asTrail() {
       return new RoundTrail(rounds, since);
-    }
-
-    static @Nullable TaskStop stop(@Nullable TaskStop stop, @Nullable Loop loop) {
-      return stop != null || loop == null ? stop : loop.stop();
     }
   }
 }

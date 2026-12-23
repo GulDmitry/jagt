@@ -145,7 +145,7 @@ report to jagt, SHALL be `REPORTS`; every other tool SHALL be `CHANGES`.
 ### Requirement: A session may ask for another repository
 `update_agent_status` SHALL take `needsProject`, a key the session's briefing lists, with `outcome=question` alone. A key
 that is not configured, or that the task already holds, SHALL be a violation naming the keys there are. jagt SHALL
-record the request on the task (`TaskState.repoRequest`) until a repository is added or the session reports anything else.
+record the request on the task (`Work.repoRequest`) until a repository is added or the session reports anything else.
 #### Scenario: A session asks for a configured project
 - **WHEN** a task in `alpha` reports `outcome=question` with `needsProject: schemaRegistry`
 - **THEN** the request is recorded on the task and the question reaches the board
