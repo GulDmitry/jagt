@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -105,9 +106,8 @@ public final class TestsFor {
     if (!wholeSuite && !ruleEntries.isEmpty()) {
       addGradle(lines, 900, testsLine(ruleEntries, "test") + PITEST);
     }
-    if (selection.needs(Selection.Need.SIZE_ROWS)) {
-      addGradle(lines, 600, "fitness -Pfitness.block=technical.maintainability");
-    }
+    outermost(selection.fitnessBlocks())
+        .forEach(block -> addGradle(lines, 600, "fitness -Pfitness.block=" + block));
     if (selection.needs(Selection.Need.FITNESS)) {
       lines.add("cd " + layout.directory() + "/fitness && timeout 600 ../gradlew test");
     }
@@ -124,6 +124,13 @@ public final class TestsFor {
     }
     return new Plan(
         lines, dropped, new Pointers(repo.top().resolve(".claude/rules")).readsFor(paths));
+  }
+
+  private static List<String> outermost(Set<String> blocks) {
+    return blocks.stream()
+        .filter(
+            block -> blocks.stream().noneMatch(other -> block.startsWith(other + ".")))
+        .toList();
   }
 
   private void addGradle(List<String> lines, int seconds, String tasks) {

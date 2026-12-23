@@ -12,7 +12,6 @@ final class Selection {
     BOARD,
     FITNESS,
     BUILD_LOGIC,
-    SIZE_ROWS,
     DOCS_EVAL
   }
 
@@ -21,6 +20,7 @@ final class Selection {
   private final Set<String> tests = new LinkedHashSet<>();
   private final Set<String> properties = new LinkedHashSet<>();
   private final Set<String> rules = new LinkedHashSet<>();
+  private final Set<String> fitnessBlocks = new LinkedHashSet<>();
   private final Set<String> roleEvals = new LinkedHashSet<>();
   private final Set<Need> needs = EnumSet.noneOf(Need.class);
 
@@ -46,6 +46,10 @@ final class Selection {
 
   void rules(String... names) {
     rules.addAll(Arrays.asList(names));
+  }
+
+  Set<String> fitnessBlocks() {
+    return fitnessBlocks;
   }
 
   Set<String> roleEvals() {
