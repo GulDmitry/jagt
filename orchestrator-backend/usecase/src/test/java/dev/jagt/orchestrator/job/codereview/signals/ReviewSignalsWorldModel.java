@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -41,8 +41,8 @@ record ReviewSignalsWorldModel(
         new ReviewSignalsJob(ledger, subjects, notes, recorder, faults));
   }
 
-  LedgerRow row() {
-    return LedgerRow.of("https://h/a/b/7", "shop", "");
+  RequestLedger row() {
+    return RequestLedger.of("https://h/a/b/7", "shop", "");
   }
 
   RequestNote ours() {
@@ -60,8 +60,8 @@ record ReviewSignalsWorldModel(
     return new Answer<>(Optional.of(List.of(ours())), TokenUsage.NONE);
   }
 
-  void ledgerHolds(LedgerRow... held) {
-    when(ledger.rows()).thenReturn(List.of(held));
+  void ledgerHolds(RequestLedger... held) {
+    when(ledger.requests()).thenReturn(List.of(held));
   }
 
   void listsNothing() {

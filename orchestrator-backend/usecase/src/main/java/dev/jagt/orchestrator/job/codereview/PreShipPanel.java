@@ -1,11 +1,15 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
+import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,6 +21,23 @@ public class PreShipPanel {
 
   private final CodeReviewPanel panel;
   private final PlanBaseline plan;
+  private final ReviewLedger ledger;
+
+  /** What the ledger of the task's own change says. */
+  public RequestLedger held(String taskId) {
+    return ledger.request(RequestLedger.treeKey(taskId));
+  }
+
+  /** Appends {@code entries} to the ledger of the task's own change. */
+  public void record(String taskId, TaskState task, List<LedgerEntry> entries) {
+    panel.record(
+        new Subject(
+            Objects.requireNonNull(task.project()),
+            RequestLedger.treeKey(taskId),
+            String.valueOf(task.placement().remoteUrl()),
+            taskId),
+        entries);
+  }
 
   public Judgement review(String taskId, TaskState task, String tree, String diff, String model) {
     Subject subject =

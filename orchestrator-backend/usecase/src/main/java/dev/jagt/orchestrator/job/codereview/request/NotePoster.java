@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.task.review.AiLine;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +21,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The one caller of {@link RequestNotes#post}: a note is posted once, opens with the line saying an
- * AI wrote it, and carries a hidden key that is read back from the host before every post, so a
- * restart between a post and the ledger write posts nothing twice.
+ * AI wrote it, and carries a hidden key. A key the ledger holds posts nothing; the host is read
+ * back for it before every post, so a restart between a post and the ledger write posts nothing
+ * twice. The entries a post leaves are returned, never written here.
  */
 @Component
 @RequiredArgsConstructor
@@ -38,46 +38,58 @@ public class NotePoster {
   private final ReviewLedger ledger;
 
   /**
-   * A note on the request for one finding, on the line {@code anchor} names where it names one, or
-   * an answer to {@code replyTo}. Dropped where the request is over, its head is no longer {@code
-   * head}, or it can no longer be read. A finding with no diff line, a line the host refuses, and a
-   * finding an open thread of the role's own already says ({@code threadKey}) post nothing.
+   * What one post says. {@code thread} is the thread the note belongs to: the digest of its finding
+   * for a note on the request, the host's thread id for an answer to {@code replyTo}.
    */
-  public Outcome post(
-      Subject subject,
-      String head,
-      String key,
-      String threadKey,
-      String text,
-      String replyTo,
-      NoteAnchor anchor) {
+  public record Note(
+      String head, String key, String thread, String text, String replyTo, NoteAnchor anchor) {}
+
+  /** How a post ended and the entries it leaves. */
+  public record Posting(Outcome outcome, List<LedgerEntry> entries) {
+
+    static Posting of(Outcome outcome) {
+      return new Posting(outcome, List.of());
+    }
+  }
+
+  /**
+   * A note on the request for one finding, on the line the anchor names where it names one, or an
+   * answer to {@code replyTo}. Dropped where the request is over, its head is no longer the note's
+   * head, or it can no longer be read. A key the ledger holds, a finding with no diff line, a line
+   * the host refuses, and a finding an open thread of the role's own already says post nothing.
+   */
+  public Posting post(Subject subject, Note note) {
+    if (ledger.request(subject.url()).posted(note.key())) {
+      return Posting.of(Outcome.DUPLICATE);
+    }
     Answer<RequestChange> change = notes.change(subject.project(), subject.url());
-    if (!openAt(change, head)) {
-      return Outcome.DROPPED;
+    if (!openAt(change, note.head())) {
+      return Posting.of(Outcome.DROPPED);
     }
     Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
-      return Outcome.FAILED;
+      return Posting.of(Outcome.FAILED);
     }
-    if (read.facts().get().stream().anyMatch(note -> note.body().contains(MARKER + key))) {
-      remember(subject, key);
-      return Outcome.DUPLICATE;
+    if (read.facts().get().stream().anyMatch(held -> held.body().contains(MARKER + note.key()))) {
+      return held(note);
     }
-    boolean onRequest = replyTo.isBlank();
-    if (onRequest && !anchor.inline()) {
+    boolean onRequest = note.replyTo().isBlank();
+    if (onRequest && !note.anchor().inline()) {
       reportUnposted(subject, "the finding has no line of the diff", "no note is posted");
-      return Outcome.SKIPPED;
+      return Posting.of(Outcome.SKIPPED);
     }
-    if (onRequest && openThreadSays(read.facts().get(), threadKey)) {
-      remember(subject, key);
-      return Outcome.DUPLICATE;
+    if (onRequest && openThreadSays(read.facts().get(), note.thread())) {
+      return held(note);
     }
     Answer<String> posted =
         notes.post(
             subject.project(),
             subject.url(),
-            new NoteDraft(body(text, key, threadKey), replyTo, anchor));
-    return outcomeOf(subject, key, posted, onRequest);
+            new NoteDraft(
+                body(note.text(), note.key(), onRequest ? note.thread() : ""),
+                note.replyTo(),
+                note.anchor()));
+    return outcomeOf(subject, note, posted, onRequest);
   }
 
   private static boolean openAt(Answer<RequestChange> change, String head) {
@@ -86,17 +98,24 @@ public class NotePoster {
         && change.facts().get().state() == RequestState.OPEN;
   }
 
-  private Outcome outcomeOf(Subject subject, String key, Answer<String> posted, boolean onRequest) {
+  private Posting outcomeOf(Subject subject, Note note, Answer<String> posted, boolean onRequest) {
     if (posted.facts().isPresent()) {
-      remember(subject, key);
-      return Outcome.POSTED;
+      return new Posting(Outcome.POSTED, List.of(entry(note)));
     }
     if (onRequest) {
       reportUnposted(subject, posted.failure(), "no note is posted");
-      return Outcome.SKIPPED;
+      return Posting.of(Outcome.SKIPPED);
     }
     reportUnposted(subject, posted.failure(), "the note is tried again on the next read");
-    return Outcome.FAILED;
+    return Posting.of(Outcome.FAILED);
+  }
+
+  private static Posting held(Note note) {
+    return new Posting(Outcome.DUPLICATE, List.of(entry(note)));
+  }
+
+  private static LedgerEntry entry(Note note) {
+    return new LedgerEntry.Posted(note.thread(), note.key());
   }
 
   private static boolean openThreadSays(List<RequestNote> read, String threadKey) {
@@ -133,18 +152,6 @@ public class NotePoster {
   static String body(String text, String key, String threadKey) {
     String thread = threadKey.isBlank() ? "" : "\n<!-- " + THREAD_MARKER + threadKey + " -->";
     return AiLine.TEXT + "\n\n" + text.strip() + "\n\n<!-- " + MARKER + key + " -->" + thread;
-  }
-
-  private void remember(Subject subject, String key) {
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> {
-          List<String> keys = new ArrayList<>(row.keys());
-          keys.add(key);
-          return row.withKeys(keys);
-        });
   }
 
   /** How a post ended; only {@code POSTED} wrote to the host. */

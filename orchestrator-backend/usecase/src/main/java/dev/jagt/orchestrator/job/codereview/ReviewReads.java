@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
-import dev.jagt.orchestrator.job.codereview.request.Subject;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -12,24 +11,23 @@ import org.springframework.stereotype.Component;
 
 /**
  * The model reads of the code reviewer. A read that failed is reported as its job's failure; a
- * third-party read is charged to the request's ledger row.
+ * third-party read comes back with the entry that charges it to the request.
  */
 @Component
 @RequiredArgsConstructor
 public class ReviewReads {
 
   private final RoundReader rounds;
-  private final ReviewLedger ledger;
   private final JobFaults faults;
 
-  Judgement read(Subject subject, RoundReviewer.Round round) {
+  /** A judgement and the entry that charges its read to the request. */
+  record Charged(Judgement judged, LedgerEntry spent) {}
+
+  Charged read(RoundReviewer.Round round) {
     Answer<Judgement> read = rounds.read(round);
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> row.withCostUsd(row.signals().costUsd() + read.usage().costUsd()));
-    return reported(read.facts().orElse(Judgement.failed("the review answered nothing")));
+    return new Charged(
+        reported(read.facts().orElse(Judgement.failed("the review answered nothing"))),
+        new LedgerEntry.Spent(read.usage().costUsd()));
   }
 
   void unread(Answer<?> read) {

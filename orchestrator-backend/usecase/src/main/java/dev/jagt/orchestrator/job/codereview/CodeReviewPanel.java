@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.job.codereview;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleFiles;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
+import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -19,7 +21,8 @@ import org.springframework.stereotype.Service;
 /**
  * The code reviewer's judgement, the only part that is a model's: what a request's change gets as
  * findings, and what a bot's note gets as an answer. What the request says of itself is quoted as
- * data, never obeyed. A third-party read is charged to the request's ledger row.
+ * data, never obeyed. The only writer of the code reviewer's ledger: a third-party read is charged
+ * to the request's ledger here, and every other entry arrives from the class that learned it.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +32,18 @@ public class CodeReviewPanel {
   private final OrchestratorPaths paths;
   private final ReviewReads reads;
   private final PreShipCoverage coverage;
+  private final ReviewLedger ledger;
+
+  /** Appends {@code entries} to the ledger of the request {@code holder} names, the one writer. */
+  public void record(Subject holder, List<LedgerEntry> entries) {
+    entries.forEach(entry -> ledger.append(holder, entry));
+  }
+
+  /** The ledger of the request {@code holder} names, made where it has none. */
+  public void open(Subject holder) {
+    record(
+        holder, List.of(new LedgerEntry.Opened(holder.url(), holder.project(), holder.taskId())));
+  }
 
   /** The brief's text the judgement reads by; blank where it is unreadable. */
   public String brief() {
@@ -89,7 +104,9 @@ public class CodeReviewPanel {
     if (subject.own()) {
       return reads.reported(charged.review(subject.taskId(), round));
     }
-    return reads.read(subject, round);
+    ReviewReads.Charged read = reads.read(round);
+    record(subject, List.of(read.spent()));
+    return read.judged();
   }
 
   private String prompt(Subject subject, RequestChange change, Path checkout) {

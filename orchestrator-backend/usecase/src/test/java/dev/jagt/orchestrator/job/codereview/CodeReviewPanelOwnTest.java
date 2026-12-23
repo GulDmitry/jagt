@@ -58,8 +58,9 @@ class CodeReviewPanelOwnTest {
         new CodeReviewPanel(
                 charged,
                 paths,
-                new ReviewReads(new RoundReader(assistants), ledger, new FakeJobFaults()),
-                coverage)
+                new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
+                coverage,
+                ledger)
             .review(own, RequestChange.defaults(), root, "");
 
     assertThat(judged.findings()).containsExactly(gap);

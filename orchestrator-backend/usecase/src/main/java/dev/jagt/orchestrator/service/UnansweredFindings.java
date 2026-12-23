@@ -1,17 +1,17 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.port.ShipReadiness;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
  * The pre-ship read's findings stay open until the session writes its blocks, and the change is
- * read before it ships, with or without a request. A read that failed, or a reviewer that is off,
- * holds nothing.
+ * read before it ships, with or without a request, as {@link ShipReadiness} says. A read that
+ * failed, or a reviewer that is off, holds nothing.
  */
 @Service
 @RequiredArgsConstructor
@@ -21,10 +21,11 @@ public class UnansweredFindings {
   private final HandBackDue handBackDue;
   private final CodeReviewSettings settings;
   private final WorktreeDiffs changes;
+  private final ShipReadiness readiness;
 
   /** Empty where none awaits an answer or a read; else the sentence a ship is declined with. */
   public Optional<String> awaiting(String taskId) {
-    return stateService.task(taskId).flatMap(task -> answers(task).or(() -> unread(task)));
+    return stateService.task(taskId).flatMap(task -> answers(task).or(() -> unread(taskId, task)));
   }
 
   private Optional<String> answers(TaskState task) {
@@ -40,20 +41,14 @@ public class UnansweredFindings {
                 + " — answer each, then ship");
   }
 
-  private Optional<String> unread(TaskState task) {
+  private Optional<String> unread(String taskId, TaskState task) {
     if (!PreShipRead.due(task) || !settings.load().enabled()) {
       return Optional.empty();
     }
-    return readOrFailed(task, changes.reviewKey(task))
+    return readiness.mayShip(taskId, changes.reviewKey(task))
         ? Optional.empty()
         : Optional.of(
             "the review before the ship has not read this change yet — it reads within a minute,"
                 + " then ship");
-  }
-
-  private static boolean readOrFailed(TaskState task, String tree) {
-    ToldOnce told = task.round().toldOrNone();
-    return told.said(ToldOnce.Kind.PRE_SHIP_TREE, tree)
-        || told.said(ToldOnce.Kind.PRE_SHIP_FAILED, tree);
   }
 }

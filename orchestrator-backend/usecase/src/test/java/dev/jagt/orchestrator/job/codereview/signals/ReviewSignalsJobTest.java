@@ -30,7 +30,7 @@ class ReviewSignalsJobTest {
 
   @Test
   void failedReactionReadWritesNoLine() {
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.ledger().requests()).thenReturn(List.of(world.row()));
     world.listsNothing();
     world.notesAre(world.row().url(), world.onlyOurs());
     when(world.notes().reactions(anyString(), anyString(), anyList()))
@@ -39,36 +39,36 @@ class ReviewSignalsJobTest {
     world.job().run();
 
     verify(recorder, never()).record(any(), any(), any(), any());
-    verify(world.ledger(), never()).update(any(), any(), any(), any());
+    verify(recorder, never()).ended(any(), any());
     assertThat(world.faults().causes()).containsExactly("rate limit exceeded");
   }
 
   @Test
   void requestNoLongerListedIsReadOnceMoreAndItsRowEnds() {
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.ledger().requests()).thenReturn(List.of(world.row()));
     world.listsNothing();
     world.notesAre(world.row().url(), world.noNotes());
 
     world.job().run();
 
-    verify(world.ledger()).update(any(), any(), any(), any());
+    verify(recorder).ended(world.row(), "no longer listed by the host");
   }
 
   @Test
   void rowIsKeptWhenTheListingOfItsProjectFailed() {
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.ledger().requests()).thenReturn(List.of(world.row()));
     when(world.subjects().list()).thenReturn(new ReviewSubjects.Listing(List.of(), Set.of("shop")));
     world.notesAre(world.row().url(), world.noNotes());
 
     world.job().run();
 
-    verify(world.ledger(), never()).update(any(), any(), any(), any());
+    verify(recorder, never()).ended(any(), any());
   }
 
   @ParameterizedTest
   @CsvSource({"MERGED,1", "CLOSED,1", "OPEN,0"})
   void requestStillListedEndsItsRowOnlyWhereTheHostSaysItIsOver(RequestState state, int ends) {
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.ledger().requests()).thenReturn(List.of(world.row()));
     world.listsSubjects(new Subject("shop", world.row().url(), "r", ""));
     world.notesAre(world.row().url(), world.noNotes());
     when(world.notes().change("shop", world.row().url()))
@@ -77,6 +77,6 @@ class ReviewSignalsJobTest {
 
     world.job().run();
 
-    verify(world.ledger(), times(ends)).update(any(), any(), any(), any());
+    verify(recorder, times(ends)).ended(world.row(), "merged or closed on the host");
   }
 }

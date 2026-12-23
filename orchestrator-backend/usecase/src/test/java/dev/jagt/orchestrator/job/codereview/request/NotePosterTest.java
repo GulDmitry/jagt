@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -37,6 +38,7 @@ class NotePosterTest {
 
   @BeforeEach
   void hostHoldsNoNoteAtTheFirstHead() {
+    when(ledger.request(subject.url())).thenReturn(RequestLedger.of(subject.url(), "shop", ""));
     when(notes.change("shop", subject.url())).thenReturn(atFirstHead);
     when(notes.notes("shop", subject.url()))
         .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
@@ -46,12 +48,15 @@ class NotePosterTest {
 
   @Test
   void noteOpensWithTheAiLineAndCarriesItsKey() {
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
     ArgumentCaptor<NoteDraft> draft = ArgumentCaptor.forClass(NoteDraft.class);
     verify(notes).post(any(), any(), draft.capture());
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.POSTED);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.POSTED);
     assertThat(draft.getValue().body())
         .startsWith("AI note: 👍 helps, 👎 does not; reply with what is wrong.")
         .contains("<!-- jagt-review:k1 -->");
@@ -65,10 +70,13 @@ class NotePosterTest {
                 Optional.of(List.of(RequestNote.defaults().withBody("x <!-- jagt-review:k1 -->"))),
                 TokenUsage.NONE));
 
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.DUPLICATE);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.DUPLICATE);
     verify(notes, never()).post(any(), any(), any());
   }
 
@@ -82,16 +90,21 @@ class NotePosterTest {
                 Optional.of(RequestChange.defaults().withHeadSha(head).withState(state)),
                 TokenUsage.NONE));
 
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.DROPPED);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.DROPPED);
     verify(notes, never()).post(any(), any(), any());
   }
 
   @Test
   void noteIsPostedOnTheLineItsAnchorNames() {
-    poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    poster.post(
+        subject,
+        new NotePoster.Note("h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
     ArgumentCaptor<NoteDraft> draft = ArgumentCaptor.forClass(NoteDraft.class);
     verify(notes).post(any(), any(), draft.capture());
@@ -103,19 +116,25 @@ class NotePosterTest {
     when(notes.post(any(), any(), any()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "line is not part of the diff"));
 
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.SKIPPED);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.SKIPPED);
     verify(notes, times(1)).post(any(), any(), any());
   }
 
   @Test
   void findingWithNoDiffLinePostsNoNote() {
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Title is vague", "", new NoteAnchor("", 0, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Title is vague", "", new NoteAnchor("", 0, "h1")));
 
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.SKIPPED);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.SKIPPED);
     verify(notes, never()).post(any(), any(), any());
   }
 
@@ -134,21 +153,50 @@ class NotePosterTest {
                             .withBody("x <!-- jagt-thread:t1 -->"))),
                 TokenUsage.NONE));
 
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1"));
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
 
-    assertThat(outcome).isEqualTo(expected);
-    verify(ledger).update(any(), any(), any(), any());
+    assertThat(posting.outcome()).isEqualTo(expected);
+    assertThat(posting.entries()).containsExactly(new LedgerEntry.Posted("t1", "k1"));
+  }
+
+  @Test
+  void noteWhoseKeyTheLedgerHoldsReachesNoHost() {
+    when(ledger.request(subject.url()))
+        .thenReturn(
+            new RequestLedger(
+                subject.url(), "shop", "", List.of(new LedgerEntry.Posted("t1", "k1"))));
+
+    NotePoster.Posting posting =
+        poster.post(
+            subject,
+            new NotePoster.Note(
+                "h1", "k1", "t1", "Null here", "", new NoteAnchor("A.java", 11, "h1")));
+
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.DUPLICATE);
+    assertThat(posting.entries()).isEmpty();
+    verifyNoInteractions(notes);
+  }
+
+  @Test
+  void answerLeavesAPostedEntryOnTheHostThreadItAnswers() {
+    NotePoster.Posting posting =
+        poster.post(subject, new NotePoster.Note("h1", "k2", "T9", "Done", "31", NoteAnchor.NONE));
+
+    assertThat(posting.entries()).containsExactly(new LedgerEntry.Posted("T9", "k2"));
   }
 
   @Test
   void replyInsideThreadIsPostedWithoutLine() {
-    NotePoster.Outcome outcome =
-        poster.post(subject, "h1", "k1", "", "Done", "31", NoteAnchor.NONE);
+    NotePoster.Posting posting =
+        poster.post(subject, new NotePoster.Note("h1", "k1", "T9", "Done", "31", NoteAnchor.NONE));
 
     ArgumentCaptor<NoteDraft> draft = ArgumentCaptor.forClass(NoteDraft.class);
     verify(notes).post(any(), any(), draft.capture());
-    assertThat(outcome).isEqualTo(NotePoster.Outcome.POSTED);
+    assertThat(posting.outcome()).isEqualTo(NotePoster.Outcome.POSTED);
     assertThat(draft.getValue().body()).doesNotContain("jagt-thread");
   }
 }
