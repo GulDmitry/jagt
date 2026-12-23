@@ -66,9 +66,11 @@ public record RoundTrail(
     return !rounds.isEmpty() && rounds.getLast().key().sameAs(key) && !key.red();
   }
 
-  /** A known key that the last round did not carry. */
+  /** A thread's newest note that the last round did not carry; a head or a failing job is none. */
   public boolean newNotes(RoundKey key) {
-    return key.known() && (rounds.isEmpty() || !rounds.getLast().key().sameAs(key));
+    Set<String> last =
+        rounds.isEmpty() ? Set.of() : new HashSet<>(rounds.getLast().key().noteIds());
+    return key.noteIds().stream().anyMatch(id -> !last.contains(id));
   }
 
   /**
