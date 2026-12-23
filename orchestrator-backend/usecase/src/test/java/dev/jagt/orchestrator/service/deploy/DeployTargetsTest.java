@@ -94,7 +94,7 @@ class DeployTargetsTest {
   }
 
   @Test
-  void stillNamesALandedTargetWhoseRequestMergedAfterItsDeploy() {
+  void stillNamesOneLandedTargetWhoseRequestMergedAfterItsDeploy() {
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
     TaskState task =
@@ -137,7 +137,7 @@ class DeployTargetsTest {
   }
 
   @Test
-  void isDeployableWhereAnOpenRepositoryNamesADeployBranch() {
+  void isDeployableWhereAnOpenRepositoryNamesOneDeployBranch() {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()

@@ -416,7 +416,7 @@ class WorktreeChangesTest {
     }
 
     @Test
-    void shipsWhereMergedRequestsWorktreeHoldsACommitBeyondItsTarget() {
+    void shipsWhereMergedRequestsWorktreeHoldsOneCommitBeyondItsTarget() {
       when(configService.project("specs"))
           .thenReturn(new ProjectConfig("/specs", "origin/main", "dev", List.of()));
       when(branchPosition.aheadOfTarget(Path.of("/specs"), Path.of("/wt-specs"), "main"))

@@ -180,7 +180,7 @@ public class FlowEngine {
             .withNothingToShip(Facts.nothingToShip(task)),
         sources
             .configured()
-            .apply(task)
+            .of(task)
             .withScenarios(
                 capabilities.of(TaskAction.SCENARIOS).map(TaskCapability::offered).orElse(false))
             .withShellEscape(

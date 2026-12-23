@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator;
 
+import dev.jagt.orchestrator.flow.ConfiguredReach;
 import dev.jagt.orchestrator.flow.FactSources;
 import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.FlowRules;
@@ -22,6 +23,14 @@ import org.springframework.context.annotation.Configuration;
 public class FlowEngineWiring {
 
   @Bean
+  public ConfiguredReach configuredReach(ConfigService config, DeployTargets deployTargets) {
+    return task ->
+        Facts.Reach.defaults()
+            .withRequireApproval(config.load().deploy().requireApprovalOrDefault())
+            .withUndeployable(deployTargets.undeployable(task));
+  }
+
+  @Bean
   public FactSources factSources(
       AgentPresence agents,
       RequestlessShip requestless,
@@ -29,19 +38,9 @@ public class FlowEngineWiring {
       MergedRefresh merged,
       CurrentOrigin origin,
       UnansweredFindings findings,
-      ConfigService config,
-      DeployTargets deployTargets) {
+      ConfiguredReach configured) {
     return new FactSources(
-        agents,
-        requestless,
-        trust,
-        merged,
-        origin,
-        findings::awaiting,
-        task ->
-            Facts.Reach.defaults()
-                .withRequireApproval(config.load().deploy().requireApprovalOrDefault())
-                .withUndeployable(deployTargets.undeployable(task)));
+        agents, requestless, trust, merged, origin, findings::awaiting, configured);
   }
 
   @Bean

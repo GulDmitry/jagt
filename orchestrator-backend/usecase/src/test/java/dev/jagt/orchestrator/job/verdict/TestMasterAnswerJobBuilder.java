@@ -1,14 +1,11 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.job.TestTaskTurnsBuilder;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -39,9 +36,7 @@ public record TestMasterAnswerJobBuilder(@Nullable List<String> mine) {
         config,
         new MasterAsker(state, panel, answers),
         answers,
-        new TaskTurns(
-            state,
-            Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
-            new Checkers(new TaskChart(Composition.builtIn()))));
+        TestTaskTurnsBuilder.taskTurns()
+            .build(state, Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)));
   }
 }
