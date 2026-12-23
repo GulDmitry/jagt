@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -129,7 +130,7 @@ class AutoReviewSchedulerTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .standing(sb -> sb.history(moves))
             .round(rb ->
                 rb.autoReview(true)

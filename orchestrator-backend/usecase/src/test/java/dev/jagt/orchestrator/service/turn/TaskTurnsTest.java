@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -87,7 +88,7 @@ class TaskTurnsTest {
   void theHostHoldsApprovedRequestWhileItsChecksRunWhereTheMasterDeploys() {
     TaskState approved =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withChecks(c -> c.toBuilder().pipelineStatus("running").build());
 

@@ -15,8 +15,10 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,7 +41,10 @@ class MasterClaimsTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://gitlab.example/g/p/-/merge_requests/7")
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", root.toString())
+                        .withMrUrl("https://gitlab.example/g/p/-/merge_requests/7")))
             .build());
 
     claims.waitingOnItsRequest("ABC-1", "https://gitlab.example/g/p/-/merge_requests/7");

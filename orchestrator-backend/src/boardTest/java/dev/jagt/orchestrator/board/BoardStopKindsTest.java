@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,7 @@ class BoardStopKindsTest extends BoardPageContext {
         .putTask(
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                .mrUrl("https://host.example/mr/7")
+                .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
                 .work(wb ->
                     wb.stop(
                         new TaskStop(
@@ -68,7 +69,7 @@ class BoardStopKindsTest extends BoardPageContext {
         .putTask(
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                .mrUrl("https://host.example/mr/7")
+                .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
                 .work(wb ->
                     wb.stop(
                         new TaskStop(
@@ -87,7 +88,9 @@ class BoardStopKindsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-42",
-            alphaTask("ABC-42", TaskStatus.CI_FAILED).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-42", TaskStatus.CI_FAILED)
+                .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
+                .build());
     getState()
         .putTask(
             "ABC-43",

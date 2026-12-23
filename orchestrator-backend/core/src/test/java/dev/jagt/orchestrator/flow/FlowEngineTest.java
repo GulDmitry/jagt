@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -375,7 +376,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
@@ -453,7 +454,9 @@ class FlowEngineTest {
     @Test
     void refusesDeployOfReviewedRequestNamingTheKeyWhereApprovalIsRequired() {
       TaskState reviewed =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://host/1").build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
+              .build();
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1")).thenReturn(Optional.of(reviewed));
       FlowEngine engine =
@@ -503,7 +506,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .build()));
       RuntimeException cause = new RuntimeException("push rejected");
       FlowEngine engine =
@@ -543,7 +546,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .work(wb ->
                           wb.deployment(
                               new Deployment(

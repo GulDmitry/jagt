@@ -45,7 +45,7 @@ record StoredTask(
         placement.repos() == null ? List.of() : placement.repos(),
         migratedStanding(),
         ticket,
-        migratedRound(),
+        round.migrated(unmigrated.loop() == null ? null : unmigrated.loop().asTrail()),
         checks.read(unmigrated.pipelineUnread()),
         gate,
         migratedWork());
@@ -63,18 +63,6 @@ record StoredTask(
         history == null ? List.of() : history,
         beats == null ? Map.of() : beats,
         standing.pending());
-  }
-
-  private Round migratedRound() {
-    return new Round(
-        round.mrCreatedAt(),
-        round.requestOpenedAt(),
-        round.lastPolledAt(),
-        round.autoReview(),
-        round.approved(),
-        round.told(),
-        Loop.trail(round.trail(), unmigrated.loop()),
-        round.untaken());
   }
 
   private Work migratedWork() {
@@ -128,8 +116,8 @@ record StoredTask(
 
   record Loop(List<RoundTrail.Round> rounds, long since, @Nullable TaskStop stop) {
 
-    static @Nullable RoundTrail trail(@Nullable RoundTrail trail, @Nullable Loop loop) {
-      return trail != null || loop == null ? trail : new RoundTrail(loop.rounds(), loop.since());
+    RoundTrail asTrail() {
+      return new RoundTrail(rounds, since);
     }
 
     static @Nullable TaskStop stop(@Nullable TaskStop stop, @Nullable Loop loop) {

@@ -16,10 +16,12 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -73,7 +75,10 @@ class AgentStatusReportsPollingTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .mrUrl("https://gitlab.example/g/p/-/merge_requests/1")
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", "/wt")
+                        .withMrUrl("https://gitlab.example/g/p/-/merge_requests/1")))
             .ticket(tb -> tb.alias("a1"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -111,7 +116,7 @@ class AgentStatusReportsPollingTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .ticket(tb -> tb.alias("a1"))
             .round(rb -> rb.mrCreatedAt(lastRound).lastPolledAt(lastRound))
             .build());
@@ -128,7 +133,7 @@ class AgentStatusReportsPollingTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .ticket(tb -> tb.alias("a1"))
             .round(rb -> rb.mrCreatedAt(lastRound))
             .build());
@@ -144,7 +149,7 @@ class AgentStatusReportsPollingTest {
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .ticket(tb -> tb.alias("a1"))
             .work(wb ->
                 wb.stop(

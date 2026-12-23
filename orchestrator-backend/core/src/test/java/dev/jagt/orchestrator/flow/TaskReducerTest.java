@@ -479,7 +479,7 @@ class TaskReducerTest {
       TaskState shipped =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withMrUrl("https://host/mr/571", 1_000)
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1_000))
               .withWork(w ->
                   w.withStop(
                       new TaskStop(
@@ -489,7 +489,9 @@ class TaskReducerTest {
                       RoundTrail.none()
                           .withRound(new RoundTrail.Round(1, 4, "a", RoundKey.stored("")))));
 
-      TaskState reopened = STOPS.relinked(shipped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened =
+          STOPS.relinked(
+              shipped.withRequests(r -> r.withMrUrl("https://host/mr/573", 3_000)), 3_000);
 
       assertThat(reopened.work().stopped()).isFalse();
       assertThat(reopened.round().trailOrNone()).isEqualTo(RoundTrail.liftedAt(3_000));
@@ -500,13 +502,15 @@ class TaskReducerTest {
       TaskState stopped =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withMrUrl("https://host/mr/571", 1_000)
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1_000))
               .withWork(w ->
                   w.withStop(
                       new TaskStop(
                           TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)));
 
-      TaskState again = STOPS.relinked(stopped.withMrUrl("https://host/mr/571", 3_000), 3_000);
+      TaskState again =
+          STOPS.relinked(
+              stopped.withRequests(r -> r.withMrUrl("https://host/mr/571", 3_000)), 3_000);
 
       assertThat(again.work().stop()).isEqualTo(stopped.work().stop());
     }
@@ -516,12 +520,14 @@ class TaskReducerTest {
       TaskState stopped =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withMrUrl("https://host/mr/571", 1_000)
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1_000))
               .withWork(w ->
                   w.withStop(
                       new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running")));
 
-      TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened =
+          STOPS.relinked(
+              stopped.withRequests(r -> r.withMrUrl("https://host/mr/573", 3_000)), 3_000);
 
       assertThat(reopened.work().stop()).isEqualTo(stopped.work().stop());
     }
@@ -534,13 +540,15 @@ class TaskReducerTest {
       TaskState stopped =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withMrUrl("https://host/mr/571", 1_000)
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1_000))
               .withWork(w ->
                   w.withStop(
                       new TaskStop(trigger, 2, "evidence")
                           .countedOn(List.of("https://host/mr/571"))));
 
-      TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened =
+          STOPS.relinked(
+              stopped.withRequests(r -> r.withMrUrl("https://host/mr/573", 3_000)), 3_000);
 
       assertThat(reopened.work().stopped()).isFalse();
     }

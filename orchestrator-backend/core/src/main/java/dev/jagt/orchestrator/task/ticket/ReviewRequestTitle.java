@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.task.review;
+package dev.jagt.orchestrator.task.ticket;
 
 import org.jspecify.annotations.Nullable;
 

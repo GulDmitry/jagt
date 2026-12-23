@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -57,7 +58,10 @@ public final class FakeFaultWorld implements AutoCloseable {
         scene.task().id(),
         TaskStateBuilder.of(
                 scene.task().project(), root.resolve("wt").toString(), TaskStatus.CI_POLLING)
-            .mrUrl(scene.task().request())
+            .repos(
+                List.of(
+                    TaskRepo.of(scene.task().project(), root.resolve("wt").toString())
+                        .withMrUrl(scene.task().request())))
             .standing(sb -> sb.lastActiveAt(scene.trace().startedAt()))
             .round(rb -> rb.autoReview(true))
             .build());

@@ -103,6 +103,8 @@ final class ReducerDoorRules {
         .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.TaskStateBuilder")
         .and()
         .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.repo.Repos")
+        .and()
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.review.Requests")
         .should()
         .callMethodWhere(
             calling(

@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.nio.file.Files;
@@ -97,7 +98,7 @@ class TaskViewsTest {
     void listsEachTaskOnOneLineWithItsAliasAndLegalVerbsButNotItsHistory() {
       TaskState task =
           TaskStateBuilder.of("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
-              .mrUrl("https://host/mr/7")
+              .repos(List.of(TaskRepo.of("alpha", "/wt/ABC-1").withMrUrl("https://host/mr/7")))
               .standing(sb ->
                   sb.message("ready")
                       .history(

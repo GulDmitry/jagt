@@ -103,12 +103,12 @@ class TaskStopsTest {
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
-              .withMrUrl("https://host/mr/571", 1));
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1)));
       state.putTask(
           "ABC-43",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
-              .withMrUrl("https://host/mr/572", 1));
+              .withRequests(r -> r.withMrUrl("https://host/mr/572", 1)));
 
       stops.stop("ABC-42", TaskStop.Trigger.SHIPS, "4 ships");
       stops.stop("ABC-43", TaskStop.Trigger.ROUNDS, "3 rounds");

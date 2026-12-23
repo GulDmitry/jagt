@@ -47,7 +47,7 @@ class TaskViewTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             watch,
@@ -230,7 +230,7 @@ class TaskViewTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl(hostile)
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl(hostile)))
                 .ticket(tb -> tb.ticketUrl(hostile))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),

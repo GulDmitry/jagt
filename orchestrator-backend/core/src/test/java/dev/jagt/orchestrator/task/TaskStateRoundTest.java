@@ -16,11 +16,11 @@ class TaskStateRoundTest {
     void opensNewPollingWindowForEveryRoundShippedOntoTheSameRequest() {
       TaskState polling =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("https://host/mr/9")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/9")))
               .round(rb -> rb.mrCreatedAt(1_000L).lastPolledAt(9_000L))
               .build();
 
-      TaskState round = polling.withReviewRound("https://host/mr/9", 2_000L);
+      TaskState round = polling.withRequests(r -> r.withReviewRound("https://host/mr/9", 2_000L));
 
       assertThat(round.round().mrCreatedAt()).isEqualTo(2_000L);
       assertThat(round.round().lastPolledAt()).isZero();
@@ -31,7 +31,7 @@ class TaskStateRoundTest {
     void keepsKnownRequestAgeWhenReadCannotSayWhenItWasOpened() {
       TaskState stamped =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("http://mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
               .round(rb -> rb.requestOpenedAt(1_700_000_000_000L))
               .build();
 
@@ -43,14 +43,22 @@ class TaskStateRoundTest {
     void datesRequestItJustOpenedByTheClockInsteadOfLeavingTheAgeBlank() {
       TaskState stamped =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .mrUrl("http://mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
               .round(rb -> rb.requestOpenedAt(1_700_000_000_000L))
               .build();
 
-      long opened = stamped.withMrUrl("http://mr/2", 1_700_000_005_000L).round().requestOpenedAt();
+      long opened =
+          stamped
+              .withRequests(r -> r.withMrUrl("http://mr/2", 1_700_000_005_000L))
+              .round()
+              .requestOpenedAt();
 
       assertThat(opened).isEqualTo(1_700_000_005_000L);
-      assertThat(stamped.withMrUrl("http://mr/1", 1_700_000_005_000L).round().requestOpenedAt())
+      assertThat(
+              stamped
+                  .withRequests(r -> r.withMrUrl("http://mr/1", 1_700_000_005_000L))
+                  .round()
+                  .requestOpenedAt())
           .isEqualTo(1_700_000_000_000L);
     }
 
@@ -100,8 +108,9 @@ class TaskStateRoundTest {
               .build();
 
       TaskState shipped =
-          task.withReviewRound("php", "https://host/php/mr/1", 2_000)
-              .withReviewRound("java", "https://host/java/mr/2", 2_000);
+          task.withRequests(r ->
+              r.withReviewRound("php", "https://host/php/mr/1", 2_000)
+                  .withReviewRound("java", "https://host/java/mr/2", 2_000));
 
       assertThat(shipped.placement().repo("php").orElseThrow().mrUrl())
           .isEqualTo("https://host/php/mr/1");
@@ -133,12 +142,13 @@ class TaskStateRoundTest {
     void keepsWhatWasReadWhenTheLinkHasNotChanged() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .mrUrl("https://host/mr/1")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/1")))
               .round(rb -> rb.approved(true))
               .build()
               .withChecks(c -> c.toBuilder().pipelineStatus("success").build());
 
-      assertThat(task.withMrUrl("https://host/mr/1", 2_000).round().approved()).isTrue();
+      assertThat(task.withRequests(r -> r.withMrUrl("https://host/mr/1", 2_000)).round().approved())
+          .isTrue();
     }
 
     @Test
@@ -149,8 +159,9 @@ class TaskStateRoundTest {
               .build();
 
       TaskState shipped =
-          task.withReviewRound(
-              Map.of("php", "https://host/php/mr/1", "java", "https://host/java/mr/2"), 2_000);
+          task.withRequests(r ->
+              r.withReviewRound(
+                  Map.of("php", "https://host/php/mr/1", "java", "https://host/java/mr/2"), 2_000));
 
       assertThat(shipped.placement().repo("php").orElseThrow().mrUrl())
           .isEqualTo("https://host/php/mr/1");
@@ -166,7 +177,9 @@ class TaskStateRoundTest {
               .repos(List.of(TaskRepo.of("php", "/wt/php"), TaskRepo.of("java", "/wt/java")))
               .build();
 
-      TaskState shipped = task.withReviewRound(Map.of("java", "https://host/java/mr/2"), 2_000);
+      TaskState shipped =
+          task.withRequests(
+              r -> r.withReviewRound(Map.of("java", "https://host/java/mr/2"), 2_000));
 
       assertThat(shipped.placement().repo("php").orElseThrow().mrUrl()).isNull();
       assertThat(shipped.placement().repo("java").orElseThrow().mrUrl())
@@ -179,7 +192,7 @@ class TaskStateRoundTest {
     void leavesTheTaskAloneWhenShipLandedInNoRepository() {
       TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-      assertThat(task.withReviewRound(Map.of(), 2_000)).isSameAs(task);
+      assertThat(task.withRequests(r -> r.withReviewRound(Map.of(), 2_000))).isSameAs(task);
     }
   }
 }

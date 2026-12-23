@@ -30,7 +30,7 @@ class RoundReadingIdsTest {
 
   private final TaskState oneRepository =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-          .mrUrl("http://mr/1")
+          .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
           .ticket(tb -> tb.alias("a1"))
           .build();
   private final TaskState bothRepos =

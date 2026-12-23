@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -129,7 +130,7 @@ class HumanWaitRecorderTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 

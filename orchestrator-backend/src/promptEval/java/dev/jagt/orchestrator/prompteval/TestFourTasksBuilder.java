@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -23,17 +24,26 @@ public record TestFourTasksBuilder() {
         "ABC-42",
         TaskStateBuilder.of(
                 "shop", workspace.resolve("ABC-42").toString(), TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://example.invalid/shop/merge_requests/1")
+            .repos(
+                List.of(
+                    TaskRepo.of("shop", workspace.resolve("ABC-42").toString())
+                        .withMrUrl("https://example.invalid/shop/merge_requests/1")))
             .ticket(tb -> tb.alias("a1").title("Login form rejects a valid e-mail"))
             .build(),
         "ABC-7",
         TaskStateBuilder.of("shop", workspace.resolve("ABC-7").toString(), TaskStatus.CI_POLLING)
-            .mrUrl("https://example.invalid/shop/merge_requests/2")
+            .repos(
+                List.of(
+                    TaskRepo.of("shop", workspace.resolve("ABC-7").toString())
+                        .withMrUrl("https://example.invalid/shop/merge_requests/2")))
             .ticket(tb -> tb.alias("a2").title("Cart total ignores the discount"))
             .build(),
         "ABC-15",
         TaskStateBuilder.of("shop", workspace.resolve("ABC-15").toString(), TaskStatus.DEPLOYED)
-            .mrUrl("https://example.invalid/shop/merge_requests/3")
+            .repos(
+                List.of(
+                    TaskRepo.of("shop", workspace.resolve("ABC-15").toString())
+                        .withMrUrl("https://example.invalid/shop/merge_requests/3")))
             .ticket(tb -> tb.alias("a3").title("Checkout times out on a slow network"))
             .work(wb ->
                 wb.deployment(

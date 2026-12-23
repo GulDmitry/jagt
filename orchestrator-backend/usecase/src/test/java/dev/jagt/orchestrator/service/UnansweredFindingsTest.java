@@ -8,9 +8,11 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,7 +44,7 @@ class UnansweredFindingsTest {
   void namesTheFindingsAwaitingTheSessionsBlockOnTaskThatHoldsRequest() {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://host/mr/9")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/9")))
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.of(relayed));
@@ -55,7 +57,7 @@ class UnansweredFindingsTest {
   void declinesTheShipOfTaskThatHoldsRequestUntilTheReviewReadItsTree() {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .mrUrl("https://host/mr/9")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/mr/9")))
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.empty());

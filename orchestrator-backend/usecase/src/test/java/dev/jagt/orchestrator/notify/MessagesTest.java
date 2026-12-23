@@ -65,8 +65,9 @@ class MessagesTest {
                 Phase.BUILD, Owner.YOU, Attention.REQUIRED, "read the plan", List.of(), null, "h"));
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
-            .repos(List.of(TaskRepo.of("api", "/wt/ABC-42-api")))
-            .mrUrl("https://host.example/mr/1")
+            .repos(
+                List.of(
+                    TaskRepo.of("api", "/wt/ABC-42-api").withMrUrl("https://host.example/mr/1")))
             .standing(sb ->
                 sb.message("first line\nsecond line\n \n")
                     .history(

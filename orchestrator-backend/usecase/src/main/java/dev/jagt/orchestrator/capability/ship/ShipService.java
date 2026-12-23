@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.RepoChange;
-import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
+import dev.jagt.orchestrator.task.ticket.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.LinkedHashMap;
 import java.util.List;

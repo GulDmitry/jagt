@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,7 @@ class MergedReadJobTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withRepos(r -> r.withMerged("proj", true)));
     ConfigService config = mock(ConfigService.class);
@@ -70,7 +71,7 @@ class MergedReadJobTest {
     MergedRequests merged = mock(MergedRequests.class);
     TaskState done =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-            .mrUrl("http://mr/1")
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
             .build()
             .withRepos(r -> r.withMerged("proj", true));
 

@@ -66,7 +66,7 @@ class PointCatalogueTest {
     void approvedRoundStandsAtApprovedKeyedByRequestsAndTip() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-              .mrUrl("https://host/a/3")
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("https://host/a/3")))
               .round(rb -> rb.approved(true))
               .build()
               .withChecks(c -> c.toBuilder().checksTip("abc").build());

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -52,7 +53,7 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
                 .build()
                 .withChecks(c ->
                     c.toBuilder().pipelineStatus(pipeline).unverified(List.of("lint")).build()),
@@ -120,7 +121,7 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
                 .build()
                 .withChecks(c ->
                     c.toBuilder().pipelineStatus("failed").infraRetries(List.of(retry)).build()),
@@ -140,7 +141,7 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
                 .build()
                 .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()),
             RoundState.of(AgentReport.PLAIN, false),
@@ -191,7 +192,8 @@ class TaskViewChecksAndWaitsTest {
   void namesReviewedTaskMergedWhenEveryRequestOfItIs() {
     TaskState merged =
         TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED)
-            .mrUrl("https://host/x/-/merge_requests/1")
+            .repos(
+                List.of(TaskRepo.of("api", "/wt").withMrUrl("https://host/x/-/merge_requests/1")))
             .build()
             .withRepos(r -> r.withMerged("api", true));
 

@@ -59,8 +59,9 @@ class ForeignLinksTest {
   @Test
   void clearsOnlyTheRequestsTheirRemotesDoNotHold() {
     TaskState linked =
-        task.withMrUrl("proj", "https://host/other/proj/-/merge_requests/9", 1L)
-            .withMrUrl("web", "https://host/web/-/merge_requests/3", 1L);
+        task.withRequests(r ->
+            r.withMrUrl("proj", "https://host/other/proj/-/merge_requests/9", 1L)
+                .withMrUrl("web", "https://host/web/-/merge_requests/3", 1L));
 
     TaskState cleared = ForeignLinks.cleared(linked);
 
