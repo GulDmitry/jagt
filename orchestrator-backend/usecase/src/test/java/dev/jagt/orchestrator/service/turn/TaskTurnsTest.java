@@ -83,7 +83,9 @@ class TaskTurnsTest {
             .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build());
 
-    state.reduce("ABC-42", TaskTurns::closed);
+    state.reduce(
+        "ABC-42",
+        (reducer, task) -> reducer.turns().turnClosed(task, task.standing().lastActiveAt()));
 
     assertThat(state.task("ABC-42").orElseThrow().gate().planGate()).isEqualTo(PlanGate.CLOSED);
   }

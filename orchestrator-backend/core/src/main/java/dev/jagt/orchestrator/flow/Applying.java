@@ -7,12 +7,10 @@ import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
-import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** One effect written onto the task it lands on. */
@@ -53,30 +51,6 @@ final class Applying {
     List<InfraRetry> all = new ArrayList<>(kept);
     all.add(retry);
     return all;
-  }
-
-  static TaskState linked(TaskState task, TaskEffect.LinksRequests links, long now) {
-    if (links.byProject().isEmpty()) {
-      return links.newRound()
-          ? task.withRequests(r -> r.withReviewRound(links.url(), now)).withStanding(active(now))
-          : task.withRequests(r -> r.withMrUrl(links.url(), now));
-    }
-    return links.newRound()
-        ? withRound(task, links, now)
-        : task.withRequests(r -> r.withMrUrls(links.byProject(), now));
-  }
-
-  private static TaskState withRound(TaskState task, TaskEffect.LinksRequests links, long now) {
-    TaskState linked = task.withRequests(r -> r.withReviewRound(links.byProject(), now));
-    boolean landed =
-        task.repos().stream()
-            .anyMatch(
-                repo -> repo.project() != null && links.byProject().containsKey(repo.project()));
-    return landed ? linked.withStanding(active(now)) : linked;
-  }
-
-  private static UnaryOperator<Standing> active(long now) {
-    return standing -> standing.toBuilder().lastActiveAt(now).build();
   }
 
   private static TaskState declined(
@@ -128,7 +102,7 @@ final class Applying {
       case TaskEffect.Places places -> placed(task, places);
       case TaskEffect.LeavesRepo leaves -> task.withRepos(r -> r.withoutRepo(leaves.project()));
       case TaskEffect.Written written -> Writing.apply(task, written);
-      case TaskEffect.LinksRequests links -> linked(task, links, now);
+      case TaskEffect.LinksRequests links -> Linking.linked(task, links, now);
       case TaskEffect.MergesRequest merges ->
           task.withRepos(r -> r.withMerged(merges.project(), merges.merged()));
       case TaskEffect.MergesRequestByHost merges ->

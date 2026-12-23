@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
+import static dev.jagt.orchestrator.capability.done.TestSpentTaskBuilder.spentTask;
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
@@ -8,7 +9,6 @@ import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.capability.done.FinishedArtifacts.Kept;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -25,14 +25,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
 class FinishedArtifactsTest {
-
   @TempDir private Path root;
 
   private OrchestratorPaths paths;
@@ -46,7 +45,7 @@ class FinishedArtifactsTest {
   void finishedTaskWithAnEmptyWorktree() throws Exception {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    config = configService().withRoot(root).build(mock(AgentTranscript.class));
+    config = configService().withRoot(root).build(mock());
     worktree = root.resolve("ABC-42-proj");
     Files.createDirectories(worktree);
     task =
@@ -58,8 +57,6 @@ class FinishedArtifactsTest {
     artifacts =
         new FinishedArtifacts(
             state,
-            paths.layout(),
-            clock,
             new JsonMapper(),
             new ArchivedTranscripts(config),
             new ArchiveTrimming(paths.layout(), clock, config, mock(Reach.class)));
@@ -127,7 +124,7 @@ class FinishedArtifactsTest {
   void namesTheSnapshotItKept() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
 
-    Optional<Kept> kept = artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
+    var kept = artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
 
     assertThat(kept.map(Kept::snapshot)).contains(root.resolve("archive/261028-101530-ABC-42"));
   }
@@ -168,8 +165,6 @@ class FinishedArtifactsTest {
     Clock afternoon = Clock.fixed(Instant.parse("2026-10-28T15:00:00Z"), ZoneOffset.UTC);
     new FinishedArtifacts(
             state,
-            paths.layout(),
-            morning,
             new JsonMapper(),
             new ArchivedTranscripts(config),
             new ArchiveTrimming(paths.layout(), morning, config, mock(Reach.class)))
@@ -178,8 +173,6 @@ class FinishedArtifactsTest {
 
     new FinishedArtifacts(
             state,
-            paths.layout(),
-            afternoon,
             new JsonMapper(),
             new ArchivedTranscripts(config),
             new ArchiveTrimming(paths.layout(), afternoon, config, mock(Reach.class)))
@@ -202,81 +195,80 @@ class FinishedArtifactsTest {
     assertThat(root.resolve("archive/261028-101530-ABC-42/plan.md")).exists();
   }
 
-  @Test
-  void copiesTheSessionLogBesideTheSnapshotAndNamesTheCopyWhenRetentionIsSet() throws Exception {
-    Files.writeString(
-        root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 30\n");
-    Path log = Files.writeString(root.resolve("first.jsonl"), "the first session");
-    TaskState spent =
-        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
-            .gate(gb ->
-                gb.agentSpend(
-                    new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), Map.of(log.toString(), 9L))))
-            .build();
-    state.putTask("ABC-42", spent);
+  @Nested
+  class SessionLogs {
+    private Path log;
+    private TaskState spent;
 
-    Optional<Kept> kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
+    @BeforeEach
+    void taskWithOneSessionLog() throws Exception {
+      log = Files.writeString(root.resolve("first.jsonl"), "the first session");
+      spent =
+          spentTask()
+              .withWorktree(worktree.toString())
+              .withSessionLogs(Map.of(log.toString(), 9L))
+              .build();
+      state.putTask("ABC-42", spent);
+    }
 
-    Path copy = root.resolve("archive/261028-101530-ABC-42/transcripts/01-first.jsonl");
-    assertThat(copy).hasContent("the first session");
-    assertThat(kept.orElseThrow().record().transcripts()).containsExactly(copy.toString());
-    assertThat(root.resolve("archive/261028-101530-ABC-42/finished.json"))
-        .content()
-        .contains(copy.toString());
-  }
+    @Test
+    void copiesTheSessionLogBesideTheSnapshotAndNamesTheCopyWhenRetentionIsSet() throws Exception {
+      Files.writeString(
+          root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 30\n");
 
-  @Test
-  void copiesEverySessionLogOfTaskUnderItsOwnNameWhenRetentionIsSet() throws Exception {
-    Files.writeString(
-        root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 30\n");
-    Path first = Files.writeString(root.resolve("first.jsonl"), "one");
-    Path second = Files.writeString(root.resolve("second.jsonl"), "two");
-    TaskState spent =
-        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
-            .gate(gb ->
-                gb.agentSpend(
-                    new AgentSpend(
-                        TokenUsage.ofCall(30, 5, 20, 2.0),
-                        Map.of(first.toString(), 9L, second.toString(), 4L))))
-            .build();
-    state.putTask("ABC-42", spent);
+      var kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
 
-    Optional<Kept> kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
+      Path copy = root.resolve("archive/261028-101530-ABC-42/transcripts/01-first.jsonl");
+      assertThat(copy).hasContent("the first session");
+      assertThat(kept.orElseThrow().record().transcripts()).containsExactly(copy.toString());
+      assertThat(root.resolve("archive/261028-101530-ABC-42/finished.json"))
+          .content()
+          .contains(copy.toString());
+    }
 
-    assertThat(kept.orElseThrow().record().transcripts())
-        .hasSize(2)
-        .doesNotHaveDuplicates()
-        .allSatisfy(copy -> assertThat(Path.of(copy)).isRegularFile());
-  }
+    @Test
+    void copiesEverySessionLogOfTaskUnderItsOwnNameWhenRetentionIsSet() throws Exception {
+      Files.writeString(
+          root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 30\n");
+      Path first = Files.writeString(root.resolve("first.jsonl"), "one");
+      Path second = Files.writeString(root.resolve("second.jsonl"), "two");
+      TaskState spent =
+          spentTask()
+              .withWorktree(worktree.toString())
+              .withSessionLogs(Map.of(first.toString(), 9L, second.toString(), 4L))
+              .build();
+      state.putTask("ABC-42", spent);
 
-  @Test
-  void copiesNoSessionLogWhileRetentionIsUnset() throws Exception {
-    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
-    Path log = Files.writeString(root.resolve("first.jsonl"), "the first session");
-    TaskState spent =
-        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
-            .gate(gb ->
-                gb.agentSpend(
-                    new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), Map.of(log.toString(), 9L))))
-            .build();
-    state.putTask("ABC-42", spent);
+      var kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
 
-    Optional<Kept> kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
+      assertThat(kept.orElseThrow().record().transcripts())
+          .hasSize(2)
+          .doesNotHaveDuplicates()
+          .allSatisfy(copy -> assertThat(Path.of(copy)).isRegularFile());
+    }
 
-    assertThat(root.resolve("archive/261028-101530-ABC-42/transcripts")).doesNotExist();
-    assertThat(kept.orElseThrow().record().transcripts()).containsExactly(log.toString());
-  }
+    @Test
+    void copiesNoSessionLogWhileRetentionIsUnset() throws Exception {
+      Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
 
-  @Test
-  void dropsAnOlderZipBeforeAnySnapshotOncePastTheByteBudget() throws Exception {
-    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    maxMegabytes: 1\n");
-    Files.createDirectories(root.resolve("archive/260101-000000-ABC-1"));
-    Files.write(root.resolve("archive/260101-000000-ABC-1/plan.md"), new byte[400 * 1024]);
-    Files.write(root.resolve("archive/archive-20250101-0000.zip"), new byte[700 * 1024]);
+      var kept = artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));
 
-    artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
+      assertThat(root.resolve("archive/261028-101530-ABC-42/transcripts")).doesNotExist();
+      assertThat(kept.orElseThrow().record().transcripts()).containsExactly(log.toString());
+    }
 
-    assertThat(root.resolve("archive/archive-20250101-0000.zip")).doesNotExist();
-    assertThat(root.resolve("archive/260101-000000-ABC-1/plan.md")).exists();
+    @Test
+    void dropsAnOlderZipBeforeAnySnapshotOncePastTheByteBudget() throws Exception {
+      Files.writeString(
+          root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    maxMegabytes: 1\n");
+      Files.createDirectories(root.resolve("archive/260101-000000-ABC-1"));
+      Files.write(root.resolve("archive/260101-000000-ABC-1/plan.md"), new byte[400 * 1024]);
+      Files.write(root.resolve("archive/archive-20250101-0000.zip"), new byte[700 * 1024]);
+
+      artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
+
+      assertThat(root.resolve("archive/archive-20250101-0000.zip")).doesNotExist();
+      assertThat(root.resolve("archive/260101-000000-ABC-1/plan.md")).exists();
+    }
   }
 }

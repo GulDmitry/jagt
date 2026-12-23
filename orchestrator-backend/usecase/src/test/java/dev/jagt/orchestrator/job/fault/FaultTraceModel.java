@@ -10,7 +10,7 @@ final class FaultTraceModel {
   private final long startedAt;
   private final List<String> lines = new ArrayList<>();
   private final List<String> failures = new ArrayList<>();
-  private final List<String> tellings = new ArrayList<>();
+  private final FaultTellingsModel tellings = new FaultTellingsModel();
   private final List<String> breaches = new ArrayList<>();
 
   FaultTraceModel(FakeClock clock) {
@@ -30,8 +30,8 @@ final class FaultTraceModel {
     lines.add(line);
   }
 
-  void tell(String telling) {
-    tellings.add(telling);
+  FaultTellingsModel tellings() {
+    return tellings;
   }
 
   void breach(String breach) {
@@ -44,13 +44,6 @@ final class FaultTraceModel {
 
   void fail(String failure) {
     failures.add(failure);
-  }
-
-  List<String> toldTwice() {
-    return tellings.stream()
-        .filter(once -> tellings.indexOf(once) != tellings.lastIndexOf(once))
-        .distinct()
-        .toList();
   }
 
   List<String> failures() {

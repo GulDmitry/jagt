@@ -5,12 +5,13 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.protocol.read.RoundRead;
+import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * A round read whose answer is judged: a word outside the vocabulary, or a Master's reply breaking
- * a {@code MasterReplyRule}, is asked again once, told what it got wrong, and ends as a failed
+ * a {@code JudgementRule}, is asked again once, told what it got wrong, and ends as a failed
  * judgement naming it.
  */
 @Component

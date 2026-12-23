@@ -2,20 +2,16 @@ package dev.jagt.orchestrator.service.turn;
 
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.ConfiguredReach;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,10 +63,6 @@ public class TaskTurns {
         .orElse(Turn.none());
   }
 
-  public Optional<SessionStanding> standing(String taskId) {
-    return stateService.task(stateService.canonicalTaskId(taskId)).map(SessionStanding::of);
-  }
-
   public void opened(String taskId, String step, String digest, @Nullable TaskStatus checked) {
     stateService.updateTask(stateService.canonicalTaskId(taskId), opening(step, digest));
     if (checked != null) {
@@ -102,16 +94,7 @@ public class TaskTurns {
         stateService
             .reducer()
             .turns()
-            .relayed(task, step, digest, answeredBy(task), clock.millis());
-  }
-
-  private static String answeredBy(TaskState task) {
-    return Turn.digestOf(
-        task.standing().history().reversed().stream()
-            .filter(move -> move.origin() == ActionOrigin.MCP)
-            .findFirst()
-            .map(move -> move.status() + "\n" + (move.why() == null ? "" : move.why()))
-            .orElse(""));
+            .relayed(task, step, digest, Turns.answeredBy(task), clock.millis());
   }
 
   /**
@@ -139,10 +122,5 @@ public class TaskTurns {
             reducer
                 .deploys()
                 .checkerReadEnded(task, role, step, digest, task.standing().lastActiveAt()));
-  }
-
-  /** The turn the task's last report answered, passed to whoever holds it now. */
-  public static TaskState closed(TaskReducer reducer, TaskState task) {
-    return reducer.turns().turnClosed(task, task.standing().lastActiveAt());
   }
 }

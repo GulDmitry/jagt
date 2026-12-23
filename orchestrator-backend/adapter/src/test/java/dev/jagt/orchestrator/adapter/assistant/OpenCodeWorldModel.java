@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 import static dev.jagt.orchestrator.adapter.assistant.TestOpenCodeGateBuilder.openCodeGate;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.usage.UsageTracker;

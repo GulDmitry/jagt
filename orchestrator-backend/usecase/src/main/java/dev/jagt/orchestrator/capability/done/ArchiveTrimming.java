@@ -4,8 +4,10 @@ import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ArchiveConfig;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.task.SnapshotName;
+import dev.jagt.orchestrator.task.launch.TaskName;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -41,6 +43,11 @@ public class ArchiveTrimming {
     this.clock = clock;
     this.config = config;
     this.reach = reach;
+  }
+
+  /** The directory a task's next snapshot goes into, named to the second. */
+  public Path snapshotFor(String taskId) {
+    return store.resolve(SnapshotName.of(LocalDateTime.now(clock), TaskName.slug(taskId)));
   }
 
   /** {@code newest} is the snapshot just written: it is never dropped. */
@@ -102,7 +109,12 @@ public class ArchiveTrimming {
           && entries.stream()
               .limit(Math.max(0, entries.size() - 1))
               .anyMatch(entry -> retained(entry, archive));
-    } catch (IOException | IllegalStateException | UncheckedIOException _) {
+    } catch (IOException | IllegalStateException | UncheckedIOException unread) {
+      log.atWarn()
+          .setMessage("archive limit unread")
+          .addKeyValue("cause", Causes.of(unread))
+          .addKeyValue("effect", "no trim is owed")
+          .log();
       return false;
     }
   }

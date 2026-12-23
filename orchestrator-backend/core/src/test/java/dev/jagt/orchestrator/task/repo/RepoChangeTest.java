@@ -59,4 +59,28 @@ class RepoChangeTest {
     assertThat(clean.build().isWhole()).isTrue();
     assertThat(clean.unreadable().isWhole()).isFalse();
   }
+
+  @Test
+  void carriesOnlyWhatIsNewToShipWhileItsRequestIsOpen() {
+    RepoChange.Read onlyAhead = clean.withAheadOfTarget(true).build();
+    RepoChange.Read unpublished = clean.withUnpublished(true).build();
+
+    assertThat(onlyAhead.carries(false)).isFalse();
+    assertThat(unpublished.carries(false)).isTrue();
+  }
+
+  @Test
+  void carriesAllItsWorkOnceItsRequestIsFinished() {
+    RepoChange.Read onlyAhead = clean.withAheadOfTarget(true).build();
+    RepoChange.Read nothing = clean.build();
+
+    assertThat(onlyAhead.carries(true)).isTrue();
+    assertThat(nothing.carries(true)).isFalse();
+  }
+
+  @Test
+  void carriesWhereGitCouldNotAnswer() {
+    assertThat(clean.unreadable().carries(false)).isTrue();
+    assertThat(clean.unreadable().carries(true)).isTrue();
+  }
 }

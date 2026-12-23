@@ -8,8 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.CodeReviewPanel;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
-import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewResolutions;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
@@ -46,7 +46,7 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(1, 2, "no-change", "unknown"),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 
   @Test
@@ -66,11 +66,11 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(0, 0, "fixed", ""),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 
   @Test
-  void changedCountsAreHandedToTheLedgerAsASignalledEntry() {
+  void changedCountsAreHandedToTheLedgerAsSignalledEntry() {
     when(panel.brief()).thenReturn("brief");
     when(resolutions.answered(row)).thenReturn(Map.of());
 
@@ -140,7 +140,7 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(1, 0, "unknown", ""),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 
   @Test
@@ -166,7 +166,7 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(0, 1, "unknown", "the lock is held already (+2/-0)"),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 
   @Test
@@ -183,7 +183,7 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(0, 1, "unknown", "unknown"),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 
   @Test
@@ -205,6 +205,6 @@ class SignalRecorderTest {
             "21",
             "note",
             new ReviewStats.Rating(1, 0, "unknown", ""),
-            NotePoster.digest("brief"));
+            Digests.of("brief"));
   }
 }

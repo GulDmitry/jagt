@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.protocol.read.RowStatusRead;
-import dev.jagt.orchestrator.service.assistant.PaidRead;
+import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.log.ReadBounds;
@@ -102,12 +103,12 @@ public class MasterBrake {
         default -> {}
       }
     }
-    if (Liveness.silent(task)
+    if (Silence.silent(task)
         && Liveness.silentSince(task) != was.silence()
         && silenceFollowsTheMaster(task)) {
       endings.add(
           new Ending(
-              id, Liveness.silentSince(task), true, "silent: " + Liveness.silentBecause(task)));
+              id, Liveness.silentSince(task), true, "silent: " + Silence.silentBecause(task)));
     }
     return endings;
   }

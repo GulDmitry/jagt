@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.StateService;
@@ -58,6 +58,6 @@ public class PreShipCoverage {
   }
 
   static String key(Finding finding) {
-    return NotePoster.digest(finding.file(), finding.anchor(), finding.kind());
+    return Digests.of(finding.file(), finding.anchor(), finding.kind());
   }
 }

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -29,11 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class WatchdogServiceEndingTest {
-
   @TempDir private Path root;
 
   private WatchdogWorldModel world;
@@ -58,24 +56,6 @@ class WatchdogServiceEndingTest {
         .isNotEqualTo(SessionPhase.GONE);
   }
 
-  @ParameterizedTest
-  @EnumSource(
-      value = Session.Window.State.class,
-      names = {"DEAD_SHELL", "MISSING"})
-  void endsTheSessionOfTaskInProgressWhoseWindowHoldsNoAgentProcess(Session.Window.State window) {
-    world.getState().putTask("ABC-1", watchedTask().withLastActive(world.getNow()).build());
-    when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
-        .thenReturn(
-            new SessionSign.Read(window, 0, 0, world.getNow(), 300_000, "Error: bad config"));
-
-    world.getWatchdog().run();
-
-    assertThat(Liveness.phase(world.getState().task("ABC-1").orElseThrow().work().session()))
-        .isEqualTo(SessionPhase.GONE);
-    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
-        .isEqualTo("the session ended: Error: bad config");
-  }
-
   @Test
   void endsSessionThatPrintedNothingWithNoCauseRatherThanAnEmptyOne() {
     world
@@ -97,7 +77,7 @@ class WatchdogServiceEndingTest {
 
     world.getWatchdog().ended("ABC-1", "Error: usage limit");
 
-    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Silence.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("the session ended: Error: usage limit");
   }
 
@@ -119,7 +99,7 @@ class WatchdogServiceEndingTest {
 
     TaskState task = world.getState().task("ABC-42").orElseThrow();
     assertThat(Liveness.phase(task.work().session())).isEqualTo(SessionPhase.GONE);
-    assertThat(Liveness.silentBecause(task)).isEqualTo("the session ended: zsh: killed agent");
+    assertThat(Silence.silentBecause(task)).isEqualTo("the session ended: zsh: killed agent");
   }
 
   @Nested

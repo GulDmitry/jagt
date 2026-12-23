@@ -1,5 +1,5 @@
 # Features
-[← README](../README.md) · Each line names one thing jagt does and links to the requirement that defines it; the spec is the truth, this is its index.
+[← README](../README.md) · Each line names one thing jagt does and links to its requirement; the spec is the truth, this is its index.
 
 ## Acceptance probes · [spec](../openspec/specs/acceptance-probes/spec.md)
 - **Declared probes** — A plan lists its acceptance checks as typed probes, never as prose.
@@ -18,20 +18,20 @@
   [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
 - **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip.
   [spec](../openspec/specs/attention/spec.md#requirement-the-badge-names-the-act)
-- **Notifications routed per point** — `notifications.channels` and `notifications.points` route each point of a task's life (`your-move`, `stopped`,
-  `auto-review`, `conflict-stalled`, `deployed`, …) to a channel, once, with your own text.
+- **Notifications routed per point** — `notifications.channels` and `notifications.points` route each point (`your-move`, `stopped`,
+  `auto-review`, `conflict-stalled`, `deployed`, …) of a task's life to a channel, once, with your own text.
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-point-is-routed-to-the-channels-jagtyml-lists-told-once-per-key)
 - **Teams channel** — A `teams` channel posts a point as an Adaptive Card to a Workflows webhook, its links as buttons.
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-teams-channel-posts-an-adaptive-card-to-a-workflows-webhook)
 
 ## Board · [spec](../openspec/specs/board/spec.md) · [oidc login](../openspec/specs/oidc-login/spec.md)
-- **One surface** — Cards and gates share rules. [spec](../openspec/specs/board/spec.md#requirement-the-board-is-the-one-surface-over-one-projection)
+- **One surface** — Cards, gates share rules. [spec](../openspec/specs/board/spec.md#requirement-the-board-is-the-one-surface-over-one-projection)
 - **Judge on the board** — A failed check's output, what Trust adopts, `tail` and `worktrees`. [spec](../openspec/specs/board-judgement/spec.md)
 - **Command palette** — Type a command, or free text that a model turns into one proposed command.
   [spec](../openspec/specs/board-verbs/spec.md#requirement-tier-1-is-grammar-tier-2-only-proposes)
 - **Lost reach on the head** — A lost reach (code host, MCP server) is one head mark, no card's stop; login on the Session tab, OAuth by pasted URL.
   [spec](../openspec/specs/board/spec.md#requirement-a-lost-reach-shows-in-the-boards-head)
-- **Cut-short starts** — A restart keeps one on the head until `resume <key>` or `resume <key> discard`. [spec](../openspec/specs/task-start/spec.md)
+- **Cut-short starts** — A restart keeps one on the head till `resume <key>` or `resume <key> discard`. [spec](../openspec/specs/task-start/spec.md)
 - **Settings dialog on the gear** — Theme, language, `jagt.yml` in sections. [spec](../openspec/specs/board-settings/spec.md)
 - **Board as its own app** — `board/` from the jar or `orchestrator.board.dir`; coupled by `contracts/`. [spec](../openspec/specs/board-app/spec.md)
 - **Accessible board** — axe-core checks every view. [spec](../openspec/specs/board-app/spec.md#requirement-the-board-passes-an-accessibility-check)
@@ -57,10 +57,6 @@
 - **Your own cases** — A case sends a step and opens a turn, or lets the Master move. [spec](../openspec/specs/cases/spec.md)
 - **Debug reads** — A CLI reads the log, stops, a transcript, a screen, the Master's feed, threads over `/mcp` or `/api/debug`, changing nothing.
   [spec](../openspec/specs/debug-reads/spec.md#requirement-a-running-jagt-is-read-never-changed-through-its-own-door)
-
-## Fitness functions · [kinds](../ARCHITECTURE.md#the-kinds)
-- **Fitness functions in one file** — `fitness.yml` declares each in a reserved tree and each module's exposed packages; task `fitness` runs all,
-  `fitnessRaises` fails a loosened row without a new `decision:`. [spec](../openspec/specs/fitness/spec.md)
 
 ## Git · [spec](../openspec/specs/git/spec.md)
 - **Deploy and revert** — Only these two write a shared branch; a revert picks from listed merges, `hand-off` gives the session a git case.
@@ -92,8 +88,8 @@
 ## Master · [spec](../openspec/specs/master/spec.md)
 - **Master review** — A headless reader judges every handed-back round and writes its verdict for you.
   [spec](../openspec/specs/master/spec.md#requirement-the-master-is-a-headless-run-per-role-not-a-window)
-- **Master brief** — The Master judges by a brief you copy and edit. [spec](../openspec/specs/master/spec.md#requirement-the-master-judges-by-a-brief)
-- **Master acts for you** — The Master ships and answers; the plan and the deploy stay yours. Key: `orchestrator.roles.master.mode`, `act` by default.
+- **Master brief** — The Master judges by a brief you copy, edit. [spec](../openspec/specs/master/spec.md#requirement-the-master-judges-by-a-brief)
+- **Master acts for you** — The Master ships and answers; plan and deploy stay yours. Key: `orchestrator.roles.master.mode`, `act` by default.
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
 - **Lessons** — When you disagree with the Master, it offers a lesson and changes no brief.
   [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
@@ -115,7 +111,7 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
 
 ## Review · [spec](../openspec/specs/review/spec.md) · [code review](features/code-review.md)
-- **Review threads** — Each is fixed, declined with a why, or asked. [spec](../openspec/specs/review/spec.md#requirement-the-brief-routes-each-thread)
+- **Review threads** — Each is fixed, declined with why, or asked. [spec](../openspec/specs/review/spec.md#requirement-the-brief-routes-each-thread)
 - **Drafted replies** — Drafted into a file you read first. [spec](../openspec/specs/review-actors/spec.md#requirement-drafted-replies-are-a-file)
 - **Actors on a request** — Each actor, moment and setting has one written outcome. [spec](../openspec/specs/review-actors/spec.md)
 - **Take over** — A new task can take over an open review request. [spec](../openspec/specs/review/spec.md#requirement-resume-takes-over-a-request)
@@ -157,6 +153,8 @@
   [hand-back](../openspec/specs/spec-changes/spec.md#requirement-a-hand-back-carries-a-valid-change) ·
   [ship](../openspec/specs/spec-changes/spec.md#requirement-a-ship-folds-the-change-into-the-specs)
 - **Engineering gates** — Each gate: [spec](../openspec/specs/engineering/spec.md), [practices](practices.md), [stand](features/stand-engines.md).
+- **Fitness functions in one file** — `fitness.yml` declares each in a reserved tree and each module's exposed packages; task `fitness` runs all,
+  `fitnessRaises` fails a loosened row without a new `decision:`. [spec](../openspec/specs/fitness/spec.md) · [kinds](../ARCHITECTURE.md#the-kinds)
 
 ## Startup · [spec](../openspec/specs/startup/spec.md) · [agent seams](../openspec/specs/agent-seams/spec.md)
 - **Install checks** — A missing part of the installation is refused at start, with no network. [spec](../openspec/specs/startup/spec.md)
@@ -165,7 +163,7 @@
 - **Upgrade** — `upgrade` switches to a newer kept release and restarts on it under the launcher. [spec](../openspec/specs/board-verbs/spec.md)
 - **One configuration file** — Options live in `jagt.yml`, a role's own in `roles/<id>/role.yml`; one that cannot check is a board mark.
   [spec](../openspec/specs/startup/spec.md#requirement-a-role-folder-that-cannot-run-a-check-is-the-boards)
-- **Server image** — Yours adds tools, agent seed. [spec](../openspec/specs/readiness/spec.md) · [env](../openspec/specs/server-environment/spec.md)
+- **Server image** — Yours adds tools, seed. [spec](../openspec/specs/readiness/spec.md) · [env](../openspec/specs/server-environment/spec.md)
 - **Signed release** — SBOM, SHA-256 and signed provenance for the jar and the image. [spec](../openspec/specs/release-artifacts/spec.md)
 - **One data folder** — State, records, tasks, clones and logs live under `~/.jagt/data`, or the folder `orchestrator.data` names.
   [spec](../openspec/specs/startup/spec.md#requirement-one-data-folder-holds-everything-jagt-writes)
@@ -185,7 +183,7 @@
 ## Unattended work · [spec](../openspec/specs/unattended-work/spec.md)
 - **Auto-review** — jagt polls an open request for comments, only reading and drafting. Key: `orchestrator.autoReview.enabled`, off by default.
   [spec](../openspec/specs/unattended-work/spec.md#requirement-the-auto-review-poll-only-reads-and-drafts)
-- **Task activity log** — `activity` lists every status change of live and finished tasks, filtered by kind and project; a live task's line opens it.
+- **Task activity log** — `activity` lists every status change of live and finished tasks, filtered by kind and project; a live line opens it.
   [spec](../openspec/specs/unattended-work/spec.md#requirement-the-activity-report-is-the-task-activity-log)
 - **Stops and what ends them** — Bad endings, the hourly cap, loops, pauses and `stop` halt work until lifted; a repeat lifts on a stronger tier.
   [spec](../openspec/specs/master/spec.md#requirement-act-stops-itself-after-three-bad-endings)

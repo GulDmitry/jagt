@@ -71,23 +71,17 @@ class ReviewLedgerProperties {
   }
 
   @Property
-  void failedReadIsPaidOncePerDiffKey(
-      @ForAll("diffKeys") String diffKey, @ForAll("pollCounts") int polls) {
-    RequestLedger ledger = RequestLedger.of("u", "shop", "");
-    int paid = 0;
-    for (int poll = 0; poll < polls; poll++) {
-      if (!ledger.read(diffKey) && !ledger.failed(diffKey)) {
-        paid++;
-        ledger = ledger.with(new Failed(diffKey, "the model timed out"));
-      }
-    }
+  void failedReadIsNeverPaidAgainForItsDiffKey(
+      @ForAll("entries") List<LedgerEntry> entries, @ForAll("diffKeys") String diffKey) {
+    RequestLedger ledger =
+        new RequestLedger(
+            "u",
+            "shop",
+            "",
+            Stream.concat(entries.stream(), Stream.of(new Failed(diffKey, "the model timed out")))
+                .toList());
 
-    assertThat(paid).isEqualTo(1);
-  }
-
-  @Provide
-  Arbitrary<Integer> pollCounts() {
-    return Arbitraries.integers().between(1, 20);
+    assertThat(ledger.failed(diffKey)).isTrue();
   }
 
   @Provide

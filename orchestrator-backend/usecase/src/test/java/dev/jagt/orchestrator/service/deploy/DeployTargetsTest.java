@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.deploy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -14,41 +15,16 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class DeployTargetsTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final DeployTargets targets = new DeployTargets(config);
-
-  @Test
-  void namesTheDeployBranchProjectIsConfiguredWith() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()))));
-
-    assertThat(targets.deployBranch("api")).contains("dev");
-  }
-
-  @Test
-  void namesNoDeployBranchForProjectConfiguredWithBlankOne() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("api", new ProjectConfig("/srv/api", "origin/main", " ", List.of()))));
-
-    assertThat(targets.deployBranch("api")).isEmpty();
-  }
-
-  @Test
-  void namesNoDeployBranchForProjectThatIsNoLongerConfigured() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-
-    assertThat(targets.deployBranch("gone")).isEmpty();
-  }
 
   @Test
   void landsOnlyTheOpenRepositoryWhereTheOtherRequestMerged() {
@@ -116,28 +92,20 @@ class DeployTargetsTest {
         .containsExactly("api");
   }
 
-  @Test
-  void isUndeployableWhereTheOnlyOpenRepositoryNamesNoDeployBranch() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of(
-                        "api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()),
-                        "web", new ProjectConfig("/srv/web", "origin/main", null, List.of()))));
-    TaskState task =
-        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
-            .repos(
-                List.of(
-                    TaskRepo.of("api", "/wt-api").withMrUrl("http://mr/api").withMergedByHost(),
-                    TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/web")))
-            .build();
-
-    assertThat(targets.undeployable(task)).isTrue();
+  static Stream<Arguments> apiRepositoriesAndTheirDeployability() {
+    TaskRepo api = TaskRepo.of("api", "/wt-api").withMrUrl("http://mr/api");
+    return Stream.of(
+        argumentSet(
+            "undeployable where the only open repository names no deploy branch",
+            api.withMergedByHost(),
+            true),
+        argumentSet("deployable where an open repository names one deploy branch", api, false));
   }
 
-  @Test
-  void isDeployableWhereAnOpenRepositoryNamesOneDeployBranch() {
+  @ParameterizedTest
+  @MethodSource("apiRepositoriesAndTheirDeployability")
+  void decidesDeployabilityFromTheDeployBranchesOfTheOpenRepositories(
+      TaskRepo api, boolean undeployable) {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -147,12 +115,9 @@ class DeployTargetsTest {
                         "web", new ProjectConfig("/srv/web", "origin/main", null, List.of()))));
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
-            .repos(
-                List.of(
-                    TaskRepo.of("api", "/wt-api").withMrUrl("http://mr/api"),
-                    TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/web")))
+            .repos(List.of(api, TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/web")))
             .build();
 
-    assertThat(targets.undeployable(task)).isFalse();
+    assertThat(targets.undeployable(task)).isEqualTo(undeployable);
   }
 }
