@@ -65,7 +65,7 @@ class CodeReviewRoundTest {
     void requestOfJagtTaskIsNeverReadNorNotedWhateverTheSettings(boolean postOthers) {
       Subject own = new Subject("shop", "https://h/a/b/8", "git@h:a/b.git", "ABC-42");
 
-      round.run(own, new Settings(true, postOthers, 5000, 2.55), "");
+      round.run(own, new Settings(true, postOthers, 5000, 2.55, false), "");
 
       verifyNoInteractions(ledger, notes, panel, checkout, poster);
     }
@@ -81,7 +81,7 @@ class CodeReviewRoundTest {
                   List.of(new LedgerEntry.Read("e", LedgerEntry.Read.Coverage.REVIEWED))));
       when(notes.change("shop", other.url())).thenReturn(changeAnswer().build());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(checkout, panel);
     }
@@ -97,7 +97,7 @@ class CodeReviewRoundTest {
                   List.of(new LedgerEntry.Failed("e", "the model timed out"))));
       when(notes.change("shop", other.url())).thenReturn(changeAnswer().build());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(checkout, panel);
     }
@@ -108,7 +108,7 @@ class CodeReviewRoundTest {
           .thenReturn(
               new RequestLedger(other.url(), "shop", "", List.of(new LedgerEntry.Spent(2.6))));
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(notes, checkout, panel, poster);
     }
@@ -122,7 +122,7 @@ class CodeReviewRoundTest {
       when(notes.change("shop", other.url()))
           .thenReturn(changeAnswer().withDiff("+x\n".repeat(1200)).build());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(checkout, panel);
     }
@@ -134,7 +134,7 @@ class CodeReviewRoundTest {
           .thenReturn(changeAnswer().withDiff("+x\n".repeat(2000)).build());
       when(checkout.open(any(), any())).thenReturn(Optional.empty());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verify(checkout).open(other, "e");
     }
@@ -145,7 +145,7 @@ class CodeReviewRoundTest {
       when(notes.change("shop", other.url()))
           .thenReturn(changeAnswer().withDiff("+x\n+y\n+z\n").build());
 
-      round.run(other, new Settings(true, true, 2, 2.55), "");
+      round.run(other, new Settings(true, true, 2, 2.55, false), "");
 
       verify(panel)
           .record(other, List.of(new LedgerEntry.Read("e", LedgerEntry.Read.Coverage.SKIPPED)));
@@ -165,7 +165,7 @@ class CodeReviewRoundTest {
       var failed = changeAnswer().failed();
       when(notes.change("shop", other.url())).thenReturn(failed);
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verify(panel).unread(failed);
     }
@@ -176,7 +176,7 @@ class CodeReviewRoundTest {
       when(notes.change("shop", other.url()))
           .thenReturn(changeAnswer().withState(RequestState.MERGED).build());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(checkout, panel, poster);
     }
@@ -187,7 +187,7 @@ class CodeReviewRoundTest {
       when(notes.change("shop", other.url()))
           .thenReturn(changeAnswer().withState(RequestState.CLOSED).build());
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verifyNoInteractions(checkout, panel, poster);
     }
@@ -197,10 +197,10 @@ class CodeReviewRoundTest {
       when(ledger.request(other.url())).thenReturn(nothing);
       when(notes.change("shop", other.url())).thenReturn(changeAnswer().withDiff("+x\n").build());
       when(checkout.open(any(), any())).thenReturn(Optional.of(opened));
-      when(panel.review(any(), any(), any(), any()))
+      when(panel.review(any(), any(), any(), any(), any()))
           .thenReturn(RoundReviewer.Judgement.failed("the model timed out"));
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       verify(panel).record(other, List.of(new LedgerEntry.Failed("e", "the model timed out")));
     }
@@ -212,7 +212,7 @@ class CodeReviewRoundTest {
       when(ledger.request(other.url())).thenReturn(nothing);
       when(notes.change("shop", other.url())).thenReturn(changeAnswer().withDiff(diff).build());
       when(checkout.open(any(), any())).thenReturn(Optional.of(opened));
-      when(panel.review(any(), any(), any(), any()))
+      when(panel.review(any(), any(), any(), any(), any()))
           .thenReturn(
               new RoundReviewer.Judgement(
                   "",
@@ -229,7 +229,7 @@ class CodeReviewRoundTest {
               new NotePoster.Posting(
                   NotePoster.Outcome.POSTED, List.of(new LedgerEntry.Posted("t", "k"))));
 
-      round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
       ArgumentCaptor<NotePoster.Note> note = ArgumentCaptor.captor();
       verify(poster).post(any(), note.capture());

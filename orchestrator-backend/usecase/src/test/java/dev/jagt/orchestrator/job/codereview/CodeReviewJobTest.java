@@ -32,12 +32,12 @@ class CodeReviewJobTest {
 
     job.run();
 
-    verify(preShip).run("m");
+    verify(preShip).run("m", Settings.defaults());
   }
 
   @Test
   void readsNothingWhenTheRoleIsOff() {
-    when(settings.load()).thenReturn(new Settings(false, false, 5000, 1));
+    when(settings.load()).thenReturn(new Settings(false, false, 5000, 1, false));
 
     job.run();
 

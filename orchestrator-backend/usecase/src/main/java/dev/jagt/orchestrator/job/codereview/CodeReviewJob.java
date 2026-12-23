@@ -50,7 +50,7 @@ public class CodeReviewJob implements BackgroundJob {
       return;
     }
     String model = configService.load().role(CodeReviewSettings.ROLE).modelOrInherited();
-    preShip.run(model);
+    preShip.run(model, read);
     subjects.list().subjects().forEach(subject -> round.run(subject, read, model));
   }
 }

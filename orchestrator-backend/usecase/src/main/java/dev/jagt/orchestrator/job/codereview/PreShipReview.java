@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.PreShipRead;
 import dev.jagt.orchestrator.service.RoundRelay;
 import dev.jagt.orchestrator.service.RoundSource;
@@ -41,11 +42,11 @@ public class PreShipReview {
   private final PreShipCoverage coverage;
   private final RoundRelay relay;
 
-  public void run(String model) {
-    stateService.tasks().forEach((taskId, task) -> run(taskId, task, model));
+  public void run(String model, Settings settings) {
+    stateService.tasks().forEach((taskId, task) -> run(taskId, task, model, settings));
   }
 
-  private void run(String taskId, TaskState task, String model) {
+  private void run(String taskId, TaskState task, String model, Settings settings) {
     if (!PreShipRead.due(task)) {
       return;
     }
@@ -70,12 +71,12 @@ public class PreShipReview {
         task,
         diff.isBlank()
             ? List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.SKIPPED))
-            : read(taskId, tree, diff, task, model));
+            : read(taskId, tree, diff, task, model, settings));
   }
 
   private List<LedgerEntry> read(
-      String taskId, String tree, String diff, TaskState task, String model) {
-    Judgement judged = panel.review(taskId, task, tree, diff, model);
+      String taskId, String tree, String diff, TaskState task, String model, Settings settings) {
+    Judgement judged = panel.review(taskId, task, tree, diff, model, settings);
     if (!judged.failure().isBlank()) {
       log.atWarn()
           .setMessage("pre-ship review failed")

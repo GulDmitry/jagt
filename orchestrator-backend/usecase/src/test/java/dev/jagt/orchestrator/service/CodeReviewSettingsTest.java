@@ -51,6 +51,43 @@ class CodeReviewSettingsTest {
     assertThat(read.maxDiffLines()).isEqualTo(100);
   }
 
+  @Test
+  void coldReadIsOffWithoutReviewFile() {
+    when(paths.root()).thenReturn(root);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    CodeReviewSettings.Settings read =
+        new CodeReviewSettings(configService, paths, AssistantProperties.empty()).load();
+
+    assertThat(read.coldRead()).isFalse();
+  }
+
+  @Test
+  void coldReadIsOnWhereTheReviewFileSaysSo() throws IOException {
+    Files.createDirectories(root.resolve("roles/code-reviewer"));
+    Files.writeString(root.resolve("roles/code-reviewer/review.yml"), "coldRead: true\n");
+    when(paths.root()).thenReturn(root);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    CodeReviewSettings.Settings read =
+        new CodeReviewSettings(configService, paths, AssistantProperties.empty()).load();
+
+    assertThat(read.coldRead()).isTrue();
+  }
+
+  @Test
+  void coldReadStaysOffWhereItsValueIsNoBoolean() throws IOException {
+    Files.createDirectories(root.resolve("roles/code-reviewer"));
+    Files.writeString(root.resolve("roles/code-reviewer/review.yml"), "coldRead: sometimes\n");
+    when(paths.root()).thenReturn(root);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    CodeReviewSettings.Settings read =
+        new CodeReviewSettings(configService, paths, AssistantProperties.empty()).load();
+
+    assertThat(read.coldRead()).isFalse();
+  }
+
   @ParameterizedTest
   @CsvSource({"false, false", "true, true"})
   void roleIsOnOnlyWhereTheConfigDoesNotTurnItOff(boolean configured, boolean enabled) {

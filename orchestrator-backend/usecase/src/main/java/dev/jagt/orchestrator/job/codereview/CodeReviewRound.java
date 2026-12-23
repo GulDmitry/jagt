@@ -86,7 +86,7 @@ public class CodeReviewRound {
       panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.SKIPPED)));
       return;
     }
-    judge(subject, change, model);
+    judge(subject, change, settings, model);
   }
 
   private static boolean settled(RequestLedger request, RequestChange change) {
@@ -108,13 +108,13 @@ public class CodeReviewRound {
     return BASE_REVIEWS + (int) (changed / LINES_PER_REVIEW);
   }
 
-  private void judge(Subject subject, RequestChange change, String model) {
+  private void judge(Subject subject, RequestChange change, Settings settings, String model) {
     Optional<SubjectCheckout.Open> opened = checkout.open(subject, change.headSha());
     if (opened.isEmpty()) {
       return;
     }
     try (SubjectCheckout.Open open = opened.get()) {
-      Judgement judged = panel.review(subject, change, open.path(), model);
+      Judgement judged = panel.review(subject, change, open.path(), model, settings);
       if (!judged.failure().isBlank()) {
         log.atWarn()
             .setMessage("code review failed")

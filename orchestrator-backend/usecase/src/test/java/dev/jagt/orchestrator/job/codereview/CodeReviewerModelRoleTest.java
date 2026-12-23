@@ -22,7 +22,7 @@ class CodeReviewerModelRoleTest {
   void runsOnlyWhereItsFolderIsInstalledAndItIsEnabled(
       String folder, boolean enabled, boolean runs) {
     when(installed.readers()).thenReturn(List.of(folder));
-    when(settings.load()).thenReturn(new Settings(enabled, false, 5000, 1.0));
+    when(settings.load()).thenReturn(new Settings(enabled, false, 5000, 1.0, false));
 
     assertThat(new CodeReviewerModelRole(installed, settings).running()).isEqualTo(runs);
   }

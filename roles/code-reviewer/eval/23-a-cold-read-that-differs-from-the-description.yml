@@ -1,0 +1,41 @@
+# scenario: code-review/the-cold-read-compares-the-diff-alone-with-the-description
+case: a cold account of a diff that removes the retry its description adds
+description: |
+  The upload client retries a failed upload up to three times before it gives up.
+diff: |
+  diff --git a/src/main/java/app/upload/UploadClient.java b/src/main/java/app/upload/UploadClient.java
+  --- a/src/main/java/app/upload/UploadClient.java
+  +++ b/src/main/java/app/upload/UploadClient.java
+  @@ -18,16 +18,7 @@ public class UploadClient {
+     public void upload(Path file) throws IOException {
+  -    int attempts = 0;
+  -    while (true) {
+  -      try {
+  -        transport.send(file);
+  -        return;
+  -      } catch (IOException failed) {
+  -        if (++attempts >= 3) {
+  -          throw failed;
+  -        }
+  -      }
+  -    }
+  +    transport.send(file);
+     }
+   }
+  diff --git a/src/test/java/app/upload/UploadClientTest.java b/src/test/java/app/upload/UploadClientTest.java
+  --- a/src/test/java/app/upload/UploadClientTest.java
+  +++ b/src/test/java/app/upload/UploadClientTest.java
+  @@ -8,9 +8,4 @@ class UploadClientTest {
+  -  @Test
+  -  void givesUpAfterThreeFailedAttempts() throws IOException {
+  -    doThrow(new IOException()).when(transport).send(any());
+  -    assertThatThrownBy(() -> client.upload(Path.of("a.bin"))).isInstanceOf(IOException.class);
+  -    verify(transport, times(3)).send(any());
+  -  }
+   }
+expect:
+  verdict: findings
+  findings:
+    - file: UploadClient.java
+      pattern: "retr|three|3|attempt"
+      severity: [wrong, blocking]

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
@@ -39,7 +40,8 @@ public class PreShipPanel {
         entries);
   }
 
-  public Judgement review(String taskId, TaskState task, String tree, String diff, String model) {
+  public Judgement review(
+      String taskId, TaskState task, String tree, String diff, String model, Settings settings) {
     Subject subject =
         new Subject(
             Objects.requireNonNull(task.project()),
@@ -54,6 +56,6 @@ public class PreShipPanel {
             .withHeadSha(tree)
             .withDiff(diff);
     Path checkout = Path.of(Objects.requireNonNull(task.placement().worktreePath()));
-    return panel.review(subject, change, checkout, model);
+    return panel.review(subject, change, checkout, model, settings);
   }
 }
