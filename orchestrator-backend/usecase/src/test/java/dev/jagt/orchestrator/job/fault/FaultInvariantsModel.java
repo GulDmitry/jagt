@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 /**
  * What must hold after every step. S1 and S5 are the reducer's write door, which logs an ERROR when
  * one breaks; S2 and S3 are noted where a relay or a deploy press happens; S4 is a verb or a point
- * told twice; S6 is the history running forward; S7 is an open report no job replaces.
+ * told twice; S6 is the history running forward; S7 is an open report no job replaces; and no step
+ * leaves a task the reconcile job found stuck, its budget of ticks spent.
  */
 final class FaultInvariantsModel implements AutoCloseable {
 
@@ -30,10 +31,10 @@ final class FaultInvariantsModel implements AutoCloseable {
     last = standing.task();
   }
 
-  void afterStep(FaultEventModel step) {
+  void afterStep(FaultEventModel step, List<String> stuck) {
     steps++;
     TaskState now = standing.task();
-    Stream.of(noted(), told(), errors(), history(now), replaced(step, last, now))
+    Stream.of(noted(), told(), errors(), history(now), replaced(step, last, now), settled(stuck))
         .flatMap(List::stream)
         .map(breach -> "after step " + steps + " " + step.spelled() + ": " + breach)
         .forEach(breaches::add);
@@ -65,6 +66,10 @@ final class FaultInvariantsModel implements AutoCloseable {
         .map(event -> "ERROR line: " + event.getFormattedMessage())
         .distinct()
         .toList();
+  }
+
+  private static List<String> settled(List<String> stuck) {
+    return stuck.stream().map(line -> "settles within budget: found stuck " + line).toList();
   }
 
   private static List<String> history(TaskState now) {

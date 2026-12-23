@@ -17,7 +17,8 @@ Accepted 2026-11-28.
 ## Decision
 
 - **Model check**: every fault meets every step on every reachable configuration (0261); in `propertyTest`, part of `check`.
-- **Simulation**: the real jobs over fakes at the ports, one seeded clock, every fault schedule to depth 3 for one task, a restart as a state
+- **Simulation**: the real jobs over fakes at the ports, one seeded clock, every fault schedule to depth 2 for one task
+  (depth 3 took 522 s: [0315](0315-the-use-cases-run-under-one-deterministic-simulation.md)), a restart as a state
   reload between any two events; every trace is a path the model admits; in `propertyTest`.
 - **End to end**: one `e2eTest` row per `StepPolicy` row with its worst fault, through real git, tmux, a scripted agent and the Spring wiring.
 - **A model plays the bad session** against the real cycle per minor release and per refresh only.
@@ -31,4 +32,4 @@ Accepted 2026-11-28.
 
 ## Reopen when
 
-- A defect passes the first three layers twice in one release, or depth 3 outgrows the commit gate's time.
+- A defect passes the first three layers twice in one release, or depth 2 outgrows the commit gate's time.
