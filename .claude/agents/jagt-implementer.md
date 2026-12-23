@@ -47,6 +47,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    its trailers are read from the commit alone, and a red is amended before you report.
    A new `docs/decisions/` number is the next free one on `release` after `git rebase release`, taken just before that commit:
    parallel branches take numbers too.
+   Then land it: `git rebase release`, rerun the targeted lines, `git -C <main checkout> merge --ff-only <branch>`; release
+   moved meanwhile: rebase and rerun again. Unless the brief says it lands elsewhere.
 8. A command a hook, a guard or auto mode refuses is never redone another way (a script, a shell write, another tool):
    leave its target as it is, go on with the rest, and quote the refusal verbatim in your report.
    A RED check takes the fix out and puts it back with Edit, never with git: `git checkout --` and `git restore` are refused.
