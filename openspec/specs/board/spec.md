@@ -164,7 +164,7 @@ Where the driver's CLI offers no device flow, its own login prompt shows on the 
 - **THEN** its own login prompt shows on the Session tab, and `say` answers it
 
 ### Requirement: Every enabled model role's log opens in the board's pane
-Each model role that runs SHALL have one chip in the head, named by its id: the Master, acceptance, triage and any added later.
+Each model role that runs SHALL have one chip in the head, named by its id: the Master, acceptance, triage, the code reviewer and any added later.
 Each has one feed, an in-memory logback appender `ROLE_<id>` on its module's classes, read at `/api/roles/<id>/log`, announced by `role-log`.
 A disabled role, or one a human holds, has no chip. jagt opens no tmux window for a role.
 #### Scenario: A role's log
@@ -177,6 +177,10 @@ A disabled role, or one a human holds, has no chip. jagt opens no tmux window fo
 - **WHEN** the Master logs its first entry; **THEN** it replaces the empty line at the top
 #### Scenario: A role that does not run
 - **WHEN** a role is disabled, or a human holds it; **THEN** the head shows no chip for it
+#### Scenario: The code reviewer's chip
+- **WHEN** `roles/code-reviewer` is installed and `roles.code-reviewer.enabled` is not `false`; **THEN** the head shows the chip `code-reviewer`
+- **WHEN** the human presses it; **THEN** the code reviewer's log stands in the pane, as the Master's does
+- **WHEN** `roles.code-reviewer.enabled` is `false`; **THEN** the head shows no chip for it
 
 ### Requirement: A red role chip's detail is read as text
 Pressing a red role chip SHALL open its detail as selectable text in the report dialog.
