@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -88,6 +89,43 @@ class CommandPipelineTest {
       assertThat(answer.failure())
           .isEqualTo("orchestrator.projects.shop.pipelineCommand is not set");
       verifyNoInteractions(processes);
+    }
+  }
+
+  @Nested
+  class InfrastructureDeath {
+    @Test
+    void commandExitingSeventyOnFailedPipelineIsReadAsRedOnInfrastructure() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(70, "failed\n", "runner lost"));
+
+      Answer<CommitPipeline> state =
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+      Answer<List<FailedJob>> jobs = command.pipelines().failedJobs(host, "0123abc");
+
+      assertThat(state.facts()).contains(new CommitPipeline("failed", ""));
+      assertThat(jobs.facts().get())
+          .containsExactly(new FailedJob("0123abc", "0123abc", "infrastructure", true));
+    }
+
+    @Test
+    void commandExitingZeroOnFailedPipelineIsRedOnTheCode() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "failed\n", ""));
+
+      Answer<List<FailedJob>> jobs = command.pipelines().failedJobs(host, "0123abc");
+
+      assertThat(jobs.facts().get()).isEmpty();
+    }
+
+    @Test
+    void commandExitingAnyOtherCodeIsFailureOfTheRead() {
+      when(processes.run(any(Path.class), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(2, "", "boom"));
+
+      Answer<List<FailedJob>> jobs = command.pipelines().failedJobs(host, "0123abc");
+
+      assertThat(jobs.facts()).isEmpty();
     }
   }
 
