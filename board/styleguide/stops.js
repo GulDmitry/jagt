@@ -93,6 +93,12 @@ const STOPS = [
     "Check that the code host's CLI can list the deploy commit's pipelines",
   ],
   [
+    "USAGE_LIMIT",
+    "GUARD",
+    "usage limit reached",
+    "The reset ends the stop; usageLimits.wakeOnReset in jagt.yml wakes the session then",
+  ],
+  [
     "FRESH_STARTS",
     "GUARD",
     "too many fresh sessions",

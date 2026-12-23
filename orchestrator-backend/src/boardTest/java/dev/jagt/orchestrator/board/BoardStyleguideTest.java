@@ -65,8 +65,8 @@ class BoardStyleguideTest extends BoardPageContext {
 
     page.navigate("http://localhost:" + getPort() + "/styleguide.html");
 
-    assertThat(page.locator(LIGHT + " > article")).hasCount(52);
-    assertThat(page.locator(DARK + " > article")).hasCount(52);
+    assertThat(page.locator(LIGHT + " > article")).hasCount(54);
+    assertThat(page.locator(DARK + " > article")).hasCount(54);
     assertThat(page.locator(LIGHT + " #tasks")).hasCount(4);
     assertThat(page.locator("figure[data-state='a row with no row verb'] [data-place=row]"))
         .hasCount(0);
