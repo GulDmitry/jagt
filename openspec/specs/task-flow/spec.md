@@ -9,9 +9,14 @@ Holds a task's statuses, the actions each allows and where each outcome leads; r
 `flow/TaskChart` SHALL hold, as one compiler-checked statechart, which statuses allow which action and what each outcome leads to; `flow/FlowRules`
 answers from it. Its guard MUST read `flow/capability/Facts`: an open request, a request found merged, a live deploy, and a liveness probe
 the projection passes as "no" (a spawn per row).
+`TaskReducer` SHALL report every move it applies to `MoveJournal`, which appends it to `records/moves.jsonl`.
 #### Scenario: An action is asked
 - **WHEN** an action is asked
 - **THEN** `FlowRules` allows or refuses it: `ship` is refused once git found every request of ABC-42 merged, !571 included
+#### Scenario: A move is applied
+- **WHEN** a move lands on ABC-42, an edge's or a triage, a telling, a thread read or a repo left, with no time
+- **THEN** `moves.jsonl` gains one line stamped from the clock, and it reads back as the same move; a task with no alias adds none
+- **AND** the journal is a record, read by no status ([0303](../../../docs/decisions/0303-every-applied-move-is-journalled-to-records-moves-jsonl.md))
 
 ### Requirement: A task is in one of fourteen statuses
 A task SHALL be: `NEW` nothing reported; `PLAN_PENDING` a plan waits for you; `IN_PROGRESS` the agent works; `VERIFYING` jagt runs the project's
@@ -48,10 +53,9 @@ branch, out of one, closed, past its review. An outside system's plan gate is he
 if approved, else `REVIEWED` ([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)).
 It needs no stop or question, plan open, turn closed, session idle, request open, head green, threads done, nothing unshipped.
 A relayed turn SHALL close once its session halted, went quiet or passed `staleAfter`.
-#### Scenario: A session goes silent after a retry
+#### Scenario: A session goes silent after a retry, or ends its turn with new work unshipped
 - **WHEN** ABC-42 stands `CI_POLLING` unapproved, its session idle after a "retry", checks green on its head, nothing unresolved
 - **THEN** the next tick lands `REVIEWED`; a thread unresolved or never read, or a turn relayed to an idle session, holds it
-#### Scenario: A session ends its turn with new work unshipped
 - **WHEN** ABC-42 was deployed, its session reported `IN_PROGRESS` with an uncommitted edit, ended its turn, checks green on the pushed head
 - **THEN** the next tick keeps `IN_PROGRESS`: uncommitted changes, an unpushed head or a worktree git cannot read all hold it
 
@@ -64,19 +68,17 @@ watchdog off that silence. A run's start SHALL be the verification row's beat; i
 - **THEN** green lands `REVIEW_PENDING` and runs no more; red goes to the session, not you
 - **WHEN** a hand-back is `VERIFYING` and the Master runs
 - **THEN** you and the session hear: verification first, then the Master
-#### Scenario: A verification lost to a restart
+#### Scenario: A verification lost to a restart, or silent twice
 - **WHEN** ABC-42's run gave no verdict within its deadline
 - **THEN** the reconcile job runs the verification once more
-#### Scenario: A verification silent twice
 - **WHEN** the second run gave no verdict either
 - **THEN** ABC-42 lands `REVIEW_PENDING` and its line says `verification did not run`
 
 ### Requirement: A project bounds its verify command
 The verify command SHALL be stopped after the project's `verifyMinutes`, twenty minutes where none is written or it is not positive.
-#### Scenario: A project with a limit
+#### Scenario: A project with a limit, and one with none
 - **WHEN** a project has `verifyMinutes: 5` and its verify command runs at `VERIFYING`
 - **THEN** the command is stopped after 5 minutes
-#### Scenario: A project with no limit
 - **WHEN** a project has no `verifyMinutes`
 - **THEN** its verify command is stopped after 20 minutes
 
@@ -106,8 +108,7 @@ A stall after the Master was asked, or one where the Master does not answer, SHA
 telling makes the next stall a new one. Its card SHALL name the paths unmerged, where and since when, across a restart (its `Conflict`,
 [0063](../../../docs/decisions/0063-a-stalled-deploy-conflict-is-the-humans.md)); a status past it clears it.
 #### Scenario: A stall nobody settles
-- **WHEN** the worktree has not changed for `conflictStallMinutes` since the Master was asked
-- **WHEN** ABC-42's deploy worktree has not changed for `conflictStallMinutes` and the Master does not answer (`judge`)
+- **WHEN** ABC-42's deploy worktree has not changed for `conflictStallMinutes`, since the Master was asked or with the Master not answering (`judge`)
 - **THEN** one banner, and the card says NEEDS YOU with its unmerged paths, its worktree and since when
 - **WHEN** ABC-42's deploy worktree moved after the banner, then has not changed for `conflictStallMinutes`
 - **THEN** one more banner, and the card says NEEDS YOU again
@@ -172,7 +173,6 @@ fact or decision stays the human's.
 #### Scenario: A read outside the task's worktrees is refused
 - **WHEN** the Master answers ABC-42's question, one of its reads is refused, and what it read plus the rules settle it
 - **THEN** it answers and names what it could not read
-#### Scenario: The question needs a human's decision
 - **WHEN** the Master answers a question that only the human's fact or decision settles
 - **THEN** it stays undecided, a refused read or not
 
@@ -180,12 +180,11 @@ fact or decision stays the human's.
 A headless role's claim SHALL stamp the reconcile job's judge round beat.
 Past its ceiling unanswered, the reconcile job SHALL undo the claim and write it once more; past the next, the Master SHALL leave it to the human.
 A miss or an acceptance stop SHALL be recorded as a fact the reconcile job stops the task on; every fact owed SHALL stay until written, oldest first.
-#### Scenario: A claim unanswered past its ceiling
+#### Scenario: A claim unanswered past its ceiling, a miss or a failed check
 - **WHEN** ABC-42's claim a headless role wrote is unanswered past its ceiling
 - **THEN** the reconcile job undoes it and claims once more
 - **WHEN** the claim is still unanswered past the next ceiling
 - **THEN** the Master leaves the judge round to the human and the turn is theirs
-#### Scenario: A miss or a failed check stops on the reconcile job's tick
 - **WHEN** no case sends a step at ABC-42's status, and then acceptance fails or lacks an input, before the next tick
 - **THEN** both facts are recorded; the reconcile job stops the task on the first and the second stays owed
 
