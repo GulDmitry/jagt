@@ -64,7 +64,7 @@ class BoardActionConfirmsTest extends BoardPageContext {
                             BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                             null,
                             "https://host.example/mr/8")))
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                 .ticket(tb -> tb.alias("a1"))
                 .build());
 

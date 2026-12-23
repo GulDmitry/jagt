@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class FitnessFunctionReader {
 
+  private static final String ARCHUNIT = "archunit";
   private static final Set<String> KEYS = keys();
 
   private final Map<String, Engine> engines;
@@ -44,6 +45,7 @@ public final class FitnessFunctionReader {
     String governs = governs(key, map);
     String engine = engine(section, key, map);
     Map<String, Object> declared = selectors.read(key, engine, map);
+    requireException(key, engine, threshold, declared);
     String decision =
         map.containsKey("decision") ? Types.string(key + ".decision", map.get("decision")) : null;
     return new FitnessFunction(
@@ -55,6 +57,16 @@ public final class FitnessFunctionReader {
         declared,
         decision,
         AxisReader.read(key, map));
+  }
+
+  private static void requireException(
+      String key, String engine, Threshold threshold, Map<String, Object> declared) {
+    boolean namesClass =
+        declared.containsKey("except") && !declared.containsKey(Selectors.EXCEPTION);
+    boolean maxZero = threshold.direction() == Direction.MAX && threshold.limit() == 0;
+    if (ARCHUNIT.equals(engine) && maxZero && namesClass) {
+      throw new FitnessConfigException(Reason.MISSING_KEY, key + "." + Selectors.EXCEPTION);
+    }
   }
 
   private static Set<String> keys() {

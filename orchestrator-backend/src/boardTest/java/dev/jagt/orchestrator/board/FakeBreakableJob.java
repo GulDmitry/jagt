@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.board;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.scheduler.JobScheduler;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import org.jspecify.annotations.Nullable;
@@ -11,9 +12,15 @@ final class FakeBreakableJob implements BackgroundJob {
   private volatile boolean broken;
   private volatile @Nullable CountDownLatch latch;
   private final ObjectProvider<JobScheduler> jobs;
+  private final Clock clock;
 
-  FakeBreakableJob(ObjectProvider<JobScheduler> jobs) {
+  FakeBreakableJob(ObjectProvider<JobScheduler> jobs, Clock clock) {
     this.jobs = jobs;
+    this.clock = clock;
+  }
+
+  long nowMillis() {
+    return clock.millis();
   }
 
   void holdRunsOn(CountDownLatch release) {
@@ -34,7 +41,7 @@ final class FakeBreakableJob implements BackgroundJob {
   }
 
   boolean failing() {
-    return jobs.getObject().statuses(System.currentTimeMillis()).stream()
+    return jobs.getObject().statuses(nowMillis()).stream()
         .anyMatch(status -> status.id().equals(id()) && status.lastError() != null);
   }
 

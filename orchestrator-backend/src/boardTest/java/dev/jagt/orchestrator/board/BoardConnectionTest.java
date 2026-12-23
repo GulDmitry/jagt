@@ -216,7 +216,7 @@ class BoardConnectionTest extends BoardPageContext {
                               .task("ABC-1")
                               .orElseThrow()
                               .withStatus(
-                                  TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis())));
+                                  TaskStatus.REVIEW_PENDING, "older", getBreakable().nowMillis())));
       getPage().waitForCondition(() -> held.size() == 1);
       getPage()
           .waitForRequest(
@@ -229,7 +229,7 @@ class BoardConnectionTest extends BoardPageContext {
                               .task("ABC-1")
                               .orElseThrow()
                               .withStatus(
-                                  TaskStatus.CI_POLLING, "newer", System.currentTimeMillis())));
+                                  TaskStatus.CI_POLLING, "newer", getBreakable().nowMillis())));
       getPage().waitForCondition(() -> held.size() == 2);
       held.get(1).fulfill(new Route.FulfillOptions().setResponse(read.get(1)));
       assertThat(getPage().locator("article .status")).containsText("out for review");
@@ -264,7 +264,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row .status"))
           .containsText(new String[] {"agent working", "review"});
@@ -309,7 +309,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("article .status")).containsText("review");
       assertThat(getPage().locator("article .status")).isFocused();
@@ -354,7 +354,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row .status"))
           .containsText(new String[] {"agent working", "review"});

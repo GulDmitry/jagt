@@ -120,7 +120,7 @@ class BoardActionsTest extends BoardPageContext {
                     "alpha",
                     BoardRootModel.ROOT.resolve("4-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                 .ticket(tb -> tb.alias("41"))
                 .build());
     getState()
@@ -130,7 +130,7 @@ class BoardActionsTest extends BoardPageContext {
                     "alpha",
                     BoardRootModel.ROOT.resolve("41-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                 .ticket(tb -> tb.alias("42"))
                 .build());
     when(getCommands().press("41", TaskAction.SHIP, null))

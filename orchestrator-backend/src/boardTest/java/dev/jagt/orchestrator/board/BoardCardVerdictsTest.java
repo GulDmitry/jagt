@@ -86,8 +86,8 @@ class BoardCardVerdictsTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .standing(sb -> sb.message("which lock do we take").report(AgentReport.QUESTION))
                   .round(rb ->
-                      rb.mrCreatedAt(System.currentTimeMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                      rb.mrCreatedAt(getBreakable().nowMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
 
       openLiveBoard();
@@ -154,7 +154,7 @@ class BoardCardVerdictsTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .round(rb -> rb.mrCreatedAt(System.currentTimeMillis()))
+                  .round(rb -> rb.mrCreatedAt(getBreakable().nowMillis()))
                   .checks(cb -> cb.pipelineStatus("running"))
                   .build());
 
@@ -214,7 +214,7 @@ class BoardCardVerdictsTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .round(rb -> rb.mrCreatedAt(System.currentTimeMillis()).approved(false))
+                  .round(rb -> rb.mrCreatedAt(getBreakable().nowMillis()).approved(false))
                   .checks(cb -> cb.pipelineStatus("success"))
                   .build());
 
@@ -263,7 +263,7 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaAndBetaTask(BoardRootModel.ROOT)
-                  .withLastActiveAt(System.currentTimeMillis())
+                  .withLastActiveAt(getBreakable().nowMillis())
                   .build()
                   .checks(cb -> cb.pipelineStatus("failed"))
                   .round(rb -> rb.approved(true))
