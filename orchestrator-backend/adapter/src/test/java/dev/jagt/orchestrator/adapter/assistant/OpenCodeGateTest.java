@@ -23,7 +23,9 @@ class OpenCodeGateTest {
   private final ReadScopes scopes = new ReadScopes();
   private final HookEndpoint hooks =
       new HookEndpoint(
-          "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent");
+          "http://127.0.0.1:8290/api/agent/session",
+          "http://127.0.0.1:8290/api/agent",
+          FakeHost.machine());
   private final ReadOnlyTools tools =
       new ReadOnlyTools(mock(McpHealth.class), AssistantProperties.empty(), scopes, hooks);
 

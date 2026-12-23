@@ -29,7 +29,7 @@ class HeadlessReplies {
 
   // TokenUsage folds cache writes into fresh input; apart, they show what a warm call re-sends.
   private static void logCacheSplit(
-      @Nullable JsonNode envelope, AssistantCallKind kind, String label, int promptChars) {
+      @Nullable JsonNode envelope, AssistantCallKind kind, String label, CallSizes sizes) {
     if (envelope == null || !envelope.path("usage").isObject()) {
       return;
     }
@@ -42,17 +42,19 @@ class HeadlessReplies {
         .addKeyValue("fresh", usage.path("input_tokens").asLong(0))
         .addKeyValue("written", usage.path("cache_creation_input_tokens").asLong(0))
         .addKeyValue("cached", usage.path("cache_read_input_tokens").asLong(0))
-        .addKeyValue("promptChars", promptChars)
+        .addKeyValue("promptChars", sizes.prompt())
+        .addKeyValue("prefixChars", sizes.prefix())
+        .addKeyValue("resultChars", sizes.toolResults().getAsInt())
         .log();
   }
 
   HeadlessReply judged(
-      Processes.Result result, AssistantCallKind kind, String label, int promptChars) {
+      Processes.Result result, AssistantCallKind kind, String label, CallSizes sizes) {
     JsonNode envelope = parseEnvelope(result.stdout(), label);
     // Booked whatever the outcome: a call that errored or came back unusable was still paid for.
     TokenUsage usage = EnvelopeUsage.of(envelope);
     usageTracker.record(kind, usage);
-    logCacheSplit(envelope, kind, label, promptChars);
+    logCacheSplit(envelope, kind, label, sizes);
     warnIfNoUsage(usage, label);
     warnIfDenied(envelope, label);
     if (envelope != null && BUDGET_SUBTYPE.equals(envelope.path("subtype").asString(""))) {

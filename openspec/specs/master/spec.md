@@ -11,16 +11,17 @@ SHALL store each answer with the hand-back it asked about (`MasterReview`), `mas
 per role, charged as `master`, later roles reading the cached round; its 12th tool call tells it once to answer now.
 #### Scenario: What a role may call
 - **WHEN** a role reads **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
-- **AND** Read, Grep and Glob take absolute worktree paths, never `cd`, cat, ls or find; each denial is logged per kind
-- **AND** only the MCP tools `allowed-tools` names, it writes nothing; jagt refuses any other call, your allow rules included (`ReadGate`)
+- **AND** Read, Grep and Glob take absolute worktree paths, never `cd`, cat, ls or find; each denial is logged per kind; only the MCP tools
+  `allowed-tools` names, it writes nothing; jagt refuses any other call, your allow rules included (`ReadGate`)
 #### Scenario: A round read before you look
-- **WHEN** `roles.master.mode` is `judge` **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
-- **AND** a verdict answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
+- **WHEN** `roles.master.mode` is `judge` **THEN** each round is read into the worktree's `master-review.md` and nothing is pressed; a verdict
+  answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
 - **WHEN** it is under review **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
 #### Scenario: Which roles read, and on what model
 - **WHEN** a role's row names a `model` **THEN** it runs on it; blank keeps `roles.master.model`
 - **WHEN** the diff touches none of a role's `applies` globs, only paths its `!` globs name, or its `unless` names a role that is on
 - **THEN** a `# skipped` line names its reason and replaces its read; unread paths, no role left, or no code host, read every role
+- **WHEN** a role has `applies` globs **THEN** the round quotes it only the file diffs under them; one matching none is quoted no diff, told so
 - **WHEN** a session hands back a round **THEN** its `<self_review>` reads it first, then the Master by the same roles unless its brief names others
 
 ### Requirement: The Master judges by a brief
@@ -106,8 +107,7 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 A nudge SHALL wait while the human types in the window; one left in the input SHALL get Enter again, three times at most, then be reported failed, and
 five more while idle, per turn. It SHALL name no author. Waits: `agent.submitWait`, `agent.draftPoll`.
 #### Scenario: You are typing
-- **WHEN** instructions arrive mid-line **THEN** they wait for your line
-- **AND** a nudge left in the input gets Enter again, even once idle; after three the relay says it failed; a line that is yours, never
+- **WHEN** instructions arrive mid-line **THEN** they wait for your line; a nudge left in input gets Enter again, after three it fails; yours, never
 
 ### Requirement: Only blocking, wrong and unproven stop a round
 A plan or round SHALL be ready unless a finding is blocking, wrong or unproven, the last a `show:` request. Only correctness or a stated requirement
@@ -126,7 +126,7 @@ session, in any mode, and the task to `IN_PROGRESS`, until the round ceiling sto
 - **AND** the session fixes every instance its diff holds of a finding's pattern, not only the one cited
 #### Scenario: A skipped check or an unasked removal
 - **WHEN** a round skipped the acceptance check **THEN** it is not ready, or a question where it cannot be
-- **WHEN** it removes an endpoint or version unasked **THEN** it is a question, not a verdict
+- **WHEN** it removes an endpoint or version unasked **THEN** it is a question
 #### Scenario: A side change
 - **WHEN** a fix in a file ABC-42 changes is named on a `side-change:` line of `task_notes.md` **THEN** it is no `unasked scope`
 - **WHEN** one is unnamed, or elsewhere and fixing no gap stopping the build or checks **THEN** it is `unasked scope`

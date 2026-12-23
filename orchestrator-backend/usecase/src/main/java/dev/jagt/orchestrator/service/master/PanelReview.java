@@ -40,6 +40,15 @@ public class PanelReview {
             : "no changed path matches " + String.join(", ", role.applies()));
   }
 
+  private static String roundFor(
+      String shared, String taskId, TaskState task, QuotedRound read, PanelRole role) {
+    QuotedRound own = RoleDiffs.scoped(read, role);
+    return shared
+        + "\n\n"
+        + MasterPrompts.quote(taskId, task, own)
+        + (own.equals(read) ? "" : RoleDiffs.SCOPED);
+  }
+
   /**
    * Writes the round's review file; false where the brief could not be read, and nothing was asked.
    */
@@ -84,12 +93,11 @@ public class PanelReview {
     } else {
       // Rules and format after the quote was tried 2026-10-18: same verdicts, $2.05 against $2.02
       // on the master eval.
-      String round = shared + "\n\n" + MasterPrompts.quote(taskId, task, read.get());
       List<RoundReviewer.Round> rounds =
           roles.stream()
               .map(role ->
                   new RoundReviewer.Round(
-                      round,
+                      roundFor(shared, taskId, task, read.get(), role),
                       MasterPrompts.prompt(role),
                       worktrees,
                       role.modelOr(config.modelOrInherited()),

@@ -30,8 +30,12 @@ public record TestOpenCodeGateBuilder(Path state) {
             AssistantProperties.empty(),
             scopes,
             new HookEndpoint(
-                "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent")),
+                "http://127.0.0.1:8290/api/agent/session",
+                "http://127.0.0.1:8290/api/agent",
+                FakeHost.machine())),
         new HookEndpoint(
-            "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
+            "http://127.0.0.1:8290/api/agent/session",
+            "http://127.0.0.1:8290/api/agent",
+            FakeHost.machine()));
   }
 }

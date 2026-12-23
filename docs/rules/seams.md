@@ -96,5 +96,5 @@ Master's reviewer, the ⌘K palette.
   finished task's record sums them.
 - Floor per call: ~25k baseline input tokens, ~$0.41 on the inherited default model against ~$0.06 on haiku — hence
   `orchestrator.assistant.model` **ships as `haiku`**. **The lever is fewer calls.**
-- **What jagt can read, it reads once and quotes**: `list_tasks` lists, never dumps; the panel's roles share one
-  diff ([0009](../decisions/0009-what-jagt-can-read-it-reads-once-and-quotes.md)).
+- **What jagt can read, it reads once and quotes**: `list_tasks` lists, never dumps; each panel role is quoted the
+  diff under its `applies` paths ([0319](../decisions/0319-a-master-role-is-quoted-the-diff-under-its-paths.md)).

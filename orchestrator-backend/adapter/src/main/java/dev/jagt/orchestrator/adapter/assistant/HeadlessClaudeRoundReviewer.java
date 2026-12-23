@@ -48,7 +48,7 @@ public class HeadlessClaudeRoundReviewer {
     }
     // Any server's search takes free text, so a diff could send it anywhere: none loads unless
     // named.
-    List<String> mcpReads = ReadOnlyTools.mcpNamed(assistant.allowedTools());
+    List<String> mcpReads = McpReads.mcpNamed(assistant.allowedTools());
     String pinned = assistant.mcpConfigFor(AssistantCallKind.MASTER_REVIEW);
     if (mcpReads.isEmpty()) {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
@@ -86,6 +86,6 @@ public class HeadlessClaudeRoundReviewer {
   }
 
   public boolean loadsMcpServer() {
-    return !ReadOnlyTools.mcpNamed(assistant.allowedTools()).isEmpty();
+    return !McpReads.mcpNamed(assistant.allowedTools()).isEmpty();
   }
 }
