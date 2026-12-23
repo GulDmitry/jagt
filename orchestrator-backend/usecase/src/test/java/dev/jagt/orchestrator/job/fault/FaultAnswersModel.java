@@ -19,8 +19,11 @@ import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.service.stop.RoundVerdicts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.RoundIds;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -66,12 +69,9 @@ final class FaultAnswersModel {
     doAnswer(call -> new Pressed(pressed(call.getArgument(1)), Outcome.Kind.OK))
         .when(ports.getCommands())
         .press(anyString(), any(), any());
-    doAnswer(
-            call -> {
-              scene.trace().add("relayed " + call.getArgument(5));
-              relayedToTheSession();
-              return new SweepResult(SweepResult.Kind.RELAYED, "relayed");
-            })
+    doAnswer(call ->
+            relayed(
+                call.getArgument(0), call.getArgument(3), call.getArgument(4), call.getArgument(5)))
         .when(ports.getRelay())
         .relay(anyString(), any(), anyString(), any(), any(), anyString());
     doAnswer(_ -> reads.ticket()).when(ports.getTickets()).read(anyString());
@@ -114,6 +114,8 @@ final class FaultAnswersModel {
                 + " "
                 + name
                 + " on the arrival at "
+                + standing.task().standing().status()
+                + " since "
                 + standing.task().standing().statusSince());
     scene.trace().add(scene.trace().stamp("master-deploy") + " pressed " + action.id());
     if (action != TaskAction.DEPLOY) {
@@ -135,6 +137,22 @@ final class FaultAnswersModel {
     deployStepped(new DeployStep.Green());
     deploy.markDeployed();
     return "pressed";
+  }
+
+  private SweepResult relayed(String taskId, ReviewFacts facts, RoundIds ids, String said) {
+    RoundVerdicts.Relay verdict = services.current().verdicts().round(taskId, facts, ids, said);
+    SweepResult.Kind kind =
+        switch (verdict) {
+          case RELAY -> SweepResult.Kind.RELAYED;
+          case UNCHANGED -> SweepResult.Kind.UNCHANGED;
+          case ASKING -> SweepResult.Kind.PENDING;
+          case STOPPED -> SweepResult.Kind.STOPPED;
+        };
+    if (kind == SweepResult.Kind.RELAYED) {
+      scene.trace().add("relayed " + said);
+      relayedToTheSession();
+    }
+    return new SweepResult(kind, verdict.name());
   }
 
   private void relayedToTheSession() {

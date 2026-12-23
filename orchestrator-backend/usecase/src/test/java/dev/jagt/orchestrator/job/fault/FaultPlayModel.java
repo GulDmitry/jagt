@@ -56,8 +56,9 @@ final class FaultPlayModel {
         scene.window().quiet(now);
       }
       case MASTER_RETRY -> {
-        answered(now, "retry the failed job");
-        scene.window().working();
+        if (answered(now, "retry the failed job")) {
+          scene.window().working();
+        }
       }
       case PUSH -> {
         scene.deploy().pushed();
@@ -103,8 +104,9 @@ final class FaultPlayModel {
       case PRESS_DEPLOY -> verb(TaskAction.DEPLOY);
       case PRESS_DONE -> verb(TaskAction.DONE);
       default -> {
-        answered(now, "carry on");
-        scene.window().working();
+        if (answered(now, "carry on")) {
+          scene.window().working();
+        }
       }
     }
   }
@@ -120,31 +122,41 @@ final class FaultPlayModel {
   private void verb(TaskAction action) {
     FaultTraceModel trace = scene.trace();
     try {
-      String said = services.current().engine().run(scene.task().id(), action);
+      String said =
+          trace
+              .tellings()
+              .byHuman(() -> services.current().engine().run(scene.task().id(), action));
       trace.add(trace.stamp("human") + " pressed " + action.id() + ": " + said);
     } catch (Refusal | PortFailure refused) {
       trace.add(trace.stamp("human") + " refused " + action.id() + ": " + refused.getMessage());
     }
   }
 
-  private void answered(long now, String text) {
+  private boolean answered(long now, String text) {
     TaskState read = standing.task();
-    services
-        .current()
-        .claims()
-        .reportWhileStanding(
-            scene.task().id(),
-            read,
-            ReportLandings.relayed(),
-            AgentReport.PLAIN,
-            text,
-            opened ->
-                services
-                    .current()
-                    .state()
-                    .reducer()
-                    .turns()
-                    .relayed(opened, "answer", "retry", "", now));
+    try {
+      services
+          .current()
+          .claims()
+          .reportWhileStanding(
+              scene.task().id(),
+              read,
+              ReportLandings.relayed(),
+              AgentReport.PLAIN,
+              text,
+              opened ->
+                  services
+                      .current()
+                      .state()
+                      .reducer()
+                      .turns()
+                      .relayed(opened, "answer", "retry", "", now));
+      return true;
+    } catch (Refusal refused) {
+      FaultTraceModel trace = scene.trace();
+      trace.add(trace.stamp("human") + " refused answer: " + refused.getMessage());
+      return false;
+    }
   }
 
   private void said(String status, String message, @Nullable String outcome) {

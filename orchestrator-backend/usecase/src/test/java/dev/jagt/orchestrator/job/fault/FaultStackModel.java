@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
+import dev.jagt.orchestrator.service.stop.RoundVerdicts;
 
 record FaultStackModel(
     StateService state,
@@ -20,6 +21,7 @@ record FaultStackModel(
     StandingClaims claims,
     ReviewRound round,
     RoundOutcome outcome,
+    RoundVerdicts verdicts,
     FlowEngine engine,
     Jobs jobs) {
 
