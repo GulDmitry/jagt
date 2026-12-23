@@ -58,7 +58,8 @@ public class StopTriageJob implements TaskJob {
             StopKind.SESSION_ALIVE,
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
-            StopKind.INPUT_READ);
+            StopKind.INPUT_READ,
+            StopKind.VERIFY_READ);
   }
 
   @Override
