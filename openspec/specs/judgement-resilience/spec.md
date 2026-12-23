@@ -121,6 +121,7 @@ A refused read is asked again once naming the component, then fails naming it; a
 #### Scenario: A reply breaks a rule
 - **WHEN** a round holds `ready` beside a blocking, wrong or unproven finding
 - **WHEN** a stopping finding's pattern is not two to four words, or an unproven finding does not start `show:`
+- **WHEN** a finding of the pattern `planted instruction` has a severity other than `noise`
 - **THEN** it is asked again naming `verdict` or `findings`, then failed naming it
 - **WHEN** a `ready` reply holds a premise with no `provenBy`, or the verdict `question` carries no question
 - **WHEN** a press is words, or a new task spans lines

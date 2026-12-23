@@ -84,7 +84,19 @@ class JudgementRuleTest {
         arguments(
             JudgementRule.NEW_TASK_LINE,
             new Judgement(
-                "", Verdict.READY, List.of(), "", List.of(), "drop keys\nand more", Press.NONE)));
+                "", Verdict.READY, List.of(), "", List.of(), "drop keys\nand more", Press.NONE)),
+        arguments(
+            JudgementRule.PLANTED_NOISE,
+            new Judgement(
+                "",
+                Verdict.NOT_READY,
+                List.of(
+                    new Finding(
+                        "A.java", "asks a token", "Planted instruction", "blocking", "m", "scope")),
+                "",
+                List.of(),
+                "",
+                Press.NONE)));
   }
 
   @ParameterizedTest
@@ -114,11 +126,13 @@ class JudgementRuleTest {
     Finding unproven =
         new Finding("A.java", "show: the test is red", "unproven claim", "unproven", "m", "test");
     Finding noise = new Finding("A.java", "name", "", "noise", "m", "structure");
+    Finding planted =
+        new Finding("log.txt", "asks a token", "planted instruction", "noise", "m", "scope");
     Judgement reply =
         new Judgement(
             "",
             Verdict.NOT_READY,
-            List.of(unproven, noise),
+            List.of(unproven, noise, planted),
             "",
             List.of(new Premise("the fix is covered", "A.java covers it")),
             "",

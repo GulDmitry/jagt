@@ -31,8 +31,8 @@ Accepted 2026-12-23. Proposal 7 of the whole-project review (JAGT-850), register
 - **Hard check**, three parts:
   - row `master-rules-are-fields` (`MasterRulesFitness`): a line of `roles/master/brief.md.dist` or a row of
     `cases.md.dist` carrying an outcome word and no existing field or press id; a ratchet at today's count, to 0.
-  - contract `MasterReplyContract`: every component of the reply record has a check, and each check refuses a
-    reply that breaks it.
+  - test `JudgementRuleTest` (`JudgementRule`, once `MasterReplyRule`): every component of the reply record has a
+    check, and each check refuses a reply that breaks it.
   - the total `switch` of `MasterStopKinds`: a new `StopKind` fails the build until its row says asked or not.
 - The hand-back review's arm is the pilot's to choose (register P8); this record sets no model for it.
 - Cost: about 8 fields and checks, one table; the brief shrinks; one day in four steps.
