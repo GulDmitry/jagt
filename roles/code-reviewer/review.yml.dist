@@ -5,5 +5,9 @@
 post:
   others: false
 
+# Whether a first call sees the diff alone and the review compares its account with the description
+# or the approved plan: one more call per read. `roleEval -Prole=code-reviewer -PcoldRead=true` measures it.
+coldRead: false
+
 # A diff of more lines than this is skipped with one log line.
 maxDiffLines: 5000

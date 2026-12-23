@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
@@ -61,7 +62,7 @@ class CodeReviewPanelOwnTest {
                 new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
                 coverage,
                 ledger)
-            .review(own, RequestChange.defaults(), root, "");
+            .review(own, RequestChange.defaults(), root, "", Settings.defaults());
 
     assertThat(judged.findings()).containsExactly(gap);
   }

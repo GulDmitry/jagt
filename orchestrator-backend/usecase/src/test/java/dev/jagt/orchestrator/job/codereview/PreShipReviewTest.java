@@ -5,14 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.RoundRelay;
 import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.StateService;
@@ -30,6 +29,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 
 class PreShipReviewTest {
   private final StateService state = mock(StateService.class);
@@ -50,17 +50,18 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t1");
     when(changes.diffRead(handedBack)).thenReturn(preShipTree().diffRead());
-    when(panel.review(any(), any(), any(), any(), any())).thenReturn(preShipTree().judgement());
+    when(panel.review(any(), any(), any(), any(), any(), any()))
+        .thenReturn(preShipTree().judgement());
   }
 
   @Test
   void relaysEachFindingToTheSessionAsReviewRoundWhenItHandsBack() {
-    when(panel.review(any(), any(), any(), any(), any()))
+    when(panel.review(any(), any(), any(), any(), any(), any()))
         .thenReturn(preShipTree().judgedReady(leak, taste).judgement());
     when(relay.relay(any(), any(), any(), any(), any(), any()))
         .thenReturn(new SweepResult(SweepResult.Kind.RELAYED, "relayed"));
 
-    review.run("");
+    review.run("", Settings.defaults());
 
     ArgumentCaptor<ReviewFacts> round = ArgumentCaptor.captor();
     verify(relay)
@@ -83,9 +84,9 @@ class PreShipReviewTest {
 
   @Test
   void relaysNothingAndMarksTheTreeReadWhenTheDiffIsClean() {
-    review.run("");
+    review.run("", Settings.defaults());
 
-    verifyNoInteractions(relay);
+    Mockito.verifyNoInteractions(relay);
     verify(panel)
         .record(
             "ABC-42",
@@ -95,15 +96,15 @@ class PreShipReviewTest {
 
   @Test
   void readsTheTreeAgainWhenTheRoundWasNotRelayed() {
-    when(panel.review(any(), any(), any(), any(), any()))
+    when(panel.review(any(), any(), any(), any(), any(), any()))
         .thenReturn(preShipTree().judgedReady(leak).judgement());
     when(relay.relay(any(), any(), any(), any(), any(), any()))
         .thenReturn(new SweepResult(SweepResult.Kind.STOPPED, "stopped"));
 
-    review.run("");
+    review.run("", Settings.defaults());
 
     verify(panel).record("ABC-42", handedBack, List.of());
-    verify(coverage, never()).raise(any(), any());
+    verify(coverage, Mockito.never()).raise(any(), any());
   }
 
   @Nested
@@ -119,10 +120,10 @@ class PreShipReviewTest {
                   "ABC-42",
                   List.of(new LedgerEntry.Read("t1", LedgerEntry.Read.Coverage.REVIEWED))));
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verify(panel, never()).review(any(), any(), any(), any(), any());
-      verifyNoInteractions(relay);
+      verify(panel, Mockito.never()).review(any(), any(), any(), any(), any(), any());
+      Mockito.verifyNoInteractions(relay);
     }
 
     @Test
@@ -135,10 +136,10 @@ class PreShipReviewTest {
                   "ABC-42",
                   List.of(new LedgerEntry.Failed("t1", "no model"))));
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verify(panel, never()).review(any(), any(), any(), any(), any());
-      verifyNoInteractions(relay);
+      verify(panel, Mockito.never()).review(any(), any(), any(), any(), any(), any());
+      Mockito.verifyNoInteractions(relay);
     }
 
     @Test
@@ -151,9 +152,9 @@ class PreShipReviewTest {
       when(changes.reviewKey(shipped)).thenReturn("t9");
       when(changes.diffRead(shipped)).thenReturn(preShipTree().diffRead());
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verify(panel).review(any(), any(), any(), any(), any());
+      verify(panel).review(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -161,9 +162,9 @@ class PreShipReviewTest {
       TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
       when(state.tasks()).thenReturn(Map.of("ABC-42", working));
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verifyNoInteractions(panel, relay);
+      Mockito.verifyNoInteractions(panel, relay);
     }
   }
 
@@ -174,10 +175,10 @@ class PreShipReviewTest {
     void marksTheTreeReadWhenItsDiffIsEmpty() {
       when(changes.diffRead(handedBack)).thenReturn(preShipTree().withDiff("").diffRead());
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verify(panel, never()).review(any(), any(), any(), any(), any());
-      verifyNoInteractions(relay);
+      verify(panel, Mockito.never()).review(any(), any(), any(), any(), any(), any());
+      Mockito.verifyNoInteractions(relay);
       verify(panel)
           .record(
               "ABC-42",
@@ -187,12 +188,12 @@ class PreShipReviewTest {
 
     @Test
     void recordsTheFailureSoNoShipWaitsOnItAndTheTreeIsReadAgainOnlyWhenItChanges() {
-      when(panel.review(any(), any(), any(), any(), any()))
+      when(panel.review(any(), any(), any(), any(), any(), any()))
           .thenReturn(preShipTree().judgedFailed("no model").judgement());
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verifyNoInteractions(relay);
+      Mockito.verifyNoInteractions(relay);
       verify(panel).record("ABC-42", handedBack, List.of(new LedgerEntry.Failed("t1", "no model")));
     }
 
@@ -200,11 +201,11 @@ class PreShipReviewTest {
     void launchesNoReviewerWhenTheDiffCouldNotBeRead() {
       when(changes.diffRead(handedBack)).thenReturn(preShipTree().withUnreadableDiff().diffRead());
 
-      review.run("");
+      review.run("", Settings.defaults());
 
-      verify(panel, never()).review(any(), any(), any(), any(), any());
-      verify(panel, never()).record(any(), any(), any());
-      verifyNoInteractions(relay);
+      verify(panel, Mockito.never()).review(any(), any(), any(), any(), any(), any());
+      verify(panel, Mockito.never()).record(any(), any(), any());
+      Mockito.verifyNoInteractions(relay);
     }
   }
 }

@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
@@ -55,7 +56,7 @@ class CodeReviewPanelFailuresTest {
             new ReviewReads(new RoundReader(assistants), faults),
             new PreShipCoverage(stateService().withRoot(root).build()),
             ledger)
-        .review(other, RequestChange.defaults(), root, "");
+        .review(other, RequestChange.defaults(), root, "", Settings.defaults());
 
     assertThat(faults.causes()).containsExactly("the code reviewer's brief is unreadable");
   }

@@ -10,7 +10,9 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
+import dev.jagt.orchestrator.protocol.read.ColdRead;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
@@ -52,10 +54,21 @@ public class CodeReviewPanel {
 
   /**
    * Failed where the brief is unreadable or the read stopped; nothing else in it was read. A task's
-   * own read leaves out what the review before its ship raised.
+   * own read leaves out what the review before its ship raised. With the cold read on, a first call
+   * sees the diff alone and its account is held against the description.
    */
-  public Judgement review(Subject subject, RequestChange change, Path checkout, String model) {
-    Judgement judged = judged(subject, prompt(subject, change, checkout), checkout, model);
+  public Judgement review(
+      Subject subject, RequestChange change, Path checkout, String model, Settings settings) {
+    String account = "";
+    if (settings.coldRead()) {
+      Judgement cold =
+          judged(subject, ColdRead.prompt(subject.url(), change.diff()), checkout, model);
+      if (!cold.failure().isBlank()) {
+        return cold;
+      }
+      account = cold.question();
+    }
+    Judgement judged = judged(subject, prompt(subject, change, checkout, account), checkout, model);
     return subject.own() ? coverage.unseen(subject.taskId(), judged) : judged;
   }
 
@@ -109,7 +122,7 @@ public class CodeReviewPanel {
     return read.judged();
   }
 
-  private String prompt(Subject subject, RequestChange change, Path checkout) {
+  private String prompt(Subject subject, RequestChange change, Path checkout, String account) {
     return RoundReviewer.REVIEW_LEAD
         + subject.url()
         + ", checked out at "
@@ -127,6 +140,7 @@ public class CodeReviewPanel {
         + "<diff>\n"
         + change.diff()
         + "\n</diff>\n"
+        + ColdRead.account(account)
         + "The brief you read by:\n<brief>\n"
         + brief()
         + "\n</brief>\nRespond directly, no preamble.";

@@ -59,6 +59,9 @@ tasks.register('roleEval', Test) {
     if (project.hasProperty('roleModel')) {
         systemProperty "${harness}Eval.model", project.property('roleModel')
     }
+    if (evalIsReviewer && project.hasProperty('coldRead')) {
+        systemProperty 'codeReviewEval.coldRead', project.property('coldRead')
+    }
     if (evalOnOpenCode) {
         systemProperty 'orchestrator.opencode.endpoint', project.findProperty('opencodeEndpoint') ?: ''
         systemProperty 'orchestrator.opencode.model', project.findProperty('roleModel') ?: ''
