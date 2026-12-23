@@ -180,6 +180,8 @@
   "card.flag.tip": "important — kept in this browser only",
   "card.tier.tip": "session runs a model tier up, on {model}",
   "card.master-refused.tip": "Master reads refused: {n}",
+  "card.rights.handed.tip": "Master holds: {list}",
+  "card.rights.kept.tip": "You keep: {list}",
   "meta.next-poll": "next poll {when}",
   "request": "request",
   "assistant": "assistant unavailable",

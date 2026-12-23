@@ -830,7 +830,8 @@ class BoardCardTest extends BoardPageContext {
       openBoard();
 
       assertThat(getPage().locator("article .title"))
-          .hasAttribute("data-tip", "visualize: no — config-only change");
+          .hasAttribute(
+              "data-tip", "visualize: no — config-only change\nYou keep: scope, plan, replan");
     }
 
     @Test

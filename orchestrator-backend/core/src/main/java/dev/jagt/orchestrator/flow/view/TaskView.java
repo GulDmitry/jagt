@@ -40,7 +40,14 @@ public record TaskView(
     @JsonUnwrapped Ask asking,
     @JsonUnwrapped Request request,
     @JsonUnwrapped Replies replies,
-    @JsonUnwrapped Delivery delivery) {
+    @JsonUnwrapped Delivery delivery,
+    @JsonUnwrapped Rights rights) {
+
+  /** This view with the rights the human keeps on the task, read from the Master's profile. */
+  public TaskView withKept(List<String> kept) {
+    return new TaskView(
+        identity, standing, asking, request, replies, delivery, new Rights(rights.handed(), kept));
+  }
 
   public String id() {
     return identity.id();
@@ -280,7 +287,8 @@ public record TaskView(
             task.repos().stream()
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
-            deployed));
+            deployed),
+        new Rights(task.work().arbiterOrNone().handed(), List.of()));
   }
 
   private static Optional<InfraRetry> awaitingRetry(TaskState task) {
@@ -403,6 +411,13 @@ public record TaskView(
       AutoReviewWatch autoReview,
       // What the session judged on each switch that was on: name to "yes — why" or "no — why".
       Map<String, String> switches) {}
+
+  public record Rights(
+      // The plan-gate rights the human handed to the Master on this task alone.
+      List<String> handed,
+      // The rights the human still keeps on this task, `mine` less those handed; empty unless the
+      // Master acts.
+      List<String> kept) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.

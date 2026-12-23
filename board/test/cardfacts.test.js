@@ -109,6 +109,19 @@ test("theTitleHasNoRefusalLine whenNoMasterReadWasRefused", () => {
   assert.deepEqual(titleLines(task({ masterRefusals: 0 })), []);
 });
 
+test("theTitleNamesTheRightsTheHumanKeepsAndTheMasterHolds whenOneIsHanded", () => {
+  // scenario: board-workspace/a-card-names-the-rights-you-keep
+  const lines = titleLines(task({ handed: ["replan"], kept: ["plan"] }));
+
+  assert.deepEqual(lines, ["card.rights.kept.tip", "card.rights.handed.tip"]);
+});
+
+test("theTitleHasNoMasterHoldsLine whenNoRightIsHanded", () => {
+  const lines = titleLines(task({ handed: [], kept: ["plan", "replan"] }));
+
+  assert.deepEqual(lines, ["card.rights.kept.tip"]);
+});
+
 test("theBadgeTipListsHintAndStop whenTheTaskIsStopped", () => {
   const tip = badgeTip(
     task({ hint: "look", stop: { at: 1763370300000, evidence: "why" } }),

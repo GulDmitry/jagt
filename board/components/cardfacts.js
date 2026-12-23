@@ -28,6 +28,7 @@ export const verbClass = (action, quiet = false) =>
     .join(" ") || NO_CLASS;
 
 const NEWEST = -1;
+const LIST_PLACEHOLDER = "list";
 const COUNT_PLACEHOLDER = "n";
 
 /** @type {Set<string | undefined>} */
@@ -68,6 +69,20 @@ export const detailClass = (task) => {
   return "detail";
 };
 
+/** @param {string} key @param {string[] | undefined} rights */
+const listed = (key, rights) => {
+  if (!rights?.length) {
+    return [];
+  }
+  return [t(key, { [LIST_PLACEHOLDER]: rights.join(", ") })];
+};
+
+/** @param {CardTask} task */
+const rightLines = (task) => [
+  ...listed("card.rights.kept.tip", task.kept),
+  ...listed("card.rights.handed.tip", task.handed),
+];
+
 /** @param {CardTask} task */
 export const titleLines = (task) =>
   [
@@ -77,6 +92,7 @@ export const titleLines = (task) =>
       t("card.master-refused.tip", {
         [COUNT_PLACEHOLDER]: task.masterRefusals,
       }),
+    ...rightLines(task),
   ].filter(Boolean);
 
 /** @param {CardTask} task */

@@ -62,4 +62,12 @@ sealed interface MasterNote {
       return master.withLiftedStops(count);
     }
   }
+
+  record Handed(String right, boolean handed) implements MasterNote {
+
+    @Override
+    public Master applyTo(Master master) {
+      return master.withHanded(right, handed);
+    }
+  }
 }
