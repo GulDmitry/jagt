@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -195,19 +196,22 @@ class ReadOnlyToolsTest {
 
   @Nested
   class FencedRunCalls {
+    private final ReadScopes scopes = new ReadScopes();
+    private final ReadOnlyTools tools =
+        new ReadOnlyTools(
+            mock(McpHealth.class),
+            AssistantProperties.empty(),
+            scopes,
+            new HookEndpoint(
+                "http://127.0.0.1:8290/api/agent/session",
+                "http://127.0.0.1:8290/api/agent",
+                FakeHost.machine()));
+
     @Test
     void putsEveryCallOfFencedRunToJagtAndRefusesItWhenJagtCannotAnswer() {
-      ReadScopes scopes = new ReadScopes();
       ReadScope scope = new ReadScope(List.of(), List.of("StructuredOutput"), false);
 
-      List<String> settings =
-          new ReadOnlyTools(
-                  mock(McpHealth.class),
-                  AssistantProperties.empty(),
-                  scopes,
-                  new HookEndpoint(
-                      "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"))
-              .fence("f1", scope, OptionalInt.empty());
+      List<String> settings = tools.fence("f1", scope, OptionalInt.empty());
 
       assertThat(settings.getFirst()).isEqualTo("--settings");
       assertThat(settings.get(1))
@@ -216,14 +220,17 @@ class ReadOnlyToolsTest {
     }
 
     @Test
+    void reportsEveryToolResultOfFencedRunToJagtAndNeverRefusesOnFailure() {
+
+      List<String> settings =
+          tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
+
+      assertThat(settings.get(1))
+          .contains("PostToolUse", "wc -c >> ", "jagt-read-f1.sizes", "|| true");
+    }
+
+    @Test
     void saysFenceNoCallReachedHeldNothing() {
-      ReadOnlyTools tools =
-          new ReadOnlyTools(
-              mock(McpHealth.class),
-              AssistantProperties.empty(),
-              new ReadScopes(),
-              new HookEndpoint(
-                  "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
 
       assertThat(tools.lift("f1")).contains("no call reached the read gate");
@@ -231,14 +238,6 @@ class ReadOnlyToolsTest {
 
     @Test
     void tellsTheFencedRunToAnswerNowOnTheCallReachingTheCountGiven() {
-      ReadScopes scopes = new ReadScopes();
-      ReadOnlyTools tools =
-          new ReadOnlyTools(
-              mock(McpHealth.class),
-              AssistantProperties.empty(),
-              scopes,
-              new HookEndpoint(
-                  "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.of(1));
       scopes.hear("f1", "Read", "a");
 
@@ -247,14 +246,6 @@ class ReadOnlyToolsTest {
 
     @Test
     void liftsTheFenceSoNoLaterCallPassesUnderIt() {
-      ReadScopes scopes = new ReadScopes();
-      ReadOnlyTools tools =
-          new ReadOnlyTools(
-              mock(McpHealth.class),
-              AssistantProperties.empty(),
-              scopes,
-              new HookEndpoint(
-                  "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
 
       tools.lift("f1");
@@ -264,14 +255,6 @@ class ReadOnlyToolsTest {
 
     @Test
     void namesEveryCallTheFencedRunMade() {
-      ReadScopes scopes = new ReadScopes();
-      ReadOnlyTools tools =
-          new ReadOnlyTools(
-              mock(McpHealth.class),
-              AssistantProperties.empty(),
-              scopes,
-              new HookEndpoint(
-                  "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
       scopes.hear("f1", "mcp__acme__get_issue", "ABC-42");
 
@@ -280,14 +263,6 @@ class ReadOnlyToolsTest {
 
     @Test
     void countsTheCallsTheFenceRefusedOfTheRun() {
-      ReadScopes scopes = new ReadScopes();
-      ReadOnlyTools tools =
-          new ReadOnlyTools(
-              mock(McpHealth.class),
-              AssistantProperties.empty(),
-              scopes,
-              new HookEndpoint(
-                  "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent"));
       tools.fence("f1", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
       tools.fence("f2", new ReadScope(List.of(), List.of(), false), OptionalInt.empty());
       scopes.refuse("f1");

@@ -37,7 +37,9 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
             new ClaudeEndpoints(
                 new McpEndpoint("http://localhost:8290/mcp"),
                 new HookEndpoint(
-                    "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent")),
+                    "http://127.0.0.1:8290/api/agent/session",
+                    "http://127.0.0.1:8290/api/agent",
+                    FakeHost.machine())),
             clock,
             FakeHost.machine());
     ClaudeFiles files = new ClaudeFiles();
