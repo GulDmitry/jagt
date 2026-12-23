@@ -65,6 +65,27 @@ class HerdrViewerTest {
   }
 
   @Test
+  void opensTheViewerWhereOnlyTheTerminalHoldingTheAttachCommandRuns() {
+    world
+        .getProcesses()
+        .answering(
+            new Processes.Result(
+                0,
+                "/Applications/kitty.app/Contents/MacOS/kitty --single-instance --listen-on"
+                    + " unix:/tmp/jagt-kitty-agents -- /bin/herdr session attach jagt\n"
+                    + "-zsh\n",
+                ""),
+            "ps");
+
+    world
+        .getTaskWindows()
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
+
+    verify(world.getTerminal()).openViewer(any(), eq("agents"), any());
+  }
+
+  @Test
   void focusesTheTaskTabAndOpensTheViewer() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
 
