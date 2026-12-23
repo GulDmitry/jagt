@@ -47,8 +47,8 @@ class TaskOffersTest {
     TaskState task =
         TaskStateBuilder.of("demo", "/wt", status)
             .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("none"))
-            .build();
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("none").build());
 
     assertThat(rules.allows(status, TaskAction.DEPLOY, Facts.projected(task))).isTrue();
   }

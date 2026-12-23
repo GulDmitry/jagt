@@ -101,6 +101,10 @@ public record Checks(
     return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified, null);
   }
 
+  public Checks withInfraRetries(List<InfraRetry> retries) {
+    return toBuilder().infraRetries(retries).build();
+  }
+
   public Checks withUnverified(@Nullable List<String> names) {
     return names == null
         ? this

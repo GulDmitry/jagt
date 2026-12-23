@@ -68,8 +68,8 @@ class PointCatalogueTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
               .mrUrl("https://host/a/3")
               .round(rb -> rb.approved(true))
-              .checks(cb -> cb.checksTip("abc"))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().checksTip("abc").build());
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
           .contains(new Standing(Point.APPROVED, "https://host/a/3@abc"));

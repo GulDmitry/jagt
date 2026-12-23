@@ -70,8 +70,9 @@ class TaskStateChecksTest {
     TaskState clear = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState unread =
         TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-            .checks(cb -> cb.checksUnread(List.of(new ChecksUnread(1, "403"))))
-            .build();
+            .build()
+            .withChecks(
+                c -> c.toBuilder().checksUnread(List.of(new ChecksUnread(1, "403"))).build());
 
     assertThat(clear.checks().unread()).isFalse();
     assertThat(unread.checks().unread()).isTrue();
@@ -113,8 +114,8 @@ class TaskStateChecksTest {
   void readsChecksAsUnknownWhenStoredReadNamesNoCommitOnceHeadIsKnown() {
     TaskState legacy =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .checks(cb -> cb.pipelineStatus("failed"))
-            .build();
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("failed").build());
 
     assertThat(legacy.withChecks(c -> c.withHead("aaa")).checks().read()).isNull();
   }

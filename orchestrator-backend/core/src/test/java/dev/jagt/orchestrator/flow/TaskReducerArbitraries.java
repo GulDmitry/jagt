@@ -98,8 +98,7 @@ final class TaskReducerArbitraries {
                 .gate(gb -> gb.planGate(gate).gitTrust(git))
                 .work(wb -> wb.deployment(recorded).stop(standing).turn(held))
                 .build())
-        .flatMap(task ->
-            retries.map(held -> task.toBuilder().checks(cb -> cb.infraRetries(held)).build()));
+        .flatMap(task -> retries.map(held -> task.withChecks(c -> c.withInfraRetries(held))));
   }
 
   static Arbitrary<List<TaskMove>> moves() {

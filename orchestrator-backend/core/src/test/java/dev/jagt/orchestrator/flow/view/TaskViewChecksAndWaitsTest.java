@@ -53,8 +53,9 @@ class TaskViewChecksAndWaitsTest {
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
                 .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus(pipeline).unverified(List.of("lint")))
-                .build(),
+                .build()
+                .withChecks(c ->
+                    c.toBuilder().pipelineStatus(pipeline).unverified(List.of("lint")).build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -120,8 +121,9 @@ class TaskViewChecksAndWaitsTest {
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus("failed").infraRetries(List.of(retry)))
-                .build(),
+                .build()
+                .withChecks(c ->
+                    c.toBuilder().pipelineStatus("failed").infraRetries(List.of(retry)).build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -139,8 +141,8 @@ class TaskViewChecksAndWaitsTest {
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
                 .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus("failed"))
-                .build(),
+                .build()
+                .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));

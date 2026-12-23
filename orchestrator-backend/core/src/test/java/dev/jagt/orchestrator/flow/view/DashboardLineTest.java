@@ -108,8 +108,8 @@ class DashboardLineTest {
       TaskState task =
           TaskStateBuilder.of("p", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/501")
-              .checks(cb -> cb.pipelineStatus(pipelineStatus))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus(pipelineStatus).build());
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/501", null, null).text()).isEmpty();
     }

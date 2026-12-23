@@ -42,8 +42,8 @@ class RoundRecordTest {
       TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
   private final TaskState failing =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-          .checks(cb -> cb.pipelineStatus("failed"))
-          .build();
+          .build()
+          .withChecks(c -> c.toBuilder().pipelineStatus("failed").build());
   private final ReviewFacts.Request approvedRequest =
       new ReviewFacts.Request(true, true, false, false, 0);
   private final ReviewFacts.Request openRequest =
@@ -247,8 +247,9 @@ class RoundRecordTest {
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                       .round(rb -> rb.approved(false).requestOpenedAt(1_700_000_000_000L))
-                      .checks(cb -> cb.pipelineStatus("running").unresolvedThreads(0))
-                      .build()));
+                      .build()
+                      .withChecks(c ->
+                          c.toBuilder().pipelineStatus("running").unresolvedThreads(0).build())));
 
       roundRecord.record(
           new RoundReading.Round(
@@ -270,8 +271,8 @@ class RoundRecordTest {
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                       .round(rb -> rb.approved(false).requestOpenedAt(1_700_000_000_000L))
-                      .checks(cb -> cb.pipelineStatus("running"))
-                      .build()));
+                      .build()
+                      .withChecks(c -> c.toBuilder().pipelineStatus("running").build())));
 
       roundRecord.record(
           new RoundReading.Round(
@@ -297,8 +298,9 @@ class RoundRecordTest {
     void storesTheUnresolvedThreadsAwaitingEitherSide() {
       TaskState green =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.pipelineStatus("success").unresolvedThreads(0))
-              .build();
+              .build()
+              .withChecks(
+                  c -> c.toBuilder().pipelineStatus("success").unresolvedThreads(0).build());
       when(stateService.task("ABC-1")).thenReturn(Optional.of(green));
 
       roundRecord.recordListed(
@@ -340,8 +342,8 @@ class RoundRecordTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                      .checks(cb -> cb.pipelineStatus("success"))
-                      .build()));
+                      .build()
+                      .withChecks(c -> c.toBuilder().pipelineStatus("success").build())));
 
       roundRecord.recordListed(
           "ABC-1",
@@ -364,11 +366,13 @@ class RoundRecordTest {
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                       .round(rb -> rb.approved(false))
-                      .checks(cb ->
-                          cb.pipelineStatus("success")
+                      .build()
+                      .withChecks(c ->
+                          c.toBuilder()
+                              .pipelineStatus("success")
                               .pipelineUrl("https://host.invalid/p/9")
-                              .unresolvedThreads(0))
-                      .build()));
+                              .unresolvedThreads(0)
+                              .build())));
 
       roundRecord.recordListed(
           "ABC-1",

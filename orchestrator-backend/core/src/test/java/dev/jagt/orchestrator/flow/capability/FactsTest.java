@@ -57,8 +57,13 @@ class FactsTest {
         String pipeline, String checksTip, String headTip, boolean green) {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .checks(cb -> cb.pipelineStatus(pipeline).checksTip(checksTip).headTip(headTip))
-              .build();
+              .build()
+              .withChecks(c ->
+                  c.toBuilder()
+                      .pipelineStatus(pipeline)
+                      .checksTip(checksTip)
+                      .headTip(headTip)
+                      .build());
 
       assertThat(Facts.projected(task).delivery().checksGreen()).isEqualTo(green);
     }
@@ -67,12 +72,14 @@ class FactsTest {
     void projectsNoChecksGreenOnceTheReadAfterTheGreenFailed() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .checks(cb ->
-                  cb.pipelineStatus("success")
+              .build()
+              .withChecks(c ->
+                  c.toBuilder()
+                      .pipelineStatus("success")
                       .checksTip("b2")
                       .headTip("b2")
-                      .checksUnread(List.of(new ChecksUnread(0, "down"))))
-              .build();
+                      .checksUnread(List.of(new ChecksUnread(0, "down")))
+                      .build());
 
       assertThat(Facts.projected(task).delivery().checksGreen()).isFalse();
     }
@@ -157,8 +164,9 @@ class FactsTest {
     void checksNobodyRanStandUntilGreenPipelineReadEndsThem(String pipeline, boolean stands) {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .checks(cb -> cb.pipelineStatus(pipeline).unverified(List.of("lint")))
-              .build();
+              .build()
+              .withChecks(
+                  c -> c.toBuilder().pipelineStatus(pipeline).unverified(List.of("lint")).build());
 
       assertThat(Facts.unverifiedStands(task)).isEqualTo(stands);
       assertThat(Facts.projected(task).delivery().unverified()).isEqualTo(stands);
@@ -168,8 +176,8 @@ class FactsTest {
     void checksNobodyRanStandWhereNoPipelineCoversThem() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .checks(cb -> cb.unverified(List.of("lint")))
-              .build();
+              .build()
+              .withChecks(c -> c.withUnverified(List.of("lint")));
 
       assertThat(Facts.unverifiedStands(task)).isTrue();
     }
@@ -185,7 +193,6 @@ class FactsTest {
     void checksNobodyRanEndWithTheDeployTheHumanPressed() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-              .checks(cb -> cb.unverified(List.of("lint")))
               .work(wb ->
                   wb.deployment(
                       new Deployment(
@@ -193,7 +200,8 @@ class FactsTest {
                           List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")),
                           1,
                           null)))
-              .build();
+              .build()
+              .withChecks(c -> c.withUnverified(List.of("lint")));
 
       assertThat(Facts.unverifiedStands(task)).isFalse();
     }
@@ -202,8 +210,8 @@ class FactsTest {
     void resetKeepsTheChecksNobodyRan() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-              .checks(cb -> cb.unverified(List.of("lint")))
               .build()
+              .withChecks(c -> c.withUnverified(List.of("lint")))
               .withChecks(Checks::withChecksReset);
 
       assertThat(task.checks().unverified()).containsExactly("lint");
