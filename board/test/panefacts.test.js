@@ -1,4 +1,4 @@
-import { dockOf, sessionVerbs } from "../components/panefacts.js";
+import { dockOf, editorVerb, sessionVerbs } from "../components/panefacts.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -101,4 +101,18 @@ test("theSessionOffersRefreshAlone whenTheTaskOffersOtherVerbsToo", () => {
 
 test("theSessionOffersNoVerb whenTheTaskCarriesNoActions", () => {
   assert.deepEqual(sessionVerbs(/** @type {never} */ ({})), []);
+});
+
+test("theCodeTabOffersTheEditor whenTheTaskOffersCodeAmongOtherVerbs", () => {
+  const verb = editorVerb(
+    /** @type {never} */ ({ actions: [{ id: "run" }, { id: "code" }] }),
+  );
+
+  assert.deepEqual(verb, { id: "code" });
+});
+
+test("theCodeTabOffersNoEditor whenTheTaskOffersNoCodeVerb", () => {
+  const verb = editorVerb(/** @type {never} */ ({ actions: [{ id: "run" }] }));
+
+  assert.equal(verb, undefined);
 });
