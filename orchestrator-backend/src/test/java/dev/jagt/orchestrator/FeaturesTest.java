@@ -32,8 +32,8 @@ class FeaturesTest {
   }
 
   @Test
-  void everyKeyNamedAsOptInIsDescribedInJagtYmlDist() {
-    String dist = DocFiles.read(Path.of("../jagt.desktop.yml.dist"));
+  void everyKeyNamedAsOptInIsDescribedInTheConfigurationPages() {
+    String dist = DocFiles.markdownJoinedIn(Path.of("../docs/configuration"));
     List<String> keys =
         Pattern.compile("Key: `([^`]+)`")
             .matcher(FEATURES.stream().map(DocFiles::read).collect(Collectors.joining("\n")))

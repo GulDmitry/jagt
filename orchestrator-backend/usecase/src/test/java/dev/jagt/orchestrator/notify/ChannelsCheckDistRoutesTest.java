@@ -68,10 +68,13 @@ class ChannelsCheckDistRoutesTest {
   }
 
   @Test
-  void shippedExampleShowsCommentedTeamsChannel() throws Exception {
-    Path dist = Path.of("../../jagt.desktop.yml.dist").toAbsolutePath().normalize();
+  void configurationPageShowsCommentedTeamsChannel() throws Exception {
+    Path page =
+        Path.of("../../docs/configuration/reviews-notifications-board.md")
+            .toAbsolutePath()
+            .normalize();
 
-    assertThat(Files.readAllLines(dist))
+    assertThat(Files.readAllLines(page))
         .anyMatch(line -> line.matches("\\s*# chat: \\{ kind: teams, webhookEnv: \\w+ \\}.*"));
   }
 }

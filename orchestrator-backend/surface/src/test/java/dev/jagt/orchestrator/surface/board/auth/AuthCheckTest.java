@@ -66,7 +66,7 @@ class AuthCheckTest {
   }
 
   @Test
-  void refusesPasswordThatIsNoBcryptHashWithoutEchoingIt() {
+  void refusesPasswordThatIsNoBcryptHashNamingTheHtpasswdFixWithoutEchoingIt() {
     AuthCheck check =
         authCheck()
             .withMode(AuthProperties.Mode.PASSWORD)
@@ -76,7 +76,7 @@ class AuthCheckTest {
     List<Problem> problems = check.problems();
 
     assertThat(problems).hasSize(1);
-    assertThat(problems.get(0).text()).doesNotContain("hunter2-plain");
+    assertThat(problems.get(0).text()).contains("htpasswd -nBC 10").doesNotContain("hunter2-plain");
     assertThat(new AuthProperties(AuthProperties.Mode.PASSWORD, "hunter2-plain", List.of()))
         .hasToString("AuthProperties[mode=PASSWORD]");
   }

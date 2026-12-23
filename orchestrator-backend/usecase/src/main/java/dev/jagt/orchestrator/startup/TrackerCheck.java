@@ -58,7 +58,7 @@ public class TrackerCheck implements StartupCheck {
               "orchestrator.tracker.workflow: '"
                   + tracker.workflow()
                   + "' is not a workflow jagt carries, so nothing reads your tracker — see"
-                  + " jagt.desktop.yml.dist for the ones it does"));
+                  + " docs/configuration/reads-roles-tracker.md for the ones it does"));
     }
     return List.copyOf(problems);
   }

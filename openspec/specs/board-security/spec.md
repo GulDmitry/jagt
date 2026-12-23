@@ -116,6 +116,9 @@ off loopback or forwarded, they answer 401 without the Master token.
 #### Scenario: A second machine
 - **WHEN** `auth` is `none` and `server.address` is not loopback, or `server.publicUrl` is `https://jagt.example.com`
 - **THEN** the start is refused naming `auth`
+#### Scenario: A password that is no hash
+- **WHEN** `auth` is `password` and `passwordHash` is no bcrypt hash
+- **THEN** the start is refused naming `auth.passwordHash` and the command `htpasswd -nBC 10 "" | cut -d: -f2`, never the value
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.
