@@ -2,7 +2,9 @@ package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.Blocked;
 import dev.jagt.orchestrator.task.TaskState;
@@ -39,6 +41,9 @@ final class FaultPlayModel {
       case CHECKS -> checks(event, now);
       case OUTSIDE -> outside(event);
       case RESTART -> services.restart();
+      case PRESS -> pressed(event, now);
+      case HOST_READ -> ticks.hostRead();
+      case JOB -> jobbed(event);
     }
     FaultTraceModel trace = scene.trace();
     trace.add(trace.stamp(event.spelled()) + " -> " + standing.standing());
@@ -51,7 +56,7 @@ final class FaultPlayModel {
         scene.window().quiet(now);
       }
       case MASTER_RETRY -> {
-        retried(now);
+        answered(now, "retry the failed job");
         scene.window().working();
       }
       case PUSH -> {
@@ -92,7 +97,37 @@ final class FaultPlayModel {
     }
   }
 
-  private void retried(long now) {
+  private void pressed(FaultEventModel event, long now) {
+    switch (event) {
+      case PRESS_SHIP -> verb(TaskAction.SHIP);
+      case PRESS_DEPLOY -> verb(TaskAction.DEPLOY);
+      case PRESS_DONE -> verb(TaskAction.DONE);
+      default -> {
+        answered(now, "carry on");
+        scene.window().working();
+      }
+    }
+  }
+
+  private void jobbed(FaultEventModel event) {
+    if (event == FaultEventModel.AUTO_POLL) {
+      ticks.polled();
+    } else {
+      ticks.movedOn();
+    }
+  }
+
+  private void verb(TaskAction action) {
+    FaultTraceModel trace = scene.trace();
+    try {
+      String said = services.current().engine().run(scene.task().id(), action);
+      trace.add(trace.stamp("human") + " pressed " + action.id() + ": " + said);
+    } catch (Refusal | PortFailure refused) {
+      trace.add(trace.stamp("human") + " refused " + action.id() + ": " + refused.getMessage());
+    }
+  }
+
+  private void answered(long now, String text) {
     TaskState read = standing.task();
     services
         .current()
@@ -102,7 +137,7 @@ final class FaultPlayModel {
             read,
             ReportLandings.relayed(),
             AgentReport.PLAIN,
-            "retry the failed job",
+            text,
             opened ->
                 services
                     .current()

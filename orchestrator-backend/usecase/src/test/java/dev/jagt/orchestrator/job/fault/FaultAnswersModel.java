@@ -5,7 +5,11 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 
+import dev.jagt.orchestrator.flow.Composition;
+import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Pressed;
+import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -14,9 +18,11 @@ import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
+import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -32,6 +38,7 @@ final class FaultAnswersModel {
   private final FaultSceneModel scene;
   private final FaultServicesModel services;
   private final FaultStandingModel standing;
+  private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
   FaultAnswersModel(
       FaultSceneModel scene,
@@ -66,6 +73,7 @@ final class FaultAnswersModel {
     doAnswer(
             call -> {
               scene.trace().add("relayed " + call.getArgument(5));
+              relayedToTheSession();
               return new SweepResult(SweepResult.Kind.RELAYED, "relayed");
             })
         .when(ports.getRelay())
@@ -86,6 +94,14 @@ final class FaultAnswersModel {
             })
         .when(ports.getLater())
         .schedule(any(Runnable.class), anyLong(), any());
+    doAnswer(_ -> shipped()).when(ports.getShips()).ship(anyString());
+    doAnswer(_ -> Outcome.ok(pressed(TaskAction.DEPLOY)))
+        .when(ports.getDeploys())
+        .deploy(anyString());
+    doAnswer(_ -> composed()).when(ports.getFinished()).compose(anyString());
+    doAnswer(_ -> retired()).when(ports.getRetirement()).retire(anyString());
+    doAnswer(_ -> null).when(ports.getFolders()).shelve(anyString(), any());
+    doAnswer(call -> notified(call.getArgument(0))).when(ports.getNotifications()).send(any());
   }
 
   private Answer<ReviewFacts> review() {
@@ -116,18 +132,20 @@ final class FaultAnswersModel {
   }
 
   private String pressed(TaskAction action) {
+    String name = scene.deploy().takePressName();
     scene
         .trace()
         .tell(
             action.id()
                 + " "
-                + scene.deploy().takePressName()
+                + name
                 + " on the arrival at "
                 + standing.task().standing().statusSince());
     scene.trace().add(scene.trace().stamp("master-deploy") + " pressed " + action.id());
     if (action != TaskAction.DEPLOY) {
       return "pressed";
     }
+    deployPressed(name);
     FaultDeployModel deploy = scene.deploy();
     List<Deployment.Target> targets =
         Stream.of(scene.task().project(), "lib")
@@ -143,6 +161,42 @@ final class FaultAnswersModel {
     deployStepped(new DeployStep.Green());
     deploy.markDeployed();
     return "pressed";
+  }
+
+  private void relayedToTheSession() {
+    if (standing.task().standing().report().asks()) {
+      scene.trace().breach("S2 jagt relayed a round where the human holds the turn");
+    }
+  }
+
+  private void deployPressed(String name) {
+    TaskState task = standing.task();
+    boolean resumed = !"pressed".equals(name);
+    if (!resumed
+        && !rules.allows(task.standing().status(), TaskAction.DEPLOY, Facts.projected(task))) {
+      scene
+          .trace()
+          .breach("S3 deploy pressed where the chart offers none at " + task.standing().status());
+    }
+  }
+
+  private Outcome shipped() {
+    scene.trace().add(scene.trace().stamp("ship") + " pressed");
+    return Outcome.ok("shipped");
+  }
+
+  private Optional<FinishedTask> composed() {
+    return Optional.empty();
+  }
+
+  private String retired() {
+    scene.trace().add(scene.trace().stamp("done") + " retired");
+    return "done";
+  }
+
+  private @Nullable Void notified(Notification sent) {
+    scene.trace().add(scene.trace().stamp("your-move") + " tapped " + sent.title());
+    return null;
   }
 
   private void deployStepped(DeployStep step) {

@@ -1,5 +1,8 @@
 package dev.jagt.orchestrator.job.fault;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
@@ -27,6 +30,15 @@ final class FaultTicksModel {
     this.services = services;
     this.ports = ports;
     this.tick = tick;
+    doAnswer(_ -> swept()).when(ports.getSweep()).sweep(anyString());
+  }
+
+  void polled() {
+    job("autoreview", services.current().jobs().autoReview()::run);
+  }
+
+  void movedOn() {
+    job("your-move", services.current().jobs().yourMove()::run);
   }
 
   void ticked() {
@@ -42,6 +54,10 @@ final class FaultTicksModel {
     job(jobs.deploy().id(), () -> jobs.deploy().runOn(stack.state().tasks()));
     job(jobs.close().id(), jobs.close()::run);
     job(jobs.points().id(), jobs.points()::run);
+  }
+
+  void hostRead() {
+    job("auto-review", this::swept);
   }
 
   void late() {
@@ -63,12 +79,12 @@ final class FaultTicksModel {
     }
   }
 
-  private void swept() {
+  private SweepResult swept() {
     FaultReadModel read = scene.checks().takeLate().orElseGet(this::read);
     FaultTraceModel trace = scene.trace();
     if (read.facts().facts().isEmpty()) {
       trace.add(trace.stamp("auto-review") + " unread: " + read.facts().failure());
-      return;
+      return new SweepResult(SweepResult.Kind.UNREADABLE, "unread");
     }
     SweepResult result =
         services
@@ -83,6 +99,7 @@ final class FaultTicksModel {
                     read.tip(),
                     read.at()));
     trace.add(trace.stamp("auto-review") + " " + result.kind());
+    return result;
   }
 
   private FaultReadModel read() {
