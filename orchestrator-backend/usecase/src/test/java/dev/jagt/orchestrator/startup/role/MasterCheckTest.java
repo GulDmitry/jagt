@@ -182,7 +182,7 @@ class MasterCheckTest {
                           .withMine(
                               List.of(
                                   "ship", "deploy", "revert", "reply", "answer", "scope", "plan",
-                                  "replan", "repo", "lift"))));
+                                  "replan", "repo", "lift", "review"))));
       assertThat(check.problems())
           .extracting(Problem::key)
           .containsExactly("orchestrator.roles.master.mine");

@@ -85,6 +85,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | judgement-resilience | `roles/master/brief.md.dist` |
 | judgement-resilience | `roles/master/eval/**` |
 | judgement-resilience | `roles/session/brief.md.dist` |
+| judgement-resilience | `roles/session/eval/**` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/master/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
