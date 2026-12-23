@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +30,7 @@ final class TimelineLog {
   }
 
   List<String> tail(int count) {
-    return List.copyOf(lines.subList(Math.max(0, lines.size() - count), lines.size()));
+    return List.copyOf(ListTail.last(lines, count));
   }
 
   void append(String line) {

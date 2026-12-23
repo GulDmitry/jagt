@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task.deploy;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.text.Blank;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Builder;
@@ -88,7 +89,7 @@ public record Checks(
     running.add(read);
     return new Checks(
         pipelineStatus,
-        running.subList(Math.max(0, running.size() - ChecksUnread.CEILING), running.size()),
+        ListTail.last(running, ChecksUnread.CEILING),
         checksTip,
         headTip,
         infraRetries,

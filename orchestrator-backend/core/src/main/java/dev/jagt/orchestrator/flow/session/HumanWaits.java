@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow.session;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.text.ListTail;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.HumanWait.Why;
@@ -36,8 +37,7 @@ public final class HumanWaits {
     }
     open.ifPresent(wait -> waits.set(waits.size() - 1, wait.closedAt(now)));
     why.ifPresent(reason -> waits.add(new HumanWait(now, 0, reason)));
-    return task.withWork(
-        w -> w.withWaits(waits.subList(Math.max(0, waits.size() - MAX), waits.size())));
+    return task.withWork(w -> w.withWaits(ListTail.last(waits, MAX)));
   }
 
   /** The interval {@code after} ended that {@code before} still held open. */

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,7 +71,7 @@ public final class StandTimingGate {
         }
       }
     }
-    return values.subList(Math.max(0, values.size() - WINDOW), values.size());
+    return ListTail.last(values, WINDOW);
   }
 
   private static double median(List<Double> values) {
