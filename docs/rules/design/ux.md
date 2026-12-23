@@ -33,6 +33,8 @@ Each is scored by the `ux-review` skill: its steps from start to end, Nielsen's 
 - **Focus starts on the likely control, Enter submits, Esc backs out**: the keyboard path is the fast path.
 - **In-flight feedback follows the duration**: none under 100 ms, a disabled control under 1 s, a spinner under 3 s, a stage label past it.
 - **A back-out path is quiet**: leaving a form costs no confirm and no mark, unless the leave loses typed work.
+- **A stop says its cause once, and what lifting it does**: a cause said twice hides the line that differs; a bare lift leaves its effect to a guess.
+- **A row's title clips last**: a badge ends in `…` before the title does, so two tasks stay told apart by their titles.
 - **Copy claims only what the state shows**: a sentence that outruns the state teaches the human to distrust the next one.
 
 ## The standard

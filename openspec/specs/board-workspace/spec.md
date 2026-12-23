@@ -25,8 +25,8 @@ Each task SHALL be one row of at most two lines: alias, title, badge (none while
 then the status with its age and the checks dot. A row whose poll stopped rings its status.
 A flagged task's alias chip SHALL carry the card's filled flag mark.
 #### Scenario: A title too long for its row
-- **WHEN** a1's title is wider than its row
-- **THEN** the row ends it in `…`, and hovering the title shows it whole; a title that fits shows no tip
+- **WHEN** a1's title is wider than its row, with or without a badge
+- **THEN** the badge ends in `…` first, and only then the title; hovering a clipped one shows it whole, and one that fits shows no tip
 #### Scenario: A poll stops on a closed task
 - **WHEN** a1's poll stops while a2 is open
 - **THEN** a1's row rings its status

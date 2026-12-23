@@ -1,4 +1,4 @@
-import { ago, card, tools, verb } from "./cardKit.js";
+import { ago, card, lift, tools, verb } from "./cardKit.js";
 
 export const moreCards = [
   card("live, no deploy verb on the card", {
@@ -105,11 +105,7 @@ export const moreCards = [
     title: "Cache headers on static files",
   }),
   card("stopped by jagt: the reason on the line, the evidence in the hover", {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: "a8",
     ask: "lift the stop — ships with no new note",
     attention: "REQUIRED",
@@ -128,11 +124,7 @@ export const moreCards = [
     title: "Cache headers, retried",
   }),
   card("paused by you: its own mark, never a jagt stop", {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: "a9",
     ask: "you can lift the pause",
     attention: "OPTIONAL",
