@@ -111,6 +111,7 @@ magick icon-512.png -resize 192x192 icon-192.png
 magick icon-512.png -background 'srgb(20,30,72)' -flatten -resize 180x180 apple-touch-icon.png
 for s in 16 32 48 64; do magick ../docs/brand/glyph.png -resize ${s}x$s /tmp/g$s.png; done
 magick /tmp/g16.png /tmp/g32.png /tmp/g48.png favicon.ico
+magick /tmp/g64.png -strip -dither None -colors 256 PNG8:/tmp/g64.png
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">\n<image width="32" height="32" href="data:image/png;base64,%s"/>\n</svg>\n' \
   "$(base64 -i /tmp/g64.png | tr -d '\n')" > favicon.svg && cp favicon.svg ../site/favicon.svg
 ```

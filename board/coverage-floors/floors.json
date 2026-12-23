@@ -63,6 +63,10 @@
     "lines": 100,
     "branches": 100
   },
+  "components/historyfacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/jobfacts.js": {
     "lines": 100,
     "branches": 100
