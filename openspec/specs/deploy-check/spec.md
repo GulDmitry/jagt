@@ -161,8 +161,8 @@ signed out. `github` and `gitlab` name their own CLI's login on the host read.
 ### Requirement: A later green pipeline ends a red deploy
 A deploy conflict held by red pipelines alone SHALL be read while it stands: the newest finished pipeline containing the deploy commit on each
 held deploy branch. Green on every one, the read SHALL only end those holds and the tick lands `DEPLOYED`; else it stands, re-running nothing and
-opening no worktree. A merge or revert conflict SHALL never end by this read. A deploy red on the code, not yet re-run, SHALL stand on such a
-later green too.
+opening no worktree. A merge or revert conflict SHALL never end by it. A deploy red on the code, not yet re-run, SHALL stand on such a
+later green too. `ConflictEnding` names every read that ends one.
 
 #### Scenario: A later pipeline containing the deploy commit is green
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red deploy pipeline and a later finished one on `dev` containing it is green

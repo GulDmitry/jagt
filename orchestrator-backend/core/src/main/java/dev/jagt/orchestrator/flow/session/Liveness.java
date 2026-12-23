@@ -100,7 +100,7 @@ public final class Liveness {
     return switch (phase(session)) {
       case FAILED, GONE -> halt == null ? 0 : halt.at();
       case QUIET -> session.quietSince();
-      default -> 0;
+      case NONE, WORKING, IDLE -> 0;
     };
   }
 }

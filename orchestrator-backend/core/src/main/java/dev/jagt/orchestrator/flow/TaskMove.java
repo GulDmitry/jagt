@@ -24,7 +24,6 @@ import org.jspecify.annotations.Nullable;
 public sealed interface TaskMove
     permits TaskMove.Observed,
         TaskMove.Asked,
-        TaskMove.MasterNoted,
         TaskMove.Checked,
         TaskMove.Ticked,
         TaskMove.Verified,
@@ -47,7 +46,6 @@ public sealed interface TaskMove
         TaskMove.RepoUnasked,
         TaskMove.RepoAttached,
         TaskMove.Placed,
-        TaskMove.RepoLeft,
         TaskMove.StopTriaged,
         TaskMove.Told,
         TaskMove.ToldPoint,
@@ -55,7 +53,21 @@ public sealed interface TaskMove
         TaskMove.ThreadsRead,
         TaskMove.HolderFirst,
         TaskMove.TrustNarrowed,
+        TaskMove.Resolvable,
         HostMove {
+
+  /** A move carrying flags only the record can say, filled in by {@code Resolving}. */
+  sealed interface Resolvable extends TaskMove
+      permits HostMove.HeadSeen,
+          HostMove.RequestLinked,
+          HostMove.MergedByGit,
+          HostMove.MergedByHost,
+          HostMove.InfraCleared,
+          HostMove.ChecksRead,
+          TaskMove.RepoLeft,
+          TaskMove.MasterNoted,
+          TaskMove.Checked.Passed,
+          TaskMove.Checked.RoundSent {}
 
   /** A fact read from outside the task, landing only on the generation it was taken at. */
   sealed interface Observed extends TaskMove
@@ -85,7 +97,7 @@ public sealed interface TaskMove
   record Reported(TaskStatus status, boolean verificationOwed) implements Asked {}
 
   /** A note on what the Master left; {@code after} is where the master region then stands. */
-  record MasterNoted(MasterNote note, MasterPhase after) implements TaskMove {}
+  record MasterNoted(MasterNote note, MasterPhase after) implements Resolvable {}
 
   /** What a checker did to the deploy; only the region of the role it names takes it. */
   sealed interface Checked extends TaskMove {
@@ -102,13 +114,14 @@ public sealed interface TaskMove
      * The role passed the deploy standing at {@code sha}; {@code standing} where its region then
      * reads a pass.
      */
-    record Passed(String role, String sha, boolean standing) implements Checked {}
+    record Passed(String role, String sha, boolean standing) implements Checked, Resolvable {}
 
     /**
      * The role sent a round on the deploy asked on {@code digest}, carrying {@code rows}; {@code
      * opens} where that is the deploy's.
      */
-    record RoundSent(String role, String digest, String rows, boolean opens) implements Checked {}
+    record RoundSent(String role, String digest, String rows, boolean opens)
+        implements Checked, Resolvable {}
   }
 
   /**
@@ -230,7 +243,7 @@ public sealed interface TaskMove
    * conflict.
    */
   record RepoLeft(String project, RequestPhase after, HostMove.ConflictDrop drop)
-      implements TaskMove {
+      implements Resolvable {
 
     boolean leavesTheRecord() {
       return drop != HostMove.ConflictDrop.NONE;

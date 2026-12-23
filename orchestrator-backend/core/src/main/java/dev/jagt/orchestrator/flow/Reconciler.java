@@ -138,9 +138,14 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
   private static StopKind endsOn(ProgressStep step) {
     return switch (step) {
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.HostRead read -> StopKind.HOST_READ;
       case ProgressStep.Deploy deploy -> StopKind.DEPLOY_READ;
-      case null, default -> StopKind.NONE;
+      case ProgressStep.SessionTurn _,
+          ProgressStep.Verifying _,
+          ProgressStep.InfraRerun _,
+          ProgressStep.JudgeRound _ ->
+          StopKind.NONE;
     };
   }
 
@@ -172,17 +177,28 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
   private static Decision red(ProgressStep step) {
     return switch (step) {
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.Verifying verification -> new Decision.Repeat(step);
-      case null, default -> new Decision.Rerun(step);
+      case ProgressStep.SessionTurn _,
+          ProgressStep.HostRead _,
+          ProgressStep.InfraRerun _,
+          ProgressStep.JudgeRound _,
+          ProgressStep.Deploy _ ->
+          new Decision.Rerun(step);
     };
   }
 
   private boolean redRead(ProgressStep step, Stored task) {
     Beat beat = task.beats().get(step);
     return switch (step) {
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.Deploy deploy -> task.deploy() == Pipeline.RED && !spent(step, beat);
       case ProgressStep.Verifying verification -> beat != null && beat.reds() > 0;
-      case null, default -> false;
+      case ProgressStep.SessionTurn _,
+          ProgressStep.HostRead _,
+          ProgressStep.InfraRerun _,
+          ProgressStep.JudgeRound _ ->
+          false;
     };
   }
 

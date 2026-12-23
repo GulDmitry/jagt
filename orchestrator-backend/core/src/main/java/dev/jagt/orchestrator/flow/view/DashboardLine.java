@@ -37,7 +37,8 @@ public final class DashboardLine {
       case DEPLOY_CONFLICT -> RequestLines.deployConflictLine(task, message);
       case REVIEW_PENDING -> RequestLines.reviewPendingLine(task, message, usableRequestLink);
       case NEW, IN_PROGRESS, SHIPPING -> heldOrSilent(task, held);
-      default -> RequestLines.requestOrNone(task, usableRequestLink);
+      case PLAN_PENDING, VERIFYING, CI_POLLING, REVIEWED, APPROVED, DEPLOYED, REVERTED, DONE ->
+          RequestLines.requestOrNone(task, usableRequestLink);
     };
   }
 

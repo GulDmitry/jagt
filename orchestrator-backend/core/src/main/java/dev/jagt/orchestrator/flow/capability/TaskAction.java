@@ -202,7 +202,23 @@ public enum TaskAction {
                   + "Only the LAST deploy comes out; earlier rounds stay live."
                   + " The task branch keeps every commit.");
       case DONE -> Optional.of(label + " " + taskId + "?\n\n" + hint);
-      default -> Optional.empty();
+      case APPROVE_PLAN,
+          SHIP,
+          ADD_REPO,
+          REMOVE_REPO,
+          SWEEP,
+          HAND_OFF,
+          TRUST,
+          LIFT,
+          PAUSE,
+          SCENARIOS,
+          RUN,
+          FOCUS,
+          CODE,
+          DIFF,
+          RESPAWN,
+          REFRESH ->
+          Optional.empty();
     };
   }
 

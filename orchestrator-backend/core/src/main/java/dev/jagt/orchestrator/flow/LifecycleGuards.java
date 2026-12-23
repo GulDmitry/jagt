@@ -54,7 +54,18 @@ final class LifecycleGuards {
     return switch (to) {
       case APPROVED -> settled(active) && approved(active);
       case REVIEWED -> settled(active) && !approved(active);
-      default ->
+      case NEW,
+          PLAN_PENDING,
+          IN_PROGRESS,
+          VERIFYING,
+          REVIEW_PENDING,
+          SHIPPING,
+          CI_POLLING,
+          CI_FAILED,
+          DEPLOY_CONFLICT,
+          DEPLOYED,
+          REVERTED,
+          DONE ->
           read(active)
               && active.state(STOP) == StopKind.NONE
               && active.datum(RED) == Fact.YES
