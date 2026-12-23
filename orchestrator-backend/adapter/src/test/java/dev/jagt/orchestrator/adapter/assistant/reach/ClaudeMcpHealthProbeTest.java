@@ -73,7 +73,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void marksNoReachLostForUnusedServersNeedingALogin() {
+    void marksNoReachLostForUnusedServersNeedingLogin() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -108,7 +108,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void holdsTheCodeHostsWorkWhenItsServerNeedsALogin() {
+    void holdsTheCodeHostsWorkWhenItsServerNeedsLogin() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -164,12 +164,13 @@ class ClaudeMcpHealthProbeTest {
                       "claude-mcp",
                       "acme tracker",
                       List.of("claude"),
-                      "MCP server down: acme tracker (Needs authentication), read through by tracker")
+                      "MCP server down: acme tracker (Needs authentication),"
+                          + " read through by tracker")
                   .withNeed(ReachNeed.OPTIONAL));
     }
 
     @Test
-    void clearsTheMarkOfAServerThatIsConnected() {
+    void clearsTheMarkOfServerThatIsConnected() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -192,7 +193,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void clearsTheMarkOfAServerNoSeamNamesAnyMore() {
+    void clearsTheMarkOfServerNoSeamNamesAnyMore() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -218,7 +219,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void reportsANamedServerTheCliDoesNotListAsDown() {
+    void reportsNamedServerTheCliDoesNotListAsDown() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -241,7 +242,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void reportsANamedServerOfADisabledPluginAsDisabled() {
+    void reportsNamedServerOfDisabledPluginAsDisabled() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -364,7 +365,7 @@ class ClaudeMcpHealthProbeTest {
   @Nested
   class UnknownAnswers {
     @Test
-    void reportsAProbeThatFailedAsUnknownRatherThanAsNothingBeingDown() {
+    void reportsProbeThatFailedAsUnknownRatherThanAsNothingBeingDown() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(new Processes.Result(1, "", "claude: command not found"));
@@ -385,7 +386,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void logsNoErrorForAProbeStoppedWithJagt() {
+    void logsNoErrorForProbeStoppedWithJagt() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenThrow(new Processes.Stopped(List.of("claude", "mcp", "list")));
@@ -453,7 +454,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void namesTheLoginADeclaredServerNeedsWhereItCannotJudgeOne() {
+    void namesTheLoginDeclaredServerNeedsWhereItCannotJudgeOne() {
       RequiredMcpServers required = mock(RequiredMcpServers.class);
       when(required.all())
           .thenReturn(List.of(new RequiredMcpServer("codeHost", "web", "acme gitlab")));
@@ -484,7 +485,7 @@ class ClaudeMcpHealthProbeTest {
   @Nested
   class ServerListing {
     @Test
-    void readsTheVerdictOfAServerWhoseFailureDetailItselfHoldsADash() {
+    void readsTheVerdictOfServerWhoseFailureDetailItselfHoldsDash() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
@@ -592,7 +593,7 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
-    void leavesServersOfADisabledPluginOutOfTheList() {
+    void leavesServersOfDisabledPluginOutOfTheList() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))
           .thenReturn(
