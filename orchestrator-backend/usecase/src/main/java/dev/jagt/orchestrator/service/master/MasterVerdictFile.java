@@ -54,6 +54,7 @@ final class MasterVerdictFile {
             .forEach(q -> file.append("- also asked: ").append(q).append('\n'));
         yield file.append(verdict.question()).append("\n\nVERDICT: question\n").toString();
       }
+      case UNREAD -> file.append(verdict.question()).append("\n\nVERDICT: unread\n").toString();
       case NOT_READY -> file.append("\nVERDICT: not ready\n").toString();
       case READY -> file.append("nothing wrong\n\nVERDICT: ready\n").toString();
     };

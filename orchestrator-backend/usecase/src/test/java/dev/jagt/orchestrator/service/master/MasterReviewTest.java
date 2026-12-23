@@ -115,10 +115,10 @@ class MasterReviewTest {
     }
 
     @Test
-    void asksTheHumanWhereNoRoleReadTheRound() {
+    void isUnreadWhereNoRoleReadTheRound() {
       var verdict = MasterVerdict.of(new StoredReview(1, "", "", "", List.of()));
 
-      assertThat(verdict.kind()).isEqualTo(ReviewKind.QUESTION);
+      assertThat(verdict.kind()).isEqualTo(ReviewKind.UNREAD);
     }
 
     @Test

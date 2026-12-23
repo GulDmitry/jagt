@@ -144,7 +144,7 @@ class PanelReviewTest {
           .contains(
               "The reviewer could not read the round: the review threw"
                   + " java.lang.IllegalStateException: cli gone")
-          .endsWith("VERDICT: question\n");
+          .endsWith("VERDICT: unread\n");
     }
 
     @Test
