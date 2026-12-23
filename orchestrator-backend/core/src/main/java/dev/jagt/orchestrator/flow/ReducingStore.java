@@ -7,6 +7,6 @@ import java.util.function.BiFunction;
 /** A {@link TaskStore} that changes a task with the reducer that writes its fields. */
 public interface ReducingStore extends TaskStore {
 
-  /** As {@link #updateTask}, handed the reducer. */
+  /** Applies {@code update} to the task and persists it; false when there was no such task. */
   boolean reduce(String taskId, BiFunction<TaskReducer, TaskState, TaskState> update);
 }

@@ -5,13 +5,13 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import dev.jagt.orchestrator.task.text.FileSnapshot;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -121,13 +121,7 @@ public class FinishedTasks {
 
   public synchronized void append(FinishedTask finished) {
     try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file,
-          mapper.writeValueAsString(finished) + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
+      AtomicFiles.append(file, mapper.writeValueAsString(finished) + "\n");
     } catch (IOException | JacksonException e) {
       log.atWarn()
           .setMessage("finished entry not recorded")
@@ -176,12 +170,12 @@ public class FinishedTasks {
     int kept = lines.size() / 2;
     Path archive =
         file.resolveSibling("finished-" + LocalDateTime.now(clock).format(STAMP) + ".jsonl.gz");
+    ByteArrayOutputStream packed = new ByteArrayOutputStream();
     try (Writer out =
-        new OutputStreamWriter(
-            new GZIPOutputStream(Files.newOutputStream(archive, StandardOpenOption.CREATE_NEW)),
-            StandardCharsets.UTF_8)) {
+        new OutputStreamWriter(new GZIPOutputStream(packed), StandardCharsets.UTF_8)) {
       out.write(String.join("\n", lines.subList(0, lines.size() - kept)) + "\n");
     }
+    AtomicFiles.write(archive, packed.toByteArray());
     AtomicFiles.write(
         file,
         lines.subList(lines.size() - kept, lines.size()).stream()

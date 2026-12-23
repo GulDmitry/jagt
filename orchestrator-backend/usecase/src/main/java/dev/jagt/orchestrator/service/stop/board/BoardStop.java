@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.stop.board;
 
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -42,7 +43,7 @@ public class BoardStop {
       return false;
     }
     try {
-      Files.writeString(markers.boardStopped(), Long.toString(clock.millis()));
+      AtomicFiles.write(markers.boardStopped(), Long.toString(clock.millis()));
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot write " + markers.boardStopped(), e);
     }

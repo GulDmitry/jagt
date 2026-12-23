@@ -6,11 +6,11 @@ import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -132,11 +132,7 @@ public class IntakeHistory {
 
   private void keep(String key) {
     try {
-      Files.writeString(
-          markers.intakeTurnedAway(),
-          key + "\n",
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
+      new RollingFile(markers.intakeTurnedAway()).append(key + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys not kept")

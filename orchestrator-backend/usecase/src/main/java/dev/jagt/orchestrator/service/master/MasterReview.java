@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,7 +62,7 @@ public class MasterReview {
       return false;
     }
     try {
-      Files.writeString(file, markdown);
+      AtomicFiles.write(file, markdown);
     } catch (IOException unwritable) {
       log.atError()
           .setMessage("master review unwritable")

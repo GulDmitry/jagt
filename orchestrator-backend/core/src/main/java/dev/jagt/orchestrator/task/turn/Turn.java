@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.task.turn;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonValue;
 import dev.jagt.orchestrator.task.text.ListTail;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -138,6 +140,25 @@ public record Turn(
   }
 
   public sealed interface Holder {
+
+    String ROLE_PREFIX = "role:";
+
+    /** The one word a journal line keeps the holder as. */
+    @JsonValue
+    default String wire() {
+      return switch (this) {
+        case null -> throw new IllegalStateException("holder");
+        case Fixed fixed -> fixed.name();
+        case Role role -> ROLE_PREFIX + role.id();
+      };
+    }
+
+    @JsonCreator
+    static Holder fromWire(String wire) {
+      return wire.startsWith(ROLE_PREFIX)
+          ? new Role(wire.substring(ROLE_PREFIX.length()))
+          : Fixed.valueOf(wire);
+    }
 
     enum Fixed implements Holder {
       SESSION,

@@ -48,13 +48,13 @@ class FreshStartBudget {
     if (session.freshStarts() >= cap) {
       return capped(taskId, session.freshStarts(), cap);
     }
-    state.updateTask(
-        taskId, t -> t.withWork(w -> w.withFreshStarts(session.freshStarts() + 1, now)));
+    state.reduce(
+        taskId, (reducer, t) -> reducer.books().freshStartsSet(t, session.freshStarts() + 1, now));
     return Verdict.OPEN;
   }
 
   private Verdict capped(String taskId, int count, int cap) {
-    state.updateTask(taskId, t -> t.withWork(w -> w.withFreshStarts(0, 0)));
+    state.reduce(taskId, (reducer, t) -> reducer.books().freshStartsSet(t, 0, 0));
     log.atWarn()
         .setMessage("fresh starts capped")
         .addKeyValue("task", taskId)

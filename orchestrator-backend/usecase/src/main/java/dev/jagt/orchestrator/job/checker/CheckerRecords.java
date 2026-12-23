@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -65,7 +67,7 @@ public class CheckerRecords {
 
   private void write(Map<String, Entry> kept) {
     try {
-      Files.write(
+      AtomicFiles.write(
           file(),
           kept.entrySet().stream()
               .map(entry ->
@@ -77,8 +79,9 @@ public class CheckerRecords {
                       + TAB
                       + entry.getValue().ending()
                       + TAB
-                      + entry.getValue().at())
-              .toList());
+                      + entry.getValue().at()
+                      + "\n")
+              .collect(Collectors.joining()));
     } catch (IOException unwritten) {
       log.atWarn()
           .setMessage("acceptance verdicts not kept")

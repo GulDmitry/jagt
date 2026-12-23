@@ -73,6 +73,11 @@ public final class TaskReducer {
     return new RepoMoves(engine);
   }
 
+  /** What jagt keeps on a task about its own work. */
+  public BookkeepingMoves books() {
+    return new BookkeepingMoves(engine);
+  }
+
   /** What a read of the host said of a task's requests, checks and approval. */
   public HostMoves hosts() {
     return new HostMoves(engine);
