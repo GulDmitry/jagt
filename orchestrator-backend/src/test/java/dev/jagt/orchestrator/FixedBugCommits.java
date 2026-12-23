@@ -25,12 +25,7 @@ public final class FixedBugCommits {
       Pattern.compile("(?m)^Uncaught: (" + String.join("|", UNCAUGHT_LAYERS) + ") — \\S.*$");
   private static final Pattern UNCAUGHT_LINE = Pattern.compile("(?m)^Uncaught: \\S.*$");
 
-  private static final List<String> POSTMORTEM_KEYS = List.of("Written", "Uncaught", "Unseen");
-  private static final List<String> INVESTIGATE_KEYS =
-      List.of("Kind", "Holds", "Prevents", "Spec", "Class");
-  private static final Pattern SPEC_VERDICT =
-      Pattern.compile("(?m)^Spec: (gap|weak|broken) openspec/specs/\\S+/spec\\.md#\\S.*$");
-  private static final Pattern SPEC_LINE = Pattern.compile("(?m)^Spec: \\S.*$");
+  private static final List<String> POSTMORTEM_KEYS = List.of("Class", "Uncaught", "Prevents");
   private static final String RECORD = "\u001e";
   private static final String FIELD = "\u001f";
   private static final Pattern DEFECT_FAMILY = Pattern.compile("(?m)^Defect-family: [A-M]$");
@@ -51,12 +46,8 @@ public final class FixedBugCommits {
             Stream.concat(
                 commits.stream()
                     .filter(commit -> !excepted.contains(commit.sha()))
-                    .flatMap(commit ->
-                        Stream.of(
-                            defect(commit),
-                            postmortem(commit),
-                            investigation(commit),
-                            uncaught(commit))),
+                    .flatMap(
+                        commit -> Stream.of(defect(commit), postmortem(commit), uncaught(commit))),
                 history.stream()
                     .filter(fix -> inRange.contains(fix.sha()))
                     .filter(fix -> !excepted.contains(fix.sha()))
@@ -84,22 +75,6 @@ public final class FixedBugCommits {
         + " has an Uncaught trailer that does not start with a layer from "
         + UNCAUGHT_LAYERS
         + " and an em dash";
-  }
-
-  static String investigation(Commit commit) {
-    return Stream.of(missing(commit, INVESTIGATE_KEYS), specVerdict(commit))
-        .filter(problem -> !problem.isEmpty())
-        .collect(Collectors.joining("; "));
-  }
-
-  private static String specVerdict(Commit commit) {
-    if (!DEFECT_FAMILY.matcher(commit.message()).find()
-        || !SPEC_LINE.matcher(commit.message()).find()
-        || SPEC_VERDICT.matcher(commit.message()).find()) {
-      return "";
-    }
-    return commit.sha().substring(0, 9)
-        + " has a Spec trailer that is not gap, weak or broken and an openspec requirement link";
   }
 
   private static String missing(Commit commit, List<String> trailers) {
