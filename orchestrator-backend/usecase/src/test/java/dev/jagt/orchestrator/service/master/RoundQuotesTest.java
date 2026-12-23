@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 class RoundQuotesTest {
 
   private final RoundFacts facts = mock(RoundFacts.class);
-  private final UnansweredFindings findings = mock(UnansweredFindings.class);
 
   @TempDir private Path worktree;
 
@@ -26,22 +24,7 @@ class RoundQuotesTest {
 
   @BeforeEach
   void setUp() {
-    quotes =
-        new RoundQuotes(facts, mock(MasterDecisions.class), mock(NamedTickets.class), findings);
-  }
-
-  @Test
-  void isPreShipPendingWhileTheReviewBeforeTheShipAwaitsTheSession() {
-    when(findings.awaiting("a1")).thenReturn(Optional.of("2 finding(s) await your block"));
-
-    assertThat(quotes.preShipPending("a1")).isTrue();
-  }
-
-  @Test
-  void isNotPreShipPendingWhereNothingAwaits() {
-    when(findings.awaiting("a1")).thenReturn(Optional.empty());
-
-    assertThat(quotes.preShipPending("a1")).isFalse();
+    quotes = new RoundQuotes(facts, mock(MasterDecisions.class), mock(NamedTickets.class));
   }
 
   @Test
@@ -56,8 +39,7 @@ class RoundQuotesTest {
     when(facts.notes(task)).thenReturn("disputed: the guard is right");
     when(decisions.of(task)).thenReturn("- asked: keep v2? — decided: keep it");
 
-    var read =
-        new RoundQuotes(facts, decisions, mock(NamedTickets.class), findings).round("ABC-1", task);
+    var read = new RoundQuotes(facts, decisions, mock(NamedTickets.class)).round("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -81,8 +63,7 @@ class RoundQuotesTest {
     when(facts.notes(task)).thenReturn("disputed: the guard is right");
     when(decisions.of(task)).thenReturn("");
 
-    var read =
-        new RoundQuotes(facts, decisions, mock(NamedTickets.class), findings).plan("ABC-1", task);
+    var read = new RoundQuotes(facts, decisions, mock(NamedTickets.class)).plan("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -103,7 +84,7 @@ class RoundQuotesTest {
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(decisions.of(task)).thenReturn("- settled");
 
-    var read = new RoundQuotes(facts, decisions, mock(NamedTickets.class), findings).question(task);
+    var read = new RoundQuotes(facts, decisions, mock(NamedTickets.class)).question(task);
 
     assertThat(read).contains(new QuotedRound("", "", "", "- settled", List.of("keep v2"), ""));
   }

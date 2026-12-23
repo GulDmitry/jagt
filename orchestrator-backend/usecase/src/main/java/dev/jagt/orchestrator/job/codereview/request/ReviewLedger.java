@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.job.codereview.request;
 
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Opened;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry.Posted;
-import dev.jagt.orchestrator.port.ShipReadiness;
 import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -10,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class ReviewLedger implements ShipReadiness {
+public class ReviewLedger {
 
   private final CodeReviewPaths codeReview;
 
@@ -85,11 +83,6 @@ public class ReviewLedger implements ShipReadiness {
     lines.add(entry);
     LedgerFile.append(file, lines);
     return true;
-  }
-
-  @Override
-  public boolean mayShip(String taskId, String diffKey) {
-    return request(RequestLedger.treeKey(taskId)).shipMayGo(diffKey, Set.of());
   }
 
   private Path file(String url) {

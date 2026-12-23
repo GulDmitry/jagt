@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class MasterPanel {
   private final PanelPlan planning;
   private final RoundSources sources;
   private final TurnMarks marks;
+  private final UnansweredFindings findings;
 
   /** True where the plan in front was read over the same inputs and its question asked. */
   public boolean planAsked(String taskId, TaskState task) {
@@ -34,7 +36,7 @@ public class MasterPanel {
 
   /** True while the review before the ship has not read the change or finding blocks await. */
   public boolean preShipPending(String taskId) {
-    return sources.quotes().preShipPending(taskId);
+    return findings.awaiting(taskId).isPresent();
   }
 
   /**

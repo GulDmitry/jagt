@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +15,6 @@ public class RoundQuotes {
   private final RoundFacts facts;
   private final MasterDecisions decisions;
   private final NamedTickets named;
-  private final UnansweredFindings findings;
 
   Optional<QuotedRound> round(String taskId, TaskState task) {
     return facts
@@ -56,10 +54,6 @@ public class RoundQuotes {
 
   Map<String, String> heads(TaskState task) {
     return facts.heads(task);
-  }
-
-  boolean preShipPending(String taskId) {
-    return findings.awaiting(taskId).isPresent();
   }
 
   Optional<List<String>> paths(TaskState task) {
