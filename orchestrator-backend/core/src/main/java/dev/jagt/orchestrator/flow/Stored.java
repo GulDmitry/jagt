@@ -25,9 +25,14 @@ record Stored(
   private static @Nullable StepBeat storedBeat(ProgressStep step, TaskState task) {
     StepBeat stored = task.standing().beats().get(step.id());
     return switch (step) {
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.Verifying _ -> VerificationBeat.current(task, stored);
       case ProgressStep.JudgeRound _ -> JudgeRoundBeat.current(task, stored);
-      case null, default -> stored;
+      case ProgressStep.SessionTurn _,
+          ProgressStep.HostRead _,
+          ProgressStep.InfraRerun _,
+          ProgressStep.Deploy _ ->
+          stored;
     };
   }
 

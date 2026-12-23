@@ -78,7 +78,8 @@ final class MoveHints {
       case APPROVED -> approvedHint(facts);
       case DEPLOY_CONFLICT -> ReviewHints.deployConflictHint(facts);
       case REVERTED -> ReviewHints.revertedHint(hasReviewRequest);
-      default -> Objects.requireNonNull(FIXED_HINTS.get(status));
+      case NEW, IN_PROGRESS, VERIFYING, PLAN_PENDING, SHIPPING, DEPLOYED, DONE ->
+          Objects.requireNonNull(FIXED_HINTS.get(status));
     };
   }
 }

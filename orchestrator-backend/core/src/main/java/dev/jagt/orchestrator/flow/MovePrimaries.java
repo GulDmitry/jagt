@@ -68,7 +68,9 @@ final class MovePrimaries {
           hasReviewRequest ? REQUEST_PRIMARIES.get(status) : TaskAction.FOCUS;
       case REVIEWED -> reviewedPrimary(hasReviewRequest, polled);
       case APPROVED -> approvedPrimary(hasReviewRequest, checksPending);
-      default -> FIXED_PRIMARIES.get(status);
+      case NEW, PLAN_PENDING, IN_PROGRESS, VERIFYING, SHIPPING, DEPLOY_CONFLICT, DEPLOYED ->
+          FIXED_PRIMARIES.get(status);
+      case DONE -> null;
     };
   }
 

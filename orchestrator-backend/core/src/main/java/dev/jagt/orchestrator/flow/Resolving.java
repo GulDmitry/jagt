@@ -21,6 +21,10 @@ final class Resolving {
    * against it.
    */
   static TaskMove resolved(TaskState task, TaskMove move) {
+    return move instanceof TaskMove.Resolvable flagged ? filled(task, flagged) : move;
+  }
+
+  private static TaskMove filled(TaskState task, TaskMove.Resolvable move) {
     return switch (move) {
       case HostMove.HeadSeen seen ->
           new HostMove.HeadSeen(
@@ -101,7 +105,7 @@ final class Resolving {
               read.hostStatus(),
               read.tip(),
               !task.checks().readsStaleOn(read.tip()));
-      case null, default -> move;
+      case null -> throw new IllegalArgumentException("move");
     };
   }
 

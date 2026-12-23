@@ -114,7 +114,8 @@ final class MoveOwners {
           hasReviewRequest ? REQUEST_ACTS.get(status) : SESSION_TAB;
       case REVIEWED -> hasReviewRequest ? "check for the approval" : "close the task";
       case APPROVED -> approvedAct(hasReviewRequest, checksPending);
-      default -> FIXED_ACTS.get(status);
+      case DEPLOY_CONFLICT, PLAN_PENDING -> FIXED_ACTS.get(status);
+      case NEW, IN_PROGRESS, VERIFYING, SHIPPING, DEPLOYED, DONE -> null;
     };
   }
 
