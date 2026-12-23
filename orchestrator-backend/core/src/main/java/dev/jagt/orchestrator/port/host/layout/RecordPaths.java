@@ -34,6 +34,10 @@ public class RecordPaths {
     return record("stops.jsonl");
   }
 
+  public Path stuck() {
+    return record("stuck.jsonl");
+  }
+
   public Path stopsReviewed() {
     return record("stops-reviewed.jsonl");
   }

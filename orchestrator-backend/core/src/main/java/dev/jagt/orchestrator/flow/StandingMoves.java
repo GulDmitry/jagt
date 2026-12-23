@@ -115,10 +115,19 @@ public final class StandingMoves {
         : tick;
   }
 
-  /** What the steps {@code task} has in flight call for, over its stored facts alone. */
-  Decision decided(TaskState task, Arbiter.Profile profile, Budgets budgets, long now) {
-    return new Reconciler(engine.chart(), profile, budgets)
-        .decide(Stored.of(engine.chart(), task), now);
+  /**
+   * What the steps {@code task} has in flight call for, over its stored facts alone, and where a
+   * task they leave staying stands with no clock, session or stop accounting for it.
+   */
+  Reading decided(TaskState task, Arbiter.Profile profile, Budgets budgets, long now) {
+    Stored stored = Stored.of(engine.chart(), task);
+    Reconciler reconciler = new Reconciler(engine.chart(), profile, budgets);
+    Decision decision = reconciler.decide(stored, now);
+    return new Reading(
+        decision,
+        decision instanceof Decision.Stay
+            ? new Stucks(reconciler, budgets).read(stored, task, now)
+            : Optional.empty());
   }
 
   /**
@@ -138,4 +147,7 @@ public final class StandingMoves {
                 .map(beat -> task.withStanding(s -> s.withBeat(step.id(), beat.attempted(now)))))
         .orElse(task);
   }
+
+  /** A decision over a task's steps in flight, and the stuck standing it leaves. */
+  record Reading(Decision decision, Optional<Stuck> stuck) {}
 }

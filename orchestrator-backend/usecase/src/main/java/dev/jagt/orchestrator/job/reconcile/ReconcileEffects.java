@@ -2,9 +2,12 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
+import dev.jagt.orchestrator.flow.Stuck;
 import dev.jagt.orchestrator.job.reconcile.exhausted.ExhaustedRows;
+import dev.jagt.orchestrator.job.reconcile.stuck.StuckLog;
 import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +27,7 @@ public class ReconcileEffects {
   private final TaskStops stops;
   private final ExhaustedRows exhausted;
   private final RateLimitEnding limit;
+  private final StuckLog stuckLog;
 
   public void apply(String taskId, Decision decision, long statusSince) {
     switch (decision) {
@@ -40,6 +44,10 @@ public class ReconcileEffects {
       case Decision.Stop stop ->
           effectOf(stop.step()).ifPresent(effect -> stopped(taskId, stop, effect));
     }
+  }
+
+  public void stuck(String taskId, TaskState task, Optional<Stuck> stuck) {
+    stuck.ifPresent(found -> stuckLog.recordOnce(taskId, task, found));
   }
 
   public void settle(String taskId) {

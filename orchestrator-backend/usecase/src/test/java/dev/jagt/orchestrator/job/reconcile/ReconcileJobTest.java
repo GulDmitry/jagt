@@ -39,7 +39,9 @@ class ReconcileJobTest {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), new Decision.Stay()));
+        .thenReturn(
+            new Reconciliations.Reconciled(
+                Optional.empty(), new Decision.Stay(), Optional.empty()));
     when(changes.anythingNewToShip(task)).thenReturn(holdsWork);
     ReconcileJob job =
         new ReconcileJob(

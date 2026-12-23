@@ -1,11 +1,14 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.reconcile.exhausted.TestExhaustedRowsBuilder.exhaustedRows;
+import static dev.jagt.orchestrator.job.reconcile.stuck.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 
+import dev.jagt.orchestrator.job.reconcile.stuck.StuckLog;
 import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import java.nio.file.Path;
 import java.util.List;
 
 public record TestReconcileEffectsBuilder(StateService state) {
@@ -19,6 +22,11 @@ public record TestReconcileEffectsBuilder(StateService state) {
   }
 
   public ReconcileEffects build(List<StepEffect> effects, TaskStops stops, RateLimitEnding limit) {
-    return new ReconcileEffects(effects, stops, exhaustedRows(state).build(), limit);
+    return build(effects, stops, limit, stuckLog(Path.of("/none")).build());
+  }
+
+  public ReconcileEffects build(
+      List<StepEffect> effects, TaskStops stops, RateLimitEnding limit, StuckLog stuckLog) {
+    return new ReconcileEffects(effects, stops, exhaustedRows(state).build(), limit, stuckLog);
   }
 }
