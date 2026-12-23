@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.flows;
 
+import static dev.jagt.orchestrator.adapter.flows.TestFlowsBuilder.flows;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -34,7 +35,7 @@ class PlaywrightRunnerTest {
   @Test
   void flowsAreUnprovableWhenNoCommandIsConfigured(@TempDir Path worktree) {
     Processes processes = mock(Processes.class);
-    Flows none = new Flows("playwright", "/flows", List.of(), Duration.ofMinutes(1));
+    Flows none = flows().withCommand(List.of()).build();
 
     List<FlowResult> results =
         new PlaywrightRunner(processes).run(none, worktree, List.of("AC-1"), STAGE);
@@ -46,7 +47,7 @@ class PlaywrightRunnerTest {
   @Test
   void flowsAreUnprovableNotFailedWhenTheCommandCannotStart(@TempDir Path worktree) {
     Processes processes = mock(Processes.class);
-    Flows flows = new Flows("playwright", "/flows", List.of("no-such-tool"), Duration.ofMinutes(2));
+    Flows flows = flows().withCommand(List.of("no-such-tool")).build();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenThrow(
             new IllegalStateException("Failed to start command", new IOException("missing")));
@@ -62,7 +63,7 @@ class PlaywrightRunnerTest {
   @Test
   void flowsAreUnprovableWhenTheCommandPrintsNoJsonReport(@TempDir Path worktree) {
     Processes processes = mock(Processes.class);
-    Flows flows = new Flows("playwright", "/flows", List.of("npx"), Duration.ofMinutes(2));
+    Flows flows = flows().build();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenReturn(new Processes.Result(1, "", "browser missing"));
 
@@ -80,7 +81,7 @@ class PlaywrightRunnerTest {
         "{\"suites\":[{\"specs\":[{\"title\":\"alpha\",\"tags\":[\"AC-1\"],"
             + "\"tests\":[{\"status\":\"expected\",\"results\":[]}]}]}]}";
     Processes processes = mock(Processes.class);
-    Flows flows = new Flows("playwright", "/flows", List.of("npx"), Duration.ofMinutes(2));
+    Flows flows = flows().build();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenReturn(new Processes.Result(0, json, ""));
 
@@ -118,7 +119,7 @@ class PlaywrightRunnerTest {
   void flowIdsSelectExactlyTheirOwnTags(
       String asked, String tag, boolean selected, @TempDir Path worktree) {
     Processes processes = mock(Processes.class);
-    Flows flows = new Flows("playwright", "/flows", List.of("npx"), Duration.ofMinutes(2));
+    Flows flows = flows().build();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenReturn(new Processes.Result(0, "{\"suites\":[]}", ""));
 
@@ -132,7 +133,7 @@ class PlaywrightRunnerTest {
   @Test
   void noFlowsRunNothing(@TempDir Path worktree) {
     Processes processes = mock(Processes.class);
-    Flows flows = new Flows("playwright", "/flows", List.of("npx"), Duration.ofMinutes(2));
+    Flows flows = flows().build();
 
     List<FlowResult> results =
         new PlaywrightRunner(processes).run(flows, worktree, List.of(), STAGE);

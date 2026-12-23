@@ -11,7 +11,9 @@ class AcceptanceRoleYmlTest {
 
   @Test
   void fillsEveryPlaceholderOfTheRoleFileItInstalls() {
-    var flows = new RoleOptions.Flows("script", "flows", List.of("run", "--all"), Duration.ZERO);
+    var flows =
+        new RoleOptions.Flows(
+            "script", "flows", List.of("run", "--all"), Duration.ZERO, List.of(), List.of());
 
     String yml = AcceptanceRoleYml.of("http://127.0.0.1:8080", "host-job", flows);
 

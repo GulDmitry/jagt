@@ -59,6 +59,11 @@ public class MarkerPaths {
     return beside(role + "-verdicts");
   }
 
+  /** The hash of the lock files the setup of the flows of {@code role} last succeeded on. */
+  public Path flowsSetup(String role) {
+    return beside("setup-" + role);
+  }
+
   /** The usage levels already told, with the period each was told in. */
   public Path usageAlerts() {
     return beside("usage-alerts.properties");

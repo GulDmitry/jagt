@@ -14,6 +14,7 @@ class MarkerPathsTest {
 
     assertThat(markers.token()).isEqualTo(Path.of("/d/jagt/master-token"));
     assertThat(markers.checkerVerdicts("qa")).isEqualTo(Path.of("/d/jagt/qa-verdicts"));
+    assertThat(markers.flowsSetup("acceptance")).isEqualTo(Path.of("/d/jagt/setup-acceptance"));
   }
 
   @Test
