@@ -4,7 +4,9 @@ import static dev.jagt.orchestrator.service.TestReviewFactsAnswerBuilder.reviewF
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,8 +22,12 @@ import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class RoundReadingHostMergedTest {
 
@@ -49,16 +55,25 @@ class RoundReadingHostMergedTest {
         .hostSaidMerged("ABC-1", "proj", new Generation(Generation.Kind.ROUND, "http://mr/1"));
   }
 
-  @Test
-  void roundIsApprovedWhenOnlyTheOpenRequestIsApproved(@TempDir Path root) {
+  static Stream<Arguments> tracksBesideTheOpenRequest() {
+    TaskRepo api = new TaskRepo("api", "/wt-api", null, "http://mr/api", null, null);
+    TaskRepo specs = new TaskRepo("specs", "/wt-specs", null, "http://mr/specs", true, true);
+    return Stream.of(
+        Arguments.of("a merged request", List.of(api, specs)),
+        Arguments.of(
+            "a merged request and a hostless repository",
+            List.of(api, specs, TaskRepo.of("docs", "/wt-docs"))));
+  }
+
+  @ParameterizedTest(name = "beside {0}")
+  @MethodSource("tracksBesideTheOpenRequest")
+  void roundIsApprovedWhenOnlyTheOpenRequestIsApproved(
+      String situation, List<TaskRepo> repos, @TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEWED)
-            .repos(
-                List.of(
-                    new TaskRepo("api", "/wt-api", null, "http://mr/api", null, null),
-                    new TaskRepo("specs", "/wt-specs", null, "http://mr/specs", true, true)))
+            .repos(repos)
             .ticket(tb -> tb.alias("a1"))
             .build());
     RoundReading reading =
@@ -74,5 +89,6 @@ class RoundReadingHostMergedTest {
     RoundReading.ReadOutcome outcome = reading.read("ABC-1");
 
     assertThat(((RoundReading.Round) outcome).facts().request().approved()).isTrue();
+    verify(reviewRound, never()).read(eq(new TaskProject("ABC-1", "docs")), any());
   }
 }
