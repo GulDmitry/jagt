@@ -78,6 +78,38 @@ edit() {
   [ "$status" -eq 2 ]
 }
 
+worktree() {
+  W="$R/.claude/worktrees/agent-x"
+  mkdir -p "$W/.claude/rules" "$W/src"
+  git -C "$W" init -q
+  cp "$R/.claude/rules/flow.md" "$W/.claude/rules/flow.md"
+}
+
+# bats test_tags=exit:0
+@test "an edit in a worktree passes once the session read the doc's copy in that worktree" {
+  worktree
+  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$W" >>"$T/session.jsonl"
+  run edit "$W/src/Flow.java"
+  [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:2
+@test "an edit in a worktree is refused when the session read only the main checkout's copy of the doc" {
+  worktree
+  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$W/src/Flow.java"
+  [ "$status" -eq 2 ]
+  [[ "$output" == Refused:*docs/flow.md* ]] || false
+}
+
+# bats test_tags=exit:2
+@test "an edit in a worktree is refused when the session read no copy of the doc" {
+  worktree
+  run edit "$W/src/Flow.java"
+  [ "$status" -eq 2 ]
+  [[ "$output" == Refused:*docs/flow.md* ]] || false
+}
+
 # bats test_tags=exit:0
 @test "an edit of a backlog file passes though a rule covers it and its doc is unread" {
   printf -- '---\npaths:\n  - "backlog/**"\n---\n\nRead **[`docs/flow.md`](../../docs/flow.md)** first.\n' >"$R/.claude/rules/backlog.md"
