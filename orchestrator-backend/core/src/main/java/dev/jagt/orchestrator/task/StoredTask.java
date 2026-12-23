@@ -3,10 +3,8 @@ package dev.jagt.orchestrator.task;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.task.deploy.Checks;
-import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.deploy.StoredChecks;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -37,7 +35,7 @@ record StoredTask(
     @JsonUnwrapped ReadStanding standing,
     @JsonUnwrapped Ticket ticket,
     @JsonUnwrapped Round round,
-    @JsonUnwrapped ReadChecks checks,
+    @JsonUnwrapped StoredChecks checks,
     @JsonUnwrapped Holds gate,
     @JsonUnwrapped ReadWork work,
     @JsonUnwrapped Unmigrated unmigrated) {
@@ -48,7 +46,7 @@ record StoredTask(
         migratedStanding(),
         ticket,
         migratedRound(),
-        migratedChecks(),
+        checks.read(unmigrated.pipelineUnread()),
         gate,
         migratedWork());
   }
@@ -79,19 +77,6 @@ record StoredTask(
         round.untaken());
   }
 
-  private Checks migratedChecks() {
-    List<InfraRetry> infraRetries = checks.infraRetries();
-    return new Checks(
-        checks.pipelineStatus(),
-        unreadOf(checks.checksUnread(), unmigrated.pipelineUnread()),
-        checks.checksTip(),
-        checks.headTip(),
-        infraRetries == null ? List.of() : infraRetries,
-        checks.pipelineUrl(),
-        checks.unverified() == null ? List.of() : checks.unverified(),
-        checks.unresolvedThreads());
-  }
-
   private Work migratedWork() {
     List<HumanWait> waits = work.waits();
     return new Work(
@@ -103,15 +88,6 @@ record StoredTask(
         work.deployment(),
         work.roles() == null ? Map.of() : work.roles(),
         work.master());
-  }
-
-  /** Flagged without a stamp, so it never counts toward a stop. */
-  private static List<ChecksUnread> unreadOf(
-      @Nullable List<ChecksUnread> checksUnread, @Nullable Boolean flagged) {
-    if (checksUnread != null) {
-      return checksUnread;
-    }
-    return Boolean.TRUE.equals(flagged) ? List.of(new ChecksUnread(0, "")) : List.of();
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
@@ -126,18 +102,6 @@ record StoredTask(
       @Nullable List<StatusChange> history,
       @Nullable Map<String, StepBeat> beats,
       Standing.@Nullable Pending pending) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record ReadChecks(
-      @Nullable String pipelineStatus,
-      // A file written before the reads were kept holds only whether the newest one failed.
-      @Nullable List<ChecksUnread> checksUnread,
-      @Nullable String checksTip,
-      @Nullable String headTip,
-      @Nullable List<InfraRetry> infraRetries,
-      @Nullable String pipelineUrl,
-      @Nullable List<String> unverified,
-      @Nullable Integer unresolvedThreads) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadWork(

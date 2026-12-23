@@ -41,8 +41,8 @@ class InfraRerunEffectStopsAfterRerunsTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .checks(c -> c.pipelineStatus("failed"))
-            .build());
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
     TestInfraHostBuilder infra = infraHost();
     CodeHost host = mock(CodeHost.class);
     when(host.failedJobs("shop", infra.pipelineUrl())).thenReturn(infra.infraFailure());

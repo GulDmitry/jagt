@@ -42,12 +42,14 @@ class ReconciliationsTickReplayAndDeployTest {
         new AtomicReference<>(
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://mr/1")
-                .checks(cb ->
-                    cb.pipelineStatus("success")
+                .build()
+                .withChecks(c ->
+                    c.toBuilder()
+                        .pipelineStatus("success")
                         .checksTip("aaa")
                         .headTip("aaa")
-                        .unresolvedThreads(0))
-                .build());
+                        .unresolvedThreads(0)
+                        .build()));
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);

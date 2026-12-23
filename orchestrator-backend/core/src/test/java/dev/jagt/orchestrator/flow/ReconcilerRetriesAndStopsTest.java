@@ -154,8 +154,8 @@ class ReconcilerRetriesAndStopsTest {
                 .checksUnread(
                     TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                         .mrUrl("http://mr/1")
-                        .checks(cb -> cb.headTip("aaa").unresolvedThreads(0))
-                        .build(),
+                        .build()
+                        .withChecks(c -> c.toBuilder().headTip("aaa").unresolvedThreads(0).build()),
                     new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
     Reconciliations reconciliations =
         new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));

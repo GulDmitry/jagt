@@ -176,8 +176,8 @@ class TaskReducerRepoTest {
               3);
       TaskState read =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.headTip("aaa").infraRetries(List.of(armed)))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().headTip("aaa").infraRetries(List.of(armed)).build());
 
       TaskState moved = HOSTS.headSeen(read, "bbb");
 
@@ -198,8 +198,8 @@ class TaskReducerRepoTest {
               3);
       TaskState read =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.headTip("aaa").infraRetries(List.of(armed)))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().headTip("aaa").infraRetries(List.of(armed)).build());
 
       TaskState again = HOSTS.headSeen(read, "aaa");
 
@@ -212,8 +212,8 @@ class TaskReducerRepoTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .mrUrl("https://host/mr/1")
               .round(rb -> rb.approved(true).requestOpenedAt(1_700_000_000_000L))
-              .checks(cb -> cb.pipelineStatus("success"))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus("success").build());
 
       TaskState relinked =
           HOSTS.requestLinked(task, Map.of(), "https://host/mr/2", false, 1_700_000_005_000L);
@@ -228,8 +228,9 @@ class TaskReducerRepoTest {
       TaskState polling =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/9")
-              .checks(cb ->
-                  cb.infraRetries(
+              .build()
+              .withChecks(c ->
+                  c.withInfraRetries(
                       List.of(
                           InfraRetry.armed(
                               5_000,
@@ -238,8 +239,7 @@ class TaskReducerRepoTest {
                               "unit-tests",
                               "runner_system_failure",
                               1,
-                              3))))
-              .build();
+                              3))));
 
       TaskState round = HOSTS.requestLinked(polling, Map.of(), "https://host/mr/9", true, 2_000L);
 

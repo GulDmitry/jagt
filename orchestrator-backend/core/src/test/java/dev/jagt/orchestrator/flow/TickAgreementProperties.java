@@ -68,11 +68,11 @@ class TickAgreementProperties {
             TaskStateBuilder.of("proj", "/wt", status)
                 .mrUrl("http://mr/1")
                 .round(rb -> rb.approved(approved))
-                .checks(cb ->
-                    cb.pipelineStatus(pipeline.isEmpty() ? null : pipeline)
+                .build()
+                .withChecks(c ->
+                    c.withHead(head).withUnresolvedThreads(unresolved).toBuilder()
+                        .pipelineStatus(pipeline.isEmpty() ? null : pipeline)
                         .checksTip("aaa")
-                        .headTip(head)
-                        .unresolvedThreads(unresolved))
-                .build());
+                        .build()));
   }
 }

@@ -26,7 +26,8 @@ public record TestArmedInfraTaskBuilder(String pipelineStatus, boolean sent) {
             1,
             2);
     return TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-        .checks(c -> c.pipelineStatus(pipelineStatus).infraRetries(List.of(retry)))
-        .build();
+        .build()
+        .withChecks(
+            c -> c.toBuilder().pipelineStatus(pipelineStatus).infraRetries(List.of(retry)).build());
   }
 }

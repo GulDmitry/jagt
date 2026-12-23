@@ -41,8 +41,8 @@ class DeployEffectApprovalTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .checks(cb -> cb.pipelineStatus("success"))
-            .build());
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
     ActionOrigin[] actedAs = new ActionOrigin[1];
     Mockito.when(commands.execute("ABC-42", TaskAction.DEPLOY))
         .thenAnswer(_ -> {
@@ -70,8 +70,8 @@ class DeployEffectApprovalTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .checks(cb -> cb.pipelineStatus("success"))
-            .build());
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
     DeployEffect effect =
         new DeployEffect(codeHost, state, clock, new DeployPress(config, commands, state));
 

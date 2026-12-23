@@ -46,13 +46,16 @@ final class ReconcilerLandingModel {
             TaskStateBuilder.of("proj", "/wt", at.status())
                 .mrUrl("http://mr/1")
                 .round(rb -> rb.approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED))
-                .checks(cb ->
-                    cb.pipelineStatus(ReconcilerEnvironmentMoveModel.ChecksRound.word(at.checks()))
+                .work(wb -> wb.deployment(ticked.redOnDeploy() ? RED_DEPLOY : null))
+                .build()
+                .withChecks(c ->
+                    c.toBuilder()
+                        .pipelineStatus(
+                            ReconcilerEnvironmentMoveModel.ChecksRound.word(at.checks()))
                         .checksTip("tip")
                         .headTip("tip")
-                        .unresolvedThreads(0))
-                .work(wb -> wb.deployment(ticked.redOnDeploy() ? RED_DEPLOY : null))
-                .build());
+                        .unresolvedThreads(0)
+                        .build()));
         reconciliations.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
       }
       case null, default -> throw new IllegalStateException("the tick lands no " + move);

@@ -132,7 +132,7 @@ final class Resolving {
   }
 
   static InfraPhase unarmed(TaskState task) {
-    return InfraPhase.of(task.withInfraRetries(Applying.sent(task)));
+    return InfraPhase.of(task.withChecks(c -> c.withInfraRetries(Applying.sent(task))));
   }
 
   static Generation head(TaskState task) {
