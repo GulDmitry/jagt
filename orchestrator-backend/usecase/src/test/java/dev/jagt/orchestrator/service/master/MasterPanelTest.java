@@ -10,11 +10,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +30,7 @@ class MasterPanelTest {
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
 
   private final PanelPlan planning = mock(PanelPlan.class);
+  private final UnansweredFindings findings = mock(UnansweredFindings.class);
   private final ConfigFile.ArbiterConfig act =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
 
@@ -37,7 +40,8 @@ class MasterPanelTest {
   @BeforeEach
   void wirePanel() {
     state = stateService().withRoot(worktree).build();
-    panel = new MasterPanel(mock(PanelReview.class), planning, sources, new TurnMarks(state));
+    panel =
+        new MasterPanel(mock(PanelReview.class), planning, sources, new TurnMarks(state), findings);
   }
 
   @ParameterizedTest
@@ -51,12 +55,18 @@ class MasterPanelTest {
     assertThat(planAsked).isEqualTo(held);
   }
 
-  @ParameterizedTest
-  @CsvSource({"true", "false"})
-  void isPreShipPendingAsTheRoundsQuotesSay(boolean pending) {
-    when(sources.quotes().preShipPending("ABC-1")).thenReturn(pending);
+  @Test
+  void isPreShipPendingWhileTheFindingsAwaitAnAnswerOrTheChangeIsUnread() {
+    when(findings.awaiting("ABC-1")).thenReturn(Optional.of("the change is unread"));
 
-    assertThat(panel.preShipPending("ABC-1")).isEqualTo(pending);
+    assertThat(panel.preShipPending("ABC-1")).isTrue();
+  }
+
+  @Test
+  void isNotPreShipPendingWhereNothingAwaits() {
+    when(findings.awaiting("ABC-1")).thenReturn(Optional.empty());
+
+    assertThat(panel.preShipPending("ABC-1")).isFalse();
   }
 
   @Test

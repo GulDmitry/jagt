@@ -110,15 +110,4 @@ class ReviewLedgerTest {
         .containsExactly("0123abc", "fedcba9");
     assertThat(new ReviewLedger(paths).requests()).hasSize(1);
   }
-
-  @Test
-  void taskMayShipOnlyWhenItsChangeWasRead() {
-    ReviewLedger ledger = new ReviewLedger(paths);
-    Subject tree = new Subject("shop", RequestLedger.treeKey("ABC-42"), "", "ABC-42");
-    ledger.append(tree, new Read("t1", Read.Coverage.REVIEWED));
-
-    assertThat(ledger.mayShip("ABC-42", "t1")).isTrue();
-    assertThat(ledger.mayShip("ABC-42", "t2")).isFalse();
-    assertThat(ledger.mayShip("ABC-43", "t1")).isFalse();
-  }
 }
