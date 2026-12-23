@@ -43,7 +43,7 @@ class ProtectedPathsTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/wt/web/ci/lint.yml", "/wt/web/src/../ci/lint.yml"})
-  void refusesAWriteToAProtectedPathNamingTheKeyOfItsProject(String file) {
+  void refusesWriteToProtectedPathNamingTheKeyOfItsProject(String file) {
     Optional<String> refusal = protectedPaths.refusal(task, file);
 
     assertThat(refusal)
@@ -61,14 +61,14 @@ class ProtectedPathsTest {
   }
 
   @Test
-  void refusesNothingOnAPathNoGlobNames() {
+  void refusesNothingOnPathNoGlobNames() {
     Optional<String> refusal = protectedPaths.refusal(task, "/wt/web/src/Foo.java");
 
     assertThat(refusal).isEmpty();
   }
 
   @Test
-  void refusesNothingOnAFileNamedByNobody() {
+  void refusesNothingOnFileNamedByNobody() {
     Optional<String> refusal = protectedPaths.refusal(task, null);
 
     assertThat(refusal).isEmpty();

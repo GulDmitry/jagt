@@ -38,7 +38,7 @@ class NewToShipTest {
 
   @ParameterizedTest
   @MethodSource("changesNoRequestCarriesYet")
-  void owesAShipWhereARepositoryHoldsWorkNoRequestCarriesYet(RepoChange change) {
+  void owesShipWhereRepositoryHoldsWorkNoRequestCarriesYet(RepoChange change) {
     when(changes.snapshot(unrequested)).thenReturn(Map.of("demo", change));
 
     assertThat(newToShip.holds(unrequested)).isTrue();
@@ -72,7 +72,7 @@ class NewToShipTest {
   }
 
   @Test
-  void owesAShipWhereMergedRequestsWorktreeHoldsOneCommitBeyondItsTarget() {
+  void owesShipWhereMergedRequestsWorktreeHoldsOneCommitBeyondItsTarget() {
     when(changes.snapshot(mergedByHost))
         .thenReturn(Map.of("demo", repoChange("demo").withAheadOfTarget(true).build()));
 
@@ -80,7 +80,7 @@ class NewToShipTest {
   }
 
   @Test
-  void owesAShipWhereMergedRequestsWorktreeCannotBeRead() {
+  void owesShipWhereMergedRequestsWorktreeCannotBeRead() {
     when(changes.snapshot(mergedByHost))
         .thenReturn(Map.of("demo", repoChange("demo").unreadable()));
 

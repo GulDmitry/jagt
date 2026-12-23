@@ -38,7 +38,7 @@ class ProtectedHandBackTest {
   private ProtectedHandBack handBack;
 
   @BeforeEach
-  void aTaskOfAProjectProtectingItsCiFolder() {
+  void taskOfProjectProtectingItsCiFolder() {
     state = stateService().withRoot(root).build();
     state.putTask("ABC-42", task);
     handBack =
@@ -56,7 +56,7 @@ class ProtectedHandBackTest {
   }
 
   @Test
-  void owesAStopNamingTheProtectedPathTheHandBackChanged() {
+  void owesStopNamingTheProtectedPathTheHandBackChanged() {
     when(changes.paths(task))
         .thenReturn(Optional.of(Map.of("demo", List.of("README.md", "ci/lint.yml"))));
 
@@ -77,7 +77,7 @@ class ProtectedHandBackTest {
   }
 
   @Test
-  void owesAStopNamingUnreadWhereTheChangedPathsCannotBeRead() {
+  void owesStopNamingUnreadWhereTheChangedPathsCannotBeRead() {
     when(changes.paths(task)).thenReturn(Optional.empty());
 
     handBack.stopIfChanged("ABC-42", task);

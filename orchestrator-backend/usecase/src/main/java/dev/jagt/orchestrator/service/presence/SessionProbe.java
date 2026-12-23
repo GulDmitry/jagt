@@ -89,8 +89,8 @@ public class SessionProbe {
    * What the agent printed on its way out; a window that cannot be captured only costs the words.
    */
   private @Nullable String exitTail(String taskId) {
-    Tail tail = capturedTail(taskId);
-    if (tail instanceof Tail.Unread unread) {
+    ExitTail tail = capturedTail(taskId);
+    if (tail instanceof ExitTail.Unread unread) {
       log.atWarn()
           .setMessage("exit tail unread")
           .addKeyValue("task", taskId)
@@ -98,18 +98,19 @@ public class SessionProbe {
           .addKeyValue("effect", "the read carries no words of the exit")
           .log();
     }
-    return tail instanceof Tail.Printed printed ? printed.words() : null;
+    return tail instanceof ExitTail.Printed printed ? printed.words() : null;
   }
 
-  private Tail capturedTail(String taskId) {
+  private ExitTail capturedTail(String taskId) {
     try {
       return sessions
           .exitTail(taskId)
           .filter(printed -> !printed.isBlank())
-          .<Tail>map(printed -> new Tail.Printed(Objects.requireNonNull(OneLine.clipped(printed))))
-          .orElseGet(Tail.Silent::new);
+          .<ExitTail>map(
+              printed -> new ExitTail.Printed(Objects.requireNonNull(OneLine.clipped(printed))))
+          .orElseGet(ExitTail.Silent::new);
     } catch (IllegalStateException unread) {
-      return new Tail.Unread(Causes.of(unread));
+      return new ExitTail.Unread(Causes.of(unread));
     }
   }
 
@@ -129,13 +130,13 @@ public class SessionProbe {
   }
 
   /** Exactly one of three: what the window printed, nothing, or a window that could not be read. */
-  private sealed interface Tail {
+  private sealed interface ExitTail {
 
-    record Printed(String words) implements Tail {}
+    record Printed(String words) implements ExitTail {}
 
-    record Silent() implements Tail {}
+    record Silent() implements ExitTail {}
 
-    record Unread(String cause) implements Tail {}
+    record Unread(String cause) implements ExitTail {}
   }
 
   /** What a session's harness says about it; a turn ending says only that a turn ended. */

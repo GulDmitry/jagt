@@ -73,7 +73,7 @@ class RefusedRepliesTest {
   }
 
   @Test
-  void keepsTheTurnOpenAndOwesNoStopForTheSecondRefusalOfATurn() {
+  void keepsTheTurnOpenAndOwesNoStopForTheSecondRefusalInOneTurn() {
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
 
@@ -82,7 +82,7 @@ class RefusedRepliesTest {
   }
 
   @Test
-  void owesTheMissStopForTheThirdRefusalOfATurn() {
+  void owesTheMissStopForTheThirdRefusalInOneTurn() {
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);

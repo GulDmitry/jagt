@@ -120,7 +120,7 @@ class TaskBudgetJobTest {
   }
 
   @Test
-  void leavesADeployedTaskAloneThoughItPassedALimit() {
+  void leavesDeployedTaskAloneThoughItPassedLimit() {
     StateService state = stateService().withRoot(root).build();
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
