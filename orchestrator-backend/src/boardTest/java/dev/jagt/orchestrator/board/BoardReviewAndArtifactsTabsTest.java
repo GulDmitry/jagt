@@ -62,7 +62,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .tabs button[data-tab=round] .badge")).hasCount(0);
     Files.writeString(replies, "## thread 1\nFIXED - Renamed it again.\n");
     Files.setLastModifiedTime(
-        replies, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 60_000));
+        replies, java.nio.file.attribute.FileTime.fromMillis(getBreakable().nowMillis() + 60_000));
     getState()
         .putTask(
             "ABC-5",
@@ -70,7 +70,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
                 .task("ABC-5")
                 .orElseThrow()
                 .withStatus(
-                    TaskStatus.REVIEW_PENDING, "answered again", System.currentTimeMillis()));
+                    TaskStatus.REVIEW_PENDING, "answered again", getBreakable().nowMillis()));
 
     assertThat(getPage().locator("#pane .tabs button[data-tab=round] .badge.required"))
         .hasText("new");

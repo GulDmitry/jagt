@@ -110,7 +110,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
 
   @Test
   void historyNamesTheCheckerRoleOfAnAcceptanceRound() {
-    long now = System.currentTimeMillis();
+    long now = getBreakable().nowMillis();
     getState()
         .putTask(
             "ABC-1",
@@ -134,7 +134,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
 
   @Test
   void theStatusHistoryReadsNewestFirst() {
-    long now = System.currentTimeMillis();
+    long now = getBreakable().nowMillis();
     getState()
         .putTask(
             "ABC-1",
@@ -153,7 +153,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
 
   @Test
   void stepsReasonReadsInItsHoverAndNowhereOnThePage() {
-    long now = System.currentTimeMillis();
+    long now = getBreakable().nowMillis();
     getState()
         .putTask(
             "ABC-1",

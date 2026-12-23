@@ -54,9 +54,7 @@ class FitnessTest {
 
     assertThat(clockRows)
         .hasSize(3)
-        .allSatisfy(row -> assertThat(row).containsPattern("set: (&clockSet all|\\*clockSet),"))
-        .allSatisfy(
-            row -> assertThat(row).containsPattern("except: (&clockExcept \"|\\*clockExcept)"));
+        .allSatisfy(row -> assertThat(row).containsPattern("set: (&clockSet all|\\*clockSet),"));
   }
 
   @Test
@@ -96,6 +94,7 @@ class FitnessTest {
   @ParameterizedTest
   @CsvSource({
     "Thread, .sleep(1)",
+    "TimeUnit.SECONDS, .sleep(1)",
     "new Thread, (task)",
     "Thread, .ofPlatform()",
     "Thread, .ofVirtual()",

@@ -45,7 +45,7 @@ class BoardWorkspaceTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("a1"))
                   .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
@@ -65,6 +65,7 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     void rowWaitingOnTheHumanNamesItsProjectWhereSeveralShareTheBand() {
+      long now = getBreakable().nowMillis();
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
       getState()
           .putTask(
@@ -73,7 +74,7 @@ class BoardWorkspaceTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(now))
                   .ticket(tb -> tb.alias("b2"))
                   .build());
       openBoard();
@@ -231,7 +232,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row-title.changed")).hasCount(1);
       getPage().locator("#tasks .row:has-text(\"a2\") .pick").click();
@@ -266,7 +267,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
       again.navigate("http://localhost:" + getPort() + "/");
 
       assertThat(again.locator("#tasks .row-title.changed")).hasCount(1);
@@ -276,7 +277,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     void pollThatStoppedRingsTheRowOfTaskThatIsNotOpen() {
       getState()
           .putTask(
-              "ABC-1", stalledPollTask(BoardRootModel.ROOT, System.currentTimeMillis()).build());
+              "ABC-1", stalledPollTask(BoardRootModel.ROOT, getBreakable().nowMillis()).build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openBoard();
 
@@ -298,7 +299,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.IN_PROGRESS, "back to work", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.IN_PROGRESS, "back to work", getBreakable().nowMillis()));
 
       assertThat(page.locator("#tasks .row-title.changed")).hasCount(1);
     }

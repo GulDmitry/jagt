@@ -13,7 +13,7 @@ a `regex` that does not compile. Each cause has its own test.
 #### Scenario: An unknown key, id or selector, a wrong type or a missing threshold
 - **WHEN** a fitness function holds a key outside the fitness function keys
 - **THEN** loading fails with a `FitnessConfigException` naming that key and no fitness function runs
-- **WHEN** a threshold holds text instead of a number, or a fitness function holds neither `max` nor `min`
+- **WHEN** a threshold holds text, a function holds neither `max` nor `min`, or a `max 0` archunit row has `except` but no `exception`
 - **THEN** loading fails with a `FitnessConfigException` naming the key or the fitness function
 - **WHEN** a fitness function names a `fitness` id no `Fitness` class carries, or a selector outside its engine's grammar
 - **THEN** loading fails with a `FitnessConfigException` naming the id or the selector
@@ -171,10 +171,10 @@ Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which 
 - **WHEN** a workflow line runs `./gradlew test` **THEN** `workflow-gradle-lines` fails naming the workflow
 
 ### Requirement: An exception to a named bad practice names a decision holding two agreements
-A fitness function MAY carry `exception: "<number>"`, the decision granting the exceptions of its `except` list.
-That decision's Status SHALL hold a line `Owner approved <date>` and a line `Reviewer agreed <date>, <who>`; so SHALL every
-decision whose Status opens a line with `Exception`. An `exception` naming no decision fails the same check.
-A named bad practice SHALL be a `max 0` function or a counted ratchet that only falls.
+A fitness function MAY carry `exception: "<number>"`, the decision granting the exceptions of its `except` list; a `max 0` archunit row naming a
+class in `except` SHALL. That decision's Status SHALL hold a line `Owner approved <date>` and a line `Reviewer agreed <date>, <who>`; so SHALL every
+decision whose Status opens a line with `Exception`. An `exception` naming no decision fails the same check. A named bad practice SHALL be a `max 0`
+function or a counted ratchet that only falls.
 #### Scenario: A decision lacking one agreement
 - **WHEN** an exception decision's Status lacks the owner's approval or the reviewer's agreement
 - **THEN** `DecisionIndexTest` fails naming the decision

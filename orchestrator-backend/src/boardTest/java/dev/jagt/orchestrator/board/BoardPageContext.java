@@ -81,7 +81,7 @@ class BoardPageContext extends BoardServicesModel {
   TaskStateBuilder alphaTask(String key, TaskStatus status) {
     return TaskStateBuilder.of(
             "alpha", BoardRootModel.ROOT.resolve(key + "-alpha").toString(), status)
-        .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+        .standing(sb -> sb.lastActiveAt(breakable.nowMillis()))
         .ticket(tb -> tb.alias("a" + key.substring("ABC-".length())));
   }
 

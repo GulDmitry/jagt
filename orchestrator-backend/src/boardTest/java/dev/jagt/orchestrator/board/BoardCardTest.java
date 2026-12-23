@@ -33,7 +33,7 @@ class BoardCardTest extends BoardPageContext {
 
   private final List<StatusChange> longHistory =
       Collections.nCopies(
-          60, new StatusChange(TaskStatus.IN_PROGRESS, System.currentTimeMillis() - 60_000, null));
+          60, new StatusChange(TaskStatus.IN_PROGRESS, getBreakable().nowMillis() - 60_000, null));
 
   private final TicketPrefetchJob ticketPrefetch;
   private final FakeRefusingProcesses processes;
@@ -60,7 +60,7 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .round(rb ->
                       rb.requestOpenedAt(
-                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
+                          getBreakable().nowMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
 
       openLiveBoard();
@@ -102,7 +102,7 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .round(rb ->
                       rb.requestOpenedAt(
-                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
+                          getBreakable().nowMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
       getState()
           .putTask(
@@ -111,7 +111,7 @@ class BoardCardTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("b2"))
                   .build());
       openBoard();
@@ -138,11 +138,11 @@ class BoardCardTest extends BoardPageContext {
                               BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                               null,
                               "https://host.example/beta/mr/3")))
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb ->
                       rb.requestOpenedAt(
-                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
+                          getBreakable().nowMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
 
       openLiveBoard();
@@ -156,7 +156,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaAndBetaTask(BoardRootModel.ROOT)
-                  .withLastActiveAt(System.currentTimeMillis())
+                  .withLastActiveAt(getBreakable().nowMillis())
                   .build()
                   .checks(cb -> cb.pipelineStatus("failed"))
                   .round(rb -> rb.approved(true))
@@ -203,7 +203,7 @@ class BoardCardTest extends BoardPageContext {
     void pollThatStoppedRingsTheRequestRatherThanTakingFifthPlaceInTheRow() {
       getState()
           .putTask(
-              "ABC-1", stalledPollTask(BoardRootModel.ROOT, System.currentTimeMillis()).build());
+              "ABC-1", stalledPollTask(BoardRootModel.ROOT, getBreakable().nowMillis()).build());
       getState()
           .putTask(
               "ABC-2",
@@ -211,7 +211,7 @@ class BoardCardTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("b2"))
                   .build());
 
@@ -232,8 +232,8 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .round(rb ->
                       rb.mrCreatedAt(
-                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
 
       openLiveBoard();
@@ -254,8 +254,8 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("!7")
                   .round(rb ->
                       rb.mrCreatedAt(
-                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
 
       openLiveBoard();
@@ -306,7 +306,7 @@ class BoardCardTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tip")).containsText("resolve the conflict");
     }
@@ -371,7 +371,7 @@ class BoardCardTest extends BoardPageContext {
                       "alpha",
                       BoardRootModel.ROOT.resolve("ABC-1-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("a1<b>x</b>"))
                   .build());
 
@@ -393,8 +393,8 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .standing(sb -> sb.message("already handled").report(AgentReport.NO_CHANGES))
                   .round(rb ->
-                      rb.mrCreatedAt(System.currentTimeMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                      rb.mrCreatedAt(getBreakable().nowMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
 
       openLiveBoard();
@@ -637,8 +637,8 @@ class BoardCardTest extends BoardPageContext {
                   .mrUrl("https://host.example/mr/7")
                   .round(rb ->
                       rb.mrCreatedAt(
-                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                              getBreakable().nowMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
       page.setViewportSize(1300, 190);
 

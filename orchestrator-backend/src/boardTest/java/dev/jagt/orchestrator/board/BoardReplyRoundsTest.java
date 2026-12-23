@@ -224,7 +224,7 @@ class BoardReplyRoundsTest extends BoardPageContext {
               getState()
                   .task("ABC-9")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "answered", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "answered", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#report-body"))
           .containsText("The name is the one the caller uses.");
@@ -307,7 +307,7 @@ class BoardReplyRoundsTest extends BoardPageContext {
               getState()
                   .task("ABC-19")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "older", getBreakable().nowMillis()));
       getPage().waitForCondition(() -> heldOlderAnswer.get() != null);
       replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-19")
@@ -319,7 +319,7 @@ class BoardReplyRoundsTest extends BoardPageContext {
               getState()
                   .task("ABC-19")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "newer", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "newer", getBreakable().nowMillis()));
       assertThat(getPage().locator("#report-body")).containsText("The newer read.");
 
       getPage().waitForRequestFinished(() -> heldOlderAnswer.get().run());

@@ -153,7 +153,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   class RequestAndPollText {
     @Test
     void pollRunningAsItShouldIsNotNewsWhileItsNextLookStaysOnTheRequest() {
-      long shipped = System.currentTimeMillis();
+      long shipped = getBreakable().nowMillis();
       getState()
           .putTask(
               "ABC-1",
@@ -172,7 +172,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void theRequestSaysHowOftenItsTaskWasShipped() {
-      long now = System.currentTimeMillis();
+      long now = getBreakable().nowMillis();
       getState()
           .putTask(
               "ABC-1",
@@ -218,7 +218,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-3-beta").toString(),
                       TaskStatus.DEPLOYED)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("b1"))
                   .build());
 
@@ -238,7 +238,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis() - 60_000))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis() - 60_000))
                   .build());
 
       openLiveBoard();
@@ -421,7 +421,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
                       "alpha",
                       BoardRootModel.ROOT.resolve("XYZ-9-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("x1"))
                   .build());
 
@@ -521,7 +521,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
                   "model.example.invalid",
                   List.of(),
                   "local-model cannot reach model.example.invalid")
-              .withRetryAt(System.currentTimeMillis() + Duration.ofMinutes(10).toMillis()));
+              .withRetryAt(getBreakable().nowMillis() + Duration.ofMinutes(10).toMillis()));
       openBoard();
 
       assertThat(getPage().locator("#reach-lost"))
@@ -536,7 +536,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void keepsTheTabIconCalmWhereTheHumanStoppedTheBoard() throws Exception {
       Files.writeString(
-          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
+          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(getBreakable().nowMillis()));
       openBoard();
       assertThat(getPage().locator("#role-chips button.chip")).isVisible();
 
@@ -666,7 +666,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void drawsTheBoardTheHumanStoppedAsDashedPausedChip() throws Exception {
       Files.writeString(
-          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
+          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(getBreakable().nowMillis()));
 
       openBoard();
 
@@ -717,12 +717,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void anOpenTipOnTheJobsChipFollowsItsCountdownThroughRepaint(Page page) {
       getBreakable().breakIt();
-      long now = System.currentTimeMillis();
+      long now = getBreakable().nowMillis();
       page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       jobs.runNow("breakable");
-      page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+      page.waitForCondition(() -> !jobs.summary(getBreakable().nowMillis()).failing().isEmpty());
       getState()
           .putTask(
               "ABC-1",
@@ -750,7 +750,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       openBoard();
       jobs.runNow("breakable");
       getPage()
-          .waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+          .waitForCondition(() -> !jobs.summary(getBreakable().nowMillis()).failing().isEmpty());
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
       getPage().locator("#jobs-pulse").hover();
