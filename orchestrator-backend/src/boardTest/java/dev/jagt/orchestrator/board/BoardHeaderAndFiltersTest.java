@@ -272,6 +272,18 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
       assertThat(getPage().locator("#waiting")).hasText("1 need your action");
     }
+
+    @Test
+    void pressingTheWaitingCountListsOnlyTheTasksWhoseTurnItIs() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEWED).build());
+      openLiveBoard();
+
+      getPage().locator("#waiting").click();
+
+      assertThat(getPage().locator("#filter")).hasValue("is:mine");
+      assertThat(getPage().locator("#tasks .row .alias")).hasText(new String[] {"a2"});
+    }
   }
 
   @Nested
