@@ -188,7 +188,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
 | `TerminalDriver`, `EditorDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver`, `{CliEditorDriver,NoEditorDriver}` |
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
-| `GitDistrust`, `JobFaults`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `job/codereview/request/ReviewLedger`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
+| `GitDistrust`, `JobFaults`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `job/codereview/request/LedgerShipReadiness`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `flow/source/{CurrentOrigin,MergedRefresh}` | `service/ThreadOrigin`, `service/repo/MergedRequests` — reads the chart takes from the use cases, no OS or vendor behind them, so no ports |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `McpVerdict`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
@@ -278,8 +278,8 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/host` | usecase | jobs about the install: keep-awake, the running-jar watch and the newer-release check |
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
 | `job/codereview` | usecase | the code reviewer: jobs, its model role, checkout, panel, the read before a ship |
-| `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
-| `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, note poster |
+| `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions, what the session answered |
+| `job/codereview/request` | usecase | one request's read: ledger, subject, note poster, ship readiness |
 | `job/codereview/request/head` | usecase | the request's head as read: its detached checkout and the diff lines a finding anchors to |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |

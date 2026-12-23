@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
-import dev.jagt.orchestrator.job.codereview.request.ReviewResolutions;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;

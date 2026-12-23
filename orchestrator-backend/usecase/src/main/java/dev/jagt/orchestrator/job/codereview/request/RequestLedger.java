@@ -85,15 +85,22 @@ public record RequestLedger(String url, String project, String taskId, List<Ledg
     return pending().getOrDefault(threadId, false);
   }
 
-  /** The threads still open on the host whose newest word is a draft no note has answered. */
-  public Set<String> owed(Set<String> open) {
-    Set<String> owed = new LinkedHashSet<>();
+  /** The threads whose newest word is a draft no note has answered, open on the host or not. */
+  public Set<String> unanswered() {
+    Set<String> unanswered = new LinkedHashSet<>();
     pending()
         .forEach((thread, drafted) -> {
-          if (drafted && open.contains(thread)) {
-            owed.add(thread);
+          if (drafted) {
+            unanswered.add(thread);
           }
         });
+    return unanswered;
+  }
+
+  /** The threads still open on the host whose newest word is a draft no note has answered. */
+  public Set<String> owed(Set<String> open) {
+    Set<String> owed = new LinkedHashSet<>(unanswered());
+    owed.retainAll(open);
     return owed;
   }
 

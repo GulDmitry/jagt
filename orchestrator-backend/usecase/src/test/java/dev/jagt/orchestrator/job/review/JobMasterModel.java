@@ -38,10 +38,7 @@ final class JobMasterModel {
     RoundSources sources =
         new RoundSources(
             new RoundQuotes(
-                charges.facts(),
-                new MasterDecisions(git.changes()),
-                mock(NamedTickets.class),
-                mock(UnansweredFindings.class)),
+                charges.facts(), new MasterDecisions(git.changes()), mock(NamedTickets.class)),
             new RoundFingerprints(charges.facts(), stored),
             new ReviewedRounds(),
             new TicketReaches(charges.charged(), base.config()));
@@ -51,7 +48,8 @@ final class JobMasterModel {
                 charges.charged(), briefs, sources, stored, new RoleYields(base.config())),
             new PanelPlan(charges.charged(), briefs, sources, stored),
             sources,
-            new TurnMarks(state));
+            new TurnMarks(state),
+            mock(UnansweredFindings.class));
     return new MasterReviewJob(state, base.config(), panel, stored, ruling);
   }
 }
