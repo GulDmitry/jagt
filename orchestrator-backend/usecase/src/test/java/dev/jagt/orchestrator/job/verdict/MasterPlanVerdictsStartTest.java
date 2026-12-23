@@ -47,8 +47,8 @@ class MasterPlanVerdictsStartTest {
     acting = plans.acting();
     actingNoKeepList = plans.actingNoKeepList();
     planHolds = plans.planHolds();
-    plainPlan = plans.plainPlan();
     state = stateService().withRoot(root).build();
+    plainPlan = plans.plainPlan();
     verdicts = plans.build(state, sessions, mock(), mock(), new MasterDecisions(mock()), mock());
   }
 

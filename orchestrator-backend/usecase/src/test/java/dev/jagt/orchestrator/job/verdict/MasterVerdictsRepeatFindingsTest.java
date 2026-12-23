@@ -9,18 +9,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -47,18 +43,11 @@ class MasterVerdictsRepeatFindingsTest {
   void setUp() throws Exception {
     sessions = mock(SessionRelay.class);
     TestMasterVerdictsBuilder round = masterVerdicts().withRoot(root);
-    decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
+    decisions = spy(new MasterDecisions(mock()));
     acting = round.acting();
     state = stateService().withRoot(root).build();
     reviewPending = round.reviewPending();
-    verdicts =
-        round.verdicts(
-            state,
-            sessions,
-            mock(SessionTyping.class),
-            mock(MasterShip.class),
-            decisions,
-            mock(AgentStatusReports.class));
+    verdicts = round.verdicts(state, sessions, mock(), mock(), decisions, mock());
     unguardedDelay =
         new RoleFinding(
             "acceptance",

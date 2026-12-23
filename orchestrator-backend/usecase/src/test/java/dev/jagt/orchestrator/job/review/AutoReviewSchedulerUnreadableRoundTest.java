@@ -10,7 +10,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -36,13 +35,11 @@ class AutoReviewSchedulerUnreadableRoundTest {
   void schedulerOverAnEmptyStateWithAutoReviewOn() {
     state = stateService().withRoot(root).build();
     sweep = mock(ReviewSweepService.class);
-    ConfigService config = mock(ConfigService.class);
     TestAutoReviewSchedulerBuilder builder = autoReviewScheduler().withRoot(root);
     when(sweep.sweep(any())).thenReturn(builder.pendingSweep());
-    when(config.load()).thenReturn(builder.enabledConfig());
     long now = new FakeClock().millis();
     due = builder.dueTask(now);
-    scheduler = builder.build(state, config, sweep);
+    scheduler = builder.build(state, sweep);
     closedOther = builder.closedOtherTask(now);
     when(sweep.sweep("ABC-1"))
         .thenReturn(

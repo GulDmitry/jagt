@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -38,7 +38,6 @@ class AutoReviewSchedulerTest {
   private StateService state;
   private AutoReviewScheduler scheduler;
   private ReviewSweepService sweep;
-  private ConfigService config;
   private FakeJobFaults faults;
   private TaskState due;
   private long now;
@@ -47,12 +46,17 @@ class AutoReviewSchedulerTest {
   void schedulerOverAnEmptyStateWithAutoReviewOn() {
     state = stateService().withRoot(root).build();
     sweep = mock(ReviewSweepService.class);
-    config = mock(ConfigService.class);
     faults = new FakeJobFaults();
     TestAutoReviewSchedulerBuilder builder = autoReviewScheduler().withRoot(root);
-    when(config.load()).thenReturn(builder.enabledConfig());
     when(sweep.sweep(any())).thenReturn(builder.pendingSweep());
-    scheduler = builder.build(state, config, sweep, Runnable::run, new FakeClock(), faults);
+    scheduler =
+        builder.build(
+            state,
+            new TestFixedConfigServiceBuilder(builder.enabledConfig()).build(),
+            sweep,
+            Runnable::run,
+            new FakeClock(),
+            faults);
     now = new FakeClock().millis();
     due = builder.dueTask(now);
   }
@@ -103,7 +107,10 @@ class AutoReviewSchedulerTest {
 
   @Test
   void pollsNothingWhenTheInstallHasAutoReviewOff() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
+    scheduler =
+        autoReviewScheduler()
+            .withRoot(root)
+            .build(state, new TestFixedConfigServiceBuilder(ConfigFile.defaults()).build(), sweep);
     state.putTask(
         "ABC-1", pollingTask().withMrCreatedAt(now - Duration.ofHours(1).toMillis()).build());
 

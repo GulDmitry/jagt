@@ -9,11 +9,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -35,7 +34,6 @@ class YourMoveJobKeptMovesTest {
   @TempDir private Path root;
 
   private WorktreeChanges worktreeChanges;
-  private ConfigService configService;
   private StateService state;
   private Notifications notifications;
   private FakeClock clock;
@@ -47,11 +45,9 @@ class YourMoveJobKeptMovesTest {
     state = stateService().withRoot(root).build();
     notifications = mock(Notifications.class);
     worktreeChanges = mock(WorktreeChanges.class);
-    configService = mock(ConfigService.class);
     clock = new FakeClock();
     reviews = new MasterReview(new ReviewSeal(state));
-    Files.createDirectories(root.resolve("wt"));
-    worktree = root.resolve("wt").toString();
+    worktree = Files.createDirectories(root.resolve("wt")).toString();
   }
 
   @ParameterizedTest
@@ -59,8 +55,13 @@ class YourMoveJobKeptMovesTest {
   void tapsYouOnceTheMastersReadyVerdictLeavesTheRoundToYouWhenYouKeptItsMove(
       String kept, TaskStatus status, String title) {
     TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    when(configService.load()).thenReturn(keeping.config());
-    YourMoveJob job = keeping.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        keeping.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(keeping.config()).build(),
+            clock);
     state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(status).build());
     job.run();
     TaskState judged = state.task("ABC-1").orElseThrow();
@@ -85,8 +86,13 @@ class YourMoveJobKeptMovesTest {
   void neverTapsYouForRoundTheMasterMovesOnBeforeTheMoveSettles(
       String kept, TaskStatus judgedAt, TaskStatus movedTo) {
     TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    when(configService.load()).thenReturn(keeping.config());
-    YourMoveJob job = keeping.build(state, notifications, worktreeChanges, configService, clock);
+    YourMoveJob job =
+        keeping.build(
+            state,
+            notifications,
+            worktreeChanges,
+            new TestFixedConfigServiceBuilder(keeping.config()).build(),
+            clock);
     state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(judgedAt).build());
     job.run();
     TaskState judged = state.task("ABC-1").orElseThrow();

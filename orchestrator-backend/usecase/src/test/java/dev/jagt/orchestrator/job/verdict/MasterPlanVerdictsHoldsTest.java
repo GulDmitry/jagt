@@ -11,14 +11,11 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.plan.ApprovedPlan;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -52,14 +49,7 @@ class MasterPlanVerdictsHoldsTest {
     planHolds = plans.planHolds();
     state = stateService().withRoot(root).build();
     plainPlan = plans.plainPlan();
-    verdicts =
-        plans.build(
-            state,
-            sessions,
-            mock(SessionTyping.class),
-            plan,
-            new MasterDecisions(mock(WorktreeChanges.class)),
-            mock(AgentStatusReports.class));
+    verdicts = plans.build(state, sessions, mock(), plan, new MasterDecisions(mock()), mock());
   }
 
   @Test

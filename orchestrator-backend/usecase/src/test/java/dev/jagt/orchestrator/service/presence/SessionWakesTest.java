@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
-import static dev.jagt.orchestrator.service.presence.TestSubscriptionUsageBuilder.subscriptionUsage;
+import static dev.jagt.orchestrator.service.presence.TestSessionWakesBuilder.sessionWakes;
+import static dev.jagt.orchestrator.service.presence.TestUsageLimitWakesBuilder.usageLimitWakes;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,17 +45,9 @@ class SessionWakesTest {
     state = stateService().withRoot(dir).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
-    Clock atReset = Clock.fixed(RESET, ZoneOffset.UTC);
-    wakesAtStop = new SessionWakes(state, new TurnMarks(state), atStop);
-    wakesAtReset = new SessionWakes(state, new TurnMarks(state), atReset);
-    SubscriptionUsage usage = subscriptionUsage().withReset(RESET).fullWindow();
-    limitWakes =
-        new UsageLimitWakes(
-            new UsageLimits(Optional.of(usage)),
-            UsageLimitsProperties.defaults().withWakeOnReset(true),
-            wakesAtStop,
-            atStop,
-            sessionRoles().build());
+    wakesAtStop = sessionWakes().build(state, atStop);
+    wakesAtReset = sessionWakes().build(state, Clock.fixed(RESET, ZoneOffset.UTC));
+    limitWakes = usageLimitWakes().withReset(RESET).build(wakesAtStop, atStop);
   }
 
   @Nested

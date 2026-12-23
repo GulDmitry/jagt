@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -47,9 +46,9 @@ class MasterVerdictsTaskMovedOnTest {
   void setUp() throws Exception {
     sessions = mock(SessionRelay.class);
     TestMasterVerdictsBuilder round = masterVerdicts().withRoot(root);
-    decisions = spy(new MasterDecisions(mock()));
-    state = stateService().withRoot(root).build();
+    decisions = mock(MasterDecisions.class);
     acting = round.acting();
+    state = stateService().withRoot(root).build();
     reviewPending = round.reviewPending();
     verdicts = round.verdicts(state, sessions, mock(), mock(), decisions, mock());
     guardFlipEarly = round.guardInverted(0);

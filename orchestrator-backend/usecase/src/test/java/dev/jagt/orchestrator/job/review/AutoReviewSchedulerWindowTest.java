@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -37,12 +36,10 @@ class AutoReviewSchedulerWindowTest {
   void schedulerOverAnEmptyStateWithAutoReviewOn() {
     state = stateService().withRoot(root).build();
     sweep = mock(ReviewSweepService.class);
-    ConfigService config = mock(ConfigService.class);
     TestAutoReviewSchedulerBuilder builder = autoReviewScheduler().withRoot(root);
-    when(config.load()).thenReturn(builder.enabledConfig());
     when(sweep.sweep(any())).thenReturn(builder.pendingSweep());
     now = new FakeClock().millis();
-    scheduler = builder.build(state, config, sweep);
+    scheduler = builder.build(state, sweep);
     windowElapsed = builder.windowElapsedTask(now);
     closedOther = builder.closedOtherTask(now);
   }

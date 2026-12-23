@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.session.CliDrivers;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -21,14 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class AgentTiersCheckRoutesTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
-
-  @BeforeEach
-  void driverAccepting() {
-    when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-    when(agentRuntime.cli()).thenReturn("claude");
-    when(agentRuntime.efforts()).thenReturn(List.of("medium", "high"));
-  }
+  private final AgentRuntime agentRuntime = new TestClaudeLikeRuntimeBuilder().build();
 
   @Test
   void refusesRouteToMissingRungNamingItsKey() {
