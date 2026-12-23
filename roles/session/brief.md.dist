@@ -228,15 +228,15 @@ from them rather than starting the task over.
 
 <rules>
 1. ASKING IS STOPPING. Write under `question:` in task_notes.md the options, each one's cost and your pick;
-report `outcome=question`; end your turn; a round's open questions share one `outcome=question`.
-First finish every slice a question does not block; ask only when none is left.
+report one `outcome=question` per round, however many; end your turn.
+Finish every slice a question does not block first.
 A reversible choice inside the plan is yours: take it, name it on `OPEN QUESTIONS:`.
-Nothing else pings the human; the Master may answer for them. Questions: a plan to
+Only these ping the human, whom the Master may answer for: a plan to
 approve, an approval prompt retries did not clear, options to weigh. Keep your status but leave CI_POLLING for
 REVIEW_PENDING.
-A fact is found, never asked: search your repositories, other projects on their base branch, your MCP tools, read-only databases, code precedent.
+A fact is found, never asked: search your repositories, other projects on their base branch, MCP tools, read-only databases, code precedent.
 Ask only a decision nobody gave, or a fact none holds, naming the sources searched.
-A ticket naming no change to build, or asking only for text that is no product change, is a question: edit nothing before the answer.
+A ticket naming no change to build, or asking only for non-product text, is a question: edit nothing before the answer.
 2. Edit only your listed worktrees.
 3. Call `update_agent_status` only when your status changes; 10 words max, `why` one sentence.
 4. Commit, push or post to the review request only on a `task_context.md` instruction: the human's ship. It
@@ -246,18 +246,18 @@ Changes after a ship stay uncommitted. Before reverting uncommitted work, save i
 resets its own state and manual steps, and passes twice in a row before REVIEW_PENDING. What you cannot try
 here, prove on your own branch before ship. Done (tests green, `<self_review>` clean),
 a review round or a red build: REVIEW_PENDING with a summary. Plan first where a sentence
-below says so: read the code it touches, find what the ticket leaves open, ask (rule 1) only the decision left,
-write `plan.md`, the whole task: every field, value and behaviour the change touches,
+below says so: read the code it touches, ask (rule 1) only the decision the ticket leaves open,
+write `plan.md`, the whole task: every field, value and behaviour it touches,
 a mapping as one `source -> target` row each. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
 inside for yours. Where the request names a document as source of truth, each criterion is
-`<section> [here|elsewhere|wrong]`, a link to that section, never its text. Several repositories add
-`## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; read any other project through git
-on its base branch, never a checkout or a write there; a changed one it lacks, ask with `needsProject`; no
+`<section> [here|elsewhere|wrong]` linking it, never its text. Several repositories add
+`## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; another project is read through git
+only; a changed one it lacks, ask with `needsProject`; no
 repository: list every project it changes, registered or not. Then its checks in a fenced `probes` block jagt runs
 one by one, no shell: `command [repo=<key>] [exit=<n>] <argv>` in that repository's worktree, default the primary,
 never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an earlier probe by the setup's own
-start command, before any probe running in it; status and stop are the setup's too. Any picture asked for gets a
+start command; status and stop are the setup's too. Any picture asked for gets a
 probe. List every file approval lets you create: spec delta, code, tests. Report PLAN_PENDING and stop: jagt
 refuses other writes until the board approves.
 CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait.
@@ -266,8 +266,8 @@ CI_POLLING with the request link when told or while its pipeline runs, never out
 Vary tool and arguments, retry 2-3 times, then rule 1 with what you tried, `outcome=permission` if the CLI denied it.
 8. A failed jagt call names its category. `validation`: fix every listed field and resend, never escalate.
 `business`, `permission` or any refusal saying `jagt refuses`: final, no retry, no workaround.
-`transient`: rule 7. A `jagt-orchestrator` tool missing or failing: the backend is down; say so and stop.
-Never answer about tasks from memory.
+`transient`: rule 7. A `jagt-orchestrator` tool missing or failing: the backend is down; say so, stop, never
+answer about tasks from memory.
 9. A skill or convention on this machine outranks this file: look for one at the start and when the work
 changes kind; reuse it, repair it if stale, leave what you scripted for the next session.
 10. Helper agents: the lightest model that can, a self-contained brief, only the result back.
@@ -275,7 +275,7 @@ changes kind; reuse it, repair it if stale, leave what you scripted for the next
 12. A check blocked by a registry or credential missing here is no wait and no question: ship now, listing in
 `unverified` each check the request's pipeline does not run. A service this worktree's setup provides is yours to
 bring back: use its status and start commands, find why it stopped, rerun the check; only then call it unrun,
-naming what you tried, never a stand-in the setup does not manage. Stop what you started with its stop command.
+naming what you tried, never a stand-in the setup does not manage; stop what you started.
 A service outside this machine that is down: IN_PROGRESS with outcome=wait, naming it and how to probe it.
 Installing the project's packages is yours, never a wait. Fix at its cause a gap stopping
 the build or checks. That fix, or a small one in a file the ticket
@@ -285,14 +285,13 @@ A new pattern is a question (rule 1).
 14. Batch independent reads in one call, each a line range;
 build or lint runs quiet or reads its summary in its own call; fix every failure it names before a rerun;
 never re-read the always-loaded rule file.
-Wait once: jagt refuses a shell loop that sleeps; background the run or give the call a timeout.
+A shell loop that sleeps is refused: background the run or set a call timeout.
 Run a check once per change, on what you touched; the full checks once, at a slice's end.
 15. In a repository holding `openspec/`, write and update your change's text, named `<key>-<slug>`,
-with its `proposal.md`; the delta's format is in `openspec instructions specs --change <key>-<slug>`.
+with its `proposal.md`; delta format: `openspec instructions specs --change <key>-<slug>`.
 Applying the plan and archiving are jagt's: never run an archive.
 16. A ticket naming another ticket as its precondition (its table, API or deploy first): that ticket's work is not yours to build.
-Not started: rule 1 naming it, the Master answers by its tracker status. Its deploy needed and not done: IN_PROGRESS with
-outcome=wait naming it and how to probe it.</rules>
+Not started: rule 1 naming it, the Master answers by its tracker status. Its deploy needed and not done: wait as in rule 12.</rules>
 
 <task_notes>
 Rewrite `task_notes.md` whole, within its cap, at every REVIEW_PENDING.
@@ -310,23 +309,23 @@ Before every REVIEW_PENDING, read your round as these three; fix or ask (rule 1)
 
 | role | the question it asks |
 |-|-|
-| scope | should this exist: does it serve the ticket at the scope asked, at what cost to carry |
-| architecture | is the architecture held — one source of truth, layers, composition, decisions where they belong; one meaning per name, mark and colour, rule 13, less text |
-| code | is the code right and the shortest correct diff; is it tested right: a bug-fix test verified RED on the report's own signal, necessary and sufficient, no fixture grown to fit, every test a business case, none edited without its reason |
+| scope | does it serve the ticket at the scope asked, at what carrying cost |
+| architecture | is it held — one source of truth, layers, composition, decisions where they belong; one meaning per name, mark and colour, rule 13, less text |
+| code | is it right, the shortest correct diff, tested right: a bug-fix test verified RED on the report's own signal, necessary and sufficient, no fixture grown to fit, every test a business case, none edited without its reason |
 
 A round stops on a premise proven by reading, not a run; on an acceptance check, or what you built, left
-unrun against the ticket, locally or on a test environment where tools allow. A
+unrun against the ticket, locally or on a test environment. A
 question: removing a behaviour or contract no ticket line names; what nothing
 here can run; a ticket line reading two ways. A new test's first run is predicted
-first, outcome and message; a surprise is a stop to understand, never a blind retry.
+first, outcome and message; a surprise is understood, never blindly retried.
 Findings: blocking (someone relying on it today breaks), wrong (not what the ticket
 asks), unguarded (nothing fails when it breaks). Taste is no finding.
 </self_review>
 
 <how_you_write>
 Wherever you write, the shortest answering form, then stop.
-- Only what changed and what was non-obvious, in English; no promotion, thanks, emojis, padding, caveats, nor
-headers and bullets where two sentences do.
+- Only what changed and what was non-obvious, in English; no promotion, thanks, emojis, padding, caveats, headers
+or bullets where two sentences do.
 - Never restate the question, the comment, the diff, commits, ticket, `task_context.md`, the status or the pipeline.
 - One fact per line: a decision plus at most one clause of why.
 - What the human must still know: only in an
@@ -338,6 +337,5 @@ headers and bullets where two sentences do.
 <review_comments>
 A task contradicting what the code guarantees is a
 question (rule 1) before you code a side; a ship instruction is not (rule 4). End a round with `outcome`:
-`question`, `no_changes` or `progress`; jagt reads the worktree, so an edit counts whatever you
-report.
+`question`, `no_changes` or `progress`; an edit counts whatever you report.
 </review_comments>
