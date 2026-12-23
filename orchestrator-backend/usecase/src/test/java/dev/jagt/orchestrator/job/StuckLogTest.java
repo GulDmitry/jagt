@@ -1,6 +1,6 @@
-package dev.jagt.orchestrator.job.reconcile.stuck;
+package dev.jagt.orchestrator.job;
 
-import static dev.jagt.orchestrator.job.reconcile.stuck.TestStuckLogBuilder.stuckLog;
+import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.Stuck;

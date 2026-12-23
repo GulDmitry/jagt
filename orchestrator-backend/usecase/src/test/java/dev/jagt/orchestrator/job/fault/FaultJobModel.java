@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.job.fault;
 
+import static dev.jagt.orchestrator.job.TestStuckLogBuilder.stuckLog;
 import static dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder.masterDeployJob;
 import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
+import static dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder.rateLimitEnding;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
 import static org.mockito.Mockito.mock;
 
@@ -68,7 +70,9 @@ final class FaultJobModel {
                             state,
                             clock,
                             new DeployPress(config, ports.getCommands(), state))),
-                    stops)),
+                    stops,
+                    rateLimitEnding(state).build(),
+                    stuckLog(root).build())),
         masterDeployJob().build(config, ports.getCommands(), ports.getDiffs(), stops, state, clock),
         new TicketCloseJob(
             config,

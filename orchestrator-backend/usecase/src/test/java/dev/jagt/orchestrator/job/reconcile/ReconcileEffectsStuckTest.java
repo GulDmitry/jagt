@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import dev.jagt.orchestrator.flow.Stuck;
-import dev.jagt.orchestrator.job.reconcile.stuck.StuckLog;
+import dev.jagt.orchestrator.job.StuckLog;
 import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
