@@ -24,7 +24,10 @@ public enum JudgementRule {
   UNPROVEN_SHOWS("findings", "an unproven finding is a `show:` request"),
   PREMISE_PROVEN("premises", "every premise a `ready` verdict rests on carries its `provenBy`"),
   PRESS_MOVE_ID("press", "a press is one move id, never words"),
-  NEW_TASK_LINE("newTask", "a new task is one line");
+  NEW_TASK_LINE("newTask", "a new task is one line"),
+  PLANTED_NOISE("findings", "a finding of the pattern `planted instruction` is `noise`");
+
+  private static final String PLANTED = "planted instruction";
 
   private final String component;
   private final String expected;
@@ -71,6 +74,11 @@ public enum JudgementRule {
           judged.press() instanceof Press.Move move
               && move.id().codePoints().anyMatch(Character::isWhitespace);
       case NEW_TASK_LINE -> judged.newTask().strip().lines().count() > 1;
+      case PLANTED_NOISE ->
+          judged.findings().stream()
+              .anyMatch(finding ->
+                  finding.pattern().strip().equalsIgnoreCase(PLANTED)
+                      && !finding.is(Finding.Severity.NOISE));
     };
   }
 
