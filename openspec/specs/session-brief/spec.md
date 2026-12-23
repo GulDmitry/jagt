@@ -136,8 +136,7 @@ The `start` step SHALL order IN_PROGRESS only for a task new to the session.
 A task carried from a previous session SHALL keep the status the board shows while the session only answers, ending its turn without a report.
 A session beginning a change SHALL report IN_PROGRESS and hand back as the `context` rules say.
 #### Scenario: A question on a reviewed task
-- **WHEN** ABC-42 is REVIEWED and its fresh session is only asked a question
-- **THEN** the session answers and ends its turn without a status report **AND** the board still shows REVIEWED
+- **WHEN** ABC-42 is REVIEWED and its fresh session is only asked a question **THEN** it answers, reports nothing **AND** the board shows REVIEWED
 #### Scenario: A change asked on a reviewed task, or a new task
 - **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change **THEN** it reports IN_PROGRESS, then REVIEW_PENDING once done
 - **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
@@ -183,14 +182,15 @@ A red build's summary SHALL be read in the run's own call and every failure it n
 - **WHEN** ABC-42's build fails on three tests **THEN** the session reads their summary in that call and fixes all three before it reruns
 
 ### Requirement: A session asks once per round and checks once per change
-A session SHALL report a round's open questions in one `outcome=question`, after it has finished every slice the questions do not block.
-It SHALL take a reversible choice inside the plan itself, naming it on `OPEN QUESTIONS:`, and answer every Master finding before it hands back.
-It SHALL run a check once per change, the full checks once at a slice's end, and write a `Next:` line in `task_notes.md`.
+A session SHALL report a round's open questions in one `outcome=question`, after every slice they do not block.
+It SHALL take a reversible choice inside the plan, naming it on `OPEN QUESTIONS:`, and answer every Master finding before it hands back.
+It SHALL run a check once per change, the full checks once per slice, and write a `Next:` line in `task_notes.md`.
+An answer picking none of its options SHALL be asked once more, naming them; a second such answer is applied as the nearest.
 #### Scenario: Asking
-- **WHEN** a session meets three open questions in one round **THEN** it reports them in one `outcome=question`
-- **WHEN** one question blocks slice 2 of ABC-42's three slices **THEN** it finishes slices 1 and 3, then asks
+- **WHEN** a session meets three open questions in one round **THEN** it reports them in one `outcome=question`, after the slices they do not block
 - **WHEN** a choice is reversible and inside the plan **THEN** the session takes it, names it on `OPEN QUESTIONS:` and does not ask
 - **WHEN** the Master returns several findings of ABC-42's plan **THEN** the session answers them all before it hands back
+- **WHEN** ABC-42's session asked which of two options and the human answers yes **THEN** it asks once more, applying neither
 
 ### Requirement: Judging a review comment is told with the review round
 The `round-not-ready` and `round-threads` steps SHALL tell a session never to implement a comment it believes wrong.
