@@ -1,3 +1,5 @@
+import * as badge from "./badge.js";
+
 const icon = /** @type {HTMLLinkElement | null} */ (
   document.querySelector('link[rel=icon][type="image/svg+xml"]')
 );
@@ -69,6 +71,7 @@ const signal = (broken, waiting) => {
 
 /** @param {{ waiting: number, broken: boolean }} counts */
 export const render = ({ waiting, broken }) => {
+  badge.show(waiting);
   if (waiting) {
     document.title = `(${waiting}) jagt`;
   } else {

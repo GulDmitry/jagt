@@ -1,6 +1,7 @@
 {
   "include": [
     "ui/aliasorder.js",
+    "ui/badge.js",
     "ui/cursor.js",
     "ui/projectorder.js",
     "ui/route.js",
