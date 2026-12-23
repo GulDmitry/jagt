@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.TicketSearch;
 import dev.jagt.orchestrator.protocol.read.TicketText;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.ArrayList;
@@ -60,7 +61,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<String> readTicketText(String ticketRef) {
+  public Answer<TicketCopy> readTicketText(String ticketRef) {
     if (ticketRef == null || ticketRef.isBlank()) {
       return Answer.unavailable();
     }
@@ -71,17 +72,24 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + "\" with the matching MCP tool; if it is a URL, follow it.</task>\n"
             + "<rules>Answer text with its summary, description, acceptance criteria and every"
             + " comment, each under its own heading, VERBATIM: never summarise, shorten or add."
+            + " Answer fingerprint with the id of every comment in the tracker's order, then the"
+            + " description's last-modified timestamp, each copied exactly as the tracker shows it"
+            + " and joined by commas; empty where the tracker shows none of them, never one you"
+            + " compute or guess."
             + criteria(configService.load().tracker().criteriaFieldOrBlank())
             + FAILURE
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
-    Answer<String> read =
+    Answer<TicketCopy> read =
         claude
             .read(prompt, TicketText.SCHEMA.json(), ticketRef, AssistantCallKind.TICKET_TEXT)
-            .map(HeadlessClaudeTrackerAssistant::text);
+            .map(HeadlessClaudeTrackerAssistant::copy);
     return new Answer<>(
-        read.facts().filter(text -> !text.isEmpty()), read.usage(), read.failure(), read.refused());
+        read.facts().filter(copy -> !copy.text().isEmpty()),
+        read.usage(),
+        read.failure(),
+        read.refused());
   }
 
   @Override
@@ -128,8 +136,8 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
         .withType(n.path("type").asString(""));
   }
 
-  static String text(JsonNode n) {
-    return n.path("text").asString("").strip();
+  static TicketCopy copy(JsonNode n) {
+    return new TicketCopy(n.path("text").asString("").strip(), n.path("fingerprint").asString(""));
   }
 
   private static String criteria(String field) {

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -79,13 +80,24 @@ class FileTrackerAssistantTest {
 
     @Test
     void readsTheTitleAndBodyVerbatimUpToTheNextItem() throws IOException {
-      assertThat(assistant.readTicketText("ABC-42").facts())
+      assertThat(assistant.readTicketText("ABC-42").facts().map(TicketCopy::text))
           .contains("A title\n  first body line\n\n  second body line");
     }
 
     @Test
+    void fingerprintsTheSameItemAlikeAndAnotherItemApart() throws IOException {
+      var first = assistant.readTicketText("XYZ-9").facts().orElseThrow().fingerprint();
+      var again = assistant.readTicketText("XYZ-9").facts().orElseThrow().fingerprint();
+      var other = assistant.readTicketText("ABC-42").facts().orElseThrow().fingerprint();
+
+      assertThat(first).isNotEmpty().isEqualTo(again).isNotEqualTo(other);
+    }
+
+    @Test
     void endsBodyAtHeading() throws IOException {
-      assertThat(assistant.readTicketText("XYZ-9").facts()).contains("Last");
+      var text = assistant.readTicketText("XYZ-9").facts().map(TicketCopy::text);
+
+      assertThat(text).contains("Last");
     }
 
     @Test
@@ -117,7 +129,7 @@ class FileTrackerAssistantTest {
     @Test
     void asksTheDelegateForTheTextOfKeyTheFileDoesNotHold() throws IOException {
       when(elsewhere.readTicketText("QQQ-1"))
-          .thenReturn(new Answer<>(Optional.of("elsewhere"), TokenUsage.NONE));
+          .thenReturn(new Answer<>(Optional.of(new TicketCopy("elsewhere", "")), TokenUsage.NONE));
 
       assistant.readTicketText("QQQ-1");
 

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -27,11 +28,14 @@ public class ReplayTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<String> readTicketText(String ticketRef) {
-    Answer<String> read =
-        answer(AssistantCallKind.TICKET_TEXT, ticketRef).map(HeadlessClaudeTrackerAssistant::text);
+  public Answer<TicketCopy> readTicketText(String ticketRef) {
+    Answer<TicketCopy> read =
+        answer(AssistantCallKind.TICKET_TEXT, ticketRef).map(HeadlessClaudeTrackerAssistant::copy);
     return new Answer<>(
-        read.facts().filter(text -> !text.isEmpty()), read.usage(), read.failure(), read.refused());
+        read.facts().filter(copy -> !copy.text().isEmpty()),
+        read.usage(),
+        read.failure(),
+        read.refused());
   }
 
   @Override

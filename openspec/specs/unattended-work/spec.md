@@ -132,7 +132,7 @@ and booked as `TICKET_TEXT`; `intake`, with `tracker.mode` `take` or `both`, sta
 - **WHEN** `tracker.workflow` is `none` and a request is resumed on branch `ABC-42`
 - **THEN** no tracker is asked about it
 - **WHEN** a new stint begins for a task whose ticket was read
-- **THEN** it is read again and its text replaces the kept one
+- **THEN** it is read again; its text replaces the kept one, none where the tracker's change fingerprint is unchanged
 - **WHEN** a restart begins inside a stint **THEN** it reads none; a failed read waits for the next stint
 
 ### Requirement: A task has a ceiling of unattended moves an hour

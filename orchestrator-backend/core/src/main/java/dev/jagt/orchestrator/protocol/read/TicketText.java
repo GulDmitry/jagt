@@ -12,6 +12,7 @@ public final class TicketText {
   public static final Schema SCHEMA =
       Schema.answer()
           .field("text", "string", Need.REQUIRED, null)
+          .field("fingerprint", "string", Need.OPTIONAL, null)
           .field("failure", "string", Need.REQUIRED, null);
 
   private TicketText() {}

@@ -20,7 +20,8 @@ class TrackerAssistantTest {
           }
 
           @Override
-          public Answer<String> readTicketText(String ticketRef) {
+          public Answer<dev.jagt.orchestrator.task.ticket.TicketCopy> readTicketText(
+              String ticketRef) {
             return Answer.unavailable();
           }
 
