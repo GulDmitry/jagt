@@ -68,7 +68,7 @@ class RoundReadTest {
   }
 
   @Test
-  void refusesAMasterReadyBesideAStoppingFindingNamingTheVerdict() {
+  void refusesMasterReadyBesideStoppingFindingNamingTheVerdict() {
     Finding blocking =
         new Finding("A.java", "it leaks", "leaked abstraction", "blocking", "m", "scope");
     Judgement ready =
@@ -89,7 +89,7 @@ class RoundReadTest {
   }
 
   @Test
-  void holdsAMastersStopAnswerToTheVocabularyAlone() {
+  void holdsMastersStopAnswerToTheVocabularyAlone() {
     Finding lift = new Finding("", "lift: the work moved", "", "noise", "", "behaviour");
     Judgement ready =
         new Judgement(

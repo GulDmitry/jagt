@@ -102,7 +102,7 @@ public class ArchiveTrimming {
           && entries.stream()
               .limit(Math.max(0, entries.size() - 1))
               .anyMatch(entry -> retained(entry, archive));
-    } catch (IOException | IllegalStateException | UncheckedIOException e) {
+    } catch (IOException | IllegalStateException | UncheckedIOException _) {
       return false;
     }
   }
