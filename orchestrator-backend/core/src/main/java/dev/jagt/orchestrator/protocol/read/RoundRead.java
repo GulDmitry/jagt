@@ -60,9 +60,9 @@ public final class RoundRead {
   /** Empty means the answer can be acted on. */
   public static List<Violation> violations(AssistantCallKind kind, Judgement judged) {
     List<Violation> unread = vocabulary(judged);
-    return !unread.isEmpty() || !MasterReplyRule.governs(kind)
-        ? unread
-        : MasterReplyRule.refusals(judged);
+    return unread.isEmpty() && MasterReplyRule.governs(kind)
+        ? MasterReplyRule.refusals(judged)
+        : unread;
   }
 
   private static List<Violation> vocabulary(Judgement judged) {

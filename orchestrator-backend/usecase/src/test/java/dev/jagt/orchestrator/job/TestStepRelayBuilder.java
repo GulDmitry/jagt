@@ -5,9 +5,6 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -64,8 +61,7 @@ public record TestStepRelayBuilder(Path root) {
       CaseDoor door,
       Clock clock,
       Reach reach) {
-    TaskTurns turns =
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn())));
+    TaskTurns turns = TestTaskTurnsBuilder.taskTurns().build(state, clock);
     return new StepRelay(
         new SessionBrief(orchestratorPaths().withRoot(root).build()),
         new StepChannels(sessionRelay, lines),
@@ -85,9 +81,7 @@ public record TestStepRelayBuilder(Path root) {
 
   public StepStanding standing(StateService state, Clock clock, Reach reach) {
     return new StepStanding(
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
-        new ReachHold(reach),
-        state);
+        TestTaskTurnsBuilder.taskTurns().build(state, clock), new ReachHold(reach), state);
   }
 
   public static TaskState onLostHost(TaskStatus status) {

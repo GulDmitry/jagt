@@ -1,19 +1,16 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
-import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
+import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
 import java.time.Duration;
@@ -37,7 +34,7 @@ class ConflictStall {
   private final StateService stateService;
   private final ConfigService config;
   private final Clock clock;
-  private final Checkers checkers;
+  private final TaskTurns turns;
   private final DowntimeRecord downtimes;
 
   boolean handed(String taskId) {
@@ -102,18 +99,7 @@ class ConflictStall {
    */
   private boolean arbiterAnswers(TaskState task) {
     return !task.standing().report().asks()
-        && Turns.next(
-                task.standing().status(),
-                AgentReport.QUESTION,
-                task.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
-                checkers.of(task),
-                config.load().arbiter().profile(),
-                Facts.projected(task)
-                    .withReach(
-                        Facts.Reach.defaults()
-                            .withRequireApproval(
-                                config.load().deploy().requireApprovalOrDefault())))
-            == Turn.Holder.Fixed.ARBITER;
+        && turns.asking(task, config.load().arbiter().profile()) == Turn.Holder.Fixed.ARBITER;
   }
 
   private static String kindOf(TaskState task) {

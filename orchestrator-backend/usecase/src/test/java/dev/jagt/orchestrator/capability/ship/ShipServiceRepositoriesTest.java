@@ -144,7 +144,7 @@ class ShipServiceRepositoriesTest {
   }
 
   @Test
-  void opensANewRequestWhereTheMergedRequestsRepositoryHoldsNewWork() {
+  void opensOneNewRequestWhereTheMergedRequestsRepositoryHoldsNewWork() {
     world
         .state()
         .putTask(

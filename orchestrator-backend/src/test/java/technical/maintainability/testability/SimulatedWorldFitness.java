@@ -26,9 +26,14 @@ public final class SimulatedWorldFitness implements Fitness {
   }
 
   private static boolean isJobOrCapability(JavaClass type) {
-    return type.getEnclosingClass().isEmpty()
-        && !type.isInterface()
-        && !type.getModifiers().contains(JavaModifier.ABSTRACT)
-        && (type.isAssignableTo(JOB) || type.isAssignableTo(CAPABILITY));
+    return type.getEnclosingClass().isEmpty() && isConcrete(type) && isServed(type);
+  }
+
+  private static boolean isConcrete(JavaClass type) {
+    return !type.isInterface() && !type.getModifiers().contains(JavaModifier.ABSTRACT);
+  }
+
+  private static boolean isServed(JavaClass type) {
+    return type.isAssignableTo(JOB) || type.isAssignableTo(CAPABILITY);
   }
 }

@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.flow;
 
-import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.CurrentOrigin;
@@ -28,7 +27,7 @@ public record FactSources(
     MergedRefresh merged,
     CurrentOrigin origin,
     Function<String, Optional<String>> findings,
-    Function<TaskState, Facts.Reach> configured) {
+    ConfiguredReach configured) {
 
   boolean agentLive(String taskId) {
     try {

@@ -42,7 +42,11 @@ class TaskTurnsTest {
   void opensTheTurnsOverTheTempState() {
     state = stateService().withRoot(root).build();
     turns =
-        new TaskTurns(state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn())));
+        new TaskTurns(
+            state,
+            new FakeClock(),
+            new Checkers(new TaskChart(Composition.builtIn())),
+            _ -> Facts.Reach.defaults());
   }
 
   @Test
@@ -92,8 +96,7 @@ class TaskTurnsTest {
             .build()
             .withChecks(c -> c.toBuilder().pipelineStatus("running").build());
 
-    Turn.Holder holder =
-        turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()), Facts.Reach.defaults());
+    Turn.Holder holder = turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
     assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }
@@ -102,11 +105,14 @@ class TaskTurnsTest {
   void theHostHoldsReviewedRequestWhereApprovalIsRequiredNotTheMaster() {
     TaskState reviewed = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build();
 
-    Turn.Holder holder =
-        turns.next(
-            reviewed,
-            new Arbiter.Profile(MasterMode.ACT, Set.of()),
-            Facts.Reach.defaults().withRequireApproval(true));
+    TaskTurns approving =
+        new TaskTurns(
+            state,
+            new FakeClock(),
+            new Checkers(new TaskChart(Composition.builtIn())),
+            _ -> Facts.Reach.defaults().withRequireApproval(true));
+
+    Turn.Holder holder = approving.next(reviewed, new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
     assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }

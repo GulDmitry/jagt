@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.turn;
 
 import dev.jagt.orchestrator.flow.Checkers;
+import dev.jagt.orchestrator.flow.ConfiguredReach;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
@@ -11,6 +12,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
 import java.util.Optional;
@@ -32,15 +34,30 @@ public class TaskTurns {
   private final StateService stateService;
   private final Clock clock;
   private final Checkers checkers;
+  private final ConfiguredReach reach;
 
-  public Turn.Holder next(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
+  public Turn.Holder next(TaskState task, Arbiter.Profile profile) {
+    return holder(task, task.standing().report(), profile);
+  }
+
+  /** No open request of the task names a deploy branch: the one fact that refuses a deploy. */
+  public boolean undeployable(TaskState task) {
+    return reach.of(task).undeployable();
+  }
+
+  /** Whose turn it would be were the session to put a question here. */
+  public Turn.Holder asking(TaskState task, Arbiter.Profile profile) {
+    return holder(task, AgentReport.QUESTION, profile);
+  }
+
+  private Turn.Holder holder(TaskState task, AgentReport report, Arbiter.Profile profile) {
     return Turns.next(
         task.standing().status(),
-        task.standing().report(),
+        report,
         task.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
         checkers.of(task),
         profile,
-        Facts.projected(task).withReach(reach));
+        Facts.projected(task).withReach(reach.of(task)));
   }
 
   public Turn of(String taskId) {

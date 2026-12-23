@@ -1,8 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
+import dev.jagt.orchestrator.job.TestTaskTurnsBuilder;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -19,10 +18,10 @@ import org.jspecify.annotations.Nullable;
 
 @With
 public record TestMasterDeployJobBuilder(
-    String mode, @Nullable List<String> mine, boolean requireApproval) {
+    String mode, @Nullable List<String> mine, boolean requireApproval, boolean undeployable) {
 
   public static TestMasterDeployJobBuilder masterDeployJob() {
-    return new TestMasterDeployJobBuilder("act", List.of(), false);
+    return new TestMasterDeployJobBuilder("act", List.of(), false, false);
   }
 
   public ConfigFile config() {
@@ -37,11 +36,7 @@ public record TestMasterDeployJobBuilder(
 
   public MasterDeployJob build(
       ConfigService configService, MasterPress press, StateService state, Clock clock) {
-    return new MasterDeployJob(
-        configService,
-        press,
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
-        new TurnMarks(state));
+    return new MasterDeployJob(configService, press, turns(state, clock), new TurnMarks(state));
   }
 
   public MasterDeployJob build(
@@ -51,13 +46,20 @@ public record TestMasterDeployJobBuilder(
       TaskStops stops,
       StateService state,
       Clock clock) {
-    TaskTurns turns =
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn())));
     return new MasterDeployJob(
         configService,
         new MasterPress(
             commands, new HumanPaths(configService, changes), stops, new TurnMarks(state)),
-        turns,
+        turns(state, clock),
         new TurnMarks(state));
+  }
+
+  private TaskTurns turns(StateService state, Clock clock) {
+    return TestTaskTurnsBuilder.taskTurns()
+        .withReach(_ ->
+            Facts.Reach.defaults()
+                .withRequireApproval(requireApproval)
+                .withUndeployable(undeployable))
+        .build(state, clock);
   }
 }

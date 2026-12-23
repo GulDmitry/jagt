@@ -41,7 +41,7 @@ class TaskOffersTest {
     "REVIEWED,false,true",
     "APPROVED,false,true"
   })
-  void offersDeployOnlyWhileAnOpenRequestNamesADeployBranch(
+  void offersDeployOnlyWhileAnOpenRequestNamesOneDeployBranch(
       TaskStatus status, boolean undeployable, boolean offered) {
     Facts facts =
         Facts.defaults()
