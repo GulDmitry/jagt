@@ -32,8 +32,8 @@ class InfraRetryReadsTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-              .checks(cb -> cb.pipelineStatus("success"))
-              .build());
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       assertThat(retries.stillWaiting("ABC-42")).isTrue();
     }
@@ -46,13 +46,13 @@ class InfraRetryReadsTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.pipelineStatus("failed"))
-              .build());
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
       state.putTask(
           "ABC-43",
           TaskStateBuilder.of("proj", "/wt2", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.pipelineStatus("running"))
-              .build());
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
       assertThat(retries.stillWaiting("ABC-42")).isTrue();
       assertThat(retries.stillWaiting("ABC-43")).isFalse();

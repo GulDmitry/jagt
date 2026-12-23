@@ -88,8 +88,8 @@ class TaskTurnsTest {
     TaskState approved =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("running"))
-            .build();
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("running").build());
 
     Turn.Holder holder =
         turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()), Facts.Reach.defaults());

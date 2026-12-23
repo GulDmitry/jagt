@@ -74,11 +74,11 @@ class MessagesTest {
                             new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD),
                             new StatusChange(TaskStatus.IN_PROGRESS, 2L, ActionOrigin.MASTER))))
             .ticket(tb -> tb.alias("p3").ticketUrl("https://tracker.example/ABC-42"))
-            .checks(cb -> cb.pipelineStatus("passed").checksTip("abc123"))
             .work(wb ->
                 wb.roles(Map.of("acceptance", RoleRecord.defaults()))
                     .stop(new TaskStop(TaskStop.Trigger.STALLED, 1L, "evidence")))
-            .build();
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("passed").checksTip("abc123").build());
     Notification sent =
         Notification.watchdog("acceptance-passed", "ABC-42", "agent stopped", "silent for 6 min")
             .withAlias("p3");
@@ -123,8 +123,12 @@ class MessagesTest {
   void carriesThePipelineLinkWhenTheReadListedOne() {
     TaskState task =
         TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.DEPLOYED)
-            .checks(cb -> cb.pipelineStatus("passed").pipelineUrl("https://host/pipelines/9"))
-            .build();
+            .build()
+            .withChecks(c ->
+                c.toBuilder()
+                    .pipelineStatus("passed")
+                    .pipelineUrl("https://host/pipelines/9")
+                    .build());
     Notification sent = Notification.fromAgent("deployed", "ABC-42", "deployed", "");
 
     ChannelMessage message =

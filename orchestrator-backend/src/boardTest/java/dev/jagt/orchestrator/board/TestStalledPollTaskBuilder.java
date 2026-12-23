@@ -19,7 +19,7 @@ public record TestStalledPollTaskBuilder(Path root, long now) {
         .standing(sb -> sb.lastActiveAt(now))
         .ticket(tb -> tb.alias("a1"))
         .round(rb -> rb.mrCreatedAt(now - Duration.ofDays(9).toMillis()).lastPolledAt(now))
-        .checks(cb -> cb.pipelineStatus("failed"))
-        .build();
+        .build()
+        .withChecks(c -> c.toBuilder().pipelineStatus("failed").build());
   }
 }

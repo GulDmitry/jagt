@@ -158,9 +158,9 @@ class BoardCardTest extends BoardPageContext {
               alphaAndBetaTask(BoardRootModel.ROOT)
                   .withLastActiveAt(getBreakable().nowMillis())
                   .build()
-                  .checks(cb -> cb.pipelineStatus("failed"))
                   .round(rb -> rb.approved(true))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.withChecksRead("failed", null)));
 
       openLiveBoard();
 
@@ -175,8 +175,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("running"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
       openLiveBoard();
 
@@ -294,8 +294,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
       openLiveBoard();
       getPage().locator("article .badge").focus();
       assertThat(getPage().locator("#tip")).containsText("approved: deploy or done");
@@ -416,8 +416,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/8")
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -447,8 +447,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -469,8 +469,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -769,7 +769,6 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("success"))
                   .work(wb ->
                       wb.deployment(
                           new Deployment(
@@ -777,7 +776,8 @@ class BoardCardTest extends BoardPageContext {
                               List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
                               1,
                               null)))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -812,8 +812,8 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 

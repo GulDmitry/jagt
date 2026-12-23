@@ -97,11 +97,6 @@ public final class TaskStateBuilder {
     return this;
   }
 
-  public TaskStateBuilder checks(Consumer<ChecksBuilder> change) {
-    change.accept(checks);
-    return this;
-  }
-
   public TaskStateBuilder gate(Consumer<HoldsBuilder> change) {
     change.accept(gate);
     return this;

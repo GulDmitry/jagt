@@ -46,9 +46,14 @@ class ReconciliationsTickLandingTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .mrUrl("http://mr/1")
             .round(rb -> rb.approved(approved))
-            .checks(cb ->
-                cb.pipelineStatus("success").checksTip("aaa").headTip("aaa").unresolvedThreads(0))
-            .build();
+            .build()
+            .withChecks(c ->
+                c.toBuilder()
+                    .pipelineStatus("success")
+                    .checksTip("aaa")
+                    .headTip("aaa")
+                    .unresolvedThreads(0)
+                    .build());
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
@@ -69,8 +74,9 @@ class ReconciliationsTickLandingTest {
     TaskState red =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("failed").checksTip("aaa").headTip("aaa"))
-            .build();
+            .build()
+            .withChecks(c ->
+                c.toBuilder().pipelineStatus("failed").checksTip("aaa").headTip("aaa").build());
     BooleanSupplier unshipped = mock(BooleanSupplier.class);
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -93,9 +99,14 @@ class ReconciliationsTickLandingTest {
         TaskStateBuilder.of("proj", "/wt", standing)
             .mrUrl("http://mr/1")
             .round(rb -> rb.approved(approved))
-            .checks(cb ->
-                cb.pipelineStatus(checks).checksTip("aaa").headTip("aaa").unresolvedThreads(0))
-            .build();
+            .build()
+            .withChecks(c ->
+                c.toBuilder()
+                    .pipelineStatus(checks)
+                    .checksTip("aaa")
+                    .headTip("aaa")
+                    .unresolvedThreads(0)
+                    .build());
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -192,12 +203,14 @@ class ReconciliationsTickLandingTest {
         fact.apply(
             TaskStateBuilder.of("proj", "/wt", standing)
                 .mrUrl("http://mr/1")
-                .checks(cb ->
-                    cb.pipelineStatus("success")
+                .build()
+                .withChecks(c ->
+                    c.toBuilder()
+                        .pipelineStatus("success")
                         .checksTip("aaa")
                         .headTip("aaa")
-                        .unresolvedThreads(0))
-                .build());
+                        .unresolvedThreads(0)
+                        .build()));
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -226,7 +239,7 @@ class ReconciliationsTickLandingTest {
             "threads never read",
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
-                task -> task.toBuilder().checks(cb -> cb.unresolvedThreads(null)).build()),
+                task -> task.withChecks(c -> c.toBuilder().unresolvedThreads(null).build())),
         Arguments.of(
             "checks on another tip",
             TaskStatus.CI_POLLING,
@@ -236,7 +249,8 @@ class ReconciliationsTickLandingTest {
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
                 task ->
-                    task.toBuilder().checks(cb -> cb.pipelineStatus(null).checksTip(null)).build()),
+                    task.withChecks(
+                        c -> c.toBuilder().pipelineStatus(null).checksTip(null).build())),
         Arguments.of(
             "checks red at IN_PROGRESS",
             TaskStatus.IN_PROGRESS,
@@ -247,9 +261,10 @@ class ReconciliationsTickLandingTest {
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
                 task ->
-                    task.withChecks(c -> c.withChecksRead("failed", "aaa"))
-                        .withInfraRetries(
-                            List.of(InfraRetry.armed(0, "proj", "u", "j", "r", 1, 2)))),
+                    task.withChecks(c ->
+                        c.withChecksRead("failed", "aaa")
+                            .withInfraRetries(
+                                List.of(InfraRetry.armed(0, "proj", "u", "j", "r", 1, 2))))),
         Arguments.of(
             "no request",
             TaskStatus.CI_POLLING,
@@ -340,9 +355,14 @@ class ReconciliationsTickLandingTest {
     TaskState stopped =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .checks(cb ->
-                cb.pipelineStatus(checks).checksTip("aaa").headTip("aaa").unresolvedThreads(0))
             .build()
+            .withChecks(c ->
+                c.toBuilder()
+                    .pipelineStatus(checks)
+                    .checksTip("aaa")
+                    .headTip("aaa")
+                    .unresolvedThreads(0)
+                    .build())
             .withWork(w -> w.withStop(new TaskStop(trigger, 2, trigger.reason())));
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))

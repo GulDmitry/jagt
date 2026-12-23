@@ -27,8 +27,8 @@ public record TestYourMoveTaskBuilder(
         .mrUrl(mrUrl)
         .standing(sb -> sb.message(message).report(report))
         .ticket(tb -> tb.alias("a1"))
-        .checks(cb -> cb.pipelineStatus(pipelineStatus))
         .work(wb -> wb.repoRequest(repoRequest))
-        .build();
+        .build()
+        .withChecks(c -> c.toBuilder().pipelineStatus(pipelineStatus).build());
   }
 }

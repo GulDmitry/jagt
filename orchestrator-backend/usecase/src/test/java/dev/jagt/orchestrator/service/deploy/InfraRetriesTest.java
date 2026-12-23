@@ -118,8 +118,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST))));
 
       Optional<InfraRetry> armed =
           retries.arm(
@@ -137,8 +137,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, SENT_SECOND)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST, SENT_SECOND))));
 
       Optional<InfraRetry> armed =
           retries.arm(
@@ -172,8 +172,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST))));
       InfraRetries single =
           new InfraRetries(
               state,
@@ -207,8 +207,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(waiting)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(waiting))));
       state.putTask("ABC-43", TaskStateBuilder.of("proj", "/wt2", TaskStatus.CI_POLLING).build());
 
       assertThat(retries.armed("ABC-42")).contains(waiting);
@@ -220,8 +220,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, SENT_SECOND)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST, SENT_SECOND))));
 
       assertThat(retries.spent("ABC-42")).contains("unit-tests: runner_system_failure, 2 reruns");
     }
@@ -233,8 +233,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, armed)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST, armed))));
 
       assertThat(retries.spent("ABC-42")).contains("unit-tests: runner_system_failure, 1 reruns");
     }
@@ -246,8 +246,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(armed)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(armed))));
 
       assertThat(retries.spent("ABC-42")).isEmpty();
     }
@@ -266,8 +266,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(List.of(armed)))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(List.of(armed))));
 
       retries.sent("ABC-42", armed);
 
@@ -303,8 +303,8 @@ class InfraRetriesTest {
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb -> cb.infraRetries(held))
-              .build());
+              .build()
+              .withChecks(c -> c.withInfraRetries(held)));
 
       retries.clearArmed("ABC-42");
 

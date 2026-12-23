@@ -118,7 +118,7 @@ final class Applying {
       case TaskEffect.MergesRequestByHost merges -> task.withMergedByHost(merges.project());
       case TaskEffect.ResetsChecks _ -> task.withChecks(Checks::withChecksReset);
       case TaskEffect.ResetsApproval _ -> task.withRound(r -> r.withApproved(null));
-      case TaskEffect.ResetsInfra _ -> task.withInfraRetries(List.of());
+      case TaskEffect.ResetsInfra _ -> task.withChecks(c -> c.withInfraRetries(List.of()));
       case TaskEffect.NotesMaster notes ->
           task.withWork(w -> w.withMaster(notes.note().applyTo(task.work().arbiterOrNone())));
       case TaskEffect.OpensCheckerRead opens ->
@@ -146,15 +146,17 @@ final class Applying {
           task.withChecks(c -> c.withChecksUnread(fails.read()));
       case TaskEffect.ReadsApproval reads -> task.withRound(r -> r.withApproved(reads.approved()));
       case TaskEffect.ArmsInfra arms ->
-          task.withInfraRetries(
-              joined(
-                  InfraRetry.sentSince(task.checks().infraRetries(), task.round().trailOrNone()),
-                  arms.retry()));
+          task.withChecks(c ->
+              c.withInfraRetries(
+                  joined(
+                      InfraRetry.sentSince(
+                          task.checks().infraRetries(), task.round().trailOrNone()),
+                      arms.retry())));
       case TaskEffect.ClearsInfra clears ->
-          task.withInfraRetries(clears.all() ? List.of() : sent(task));
+          task.withChecks(c -> c.withInfraRetries(clears.all() ? List.of() : sent(task)));
       case TaskEffect.SendsInfra sends ->
-          task.withInfraRetries(joined(sent(task), sends.retry().sentAt(now)));
-      case TaskEffect.DisarmsInfra _ -> task.withInfraRetries(sent(task));
+          task.withChecks(c -> c.withInfraRetries(joined(sent(task), sends.retry().sentAt(now))));
+      case TaskEffect.DisarmsInfra _ -> task.withChecks(c -> c.withInfraRetries(sent(task)));
       case TaskEffect.Signs signs ->
           task.withWork(w -> w.withSession(signs.sign().applyTo(task.work().session(), now)));
     };

@@ -134,8 +134,8 @@ class TaskStateRoundTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .mrUrl("https://host/mr/1")
               .round(rb -> rb.approved(true))
-              .checks(cb -> cb.pipelineStatus("success"))
-              .build();
+              .build()
+              .withChecks(c -> c.toBuilder().pipelineStatus("success").build());
 
       assertThat(task.withMrUrl("https://host/mr/1", 2_000).round().approved()).isTrue();
     }

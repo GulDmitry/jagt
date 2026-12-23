@@ -41,8 +41,8 @@ class AgentStatusReportsRoundsTest {
                   .mrUrl("http://mr/1")
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.mrCreatedAt(12_345L))
-                  .checks(cb -> cb.pipelineStatus("failed"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
       when(world.configService().load()).thenReturn(ConfigFile.defaults());
 
       world.reports().report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
@@ -60,9 +60,8 @@ class AgentStatusReportsRoundsTest {
                   .mrUrl("http://mr/1")
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.approved(true))
-                  .checks(
-                      cb -> cb.headTip("proj=aaa").checksTip("proj=aaa").pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.withChecksRead("success", "proj=aaa").withHead("proj=aaa")));
       when(world.configService().load()).thenReturn(ConfigFile.defaults());
       when(world.worktreeChanges().pushedTips(any())).thenReturn("proj=aaa");
 
@@ -89,9 +88,8 @@ class AgentStatusReportsRoundsTest {
                   .mrUrl("http://mr/1")
                   .ticket(tb -> tb.alias("a1"))
                   .round(rb -> rb.approved(true))
-                  .checks(
-                      cb -> cb.headTip("proj=aaa").checksTip("proj=aaa").pipelineStatus("failed"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.withChecksRead("failed", "proj=aaa").withHead("proj=aaa")));
       when(world.configService().load()).thenReturn(ConfigFile.defaults());
       when(world.worktreeChanges().pushedTips(any())).thenReturn("proj=bbb");
 
@@ -114,8 +112,8 @@ class AgentStatusReportsRoundsTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("http://mr/1")
               .ticket(tb -> tb.alias("a1"))
-              .checks(cb -> cb.headTip("proj=aaa"))
-              .build();
+              .build()
+              .withChecks(c -> c.withHead("proj=aaa"));
       world.state().putTask("ABC-1", reported);
       when(world.configService().load()).thenReturn(ConfigFile.defaults());
       when(world.worktreeChanges().pushedTips(any()))

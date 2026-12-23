@@ -130,8 +130,8 @@ class HumanWaitRecorderTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("running"))
-            .build());
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
     assertThat(state.task("ABC-42").orElseThrow().work().waits()).isEmpty();
   }

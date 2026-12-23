@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.Checks;
-import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -168,10 +167,6 @@ public record TaskState(
     return changed.equals(work)
         ? this
         : new TaskState(repos, standing, ticket, round, checks, gate, changed);
-  }
-
-  public TaskState withInfraRetries(List<InfraRetry> retries) {
-    return toBuilder().checks(cb -> cb.infraRetries(retries)).build();
   }
 
   /** The status and the stored parts a claim writes. */
