@@ -74,12 +74,12 @@ final class FaultInvariantsModel implements AutoCloseable {
   }
 
   private static List<String> replaced(FaultEventModel step, TaskState before, TaskState now) {
-    boolean byAJob =
+    boolean byJob =
         step.group() == FaultEventModel.Group.TICK
             || step.group() == FaultEventModel.Group.HOST_READ
             || step.group() == FaultEventModel.Group.JOB;
     boolean dropped = before.standing().report().asks() && !now.standing().report().asks();
-    return byAJob && dropped
+    return byJob && dropped
         ? List.of("S7 a job replaced the open " + before.standing().report())
         : List.of();
   }
