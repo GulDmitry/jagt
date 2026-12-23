@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,17 +29,26 @@ public class HerdrViewer {
     }
   }
 
-  /** Whether a client of the session is running on this machine, as the process table shows. */
+  /** A client is a process whose own executable is herdr, never a terminal holding its command. */
   private boolean attached(String session) {
     var table = processes.run(null, ANSWER_WITHIN, List.of("ps", "-A", "-o", "command="));
     if (table.exitCode() != 0) {
       throw new PortFailure("ps failed (exit " + table.exitCode() + ")");
     }
-    List<String> attach = List.of("session", "attach", session);
+    List<String> command = home.attachCommand(session);
+    List<String> attach = command.subList(command.size() - 3, command.size());
+    String executable = baseName(command.get(command.size() - 4));
     return table
         .stdout()
         .lines()
         .map(line -> List.of(line.trim().split("\\s+")))
-        .anyMatch(words -> Collections.indexOfSubList(words, attach) >= 0);
+        .anyMatch(words ->
+            words.size() > attach.size()
+                && baseName(words.get(0)).equals(executable)
+                && words.subList(1, 1 + attach.size()).equals(attach));
+  }
+
+  private static String baseName(String path) {
+    return Path.of(path).getFileName().toString();
   }
 }
