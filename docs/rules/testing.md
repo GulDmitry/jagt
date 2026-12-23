@@ -25,8 +25,8 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 **No timeout, sleep or thread in a test, no exemption**: [0237](../decisions/0237-a-test-waits-on-state.md).
 
 ### Every test pins a business case
-
 - A test pins what a spec scenario, a ticket or a contract promises: a serialised answer's shape is one.
+- **A test names the scenario it pins**; `unpinned-scenarios` falls only ([0321](../decisions/0321-a-scenario-has-an-id-a-test-names-it.md)).
 - Code that only forwards or holds — a getter, a controller calling a service — gets no test; the business case through it covers it.
 - **A move is pinned by where it lands**: a report a unit sends is asserted once as the status it lands on,
   through the real `AgentStatusReports` over a real `StateService`; a mocked door pins only that it was called.

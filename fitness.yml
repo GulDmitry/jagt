@@ -200,6 +200,8 @@ technical:
       test-root-kinds: { fitness: RootKindsFitness, governs: count, max: 0 }
       test-naming: { fitness: NamingFitness, governs: count, max: 0 }
       log-capture: { fitness: LogCaptureFitness, governs: class-dependency, max: 0 }
+      scenario-tags-name-a-scenario: { fitness: ScenarioTagsFitness, governs: count, max: 0, decision: "0321", hint: "a test marker (@Tag(\"scenario:<id>\"), // scenario: <id>, # scenario: <id>) names a scenario some spec holds: <capability>/<slug of the title>" }
+      unpinned-scenarios: { fitness: UnpinnedScenariosFitness, governs: count, max: 1461, decision: "0321", hint: "a spec scenario a test names by its marker is pinned; the count of those no test names only falls, so a new scenario ships with its test" }
       fixed-bug-case: { fitness: FixedBugCaseFitness, governs: count, max: 0, hint: "a Defect-family commit carries Case: new|existing|none; main code needs an openspec file or Case: existing; Kind, Holds, Prevents too (docs/defect-investigation.md)" }
       master-rules-are-fields: { fitness: MasterRulesFitness, governs: count, max: 13, decision: "0314", hint: "a line of roles/master/brief.md.dist or cases.md.dist with must, never, always or only names its Judgement field or press id in backticks, or is advice with no outcome (docs/decisions/0314); the count only falls, to 0" }
       spec-edited-by-change: { fitness: SpecEditByChangeFitness, governs: count, max: 0, hint: "a commit editing a spec body under openspec/specs carries its archived change; a Purpose edit needs none; a size limit is met inside a delta (openspec/specs/spec-changes)" }
