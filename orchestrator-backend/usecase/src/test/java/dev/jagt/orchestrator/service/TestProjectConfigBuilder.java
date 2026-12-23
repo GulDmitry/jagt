@@ -27,7 +27,7 @@ public record TestProjectConfigBuilder(
         new ProjectConfig.Branches(baseBranch, deployBranch, remote),
         new ProjectConfig.CodeHost(
             codeHost,
-            null,
+            ProjectConfig.Naming.NONE,
             List.of(),
             List.of(),
             List.of(),

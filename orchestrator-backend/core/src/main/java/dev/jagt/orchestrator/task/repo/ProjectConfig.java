@@ -100,6 +100,10 @@ public record ProjectConfig(
     return host.kind();
   }
 
+  public @Nullable String codeHostMcpServer() {
+    return host.mcpServer();
+  }
+
   public List<String> verifyCommand() {
     return verify.command();
   }
@@ -217,7 +221,7 @@ public record ProjectConfig(
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record CodeHost(
       @JsonProperty("codeHost") @Nullable String kind,
-      @JsonProperty("codeHostName") @Nullable String name,
+      @JsonUnwrapped Naming naming,
       List<String> pipelineCommand,
       List<String> retryCommand,
       List<String> loginCommand,
@@ -227,10 +231,19 @@ public record ProjectConfig(
 
     public static CodeHost defaults() {
       return new CodeHost(
-          null, null, List.of(), List.of(), List.of(), List.of(), List.of(), Review.NONE);
+          null, Naming.NONE, List.of(), List.of(), List.of(), List.of(), List.of(), Review.NONE);
+    }
+
+    public @Nullable String name() {
+      return naming.name();
+    }
+
+    public @Nullable String mcpServer() {
+      return naming.mcpServer();
     }
 
     public CodeHost {
+      naming = naming == null ? Naming.NONE : naming;
       review = review == null ? Review.NONE : review;
       notesCommand = notesCommand == null ? List.of() : List.copyOf(notesCommand);
       pipelineCommand = pipelineCommand == null ? List.of() : List.copyOf(pipelineCommand);
@@ -238,6 +251,18 @@ public record ProjectConfig(
       loginCommand = loginCommand == null ? List.of() : List.copyOf(loginCommand);
       closeCommand = closeCommand == null ? List.of() : List.copyOf(closeCommand);
     }
+  }
+
+  /**
+   * What names the host: {@code codeHostName} where the remote does not give it, and {@code
+   * codeHostMcpServer} the server the agent CLI lists for the code host's connector.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Naming(
+      @JsonProperty("codeHostName") @Nullable String name,
+      @JsonProperty("codeHostMcpServer") @Nullable String mcpServer) {
+
+    public static final Naming NONE = new Naming(null, null);
   }
 
   /**

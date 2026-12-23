@@ -18,7 +18,7 @@ public record TestRemoteProjectBuilder(@Nullable String codeHost, @Nullable Stri
         new ProjectConfig.Branches("main", "dev", remote),
         new ProjectConfig.CodeHost(
             codeHost,
-            null,
+            ProjectConfig.Naming.NONE,
             List.of(),
             List.of(),
             List.of(),

@@ -35,7 +35,7 @@ public record TestHostSettingsBuilder(
         repository,
         new ProjectConfig.CodeHost(
             null,
-            null,
+            ProjectConfig.Naming.NONE,
             pipelineCommand,
             retryCommand,
             loginCommand,

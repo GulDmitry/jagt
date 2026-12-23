@@ -47,7 +47,7 @@ class IntakePauseTest {
     when(handBack.round(any())).thenReturn(RoundState.NONE);
     TrackerConfig tracker =
         new TrackerConfig(
-            "take", "jira", "jdoe", "Ready", null, null, null, null, null, new Intake(3));
+            "take", "jira", "jdoe", "Ready", null, null, null, null, null, new Intake(3), null);
 
     boolean held = pause.holds(tracker);
 
@@ -64,7 +64,7 @@ class IntakePauseTest {
     when(handBack.round(any())).thenReturn(RoundState.NONE);
     TrackerConfig tracker =
         new TrackerConfig(
-            "take", "jira", "jdoe", "Ready", null, null, null, null, null, new Intake(2));
+            "take", "jira", "jdoe", "Ready", null, null, null, null, null, new Intake(2), null);
 
     boolean held = pause.holds(tracker);
 
