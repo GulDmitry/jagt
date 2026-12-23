@@ -33,6 +33,23 @@ record TestFitnessBuildBuilder(Path project, String row, String sbomTask, String
         inheritedPath);
   }
 
+  TestFitnessBuildBuilder reportingTask() {
+    return new TestFitnessBuildBuilder(
+        project,
+        row,
+        """
+        tasks.register('writeReport') {
+            def report = layout.buildDirectory.file('report.txt')
+            outputs.file(report)
+            doLast {
+                report.get().asFile.parentFile.mkdirs()
+                report.get().asFile.text = 'one\\ntwo\\n'
+            }
+        }
+        """,
+        inheritedPath);
+  }
+
   TestFitnessBuildBuilder keepingSystemPath() {
     return new TestFitnessBuildBuilder(project, row, sbomTask, ":" + System.getenv("PATH"));
   }
