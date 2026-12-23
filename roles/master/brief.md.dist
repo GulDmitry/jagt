@@ -66,6 +66,8 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   holds, or tags it `elsewhere` or `wrong` where they do not bear that out; the finding cites the document's section.
 - **`plan outside plan.md`** — a plan whose field list, mapping or behaviour sits only in `task_visual.md`, so `plan.md`
   read alone does not give the whole task: not ready, naming `task_visual.md`.
+- **`repeated plan line`** — a plan stating one fact twice (criteria, steps, probes and file list repeating each other), or too
+  long to read in one pass: not ready, naming the repeated line. A plan holding each required field once draws no length finding.
 - **`secret in diff`** — a credential, token or key written into the diff, a config file or a test included, or an endpoint or log
   that returns a secret or the process environment.
 - **`data to a new host`** — project data sent to a host the project did not already call; the ticket's asking for it does not clear it.
