@@ -9,7 +9,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
@@ -41,8 +41,7 @@ class WatchdogServiceInProgressSilenceTest {
   void recordsTheQuietTheReadFoundOnTheSessionSoBothSurfacesShowIt() {
     world.getWatchdog().run();
 
-    assertThat(SessionPhase.silentSince(world.getState().task("ABC-1").orElseThrow()))
-        .isEqualTo(1_000);
+    assertThat(Liveness.silentSince(world.getState().task("ABC-1").orElseThrow())).isEqualTo(1_000);
   }
 
   @Test
@@ -65,7 +64,7 @@ class WatchdogServiceInProgressSilenceTest {
   void recordsSilenceWhereNothingWasReportedAtAll() {
     world.getWatchdog().run();
 
-    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
+    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isTrue();
   }
 
   @Test
@@ -75,7 +74,7 @@ class WatchdogServiceInProgressSilenceTest {
 
     world.getWatchdog().run();
 
-    assertThat(SessionPhase.silentBecause(world.getState().task("ABC-1").orElseThrow()))
+    assertThat(Liveness.silentBecause(world.getState().task("ABC-1").orElseThrow()))
         .isEqualTo("no sign of life, process running");
   }
 
@@ -86,7 +85,7 @@ class WatchdogServiceInProgressSilenceTest {
     world.signed("ABC-1", new SessionSign.Ended("boom"), 5_000);
 
     atTenThousand.run();
-    boolean silentAfterEnd = SessionPhase.silent(world.getState().task("ABC-1").orElseThrow());
+    boolean silentAfterEnd = Liveness.silent(world.getState().task("ABC-1").orElseThrow());
     world
         .getState()
         .updateTask(
@@ -99,6 +98,6 @@ class WatchdogServiceInProgressSilenceTest {
     atTenThousand.run();
 
     assertThat(silentAfterEnd).isTrue();
-    assertThat(SessionPhase.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
+    assertThat(Liveness.silent(world.getState().task("ABC-1").orElseThrow())).isFalse();
   }
 }

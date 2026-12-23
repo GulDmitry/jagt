@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
@@ -29,7 +30,7 @@ class TaskReducerSessionReadsTest {
                 new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
                 4_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.IDLE);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.IDLE);
   }
 
   @Test
@@ -95,7 +96,7 @@ class TaskReducerSessionReadsTest {
                 new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
                 9_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
 
   @Test
@@ -117,7 +118,7 @@ class TaskReducerSessionReadsTest {
                 new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
 
   @Test
@@ -134,7 +135,7 @@ class TaskReducerSessionReadsTest {
                 new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.FAILED);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.FAILED);
   }
 
   @Test
@@ -151,7 +152,7 @@ class TaskReducerSessionReadsTest {
                 new SessionSign.Read(Session.Window.State.UNREAD, 0, 2_000, 0, 5_000, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.WORKING);
   }
 
   @Test
@@ -167,7 +168,7 @@ class TaskReducerSessionReadsTest {
                     Session.Window.State.DEAD_SHELL, 0, 0, 0, 5_000, "Error: bad config"),
                 9_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.GONE);
     assertThat(Objects.requireNonNull(read.work().session().halt()).cause())
         .isEqualTo("Error: bad config");
   }

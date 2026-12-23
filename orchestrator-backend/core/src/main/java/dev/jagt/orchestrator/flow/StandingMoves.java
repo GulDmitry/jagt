@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.StopTriage;
@@ -87,7 +87,7 @@ public final class StandingMoves {
         pushed && !task.checks().unread() && Pipeline.of(task.checks().read()) == Pipeline.RED;
     Turn turn = task.work().turnOrNone();
     TaskState settled =
-        turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
+        turn.open() && Liveness.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? engine.step(task, new TaskMove.TurnClosed(), now)
             : task;
     boolean redOnDeploy = task.work().deploymentOrNone().heldByRedPipeline();

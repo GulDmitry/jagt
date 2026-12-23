@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
@@ -95,7 +96,7 @@ class TaskReducerSessionLifecycleTest {
 
     TaskState noticed = REDUCER.turns().signed(failed, new SessionSign.TurnEnded(null), 2_000);
 
-    assertThat(SessionPhase.of(noticed.work().session())).isEqualTo(SessionPhase.FAILED);
+    assertThat(Liveness.phase(noticed.work().session())).isEqualTo(SessionPhase.FAILED);
     assertThat(Objects.requireNonNull(noticed.work().session().halt()).cause())
         .isEqualTo("overloaded");
   }
@@ -109,7 +110,7 @@ class TaskReducerSessionLifecycleTest {
     TaskState restarted =
         REDUCER.turns().signed(failed, new SessionSign.Restarted("compact"), 2_000);
 
-    assertThat(SessionPhase.of(restarted.work().session())).isEqualTo(SessionPhase.IDLE);
+    assertThat(Liveness.phase(restarted.work().session())).isEqualTo(SessionPhase.IDLE);
   }
 
   @Test
@@ -120,7 +121,7 @@ class TaskReducerSessionLifecycleTest {
 
     TaskState started = REDUCER.turns().signed(failed, new SessionSign.WorkStarted(), 2_000);
 
-    assertThat(SessionPhase.of(started.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(started.work().session())).isEqualTo(SessionPhase.WORKING);
     assertThat(started.work().session().workStartedAt()).isEqualTo(2_000);
   }
 
@@ -131,7 +132,7 @@ class TaskReducerSessionLifecycleTest {
     TaskState ended =
         REDUCER.turns().signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
 
-    assertThat(SessionPhase.of(ended.work().session())).isEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(ended.work().session())).isEqualTo(SessionPhase.GONE);
     assertThat(Objects.requireNonNull(ended.work().session().halt()).cause())
         .isEqualTo("prompt_input_exit");
   }
@@ -146,7 +147,7 @@ class TaskReducerSessionLifecycleTest {
 
     assertThat(named.work().session().log()).isEqualTo("/logs/s.jsonl");
     assertThat(named.work().session().idleSince()).isEqualTo(1_000);
-    assertThat(SessionPhase.of(named.work().session())).isEqualTo(SessionPhase.IDLE);
+    assertThat(Liveness.phase(named.work().session())).isEqualTo(SessionPhase.IDLE);
   }
 
   @Test
@@ -157,7 +158,7 @@ class TaskReducerSessionLifecycleTest {
     TaskState idle =
         REDUCER.turns().signed(working, new SessionSign.TurnEnded("/logs/s.jsonl"), 2_000);
 
-    assertThat(SessionPhase.of(idle.work().session())).isEqualTo(SessionPhase.IDLE);
+    assertThat(Liveness.phase(idle.work().session())).isEqualTo(SessionPhase.IDLE);
     assertThat(idle.work().session().log()).isEqualTo("/logs/s.jsonl");
   }
 }

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.idlesession;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.Causes;
@@ -44,14 +44,14 @@ public class SessionEndings {
     ledger.sign(
         taskId,
         Generation.of(Generation.Kind.SESSION_START, task),
-        new SessionSign.Ended(SessionPhase.IDLE_ENDED));
+        new SessionSign.Ended(Liveness.IDLE_ENDED));
     removal.reap(Path.of(task.placement().worktreePath()));
     sessions.killWindows(taskId);
     log.atInfo()
         .setMessage("idle session ended")
         .addKeyValue("task", taskId)
         .addKeyValue("status", task.standing().status())
-        .addKeyValue("cause", SessionPhase.IDLE_ENDED)
+        .addKeyValue("cause", Liveness.IDLE_ENDED)
         .log();
   }
 }

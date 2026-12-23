@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.StateService;
@@ -51,9 +52,9 @@ class SessionEndingsTest {
     order.verify(removal).reap(Path.of("/wt"));
     order.verify(sessions).killWindows("ABC-42");
     Session after = state.task("ABC-42").orElseThrow().work().session();
-    assertThat(SessionPhase.of(after)).isEqualTo(SessionPhase.GONE);
-    assertThat(after.halt()).extracting(Session.Halt::cause).isEqualTo(SessionPhase.IDLE_ENDED);
-    assertThat(SessionPhase.silent(state.task("ABC-42").orElseThrow())).isFalse();
+    assertThat(Liveness.phase(after)).isEqualTo(SessionPhase.GONE);
+    assertThat(after.halt()).extracting(Session.Halt::cause).isEqualTo(Liveness.IDLE_ENDED);
+    assertThat(Liveness.silent(state.task("ABC-42").orElseThrow())).isFalse();
   }
 
   @Test
