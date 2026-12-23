@@ -9,6 +9,7 @@ Holds what a start checks and refuses and where configuration lives; read it bef
 A start SHALL refuse a missing or wrong setup with **every** problem at once, each naming the key that fixes it; a
 tool only tidying up after a task (`lsof`, `pkill`) missing is said once and starts anyway. It checks nothing over
 the network; `--orchestrator.startup-checks=false` skips the checks about the machine, never those of jagt's own files.
+A `claude.command` bare name not on PATH is refused: the headless reads start it whichever `agent.cli` runs the tasks.
 #### Scenario: Missing or wrong setup
 - **WHEN** something the setup needs is missing or wrong, such as an unknown `agent.cli` or a moved `agentDisabledPlugins`, and you start jagt
 - **THEN** it is refused with every problem at once, each naming its key: an unknown `agent.cli` its value, a moved one its new place
