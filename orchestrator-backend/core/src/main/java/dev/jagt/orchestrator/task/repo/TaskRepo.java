@@ -73,6 +73,12 @@ public record TaskRepo(
     return Boolean.TRUE.equals(merged);
   }
 
+  /** A track whose request merged, by the host's word or git's: no seam reads it again. */
+  @JsonIgnore
+  public boolean finished() {
+    return hasReviewRequest() && (wasMerged() || wasHostMerged());
+  }
+
   public boolean hasReviewRequest() {
     return mrUrl != null && !mrUrl.isBlank();
   }

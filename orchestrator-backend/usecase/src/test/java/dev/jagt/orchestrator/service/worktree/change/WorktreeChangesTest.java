@@ -369,6 +369,74 @@ class WorktreeChangesTest {
     }
 
     @Test
+    void namesNoPushedTipForMergedRequestWhoseBranchIsGoneFromTheHost() {
+      when(configService.project("api"))
+          .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
+      when(configService.project("specs"))
+          .thenReturn(new ProjectConfig("/specs", "origin/main", "dev", List.of()));
+      when(branchPosition.pushedTip(Path.of("/api"), Path.of("/wt-api")))
+          .thenReturn(Optional.of("a1"));
+      when(branchPosition.pushedTip(Path.of("/specs"), Path.of("/wt-specs")))
+          .thenReturn(Optional.empty());
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
+                  List.of(
+                      TaskRepo.of("api", "/wt-api").withMrUrl("http://mr/api"),
+                      TaskRepo.of("specs", "/wt-specs")
+                          .withMrUrl("http://mr/specs")
+                          .withMergedByHost()))
+              .build();
+
+      String tips =
+          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              .pushedTips(task);
+
+      assertThat(tips).isEqualTo("api=a1");
+    }
+
+    @Test
+    void shipsNothingNewWhereMergedRequestsWorktreeIsOnlyOffItsPushedTip() {
+      when(configService.project("specs"))
+          .thenReturn(new ProjectConfig("/specs", "origin/main", "dev", List.of()));
+      when(branchPosition.unpublished(Path.of("/specs"), Path.of("/wt-specs"))).thenReturn(true);
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
+                  List.of(
+                      TaskRepo.of("specs", "/wt-specs")
+                          .withMrUrl("http://mr/specs")
+                          .withMergedByHost()))
+              .build();
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+                  .anythingNewToShip(task))
+          .isFalse();
+    }
+
+    @Test
+    void shipsWhereMergedRequestsWorktreeHoldsACommitBeyondItsTarget() {
+      when(configService.project("specs"))
+          .thenReturn(new ProjectConfig("/specs", "origin/main", "dev", List.of()));
+      when(branchPosition.aheadOfTarget(Path.of("/specs"), Path.of("/wt-specs"), "main"))
+          .thenReturn(true);
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
+                  List.of(
+                      TaskRepo.of("specs", "/wt-specs")
+                          .withMrUrl("http://mr/specs")
+                          .withMergedByHost()))
+              .build();
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+                  .anythingNewToShip(task))
+          .isTrue();
+    }
+
+    @Test
     void measuresNoGitForTaskStillPlanningInItsScratchFolder() {
       TaskState task =
           TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)

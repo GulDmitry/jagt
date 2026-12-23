@@ -154,8 +154,16 @@ public class WorktreeChanges {
    * #holdsWork}.
    */
   public boolean anythingNewToShip(TaskState task) {
-    return snapshot(task).values().stream()
-        .anyMatch(change -> !(change instanceof RepoChange.Read read) || read.newToShip());
+    Map<String, RepoChange> changes = snapshot(task);
+    return WorktreeRepos.placed(task).stream()
+        .anyMatch(repo -> carries(repo, Objects.requireNonNull(changes.get(repo.project()))));
+  }
+
+  private static boolean carries(TaskRepo repo, RepoChange change) {
+    if (!(change instanceof RepoChange.Read read)) {
+      return true;
+    }
+    return repo.finished() ? read.holdsWork() : read.newToShip();
   }
 
   /**
@@ -165,7 +173,7 @@ public class WorktreeChanges {
   public String pushedTips(TaskState task) {
     List<String> tips = new java.util.ArrayList<>();
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      if (!repo.hasReviewRequest()) {
+      if (!repo.hasReviewRequest() || repo.finished()) {
         continue;
       }
       String project = Objects.requireNonNull(repo.project());

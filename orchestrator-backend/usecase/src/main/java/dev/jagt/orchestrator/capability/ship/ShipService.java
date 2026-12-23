@@ -196,7 +196,7 @@ public class ShipService {
                 Objects.requireNonNull(repo.worktreePath()),
                 TargetBranch.of(
                     task, configService.project(Objects.requireNonNull(repo.project()))),
-                repo.hasReviewRequest(),
+                repo.hasReviewRequest() && !repo.finished(),
                 !config.hasNoCodeHost(repo.project()),
                 !configService.project(repo.project()).gitRemote().local()))
         .toList();
