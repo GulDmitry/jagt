@@ -80,7 +80,7 @@ final class ReadLine {
 
   private static Optional<String> programRefusal(
       String program, String subcommand, Verb verb, List<String> arguments) {
-    if (verb.runsConfiguredProgram() && !arguments.containsAll(NO_PROGRAMS)) {
+    if (verb.runsProgram() && !arguments.containsAll(NO_PROGRAMS)) {
       return Optional.of(
           "jagt refuses "
               + program

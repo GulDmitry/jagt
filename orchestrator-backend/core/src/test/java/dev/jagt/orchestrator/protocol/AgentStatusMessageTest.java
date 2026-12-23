@@ -743,7 +743,7 @@ class AgentStatusMessageTest {
     }
 
     @Test
-    void refusesKindTheOpenStepDoesNotTakeAtAStatusItTakes() {
+    void refusesKindTheOpenStepDoesNotTakeAtStatusItTakes() {
       var said =
           new AgentStatusMessage(
               "IN_PROGRESS",

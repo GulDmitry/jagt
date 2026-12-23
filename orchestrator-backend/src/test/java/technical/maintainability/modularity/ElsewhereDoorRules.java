@@ -59,7 +59,7 @@ final class ElsewhereDoorRules {
   private static ArchRule statusRestored() {
     return noClasses()
         .that()
-        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.flow.ClaimMoves")
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.flow.ClaimRestore")
         .should()
         .callMethodWhere(target(name("restorePartsTo")));
   }

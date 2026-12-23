@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow.capability;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.Totals;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -164,6 +165,48 @@ public enum TaskAction {
           "jagt has no `prune`: cleaning up a merged branch is that one task's business, and yours"
               + " to do with git.");
 
+  private static final Confirmation UNASKED = (_, _, _) -> Optional.empty();
+
+  private static final Map<TaskAction, Confirmation> CONFIRMATIONS =
+      Totals.over(
+          TaskAction.class,
+          Map.ofEntries(
+              Map.entry(
+                  DEPLOY,
+                  (_, taskId, lines) ->
+                      Optional.of("Deploy " + taskId + "?\n\nThis merges and pushes:\n" + lines)),
+              Map.entry(
+                  REVERT,
+                  (_, taskId, lines) ->
+                      Optional.of(
+                          "Revert "
+                              + taskId
+                              + "?\n\nThis pushes a revert commit to:\n"
+                              + lines
+                              + "\n\n"
+                              + "Only the LAST deploy comes out; earlier rounds stay live."
+                              + " The task branch keeps every commit.")),
+              Map.entry(
+                  DONE,
+                  (action, taskId, _) ->
+                      Optional.of(action.label + " " + taskId + "?\n\n" + action.hint)),
+              Map.entry(APPROVE_PLAN, UNASKED),
+              Map.entry(SHIP, UNASKED),
+              Map.entry(ADD_REPO, UNASKED),
+              Map.entry(REMOVE_REPO, UNASKED),
+              Map.entry(SWEEP, UNASKED),
+              Map.entry(HAND_OFF, UNASKED),
+              Map.entry(TRUST, UNASKED),
+              Map.entry(LIFT, UNASKED),
+              Map.entry(PAUSE, UNASKED),
+              Map.entry(SCENARIOS, UNASKED),
+              Map.entry(RUN, UNASKED),
+              Map.entry(FOCUS, UNASKED),
+              Map.entry(CODE, UNASKED),
+              Map.entry(DIFF, UNASKED),
+              Map.entry(RESPAWN, UNASKED),
+              Map.entry(REFRESH, UNASKED)));
+
   private final int rank;
   private final Group group;
   private final String id;
@@ -189,37 +232,7 @@ public enum TaskAction {
    * is asked. {@code targets} names, one line per repository, the branch the press writes.
    */
   public Optional<String> confirmation(String taskId, List<String> targets) {
-    String lines = String.join("\n", targets);
-    return switch (this) {
-      case DEPLOY -> Optional.of("Deploy " + taskId + "?\n\nThis merges and pushes:\n" + lines);
-      case REVERT ->
-          Optional.of(
-              "Revert "
-                  + taskId
-                  + "?\n\nThis pushes a revert commit to:\n"
-                  + lines
-                  + "\n\n"
-                  + "Only the LAST deploy comes out; earlier rounds stay live."
-                  + " The task branch keeps every commit.");
-      case DONE -> Optional.of(label + " " + taskId + "?\n\n" + hint);
-      case APPROVE_PLAN,
-          SHIP,
-          ADD_REPO,
-          REMOVE_REPO,
-          SWEEP,
-          HAND_OFF,
-          TRUST,
-          LIFT,
-          PAUSE,
-          SCENARIOS,
-          RUN,
-          FOCUS,
-          CODE,
-          DIFF,
-          RESPAWN,
-          REFRESH ->
-          Optional.empty();
-    };
+    return Totals.row(CONFIRMATIONS, this).of(this, taskId, String.join("\n", targets));
   }
 
   /**
@@ -337,5 +350,11 @@ public enum TaskAction {
     public String id() {
       return id;
     }
+  }
+
+  @FunctionalInterface
+  private interface Confirmation {
+
+    Optional<String> of(TaskAction action, String taskId, String lines);
   }
 }

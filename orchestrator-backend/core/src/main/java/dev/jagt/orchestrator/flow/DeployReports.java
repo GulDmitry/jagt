@@ -32,7 +32,7 @@ public final class DeployReports {
                         !StageStatuses.checkedWhereItLanded(current.standing().status())
                                 || message.equals(current.standing().message())
                             ? current
-                            : reducer.stayed(current, message, false, clock.millis())));
+                            : Reduction.stayed(current, message, false, clock.millis())));
   }
 
   /**
@@ -56,7 +56,7 @@ public final class DeployReports {
         || deployment.conflictedTarget().isPresent()) {
       return current;
     }
-    return reducer.stayed(
+    return Reduction.stayed(
         reducer
             .deploys()
             .deployStepped(
@@ -87,7 +87,7 @@ public final class DeployReports {
     if (deployment == null || !deployment.heldByRedPipeline()) {
       return current;
     }
-    return reducer.stayed(
+    return Reduction.stayed(
         reducer.deploys().deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
         message,
         false,

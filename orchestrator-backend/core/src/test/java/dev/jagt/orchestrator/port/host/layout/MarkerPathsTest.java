@@ -13,7 +13,6 @@ class MarkerPathsTest {
     MarkerPaths markers = new MarkerPaths(new Layout(Path.of("/d"), null));
 
     assertThat(markers.token()).isEqualTo(Path.of("/d/jagt/master-token"));
-    assertThat(markers.checkerVerdicts("qa")).isEqualTo(Path.of("/d/jagt/qa-verdicts"));
     assertThat(markers.flowsSetup("acceptance")).isEqualTo(Path.of("/d/jagt/setup-acceptance"));
   }
 

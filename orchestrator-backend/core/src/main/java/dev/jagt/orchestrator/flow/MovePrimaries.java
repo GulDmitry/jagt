@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -16,17 +17,45 @@ final class MovePrimaries {
           TaskStatus.CI_FAILED, TaskAction.SWEEP,
           TaskStatus.REVERTED, TaskAction.SHIP);
 
-  private static final Map<TaskStatus, TaskAction> FIXED_PRIMARIES =
-      Map.of(
-          TaskStatus.NEW, TaskAction.FOCUS,
-          TaskStatus.PLAN_PENDING, TaskAction.FOCUS,
-          TaskStatus.IN_PROGRESS, TaskAction.FOCUS,
-          TaskStatus.VERIFYING, TaskAction.FOCUS,
-          TaskStatus.SHIPPING, TaskAction.FOCUS,
-          TaskStatus.DEPLOY_CONFLICT, TaskAction.DEPLOY,
-          TaskStatus.DEPLOYED, TaskAction.DONE);
+  private static final StatusPrimary FOCUS = fixed(TaskAction.FOCUS);
+
+  private static final Map<TaskStatus, StatusPrimary> PRIMARIES =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(
+                  TaskStatus.REVIEW_PENDING,
+                  (hasReviewRequest, report, draftedReplies, polled, _) ->
+                      reviewPendingPrimary(hasReviewRequest, report, draftedReplies, polled)),
+              Map.entry(TaskStatus.CI_POLLING, requestPrimary(TaskStatus.CI_POLLING)),
+              Map.entry(TaskStatus.CI_FAILED, requestPrimary(TaskStatus.CI_FAILED)),
+              Map.entry(TaskStatus.REVERTED, requestPrimary(TaskStatus.REVERTED)),
+              Map.entry(
+                  TaskStatus.REVIEWED,
+                  (hasReviewRequest, _, _, polled, _) -> reviewedPrimary(hasReviewRequest, polled)),
+              Map.entry(
+                  TaskStatus.APPROVED,
+                  (hasReviewRequest, _, _, _, checksPending) ->
+                      approvedPrimary(hasReviewRequest, checksPending)),
+              Map.entry(TaskStatus.NEW, FOCUS),
+              Map.entry(TaskStatus.PLAN_PENDING, FOCUS),
+              Map.entry(TaskStatus.IN_PROGRESS, FOCUS),
+              Map.entry(TaskStatus.VERIFYING, FOCUS),
+              Map.entry(TaskStatus.SHIPPING, FOCUS),
+              Map.entry(TaskStatus.DEPLOY_CONFLICT, fixed(TaskAction.DEPLOY)),
+              Map.entry(TaskStatus.DEPLOYED, fixed(TaskAction.DONE)),
+              Map.entry(TaskStatus.DONE, fixed(null))));
 
   private MovePrimaries() {}
+
+  private static StatusPrimary fixed(@Nullable TaskAction primary) {
+    return (_, _, _, _, _) -> primary;
+  }
+
+  private static StatusPrimary requestPrimary(TaskStatus status) {
+    return (hasReviewRequest, _, _, _, _) ->
+        hasReviewRequest ? REQUEST_PRIMARIES.get(status) : TaskAction.FOCUS;
+  }
 
   static @Nullable TaskAction revertLeads(
       TaskStatus status, Facts facts, @Nullable TaskAction primary) {
@@ -62,16 +91,8 @@ final class MovePrimaries {
       boolean draftedReplies,
       boolean polled,
       boolean checksPending) {
-    return switch (status) {
-      case REVIEW_PENDING -> reviewPendingPrimary(hasReviewRequest, report, draftedReplies, polled);
-      case CI_POLLING, CI_FAILED, REVERTED ->
-          hasReviewRequest ? REQUEST_PRIMARIES.get(status) : TaskAction.FOCUS;
-      case REVIEWED -> reviewedPrimary(hasReviewRequest, polled);
-      case APPROVED -> approvedPrimary(hasReviewRequest, checksPending);
-      case NEW, PLAN_PENDING, IN_PROGRESS, VERIFYING, SHIPPING, DEPLOY_CONFLICT, DEPLOYED ->
-          FIXED_PRIMARIES.get(status);
-      case DONE -> null;
-    };
+    return Totals.row(PRIMARIES, status)
+        .of(hasReviewRequest, report, draftedReplies, polled, checksPending);
   }
 
   // yet.
@@ -102,5 +123,16 @@ final class MovePrimaries {
       return TaskAction.DONE;
     }
     return polled ? null : TaskAction.SWEEP;
+  }
+
+  @FunctionalInterface
+  private interface StatusPrimary {
+
+    @Nullable TaskAction of(
+        boolean hasReviewRequest,
+        AgentReport report,
+        boolean draftedReplies,
+        boolean polled,
+        boolean checksPending);
   }
 }

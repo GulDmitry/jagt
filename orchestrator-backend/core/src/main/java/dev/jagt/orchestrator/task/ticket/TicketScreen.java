@@ -11,15 +11,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What a ticket may not hold for a machine to take it: {@code refusePatterns} are searched, case
- * aside, in its text, and a non-empty {@code allowedAttachmentTypes} lets in only the attachment
- * types it lists. Both empty screens nothing. A pattern that does not compile refuses every ticket:
- * a screen that cannot judge waves none through.
+ * aside, in its text, and a non-empty {@code allowedTypes} lets in only the attachment types it
+ * lists. Both empty screens nothing. A pattern that does not compile refuses every ticket: a screen
+ * that cannot judge waves none through.
  */
-public record TicketScreen(List<String> refusePatterns, List<String> allowedAttachmentTypes) {
+public record TicketScreen(List<String> refusePatterns, List<String> allowedTypes) {
 
   public TicketScreen {
     refusePatterns = cleaned(refusePatterns);
-    allowedAttachmentTypes = cleaned(allowedAttachmentTypes);
+    allowedTypes = cleaned(allowedTypes);
   }
 
   public static TicketScreen defaults() {
@@ -27,7 +27,7 @@ public record TicketScreen(List<String> refusePatterns, List<String> allowedAtta
   }
 
   public boolean isEmpty() {
-    return refusePatterns.isEmpty() && allowedAttachmentTypes.isEmpty();
+    return refusePatterns.isEmpty() && allowedTypes.isEmpty();
   }
 
   /** Empty where the ticket passes; the first match otherwise, never the matched text. */
@@ -54,13 +54,11 @@ public record TicketScreen(List<String> refusePatterns, List<String> allowedAtta
   }
 
   private Optional<Refusal> byAttachment(List<String> attachmentTypes) {
-    if (allowedAttachmentTypes.isEmpty()) {
+    if (allowedTypes.isEmpty()) {
       return Optional.empty();
     }
     Set<String> allowed =
-        allowedAttachmentTypes.stream()
-            .map(TicketScreen::normalized)
-            .collect(Collectors.toUnmodifiableSet());
+        allowedTypes.stream().map(TicketScreen::normalized).collect(Collectors.toUnmodifiableSet());
     return attachmentTypes.stream()
         .map(TicketScreen::normalized)
         .filter(type -> !type.isEmpty() && !allowed.contains(type))

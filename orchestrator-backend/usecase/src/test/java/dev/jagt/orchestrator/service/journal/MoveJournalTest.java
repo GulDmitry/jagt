@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.AppliedMove;
+import dev.jagt.orchestrator.flow.Bookkeeping;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HostMove;
 import dev.jagt.orchestrator.flow.TaskMove;
@@ -79,7 +80,8 @@ class MoveJournalTest {
                         .withStateFile(root.resolve("state.json").toString()),
                     FakeHost.machine())
                 .recordPaths());
-    AppliedMove noted = new AppliedMove("ABC-42", new TaskMove.WaitsNoted(holder, true, 300), 400);
+    AppliedMove noted =
+        new AppliedMove("ABC-42", new Bookkeeping.WaitsNoted(holder, true, 300), 400);
 
     journal.record(noted);
 

@@ -29,23 +29,13 @@ public final class TaskReducer {
       TaskState task, TaskMove move, @Nullable String message, boolean event, long now) {
     List<TaskEffect> effects = engine.landing(task, move, now);
     return effects.isEmpty()
-        ? stayed(task, message, event, now)
+        ? Reduction.stayed(task, message, event, now)
         : Reduction.applied(task, effects, message, event, now);
-  }
-
-  /** A line or a step written on the status the task already has, no move taken. */
-  TaskState stayed(TaskState task, @Nullable String message, boolean event, long now) {
-    return Reduction.stayed(task, message, event, now);
   }
 
   /** The moves of a task's stop, and the tick that lands the status its stored facts call for. */
   public StandingMoves standing() {
     return new StandingMoves(engine);
-  }
-
-  /** The moves of a headless role's claim. */
-  public ClaimMoves claims() {
-    return new ClaimMoves();
   }
 
   /** The moves of a task's plan gate, and what is told of it once. */
@@ -76,6 +66,11 @@ public final class TaskReducer {
   /** What jagt keeps on a task about its own work. */
   public BookkeepingMoves books() {
     return new BookkeepingMoves(engine);
+  }
+
+  /** What jagt's own checks recorded on a task. */
+  public RecordMoves records() {
+    return new RecordMoves(engine);
   }
 
   /** What a read of the host said of a task's requests, checks and approval. */

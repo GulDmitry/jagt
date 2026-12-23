@@ -24,7 +24,7 @@ class AtomicFilesTest {
   }
 
   @Test
-  void writesATextAsUtf8AndCreatesAMissingFolder(@TempDir Path dir) throws IOException {
+  void writesTextAsUtf8AndCreatesMissingFolder(@TempDir Path dir) throws IOException {
     Path file = dir.resolve("deep").resolve("note.txt");
 
     AtomicFiles.write(file, "Grüsse");
@@ -33,8 +33,7 @@ class AtomicFilesTest {
   }
 
   @Test
-  void appendsALineToTheLinesAFileHoldsAndCreatesAMissingFile(@TempDir Path dir)
-      throws IOException {
+  void appendsLineToTheLinesFileHoldsAndCreatesMissingFile(@TempDir Path dir) throws IOException {
     Path file = dir.resolve("deep").resolve("moves.jsonl");
 
     AtomicFiles.append(file, "first\n");

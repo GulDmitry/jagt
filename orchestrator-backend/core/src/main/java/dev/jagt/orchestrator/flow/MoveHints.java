@@ -4,23 +4,58 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.Totals;
 import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 final class MoveHints {
 
-  private static final Map<TaskStatus, String> FIXED_HINTS =
-      Map.of(
-          TaskStatus.NEW, "agent is working; no action required",
-          TaskStatus.IN_PROGRESS, "agent is working; no action required",
-          TaskStatus.VERIFYING, "jagt is running this project's checks",
-          TaskStatus.PLAN_PENDING, "a plan is waiting in `plan.md`; read it, then approve it",
-          TaskStatus.SHIPPING, "agent is committing and pushing; wait",
-          TaskStatus.DEPLOYED, "done closes the task; ship again to deploy further changes",
-          TaskStatus.DONE, "closed");
+  private static final StatusHint WORKING = fixed("agent is working; no action required");
+
+  private static final Map<TaskStatus, StatusHint> HINTS =
+      Totals.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(TaskStatus.NEW, WORKING),
+              Map.entry(TaskStatus.IN_PROGRESS, WORKING),
+              Map.entry(TaskStatus.VERIFYING, fixed("jagt is running this project's checks")),
+              Map.entry(
+                  TaskStatus.PLAN_PENDING,
+                  fixed("a plan is waiting in `plan.md`; read it, then approve it")),
+              Map.entry(TaskStatus.SHIPPING, fixed("agent is committing and pushing; wait")),
+              Map.entry(
+                  TaskStatus.DEPLOYED,
+                  fixed("done closes the task; ship again to deploy further changes")),
+              Map.entry(TaskStatus.DONE, fixed("closed")),
+              Map.entry(
+                  TaskStatus.REVIEW_PENDING,
+                  (hasReviewRequest, round, polled, _) ->
+                      ReviewHints.reviewPendingHint(hasReviewRequest, round, polled)),
+              Map.entry(
+                  TaskStatus.CI_POLLING,
+                  (hasReviewRequest, _, polled, _) ->
+                      ReviewHints.ciPollingHint(hasReviewRequest, polled)),
+              Map.entry(
+                  TaskStatus.CI_FAILED,
+                  (hasReviewRequest, _, _, _) -> ReviewHints.ciFailedHint(hasReviewRequest)),
+              Map.entry(
+                  TaskStatus.REVIEWED,
+                  (hasReviewRequest, _, polled, facts) ->
+                      ReviewHints.reviewedHint(
+                          hasReviewRequest, polled, facts.reach().requireApproval())),
+              Map.entry(TaskStatus.APPROVED, (_, _, _, facts) -> approvedHint(facts)),
+              Map.entry(
+                  TaskStatus.DEPLOY_CONFLICT,
+                  (_, _, _, facts) -> ReviewHints.deployConflictHint(facts)),
+              Map.entry(
+                  TaskStatus.REVERTED,
+                  (hasReviewRequest, _, _, _) -> ReviewHints.revertedHint(hasReviewRequest))));
 
   private MoveHints() {}
+
+  private static StatusHint fixed(String hint) {
+    return (_, _, _, _) -> hint;
+  }
 
   private static String approvedHint(Facts facts) {
     return facts.delivery().checksPending()
@@ -69,17 +104,12 @@ final class MoveHints {
 
   private static String statusHint(
       TaskStatus status, boolean hasReviewRequest, RoundState round, boolean polled, Facts facts) {
-    return switch (status) {
-      case REVIEW_PENDING -> ReviewHints.reviewPendingHint(hasReviewRequest, round, polled);
-      case CI_POLLING -> ReviewHints.ciPollingHint(hasReviewRequest, polled);
-      case CI_FAILED -> ReviewHints.ciFailedHint(hasReviewRequest);
-      case REVIEWED ->
-          ReviewHints.reviewedHint(hasReviewRequest, polled, facts.reach().requireApproval());
-      case APPROVED -> approvedHint(facts);
-      case DEPLOY_CONFLICT -> ReviewHints.deployConflictHint(facts);
-      case REVERTED -> ReviewHints.revertedHint(hasReviewRequest);
-      case NEW, IN_PROGRESS, VERIFYING, PLAN_PENDING, SHIPPING, DEPLOYED, DONE ->
-          Objects.requireNonNull(FIXED_HINTS.get(status));
-    };
+    return Totals.row(HINTS, status).of(hasReviewRequest, round, polled, facts);
+  }
+
+  @FunctionalInterface
+  private interface StatusHint {
+
+    String of(boolean hasReviewRequest, RoundState round, boolean polled, Facts facts);
   }
 }

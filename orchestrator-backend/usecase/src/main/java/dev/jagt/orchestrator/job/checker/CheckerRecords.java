@@ -107,7 +107,7 @@ public class CheckerRecords {
   }
 
   private Path file() {
-    return markers.checkerVerdicts(role);
+    return markers.beside(role + "-verdicts");
   }
 
   private Path legacy() {

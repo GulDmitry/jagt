@@ -30,13 +30,13 @@ class CommandLineTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"git log; ls", "git log && ls", "git log || ls", "git log | wc", "ls &"})
+  @ValueSource(strings = {"git log; ls", "git log && ls", "git log || ls", "git log | wc"})
   void readsOperatorJoinedCommandsAsCompound(String line) {
     assertThat(CommandLine.parse(line)).isInstanceOf(Compound.class);
   }
 
   @Test
-  void listsEachSimpleCommandOfACompound() {
+  void listsEachSimpleCommandOfCompound() {
     assertThat(CommandLine.parse("git log | wc -l"))
         .isEqualTo(
             new Compound(
@@ -66,17 +66,18 @@ class CommandLineTest {
         "git log =ls",
         "git log (a)",
         "git log ;",
+        "ls &",
         "; git log",
         "git log ;; ls",
         "",
         "   "
       })
-  void refusesALineHoldingWhatOnlyAShellCouldSay(String line) {
+  void refusesLineHoldingWhatOnlyShellCouldSay(String line) {
     assertThat(CommandLine.parse(line)).isInstanceOf(Opaque.class);
   }
 
   @Test
-  void namesWhyALineIsOpaque() {
+  void namesWhyLineIsOpaque() {
     assertThat(CommandLine.parse("git log 'open")).isEqualTo(new Opaque("open quote"));
   }
 }

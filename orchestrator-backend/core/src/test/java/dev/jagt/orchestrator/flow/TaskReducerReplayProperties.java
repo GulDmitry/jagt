@@ -19,7 +19,7 @@ class TaskReducerReplayProperties {
   private static final TaskChart CHART = new TaskChart(Composition.builtIn());
 
   @Property
-  void theJournalOfARunReplayedFromTheTasksBirthEqualsTheStoredTask(
+  void theJournalOfRunReplayedFromTheTasksBirthEqualsTheStoredTask(
       @ForAll("births") TaskState birth, @ForAll("runs") List<TaskMove> run) {
     List<AppliedMove> journal = new ArrayList<>();
     Reduction live =
@@ -48,15 +48,15 @@ class TaskReducerReplayProperties {
   Arbitrary<List<TaskMove>> runs() {
     Arbitrary<List<TaskMove>> bookkeeping =
         Arbitraries.<TaskMove>of(
-                new TaskMove.Marked("ship", "d1"),
-                new TaskMove.Unmarked("ship"),
-                new TaskMove.ShipTreeKept("d2"),
-                new TaskMove.Refused(RefusalKind.SESSION_LINE, 2),
-                new TaskMove.UnreadCleared(),
-                new TaskMove.FreshStartsSet(1, 500),
-                new TaskMove.BaseBranchSet("ABC-41"),
-                new TaskMove.UnverifiedAdded(List.of("lint")),
-                new TaskMove.PolledAt(700))
+                new Bookkeeping.Marked("ship", "d1"),
+                new Bookkeeping.Unmarked("ship"),
+                new Bookkeeping.ShipTreeKept("d2"),
+                new Bookkeeping.Refused(RefusalKind.SESSION_LINE, 2),
+                new Bookkeeping.UnreadCleared(),
+                new Bookkeeping.FreshStartsSet(1, 500),
+                new Bookkeeping.BaseBranchSet("ABC-41"),
+                new Bookkeeping.UnverifiedAdded(List.of("lint")),
+                new Bookkeeping.PolledAt(700))
             .list()
             .ofMaxSize(10);
     return Combinators.combine(bookkeeping, TaskReducerArbitraries.moves(), bookkeeping)

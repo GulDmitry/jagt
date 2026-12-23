@@ -103,7 +103,7 @@ public final class StandingClaims {
     long now = clock.millis();
     return reducer
         .turns()
-        .turnClosed(reducer.claims().restored(task, Standing.PendingClaim.Saved.of(read), now), now)
+        .turnClosed(ClaimRestore.of(task, Standing.PendingClaim.Saved.of(read), now), now)
         .withStanding(s -> s.withoutBeat(JudgeRoundBeat.STEP));
   }
 
@@ -124,9 +124,8 @@ public final class StandingClaims {
     }
     retried.set(true);
     long now = clock.millis();
-    TaskState undone =
-        reducer.turns().turnClosed(reducer.claims().restored(task, open.before(), now), now);
-    TaskState restored = reducer.claims().restored(undone, open.after(), now);
+    TaskState undone = reducer.turns().turnClosed(ClaimRestore.of(task, open.before(), now), now);
+    TaskState restored = ClaimRestore.of(undone, open.after(), now);
     TaskState relayed =
         reducer
             .turns()
@@ -149,7 +148,7 @@ public final class StandingClaims {
     Standing.PendingClaim open = task.standing().claim();
     TaskState base =
         open != null && task.work().turnOrNone().sameTurnAs(open.turn())
-            ? reducer.turns().turnClosed(reducer.claims().restored(task, open.before(), now), now)
+            ? reducer.turns().turnClosed(ClaimRestore.of(task, open.before(), now), now)
             : task;
     TaskState cleared = base.withStanding(s -> s.withClaim(null).withoutBeat(JudgeRoundBeat.STEP));
     return reducer.standIn().arbiterLeft(cleared, "judge round");

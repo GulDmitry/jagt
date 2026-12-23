@@ -151,7 +151,7 @@ public class FlowEngine {
     TaskState written =
         next.isPresent()
             ? reducer.reduce(task, new TaskMove.Ran(action, outcome.kind()), line, true, at)
-            : reducer.stayed(task, line, true, at);
+            : Reduction.stayed(task, line, true, at);
     return outcome.stamp() == null
         ? written
         : reducer.turns().stamped(written, outcome.stampMeans());
