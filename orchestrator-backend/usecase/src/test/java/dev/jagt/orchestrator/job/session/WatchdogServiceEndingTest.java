@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import static dev.jagt.orchestrator.job.TestWatchdogTaskBuilder.watchedTask;
 import static dev.jagt.orchestrator.job.session.TestWatchdogServiceBuilder.watchdogService;
-import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
+import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
-import dev.jagt.orchestrator.service.presence.SessionProbe;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
@@ -106,12 +106,14 @@ class WatchdogServiceEndingTest {
     SessionScreens sessions = mock(SessionScreens.class);
     when(sessions.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.of("zsh: killed agent"));
-    SessionProbe real =
-        new SessionProbe(mock(ConfigService.class), sessions, sessionRoles().build());
 
     watchdogService()
         .withRoot(root)
-        .build(world.getState(), real, new FakeClock(), mock(SessionEndings.class))
+        .build(
+            world.getState(),
+            sessionProbe().build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class)),
+            new FakeClock(),
+            mock(SessionEndings.class))
         .run();
 
     TaskState task = world.getState().task("ABC-42").orElseThrow();

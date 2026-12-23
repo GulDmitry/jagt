@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,7 +24,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class AliveStamp implements BackgroundJob {
 
-  private static final String DOWNTIMES = "downtimes";
   private static final Duration INTERVAL = Duration.ofMinutes(1);
   private static final Duration GAP_LIMIT = INTERVAL.multipliedBy(5);
 
@@ -84,7 +84,7 @@ public class AliveStamp implements BackgroundJob {
   }
 
   private void noteDowntime(long from, long to) {
-    Path downtimes = markers.beside(DOWNTIMES);
+    Path downtimes = markers.beside(DowntimeRecord.FILE);
     try {
       Files.writeString(
           downtimes,
