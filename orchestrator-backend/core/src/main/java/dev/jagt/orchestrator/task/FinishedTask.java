@@ -29,11 +29,16 @@ public record FinishedTask(
     long finishedAt,
     @JsonUnwrapped Spend spend,
     @JsonUnwrapped Course course,
-    // The session logs the agent spend was read from: paths only, the logs themselves are not kept.
+    // The session logs the agent spend was read from; the copies under the archive where it keeps
+    // them.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> transcripts) {
 
   public FinishedTask {
     transcripts = transcripts == null ? List.of() : List.copyOf(transcripts);
+  }
+
+  public FinishedTask withTranscripts(List<String> archived) {
+    return new FinishedTask(identity, finishedAt, spend, course, archived);
   }
 
   public static FinishedTask of(String id, TaskState task, long finishedAt) {

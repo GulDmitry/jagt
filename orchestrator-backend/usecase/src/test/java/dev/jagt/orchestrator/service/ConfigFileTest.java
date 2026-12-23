@@ -319,7 +319,7 @@ class ConfigFileTest {
         value = {"null,20971520", "1,1048576", "5,5242880"},
         nullValues = "null")
     void resolvesHowManyBytesTheArchiveMayHold(Integer configured, long expected) {
-      assertThat(new ArchiveConfig(configured).maxBytesOrDefault()).isEqualTo(expected);
+      assertThat(new ArchiveConfig(configured, null).maxBytesOrDefault()).isEqualTo(expected);
     }
 
     @ParameterizedTest

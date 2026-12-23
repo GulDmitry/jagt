@@ -16,6 +16,7 @@ public final class ConfigRanges {
   private static final List<Ranged> RANGED =
       List.of(
           new Ranged("archive.maxMegabytes", NO_CEILING, c -> c.archive().maxMegabytes()),
+          new Ranged("archive.retentionDays", NO_CEILING, c -> c.archive().retentionDays()),
           new Ranged(
               "loopBreaker.perHour", Standing.MAX_HISTORY - 1, c -> c.loopBreaker().perHour()),
           new Ranged("loopBreaker.rounds", Turn.MAX_RUN - 1, c -> c.loopBreaker().rounds()),

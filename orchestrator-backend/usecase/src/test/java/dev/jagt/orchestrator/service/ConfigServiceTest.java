@@ -564,6 +564,22 @@ class ConfigServiceTest {
     }
 
     @Test
+    void readsNoRetentionAndMarksTheBoardWhenArchiveRetentionDaysIsZero() throws Exception {
+      ReachLedger reach = new ReachLedger();
+      ConfigService live =
+          new TestDataConfigServiceBuilder(
+                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
+              .build();
+      Files.writeString(
+          root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 0\n");
+
+      assertThat(live.load().archive().retains()).isFalse();
+      assertThat(reach.standing())
+          .extracting(ReachLost::said)
+          .containsExactly("is 0: it must be at least 1; the read keeps its default");
+    }
+
+    @Test
     void remembersValidNumberReadWhileAnotherKeyStandsRefused() throws Exception {
       ConfigService live =
           new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();

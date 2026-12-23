@@ -79,6 +79,8 @@
   [spec](../openspec/specs/guards/spec.md#requirement-a-session-writes-only-inside-its-task)
   [spec](../openspec/specs/guards/spec.md#requirement-a-refusal-is-counted-on-its-task)
   [spec](../openspec/specs/git/spec.md#requirement-push-guard-lives-in-the-worktree)
+- **Kept session logs** — `archive.retentionDays` keeps each finished task's session logs in its snapshot for that many days, past the byte bound.
+  [spec](../openspec/specs/guards/spec.md#requirement-a-done-keeps-the-session-logs-for-the-retention)
 
 ## Judgement resilience · [spec](../openspec/specs/judgement-resilience/spec.md)
 - **Majority of runs** — An eval case passes when most of its runs do; `-PevalRuns` and `-PevalPasses` set the quorum.
