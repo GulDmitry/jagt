@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
@@ -66,11 +65,7 @@ public class HeadlessClaudeRoundReviewer {
     }
     ClaudeToolScope scope =
         ClaudeToolScope.of(
-            RoundReadTools.SHELL,
-            Stream.concat(RoundReadTools.REFUSED_SHELL.stream(), RoundReadTools.BUILDS.stream())
-                .toList(),
-            RoundReadTools.REFUSED_READ,
-            false);
+            RoundReadTools.SHELL, RoundReadTools.REFUSED_SHELL, RoundReadTools.REFUSED_READ, false);
     cmd.addAll(
         List.of("--tools", scope.tools(), "--permission-mode", "dontAsk", "--disallowedTools"));
     cmd.addAll(scope.refuse());
