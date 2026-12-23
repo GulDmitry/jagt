@@ -203,3 +203,10 @@ It replaces the unseen warning: no mark, colour or legend row, and the card stay
 #### Scenario: Reads were refused
 - **WHEN** the read gate refused 3 Master calls for ABC-42; **THEN** its title's hover reads `Master reads refused: 3`
 - **WHEN** none was refused; **THEN** the hover has no such line
+
+### Requirement: A phase's count names the statuses it counts
+A phase's hover SHALL list the distinct status words of the rows it counts, paused and stopped tasks included under their phase.
+The phase names stay.
+#### Scenario: The human hovers a phase
+- **WHEN** the human hovers deploy 3 and its rows read `deployed`, `deploy conflict` and `paused`
+- **THEN** the hover lists those three status words

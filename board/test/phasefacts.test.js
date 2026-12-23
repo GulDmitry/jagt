@@ -12,6 +12,7 @@ const FILES = {
     "header.order.alias.tip": "to alias",
     "header.phase.off": "hide {label}",
     "header.phase.on": "show {label}",
+    "header.phase.status": "counts: {status}",
   },
 };
 serveFiles(FILES);
@@ -62,7 +63,10 @@ test("aPhaseCountsItsTasksAndTipsItsToggle whenHeldOrNot", () => {
     { id: "WORK", label: "Work" },
     { id: "DONE", label: "Done" },
   ];
-  const tasks = [{ phase: "WORK" }, { phase: "WORK" }];
+  const tasks = [
+    { phase: "WORK", statusLabel: "working" },
+    { phase: "WORK", statusLabel: "working" },
+  ];
 
   const built = segments(
     phases,
@@ -78,9 +82,32 @@ test("aPhaseCountsItsTasksAndTipsItsToggle whenHeldOrNot", () => {
       tip: one.tip,
     })),
     [
-      { className: "phase", held: 2, pressed: true, tip: "hide Work" },
+      {
+        className: "phase",
+        held: 2,
+        pressed: true,
+        tip: "hide Work\ncounts: working",
+      },
       { className: "phase empty", held: 0, pressed: false, tip: "show Done" },
     ],
+  );
+});
+
+test("aPhaseTipListsEachStatusOnce whenRowsShareAStatusOrArePaused", () => {
+  const phases = [{ id: "DEPLOY", label: "Deploy" }];
+  const tasks = [
+    { phase: "DEPLOY", statusLabel: "deployed" },
+    { phase: "DEPLOY", statusLabel: "deploy conflict" },
+    { phase: "DEPLOY", statusLabel: "paused" },
+    { phase: "DEPLOY", statusLabel: "deployed" },
+    { phase: "BUILD", statusLabel: "working" },
+  ];
+
+  const built = segments(phases, /** @type {never} */ (tasks), () => false);
+
+  assert.equal(
+    built[0].tip,
+    "show Deploy\ncounts: deployed\ncounts: deploy conflict\ncounts: paused",
   );
 });
 
