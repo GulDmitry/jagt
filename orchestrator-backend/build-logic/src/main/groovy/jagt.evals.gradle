@@ -98,7 +98,7 @@ tasks.register('roleEval', Test) {
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = []
         (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
-            if (dev.jagt.gradle.exec.Executables.onPath(binary, System.getenv('PATH')).isEmpty()) {
+            if (dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
         }
@@ -216,7 +216,7 @@ tasks.register('docsEval', Test) {
     systemProperty 'eval.brief.file', file('../AGENTS.md').path
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = ['claude', 'git'].findAll { binary ->
-            dev.jagt.gradle.exec.Executables.onPath(binary, System.getenv('PATH')).isEmpty()
+            dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()
         }
         if (missing) {
             task.logger.lifecycle("Skipping docsEval — missing: ${missing.join(', ')}.")
