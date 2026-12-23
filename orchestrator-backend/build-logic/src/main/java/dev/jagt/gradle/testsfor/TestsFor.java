@@ -115,6 +115,7 @@ public final class TestsFor {
       lines.add("cd " + layout.directory() + "/build-logic && timeout 600 ../gradlew test");
     }
     selection.roleEvals().forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
+    selection.shellTests().forEach(file -> lines.add("timeout 600 bats " + file));
     if (selection.needs(Selection.Need.DOCS_EVAL)) {
       addGradle(lines, 1800, "docsEval");
     }
