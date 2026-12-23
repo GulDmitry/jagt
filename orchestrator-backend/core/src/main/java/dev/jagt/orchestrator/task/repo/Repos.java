@@ -103,10 +103,6 @@ public record Repos(List<TaskRepo> all) {
     return mapRepo(project, TaskRepo::withMergedByHost);
   }
 
-  public Repos withRemoteUrl(String project, String remoteUrl) {
-    return mapRepo(project, repo -> repo.withRemoteUrl(remoteUrl));
-  }
-
   public Repos withoutRepo(String project) {
     return canLose(project)
         ? new Repos(all.stream().filter(repo -> !project.equals(repo.project())).toList())

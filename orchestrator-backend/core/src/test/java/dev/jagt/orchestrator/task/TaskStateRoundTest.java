@@ -81,7 +81,7 @@ class TaskStateRoundTest {
 
       TaskState noted =
           task.withRound(r -> r.withLastPolledAt(42))
-              .withRepos(r -> r.withRemoteUrl("java", "git@host:g/java.git"));
+              .withRepos(r -> r.mapRepo("java", repo -> repo.withRemoteUrl("git@host:g/java.git")));
 
       assertThat(noted.round().lastPolledAt()).isEqualTo(42);
       assertThat(noted.placement().repo("java").orElseThrow().remoteUrl())
