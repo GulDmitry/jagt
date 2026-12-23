@@ -145,7 +145,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | step | what it leaves behind | where |
 |------|----------------------|-------|
 | `do` | the task as the agent read it, and the rules it works under | `AGENTS.md` in the worktree (`service/worktree/briefing/SubAgentBriefing`) |
-| a ticket's first read | the ticket as read once, never read again for a round | `ticket-texts/`, beside `state.json` (`service/assistant/TicketTexts`) |
+| a ticket's stint read | the ticket as read once per working stint, kept while its fingerprint holds | `ticket-texts/`, beside `state.json` (`service/assistant/TicketTexts`) |
 | a plan | what the agent will do, and the probes jagt runs | `plan.md`, at PLAN_PENDING |
 | a relay | the one instruction standing right now, and no older one | `task_context.md` |
 | the agent works | the diff | the task branch |

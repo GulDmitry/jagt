@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,10 +21,10 @@ public class TicketTexts {
 
   /** A failed read is booked too: asking again every tick is paid for every tick. */
   public void read(String taskId, String ticketRef, long asOf) {
-    Answer<String> answer = assistants.tracker().readTicketText(ticketRef);
+    Answer<TicketCopy> answer = assistants.tracker().readTicketText(ticketRef);
     usage.chargeTask(taskId, answer.usage());
     kept.markRead(taskId, asOf);
-    answer.facts().ifPresent(text -> kept.keep(taskId, text));
+    answer.facts().ifPresent(copy -> kept.keep(taskId, copy));
   }
 
   public boolean readSince(String taskId, long since) {

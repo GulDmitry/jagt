@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.assistant;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,11 +47,17 @@ public class KeptTicketTexts {
     }
   }
 
-  public void keep(String taskId, String text) {
+  /**
+   * An unchanged ticket, by its fingerprint, keeps its text: a model's copy is never byte-stable.
+   */
+  public void keep(String taskId, TicketCopy copy) {
     try {
       Path file = file(taskId);
       Files.createDirectories(file.getParent());
+      String text = unchanged(taskId, copy) ? of(taskId).orElse(copy.text()) : copy.text();
       AtomicFiles.write(file, text.getBytes(StandardCharsets.UTF_8));
+      AtomicFiles.write(
+          fingerprintFile(taskId), copy.fingerprint().getBytes(StandardCharsets.UTF_8));
     } catch (IOException e) {
       log.atWarn()
           .setMessage("ticket text keep failed")
@@ -58,6 +65,17 @@ public class KeptTicketTexts {
           .addKeyValue("cause", Causes.of(e))
           .log();
     }
+  }
+
+  private boolean unchanged(String taskId, TicketCopy copy) throws IOException {
+    Path kept = fingerprintFile(taskId);
+    return !copy.fingerprint().isEmpty()
+        && Files.isRegularFile(kept)
+        && Files.readString(kept, StandardCharsets.UTF_8).equals(copy.fingerprint());
+  }
+
+  private Path fingerprintFile(String taskId) {
+    return file(taskId).resolveSibling("ticket-text.fingerprint");
   }
 
   public Optional<String> of(String taskId) {
@@ -80,6 +98,7 @@ public class KeptTicketTexts {
     reads.remove(taskId);
     try {
       Files.deleteIfExists(file(taskId));
+      Files.deleteIfExists(fingerprintFile(taskId));
     } catch (IOException e) {
       log.atWarn()
           .setMessage("ticket text forget failed")

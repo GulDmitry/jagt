@@ -5,7 +5,9 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -48,14 +50,14 @@ public class FileTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<String> readTicketText(String ticketRef) {
+  public Answer<TicketCopy> readTicketText(String ticketRef) {
     if (!isKey(ticketRef)) {
       return elsewhere.readTicketText(ticketRef);
     }
     return items(file())
         .map(items ->
             MarkdownItems.find(items, ticketRef)
-                .map(item -> new Answer<>(Optional.of(item.text()), TokenUsage.NONE))
+                .map(item -> new Answer<>(Optional.of(copy(item)), TokenUsage.NONE))
                 .orElseGet(() -> elsewhere.readTicketText(ticketRef)))
         .orElseGet(Answer::unavailable);
   }
@@ -66,6 +68,10 @@ public class FileTrackerAssistant implements TrackerAssistant {
         .map(items ->
             new Answer<>(Optional.of(items.stream().map(Item::key).toList()), TokenUsage.NONE))
         .orElseGet(Answer::unavailable);
+  }
+
+  private static TicketCopy copy(Item item) {
+    return new TicketCopy(item.text(), Turn.digestOf(item.text()));
   }
 
   private static boolean isKey(String ref) {

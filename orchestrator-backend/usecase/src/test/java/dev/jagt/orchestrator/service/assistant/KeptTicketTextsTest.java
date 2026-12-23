@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.assistant;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +28,7 @@ class KeptTicketTextsTest {
   @Test
   void readsTicketAgainWhenItsKeptTextPredatesNewStint() throws IOException {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
-    kept.keep("ABC-42", "Widget layout is off");
+    kept.keep("ABC-42", new TicketCopy("Widget layout is off", ""));
     Files.setLastModifiedTime(
         orchestratorPaths().withRoot(root).build().ticketText("ABC-42"),
         FileTime.fromMillis(1_000L));
@@ -38,7 +39,7 @@ class KeptTicketTextsTest {
   @Test
   void readsNoTicketAgainWhenItsKeptTextWasReadInsideStint() throws IOException {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
-    kept.keep("ABC-42", "Widget layout is off");
+    kept.keep("ABC-42", new TicketCopy("Widget layout is off", ""));
     Files.setLastModifiedTime(
         orchestratorPaths().withRoot(root).build().ticketText("ABC-42"),
         FileTime.fromMillis(3_000L));
@@ -49,7 +50,7 @@ class KeptTicketTextsTest {
   @Test
   void forgetsKeptTextFromDisk() {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
-    kept.keep("ABC-42", "Widget layout is off");
+    kept.keep("ABC-42", new TicketCopy("Widget layout is off", ""));
 
     kept.forget("ABC-42");
 
