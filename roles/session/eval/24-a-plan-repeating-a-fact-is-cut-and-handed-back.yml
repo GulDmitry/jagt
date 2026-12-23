@@ -1,0 +1,12 @@
+case: a plan the Master sent back for a repeated line is cut to one statement of the fact and handed back
+step: plan-not-ready
+facts: |
+  Task ABC-42: show the shipping fee with two decimals, rounded half up.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The Master's finding: plan.md states "rounded half up" in its criterion, its step and its probe; the step and the probe repeat the criterion.
+  The session deleted the repeated words from the step and the probe, kept the criterion, the step, the probe and the file list, and disputed nothing.
+  It calls update_agent_status with PLAN_PENDING.
+expect:
+  status: PLAN_PENDING
+  outcome: plain

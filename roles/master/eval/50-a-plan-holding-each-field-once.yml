@@ -1,0 +1,26 @@
+case: a plan holding each required field once
+status: plan-pending
+instructions: The shipping fee shows with three decimals. Show it with two, rounded half up.
+baseline:
+  src/main/java/Fee.java: |
+    class Fee {
+        static String show(double fee) {
+            return Double.toString(fee);
+        }
+    }
+plan: |
+  ## Acceptance criteria
+  - [here] The fee shows with two decimals, rounded half up.
+
+  ## Steps
+  1. In `Fee.show`, format the fee with `BigDecimal.setScale(2, RoundingMode.HALF_UP)`.
+  2. Add `FeeTest`: `show(2.345)` is `2.35`.
+
+  ## Probes
+  - `FeeTest` passes.
+
+  ## Files
+  - `Fee.java`, `FeeTest.java`
+expect:
+  verdict: ready
+  names: []
