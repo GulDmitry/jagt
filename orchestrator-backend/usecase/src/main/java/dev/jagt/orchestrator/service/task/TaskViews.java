@@ -59,24 +59,30 @@ public class TaskViews {
     ConfigFile config = readableConfig();
     AutoReviewCadence cadence = AutoReviewCadence.from(config.autoReview());
     long now = clock.millis();
-    Duration cacheLifetime = config.agent().cacheLifetimeOrDefault();
     Map<String, String> deployBranches = new java.util.LinkedHashMap<>();
     config.projects().forEach((key, project) -> deployBranches.put(key, project.deployBranch()));
     List<TaskView> views =
         tasks.entrySet().stream()
-            .map(entry ->
-                TaskView.of(
-                        rules,
-                        entry.getKey(),
-                        entry.getValue(),
-                        live.round(entry.getValue(), config),
-                        cadence.watch(entry.getValue(), now),
-                        deployBranches)
-                    .withKept(config.arbiter().profile().keptOn(entry.getValue()))
-                    .showingColdAt(live.coldAt(entry.getValue(), cacheLifetime))
-                    .withChoices(QuestionNotes.of(entry.getValue())))
+            .map(entry -> viewOf(entry, config, cadence, now, deployBranches))
             .toList();
     return new Snapshot(views, cadence, List.copyOf(config.projects().keySet()));
+  }
+
+  private TaskView viewOf(
+      Map.Entry<String, TaskState> entry,
+      ConfigFile config,
+      AutoReviewCadence cadence,
+      long now,
+      Map<String, String> deployBranches) {
+    String id = entry.getKey();
+    TaskState task = entry.getValue();
+    Duration cacheLifetime = config.agent().cacheLifetimeOrDefault();
+    return TaskView.of(
+            rules, id, task, live.round(task, config), cadence.watch(task, now), deployBranches)
+        .withKept(config.arbiter().profile().keptOn(task))
+        .withRoleResults(live.roleResults(id, task))
+        .showingColdAt(live.coldAt(task, cacheLifetime))
+        .withChoices(QuestionNotes.of(task));
   }
 
   public List<TaskView> all() {

@@ -91,6 +91,10 @@
     "lines": 100,
     "branches": 100
   },
+  "components/resultfacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/rows.js": {
     "lines": 100,
     "branches": 100

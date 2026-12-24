@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.flow.view;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.Move;
@@ -14,6 +13,7 @@ import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.plan.NoteChoices;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
@@ -22,7 +22,6 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -59,19 +58,36 @@ public record TaskView(
    */
   public TaskView showingColdAt(long coldAt) {
     long kept = owner() == Owner.YOU ? coldAt : 0;
-    return withLive(new Live(kept, live.activity(), live.asking(), live.options(), live.pick()));
+    return withLive(
+        new Live(
+            kept, live.activity(), live.asking(), live.options(), live.pick(), live.roleResults()));
+  }
+
+  /** This view with what each enabled checker's last check found on the deploy's tip. */
+  public TaskView withRoleResults(List<RoleResult> results) {
+    return withLive(
+        new Live(
+            live.coldAt(), live.activity(), live.asking(), live.options(), live.pick(), results));
   }
 
   /** This view with the last screen line of its working agent. */
   public TaskView withActivity(@Nullable String line) {
-    return withLive(new Live(live.coldAt(), line, live.asking(), live.options(), live.pick()));
+    return withLive(
+        new Live(
+            live.coldAt(), line, live.asking(), live.options(), live.pick(), live.roleResults()));
   }
 
   /** This view with the options the session offered, kept only where the move is the human's. */
   public TaskView withChoices(NoteChoices choices) {
     NoteChoices kept = owner() == Owner.YOU ? choices : NoteChoices.NONE;
     return withLive(
-        new Live(live.coldAt(), live.activity(), live.asking(), kept.options(), kept.pick()));
+        new Live(
+            live.coldAt(),
+            live.activity(),
+            live.asking(),
+            kept.options(),
+            kept.pick(),
+            live.roleResults()));
   }
 
   private TaskView withLive(Live next) {
@@ -112,13 +128,6 @@ public record TaskView(
     }
     if (round.arbiterReading() || StopHold.of(task, round.arbiter()) == StopHold.ARBITER) {
       return "master review";
-    }
-    Optional<String> passer =
-        round.checkers().keySet().stream()
-            .filter(role -> task.work().passedBy(task.standing(), role))
-            .findFirst();
-    if (passer.isPresent()) {
-      return Checkers.passedLabel(passer.get());
     }
     return task.placement().requestsMerged()
             && HandOverStatuses.awaitsApproval(task.standing().status())
@@ -289,7 +298,12 @@ public record TaskView(
             PartView.of(task)),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
         new Live(
-            0, null, move.owner() == Owner.YOU && DashboardLine.asking(task), List.of(), null));
+            0,
+            null,
+            move.owner() == Owner.YOU && DashboardLine.asking(task),
+            List.of(),
+            null,
+            List.of()));
   }
 
   private static List<Step> stepsOf(TaskState task) {
@@ -417,7 +431,12 @@ public record TaskView(
       boolean asking,
       // The answers the session wrote in its notes for that question, and the one it picked.
       List<String> options,
-      @Nullable String pick) {}
+      @Nullable String pick,
+      // One per enabled checker whose last check ended on the deploy's tip; empty otherwise.
+      List<RoleResult> roleResults) {}
+
+  /** {@code url} is the environment the check read, blank where none was named. */
+  public record RoleResult(String role, AcceptanceEnding ending, String sha, String url, long at) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.

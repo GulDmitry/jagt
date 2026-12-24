@@ -66,7 +66,7 @@ class CheckerWaitJobTest {
   @Test
   void holdsTheCheckWhileTheEnvironmentDoesNotAnswerItsProbeHoweverLongItWaits() {
     when(probe.answers("https://stage.example.com/health")).thenReturn(false);
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING, "");
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
@@ -76,7 +76,7 @@ class CheckerWaitJobTest {
   @Test
   void runsTheCheckAgainOnceTheEnvironmentAnswersItsLandedProbe() {
     when(probe.answers("https://stage.example.com/health")).thenReturn(true);
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.WAITING, "");
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
@@ -86,7 +86,7 @@ class CheckerWaitJobTest {
   @Test
   void keepsFinishedChecksRecordWhateverTheEnvironmentAnswers() {
     when(probe.answers("https://stage.example.com/health")).thenReturn(true);
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.PASSED);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.PASSED, "");
 
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 

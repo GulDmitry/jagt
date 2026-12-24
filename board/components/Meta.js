@@ -1,6 +1,7 @@
 import { ApprovalTick, ChecksDot, RequestChip, StatusChip } from "./marks.js";
 import { classes, marked, ringed, shownRepos, watchLine } from "./facts.js";
 import { html, when } from "./html.js";
+import { resultChips } from "./resultfacts.js";
 import { t } from "../core/i18n.js";
 
 const SEVERAL = 1;
@@ -51,6 +52,15 @@ const Sole = ({ task, manyProjects, now }) => {
   return when(manyProjects, html`<span>${task.project}</span>`);
 };
 
+/** @param {{ task: CardTask, now: number }} props */
+const RoleResults = ({ task, now }) =>
+  resultChips(task, now).map(
+    (chip) =>
+      html`<span class=${chip.className} data-tip=${chip.tip} tabindex="0"
+        >${chip.text}</span
+      > `,
+  );
+
 /** @param {{ task: CardTask, manyProjects: boolean, now: number }} props */
 export const Meta = ({ task, manyProjects, now }) => {
   const many = /** @type {unknown[]} */ (task.repos).length > SEVERAL;
@@ -67,6 +77,7 @@ export const Meta = ({ task, manyProjects, now }) => {
   );
   return html`<div class="meta">
     <${StatusChip} task=${task} now=${now} stalled=${stalled} />
+    <${RoleResults} task=${task} now=${now} />
     ${where} ${when(marked(task), html`<${ChecksDot} task=${task} />`)}
   </div>`;
 };
