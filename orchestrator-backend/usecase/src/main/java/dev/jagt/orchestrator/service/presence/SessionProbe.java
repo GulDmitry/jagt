@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.presence;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -58,7 +59,7 @@ public class SessionProbe {
     WindowScreen.WindowState process = sessions.windowState(taskId);
     if (process != WindowScreen.WindowState.AGENT_RUNNING) {
       return new SessionSign.Read(
-          gone(process), 0, log, task.standing().lastActiveAt(), staleMs, exitTail(taskId));
+          gone(process), 0, log, task.standing().lastActiveAt(), staleMs, exitTail(taskId), null);
     }
     Session session = task.work().session();
     Session.Halt halt = session.halt();
@@ -76,7 +77,38 @@ public class SessionProbe {
         log,
         task.standing().lastActiveAt(),
         staleAfter,
-        null);
+        null,
+        running(taskId, session, lastSign));
+  }
+
+  /**
+   * A command in flight needs a turn the session began and no halt standing: before its first
+   * prompt the agent's own helpers start too, and after a turn ends a command left behind is no
+   * tool.
+   */
+  private SessionSign.Read.@Nullable Running running(
+      String taskId, Session session, long lastSign) {
+    if (session.workStartedAt() == 0 || session.halt() != null) {
+      return null;
+    }
+    try {
+      return sessions
+          .agentCommand(taskId, lastSign)
+          .map(command -> new SessionSign.Read.Running(command, hangAfterMillis()))
+          .orElse(null);
+    } catch (PortFailure unread) {
+      log.atWarn()
+          .setMessage("command unread")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", Causes.of(unread))
+          .addKeyValue("effect", "the read carries no command in flight")
+          .log();
+      return null;
+    }
+  }
+
+  private long hangAfterMillis() {
+    return config().agent().commandHangOrDefault().toMillis();
   }
 
   private static Session.Window.State gone(WindowScreen.WindowState process) {

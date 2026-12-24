@@ -48,7 +48,7 @@ class WatchdogServiceEndingTest {
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(
             new SessionSign.Read(
-                Session.Window.State.MISSING, 0, 0, world.getNow(), 300_000, null));
+                Session.Window.State.MISSING, 0, 0, world.getNow(), 300_000, null, null));
 
     world.getWatchdog().run();
 
@@ -112,7 +112,7 @@ class WatchdogServiceEndingTest {
           .thenAnswer(_ -> {
             world.getState().updateTask("ABC-1", world.getTurns()::sessionStartedOver);
             return new SessionSign.Read(
-                Session.Window.State.DEAD_SHELL, 0, 0, world.getNow(), 300_000, null);
+                Session.Window.State.DEAD_SHELL, 0, 0, world.getNow(), 300_000, null, null);
           });
     }
 

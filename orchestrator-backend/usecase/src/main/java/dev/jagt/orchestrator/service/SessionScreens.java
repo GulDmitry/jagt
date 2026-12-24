@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.session.SessionWindow;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,11 @@ public class SessionScreens {
   /** When the task's window last printed, epoch millis, 0 where it never did. */
   public long printedAt(String taskId) {
     return windowScreen.lastWindowActivityMillis(windows.session(taskId), taskId);
+  }
+
+  /** The command the task's agent started since {@code sinceMillis} and still runs, if any. */
+  public Optional<Session.Command> agentCommand(String taskId, long sinceMillis) {
+    return windowScreen.agentCommand(windows.session(taskId), taskId, sinceMillis);
   }
 
   /** The window a task's session lives in, whether or not it is open now. */

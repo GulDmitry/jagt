@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,6 +26,23 @@ class SilenceTest {
 
     assertThat(Silence.silentSince(task)).isEqualTo(4_000);
     assertThat(Silence.silentBecause(task)).isEqualTo("the session ended: boom");
+  }
+
+  @Test
+  @Tag("scenario:session-host/a-long-command")
+  void namesTheCommandAndItsAgeWhereItRanPastTheCeilingWithNoSign() {
+    Session hung =
+        Session.defaults()
+            .withMovedAt(1)
+            .withQuietSince(3_660_000)
+            .withCommand(new Session.Command("sleep", 60_000))
+            .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0));
+    TaskState task =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.session(hung))
+            .build();
+
+    assertThat(Silence.silentBecause(task)).isEqualTo("sleep has run 60 min with no sign of life");
   }
 
   @Test

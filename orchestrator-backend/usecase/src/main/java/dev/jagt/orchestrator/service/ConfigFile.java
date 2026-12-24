@@ -390,7 +390,7 @@ public record ConfigFile(
     public static AgentConfig defaults() {
       return new AgentConfig(
           new Models(null, null, null),
-          new Cadence(null, null, null, null, null, null, null),
+          new Cadence(null, null, null, null, null, null, null, null),
           null,
           null,
           null,
@@ -449,6 +449,11 @@ public record ConfigFile(
     /** How long a nudge sits in a window's input before Enter is pressed again. */
     public Duration submitWaitOrDefault() {
       return duration(cadence.submitWait(), Duration.ofMillis(700));
+    }
+
+    /** How long a command runs with no sign before it is quiet; zero: never. */
+    public Duration commandHangOrDefault() {
+      return duration(cadence.commandHang(), Duration.ofHours(1));
     }
 
     /** How often a nudge looks again at a window whose input holds a line the human is typing. */
@@ -550,6 +555,7 @@ public record ConfigFile(
         @Nullable String notesEvery,
         @Nullable String submitWait,
         @Nullable String draftPoll,
+        @With(AccessLevel.NONE) @Nullable String commandHang,
         @With(AccessLevel.NONE) @Nullable Integer contextLimit,
         @With(AccessLevel.NONE) @Nullable Integer freshStartCap) {}
   }

@@ -54,6 +54,7 @@ class SessionVerdict {
             0,
             0,
             properties.watchdog().staleAfter().toMillis(),
+            null,
             null);
     stateService.reduce(
         taskId,

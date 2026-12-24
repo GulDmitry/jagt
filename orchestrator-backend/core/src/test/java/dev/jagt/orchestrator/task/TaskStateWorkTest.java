@@ -150,7 +150,8 @@ class TaskStateWorkTest {
                   null,
                   null,
                   4,
-                  99));
+                  99,
+                  null));
       TaskState signed =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()

@@ -122,9 +122,7 @@ public class HerdrPanes {
    * exited, or not yet echoed within the start window, is the agent about to be.
    */
   private boolean agentRunning(String session, HerdrReads.Window window) {
-    JsonNode info =
-        api.call(session, "pane.process_info", Map.of("pane_id", window.paneId()))
-            .path("process_info");
+    JsonNode info = reads.processInfo(session, window);
     JsonNode shell = info.path("shell_pid");
     if (!shell.isNumber()) {
       throw new WindowsUnreadable("herdr pane " + window.paneId() + " reports no shell process");

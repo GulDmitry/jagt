@@ -13,10 +13,12 @@ import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class TaskViewRequestAndStopTest {
@@ -91,6 +93,23 @@ class TaskViewRequestAndStopTest {
             Map.of("api", "dev"));
 
     assertThat(view.owner()).isEqualTo(Owner.CI);
+  }
+
+  @Test
+  @Tag("scenario:session-host/a-long-command")
+  void namesTheCommandInFlightAsPartOfTheAgentWorking() {
+    TaskState running =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.session(
+                    Session.defaults().withMovedAt(1).withCommand(new Session.Command("make", 5))))
+            .build();
+
+    TaskView view =
+        TaskView.of(
+            rules, "ABC-1", running, RoundState.NONE, AutoReviewWatch.none(), Map.of("api", "dev"));
+
+    assertThat(view.statusLabel()).isEqualTo("agent working, running a command");
   }
 
   @Test

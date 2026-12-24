@@ -1,7 +1,10 @@
 package dev.jagt.orchestrator.adapter.herdr.host;
 
+import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
+import dev.jagt.orchestrator.adapter.process.CommandsInFlight;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.session.Session;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,6 +17,7 @@ public class HerdrWindowScreen implements WindowScreen {
 
   private final HerdrSessions sessions;
   private final HerdrPanes panes;
+  private final HerdrApi api;
 
   @Override
   public WindowState taskWindowState(String session, String taskId) {
@@ -37,6 +41,21 @@ public class HerdrWindowScreen implements WindowScreen {
   public Optional<String> screenOf(String session, String taskId) {
     synchronized (sessions.lock()) {
       return sessions.find(session, taskId).flatMap(window -> panes.screen(session, window));
+    }
+  }
+
+  @Override
+  public Optional<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
+    synchronized (sessions.lock()) {
+      return sessions
+          .find(session, taskId)
+          .flatMap(window -> api.ifPaneThere(() -> sessions.reads().processInfo(session, window)))
+          .map(info ->
+              info.path("foreground_processes")
+                  .valueStream()
+                  .map(process -> process.path("pid").asLong())
+                  .toList())
+          .flatMap(roots -> CommandsInFlight.under(roots, sinceMillis));
     }
   }
 

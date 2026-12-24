@@ -33,6 +33,7 @@ orchestrator:
     endIdleAtTurnEnd: true                     # agent.endIdleAtTurnEnd: an idle session ends at its turn's end, so none holds the pod's memory
     contextLimit: 150000                       # agent.contextLimit: a prompt past this many tokens of context goes to a fresh session; 0: never
     freshStartCap: 10                          # agent.freshStartCap: fresh starts for the context limit one task takes before it stops and asks; below 1: 10
+    commandHang: 1h                            # agent.commandHang: a command the agent started runs this long with no sign of life, then the card reads NEEDS YOU naming it; 0: never
     sandbox:
       enabled: false                           # agent.sandbox
     # visualize:

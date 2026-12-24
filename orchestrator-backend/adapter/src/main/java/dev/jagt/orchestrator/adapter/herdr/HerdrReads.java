@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 
 /**
  * What herdr says about a session's windows; inside {@link #once} each session is listed once and
@@ -89,6 +90,12 @@ public class HerdrReads implements ReadScope {
   public void forget(String session, String name, String paneId) {
     seen.remove(session + "/" + name);
     opened.remove(paneId);
+  }
+
+  /** What herdr knows of the processes in a pane: its shell and what runs in the foreground. */
+  public JsonNode processInfo(String session, Window window) {
+    return api.call(session, "pane.process_info", Map.of("pane_id", window.paneId()))
+        .path("process_info");
   }
 
   /**

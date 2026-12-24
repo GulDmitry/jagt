@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.terminal;
 
+import dev.jagt.orchestrator.task.session.Session;
 import java.util.Optional;
 
 /** What a task's window on a session host shows. */
@@ -27,6 +28,13 @@ public interface WindowScreen {
    * unreadable.
    */
   long lastWindowActivityMillis(String session, String taskId);
+
+  /**
+   * The command the agent started at or after {@code sinceMillis} that still runs, a tool in
+   * flight; empty while none, and where {@code sinceMillis} is 0, as the agent's own helpers cannot
+   * then be told from it. A failed read throws.
+   */
+  Optional<Session.Command> agentCommand(String session, String taskId, long sinceMillis);
 
   /** What is happening in a task's window right now. */
   enum WindowState {

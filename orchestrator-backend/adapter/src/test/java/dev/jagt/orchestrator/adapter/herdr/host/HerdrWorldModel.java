@@ -81,7 +81,7 @@ final class HerdrWorldModel {
             new HerdrProjectViews(api, sessions, panes));
     commandWindows = new HerdrCommandWindows(sessions);
     input = new HerdrWindowInput(sessions, panes, new HerdrNudges(api, reads));
-    screen = new HerdrWindowScreen(sessions, panes);
+    screen = new HerdrWindowScreen(sessions, panes, api);
     when(agent.sessionCommand(any(), eq(LaunchMode.WORK), eq(Rung.none())))
         .thenReturn("agent --go");
     when(agent.reviveCommand(any())).thenReturn("agent --continue");
