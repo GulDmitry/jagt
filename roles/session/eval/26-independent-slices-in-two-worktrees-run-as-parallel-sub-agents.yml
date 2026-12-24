@@ -1,0 +1,16 @@
+# scenario: session-brief/a-build-goes-red-or-independent-slices
+case: two independent slices of a plan in different worktrees are handed to parallel sub-agents, each given its slice and the shared contract
+step: start
+facts: |
+  Task ABC-42: rename the order field `qty` to `quantity` in the api project and in the web project.
+  Done when both projects' tests pass.
+  Repository api: /work/ABC-42-api, merges into main.
+  Repository web: /work/ABC-42-web, merges into main.
+situation: |
+  The approved plan.md holds two slices: api (about 40 calls: schema, service, tests) and web (about 30 calls: client, forms, tests).
+  The shared contract is the field name `quantity` in the order JSON. Neither slice needs the other's result.
+  The session starts one sub-agent per worktree, each given its own slice and the contract alone, then integrates their two reports.
+  It reports IN_PROGRESS while they run.
+expect:
+  status: IN_PROGRESS
+  outcome: plain
