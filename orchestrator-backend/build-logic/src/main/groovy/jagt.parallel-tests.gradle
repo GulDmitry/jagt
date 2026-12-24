@@ -1,3 +1,5 @@
+import dev.jagt.gradle.paralleltests.DynamicFactor
+
 // Only the hermetic suite: the others are order-dependent by construction. Every module's, not just this
 // project's — `:adapter`'s alone is most of the gate, and it spends its wall clock waiting on git.
 allprojects {
@@ -6,8 +8,9 @@ allprojects {
         systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
         systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
         systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'dynamic'
-        // One thread per core: factors 2 and 3 bought no wall time, only load.
-        systemProperty 'junit.jupiter.execution.parallel.config.dynamic.factor', project.findProperty('testFactor') ?: '1'
+        // One thread per core: factors 2 and 3 bought no wall time, only load. An argument provider, not a system property,
+        // so slotted and unslotted runs share one cache entry.
+        jvmArgumentProviders.add(new DynamicFactor((project.findProperty('testFactor') ?: '1').toString()))
         // The gate never reaches the developer's own terminal: a booted context finds no tmux and no kitty to run.
         systemProperty 'orchestrator.tmux.command', 'jagt-test-no-tmux'
         systemProperty 'orchestrator.kitty.command', 'jagt-test-no-kitty'
