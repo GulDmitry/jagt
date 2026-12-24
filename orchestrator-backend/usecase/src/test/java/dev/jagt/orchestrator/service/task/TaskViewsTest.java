@@ -194,7 +194,7 @@ class TaskViewsTest {
       assertThat(views.listing())
           .isEqualTo(
               "ABC-1 [REVIEW_PENDING] Fix the login — ready | /wt/ABC-1 https://host/mr/7"
-                  + " alias=a1 legal=ship,sweep,pause,done,focus,respawn,refresh,code,diff");
+                  + " alias=a1 legal=ship,sweep,pause,done,shelve,focus,respawn,refresh,code,diff");
     }
 
     @Test
@@ -225,7 +225,7 @@ class TaskViewsTest {
               .withScenariosReady(true)
               .build(stateService, configService, screens);
 
-      assertThat(ready.listing()).contains("pause,done,scenarios,focus");
+      assertThat(ready.listing()).contains("pause,done,shelve,scenarios,focus");
     }
 
     @Test

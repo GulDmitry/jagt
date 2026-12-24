@@ -68,6 +68,9 @@ public sealed interface Bookkeeping extends TaskMove {
   /** The human withholds, or releases, the verb {@code action} on the task. */
   record WithholdingSet(String action, boolean withheld) implements Bookkeeping {}
 
+  /** The task set on the shelf by hand, or taken back. */
+  record ShelfSet(boolean on) implements Bookkeeping {}
+
   /** When the round was last polled. */
   record PolledAt(long at) implements Bookkeeping {}
 }

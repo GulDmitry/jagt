@@ -226,6 +226,7 @@ final class TaskOffers {
           offer(TaskAction.REVERT, REVERT_LIVE, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
           offer(TaskAction.APPROVE_POST, ANY, yes(POST_DRAFTED)),
+          offer(TaskAction.SHELVE, ANY),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
           offer(TaskAction.SCENARIOS, OPEN, no(LIVE_DEPLOY), yes(SCENARIOS_READY)),

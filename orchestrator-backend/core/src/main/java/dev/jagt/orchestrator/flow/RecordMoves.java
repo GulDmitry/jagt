@@ -39,6 +39,10 @@ public final class RecordMoves {
     return engine.step(task, new Bookkeeping.WithholdingSet(action, withheld));
   }
 
+  public TaskState shelfSet(TaskState task, boolean on) {
+    return engine.step(task, new Bookkeeping.ShelfSet(on));
+  }
+
   public TaskState polledAt(TaskState task, long at) {
     return engine.step(task, new Bookkeeping.PolledAt(at));
   }
