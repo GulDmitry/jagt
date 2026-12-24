@@ -43,6 +43,6 @@ public record TestOrphanScanBuilder(Path root) {
     return projects()
         .withSessions(
             new ConfigFile.Sessions(
-                null, new WorktreeConfig(List.of("**/.env")), null, null, null, null));
+                null, new WorktreeConfig(List.of("**/.env")), null, null, null, null, null));
   }
 }

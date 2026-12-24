@@ -37,4 +37,13 @@ public interface HostMachine {
    * The one jar this JVM was started from; empty when it runs from a directory or several entries.
    */
   Optional<Path> jar();
+
+  /** What the machine grants jagt and its children and what they use now, read at each call. */
+  Limits limits();
+
+  /** A field is empty where the machine sets no limit or does not say. */
+  record Limits(
+      Optional<Long> memoryLimitBytes,
+      Optional<Long> memoryUsedBytes,
+      Optional<Double> processors) {}
 }

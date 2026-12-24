@@ -24,6 +24,7 @@ orchestrator:
   conflictStallMinutes: 20 # in act, a deploy conflict its session was handed whose worktree has not changed this long:
                            # you get one banner, and the card says how many paths are unmerged, where, since when
   maxTasks: 50            # open tasks at once; the next `do` is refused until one is done
+  sessionMemoryMegabytes: 2500  # unset: no start waits. Set: a session starts only while the cgroup memory limit less its use fits this
   onStop: keep            # keep | end. `end` (a server): stopping jagt ends every live session as gone, windows closed;
                           # `keep`: sessions outlive a restart
   keepAwake: none         # none | true. `true`: the machine stays awake while the Master acts, auto-review polls or `take` runs; `none` holds nothing

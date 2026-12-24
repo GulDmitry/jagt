@@ -6,11 +6,18 @@ import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.launch.StartGate;
+import dev.jagt.orchestrator.service.reach.SessionVet;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Builds the roles of the running CLI and the drivers of every CLI a rung may name. */
+/**
+ * Builds the roles of the running CLI, the drivers of every CLI a rung may name and the gate every
+ * session start crosses.
+ */
 @Configuration(proxyBeanMethods = false)
 class SessionRolesWiring {
 
@@ -22,6 +29,11 @@ class SessionRolesWiring {
       AgentScreen screen,
       AgentTranscript transcript) {
     return new AgentRoles(launch, provisioning, files, screen, transcript);
+  }
+
+  @Bean
+  StartGate startGate(SessionVet credentials, ConfigService config, HostMachine host) {
+    return new StartGate(credentials, config, host);
   }
 
   @Bean

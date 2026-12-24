@@ -169,7 +169,7 @@ class NewTaskWorktreesRefusalsTest {
             worktrees.cut(
                 NewTask.builder("ABC-99", "proj").build(),
                 ConfigFile.defaults()
-                    .withSessions(new ConfigFile.Sessions(null, null, null, null, null, 2)),
+                    .withSessions(new ConfigFile.Sessions(null, null, null, null, null, 2, null)),
                 BranchStrategy.FRESH))
         .isInstanceOfSatisfying(
             Refusal.class, refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.STATE))

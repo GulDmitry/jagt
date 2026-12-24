@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -13,7 +15,7 @@ import org.springframework.stereotype.Service;
 /**
  * How many sessions a task started fresh for the context limit, held on the task's session record:
  * never one right after another, and past the cap the task stops, the count started again from
- * zero.
+ * zero. Also whether the memory fits one more session.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,6 +28,27 @@ class FreshStartBudget {
   private final Clock clock;
   private final OwedStops owed;
   private final StateService state;
+  private final StartGate gate;
+
+  /**
+   * Why the session due to start for the task waits for memory now, kept on its turn for the card
+   * and ended on the read that finds room.
+   */
+  Optional<String> shortage(String taskId) {
+    Optional<String> reason = gate.shortage();
+    Optional<TaskState> task = state.task(taskId);
+    if (task.isEmpty()) {
+      return reason;
+    }
+    String held = task.get().work().turnOrNone().mark(Turn.START_WAITS);
+    if (reason.isPresent() && !reason.get().equals(held)) {
+      state.reduce(
+          taskId, (reducer, t) -> reducer.books().marked(t, Turn.START_WAITS, reason.get()));
+    } else if (reason.isEmpty() && held != null) {
+      state.reduce(taskId, (reducer, t) -> reducer.books().unmarked(t, Turn.START_WAITS));
+    }
+    return reason;
+  }
 
   enum Verdict {
     OPEN,

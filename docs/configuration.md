@@ -98,6 +98,11 @@ held more tokens of context: every call resends its whole context. A session who
 **`agent.endIdleAtTurnEnd`** (default `false`, the server starter's `true`) ends a session at an idle-by-design status, with no open question and no
 draft, when its turn ends; unset, it ends past `agent.cacheLifetime`. A later relay starts a fresh session from `task_notes.md`.
 
+**`sessionMemoryMegabytes`** (default unset) is what one working session takes of the machine's memory limit (the cgroup's `memory.max`):
+a session due to start waits while the limit less its use is under it, its card or the head's `start waits for memory` chip naming
+why, and begins by itself once the room is there; reviews and reads never wait. Unset, or with no limit (a laptop), nothing waits.
+The server starter's `2500` is an estimate until measured in a container.
+
 **`agent.freshStartCap`** (default `10`, below `1` means `10`) bounds those fresh starts per task. Past it no session starts and the task
 stops, naming the count; a lift allows as many again.
 

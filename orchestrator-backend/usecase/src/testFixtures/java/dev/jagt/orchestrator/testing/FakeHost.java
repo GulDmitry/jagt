@@ -5,21 +5,34 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-public record FakeHost(Path home, Path workingDir, Path temp) implements HostMachine {
+public record FakeHost(
+    Path home, Path workingDir, Path temp, Optional<Long> memoryLimit, Optional<Long> memoryUsed)
+    implements HostMachine {
 
   public static FakeHost machine() {
     return new FakeHost(
         Path.of(System.getProperty("user.home")),
         Path.of(System.getProperty("user.dir")),
-        Path.of(System.getProperty("java.io.tmpdir")));
+        Path.of(System.getProperty("java.io.tmpdir")),
+        Optional.empty(),
+        Optional.empty());
   }
 
   public FakeHost withHome(Path home) {
-    return new FakeHost(home, workingDir, temp);
+    return new FakeHost(home, workingDir, temp, memoryLimit, memoryUsed);
   }
 
   public FakeHost withTemp(Path temp) {
-    return new FakeHost(home, workingDir, temp);
+    return new FakeHost(home, workingDir, temp, memoryLimit, memoryUsed);
+  }
+
+  public FakeHost withMemory(long limitBytes, long usedBytes) {
+    return new FakeHost(home, workingDir, temp, Optional.of(limitBytes), Optional.of(usedBytes));
+  }
+
+  @Override
+  public Limits limits() {
+    return new Limits(memoryLimit, memoryUsed, Optional.empty());
   }
 
   @Override

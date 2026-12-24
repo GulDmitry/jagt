@@ -75,7 +75,7 @@ public record ConfigFile(
         Map.of(),
         null,
         null,
-        new Sessions(null, null, null, null, null, null),
+        new Sessions(null, null, null, null, null, null, null),
         new Reviewing(null, null, null, null),
         new Outside(null, null, null, null));
   }
@@ -219,7 +219,9 @@ public record ConfigFile(
       @Nullable Map<String, RoleConfig> roles,
       @Nullable LoopBreakerConfig loopBreaker,
       @JsonProperty("conflictStallMinutes") @Nullable Integer stallMinutes,
-      @With(AccessLevel.NONE) @Nullable Integer maxTasks) {}
+      @With(AccessLevel.NONE) @Nullable Integer maxTasks,
+      @JsonProperty("sessionMemoryMegabytes") @With(AccessLevel.NONE)
+          @Nullable Integer sessionMb) {}
 
   @With
   @JsonInclude(JsonInclude.Include.NON_NULL)

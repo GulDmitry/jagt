@@ -68,7 +68,9 @@ class FreshStartsTest {
   void freshStartTellsTheCallerItWaitsWhereTheHumanHasUnsentInput() {
     String answer = relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-    assertThat(answer).contains("starts when they are done");
+    assertThat(answer)
+        .contains("the human is in the agent's window")
+        .contains("starts when that ends");
   }
 
   @Test

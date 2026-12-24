@@ -423,7 +423,8 @@ class ConfigFileTest {
     void resolvesHowManyTasksMayBeOpen(Integer configured, int expected) {
       assertThat(
               ConfigFile.defaults()
-                  .withSessions(new ConfigFile.Sessions(null, null, null, null, null, configured))
+                  .withSessions(
+                      new ConfigFile.Sessions(null, null, null, null, null, configured, null))
                   .maxTasksOrDefault())
           .isEqualTo(expected);
     }

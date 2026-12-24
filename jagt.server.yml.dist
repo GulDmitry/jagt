@@ -21,7 +21,8 @@ orchestrator:
   terminal: none                               # terminal: no window, so no kitty is needed
   multiplexer: herdr                           # multiplexer: the image holds herdr and tmux; herdr's sessions live under HOME on the volume
   editor: none                                 # editor
-  maxTasks: 4                                  # maxTasks: an estimate, each task's agent CLI takes a few hundred MB of the pod's 4Gi
+  maxTasks: 4                                  # maxTasks: open tasks at once
+  sessionMemoryMegabytes: 2500                 # sessionMemoryMegabytes: ESTIMATE, a CLI 250 MB and a language server up to 2.7 GB; a session starts only while the pod's memory limit less its use fits this
   onStop: end                                  # onStop
   logging: console                             # logging
   # archive:

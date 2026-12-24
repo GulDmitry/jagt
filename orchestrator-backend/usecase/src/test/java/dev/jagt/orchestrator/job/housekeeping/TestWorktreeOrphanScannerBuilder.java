@@ -25,7 +25,8 @@ public record TestWorktreeOrphanScannerBuilder(Path repo, List<String> copyGlobs
         .withProjects(
             Map.of("demo", new ProjectConfig(repo.toString(), "origin/main", "dev", List.of())))
         .withSessions(
-            new ConfigFile.Sessions(null, new WorktreeConfig(copyGlobs), null, null, null, null));
+            new ConfigFile.Sessions(
+                null, new WorktreeConfig(copyGlobs), null, null, null, null, null));
   }
 
   public WorktreeOrphanScanner build(

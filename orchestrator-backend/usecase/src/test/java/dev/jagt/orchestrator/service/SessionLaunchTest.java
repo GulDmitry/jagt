@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -35,18 +36,17 @@ class SessionLaunchTest {
   private final ConfigService config = mock(ConfigService.class);
   private final StateService state = mock(StateService.class);
   private final AgentRuntime runtime = mock(AgentRuntime.class);
+  private final StartGate fits = mock(StartGate.class);
+  private final StartGate held = mock(StartGate.class);
   private final SessionLaunch launch =
-      new SessionLaunch(
-          config,
-          state,
-          runtime,
-          _ -> "credential check 'npm registry' fails",
-          new FakeRungProvisioning());
+      new SessionLaunch(config, state, runtime, held, new FakeRungProvisioning());
 
   @Test
-  void noSessionStartsWhileProjectCredentialFails() {
+  void noSessionStartsWhileTheGateHoldsTheStart() {
     TaskState task = TaskStateBuilder.of("shop", "/wt", TaskStatus.NEW).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
+    when(held.blocked(Optional.of(task)))
+        .thenReturn(Optional.of("credential check 'npm registry' fails"));
 
     assertThatThrownBy(() -> launch.prepare("ABC-42", Path.of("/wt"), null))
         .isInstanceOf(Refusal.class)
@@ -57,7 +57,7 @@ class SessionLaunchTest {
   @Test
   void provisionsTheRungsCliInEveryWorktreeOfTheTaskAndRecordsIt() {
     FakeRungProvisioning provisioning = new FakeRungProvisioning();
-    SessionLaunch open = new SessionLaunch(config, state, runtime, _ -> null, provisioning);
+    SessionLaunch open = new SessionLaunch(config, state, runtime, fits, provisioning);
     TaskState task =
         TaskStateBuilder.of("shop", "/wt", TaskStatus.IN_PROGRESS)
             .repos(List.of(TaskRepo.of("shop", "/wt"), TaskRepo.of("api", "/wt-api")))
@@ -85,7 +85,7 @@ class SessionLaunchTest {
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(config.load()).thenReturn(agentConfig().build());
     SessionLaunch open =
-        new SessionLaunch(config, state, runtime, _ -> null, new FakeRungProvisioning());
+        new SessionLaunch(config, state, runtime, fits, new FakeRungProvisioning());
 
     Rung rung = open.prepare("ABC-42", Path.of("/wt"), new ModelTier(List.of("sonnet", "opus"), 0));
 
@@ -101,7 +101,7 @@ class SessionLaunchTest {
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(config.load()).thenReturn(agentConfig().withRoutes(Map.of("chore", 2)).build());
     SessionLaunch open =
-        new SessionLaunch(config, state, runtime, _ -> null, new FakeRungProvisioning());
+        new SessionLaunch(config, state, runtime, fits, new FakeRungProvisioning());
 
     open.prepare("ABC-42", Path.of("/wt"), null);
 

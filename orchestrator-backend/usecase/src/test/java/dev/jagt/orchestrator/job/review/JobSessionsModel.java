@@ -16,9 +16,11 @@ import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.testing.FakeClock;
+import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 
 record JobSessionsModel(
@@ -43,7 +45,11 @@ record JobSessionsModel(
             fakes.getWindows(),
             fakes.getScreen(),
             new SessionLaunch(
-                base.config(), state, base.runtime(), _ -> null, new FakeRungProvisioning()));
+                base.config(),
+                state,
+                base.runtime(),
+                new StartGate(_ -> null, base.config(), FakeHost.machine()),
+                new FakeRungProvisioning()));
     DraftReads drafts =
         new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), state, roles);
     SessionActivity activity = new SessionActivity(base.config(), state, roles, windows, drafts);

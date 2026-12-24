@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,10 @@ final class CardReadings {
   }
 
   static @Nullable String waiting(TaskState task) {
+    String startWaits = task.work().turnOrNone().mark(Turn.START_WAITS);
+    if (startWaits != null) {
+      return startWaits;
+    }
     if (task.standing().report() != AgentReport.WAIT) {
       return null;
     }

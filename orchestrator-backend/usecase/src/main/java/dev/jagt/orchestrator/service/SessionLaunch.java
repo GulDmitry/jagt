@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
-import dev.jagt.orchestrator.service.reach.SessionVet;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -27,14 +27,14 @@ public class SessionLaunch {
   private final ConfigService configService;
   private final StateService stateService;
   private final AgentRuntime runtime;
-  private final SessionVet credentials;
+  private final StartGate gate;
   private final RungProvisioning provisioning;
 
   Rung prepare(String taskId, Path worktreePath, @Nullable ModelTier at) {
     Optional<TaskState> task = stateService.task(taskId);
-    String failing = task.map(credentials::vet).orElse(null);
-    if (failing != null) {
-      throw Refusal.byState("no session starts: " + failing);
+    Optional<String> blocked = gate.blocked(task);
+    if (blocked.isPresent()) {
+      throw Refusal.byState("no session starts: " + blocked.get());
     }
     ConfigFile config = configService.load();
     List<Rung> rungs = config.agent().tiersFor(runtime);
