@@ -104,34 +104,43 @@ class LivenessTest {
     @Test
     @Tag("scenario:cold-prompts/a-question-waits-while-the-session-is-warm")
     void goesColdAtTheLastSignPlusTheCacheLifetime() {
+      AgentTranscript runtime = mock(AgentTranscript.class);
+      when(runtime.cacheExpires(Duration.ofHours(1))).thenReturn(true);
       Session signed = Session.defaults().withMovedAt(1_000);
 
-      assertThat(Liveness.coldAt(signed, Duration.ofHours(1))).isEqualTo(3_601_000);
+      assertThat(Liveness.coldAt(signed, runtime, Duration.ofHours(1))).isEqualTo(3_601_000);
     }
 
     @Test
     @Tag("scenario:cold-prompts/a-question-waits-after-the-cache-went-cold")
     void wentColdWhenJagtEndedItForIdling() {
+      AgentTranscript runtime = mock(AgentTranscript.class);
+      when(runtime.cacheExpires(Duration.ofHours(1))).thenReturn(true);
       Session ended =
           Session.defaults()
               .withMovedAt(1_000)
               .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, Liveness.IDLE_ENDED));
 
-      assertThat(Liveness.coldAt(ended, Duration.ofHours(1))).isEqualTo(7_000);
+      assertThat(Liveness.coldAt(ended, runtime, Duration.ofHours(1))).isEqualTo(7_000);
     }
 
     @Test
     @Tag("scenario:cold-prompts/no-cache-line-without-a-human-move-or-a-lifetime")
-    void neverGoesColdWhereTheCacheLifetimeIsZero() {
+    void neverGoesColdWhereNoCacheExpires() {
+      AgentTranscript runtime = mock(AgentTranscript.class);
+      when(runtime.cacheExpires(Duration.ofHours(1))).thenReturn(false);
       Session signed = Session.defaults().withMovedAt(1_000);
 
-      assertThat(Liveness.coldAt(signed, Duration.ZERO)).isZero();
+      assertThat(Liveness.coldAt(signed, runtime, Duration.ofHours(1))).isZero();
     }
 
     @Test
     @Tag("scenario:cold-prompts/no-cache-line-without-a-human-move-or-a-lifetime")
     void neverGoesColdWhereTheSessionSignedNothing() {
-      assertThat(Liveness.coldAt(Session.defaults(), Duration.ofHours(1))).isZero();
+      AgentTranscript runtime = mock(AgentTranscript.class);
+      when(runtime.cacheExpires(Duration.ofHours(1))).thenReturn(true);
+
+      assertThat(Liveness.coldAt(Session.defaults(), runtime, Duration.ofHours(1))).isZero();
     }
 
     @Test

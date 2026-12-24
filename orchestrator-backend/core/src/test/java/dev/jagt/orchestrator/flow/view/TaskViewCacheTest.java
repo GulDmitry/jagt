@@ -8,9 +8,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
-import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -30,7 +28,7 @@ class TaskViewCacheTest {
                 RoundState.of(AgentReport.PLAIN, false),
                 AutoReviewWatch.none(),
                 Map.of("proj", "dev"))
-            .withCache(Session.defaults().withMovedAt(1_000), Duration.ofHours(1));
+            .showingColdAt(3_601_000);
 
     assertThat(view.live().coldAt()).isEqualTo(3_601_000);
   }
@@ -46,7 +44,7 @@ class TaskViewCacheTest {
                 RoundState.of(AgentReport.PLAIN, false),
                 AutoReviewWatch.none(),
                 Map.of("proj", "dev"))
-            .withCache(Session.defaults().withMovedAt(1_000), Duration.ofHours(1));
+            .showingColdAt(3_601_000);
 
     assertThat(view.live().coldAt()).isZero();
   }

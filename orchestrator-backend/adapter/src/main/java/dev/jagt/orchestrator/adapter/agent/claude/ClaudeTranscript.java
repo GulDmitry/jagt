@@ -2,10 +2,8 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.adapter.agent.ClaudeContext;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -26,13 +24,17 @@ final class ClaudeTranscript implements AgentTranscript {
   @Override
   public Optional<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
     return ClaudeTranscripts.humanSaid(
-        ClaudeTranscripts.projectsDir(context.host()), worktree, withBriefLines(typedByJagt));
+        ClaudeTranscripts.projectsDir(context.host()),
+        worktree,
+        context.withBriefLines(typedByJagt));
   }
 
   @Override
   public boolean humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
     return ClaudeTranscripts.humanExchangeOpen(
-        ClaudeTranscripts.projectsDir(context.host()), worktree, withBriefLines(typedByJagt));
+        ClaudeTranscripts.projectsDir(context.host()),
+        worktree,
+        context.withBriefLines(typedByJagt));
   }
 
   @Override
@@ -45,8 +47,13 @@ final class ClaudeTranscript implements AgentTranscript {
    * https://code.claude.com/docs/en/prompt-caching#cache-lifetime.
    */
   @Override
+  public boolean cacheExpires(Duration cacheLifetime) {
+    return !cacheLifetime.isZero();
+  }
+
+  @Override
   public boolean pastCacheLifetime(long lastActiveMillis, Duration cacheLifetime) {
-    return !cacheLifetime.isZero()
+    return cacheExpires(cacheLifetime)
         && context.clock().millis() - lastActiveMillis > cacheLifetime.toMillis();
   }
 
@@ -74,13 +81,6 @@ final class ClaudeTranscript implements AgentTranscript {
         ClaudeTranscripts.projectsDir(context.host()),
         worktree,
         maxChars,
-        withBriefLines(typedByJagt));
-  }
-
-  private Set<String> withBriefLines(Set<String> typedByJagt) {
-    Set<String> cut = new HashSet<>(typedByJagt);
-    cut.add(context.brief().line(Step.START));
-    cut.add(context.brief().line(Step.REVIVE));
-    return cut;
+        context.withBriefLines(typedByJagt));
   }
 }

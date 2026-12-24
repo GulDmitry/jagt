@@ -39,6 +39,13 @@ public interface AgentTranscript {
   }
 
   /**
+   * Whether a conversation's cache goes cold after {@code cacheLifetime}; false where none does.
+   */
+  default boolean cacheExpires(Duration cacheLifetime) {
+    return false;
+  }
+
+  /**
    * Whether a conversation last active at {@code lastActiveMillis} has lost its cache; false where
    * none expires.
    */
