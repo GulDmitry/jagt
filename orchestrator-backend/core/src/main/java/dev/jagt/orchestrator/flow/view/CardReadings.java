@@ -1,21 +1,25 @@
 package dev.jagt.orchestrator.flow.view;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The words of a card's ask that the task alone decides: what a verb confirms, what it waits on.
+ * What a card reads from the task alone: what a verb confirms, what the task waits on, what its
+ * checks say.
  */
-final class AskTexts {
+final class CardReadings {
 
-  private AskTexts() {}
+  private CardReadings() {}
 
   static Map<String, String> confirmations(
       String id, TaskState task, Map<String, String> deployBranches) {
@@ -46,5 +50,20 @@ final class AskTexts {
             .map(wake -> "\nnext try " + UtcTime.clock(wake.at()))
             .orElse("");
     return (task.standing().message() == null ? "waiting" : task.standing().message()) + next;
+  }
+
+  /** A red whose retry is armed reads as running: its verdict is not in. */
+  static Pipeline pipeline(TaskState task) {
+    return awaitingRetry(task).isPresent() ? Pipeline.RUNNING : Pipeline.of(task.checks().read());
+  }
+
+  static @Nullable String said(TaskState task) {
+    return awaitingRetry(task).map(InfraRetry::reading).orElse(task.checks().read());
+  }
+
+  private static Optional<InfraRetry> awaitingRetry(TaskState task) {
+    return Pipeline.of(task.checks().read()) == Pipeline.RED
+        ? InfraRetry.pending(task.checks().infraRetries())
+        : Optional.empty();
   }
 }
