@@ -58,6 +58,7 @@ class IntakePauseTest {
             null,
             new Intake(3),
             null,
+            null,
             null);
 
     boolean held = pause.holds(tracker);
@@ -85,6 +86,7 @@ class IntakePauseTest {
             null,
             null,
             new Intake(2),
+            null,
             null,
             null);
 

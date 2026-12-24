@@ -10,15 +10,26 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 /** What a rule may ask about a task besides its status. */
 @With
-public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach reach) {
+public record Facts(
+    Delivery delivery,
+    Hold hold,
+    Workspace workspace,
+    Reach reach,
+    @With(AccessLevel.NONE) Posts posts) {
 
   public static Facts defaults() {
-    return new Facts(Delivery.defaults(), Hold.defaults(), Workspace.defaults(), Reach.defaults());
+    return new Facts(
+        Delivery.defaults(),
+        Hold.defaults(),
+        Workspace.defaults(),
+        Reach.defaults(),
+        Posts.defaults());
   }
 
   /**
@@ -91,7 +102,8 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
             .withRepoRequested(task.work().asksForRepository())
             .withSeveralRepos(task.repos().size() > 1)
             .withNothingToShip(nothingToShip(task)),
-        Reach.defaults());
+        Reach.defaults(),
+        Posts.defaults().withDrafted(task.ticket().hasDraft()));
   }
 
   @With
@@ -165,6 +177,15 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
 
     public static Reach defaults() {
       return new Reach(false, false, false, false, null, null, Host.defaults());
+    }
+  }
+
+  /** What the task keeps of its tracker writes: {@code drafted} is that one waits for a person. */
+  @With
+  public record Posts(boolean drafted) {
+
+    public static Posts defaults() {
+      return new Posts(false);
     }
   }
 

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FileTrackerAssistantTest {
 
@@ -46,7 +49,8 @@ class FileTrackerAssistantTest {
 
   private final TrackerAssistant elsewhere = mock(TrackerAssistant.class);
   private final ConfigService configService = mock(ConfigService.class);
-  private final FileTrackerAssistant assistant = new FileTrackerAssistant(elsewhere, configService);
+  private final FileTrackerAssistant assistant =
+      new FileTrackerAssistant(elsewhere, configService, new FileTrackerWrites(configService));
 
   private Path file;
 
@@ -134,6 +138,27 @@ class FileTrackerAssistantTest {
       assistant.readTicketText("QQQ-1");
 
       verify(elsewhere).readTicketText("QQQ-1");
+    }
+  }
+
+  @Nested
+  class WriteDelegation {
+    @ParameterizedTest
+    @ValueSource(strings = {"QQQ-1", "https://tracker/ABC-42"})
+    void asksTheDelegateToWriteItemTheFileDoesNotHold(String ref) {
+      TrackerWrite write = new TrackerWrite("done", "");
+      Answer<Boolean> other = Answer.unavailable();
+      when(elsewhere.write(ref, write)).thenReturn(other);
+
+      assertThat(assistant.write(ref, write)).isSameAs(other);
+    }
+
+    @Test
+    void writesItemTheFileHoldsWithoutAskingTheDelegate() throws IOException {
+      assistant.write("ABC-42", new TrackerWrite("", "note"));
+
+      assertThat(Files.readString(file)).contains("  > note");
+      verifyNoInteractions(elsewhere);
     }
   }
 

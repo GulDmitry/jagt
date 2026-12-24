@@ -101,6 +101,22 @@ orchestrator:
       allowedAttachmentTypes: [] # `take`: file extensions; set, an item with an attachment of another type is never taken; empty allows all
     everyMinutes: 10      # a task the tracker has not moved is then asked about ever less often,
                           # doubling to twice a day, so a deploy nobody finishes stops costing reads
+    # events: what jagt writes to the tracker when a task reaches a moment. The moments are taken,
+    # requestOpened, deployed, done and stopped. None is set by default.
+    # An event holds `transition`, the status the item moves to, and `comment`, added word for word.
+    # `{ticket}` and `{link}` in the comment are filled in. A blank part writes nothing.
+    # `mode: draft` keeps the text on the task until you approve it. `mode: post` writes it unasked.
+    # Any other mode reads as `draft`. A `done` event in `draft` mode is refused at start:
+    # a done task is dropped, so no draft can wait on it.
+    # The write goes through `mcpServer`; jagt holds no tracker credential.
+    # events:
+    #   taken:
+    #     transition: "In Progress"
+    #     comment: "Taken by jagt"
+    #     mode: draft
+    #   done:
+    #     comment: "{ticket} landed"
+    #     mode: post
   # It writes what placed an item no label could place to `memory/routing.md`, one rule per line, each with
   # how many items it has placed. Past 60 the least used goes, not the oldest. A rule stops being used when
   # the router changes its mind or when you place yourself an item it had placed elsewhere, and is kept,

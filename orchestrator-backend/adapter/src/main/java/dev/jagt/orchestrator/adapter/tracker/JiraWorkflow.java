@@ -3,7 +3,9 @@ package dev.jagt.orchestrator.adapter.tracker;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.text.Outside;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -66,6 +68,24 @@ public class JiraWorkflow implements TrackerWorkflow {
   @Override
   public boolean closesWork(TicketFacts facts) {
     return same(facts.trackerStatus(), configService.load().tracker().doneStatus());
+  }
+
+  @Override
+  public String writeRequest(String ticketKey, TrackerWrite write) {
+    return "Change the Jira issue "
+        + ticketKey
+        + "."
+        + (write.transition().isEmpty()
+            ? ""
+            : " Move it to the status \""
+                + write.transition()
+                + "\": read the transitions Jira offers for the issue, then apply the one whose"
+                + " target status is that status. If none leads there, change nothing and"
+                + " answer failure.")
+        + (write.comment().isEmpty()
+            ? ""
+            : " Add this comment to the issue, verbatim, as a new comment: "
+                + Outside.fence("comment", write.comment()));
   }
 
   private static boolean same(@Nullable String read, @Nullable String configured) {

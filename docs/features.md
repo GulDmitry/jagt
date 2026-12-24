@@ -190,6 +190,9 @@
 - **The life of a task** — statuses, verify, deploy check, acceptance workspace, start and plan first: [their own page](features/task-flow.md).
 - **A real statechart** — Harel/SCXML: nested and parallel states, history, completion, choices. [spec](../openspec/specs/statechart/spec.md)
 
+## Tracker events · [spec](../openspec/specs/tracker-events/spec.md)
+- **Tracker writes as drafts** — A configured event moves and comments the ticket once; a person approves the draft, or the event posts.
+
 ## Unattended work · [spec](../openspec/specs/unattended-work/spec.md)
 - **Auto-review, activity log, stops** — a read-only poll, status changes, work halted until lifted: [their own page](features/unattended-work.md).
 

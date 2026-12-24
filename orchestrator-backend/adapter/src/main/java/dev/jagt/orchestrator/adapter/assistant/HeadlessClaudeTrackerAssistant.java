@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.protocol.read.TicketText;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
 
   private final HeadlessClaude claude;
   private final ConfigService configService;
+  private final HeadlessClaudeTrackerWrites writes;
 
   @Override
   public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
@@ -113,6 +115,11 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
     return claude
         .read(prompt, TicketSearch.SCHEMA.json(), query, AssistantCallKind.INTAKE)
         .map(HeadlessClaudeTrackerAssistant::keys);
+  }
+
+  @Override
+  public Answer<Boolean> write(String ticketRef, TrackerWrite write) {
+    return writes.write(ticketRef, write);
   }
 
   static List<String> keys(JsonNode n) {

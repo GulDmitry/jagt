@@ -98,6 +98,7 @@ stateDiagram-v2
     %% data live deploy
     %% data agent live
     %% data git changed
+    %% data post drafted
     %% data stopped
     %% data repo requested
     %% data several repos

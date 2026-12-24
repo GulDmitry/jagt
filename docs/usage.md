@@ -64,6 +64,7 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 | `remove-repo <ticket> <project>` | close that repository's request on its host and take it out of the task; the primary and a deployed one stay |
 | `pause <ticket>` / `lift <ticket>` | stop everything of jagt on a started task to look at it, until you lift the stop (a stop jagt set lifts the same way; a repeated failure's lift starts the session on the next model of `agent.tiers`) |
 | `trust <ticket>` | adopt the git config or hooks jagt found changed |
+| `approve-post <ticket>` | send the tracker writes drafted for the task, offered only while one waits |
 | `done <ticket>` | close the task: session, worktree and state gone (the branch stays) |
 
 ### Global

@@ -776,7 +776,8 @@ public record ConfigFile(
       @With(AccessLevel.NONE) @Nullable String criteriaField,
       @With(AccessLevel.NONE) @Nullable Intake intake,
       @With(AccessLevel.NONE) @Nullable String mcpServer,
-      @With(AccessLevel.NONE) @Nullable Screen screen) {
+      @With(AccessLevel.NONE) @Nullable Screen screen,
+      @With(AccessLevel.NONE) @Nullable Map<String, Event> events) {
 
     private static final String FILE_WORKFLOW = "file";
 
@@ -794,6 +795,7 @@ public record ConfigFile(
           startStatus,
           doneStatus,
           everyMinutes,
+          null,
           null,
           null,
           null,
@@ -872,6 +874,11 @@ public record ConfigFile(
     /** {@code maxYours}: the open tasks waiting on the human past which intake starts none. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Intake(@Nullable Integer maxYours) {}
+
+    /** One event's write: the status to move to, the comment to add, and {@code draft|post}. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Event(
+        @Nullable String transition, @Nullable String comment, @Nullable String mode) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Screen(

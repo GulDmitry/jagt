@@ -13,6 +13,7 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [task-start](task-start/spec.md) | Holds how a task starts: its branch, worktree and plan gate; read it before changing what a start cuts or keeps. |
 | [statechart](statechart/spec.md) | Holds the statechart engine's contract, Harel and SCXML semantics; read it before changing the engine or a chart's rules. |
 | [task-stops](task-stops/spec.md) | Holds what stops a task suspected of looping and what ends the stop; read it before changing a stop or a lift. |
+| [tracker-events](tracker-events/spec.md) | Holds what jagt writes to the tracker as a task goes and how a person approves it; read it before adding a tracker event or a tracker write. |
 | [unattended-work](unattended-work/spec.md) | Holds what jagt does unasked, its polls and jobs; read it before adding a job or changing a cadence. |
 
 ## Attention

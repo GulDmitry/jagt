@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
+import dev.jagt.orchestrator.task.ticket.TrackerEvent;
+import dev.jagt.orchestrator.task.ticket.TrackerPost;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -56,6 +59,12 @@ class TaskReducerReplayProperties {
                 new Bookkeeping.FreshStartsSet(1, 500),
                 new Bookkeeping.BaseBranchSet("ABC-41"),
                 new Bookkeeping.UnverifiedAdded(List.of("lint")),
+                new Bookkeeping.TrackerPostKept(
+                    new TrackerPost(
+                        TrackerEvent.TAKEN,
+                        TrackerPost.State.DRAFT,
+                        new TrackerWrite("In Progress", "taken"))),
+                new Bookkeeping.TrackerPostMoved(TrackerEvent.TAKEN, TrackerPost.State.POSTED),
                 new Bookkeeping.PolledAt(700))
             .list()
             .ofMaxSize(10);
