@@ -3,6 +3,10 @@
     "lines": 100,
     "branches": 95
   },
+  "components/Dock.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/History.js": {
     "lines": 100,
     "branches": 80

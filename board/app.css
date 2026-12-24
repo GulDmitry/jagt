@@ -540,6 +540,20 @@ dialog form {
   background: var(--bg);
 }
 
+.dock.under {
+  position: static;
+  margin-top: 0;
+  flex: 0 0 100%;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
 .peek {
   font: 12px var(--mono);
   white-space: nowrap;

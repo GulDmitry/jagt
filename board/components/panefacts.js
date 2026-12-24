@@ -45,5 +45,10 @@ export const dockOf = (tab, card, shown, peek) => {
     line: lineOf(session, card, peek),
     named,
     off: held === false,
+    under: Boolean(card.task.asking),
   };
 };
+
+/** @param {import("../core/store.js").Task} task */
+export const optionsOf = (task) =>
+  (task.options || []).map((text) => ({ picked: text === task.pick, text }));

@@ -61,6 +61,13 @@ export const within = (node, selector) => {
 /** @param {Event} event @param {string} selector */
 export const closest = (event, selector) => within(event.target, selector);
 
+/** @param {HTMLElement | null} node */
+export const focusUnlessTyping = (node) => {
+  if (node && !document.activeElement?.matches("input, textarea, select")) {
+    node.focus();
+  }
+};
+
 /** @param {HTMLFormElement} form */
 export const submitButton = (form) => {
   const button = form.querySelector("button[type=submit]");

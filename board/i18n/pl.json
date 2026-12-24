@@ -114,6 +114,8 @@
   "say.send": "Wyślij",
   "say.run": "Uruchom",
   "say.none": "żadne okno jej nie trzyma",
+  "say.options": "odpowiedzi zaproponowane przez sesję",
+  "say.pick": "wybór sesji",
   "said.label": "sesja pracuje",
   "said.tip": "sesja pracuje; widok odświeży się, gdy odpowie",
   "report.silent": "jeszcze brak odpowiedzi — widok odświeży się, gdy się pojawi",

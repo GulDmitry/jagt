@@ -1,7 +1,7 @@
-import { Dock, Panel } from "./Panel.js";
 import { html, when } from "./html.js";
 import { Card } from "./Card.js";
-import { dockOf } from "./panefacts.js";
+import { Dock } from "./Dock.js";
+import { Panel } from "./Panel.js";
 import { t } from "../core/i18n.js";
 
 export const TABS = [
@@ -40,17 +40,22 @@ const Tab = ({ one, tab, fresh }) =>
   </button>`;
 
 /** @param {{ card: PaneCard, tab: string, shown: Shown, peek?: Peek, fresh?: boolean }} props */
-export const Pane = ({ card, tab, shown, peek = {}, fresh = false }) =>
-  html`<section id="pane" aria-label=${t("pane.label")}>
+export const Pane = ({ card, tab, shown, peek = {}, fresh = false }) => {
+  const dock = html`<${Dock}
+    key=${card.task.id}
+    card=${card}
+    tab=${tab}
+    shown=${/** @type {Window | null} */ (shown)}
+    peek=${peek}
+  />`;
+  const asking = Boolean(card.task.asking);
+  return html`<section id="pane" aria-label=${t("pane.label")}>
     <button class="back" data-back="">${t("pane.back")}</button>
-    <${Card} key=${card.task.id} ...${card} />
+    <${Card} key=${card.task.id} ...${card} below=${when(asking, dock)} />
     <div role="tablist" class="tabs">
       ${TABS.map((one) => html`<${Tab} one=${one} tab=${tab} fresh=${fresh} />`)}
     </div>
     <${Panel} card=${card} tab=${tab} shown=${shown} />
-    <${Dock}
-      key=${card.task.id}
-      task=${card.task}
-      ...${dockOf(tab, card, /** @type {Window | null} */ (shown), peek)}
-    />
+    ${when(!asking, dock)}
   </section>`;
+};

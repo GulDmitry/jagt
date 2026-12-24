@@ -141,7 +141,10 @@ class TaskViewTest {
             "handed",
             "kept",
             "coldAt",
-            "activity");
+            "activity",
+            "asking",
+            "options",
+            "pick");
   }
 
   @Test

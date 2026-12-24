@@ -1,12 +1,18 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -94,6 +100,65 @@ class BoardMessageLineTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .dock .say input"))
         .hasAttribute("placeholder", "no window holds it");
     assertThat(getPage().locator("#pane .dock .say button").first()).isDisabled();
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/the-message-line-stands-under-the-question")
+  void theMessageLineStandsUnderTheQuestionAndHoldsTheFocusWhenTheTaskNeedsInput() {
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.message("which retry budget").report(AgentReport.QUESTION))
+                .build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+
+    openBoard();
+
+    assertThat(getPage().locator("#pane article .dock .say input")).isFocused();
+    assertThat(getPage().locator("#pane .say")).hasCount(1);
+    assertThat(getPage().locator("#pane > .dock")).hasCount(0);
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/options-stand-as-chips-under-the-question")
+  void aChipFillsTheMessageLineWithItsAnswerAndSendsNothing() throws IOException {
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-1-alpha"));
+    Files.writeString(worktree.resolve("task_notes.md"), "option: 3\noption: 5\npick: 5\n");
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.message("which retry budget").report(AgentReport.QUESTION))
+                .build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+    openBoard();
+
+    assertThat(getPage().locator("#pane .options button")).hasCount(2);
+    assertThat(getPage().locator("#pane .options button.primary")).hasText("5");
+    getPage().locator("#pane .options button:not(.primary)").click();
+
+    assertThat(getPage().locator("#pane .dock .say input")).hasValue("3");
+    verify(getTyping(), never()).say(anyString(), anyString());
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-commit-sha-shows-nine-characters")
+  void aFullShaInTheQuestionShowsNineCharactersAndItsHoverHoldsItWhole() {
+    String sha = "0123456789abcdef0123456789abcdef01234567";
+    String question = "keep " + sha + " or drop it";
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.message(question).report(AgentReport.QUESTION))
+                .build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+
+    openBoard();
+
+    assertThat(getPage().locator("#pane article .detail span")).hasText("012345678");
+    assertThat(getPage().locator("#pane article .detail span")).hasAttribute("data-tip", sha);
   }
 
   @Test
