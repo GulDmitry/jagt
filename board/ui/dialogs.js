@@ -52,7 +52,6 @@ const redrawWith = (said) => {
   stopWaiting();
 };
 
-/** The board changed under an open report: read it again, and stop waiting once it says something new. */
 export const repaintReport = async () => {
   const read = openPath();
   if (!read) {
@@ -83,7 +82,6 @@ const refused = (error, mine) => {
   return false;
 };
 
-/** False when the report could not be read, the caller deciding what a failed read costs it. */
 /** @param {string} title @param {string} path @param {{ extra?: HTMLElement | null, about?: string | null, log?: boolean }} [options] */
 export const openReport = async (
   title,

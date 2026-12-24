@@ -29,6 +29,9 @@ export const listSection = html`<section aria-label="Task list">
       changed=${() => false} now=${MOMENT} keys=${keys}/></${State}>
     <${State} name="a row with no row verb"><${TaskList} groups=${grouped([{ ...second, actions: [] }], false)}
       selected="ABC-51" changed=${() => false} now=${MOMENT}/></${State}>
+    <${State} name="a row whose agent works ends in its last screen line"><${TaskList}
+      groups=${grouped([{ ...first, activity: "› npm test — 3 passed, 1 failed" }], false)}
+      selected="ABC-42" changed=${() => false} now=${MOMENT}/></${State}>
     <${State} name="several projects"><${TaskList} groups=${grouped(tasks, true)} selected="ABC-42"
       changed=${() => false} now=${MOMENT}/></${State}>
     <${State} name="the open task, overview"><${Pane} card=${overview} tab="overview" shown=${null}/></${State}>

@@ -6,22 +6,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
-import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.task.TaskViews;
+import dev.jagt.orchestrator.service.task.TestTaskViewsBuilder;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,17 +36,7 @@ class ReviewRepliesReportTest {
     state = stateService().withRoot(root).build();
     report =
         new ReviewRepliesReport(
-            new TaskViews(
-                state,
-                config,
-                new Rounds(
-                    config,
-                    _ -> false,
-                    new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
-                    _ -> null,
-                    new Checkers(new TaskChart(Composition.builtIn()))),
-                new FakeClock(),
-                new FlowRules(new TaskChart(Composition.builtIn()))),
+            TestTaskViewsBuilder.defaults().build(state, config, mock(SessionScreens.class)),
             state,
             new ReviewDrafts(config, mock(CodeHost.class)));
   }

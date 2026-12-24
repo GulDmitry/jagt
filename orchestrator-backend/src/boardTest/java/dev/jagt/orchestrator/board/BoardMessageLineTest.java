@@ -8,6 +8,7 @@ import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +36,28 @@ class BoardMessageLineTest extends BoardPageContext {
     assertThat(getPage().locator("#toasts .toast")).hasText("Said to the agent.");
     assertThat(getPage().locator("#pane .dock .say input")).hasValue("");
     verify(getTyping()).say("ABC-1", "use the fake clock");
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-row-shows-what-its-agent-does")
+  void theWorkingRowEndsItsSecondLineInTheSessionsLastScreenLineWithTheLineWholeInTheHover() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling\n> running tests\n\n"));
+    openBoard();
+
+    assertThat(getPage().locator("#tasks .row-facts .row-activity")).hasText("> running tests");
+    assertThat(getPage().locator("#tasks .row-facts .row-activity"))
+        .hasAttribute("data-tip", "> running tests");
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-row-shows-what-its-agent-does")
+  void aRowWhoseAgentDoesNotWorkShowsNoScreenLine() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.PLAN_PENDING).build());
+    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("> running tests"));
+    openBoard();
+
+    assertThat(getPage().locator("#tasks .row-activity")).hasCount(0);
   }
 
   @Test

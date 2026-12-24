@@ -677,6 +677,7 @@ components:
         detail: {type: string}
         detailKind: {type: string}
         waiting: {type: [string, 'null']}
+        activity: {type: [string, 'null']}
         unverified: {type: array, items: {type: string}}
         handed: {type: array, items: {type: string}}
         kept: {type: array, items: {type: string}}

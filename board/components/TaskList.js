@@ -1,14 +1,7 @@
-import { badgeClass, marked, statusClass } from "./facts.js";
 import { html, when } from "./html.js";
-import {
-  pickFacts,
-  quickClass,
-  rowClass,
-  shows,
-  stoppedLine,
-  tip,
-} from "./rows.js";
-import { duration } from "../core/format.js";
+import { pickFacts, quickClass, rowClass, shows, stoppedLine } from "./rows.js";
+import { RowFacts } from "./RowFacts.js";
+import { badgeClass } from "./facts.js";
 import { t } from "../core/i18n.js";
 
 export { grouped } from "./rows.js";
@@ -18,25 +11,6 @@ export { grouped } from "./rows.js";
  * @typedef {import("../core/store.js").Action} Action
  * @typedef {import("./rows.js").Group} Group
  */
-
-/** @param {{ task: CardTask, stopped: string | null, project?: boolean, now: number }} props */
-const RowFacts = ({ task, stopped, project, now }) =>
-  html`<span class="row-line row-facts">
-    <span
-      class=${statusClass(task, stopped)}
-      data-tip=${tip(task, stopped) || null}
-      >${task.statusLabel}${" "}
-      <span class="age">${duration(now - task.statusSince)}</span></span
-    >
-    ${when(project, html`<span>${task.project}</span>`)}
-    ${when(
-      marked(task),
-      html`<span
-        class=${`checks ${task.pipeline.toLowerCase()}`}
-        aria-hidden="true"
-      ></span>`,
-    )}
-  </span>`;
 
 /** @param {{ task: CardTask, selected: boolean, changed: boolean, stopped: string | null, project?: boolean, now: number }} props */
 const Pick = ({ task, selected, changed, stopped, project, now }) =>

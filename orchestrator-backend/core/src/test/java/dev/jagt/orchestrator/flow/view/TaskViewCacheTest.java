@@ -32,7 +32,7 @@ class TaskViewCacheTest {
                 Map.of("proj", "dev"))
             .withCache(Session.defaults().withMovedAt(1_000), Duration.ofHours(1));
 
-    assertThat(view.cache().coldAt()).isEqualTo(3_601_000);
+    assertThat(view.live().coldAt()).isEqualTo(3_601_000);
   }
 
   @Test
@@ -48,6 +48,6 @@ class TaskViewCacheTest {
                 Map.of("proj", "dev"))
             .withCache(Session.defaults().withMovedAt(1_000), Duration.ofHours(1));
 
-    assertThat(view.cache().coldAt()).isZero();
+    assertThat(view.live().coldAt()).isZero();
   }
 }

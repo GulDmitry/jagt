@@ -140,7 +140,8 @@ class TaskViewTest {
             "repliesWrittenAt",
             "handed",
             "kept",
-            "coldAt");
+            "coldAt",
+            "activity");
   }
 
   @Test

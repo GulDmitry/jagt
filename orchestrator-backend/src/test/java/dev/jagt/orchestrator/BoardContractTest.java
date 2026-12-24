@@ -83,7 +83,7 @@ class BoardContractTest {
                 true,
                 List.of(new PartView("p1", "demo", PartRun.State.RUNNING))),
             new TaskView.Rights(List.of("replan"), List.of("plan")),
-            new TaskView.Cache(7L));
+            new TaskView.Live(7L, "Reading the spec"));
 
     String json = new JsonMapper().writeValueAsString(view);
 

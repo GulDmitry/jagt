@@ -94,7 +94,6 @@ export const read = async () => {
   }
 };
 
-/** Reads the typed path as it settles; `own()` names the project being edited, whose own key is not a clash. */
 /** @param {() => string | null} own */
 export const watchPath = (own) => {
   state.own = own;

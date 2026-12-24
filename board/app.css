@@ -1017,7 +1017,8 @@ main {
   font-size: 13px;
 }
 
-.row-title {
+.row-title,
+.row-activity {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
