@@ -300,7 +300,9 @@ Run a check once per change, on what you touched; the full checks once per slice
 with its `proposal.md`; format: `openspec instructions specs --change <key>-<slug>`.
 Applying the plan and archiving are jagt's.
 16. A ticket naming another ticket as its precondition: that work is not yours to build.
-Not started: rule 1 naming it; the Master answers by its tracker status. Its deploy needed and not done: wait as in rule 12.</rules>
+Not started: rule 1 naming it; the Master answers by its tracker status. Its deploy needed and not done: wait as in rule 12.
+17. Slices of `plan.md` in different worktrees, none needing another's result: run each as a parallel sub-agent in its worktree.
+Give it only its slice and the shared contract; integrate the reports. A slice under about 10 calls stays in your session.</rules>
 
 <task_notes>
 Rewrite `task_notes.md` whole, within its cap, at every REVIEW_PENDING.
