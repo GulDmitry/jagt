@@ -68,17 +68,23 @@ public final class DashboardLine {
         .of(task, task.standing().message(), usableRequestLink, held);
   }
 
+  /** Whether the line reads NEEDS INPUT: a question stands on a task still open. */
+  static boolean asking(TaskState task) {
+    return !task.gate().gitStateChanged()
+        && task.standing().report().asks()
+        && task.standing().status() != TaskStatus.DONE;
+  }
+
   private static @Nullable Line outranking(TaskState task) {
     if (task.gate().gitStateChanged()) {
       return new Line(
           Kind.YOURS, "NEEDS YOU: " + Objects.requireNonNull(task.gate().gitTrust()).changed());
     }
-    AgentReport report = task.standing().report();
     // A question OUTRANKS every other line and is reachable from every status — an agent may ask
     // without
     // moving its task.
-    if (report.asks() && task.standing().status() != TaskStatus.DONE) {
-      return needsInput(report, task.standing().message());
+    if (asking(task)) {
+      return needsInput(task.standing().report(), task.standing().message());
     }
     Optional<PartRun> asking =
         task.gate().parts().stream().filter(part -> part.asks() != null).findFirst();

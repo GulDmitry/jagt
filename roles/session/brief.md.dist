@@ -227,7 +227,7 @@ from them rather than starting the task over.
 ## context
 
 <rules>
-1. ASKING IS STOPPING. Write under `question:` in task_notes.md the options, each one's cost, your pick;
+1. ASKING IS STOPPING. Write under `question:` in task_notes.md `option: <answer> — <cost>` per option, then `pick: <answer>`;
 report one `outcome=question` per round, however many; end your turn.
 Finish unblocked slices first.
 A reversible choice inside the plan is yours: take it, name it on `OPEN QUESTIONS:`.

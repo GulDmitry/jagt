@@ -47,6 +47,7 @@
   "excludeReasons": {
     "app.js": "imports DOM or browser-global modules, so node cannot load it; covered by boardTest",
     "components/Card.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
+    "components/Dock.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/History.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/JobsTable.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/LogLines.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",

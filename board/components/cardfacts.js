@@ -133,3 +133,18 @@ const cacheLines = (task, at) => {
 /** @param {CardTask} task @param {number} [at] */
 export const badgeTip = (task, at = now()) =>
   [task.hint, ...cacheLines(task, at), ...stopLines(task)].join("\n");
+
+const SHA = /\b[0-9a-f]{40}\b/gu;
+const AFTER_NINTH = /(?<=^.{9}).+/u;
+
+/** @param {string} text @returns {{ full: string, text: string }[]} */
+export const shaParts = (text) => {
+  const shas = text.match(SHA) || [];
+  return text
+    .split(SHA)
+    .flatMap((part, at) => [
+      { full: "", text: part },
+      { full: shas[at] || "", text: (shas[at] || "").replace(AFTER_NINTH, "") },
+    ])
+    .filter((part) => part.text);
+};

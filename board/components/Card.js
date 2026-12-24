@@ -4,6 +4,7 @@ import {
   bothNames,
   detailClass,
   flagTexts,
+  shaParts,
   titleLines,
 } from "./cardfacts.js";
 import { html, when } from "./html.js";
@@ -69,7 +70,13 @@ const Heading = ({ task, flagged }) =>
     </div>
   </div>`;
 
-/** @param {{ task: CardTask, manyProjects: boolean, flagged: boolean, blocked: Set<string>, quiet?: Map<string, string>, now: number }} props */
+/** @param {{ text: string }} props */
+const Question = ({ text }) =>
+  shaParts(text).map(({ full, text: part }) =>
+    when(full, html`<span data-tip=${full}>${part}</span>`, part),
+  );
+
+/** @param {{ task: CardTask, manyProjects: boolean, flagged: boolean, blocked: Set<string>, quiet?: Map<string, string>, now: number, below?: unknown }} props */
 export const Card = ({
   task,
   manyProjects,
@@ -77,11 +84,14 @@ export const Card = ({
   blocked,
   quiet = new Map(),
   now,
+  below = null,
 }) => {
   const owner = task.owner.toLowerCase();
   const detail = when(
     task.detail,
-    html`<div class=${detailClass(task)}>${task.detail}</div>`,
+    html`<div class=${detailClass(task)}>
+      <${Question} text=${task.detail} />
+    </div>`,
   );
   return html`<article
     class=${when(task.attention === "OPTIONAL", `${owner} optional`, owner)}
@@ -91,7 +101,7 @@ export const Card = ({
     <${CardTop} task=${task} />
     <${Heading} task=${task} flagged=${flagged} />
     <${Meta} task=${task} manyProjects=${manyProjects} now=${now} />
-    ${detail}
+    ${detail} ${below}
     <${Actions} task=${task} blocked=${blocked} quiet=${quiet} />
   </article>`;
 };

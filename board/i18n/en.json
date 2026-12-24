@@ -159,6 +159,8 @@
   "say.send": "Send",
   "say.run": "Run",
   "say.none": "no window holds it",
+  "say.options": "answers the session offered",
+  "say.pick": "the session's pick",
   "said.label": "the session is working",
   "said.tip": "the session is working; this repaints when it answers",
   "report.silent": "nothing said back yet — this repaints when it is",

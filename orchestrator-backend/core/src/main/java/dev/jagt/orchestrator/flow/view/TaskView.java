@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.plan.NoteChoices;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -58,28 +59,23 @@ public record TaskView(
    */
   public TaskView showingColdAt(long coldAt) {
     long kept = owner() == Owner.YOU ? coldAt : 0;
-    return new TaskView(
-        identity,
-        standing,
-        asking,
-        request,
-        replies,
-        delivery,
-        rights,
-        new Live(kept, live.activity()));
+    return withLive(new Live(kept, live.activity(), live.asking(), live.options(), live.pick()));
   }
 
   /** This view with the last screen line of its working agent. */
   public TaskView withActivity(@Nullable String line) {
-    return new TaskView(
-        identity,
-        standing,
-        asking,
-        request,
-        replies,
-        delivery,
-        rights,
-        new Live(live.coldAt(), line));
+    return withLive(new Live(live.coldAt(), line, live.asking(), live.options(), live.pick()));
+  }
+
+  /** This view with the options the session offered, kept only where the move is the human's. */
+  public TaskView withChoices(NoteChoices choices) {
+    NoteChoices kept = owner() == Owner.YOU ? choices : NoteChoices.NONE;
+    return withLive(
+        new Live(live.coldAt(), live.activity(), live.asking(), kept.options(), kept.pick()));
+  }
+
+  private TaskView withLive(Live next) {
+    return new TaskView(identity, standing, asking, request, replies, delivery, rights, next);
   }
 
   public String id() {
@@ -292,7 +288,8 @@ public record TaskView(
             deployed,
             PartView.of(task)),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
-        new Live(0, null));
+        new Live(
+            0, null, move.owner() == Owner.YOU && DashboardLine.asking(task), List.of(), null));
   }
 
   private static List<Step> stepsOf(TaskState task) {
@@ -414,7 +411,13 @@ public record TaskView(
       // nothing.
       long coldAt,
       // The last non-blank line of the session's screen while its agent works; null otherwise.
-      @Nullable String activity) {}
+      @Nullable String activity,
+      // Whether the session questions the human and the move is theirs: the message line stands
+      // under the question.
+      boolean asking,
+      // The answers the session wrote in its notes for that question, and the one it picked.
+      List<String> options,
+      @Nullable String pick) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.
