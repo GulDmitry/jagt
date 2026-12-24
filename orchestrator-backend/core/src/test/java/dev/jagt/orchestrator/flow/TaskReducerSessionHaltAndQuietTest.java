@@ -52,7 +52,7 @@ class TaskReducerSessionHaltAndQuietTest {
             .turns()
             .signed(
                 tooled,
-                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null, null),
                 9_000);
 
     assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.WORKING);
@@ -114,7 +114,7 @@ class TaskReducerSessionHaltAndQuietTest {
             .turns()
             .signed(
                 idle,
-                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null, null),
                 9_000);
 
     assertThat(Liveness.phase(quiet.work().session())).isEqualTo(SessionPhase.QUIET);
@@ -141,21 +141,21 @@ class TaskReducerSessionHaltAndQuietTest {
             .turns()
             .signed(
                 fresh,
-                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null, null),
                 9_000);
     TaskState second =
         REDUCER
             .turns()
             .signed(
                 first,
-                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null, null),
                 12_000);
     TaskState third =
         REDUCER
             .turns()
             .signed(
                 second,
-                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null, null),
                 14_000);
 
     assertThat(first.work().session().quietSince()).isZero();

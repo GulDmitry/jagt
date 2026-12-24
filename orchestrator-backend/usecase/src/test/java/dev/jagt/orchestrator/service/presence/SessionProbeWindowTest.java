@@ -42,7 +42,13 @@ class SessionProbeWindowTest {
     assertThat(read)
         .isEqualTo(
             new SessionSign.Read(
-                Session.Window.State.DEAD_SHELL, 0, 0, 9_900_000L, 300_000, "Error: bad config"));
+                Session.Window.State.DEAD_SHELL,
+                0,
+                0,
+                9_900_000L,
+                300_000,
+                "Error: bad config",
+                null));
   }
 
   static Stream<Arguments> windowsWithNoWords() {

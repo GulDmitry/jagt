@@ -1,8 +1,11 @@
 package dev.jagt.orchestrator.adapter.tmux.host;
 
+import dev.jagt.orchestrator.adapter.process.CommandsInFlight;
 import dev.jagt.orchestrator.adapter.terminal.ExitedWindow;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.session.Session;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -74,6 +77,16 @@ public class TmuxWindowScreen implements WindowScreen {
           .findWindow(session, taskId)
           .map(window -> window.activitySeconds() * 1000L)
           .orElse(0L);
+    }
+  }
+
+  @Override
+  public Optional<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
+    synchronized (sessions.lock()) {
+      return sessions
+          .findWindow(session, taskId)
+          .flatMap(window ->
+              CommandsInFlight.under(List.of(Long.parseLong(window.panePid())), sinceMillis));
     }
   }
 

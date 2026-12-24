@@ -41,6 +41,7 @@ orchestrator:
     notesEvery: 30m
     submitWait: 700ms
     draftPoll: 1s
+    commandHang: 1h
     probeSeconds: 600
     sandbox:
       enabled: false

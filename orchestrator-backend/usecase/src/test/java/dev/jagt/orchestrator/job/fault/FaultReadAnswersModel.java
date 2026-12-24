@@ -44,7 +44,7 @@ final class FaultReadAnswersModel {
     long now = scene.clock().millis();
     long seen = window.quietSince() == 0 ? now : window.quietSince();
     return new SessionSign.Read(
-        window.state(), seen, seen, task.standing().lastActiveAt(), staleMs, null);
+        window.state(), seen, seen, task.standing().lastActiveAt(), staleMs, null, null);
   }
 
   Optional<FinishedTask> composed() {

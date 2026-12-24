@@ -54,6 +54,6 @@ public final class HerdrHostWorldModel {
             sessions,
             new AgentWindowCommands(agentRuntime, new CliDrivers(List.of())),
             new HerdrProjectViews(api, sessions, panes));
-    screen = new HerdrWindowScreen(sessions, panes);
+    screen = new HerdrWindowScreen(sessions, panes, api);
   }
 }

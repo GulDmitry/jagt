@@ -46,7 +46,8 @@ public final class WatchdogWorldModel {
 
   public void readsAsUnread() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenReturn(new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 1_000, 300_000, null));
+        .thenReturn(
+            new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 1_000, 300_000, null, null));
   }
 
   public void signed(String taskId, SessionSign sign, long at) {

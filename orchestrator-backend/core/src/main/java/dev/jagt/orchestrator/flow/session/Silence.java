@@ -82,6 +82,14 @@ public final class Silence {
     return silentSince(task) > 0;
   }
 
+  private static String quietWhileRunning(Session session) {
+    Session.Command command = session.command();
+    return command == null
+        ? "no sign of life, process running"
+        : "%s has run %d min with no sign of life"
+            .formatted(command.executable(), (session.quietSince() - command.startedAt()) / 60_000);
+  }
+
   /**
    * The words a human is owed for the silence, or null where the session said nothing and the
    * surface speaks for itself.
@@ -94,7 +102,7 @@ public final class Silence {
     }
     boolean running = Boolean.TRUE.equals(session.alive());
     if (halt == null) {
-      return running ? "no sign of life, process running" : null;
+      return running ? quietWhileRunning(session) : null;
     }
     String cause = halt.cause();
     return switch (halt.kind()) {

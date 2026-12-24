@@ -32,7 +32,7 @@ public record Session(
     @With @JsonUnwrapped Start start) {
 
   public static Session defaults() {
-    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null, 0, 0));
+    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null, 0, 0, null));
   }
 
   public boolean hasStampedAsk() {
@@ -45,6 +45,15 @@ public record Session(
 
   public @Nullable Window window() {
     return start.window();
+  }
+
+  /** The command the agent ran as the last read found it; null while it ran none. */
+  public @Nullable Command command() {
+    return start.command();
+  }
+
+  public Session withCommand(@Nullable Command command) {
+    return withStart(start.withCommand(command));
   }
 
   public Session withGeneration(int generation) {
@@ -154,7 +163,7 @@ public record Session(
 
   /**
    * Which start of the session this is, what the last read of its window made of it, the model tier
-   * it runs on and the CLI it runs in.
+   * it runs on, the CLI it runs in and the command it was running.
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -168,7 +177,12 @@ public record Session(
       @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
           int freshStarts,
       @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
-          long freshStartAt) {}
+          long freshStartAt,
+      @Nullable Command command) {}
+
+  /** A tool in flight: the executable only, never its arguments, and its start in epoch millis. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Command(String executable, long startedAt) {}
 
   /** The index of the rung in {@code agent.tiers}, and the model that rung ran. */
   @JsonIgnoreProperties(ignoreUnknown = true)

@@ -230,8 +230,10 @@ class TaskChartRegionsTest {
   }
 
   static Stream<Arguments> sessionEdges() {
-    SessionSign.Read running = new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null);
-    SessionSign.Read dead = new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 0, null);
+    SessionSign.Read running =
+        new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null, null);
+    SessionSign.Read dead =
+        new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 0, null, null);
     return Stream.of(
         arguments("NONE", new SessionSign.WorkStarted(), "WORKING"),
         arguments("QUIET", new SessionSign.Called(), "WORKING"),

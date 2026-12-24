@@ -70,7 +70,8 @@ class WatchdogServiceInProgressSilenceTest {
   @Test
   void namesTheRunningProcessInTheQuietOfSessionThatMovedNothingWhileItsWindowRuns() {
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
-        .thenReturn(new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 1_000, 300_000, null));
+        .thenReturn(
+            new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 1_000, 300_000, null, null));
 
     world.getWatchdog().run();
 

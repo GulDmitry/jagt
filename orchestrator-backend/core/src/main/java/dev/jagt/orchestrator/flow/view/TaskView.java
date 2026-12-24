@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.plan.NoteChoices;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -129,10 +130,18 @@ public record TaskView(
     if (round.arbiterReading() || StopHold.of(task, round.arbiter()) == StopHold.ARBITER) {
       return "master review";
     }
+    if (task.standing().status() == TaskStatus.IN_PROGRESS && commandInFlight(task)) {
+      return "agent working, running a command";
+    }
     return task.placement().requestsMerged()
             && HandOverStatuses.awaitsApproval(task.standing().status())
         ? "merged"
         : task.standing().status().label();
+  }
+
+  private static boolean commandInFlight(TaskState task) {
+    Session session = task.work().session();
+    return session.command() != null && session.quietSince() == 0 && session.halt() == null;
   }
 
   public Map<String, String> confirmations() {
