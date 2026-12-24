@@ -91,6 +91,25 @@ public class HerdrTaskWindows implements TaskWindows {
   }
 
   @Override
+  public void reportTaskState(String session, String taskId, String status, String move) {
+    synchronized (sessions.lock()) {
+      try {
+        sessions
+            .find(session, taskId)
+            .ifPresent(window -> sessions.windows().report(session, window, status, move));
+      } catch (IllegalStateException failed) {
+        log.atWarn()
+            .setMessage("task state report failed")
+            .addKeyValue("task", taskId)
+            .addKeyValue("cause", OneLine.clipped(Causes.of(failed)))
+            .addKeyValue("effect", "the sidebar keeps the last state")
+            .setCause(failed)
+            .log();
+      }
+    }
+  }
+
+  @Override
   public int killTaskWindows(String session, String taskId) {
     synchronized (sessions.lock()) {
       int closed = sessions.closeWindows(session, taskId);

@@ -79,4 +79,18 @@ class HerdrHomeTest {
         .contains("[ui.sidebar.spaces]");
     assertThat(herdr.resolve("config.toml")).hasContent("theme = \"mine\"\n");
   }
+
+  @Test
+  @Tag("scenario:session-host/the-shipped-config-names-the-tokens")
+  void shippedAgentRowShowsTheStatusAndMoveTokens(@TempDir Path folder) throws IOException {
+    Path herdr = Files.createDirectories(folder.resolve("herdr"));
+    HerdrHome home =
+        new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", herdr.toString()));
+
+    home.writeConfig();
+
+    assertThat(herdr.resolve("jagt-config.toml"))
+        .content()
+        .contains("[\"$jagt_status\", \"$jagt_move\"]");
+  }
 }

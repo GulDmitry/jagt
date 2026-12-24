@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.Getter;
 
 @Getter
@@ -11,6 +13,7 @@ final class PaneModel {
   private boolean launched;
   private boolean agentRunning;
   private String unechoed = "";
+  private final Map<String, String> tokens = new LinkedHashMap<>();
 
   PaneModel(String id, String tabId) {
     this.id = id;
@@ -28,6 +31,10 @@ final class PaneModel {
 
   void append(String text) {
     screen = screen + text;
+  }
+
+  void report(Map<String, String> reported) {
+    tokens.putAll(reported);
   }
 
   void hold(String text) {
