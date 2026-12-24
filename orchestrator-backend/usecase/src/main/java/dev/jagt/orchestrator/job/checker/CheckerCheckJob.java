@@ -92,7 +92,8 @@ public class CheckerCheckJob implements TaskJob {
         reads.check(taskId, step, digest, prompts.accept(taskId, worktree, sha, acceptance, step));
     AcceptanceVerdict verdict =
         answer.facts().orElse(AcceptanceVerdict.failed(sha, answer.failure()));
-    records.put(taskId, digest, sha, outcomes.apply(taskId, task, verdict));
+    records.put(
+        taskId, digest, sha, outcomes.apply(taskId, task, verdict), verdict.flows().environment());
   }
 
   /**

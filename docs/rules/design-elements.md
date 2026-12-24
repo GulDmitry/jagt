@@ -20,6 +20,8 @@
 - `button.again` `↻` after its label, `--ok` border (a ring on the primary): it ran and what it did is live.
 - `button.quiet` dashed `--muted` — pressed and changed nothing; ends when the card moves or it is pressed again.
 - dotted underline — `a.id`, `a.mr-age`, `a.task-link`: the text opens something.
+- `.result` chip, `<glyph> <role>` — a role's result on the deploy tip: `.passed` ✓ `--ok`, `.not-met` ✗ `--muted`,
+  `.asks` ? `--you`, `.failed` ! `--danger`.
 - `.checks`, 9px — `.green` a filled disc, `.red` a filled square, `.running` a hollow ring carrying the board's one
   `@keyframes` (`prefers-reduced-motion` safe); hollow means waiting everywhere, a said line or a retry pending.
 - `✓` on `.mr-age.approved`, or `.tick` closing `.repos`: approved.

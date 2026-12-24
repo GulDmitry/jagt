@@ -54,7 +54,7 @@ class CheckerDeclineJobTest {
   void readsTheSessionsReasonBackToAcceptanceOnceItRepliedToTheRound() {
     AcceptanceDecline accepted = new AcceptanceDecline("proj@0123456789abcdef", "", "");
     when(reader.decline(any(), any(), any(), any())).thenReturn(answer().of(accepted));
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET, "");
 
     job.run(
         "ABC-42",
@@ -70,7 +70,7 @@ class CheckerDeclineJobTest {
 
   @Test
   void readsNothingBeforeTheSessionRepliedToTheRound() {
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET, "");
 
     job.run(
         "ABC-42",
@@ -84,7 +84,7 @@ class CheckerDeclineJobTest {
 
   @Test
   void readsNothingOnceTheDisputeWentToTheHuman() {
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.ESCALATED);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.ESCALATED, "");
 
     job.run(
         "ABC-42",
@@ -103,7 +103,7 @@ class CheckerDeclineJobTest {
     AcceptanceDecline disputed =
         new AcceptanceDecline("proj@0123456789abcdef", "", "still unsorted");
     when(reader.decline(any(), any(), any(), any())).thenReturn(answer().of(disputed));
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.DISPUTED);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.DISPUTED, "");
 
     job.run(
         "ABC-42",
@@ -121,7 +121,7 @@ class CheckerDeclineJobTest {
   void readsTheDeclineAgainAfterRestartDuringItsRead() {
     AcceptanceDecline accepted = new AcceptanceDecline("proj@0123456789abcdef", "", "");
     when(reader.decline(any(), any(), any(), any())).thenReturn(answer().of(accepted));
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET);
+    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET, "");
     TaskState reading =
         taskReducer()
             .build()

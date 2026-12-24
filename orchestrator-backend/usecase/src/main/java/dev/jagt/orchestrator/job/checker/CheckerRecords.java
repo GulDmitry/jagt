@@ -58,10 +58,11 @@ public class CheckerRecords {
     }
   }
 
-  public synchronized void put(String taskId, String digest, String sha, AcceptanceEnding ending) {
+  public synchronized void put(
+      String taskId, String digest, String sha, AcceptanceEnding ending, String url) {
     Map<String, Entry> kept = all();
     kept.remove(taskId);
-    kept.put(taskId, new Entry(digest, sha, ending, clock.millis()));
+    kept.put(taskId, new Entry(digest, sha, ending, clock.millis(), url));
     write(kept);
   }
 
@@ -70,17 +71,7 @@ public class CheckerRecords {
       AtomicFiles.write(
           file(),
           kept.entrySet().stream()
-              .map(entry ->
-                  entry.getKey()
-                      + TAB
-                      + entry.getValue().digest()
-                      + TAB
-                      + entry.getValue().sha()
-                      + TAB
-                      + entry.getValue().ending()
-                      + TAB
-                      + entry.getValue().at()
-                      + "\n")
+              .map(entry -> line(entry.getKey(), entry.getValue()))
               .collect(Collectors.joining()));
     } catch (IOException unwritten) {
       log.atWarn()
@@ -91,19 +82,36 @@ public class CheckerRecords {
     }
   }
 
+  private static String line(String taskId, Entry record) {
+    return String.join(
+            TAB,
+            taskId,
+            record.digest(),
+            record.sha(),
+            String.valueOf(record.ending()),
+            String.valueOf(record.at()),
+            record.url())
+        + "\n";
+  }
+
   private Map<String, Entry> all() {
     Map<String, Entry> read = new LinkedHashMap<>();
     for (String line : lines()) {
-      String[] part = line.split(TAB, 0);
-      if (part.length == FIELDS) {
-        read.put(part[0], entry(part[1], part[2], part[3], part[4]));
+      List<String> part = List.of(line.split(TAB, -1));
+      if (part.size() == FIELDS || part.size() == FIELDS + 1) {
+        read.put(part.get(0), entry(part));
       }
     }
     return read;
   }
 
-  private static Entry entry(String first, String second, String ending, String at) {
-    return new Entry(first, second, AcceptanceEnding.valueOf(ending), Long.parseLong(at));
+  private static Entry entry(List<String> part) {
+    return new Entry(
+        part.get(1),
+        part.get(2),
+        AcceptanceEnding.valueOf(part.get(3)),
+        Long.parseLong(part.get(4)),
+        part.size() > FIELDS ? part.get(FIELDS) : "");
   }
 
   private Path file() {
@@ -128,6 +136,10 @@ public class CheckerRecords {
     }
   }
 
-  /** {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended. */
-  public record Entry(String digest, String sha, AcceptanceEnding ending, long at) {}
+  /**
+   * {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended,
+   * {@code url} the environment it read, blank where none was named. A file written before the url
+   * was kept has five fields.
+   */
+  public record Entry(String digest, String sha, AcceptanceEnding ending, long at, String url) {}
 }

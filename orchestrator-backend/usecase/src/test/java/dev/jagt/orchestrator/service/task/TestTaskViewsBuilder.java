@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.session.SessionRoles;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import lombok.With;
 
 @With
@@ -37,7 +38,8 @@ public record TestTaskViewsBuilder(boolean scenariosReady, SessionRoles roles) {
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             screens,
-            roles),
+            roles,
+            (_, _) -> List.of()),
         Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

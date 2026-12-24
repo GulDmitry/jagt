@@ -82,11 +82,6 @@ public record Work(
         && deployment.askedDigest().equals(roleOrNone(role).roundDigest());
   }
 
-  /** The role passed the change now live: its record names the tips it checked. */
-  public boolean passedBy(Standing standing, String role) {
-    return standing.status().checkedWhereItLanded() && passedOnTips(role);
-  }
-
   /** The conflict the task stands in now, as its deployment records it. */
   public Optional<Conflict> currentConflict(Standing standing) {
     return standing.status().deployConflicted()

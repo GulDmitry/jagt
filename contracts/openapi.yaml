@@ -699,6 +699,16 @@ components:
         repos: {type: array, items: {$ref: '#/components/schemas/TaskRepo'}}
         deployed: {type: boolean}
         parts: {type: array, items: {type: string}}
+        roleResults: {type: array, items: {$ref: '#/components/schemas/TaskRoleResult'}}
+    TaskRoleResult:
+      type: object
+      required: [role, ending, sha, url, at]
+      properties:
+        role: {type: string}
+        ending: {enum: [PASSED, NOT_MET, UNPROVABLE, FAILED]}
+        sha: {type: string}
+        url: {type: string}
+        at: {type: integer}
     TaskStep:
       type: object
       required: [status, label, at]
