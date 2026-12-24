@@ -79,6 +79,11 @@ const markRows = () => [
     aged("status live", "done", "3d"),
     aged("status paused", "‖ paused", "2m"),
   ),
+  row(
+    "withheld",
+    span("status", "approved ⊘"),
+    make("button", "withheld", "Ship"),
+  ),
   row("overflow", overflowMark()),
   row(
     "deployed",

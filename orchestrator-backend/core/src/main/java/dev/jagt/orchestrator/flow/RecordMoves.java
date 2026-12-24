@@ -35,6 +35,10 @@ public final class RecordMoves {
     return engine.step(task, new Bookkeeping.TrackerPostMoved(event, state));
   }
 
+  public TaskState withholdingSet(TaskState task, String action, boolean withheld) {
+    return engine.step(task, new Bookkeeping.WithholdingSet(action, withheld));
+  }
+
   public TaskState polledAt(TaskState task, long at) {
     return engine.step(task, new Bookkeeping.PolledAt(at));
   }

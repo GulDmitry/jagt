@@ -65,6 +65,7 @@ class TaskReducerReplayProperties {
                         TrackerPost.State.DRAFT,
                         new TrackerWrite("In Progress", "taken"))),
                 new Bookkeeping.TrackerPostMoved(TrackerEvent.TAKEN, TrackerPost.State.POSTED),
+                new Bookkeeping.WithholdingSet("deploy", true),
                 new Bookkeeping.PolledAt(700))
             .list()
             .ofMaxSize(10);

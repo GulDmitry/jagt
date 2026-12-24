@@ -15,6 +15,8 @@
   [spec](../../openspec/specs/deploy-on-approval/spec.md#requirement-an-approved-request-deploys-itself-when-deployonapproval-is-on)
 - **Require approval** — Deploy is offered only on an approved request, never a reviewed one. Key: `deploy.requireApproval`, off by default.
   [spec](../../openspec/specs/deploy-on-approval/spec.md)
+- **Withhold an action** — A human keeps `deploy` from one task: its verb, the Master and `deploy.onApproval` are all refused until released.
+  [spec](../../openspec/specs/deploy-on-approval/spec.md#requirement-a-tasks-withheld-action-is-refused-on-every-path)
 - **More checkers** — A folder `roles/<id>/role.yml` declaring `jobs: true` runs its own check at deploy beside acceptance.
   [spec](../../openspec/specs/acceptance/spec.md#requirement-a-checker-declares-its-jobs-and-its-read-steps)
 - **Acceptance workspace** — Acceptance keeps scenarios in its own folder, laid out as `role.yml` maps it, writes only there,
