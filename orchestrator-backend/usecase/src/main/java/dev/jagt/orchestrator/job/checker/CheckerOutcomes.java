@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
@@ -18,6 +19,7 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,20 +38,22 @@ public class CheckerOutcomes {
   private final StopDoors doors;
   private final StateService state;
 
-  private boolean stands(String taskId, String sha) {
-    return state
-        .task(taskId)
-        .map(taskState -> taskState.work().deployment())
-        .filter(deployment -> deployment.live() && deployment.tips().equals(sha))
-        .isPresent();
-  }
-
   /**
-   * A task closed while acceptance read is gone, and its verdict is refused at the door; any other
-   * is a deploy moved on.
+   * Where {@code sha} is no longer the deploy's tip: a task closed while acceptance read is gone,
+   * and its verdict is refused at the door; any other is a deploy moved on.
    */
-  private AcceptanceEnding notStanding(String taskId) {
-    return state.task(taskId).isEmpty() ? AcceptanceEnding.GONE : AcceptanceEnding.DROPPED;
+  private Optional<AcceptanceEnding> notStanding(String taskId, String sha) {
+    boolean stands =
+        state
+            .task(taskId)
+            .map(taskState -> taskState.work().deployment())
+            .filter(deployment -> deployment.live() && deployment.tips().equals(sha))
+            .isPresent();
+    if (stands) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        state.task(taskId).isEmpty() ? AcceptanceEnding.GONE : AcceptanceEnding.DROPPED);
   }
 
   /**
@@ -59,11 +63,17 @@ public class CheckerOutcomes {
    */
   public AcceptanceEnding declined(
       String taskId, AcceptanceDecline decline, boolean disputedBefore) {
-    if (!stands(taskId, decline.sha())) {
-      return notStanding(taskId);
-    }
+    AcceptanceEnding ending =
+        notStanding(taskId, decline.sha())
+            .orElseGet(() -> settled(taskId, decline, disputedBefore));
+    AcceptanceEnded.of(taskId, decline, ending).log();
+    return ending;
+  }
+
+  private AcceptanceEnding settled(
+      String taskId, AcceptanceDecline decline, boolean disputedBefore) {
     if (!decline.failure().isBlank()) {
-      doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, decline.failure());
+      failed(taskId, decline.failure());
       return AcceptanceEnding.FAILED;
     }
     if (decline.dispute().isBlank()) {
@@ -75,18 +85,12 @@ public class CheckerOutcomes {
             + ":\n"
             + decline.dispute();
     reports.ask(taskId, disputedBefore ? AgentReport.PERMISSION : AgentReport.QUESTION, said);
-    log.atInfo()
-        .setMessage("acceptance disputes")
-        .addKeyValue("task", taskId)
-        .addKeyValue("again", disputedBefore)
-        .log();
     return disputedBefore ? AcceptanceEnding.ESCALATED : AcceptanceEnding.DISPUTED;
   }
 
   /** A verdict on a sha no longer the deploy's tip is dropped, whatever it found. */
   public AcceptanceEnding apply(String taskId, TaskState task, AcceptanceVerdict verdict) {
-    AcceptanceEnding ending =
-        stands(taskId, verdict.sha()) ? verdict.ending() : notStanding(taskId);
+    AcceptanceEnding ending = notStanding(taskId, verdict.sha()).orElseGet(verdict::ending);
     switch (ending) {
       case PASSED ->
           state.reduce(
@@ -94,15 +98,15 @@ public class CheckerOutcomes {
               (reducer, current) ->
                   reducer.deploys().checkerPassed(current, role.id(), verdict.sha()));
       case NOT_MET -> notMet(taskId, task, verdict);
-      case UNPROVABLE -> unprovable(taskId, verdict);
-      case FAILED -> failed(taskId, verdict);
-      default ->
-          log.atInfo()
-              .setMessage("acceptance verdict kept")
-              .addKeyValue("task", taskId)
-              .addKeyValue("ending", ending)
-              .log();
+      case UNPROVABLE ->
+          reports.ask(
+              taskId,
+              AgentReport.QUESTION,
+              AcceptanceQuestion.PREFIX + verdict.sha() + ":\n" + verdict.asked());
+      case FAILED -> failed(taskId, verdict.failure());
+      default -> {}
     }
+    AcceptanceEnded.of(taskId, verdict, ending).log();
     return ending;
   }
 
@@ -154,28 +158,6 @@ public class CheckerOutcomes {
     }
   }
 
-  private void unprovable(String taskId, AcceptanceVerdict verdict) {
-    String said =
-        verdict.question().isBlank()
-            ? verdict.rows().stream()
-                .filter(row -> row.status() != AcceptanceVerdict.Status.MET)
-                .map(AcceptanceVerdict.Row::line)
-                .collect(Collectors.joining("\n"))
-            : verdict.question();
-    reports.ask(
-        taskId,
-        AgentReport.QUESTION,
-        AcceptanceQuestion.PREFIX
-            + verdict.sha()
-            + ":\n"
-            + (said.isBlank() ? "the check named no criterion" : said));
-    log.atInfo()
-        .setMessage("acceptance asks")
-        .addKeyValue("task", taskId)
-        .addKeyValue("rows", verdict.rows().size())
-        .log();
-  }
-
   /** The round cannot start without {@code input}: the stop ends on a read that finds it. */
   public void unread(String taskId, String input) {
     doors
@@ -192,12 +174,12 @@ public class CheckerOutcomes {
     doors.endings().endOnInputRead(taskId);
   }
 
-  private void failed(String taskId, AcceptanceVerdict verdict) {
-    doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, verdict.failure());
+  private void failed(String taskId, String failure) {
+    doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, failure);
     log.atWarn()
         .setMessage("acceptance check failed")
         .addKeyValue("task", taskId)
-        .addKeyValue("cause", verdict.failure())
+        .addKeyValue("cause", OneLine.clipped(failure))
         .log();
   }
 }
