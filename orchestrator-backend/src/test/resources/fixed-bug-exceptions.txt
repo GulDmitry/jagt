@@ -85,3 +85,4 @@ e837d7466bae11adc424a22968325eebecdd1f8b pushed before Spec and Class were trail
 84f1e655d403fefab16ebeab309a218881dd2ca4 pushed before Spec and Class were trailers; no force-push rewrites it
 caedc38c7ebcb0c69fd84f665e66c09639db7e78 pushed before Spec and Class were trailers; no force-push rewrites it
 e9b8b5d39fbacdadb1e61458fc2213a10edc61eb landed without Kind (contributor guard, code quality) and Holds (the read-first hook); later commits sit on it, so no rewrite
+2bb74cd6ca72e32ce1eede2296378104689ca9d8 landed with Defect-family and no Case, Class, Uncaught or Prevents trailer; later commits sit on it, so no rewrite
