@@ -18,4 +18,9 @@ public interface GlobalCommand extends CommandPlacement, CommandPolicy {
 
   /** {@code tail} is what was typed after the verb, blank when nothing was. */
   String run(String tail);
+
+  /** {@code body} is what a surface sent with the press, blank when it sent nothing. */
+  default String run(String tail, String body) {
+    return run(tail);
+  }
 }

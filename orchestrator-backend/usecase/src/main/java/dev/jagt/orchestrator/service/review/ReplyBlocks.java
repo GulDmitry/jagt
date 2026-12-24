@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The blocks of {@code review_replies.md}: a heading line, then the body whose {@code Author:} line
@@ -32,16 +33,28 @@ public record ReplyBlocks(List<Block> blocks) {
       Matcher link = LINK.matcher(found.group(1));
       String note = link.find() ? link.group(1) : "";
       Matcher reply = REPLY.matcher(found.group(2));
-      boolean posts = !reply.find() || !reply.group(1).isBlank();
+      boolean verdict = reply.find();
+      boolean posts = !verdict || !reply.group(1).isBlank();
+      String said =
+          verdict
+              ? reply.group(1).strip()
+              : unquoted(AUTHOR.matcher(found.group(2)).replaceFirst(""));
       blocks.add(
           author.find()
-              ? new Block(kind(author.group(1)), author.group(2).strip(), note, posts)
-              : new Block(Kind.PERSON, "", note, posts));
+              ? new Block(kind(author.group(1)), author.group(2).strip(), note, posts, said)
+              : new Block(Kind.PERSON, "", note, posts, said));
     }
     return new ReplyBlocks(
         blocks.isEmpty() && !text.isBlank()
-            ? List.of(new Block(Kind.PERSON, "", "", true))
+            ? List.of(new Block(Kind.PERSON, "", "", true, text.strip()))
             : blocks);
+  }
+
+  private static String unquoted(String body) {
+    return body.lines()
+        .filter(line -> !line.startsWith(">"))
+        .collect(Collectors.joining("\n"))
+        .strip();
   }
 
   private static Kind kind(String word) {
@@ -62,7 +75,9 @@ public record ReplyBlocks(List<Block> blocks) {
 
   /**
    * {@code note} is the number its heading links, empty where it links none; {@code posts} is false
-   * only where a verdict stands with no reply after it.
+   * only where a verdict stands with no reply after it. {@code reply} is what the box of the board
+   * starts with: the text after the verdict, or the body without its quoted lines where none
+   * stands.
    */
-  public record Block(Kind kind, String author, String note, boolean posts) {}
+  public record Block(Kind kind, String author, String note, boolean posts, String reply) {}
 }

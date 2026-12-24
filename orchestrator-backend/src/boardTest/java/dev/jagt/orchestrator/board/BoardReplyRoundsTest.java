@@ -31,6 +31,44 @@ class BoardReplyRoundsTest extends BoardPageContext {
   }
 
   @Nested
+  class DraftBoxes {
+    // scenario: board-workspace/reading-the-replies
+    @Test
+    void theDraftedReviewTabHoldsOneBoxAndOneCheckboxPerPersonBlockAndNoneForReviewerBlocks()
+        throws Exception {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-6")
+          .withText(
+              """
+              ## http://mr/1#note_1
+              Author: person ana
+              > rename
+              FIXED - Done.
+
+              ## http://mr/1#note_2
+              Author: reviewer
+              > leak
+              FIXED - Gone.
+              """)
+          .build();
+      putReviewTask("ABC-6");
+      openBoard();
+      getPage().locator("#tasks .row:has-text(\"a6\") .pick").click();
+
+      getPage().locator("#pane .tabs button[data-tab=round]").click();
+      assertThat(getPage().locator("#pane .drafts textarea")).hasCount(1);
+      assertThat(getPage().locator("#pane .drafts textarea")).hasValue("Done.");
+      assertThat(getPage().locator("#pane .drafts .draft input[type=checkbox]")).hasCount(1);
+      assertThat(getPage().locator("#pane .drafts > button")).isDisabled();
+      getPage().locator("#pane .drafts .draft input[type=checkbox]").check();
+      assertThat(getPage().locator("#pane .drafts > button")).isEnabled();
+      getPage().locator("#pane .drafts textarea").fill("");
+
+      assertThat(getPage().locator("#pane .drafts .draft input[type=checkbox]")).hasCount(0);
+    }
+  }
+
+  @Nested
   class ReplyLineRouting {
     @Test
     void lineSaidAtAnOpenRoundReachesTheSessionOfTheTaskItIsAbout() throws IOException {

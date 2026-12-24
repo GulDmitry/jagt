@@ -42,6 +42,7 @@ export type CardTask = {
   phase?: string;
   confirmations?: Record<string, string>;
   repliesWrittenAt?: number;
+  draftedBlocks?: { note: string; author: string; reply: string }[];
   owner: string;
   attention: string;
   ask?: string;

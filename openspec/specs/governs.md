@@ -195,6 +195,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | tracker-events | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/HeadlessClaudeTrackerWrites.java` |
 | tracker-events | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/TrackerWriteFence.java` |
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ApprovePostCapability.java` |
+| tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/ReplyPosts.java` |
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/TrackerEventConfig.java` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |

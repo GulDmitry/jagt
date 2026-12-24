@@ -60,6 +60,9 @@ export const sayToWindow = (name, line) =>
 /** @param {string} taskId @param {string} line */
 export const runTo = (taskId, line) =>
   post("tasks/run", "task", taskId, { line });
+/** @param {string} taskId @param {Record<string, string>} texts */
+export const postReplies = (taskId, texts) =>
+  post("commands/replies", "about", taskId, texts);
 /** @param {string} taskId @param {string} key */
 export const pressKey = (taskId, key) =>
   post("tasks/key", "task", taskId, { key });

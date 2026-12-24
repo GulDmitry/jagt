@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -88,13 +89,15 @@ public class BoardApiController {
 
   @PostMapping("/commands/{id}")
   public Ran execute(
-      @PathVariable String id, @RequestParam(required = false) @Nullable String about) {
+      @PathVariable String id,
+      @RequestParam(required = false) @Nullable String about,
+      @RequestBody(required = false) @Nullable String body) {
     return new Ran(
         globals
             .byId(id)
-            .filter(command -> !command.report())
+            .filter(command -> !command.report() || !(body == null || body.isBlank()))
             .orElseThrow(() -> new IllegalArgumentException("No command '" + id + "' to run"))
-            .run(about == null ? "" : about));
+            .run(about == null ? "" : about, body == null ? "" : body));
   }
 
   @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

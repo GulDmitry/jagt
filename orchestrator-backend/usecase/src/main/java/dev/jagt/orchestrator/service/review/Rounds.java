@@ -36,7 +36,10 @@ public class Rounds implements PhaseProfiles {
     Arbiter.Profile arbiter = config.arbiter().profile().at(task);
     boolean drafted = DraftFiles.pending(task, task.standing().status(), config.codeReview());
     return RoundState.of(task.standing().report(), drafted)
-        .withRepliesWrittenAt(drafted ? DraftFiles.writtenAt(task) : 0)
+        .withFile(
+            drafted
+                ? new RoundState.DraftedFile(DraftFiles.writtenAt(task), DraftBlocks.postable(task))
+                : RoundState.DraftedFile.NONE)
         .withArbiter(arbiter)
         .withArbiterReading(arbiter.reads(task.standing().status()))
         .withCheckers(checkers.of(task))

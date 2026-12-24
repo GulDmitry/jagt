@@ -146,8 +146,9 @@ Diff the change (`board-diff`)
 - **WHEN** no window holds the session
 - **THEN** the tab says no window holds the session
 #### Scenario: Reading the replies
-- **WHEN** the human opens the Drafted review tab
-- **THEN** it shows the drafted review replies, read from the command whose `part` is `round`, or that none are drafted
+- **WHEN** the human opens the Drafted review tab **THEN** it shows the drafted replies of the `round` command, or that none are drafted
+- **AND** a person's or bot's block has an editable box and a checkbox; a reviewer's or unknown block has neither, an empty box no checkbox
+- **AND** one select-all box and one Post selected button stand over the blocks; an edit lives in the tab until posted
 - **WHEN** `review_replies.md` is written after the human last opened the Drafted review tab of that task
 - **THEN** the tab wears the your-move mark
 - **AND** an offer whose `part` names a tab, replies today, is not drawn on the card
