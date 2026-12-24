@@ -233,9 +233,15 @@ public record ProjectConfig(
   /**
    * {@code path}: the specs folder, relative to the root of the repository holding it; blank = the
    * spec tool's own. {@code project}: the project whose repository holds it; blank = this one.
+   * {@code covers}: globs of this repository's paths the specs describe; none = every path.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record SpecRoot(@Nullable String path, @Nullable String project) {}
+  public record SpecRoot(@Nullable String path, @Nullable String project, List<String> covers) {
+
+    public SpecRoot {
+      covers = covers == null ? List.of() : List.copyOf(covers);
+    }
+  }
 
   /**
    * {@code remote}: the remote branches are shared through; blank is origin, none a repository kept

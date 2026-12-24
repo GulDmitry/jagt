@@ -45,6 +45,7 @@ orchestrator:
       # specs:                      # where the hand-back gate and the ship read this repository's OpenSpec changes
       #   path: specs/openspec      # a folder named openspec, relative to its repository; blank = openspec
       #   project: my-specs         # the project whose repository holds it, which a task must hold a worktree of; blank = this one
+      #   covers: ["src/**"]        # globs of this repository's paths the specs describe; a task whose diff here touches none owes no change; every path where unset
 
   # ── The code host ──────────────────────────────────────────────────────────────────────────────────────────
   # What jagt reads a deploy's pipeline through; never guessed from a host name. The CLI or command holds the credential.
