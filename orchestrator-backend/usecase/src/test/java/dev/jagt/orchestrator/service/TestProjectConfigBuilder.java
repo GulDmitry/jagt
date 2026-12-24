@@ -9,25 +9,45 @@ import org.jspecify.annotations.Nullable;
 @With
 public record TestProjectConfigBuilder(
     ProjectConfig.Repository repository,
-    String baseBranch,
-    @Nullable String deployBranch,
-    @Nullable String remote,
-    Map<String, String> baseByMarker,
+    ProjectConfig.Branches branches,
     @Nullable String codeHost,
     ProjectConfig.Verify verify,
-    ProjectConfig.Setup setup) {
+    ProjectConfig.Setup setup,
+    ProjectConfig.Writes writes) {
 
   public static TestProjectConfigBuilder projectConfig() {
     return new TestProjectConfigBuilder(
         new ProjectConfig.Repository(
             "/repo", List.of(), null, List.of(), List.of(), null, null, null),
-        "origin/main",
-        "dev",
-        null,
-        Map.of(),
+        new ProjectConfig.Branches("origin/main", "dev", null, Map.of()),
         null,
         new ProjectConfig.Verify(List.of(), null, List.of()),
-        ProjectConfig.Setup.NONE);
+        ProjectConfig.Setup.NONE,
+        ProjectConfig.Writes.NONE);
+  }
+
+  public TestProjectConfigBuilder withBaseBranch(String baseBranch) {
+    return withBranches(
+        new ProjectConfig.Branches(
+            baseBranch, branches.deployBranch(), branches.remote(), branches.baseByMarker()));
+  }
+
+  public TestProjectConfigBuilder withDeployBranch(@Nullable String deployBranch) {
+    return withBranches(
+        new ProjectConfig.Branches(
+            branches.baseBranch(), deployBranch, branches.remote(), branches.baseByMarker()));
+  }
+
+  public TestProjectConfigBuilder withRemote(@Nullable String remote) {
+    return withBranches(
+        new ProjectConfig.Branches(
+            branches.baseBranch(), branches.deployBranch(), remote, branches.baseByMarker()));
+  }
+
+  public TestProjectConfigBuilder withBaseByMarker(Map<String, String> baseByMarker) {
+    return withBranches(
+        new ProjectConfig.Branches(
+            branches.baseBranch(), branches.deployBranch(), branches.remote(), baseByMarker));
   }
 
   public TestProjectConfigBuilder withPath(String path) {
@@ -96,14 +116,14 @@ public record TestProjectConfigBuilder(
   public ProjectConfig build() {
     return new ProjectConfig(
         repository,
-        new ProjectConfig.Branches(baseBranch, deployBranch, remote, baseByMarker),
+        branches,
         new ProjectConfig.CodeHost(
             codeHost,
             ProjectConfig.Naming.NONE,
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
+            writes,
             List.of(),
             ProjectConfig.Review.NONE),
         verify,

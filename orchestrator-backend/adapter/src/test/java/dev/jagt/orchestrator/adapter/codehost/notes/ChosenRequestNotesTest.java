@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Duration;
 import java.util.List;
@@ -78,7 +79,9 @@ class ChosenRequestNotesTest {
                         "shop",
                         shopProject()
                             .withKind("gitlab")
-                            .withReviewBots(List.of("linter"))
+                            .withReview(
+                                new ProjectConfig.Review(
+                                    List.of(), List.of(), List.of(), List.of("linter")))
                             .build())));
 
     List<RequestNote> read = notes.notes("shop", REQUEST).facts().get();

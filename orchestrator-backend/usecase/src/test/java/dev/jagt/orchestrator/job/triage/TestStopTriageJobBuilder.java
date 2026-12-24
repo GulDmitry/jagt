@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.triage;
 
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -40,7 +42,9 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
             new StopPolicy(
                 _ -> masterProfile,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
+                new StopAnnouncements(
+                    new StopLog(new JsonMapper(), paths.recordPaths()),
+                    requestLabelling().build())),
             state,
             clock));
   }

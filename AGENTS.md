@@ -174,8 +174,8 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   died on infrastructure, and a red deploy pipeline once per pushed commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The
   acceptance workspace request is sixth, off by default (`workspace.mergeRequest`): one open request per role on `jagt/acceptance-<role>`
   ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is seventh (decisions 0231, 0240):
-  only on a request no task holds, with `post.others`. Nothing else writes to the code host unasked. A kept release switches itself only with
-  `releaseFeed.autoUpgrade` (decision 0207).
+  only on a request no task holds, with `post.others`. The labels a project names are eighth (decision 0326). Nothing else writes to the code
+  host unasked. A kept release switches itself only with `releaseFeed.autoUpgrade` (decision 0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.
 - **A behaviour the human's config or choice produces is reported as configured**, naming its key and file. It is never filed as a defect,

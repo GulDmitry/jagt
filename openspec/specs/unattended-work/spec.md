@@ -17,7 +17,8 @@ Rounds: [review](../review/spec.md).
 
 ### Requirement: Detection is deterministic and a host write is named
 Detection SHALL be deterministic (a cadence, a status, an open request), a new trigger's too.
-A host write is a re-run after an infrastructure death ([infra-wait](../infra-wait/spec.md)) or a note ([code-review](../code-review/spec.md)).
+A host write is a re-run after an infrastructure death ([infra-wait](../infra-wait/spec.md)), a note ([code-review](../code-review/spec.md))
+or a label the project named ([git](../git/spec.md)).
 #### Scenario: A new trigger
 - **WHEN** a trigger is added to the poll
 - **THEN** it detects by a cadence, a status or an open request, never by a model's word
@@ -29,7 +30,6 @@ A host write is a re-run after an infrastructure death ([infra-wait](../infra-wa
 - **WHEN** comments arrive after the agent handed back
 - **THEN** the next poll picks them up
 - **AND** threads the reviewer never resolves keep polls going; the agent is re-briefed only when the round changed
-
 #### Scenario: Deployed, green, unapproved
 - **WHEN** a deployed task comes back green and unapproved
 - **THEN** it stays `deployed`, read every `maxIntervalMinutes` from the start: a poll never moves work that went out

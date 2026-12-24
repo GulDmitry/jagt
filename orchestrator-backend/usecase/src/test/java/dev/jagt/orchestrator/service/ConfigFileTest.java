@@ -571,7 +571,7 @@ class ConfigFileTest {
                               List.of(),
                               List.of(),
                               List.of(),
-                              List.of(),
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Writes.NONE,
                               List.of(),
                               dev.jagt.orchestrator.task.repo.ProjectConfig.Review.NONE),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Verify(

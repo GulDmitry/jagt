@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -57,7 +58,7 @@ class MergedReadJobTest {
     new MergedReadJob(
             new MergedRequests(
                 state,
-                config,
+                requestLabelling().build(),
                 branchPosition,
                 new OwedRequests(state, config, mock(WorktreeChanges.class)),
                 mock(RepoDeparture.class)))

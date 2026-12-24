@@ -218,4 +218,38 @@ class RoundTrailTest {
       assertThat(trail.unread()).isEmpty();
     }
   }
+
+  @Nested
+  class ChangeAsked {
+    @Test
+    void taskWithNoRoundWasAskedNoChange() {
+      assertThat(RoundTrail.none().askedNoChange()).isTrue();
+    }
+
+    @Test
+    void roundWithNoThreadAndNoRedCheckAskedNoChange() {
+      RoundTrail trail =
+          RoundTrail.none().withRound(new RoundTrail.Round(1, 0, "a", RoundKey.stored("head abc")));
+
+      assertThat(trail.askedNoChange()).isTrue();
+    }
+
+    @Test
+    void roundWithOpenThreadAskedChange() {
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 1, "a", RoundKey.stored("thread n1")));
+
+      assertThat(trail.askedNoChange()).isFalse();
+    }
+
+    @Test
+    void roundWithRedCheckAskedChange() {
+      RoundTrail trail =
+          RoundTrail.none()
+              .withRound(new RoundTrail.Round(1, 0, "a", RoundKey.stored("job unit-tests")));
+
+      assertThat(trail.askedNoChange()).isFalse();
+    }
+  }
 }

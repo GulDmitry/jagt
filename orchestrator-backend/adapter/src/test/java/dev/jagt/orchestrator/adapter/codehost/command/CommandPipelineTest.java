@@ -21,6 +21,8 @@ import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.stop.RequestLabels;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -314,7 +316,9 @@ class CommandPipelineTest {
           hostSettings()
               .withKey("orchestrator.codeHost")
               .withPipelineCommand(List.of("/bin/ci-state", "{sha}"))
-              .withCloseCommand(List.of("/bin/ci-close", "{request}"))
+              .withWrites(
+                  new ProjectConfig.Writes(
+                      List.of("/bin/ci-close", "{request}"), RequestLabels.NONE))
               .build();
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "ok", ""));
