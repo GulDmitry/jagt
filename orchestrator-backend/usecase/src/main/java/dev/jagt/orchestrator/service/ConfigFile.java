@@ -382,12 +382,14 @@ public record ConfigFile(
       @Nullable SandboxConfig sandbox,
       @Nullable AutoplanConfig autoplan,
       @Nullable VisualizeConfig visualize,
-      @Nullable DiagnoseConfig diagnose) {
+      @Nullable DiagnoseConfig diagnose,
+      @With(AccessLevel.NONE) @Nullable Boolean endIdleAtTurnEnd) {
 
     public static AgentConfig defaults() {
       return new AgentConfig(
           new Models(null, null, null),
           new Cadence(null, null, null, null, null, null, null),
+          null,
           null,
           null,
           null,
@@ -416,6 +418,10 @@ public record ConfigFile(
      */
     public Duration cacheLifetimeOrDefault() {
       return duration(cadence.cacheLifetime(), Duration.ofHours(1));
+    }
+
+    public boolean endIdleAtTurnEndOrDefault() {
+      return endIdleAtTurnEnd != null && endIdleAtTurnEnd;
     }
 
     /** A session whose last call held more context than this takes a prompt fresh; zero: never. */
