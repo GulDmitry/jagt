@@ -38,7 +38,9 @@ public enum AssistantCallKind {
   /** One acceptance run checking a deployed change against its ticket. */
   ACCEPTANCE_CHECK("acceptance check"),
   /** Naming the branch of a task opened from a prompt — once per such task. */
-  BRANCH_NAME("branch name");
+  BRANCH_NAME("branch name"),
+  /** Moving a work item or commenting on it: the one kind that writes to a tracker. */
+  TRACKER_WRITE("tracker write");
 
   private final String label;
 
@@ -49,6 +51,11 @@ public enum AssistantCallKind {
   /** A mapping of text onto a command and a branch's name read nothing outside their prompt. */
   public boolean readsTools() {
     return this != COMMAND_MAP && this != BRANCH_NAME;
+  }
+
+  /** A call that writes is never asked again on an unreadable answer: the write may have landed. */
+  public boolean repeatsUnreadAnswer() {
+    return this != TRACKER_WRITE;
   }
 
   /** The tool calls after which a read is told once to answer from what it has read. */

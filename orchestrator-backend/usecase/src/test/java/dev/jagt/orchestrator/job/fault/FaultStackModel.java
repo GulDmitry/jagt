@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.job.review.AutoReviewScheduler;
 import dev.jagt.orchestrator.job.review.YourMoveJob;
 import dev.jagt.orchestrator.job.session.WatchdogService;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
+import dev.jagt.orchestrator.job.tracker.event.TrackerPostJob;
 import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -30,6 +31,7 @@ record FaultStackModel(
       ReconcileJob reconcile,
       MasterDeployJob deploy,
       TicketCloseJob close,
+      TrackerPostJob trackerPosts,
       PointSweep points,
       AutoReviewScheduler autoReview,
       YourMoveJob yourMove) {}

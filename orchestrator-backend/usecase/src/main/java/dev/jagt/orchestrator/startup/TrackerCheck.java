@@ -5,9 +5,15 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.TrackerEventConfig;
 import dev.jagt.orchestrator.task.launch.TrackerMode;
+import dev.jagt.orchestrator.task.ticket.TrackerEvent;
+import dev.jagt.orchestrator.task.ticket.TrackerEventWrite;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +25,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TrackerCheck implements StartupCheck {
+
+  private static final String DONE_MODE_KEY = "orchestrator.tracker.events.done.mode";
 
   private final ConfigService configService;
   private final TrackerWorkflow workflow;
@@ -35,10 +43,10 @@ public class TrackerCheck implements StartupCheck {
                   + "' is not one of "
                   + TrackerMode.ids()));
     }
+    List<Problem> problems = new ArrayList<>(events(tracker));
     if (tracker.modeOrOff() == TrackerMode.OFF) {
-      return List.of();
+      return List.copyOf(problems);
     }
-    List<Problem> problems = new ArrayList<>();
     tracker
         .missing()
         .forEach(key ->
@@ -61,5 +69,31 @@ public class TrackerCheck implements StartupCheck {
                   + " docs/configuration/reads-roles-tracker.md for the ones it does"));
     }
     return List.copyOf(problems);
+  }
+
+  private static List<Problem> events(TrackerConfig tracker) {
+    List<Problem> problems = new ArrayList<>();
+    Optional.ofNullable(tracker.events()).map(Map::keySet).orElse(Set.of()).stream()
+        .filter(name -> !TrackerEvent.ids().contains(name))
+        .forEach(name ->
+            problems.add(
+                new Problem(
+                    "orchestrator.tracker.events." + name,
+                    "orchestrator.tracker.events."
+                        + name
+                        + ": not one of "
+                        + TrackerEvent.ids()
+                        + ", so it would never write")));
+    if (TrackerEventConfig.of(tracker, TrackerEvent.DONE)
+        .filter(done -> done.mode() == TrackerEventWrite.Mode.DRAFT)
+        .isPresent()) {
+      problems.add(
+          new Problem(
+              DONE_MODE_KEY,
+              DONE_MODE_KEY
+                  + ": a done task is dropped, so no draft can wait on it; set post or remove the"
+                  + " event"));
+    }
+    return problems;
   }
 }

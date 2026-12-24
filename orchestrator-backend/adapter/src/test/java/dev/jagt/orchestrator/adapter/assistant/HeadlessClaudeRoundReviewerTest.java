@@ -16,7 +16,6 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -117,6 +116,6 @@ class HeadlessClaudeRoundReviewerTest {
             RoundReviewer.Round.Reader.CHECKER,
             AssistantCallKind.MASTER_REVIEW));
 
-    verify(reads).fence(any(), any(), eq(OptionalInt.of(12)));
+    verify(reads).fence(any(), any(), eq(AssistantCallKind.MASTER_REVIEW));
   }
 }

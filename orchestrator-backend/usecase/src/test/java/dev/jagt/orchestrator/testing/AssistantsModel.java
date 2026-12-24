@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.testing;
 
+import static org.mockito.Mockito.mock;
+
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -34,24 +36,7 @@ public final class AssistantsModel {
             return Answer.unavailable();
           }
         },
-        new TrackerAssistant() {
-          @Override
-          public Answer<dev.jagt.orchestrator.task.ticket.TicketFacts> readTicket(
-              String ticketRef, List<String> corrections) {
-            return Answer.unavailable();
-          }
-
-          @Override
-          public Answer<dev.jagt.orchestrator.task.ticket.TicketCopy> readTicketText(
-              String ticketRef) {
-            return Answer.unavailable();
-          }
-
-          @Override
-          public Answer<List<String>> findCandidates(String query) {
-            return Answer.unavailable();
-          }
-        },
+        mock(TrackerAssistant.class, _ -> Answer.unavailable()),
         new RoutingAssistant() {
           @Override
           public Answer<dev.jagt.orchestrator.task.launch.RoutingAnswer> routeProject(

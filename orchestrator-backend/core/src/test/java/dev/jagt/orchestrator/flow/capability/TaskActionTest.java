@@ -2,9 +2,16 @@ package dev.jagt.orchestrator.flow.capability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.ticket.TrackerEvent;
+import dev.jagt.orchestrator.task.ticket.TrackerPost;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -131,6 +138,31 @@ class TaskActionTest {
       assertThat(TaskAction.DEPLOY.confirmation("ABC-1", List.of("php → main")))
           .contains("Deploy ABC-1?\n\nThis merges and pushes:\nphp → main");
       assertThat(TaskAction.SHIP.confirmation("ABC-1", List.of("php → main"))).isEmpty();
+    }
+  }
+
+  @Nested
+  class PostVerbHint {
+    @Test
+    @Tag("scenario:tracker-events/a-draft-is-read-on-its-verb")
+    void namesWhatEachWaitingDraftWouldWrite() {
+      TaskState drafted =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .ticket(ticket ->
+                  ticket.trackerPosts(
+                      List.of(
+                          new TrackerPost(
+                              TrackerEvent.REQUEST_OPENED,
+                              TrackerPost.State.DRAFT,
+                              new TrackerWrite("In Review", "request https://host/r/7")),
+                          new TrackerPost(
+                              TrackerEvent.TAKEN,
+                              TrackerPost.State.POSTED,
+                              new TrackerWrite("In Progress", "")))))
+              .build();
+
+      assertThat(TaskAction.APPROVE_POST.hint(drafted))
+          .endsWith(": requestOpened moves to In Review comments request https://host/r/7");
     }
   }
 }

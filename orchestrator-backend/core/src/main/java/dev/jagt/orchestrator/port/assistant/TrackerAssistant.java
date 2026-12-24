@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.port.assistant;
 
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.util.List;
 
 /**
@@ -32,4 +33,10 @@ public interface TrackerAssistant {
    * nobody got to ask.
    */
   Answer<List<String>> findCandidates(String query);
+
+  /**
+   * Applies {@code write} to the item through the tracker's own tools. Facts {@code true} mean it
+   * was written; a failure sentence says why it was not; unavailable means nobody got to ask.
+   */
+  Answer<Boolean> write(String ticketRef, TrackerWrite write);
 }

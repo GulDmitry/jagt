@@ -178,6 +178,10 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/triage/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/stop/*` |
+| tracker-events | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/tracker/*` |
+| tracker-events | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
+| tracker-events | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/ticket/*` |
+| tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/tracker/event/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |

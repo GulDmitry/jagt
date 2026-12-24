@@ -86,6 +86,7 @@ orchestrator:
       refusePatterns: []
       allowedAttachmentTypes: []
     everyMinutes: 10
+    events: {}
   codeReview:
     mrTitlePattern: "{ticket} {title}"
     postReviewReplies: true

@@ -29,6 +29,11 @@ public enum TaskStatus {
     return label;
   }
 
+  /** The task has not begun its work. */
+  public boolean starting() {
+    return this == NEW;
+  }
+
   /** The agent is working on the change. */
   public boolean inProgress() {
     return this == IN_PROGRESS;

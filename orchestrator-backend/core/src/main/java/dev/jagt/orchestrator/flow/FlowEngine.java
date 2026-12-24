@@ -184,6 +184,7 @@ public class FlowEngine {
             .withScenarios(
                 capabilities.of(TaskAction.SCENARIOS).map(TaskCapability::offered).orElse(false))
             .withShellEscape(
-                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false)));
+                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false)),
+        Facts.Posts.defaults().withDrafted(task.ticket().hasDraft()));
   }
 }

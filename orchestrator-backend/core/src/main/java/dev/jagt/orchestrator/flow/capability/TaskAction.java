@@ -82,6 +82,12 @@ public enum TaskAction {
       "pause",
       "Pause",
       "pause this task: nothing of jagt runs on it until you lift the stop"),
+  APPROVE_POST(
+      124,
+      Group.FLOW,
+      "approve-post",
+      "Approve post",
+      "send the tracker writes waiting for your approval: each is sent once"),
   DONE(
       130,
       Group.FLOW,
@@ -200,6 +206,7 @@ public enum TaskAction {
               Map.entry(SWEEP, UNASKED),
               Map.entry(HAND_OFF, UNASKED),
               Map.entry(TRUST, UNASKED),
+              Map.entry(APPROVE_POST, UNASKED),
               Map.entry(LIFT, UNASKED),
               Map.entry(PAUSE, UNASKED),
               Map.entry(SCENARIOS, UNASKED),
@@ -289,12 +296,19 @@ public enum TaskAction {
     return hint;
   }
 
-  /** The hint of this press on {@code task}: the plan verb says which plan waits. */
+  /**
+   * The hint of this press on {@code task}: the plan verb says which plan waits, the post verb
+   * which writes.
+   */
   public String hint(TaskState task) {
-    if (this != APPROVE_PLAN) {
-      return hint;
+    if (this == APPROVE_PLAN) {
+      return (task.gate().planApproved() ? "a later plan waits: " : "the first plan waits: ")
+          + hint;
     }
-    return (task.gate().planApproved() ? "a later plan waits: " : "the first plan waits: ") + hint;
+    if (this == APPROVE_POST) {
+      return hint + ": " + task.ticket().drafts();
+    }
+    return hint;
   }
 
   /** What a human types: the verb and its argument, not prose. */

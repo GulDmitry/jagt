@@ -290,6 +290,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/triage` | usecase | the triage role's job, panel and failure |
 | `job/usage` | usecase | usage-limit alerts, the job reading them, and the stop a limit reset ends |
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
+| `job/tracker/event` | usecase | a task's configured tracker writes: the events that fire them, the post kept on the task and its send |
 | `job/verdict` | usecase | the Master's verdict and answer jobs |
 | `notify` | usecase | points routed to channels: routes, messages, posts, watch |
 | `notify/template` | usecase | a message template's parsing, its task fields and route problems |
@@ -491,8 +492,7 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
   only a real binary tests honestly goes here), `:surface:test`, `:stand:test` (the stand harness's own), and the root's own few.
 - Seven suites stay out of `check`: `e2eTest` (git + tmux, real worktrees), `standTest` (docker, kind), `boardTest` (a real browser),
   `linuxDriverTest` (Linux binaries, container), `promptEval`, `roleEval` and `docsEval` (the assistant's CLI, tokens).
-- Spotless formats every source set with google-java-format before compile; `spotlessCheck` is part of `check`.
-- `build-logic/` and `fitness/` are included builds: one plugin per concern, never build logic in a build file.
+- `spotlessCheck` (google-java-format, every source set) is in `check`; `build-logic/` and `fitness/` are included builds, one plugin per concern.
 - `./gradlew test e2eTest boardTest` runs everything runnable here; `./gradlew build stageJar && java -jar build/libs/jagt-run.jar` starts the board.
 - **A bean has one constructor**, the one a test calls too: what varies — a clock, a pool, a policy, a host fact — is
   a collaborator that `RuntimeWiring` or `adapter/host/SystemHost` supplies (`constructors-called-from-main`).

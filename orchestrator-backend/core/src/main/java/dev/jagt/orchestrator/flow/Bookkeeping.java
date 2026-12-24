@@ -5,6 +5,8 @@ import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.ticket.TrackerEvent;
+import dev.jagt.orchestrator.task.ticket.TrackerPost;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -56,6 +58,12 @@ public sealed interface Bookkeeping extends TaskMove {
 
   /** Names the checks could not verify, added to those already kept. */
   record UnverifiedAdded(List<String> names) implements Bookkeeping {}
+
+  /** The write of a tracker event, kept once per event. */
+  record TrackerPostKept(TrackerPost post) implements Bookkeeping {}
+
+  /** The post of {@code event} moved on to {@code state}. */
+  record TrackerPostMoved(TrackerEvent event, TrackerPost.State state) implements Bookkeeping {}
 
   /** When the round was last polled. */
   record PolledAt(long at) implements Bookkeeping {}

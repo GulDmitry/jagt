@@ -72,6 +72,9 @@ final class Writing {
                   Stream.concat(c.unverified().stream(), added.names().stream())
                       .distinct()
                       .toList()));
+      case Bookkeeping.TrackerPostKept kept -> task.withTicket(t -> t.withPost(kept.post()));
+      case Bookkeeping.TrackerPostMoved moved ->
+          task.withTicket(t -> t.withPostState(moved.event(), moved.state()));
       case Bookkeeping.PolledAt polled -> task.withRound(r -> r.withLastPolledAt(polled.at()));
     };
   }

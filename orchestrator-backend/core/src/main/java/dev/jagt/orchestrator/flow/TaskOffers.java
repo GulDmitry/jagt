@@ -60,6 +60,8 @@ final class TaskOffers {
 
   private static final DataId<Fact> GIT_CHANGED = new DataId<>("git changed", Fact.class);
 
+  private static final DataId<Fact> POST_DRAFTED = new DataId<>("post drafted", Fact.class);
+
   private static final DataId<Fact> STOPPED = new DataId<>("stopped", Fact.class);
 
   private static final DataId<Fact> REPO_REQUESTED = new DataId<>("repo requested", Fact.class);
@@ -223,6 +225,7 @@ final class TaskOffers {
           offer(TaskAction.REVERT, EnumSet.of(DEPLOYED, DEPLOY_CONFLICT), no(GIT_CHANGED)),
           offer(TaskAction.REVERT, REVERT_LIVE, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
+          offer(TaskAction.APPROVE_POST, ANY, yes(POST_DRAFTED)),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
           offer(TaskAction.SCENARIOS, OPEN, no(LIVE_DEPLOY), yes(SCENARIOS_READY)),
@@ -251,6 +254,7 @@ final class TaskOffers {
     chart
         .states()
         .datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
+    chart.states().datum(POST_DRAFTED, facts -> Fact.of(facts.facts().posts().drafted()));
     chart.states().datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
     chart
         .states()

@@ -89,44 +89,46 @@ stateDiagram-v2
         lifecycle_from_26 --> lifecycle_from_26 : offers revert
         state "all" as lifecycle_from_27
         lifecycle_from_27 --> lifecycle_from_27 : offers trust
-        state "all but NEW, PLAN_PENDING, DONE" as lifecycle_from_28
-        lifecycle_from_28 --> lifecycle_from_28 : offers pause
-        state "all" as lifecycle_from_29
-        lifecycle_from_29 --> lifecycle_from_29 : offers lift
-        state "all but DONE" as lifecycle_from_30
-        lifecycle_from_30 --> lifecycle_from_30 : offers scenarios
-        state "all" as lifecycle_from_31
-        lifecycle_from_31 --> lifecycle_from_31 : offers focus
+        state "all" as lifecycle_from_28
+        lifecycle_from_28 --> lifecycle_from_28 : offers approve-post
+        state "all but NEW, PLAN_PENDING, DONE" as lifecycle_from_29
+        lifecycle_from_29 --> lifecycle_from_29 : offers pause
+        state "all" as lifecycle_from_30
+        lifecycle_from_30 --> lifecycle_from_30 : offers lift
+        state "all but DONE" as lifecycle_from_31
+        lifecycle_from_31 --> lifecycle_from_31 : offers scenarios
         state "all" as lifecycle_from_32
-        lifecycle_from_32 --> lifecycle_from_32 : offers code
+        lifecycle_from_32 --> lifecycle_from_32 : offers focus
         state "all" as lifecycle_from_33
-        lifecycle_from_33 --> lifecycle_from_33 : offers diff
+        lifecycle_from_33 --> lifecycle_from_33 : offers code
         state "all" as lifecycle_from_34
-        lifecycle_from_34 --> lifecycle_from_34 : offers respawn
-        state "all but NEW, DONE" as lifecycle_from_35
-        lifecycle_from_35 --> lifecycle_from_35 : offers refresh
-        state "all" as lifecycle_from_36
-        lifecycle_from_36 --> lifecycle_from_36 : offers done
-        state "NEW, PLAN_PENDING, IN_PROGRESS" as lifecycle_from_37
-        lifecycle_from_37 --> lifecycle_PLAN_PENDING : report PLAN_PENDING
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_38
-        lifecycle_from_38 --> lifecycle_IN_PROGRESS : report IN_PROGRESS
+        lifecycle_from_34 --> lifecycle_from_34 : offers diff
+        state "all" as lifecycle_from_35
+        lifecycle_from_35 --> lifecycle_from_35 : offers respawn
+        state "all but NEW, DONE" as lifecycle_from_36
+        lifecycle_from_36 --> lifecycle_from_36 : offers refresh
+        state "all" as lifecycle_from_37
+        lifecycle_from_37 --> lifecycle_from_37 : offers done
+        state "NEW, PLAN_PENDING, IN_PROGRESS" as lifecycle_from_38
+        lifecycle_from_38 --> lifecycle_PLAN_PENDING : report PLAN_PENDING
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_39
+        lifecycle_from_39 --> lifecycle_IN_PROGRESS : report IN_PROGRESS
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report IN_PROGRESS
         lifecycle_REVERTED --> lifecycle_REVERTED : report IN_PROGRESS
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_39
-        lifecycle_from_39 --> lifecycle_VERIFYING : report REVIEW_PENDING owing verification
         state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_40
-        lifecycle_from_40 --> lifecycle_REVIEW_PENDING : report REVIEW_PENDING
+        lifecycle_from_40 --> lifecycle_VERIFYING : report REVIEW_PENDING owing verification
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_41
+        lifecycle_from_41 --> lifecycle_REVIEW_PENDING : report REVIEW_PENDING
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report REVIEW_PENDING
         lifecycle_REVERTED --> lifecycle_REVERTED : report REVIEW_PENDING
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_41
-        lifecycle_from_41 --> lifecycle_SHIPPING : report SHIPPING
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_42
+        lifecycle_from_42 --> lifecycle_SHIPPING : report SHIPPING
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report SHIPPING
         lifecycle_REVERTED --> lifecycle_REVERTED : report SHIPPING
-        state "NEW, IN_PROGRESS, REVIEW_PENDING, SHIPPING, CI_POLLING, CI_FAILED" as lifecycle_from_42
-        lifecycle_from_42 --> lifecycle_CI_POLLING : report CI_POLLING
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_43
-        lifecycle_from_43 --> lifecycle_CI_FAILED : report CI_FAILED
+        state "NEW, IN_PROGRESS, REVIEW_PENDING, SHIPPING, CI_POLLING, CI_FAILED" as lifecycle_from_43
+        lifecycle_from_43 --> lifecycle_CI_POLLING : report CI_POLLING
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_44
+        lifecycle_from_44 --> lifecycle_CI_FAILED : report CI_FAILED
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report CI_FAILED
         lifecycle_REVERTED --> lifecycle_REVERTED : report CI_FAILED
         lifecycle_CI_POLLING --> lifecycle_CI_FAILED : always

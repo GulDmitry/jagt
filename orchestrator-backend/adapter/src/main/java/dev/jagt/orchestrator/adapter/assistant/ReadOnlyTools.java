@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -124,11 +123,11 @@ class ReadOnlyTools {
 
   /**
    * Every call of the run under {@code fence} is put to jagt first: a hook's deny beats any allow
-   * rule; a run told to answer now does so on the call reaching {@code answerNowAfter}.
+   * rule; a run of a kind told to answer now does so on the call reaching its count.
    */
-  List<String> fence(String fence, ReadScope scope, OptionalInt answerNowAfter) {
-    open(fence, scope);
-    answerNowAfter.ifPresent(calls -> scopes.answerNowAfter(fence, calls));
+  List<String> fence(String fence, ReadScope scope, AssistantCallKind kind) {
+    scopes.open(fence, scope.withWrites(TrackerWriteFence.refusedFor(kind, MCP_WRITES)));
+    kind.answerNowAfterCalls().ifPresent(calls -> scopes.answerNowAfter(fence, calls));
     return List.of(
         "--settings",
         mapper.writeValueAsString(
