@@ -17,7 +17,7 @@ technical:
       collaborators-per-class: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: constructor-parameters, governs: coupling, max: 5 }
       methods-per-port: { engine: archunit, kind: class, package: "port..", measure: declared-methods, governs: size, max: 18, decision: "0281" }
       methods-per-protocol-type: { engine: archunit, kind: class, package: "protocol..", measure: declared-methods, governs: size, max: 31, decision: "0281" }
-      ports: { engine: archunit, kind: class, interface: true, package: "port..", governs: count, max: 60, decision: "0291" }
+      ports: { engine: archunit, kind: class, interface: true, package: "port..", governs: count, max: 61, decision: "0331" }
       single-use-indirections: { engine: archunit, set: all, kind: class, interface: true, measure: single-implementer, governs: count, max: 3, decision: "0176", hint: "an interface whose one implementer sits beside it, with no fake, is an indirection: fold it into the class; the floor only falls" }
       flag-arguments: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: flag-arguments, governs: count, max: 9, decision: "0176", hint: "a mode is a named value: an enum or two methods, never a boolean parameter; the floor only falls" }
       static-helpers-on-components: { engine: archunit, set: all, kind: class, annotated: org.springframework.stereotype.Component, measure: static-helpers, governs: count, max: 14, decision: "0176", hint: "a helper a component exposes statically belongs to a holder of its own or to the type it reads; the floor only falls" }
@@ -77,7 +77,7 @@ technical:
       ci-jobs: { fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
-      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 62, decision: "0268" }
+      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 63, decision: "0331" }
       thread-starts: { fitness: ThreadStartsFitness, governs: count, max: 18, decision: "0268", hint: "a thread or an executor is started in a job or in a class holding an @EventListener, never beside them; the floor only falls" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
       public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }
@@ -204,7 +204,7 @@ technical:
       test-naming: { fitness: NamingFitness, governs: count, max: 0 }
       log-capture: { fitness: LogCaptureFitness, governs: class-dependency, max: 0 }
       scenario-tags-name-a-scenario: { fitness: ScenarioTagsFitness, governs: count, max: 0, decision: "0321", hint: "a test marker (@Tag(\"scenario:<id>\"), // scenario: <id>, # scenario: <id>) names a scenario some spec holds: <capability>/<slug of the title>" }
-      unpinned-scenarios: { fitness: UnpinnedScenariosFitness, governs: count, max: 1432, decision: "0321", hint: "a spec scenario a test names by its marker is pinned; the count of those no test names only falls, so a new scenario ships with its test" }
+      unpinned-scenarios: { fitness: UnpinnedScenariosFitness, governs: count, max: 1427, decision: "0321", hint: "a spec scenario a test names by its marker is pinned; the count of those no test names only falls, so a new scenario ships with its test" }
       fixed-bug-case: { fitness: FixedBugCaseFitness, governs: count, max: 0, hint: "a Defect-family commit carries Case: new|existing|none; main code needs an openspec file or Case: existing; Kind, Holds, Prevents too (docs/defect-investigation.md)" }
       master-rules-are-fields: { fitness: MasterRulesFitness, governs: count, max: 13, decision: "0314", hint: "a line of roles/master/brief.md.dist or cases.md.dist with must, never, always or only names its Judgement field or press id in backticks, or is advice with no outcome (docs/decisions/0314); the count only falls, to 0" }
       spec-edited-by-change: { fitness: SpecEditByChangeFitness, governs: count, max: 0, hint: "a commit editing a spec body under openspec/specs carries its archived change; a Purpose edit needs none; a size limit is met inside a delta (openspec/specs/spec-changes)" }

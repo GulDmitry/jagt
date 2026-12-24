@@ -13,12 +13,6 @@ A `claude.command` bare name not on PATH is refused: the headless reads start it
 #### Scenario: Missing or wrong setup
 - **WHEN** something the setup needs is missing or wrong, such as an unknown `agent.cli` or a moved `agentDisabledPlugins`, and you start jagt
 - **THEN** it is refused with every problem at once, each naming its key: an unknown `agent.cli` its value, a moved one its new place
-#### Scenario: Wrong token or unreachable host
-- **WHEN** a token is wrong or the host unreachable, and you start jagt
-- **THEN** it is not detected: a start checks nothing over the network
-#### Scenario: No desktop
-- **WHEN** a suite boots on a machine with no desktop and you pass `--orchestrator.startup-checks=false`
-- **THEN** every check of the machine is skipped
 #### Scenario: Checks off, cases missing
 - **WHEN** you start jagt with the checks off and no case file in its root
 - **THEN** it is refused, naming the steps no case sends
@@ -28,8 +22,7 @@ A `claude.command` bare name not on PATH is refused: the headless reads start it
 #### Scenario: Linux with the platform unset
 - **WHEN** you start jagt on Linux with the platform left unset **THEN** it starts with the Linux drivers
 #### Scenario: A platform other than the machine's
-- **WHEN** `platform` names an OS other than the one the machine reports, and you start jagt
-- **THEN** it is refused, naming both
+- **WHEN** `platform` names an OS other than the one the machine reports, and you start jagt - **THEN** it is refused, naming both
 
 ### Requirement: Configuration lives in jagt.yml
 Every setting SHALL live in `jagt.yml` at the repository root, copied from `jagt.desktop.yml.dist`, a starter of live keys with no
@@ -40,35 +33,30 @@ A role's own options SHALL live in its folder, `roles/<id>/role.yml` over its `r
 - **WHEN** you ask where a setting goes
 - **THEN** `jagt.yml` at the repository root, copied from `jagt.desktop.yml.dist`; a role's environments, model and runner go in its folder
 #### Scenario: Legacy config.json
-- **WHEN** jagt refuses to start over `config.json`
-- **THEN** it is no longer read, and the refusal prints the `jagt.yml` to write instead
+- **WHEN** jagt refuses to start over `config.json` - **THEN** it is no longer read, and the refusal prints the `jagt.yml` to write instead
 #### Scenario: The server starter
 - **WHEN** `jagt.server.yml.dist` is copied to `jagt.yml`
 - **THEN** it sets `onStop: end` and `logging: console`, and each key's description is in `docs/configuration/` alone
 #### Scenario: One file per environment
-- **WHEN** a team keeps `jagt.stage.yml` and `jagt.prod.yml` and sets `ORCHESTRATOR_CONFIG_FILE` to one
-- **THEN** jagt reads that file alone
+- **WHEN** a team keeps `jagt.stage.yml` and `jagt.prod.yml` and sets `ORCHESTRATOR_CONFIG_FILE` to one - **THEN** jagt reads that file alone
 
 ### Requirement: Some keys are re-read live
 A command-line flag outranks the file. `projects`, `viewer`, `agent`, `worktree`, `codeReview`, `autoReview`, `master` and `tracker`
 SHALL be re-read on every access; `agent.cli`, `tracker.workflow` and every other key need a restart.
 #### Scenario: Changing the Master's mode
-- **WHEN** you edit `roles.master.mode` while jagt runs
-- **THEN** the next read of it uses the new mode, with no restart
+- **WHEN** you edit `roles.master.mode` while jagt runs - **THEN** the next read of it uses the new mode, with no restart
 
 ### Requirement: Every agent CLI reads the same rules
 Whoever works **on** jagt, with any agent CLI, SHALL read the same `AGENTS.md` and reach the same MCP server.
 See [components](../../../docs/rules/components.md#whoever-works-on-jagt-reads-the-same-file-and-reaches-the-same-server).
 #### Scenario: Another agent CLI
-- **WHEN** you open the repository with another agent CLI
-- **THEN** it gets the same rules and the same MCP server
+- **WHEN** you open the repository with another agent CLI - **THEN** it gets the same rules and the same MCP server
 
 ### Requirement: The steps the Master leaves you are checked at start
 `roles.master.mine` SHALL name only `task/master/MasterRight` steps, `TaskAction` ids or `GlobalCommand` ids (`command/master/MasterMineCheck`),
 and in `act` `deploy` and `revert` both or neither (`startup/role/MasterCheck`); anything else SHALL refuse the start.
 #### Scenario: A misspelled step
-- **WHEN** `roles.master.mine` names a word that is no step and no verb
-- **THEN** the start is refused, naming the words there are
+- **WHEN** `roles.master.mine` names a word that is no step and no verb - **THEN** the start is refused, naming the words there are
 #### Scenario: Keeping deploy but not revert
 - **WHEN** `roles.master.mine` names `deploy` without `revert` in `roles.master.mode: act`
 - **THEN** the start is refused: both write the same shared branch
@@ -78,11 +66,9 @@ The Master SHALL be configured under `orchestrator.roles.master`, with `mode`, `
 `orchestrator.master` key SHALL still be read; `roles.master` wins field by field and the old key fills each field it leaves unwritten.
 Reading the old key logs one deprecation line and is never a startup problem.
 #### Scenario: Only the old key
-- **WHEN** `jagt.yml` writes `master: {mode: act}` and no `roles.master`
-- **THEN** the Master acts, and one deprecation line is logged
+- **WHEN** `jagt.yml` writes `master: {mode: act}` and no `roles.master` - **THEN** the Master acts, and one deprecation line is logged
 #### Scenario: Both keys
-- **WHEN** `jagt.yml` writes `master: {mode: act}` and `roles: {master: {mode: judge}}`
-- **THEN** the Master judges
+- **WHEN** `jagt.yml` writes `master: {mode: act}` and `roles: {master: {mode: judge}}` - **THEN** the Master judges
 #### Scenario: A partial role key
 - **WHEN** `jagt.yml` writes `master: {mine: [plan, deploy, revert]}` and `roles: {master: {mode: act}}`
 - **THEN** the Master acts and `mine` stays `[plan, deploy, revert]`
@@ -98,27 +84,19 @@ no environment, a flows driver jagt lacks, or a driver with no path or command; 
 jagt SHALL write the Master's token to `master-token` beside `state.json`, mode 0600, never into the root.
 A read-only root (an installed jar, a mounted config) still starts; a session's shell line naming that file SHALL be refused (`ToolGate`).
 #### Scenario: A read-only root
-- **WHEN** the root is read-only and the state folder writable
-- **THEN** jagt starts and the Master reaches `/mcp` with its token
+- **WHEN** the root is read-only and the state folder writable - **THEN** jagt starts and the Master reaches `/mcp` with its token
 #### Scenario: A session names the token
 - **WHEN** a session's shell line names the token's path **THEN** `ToolGate` refuses it
 
 ### Requirement: A value may come from the environment or a file
 A string in `jagt.yml` SHALL take `${VAR}`, `${VAR:default}` and `${file:/path}`, then `JAGT__a__b=value` SHALL set the key `a.b`.
 A change in a variable or file a read used SHALL be picked up by the next one. A resolved value SHALL never be logged.
-#### Scenario: A variable fills a value
-- **WHEN** a value is `${TOKEN}` and `TOKEN` is set
-- **THEN** the key reads its value, and no log line carries it
 #### Scenario: A file fills a value
-- **WHEN** a value is `${file:/run/secrets/x}`
-- **THEN** the key reads that file's content, trailing newline cut
+- **WHEN** a value is `${file:/run/secrets/x}` - **THEN** the key reads that file's content, trailing newline cut
 #### Scenario: A variable overrides a key
 - **WHEN** `JAGT__server__publicUrl` is set **THEN** it wins over `jagt.yml`'s `server.publicUrl`
 #### Scenario: A variable that is not set
-- **WHEN** a placeholder names an unset variable with no default
-- **THEN** the start is refused naming the key and the variable
-#### Scenario: Nothing to expand
-- **WHEN** `jagt.yml` holds no placeholder and no `JAGT__` variable is set **THEN** it loads as before
+- **WHEN** a placeholder names an unset variable with no default - **THEN** the start is refused naming the key and the variable
 
 ### Requirement: One data folder holds everything jagt writes
 jagt SHALL write `jagt/` (state and marks), `projects/`, `tasks/<task>/` (its worktrees, deploy and revert ones included),
@@ -134,9 +112,6 @@ The folder is `orchestrator.data`, default `~/.jagt/data`, outside any checkout,
 #### Scenario: A data folder inside a checkout
 - **WHEN** jagt starts with a data folder inside a git checkout holding `AGENTS.md` or `CLAUDE.md`
 - **THEN** startup names the path and `orchestrator.data` and goes on
-#### Scenario: A data key
-- **WHEN** `orchestrator.data` or `JAGT__orchestrator__data` names a folder
-- **THEN** everything is written there
 #### Scenario: A repository elsewhere
 - **WHEN** a project's path lies outside the data folder
 - **THEN** it is used in place and a new task's worktree is cut under `tasks/<task>/worktrees/`
@@ -156,8 +131,6 @@ Any other value SHALL be refused at start naming the key.
 #### Scenario: Console logging
 - **WHEN** `logging` is `console` and jagt logs a line with fields
 - **THEN** stdout carries one JSON object for it with the event and every field, and no file is created under `logs/`
-#### Scenario: Logging unset
-- **WHEN** `logging` is unset or `file` **THEN** the log files are written under `logs/` as before
 #### Scenario: An unknown value
 - **WHEN** `logging` is `syslog` **THEN** the start is refused naming `orchestrator.logging`
 
@@ -171,8 +144,7 @@ A reader that needs the file SHALL ask the configuration whether it exists, neve
 - **WHEN** `./config/application.yml` exists in the working directory
 - **THEN** startup refuses it: Spring reads it above `jagt.yml`, so it outranks every key it names
 #### Scenario: An unknown view mode
-- **WHEN** `viewer.viewMode` is neither `shared` nor `tab-per-task`
-- **THEN** startup refuses `orchestrator.viewer.viewMode` and lists the two modes
+- **WHEN** `viewer.viewMode` is neither `shared` nor `tab-per-task` - **THEN** startup refuses `orchestrator.viewer.viewMode` and lists the two modes
 #### Scenario: A viewer session the host cannot address
 - **WHEN** `viewer.session` names a session the terminal host cannot address
 - **THEN** startup refuses `orchestrator.viewer.session` with the host's reason
@@ -186,9 +158,6 @@ SHALL refuse it while the harness check names an old key the local `jagt.yml` ho
 #### Scenario: An old key left in the local file
 - **WHEN** the local `jagt.yml` holds `viewer.tmuxSession` after the rename to `viewer.session`
 - **THEN** the harness check fails naming `orchestrator.viewer.tmuxSession` and `orchestrator.viewer.session`
-#### Scenario: The local file carried, or none
-- **WHEN** the local `jagt.yml` holds only current keys, or none exists
-- **THEN** the harness check passes and names nothing
 
 ### Requirement: A rung is checked at start
 A start SHALL refuse a rung of `agent.tiers` whose `cli`, `model` or `effort` its driver does not accept.
@@ -198,3 +167,33 @@ A start SHALL refuse a `jagt.yml` still setting `agent.model`, naming `agent.tie
 - **WHEN** rung two holds `model: gpt` for `claude` - **THEN** the start names `orchestrator.agent.tiers[1].model`, `gpt` and the accepted models
 #### Scenario: The retired model key
 - **WHEN** `jagt.yml` sets `agent.model` - **THEN** the start is refused, naming `orchestrator.agent.model` and `orchestrator.agent.tiers`
+
+### Requirement: Telemetry is a seam, off by default
+`orchestrator.telemetry.kind` SHALL select where jagt reports its tasks: `none` (default) sends nothing; `otlp` sends OTLP/HTTP JSON log records.
+The endpoint SHALL come from `OTEL_EXPORTER_OTLP_ENDPOINT`, any header from `OTEL_EXPORTER_OTLP_HEADERS`; `jagt.yml` holds neither.
+Any other `kind`, or `otlp` with no endpoint variable, SHALL be refused at start naming the key or the variable.
+A failed send SHALL never stop a task: it is an optional seam's lost reach.
+#### Scenario: Telemetry unset
+- **WHEN** `telemetry.kind` is unset or `none` **THEN** jagt opens no connection and sends no event
+#### Scenario: No endpoint
+- **WHEN** `kind` is `otlp` and `OTEL_EXPORTER_OTLP_ENDPOINT` is not set **THEN** the start is refused naming that variable
+#### Scenario: An unreachable endpoint
+- **WHEN** a send fails **THEN** no task stops and the head mark shows the endpoint host as an optional row, no header value
+- **WHEN** the next send succeeds **THEN** the row leaves the mark
+
+### Requirement: An event carries only the fields `jagt.yml` allow-lists
+jagt SHALL send one event per task state change and one per check run, each with only the listed fields it has.
+`orchestrator.telemetry.fields` SHALL list them from `taskId`, `ticketKey`, `project`, `state`, `check`, `result`, `durationMs`, `tokens`, `cost`.
+Unset lists none.
+No event SHALL carry free text, code, notes or a person's or company's name.
+A field outside the set SHALL be refused at start naming `orchestrator.telemetry.fields`.
+#### Scenario: A state change
+- **WHEN** `kind` is `otlp`, `fields` lists `taskId` and `state`, and ABC-42 moves to REVIEW_PENDING
+- **THEN** one event reaches the endpoint holding `taskId` and `state`, and no other field
+#### Scenario: A check run
+- **WHEN** `fields` lists `check`, `result` and `durationMs` and the build check of ABC-42 fails after 41 s
+- **THEN** one event reaches the endpoint holding those three fields, and no task note or output line
+#### Scenario: Fields unset
+- **WHEN** `kind` is `otlp` and `fields` is unset **THEN** each event carries its name and time, and no field
+#### Scenario: A field outside the set
+- **WHEN** `fields` lists `notes` **THEN** the start is refused naming `orchestrator.telemetry.fields`

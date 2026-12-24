@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.job.telemetry.TelemetryRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -11,8 +12,11 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -25,7 +29,31 @@ class VerifyRounds {
   private final StateService stateService;
   private final StepRelay relay;
   private final AgentStatusReports statusReports;
+  private final TelemetryRelay telemetry;
   private final Clock clock;
+
+  /**
+   * Runs one check and reports it to telemetry when it was a real run, not a project owing none.
+   */
+  <T> T timed(
+      String taskId,
+      TaskState task,
+      String check,
+      boolean ran,
+      Supplier<T> run,
+      Predicate<T> passed) {
+    long from = clock.millis();
+    T result = run.get();
+    if (ran) {
+      Duration took = Duration.ofMillis(clock.millis() - from);
+      if (passed.test(result)) {
+        telemetry.checkPassed(taskId, task, check, took);
+      } else {
+        telemetry.checkFailed(taskId, task, check, took);
+      }
+    }
+    return result;
+  }
 
   void started(String taskId) {
     stateService.reduce(taskId, (_, current) -> VerificationBeat.started(current, clock.millis()));

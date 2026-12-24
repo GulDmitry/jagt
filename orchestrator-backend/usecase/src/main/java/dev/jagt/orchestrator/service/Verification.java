@@ -48,6 +48,14 @@ public class Verification {
     return changes.state(task).map(tree -> Turn.digestOf(tree + "\n" + probes));
   }
 
+  /** Whether a run of {@link #failures} runs a command: some repository's project names one. */
+  public boolean runs(TaskState task) {
+    return task.repos().stream()
+        .anyMatch(repo ->
+            !VerificationOwed.command(configService.load().projects().get(repo.project()))
+                .isEmpty());
+  }
+
   /**
    * Each failure the commands reported, one per failing repository: empty means every one of them
    * passed, or none is configured. {@code beforeEach} runs before each command.
