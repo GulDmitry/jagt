@@ -188,6 +188,8 @@ herdr's sessions SHALL live under `HOME` on the volume, and its server SHALL kee
 #### Scenario: The server starter runs its sessions in herdr
 - **WHEN** the image starts with the server starter
 - **THEN** every task's session is a herdr tab and survives a jagt restart
+#### Scenario: The pinned base holds herdr
+- **WHEN** the image suite builds the app image on its pinned base **THEN** it refuses an image with no `herdr` or `tmux` on PATH
 
 ### Requirement: A start waits for the memory of one more session on a server
 `orchestrator.sessionMemoryMegabytes` SHALL be the memory one working session is expected to take; `jagt.server.yml.dist` sets it,

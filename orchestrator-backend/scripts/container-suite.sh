@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # jagt's own image, as CI and a laptop run it: `up` builds it from build/libs, starts it with compose and a stub project,
-# checks a first start creates TMPDIR on an empty volume and jagt.yml there survives a recreate,
+# checks the image holds herdr and tmux on PATH, a first start creates TMPDIR on an empty volume and jagt.yml there survives a recreate,
 # and writes the board's URL and password to build/container-suite/board.env;
 # `down` removes every container, volume, network and image `up` made. The Gradle task boardContainerTest runs between them.
 # Needs docker. Usage: scripts/container-suite.sh up|down      (from any directory)
@@ -48,6 +48,11 @@ up() {
     )
     chmod -R a+rX "$FIXTURES"
 
+    compose build --quiet jagt
+    image=$(compose config --images jagt)
+    docker run --rm --entrypoint sh "$image" -c 'command -v herdr && command -v tmux' >/dev/null \
+        || { echo "the image holds no herdr or tmux on PATH: the pinned base image predates base/Dockerfile" >&2; exit 1; }
+
     compose up --detach --build
     for _ in $(seq 1 90); do
         curl -fsS "http://localhost:$PORT/actuator/health/readiness" >/dev/null 2>&1 && break
@@ -55,7 +60,6 @@ up() {
     done
     curl -fsS "http://localhost:$PORT/actuator/health/readiness" >/dev/null
 
-    image=$(compose images --quiet jagt)
     docker volume create "$VOLUME" >/dev/null
     start() { docker run --rm -v "$VOLUME":/data "$@" -e JAGT_JAVA_OPTIONS=-version --entrypoint /app/entrypoint.sh "$image" >/dev/null 2>&1; }
     inside() { docker run --rm -v "$VOLUME":/data --entrypoint sh "$image" -c "$1"; }
