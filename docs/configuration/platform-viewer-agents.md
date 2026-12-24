@@ -73,6 +73,7 @@ orchestrator:
       - {cli: claude, model: opus, effort: high}
     # routes: {chore: 2}  # a ticket type to its start rung, from 1; docs/configuration.md#choosing-models
     cacheLifetime: 1h     # idle past this, a prompt goes to a fresh session; 0: never (a local model)
+    endIdleAtTurnEnd: false  # true: a session at an idle-by-design status ends when its turn ends, not after cacheLifetime; its CLI and language servers stop
     contextLimit: 150000  # a prompt to a session whose last call held more tokens of context goes to a fresh session; 0: never
     freshStartCap: 10     # fresh starts for the context limit one task takes before it stops and asks you; below 1: 10
     notesEvery: 30m       # task_notes.md older than this at a turn end: the session rewrites it once; 0: never

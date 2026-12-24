@@ -95,6 +95,9 @@ single-module repo's own `.env`.
 **`agent.contextLimit`** (default `150000`, `0` never) sends a prompt to a fresh session of the task when the session's last call
 held more tokens of context: every call resends its whole context. A session whose context is unread keeps the prompt.
 
+**`agent.endIdleAtTurnEnd`** (default `false`, the server starter's `true`) ends a session at an idle-by-design status, with no open question and no
+draft, when its turn ends; unset, it ends past `agent.cacheLifetime`. A later relay starts a fresh session from `task_notes.md`.
+
 **`agent.freshStartCap`** (default `10`, below `1` means `10`) bounds those fresh starts per task. Past it no session starts and the task
 stops, naming the count; a lift allows as many again.
 

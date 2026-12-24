@@ -33,6 +33,7 @@ orchestrator:
       - {cli: claude, model: sonnet, effort: high}
       - {cli: claude, model: opus, effort: high}
     cacheLifetime: 1h
+    endIdleAtTurnEnd: false
     contextLimit: 150000
     freshStartCap: 10
     notesEvery: 30m
