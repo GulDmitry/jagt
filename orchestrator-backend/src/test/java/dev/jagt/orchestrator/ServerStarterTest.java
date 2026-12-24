@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ServerStarterTest {
@@ -40,6 +41,21 @@ class ServerStarterTest {
 
     assertThat(server).containsPattern("(?m)^  onStop: end\\b");
     assertThat(server).containsPattern("(?m)^  logging: console\\b");
+  }
+
+  @Test
+  @Tag("scenario:server-environment/the-server-starter-runs-its-sessions-in-herdr")
+  void theServerStarterChoosesHerdrAndTheImageInstallsItsPinnedReleaseByDigest() {
+    String server = SourceRoots.read(SERVER);
+    String image = SourceRoots.read(Path.of("../base/Dockerfile"));
+
+    assertThat(server).containsPattern("(?m)^  multiplexer: herdr\\b");
+    assertThat(image)
+        .contains(
+            "HERDR_VERSION=v0.9.5",
+            "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d",
+            "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+            "sha256sum -c");
   }
 
   @Test

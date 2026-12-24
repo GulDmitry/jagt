@@ -12,18 +12,23 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class HerdrApiTest {
 
   private final Processes processes = mock(Processes.class);
 
   @Test
-  void startsTheSessionServerWhereNoneListensAndWaitsUntilItAnswers() throws Exception {
+  @Tag("scenario:session-host/the-server-reads-the-config-jagt-ships")
+  void startsTheSessionServerOnTheWrittenConfigWhereNoneListensAndWaitsUntilItAnswers(
+      @TempDir Path folder) throws Exception {
     FakeHerdrWire herdr = new FakeHerdrWire().down();
+    Path state = folder.resolve("herdr");
     HerdrApi api =
         new HerdrApi(
-            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", state.toString())),
             processes,
             herdr);
     doAnswer(
@@ -39,7 +44,15 @@ class HerdrApiTest {
     verify(processes)
         .runDetached(
             null,
-            List.of("env", "XDG_CONFIG_HOME=/state", "/bin/herdr", "--session", "jagt", "server"));
+            List.of(
+                "env",
+                "XDG_CONFIG_HOME=" + folder,
+                "HERDR_CONFIG_PATH=" + state.resolve("jagt-config.toml"),
+                "/bin/herdr",
+                "--session",
+                "jagt",
+                "server"));
+    assertThat(state.resolve("jagt-config.toml")).exists();
     assertThat(herdr.requests()).extracting(FakeHerdrWire.Request::method).contains("ping");
   }
 

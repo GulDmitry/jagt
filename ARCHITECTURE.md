@@ -10,7 +10,6 @@ Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrato
 [Ports](#ports-and-who-answers-them) · [Package map](#the-package-map) · [Where things go](#where-a-new-thing-goes) ·
 [Board](#the-board-is-two-rings-too) · [Agent system](#the-agent-system-is-a-ring) · [Assembly](#assembly-validation) · [Build](#the-build)
 ## The kinds
-
 Anything that runs, tells, decides, or is done to a task is one of the **kinds**: one interface — in `port/` when
 something outside implements it, in `flow/` when it speaks the table's words — one registry, one folder of
 implementations. **If something fits no kind, the kind is missing. Add a kind, never an exception.**
@@ -373,6 +372,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `adapter/tmux` | adapter | tmux's commands and reads |
 | `adapter/tmux/host` | adapter | the tmux session host: one class per window role, its sessions and window opening |
 | `adapter/herdr` | adapter | herdr's API, home, listing, reads, socket and window stream |
+| `adapter/herdr/events` | adapter | herdr's pushed pane events, followed per session and run as a reconcile |
 | `adapter/herdr/host` | adapter | the herdr session host: its window hooks, tabs, panes and viewer |
 | `adapter/tracker` | adapter | tracker drivers: file and Jira workflows |
 | `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers, processes, build tools, OpenSpec |

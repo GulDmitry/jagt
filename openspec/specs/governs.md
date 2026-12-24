@@ -144,6 +144,9 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | session-brief | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/turn/*` |
 | session-brief | `roles/session/brief.md.dist` |
 | session-host | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/session/*` |
+| session-host | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/events/*` |
+| session-host | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/host/*` |
+| session-host | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/ReconcileOnWindowEnd.java` |
 | session-stream | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/*` |
 | session-stream | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/board/filter/*` |
 | shutdown | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/*` |

@@ -18,6 +18,7 @@ public final class HerdrLayoutModel {
   private final Map<String, PaneModel> panes = new HashMap<>();
   private final AtomicReference<String> focusedTab = new AtomicReference<>("");
   private final AtomicBoolean slowShell = new AtomicBoolean();
+  private final List<String> pushed = new ArrayList<>();
   private int counter;
 
   public HerdrLayoutModel withTab(String label, boolean agentRunning) {

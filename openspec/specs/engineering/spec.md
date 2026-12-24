@@ -24,8 +24,8 @@ A method SHALL read at cognitive complexity 12 at most, a class five collaborato
 ### Requirement: No static state and no lifecycle hook that does work
 A static field SHALL be final and immutable. Start work SHALL be an event or a job; stop work a lifecycle after the web server.
 #### Scenario: A mutable static
-- **WHEN** a class holds mutable static state or a `@PostConstruct`
-- **THEN** `static-state` or `post-construct-hooks` fails; the board's JS: ESLint refuses a top-level let or var in `npm run lint`
+- **WHEN** a class holds mutable static state or a `@PostConstruct`, or starts a thread outside a job and a listener
+- **THEN** `static-state`, `post-construct-hooks` or `thread-starts` fails; board JS: ESLint refuses a top-level let or var in `npm run lint`
 ### Requirement: Tests run at every level of the pyramid
 A project SHALL pin its behaviour by unit, property, contract, integration, end-to-end, security and performance tests.
 #### Scenario: A level is exercised

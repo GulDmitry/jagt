@@ -57,7 +57,7 @@ class HerdrWindowScreenStateTest {
   @Test
   void reportsTheAgentRunningWhereTheShellHasNotEchoedItsLineYet() {
     when(world.getClock().millis()).thenReturn(1000L);
-    world.getHerdr().slowShell();
+    world.getHerdr().getLayout().getSlowShell().set(true);
 
     world
         .getTaskWindows()
@@ -71,7 +71,7 @@ class HerdrWindowScreenStateTest {
   @Test
   void reportsTheAgentRunningOnceTheShellEchoedItsLine() {
     when(world.getClock().millis()).thenReturn(1000L);
-    world.getHerdr().slowShell();
+    world.getHerdr().getLayout().getSlowShell().set(true);
     world
         .getTaskWindows()
         .openTaskWindow(
@@ -86,7 +86,7 @@ class HerdrWindowScreenStateTest {
   @Test
   void reportsDeadShellWhereTheShellNeverEchoedItsLineWithinTheStartWindow() {
     when(world.getClock().millis()).thenReturn(1000L, 61_000L);
-    world.getHerdr().slowShell();
+    world.getHerdr().getLayout().getSlowShell().set(true);
     world
         .getTaskWindows()
         .openTaskWindow(

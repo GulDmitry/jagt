@@ -22,6 +22,8 @@ orchestrator:
   logging: file
   interactionLog: true
   multiplexer: herdr
+  # jagt runs its own herdr on a config it ships and never edits yours. To see the same sidebar rows in your own herdr,
+  # set `rows = [["state_icon", "tab"], ["state_text"]]` under [ui.sidebar.agents] in its config.toml yourself.
   viewer:
     session: jagt
     viewMode: shared

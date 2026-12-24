@@ -84,13 +84,6 @@ public class HerdrPanes {
     return sent;
   }
 
-  void nudge(String session, HerdrReads.Window window, String message) {
-    api.call(
-        session,
-        "pane.send_input",
-        Map.of("pane_id", window.paneId(), "text", message, "keys", List.of("enter")));
-  }
-
   void press(String session, HerdrReads.Window window, WindowInput.Key key) {
     api.call(
         session,

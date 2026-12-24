@@ -29,7 +29,15 @@ class HerdrViewerTest {
 
     verify(world.getTerminal())
         .openViewer(
-            eq(List.of("env", "XDG_CONFIG_HOME=/state", "/bin/herdr", "session", "attach", "jagt")),
+            eq(
+                List.of(
+                    "env",
+                    "XDG_CONFIG_HOME=/state",
+                    "HERDR_CONFIG_PATH=/state/herdr/jagt-config.toml",
+                    "/bin/herdr",
+                    "session",
+                    "attach",
+                    "jagt")),
             eq("agents"),
             any());
   }
