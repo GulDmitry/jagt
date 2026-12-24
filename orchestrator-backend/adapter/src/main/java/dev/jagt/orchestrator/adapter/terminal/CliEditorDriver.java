@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
-import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.config.ToolchainProperties;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import java.nio.file.Path;
@@ -27,7 +27,7 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
           + " worktree but cannot compare two folders; set it to a folder-diff launcher such as"
           + " [idea, diff] or [meld].";
 
-  private final ProcessRunner processRunner;
+  private final Processes processes;
   private final ToolchainProperties properties;
 
   @Override
@@ -62,7 +62,7 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
   public void open(Path path) {
     List<String> command = launcher(properties.editorCommand(), "orchestrator.editor-command");
     command.add(path.toString());
-    processRunner.runDetached(null, command);
+    processes.runDetached(null, command);
   }
 
   private boolean diffIsSet() {
@@ -84,7 +84,7 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
         launcher(properties.editorDiffCommand(), "orchestrator.editor-diff-command");
     command.add(left.toString());
     command.add(right.toString());
-    processRunner.runDetached(null, command);
+    processes.runDetached(null, command);
   }
 
   /** The sentence names the key to set, not the binary the human never chose. */

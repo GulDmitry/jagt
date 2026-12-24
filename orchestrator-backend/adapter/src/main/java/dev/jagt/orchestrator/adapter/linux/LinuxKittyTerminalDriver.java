@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.linux;
 
-import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.port.host.Processes;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,8 +22,8 @@ import org.springframework.stereotype.Component;
 public class LinuxKittyTerminalDriver extends AbstractKittyTerminalDriver {
 
   public LinuxKittyTerminalDriver(
-      ProcessRunner processRunner, KittyProperties options, Clock clock, HostMachine host) {
-    super(processRunner, options, clock, host);
+      Processes processes, KittyProperties options, Clock clock, HostMachine host) {
+    super(processes, options, clock, host);
   }
 
   @Override

@@ -34,11 +34,11 @@ final class FaultTicksModel {
   }
 
   void polled() {
-    job("autoreview", services.current().jobs().autoReview()::run);
+    job("autoreview", services.current().jobs().polled().autoReview()::run);
   }
 
   void movedOn() {
-    job("your-move", services.current().jobs().yourMove()::run);
+    job("your-move", services.current().jobs().polled().yourMove()::run);
   }
 
   void ticked() {
