@@ -128,6 +128,7 @@ class TaskViewTest {
             "history",
             "deployed",
             "parts",
+            "withheld",
             "autoReview",
             "pipeline",
             "pipelineSaid",

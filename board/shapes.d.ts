@@ -83,6 +83,7 @@ export type CardTask = {
   options?: string[];
   pick?: string | null;
   deployed?: boolean;
+  withheld?: string[];
   flagged?: boolean;
   roleResults?: RoleResult[];
 };

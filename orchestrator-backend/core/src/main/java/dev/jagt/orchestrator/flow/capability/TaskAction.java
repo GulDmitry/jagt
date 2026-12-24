@@ -149,6 +149,9 @@ public enum TaskAction {
   /** Verbs a human types with what they act on, so no card carries a button for them. */
   private static final Set<TaskAction> TYPED = EnumSet.of(REMOVE_REPO, HAND_OFF);
 
+  /** Verbs a human may keep from one task: a card offers them, one interceptor refuses them. */
+  private static final Set<TaskAction> WITHHOLDABLE = EnumSet.of(DEPLOY);
+
   /** The verb a task needs most often. */
   private static final Set<TaskAction> ON_ROW = EnumSet.of(FOCUS);
 
@@ -260,6 +263,11 @@ public enum TaskAction {
   /** Whether the one argument after the ticket is a line typed into the session. */
   public boolean takesLine() {
     return TAKES_A_LINE.contains(this);
+  }
+
+  /** Whether a human may withhold this verb from one task. */
+  public boolean withholdable() {
+    return WITHHOLDABLE.contains(this);
   }
 
   /** Whether this verb is only ever typed: a card offers no button for it. */

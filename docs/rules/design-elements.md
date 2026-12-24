@@ -28,6 +28,7 @@
 - in a round's replies — `.block` head, its `.verdict` word green FIXED / `--you` a question / grey pushed back; `.quote` muted.
 - `.tabs` — an `--accent` underline means open, nothing else; a `.badge.required` `new` pill on the Drafted tab:
   replies since you last opened it.
+- ⊘ closing `.status` — an action is kept from the task, the hover naming it; `button.withheld`, dashed `--muted`: that verb.
 - `button.flag` ⚐/⚑ — flagged important, this browser only; its row leads its group, its `.flagged .alias` chip carries ⚑.
 - bold `.row-title.changed` — its state moved since you last had it open.
 - `.doc .changed` bold with a left bar, `.doc .removed` muted struck — a plan line new, changed or gone since your approval;

@@ -76,7 +76,7 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [repo-attach](repo-attach/spec.md) | Holds how a running task gains or loses a repository; read it before changing add-repo, remove-repo or a closed request. |
 | [revert](revert/spec.md) | Holds the undo of a deploy and the conflict it can leave; read it before changing revert or the deployment record. |
 | [deploy-check](deploy-check/spec.md) | Holds when a deploy stands: its pipeline, its checker and a red deploy; read it before changing a deploy read or a code host. |
-| [deploy-on-approval](deploy-on-approval/spec.md) | Holds how a request the host approved deploys itself once; read it before changing deploy.onApproval or its guard. |
+| [deploy-on-approval](deploy-on-approval/spec.md) | Holds how an approved request deploys itself once and how a human withholds a deploy; read before changing deploy.onApproval or a withheld action. |
 | [infra-wait](infra-wait/spec.md) | Holds what jagt waits out instead of asking, a pipeline dead on infrastructure; read it before changing a retry or a wait. |
 | [release-artifacts](release-artifacts/spec.md) | Holds what a release publishes beside the jar and how it installs; read it before changing a release asset or the installer. |
 

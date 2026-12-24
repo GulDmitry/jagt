@@ -304,7 +304,8 @@ public record TaskView(
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
             deployed,
-            PartView.of(task)),
+            PartView.of(task),
+            task.ticket().withheld()),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
         new Live(
             0,
@@ -453,7 +454,9 @@ public record TaskView(
       // Whether its code is on a shared branch RIGHT NOW; only a revert takes it back off.
       boolean deployed,
       // Empty unless the approved plan split the task: its one row holds them.
-      List<PartView> parts) {}
+      List<PartView> parts,
+      // The ids of the verbs the human keeps from this task; empty unless one does.
+      List<String> withheld) {}
 
   /**
    * {@code reason} is the stop in a few words, {@code evidence} what it saw, {@code next} what a

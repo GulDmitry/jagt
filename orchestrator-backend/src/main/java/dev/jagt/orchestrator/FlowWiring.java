@@ -6,8 +6,10 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.WithheldPrecondition;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
+import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
@@ -16,7 +18,9 @@ import dev.jagt.orchestrator.service.reach.ReducerFaults;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,8 +63,14 @@ public class FlowWiring {
 
   @Bean
   public Capabilities capabilities(
-      List<TaskCapability> declared, List<CapabilityInterceptor> around) {
-    Capabilities capabilities = new Capabilities(declared, around);
+      List<TaskCapability> declared, List<CapabilityInterceptor> around, StateService tasks) {
+    List<CapabilityInterceptor> withheld =
+        Arrays.stream(TaskAction.values())
+            .filter(TaskAction::withholdable)
+            .<CapabilityInterceptor>map(action -> new WithheldPrecondition(action, tasks))
+            .toList();
+    Capabilities capabilities =
+        new Capabilities(declared, Stream.concat(around.stream(), withheld.stream()).toList());
     capabilities
         .takeovers()
         .forEach(takeover ->

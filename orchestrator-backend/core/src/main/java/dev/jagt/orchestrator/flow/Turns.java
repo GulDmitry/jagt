@@ -92,11 +92,12 @@ public final class Turns {
     if (facts.delivery().checksPending() && HandOverStatuses.awaitsApproval(status)) {
       return Holder.Fixed.CI;
     }
-    return StandInStatuses.deployedByTheArbiter(status, facts.reach().requireApproval())
-            && profile.may(MasterRight.DEPLOY)
-            && !facts.delivery().unverified()
-        ? Holder.Fixed.ARBITER
-        : null;
+    if (!StandInStatuses.deployedByTheArbiter(status, facts.reach().requireApproval())
+        || !profile.may(MasterRight.DEPLOY)
+        || facts.delivery().unverified()) {
+      return null;
+    }
+    return facts.hold().deployWithheld() ? Holder.Fixed.HUMAN : Holder.Fixed.ARBITER;
   }
 
   private static Holder asked(AgentReport report, Arbiter.Profile profile) {

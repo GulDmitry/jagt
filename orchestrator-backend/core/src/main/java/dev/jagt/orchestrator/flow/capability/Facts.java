@@ -96,6 +96,7 @@ public record Facts(
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())
             .withPlanClosed(task.gate().planGate().closed())
+            .withDeployWithheld(task.ticket().withholds(TaskAction.DEPLOY.id()))
             .withStopIsTheArbiters(StopHold.mayBeLifted(task) && !StopHold.asked(task)),
         Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())
@@ -137,10 +138,11 @@ public record Facts(
       boolean paused,
       boolean stopIsTheArbiters,
       boolean planClosed,
+      boolean deployWithheld,
       BooleanSupplier agentLive) {
 
     public static Hold defaults() {
-      return new Hold(false, false, false, false, () -> false);
+      return new Hold(false, false, false, false, false, () -> false);
     }
   }
 

@@ -117,6 +117,7 @@ final class MoveClasses {
     chart.classes().bookkeeping(Bookkeeping.UnverifiedAdded.class);
     chart.classes().bookkeeping(Bookkeeping.TrackerPostKept.class);
     chart.classes().bookkeeping(Bookkeeping.TrackerPostMoved.class);
+    chart.classes().bookkeeping(Bookkeeping.WithholdingSet.class);
     chart.classes().bookkeeping(Bookkeeping.PolledAt.class);
   }
 

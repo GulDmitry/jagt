@@ -65,6 +65,9 @@ public sealed interface Bookkeeping extends TaskMove {
   /** The post of {@code event} moved on to {@code state}. */
   record TrackerPostMoved(TrackerEvent event, TrackerPost.State state) implements Bookkeeping {}
 
+  /** The human withholds, or releases, the verb {@code action} on the task. */
+  record WithholdingSet(String action, boolean withheld) implements Bookkeeping {}
+
   /** When the round was last polled. */
   record PolledAt(long at) implements Bookkeeping {}
 }
