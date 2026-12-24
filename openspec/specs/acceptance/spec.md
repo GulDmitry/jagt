@@ -188,3 +188,12 @@ A flow naming no criterion, or one no row has, is a row of its own.
 #### Scenario: A flow that could not be run
 - **WHEN** the read calls C1 unprovable and its flow for C1 is unprovable with "no JSON report"
 - **THEN** C1 stays unprovable, its evidence adds "no JSON report", and the question stands
+
+### Requirement: An ending is logged once with what it checked
+Every acceptance ending SHALL log one `acceptance ended` line naming `task`, `sha`, the environment `url` and the `verdict`.
+The verdicts are passed, not met, asks, failed, waiting, declined, disputes, disputes again, dropped and gone.
+An environment the read named none is `unknown`; an asks or a dispute line carries its `question`.
+#### Scenario: An ending logs one line
+- **WHEN** acceptance ends ABC-42's check on any verdict **THEN** one line names the task, the sha, the environment url and the verdict
+#### Scenario: An asks ending logs its question
+- **WHEN** acceptance asks `which user?` on ABC-42 **THEN** its line carries `question` `which user?`

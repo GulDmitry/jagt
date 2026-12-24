@@ -72,6 +72,18 @@ public record AcceptanceVerdict(
     return unproven ? AcceptanceEnding.UNPROVABLE : AcceptanceEnding.PASSED;
   }
 
+  /** What the human is asked of an unprovable verdict: its question, else the rows unproven. */
+  public String asked() {
+    String said =
+        question.isBlank()
+            ? rows.stream()
+                .filter(row -> row.status() != Status.MET)
+                .map(Row::line)
+                .collect(java.util.stream.Collectors.joining("\n"))
+            : question;
+    return said.isBlank() ? "the check named no criterion" : said;
+  }
+
   public List<Row> notMet() {
     return rows.stream().filter(row -> row.status() == Status.NOT_MET).toList();
   }
