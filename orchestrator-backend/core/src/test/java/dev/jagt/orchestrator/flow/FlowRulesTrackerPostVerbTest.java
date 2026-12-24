@@ -49,4 +49,15 @@ class FlowRulesTrackerPostVerbTest {
     assertThat(rules.allows(status, TaskAction.APPROVE_POST, Facts.projected(drafted))).isTrue();
     assertThat(rules.allows(status, TaskAction.APPROVE_POST, Facts.projected(posted))).isFalse();
   }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = TaskStatus.class,
+      names = {"NEW", "IN_PROGRESS", "CI_FAILED", "DEPLOYED"})
+  @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+  void offersShelveInAnyStatus(TaskStatus status) {
+    TaskState task = TaskStateBuilder.of("proj", "/wt", status).build();
+
+    assertThat(rules.allows(status, TaskAction.SHELVE, Facts.projected(task))).isTrue();
+  }
 }

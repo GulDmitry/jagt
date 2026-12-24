@@ -704,6 +704,7 @@ components:
           additionalProperties: {type: string}
         repos: {type: array, items: {$ref: '#/components/schemas/TaskRepo'}}
         deployed: {type: boolean}
+        shelved: {type: boolean}
         parts: {type: array, items: {type: string}}
         withheld: {type: array, items: {type: string}}
         roleResults: {type: array, items: {$ref: '#/components/schemas/TaskRoleResult'}}

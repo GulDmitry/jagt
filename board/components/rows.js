@@ -78,10 +78,15 @@ const projectGroups = (rest, many) => {
 
 /** @param {CardTask[]} shown @param {boolean} many @param {(task: CardTask) => boolean} [flagged] */
 export const grouped = (shown, many, flagged = () => false) => {
-  const leading = shown.filter(flagged);
+  const shelved = shown.filter((task) => task.shelved);
+  const working = shown.filter((task) => !task.shelved);
+  const leading = working.filter(flagged);
   const ordered = [
     ...leading.map((task) => ({ ...task, flagged: true })),
-    ...shown.filter((task) => !leading.includes(task)),
+    ...working.filter((task) => !leading.includes(task)),
   ];
-  return projectGroups(ordered, many).filter((group) => group.tasks.length);
+  return [
+    ...projectGroups(ordered, many),
+    { kind: "shelf", name: t("list.shelf"), tasks: shelved },
+  ].filter((group) => group.tasks.length);
 };

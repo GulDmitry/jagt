@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.ticket.Keeps;
 import dev.jagt.orchestrator.task.ticket.TrackerEvent;
 import dev.jagt.orchestrator.task.ticket.TrackerPost;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -163,6 +164,22 @@ class TaskActionTest {
 
       assertThat(TaskAction.APPROVE_POST.hint(drafted))
           .endsWith(": requestOpened moves to In Review comments request https://host/r/7");
+    }
+  }
+
+  @Nested
+  class ShelveVerb {
+    @Test
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void turnsItsLabelToTheTakeBackOnceTheTaskIsShelved() {
+      TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState shelved =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(ticket -> ticket.keeps(Keeps.none().withShelved(true)))
+              .build();
+
+      assertThat(TaskAction.SHELVE.label(working)).isEqualTo("Shelve");
+      assertThat(TaskAction.SHELVE.label(shelved)).isEqualTo("Unshelve");
     }
   }
 }

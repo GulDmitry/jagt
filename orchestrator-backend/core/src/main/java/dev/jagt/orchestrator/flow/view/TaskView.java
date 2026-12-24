@@ -251,7 +251,7 @@ public record TaskView(
             .map(action ->
                 new ActionView(
                     action.id(),
-                    action.label(),
+                    action.label(task),
                     action.hint(task),
                     action.key(),
                     new ActionView.Emphasis(
@@ -309,6 +309,7 @@ public record TaskView(
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
             deployed,
+            task.ticket().shelved(),
             PartView.of(task),
             task.ticket().withheld()),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
@@ -460,6 +461,8 @@ public record TaskView(
       List<RepoView> repos,
       // Whether its code is on a shared branch RIGHT NOW; only a revert takes it back off.
       boolean deployed,
+      // Whether the human set it on the shelf; the server keeps it, so every browser agrees.
+      boolean shelved,
       // Empty unless the approved plan split the task: its one row holds them.
       List<PartView> parts,
       // The ids of the verbs the human keeps from this task; empty unless one does.

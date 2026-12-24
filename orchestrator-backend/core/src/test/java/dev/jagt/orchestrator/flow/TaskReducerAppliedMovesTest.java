@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class TaskReducerAppliedMovesTest {
@@ -95,6 +96,35 @@ class TaskReducerAppliedMovesTest {
         .containsExactly(
             new AppliedMove("ABC-42", new Bookkeeping.Marked("ship", "APPROVED"), 0),
             new AppliedMove("ABC-42", new Bookkeeping.Unmarked("ship"), 0));
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+  void setsAndClearsTheShelfFlagWithoutMovingTheStatus() {
+    TaskState shelved = reducer.reduce(task, new Bookkeeping.ShelfSet(true), null, false, 0);
+
+    TaskState back = reducer.reduce(shelved, new Bookkeeping.ShelfSet(false), null, false, 0);
+
+    assertThat(task.ticket().shelved()).isFalse();
+    assertThat(shelved.ticket().shelved()).isTrue();
+    assertThat(shelved.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
+    assertThat(back.ticket().shelved()).isFalse();
+    assertThat(applied)
+        .containsExactly(
+            new AppliedMove("ABC-42", new Bookkeeping.ShelfSet(true), 0),
+            new AppliedMove("ABC-42", new Bookkeeping.ShelfSet(false), 0));
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-shelved-task-gets-news")
+  void keepsTaskShelvedwhenStopIsSetOnIt() {
+    TaskState shelved = reducer.reduce(task, new Bookkeeping.ShelfSet(true), null, false, 0);
+    TaskStop pause = new TaskStop(TaskStop.Trigger.PAUSE, 4_000, "you paused it");
+
+    TaskState stopped = reducer.standing().stop(shelved, pause, 4_000);
+
+    assertThat(stopped.work().stopped()).isTrue();
+    assertThat(stopped.ticket().shelved()).isTrue();
   }
 
   @Test

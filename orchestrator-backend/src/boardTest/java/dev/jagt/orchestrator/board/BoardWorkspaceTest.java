@@ -12,8 +12,10 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.ticket.Keeps;
 import java.util.Objects;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -61,6 +63,55 @@ class BoardWorkspaceTest extends BoardPageContext {
       openBoard();
 
       assertThat(getPage()).hasTitle("(1) jagt");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void shelvedTaskStandsInTheClosedShelfGroupAtTheListsEnd() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
+                  .build());
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+      openLiveBoard();
+
+      assertThat(getPage().locator("#tasks .group")).hasCount(2);
+      assertThat(getPage().locator("#tasks .group.project .alias")).hasText("a2");
+      assertThat(getPage().locator("#tasks details.shelf .group-head")).containsText("1");
+      assertThat(getPage().locator("#tasks details.shelf .alias")).isHidden();
+      getPage().locator("#tasks details.shelf summary").click();
+      assertThat(getPage().locator("#tasks details.shelf .alias")).hasText("a1");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void shelfHoldingTheSelectedTaskIsOpen(Page page) {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
+                  .build());
+      page.navigate("http://localhost:" + getPort() + "/?task=a1");
+
+      assertThat(page.locator("#tasks details.shelf .alias")).hasText("a1");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-shelved-task-gets-news")
+    void shelfHeaderWearsTheMarkOfShelvedTaskWhoseChecksFailed() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
+                  .build());
+      openLiveBoard();
+
+      assertThat(getPage().locator("#tasks details.shelf summary .badge")).hasCount(1);
+      assertThat(getPage().locator("#tasks .group.project")).hasCount(0);
     }
 
     @Test

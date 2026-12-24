@@ -449,11 +449,13 @@ class BoardCardTest extends BoardPageContext {
 
       assertThat(getPage().locator("article .actions button"))
           .hasText(
-              new String[] {"Deploy", "Check review", "Pause", "Done", "Focus", "Restart agent"});
+              new String[] {
+                "Deploy", "Check review", "Pause", "Done", "Focus", "Shelve", "Restart agent"
+              });
       assertThat(getPage().locator("article .actions[data-group=\"flow\"] button"))
           .hasText(new String[] {"Deploy", "Check review", "Pause", "Done"});
       assertThat(getPage().locator("article .actions[data-group=\"tool\"] button"))
-          .hasText(new String[] {"Focus", "Restart agent"});
+          .hasText(new String[] {"Focus", "Shelve", "Restart agent"});
       assertThat(getPage().locator("article .actions button.primary")).hasText("Deploy");
     }
 

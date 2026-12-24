@@ -191,6 +191,15 @@ export const moreCards = [
     },
     { blocked: new Set(["ship"]) },
   ),
+  card("only verbs behind the overflow", {
+    actions: [verb("respawn", "Restart agent", "tool", { rare: true })],
+    alias: "b4",
+    id: "ABC-93",
+    owner: "AGENT",
+    status: "VERIFYING",
+    statusLabel: "verifying",
+    title: "Rebuild the index",
+  }),
   card(
     "flagged",
     {

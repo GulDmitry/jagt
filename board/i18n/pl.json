@@ -188,6 +188,7 @@
   "code.files": "Pliki",
   "code.changes": "Zmiany",
   "list.label": "zadania",
+  "list.shelf": "półka",
   "list.changed": "zmienione od ostatniego spojrzenia",
   "jobs.ago": "{when} temu",
   "jobs.not-yet": "jeszcze nie",

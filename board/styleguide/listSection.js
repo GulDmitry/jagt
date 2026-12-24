@@ -34,6 +34,8 @@ export const listSection = html`<section aria-label="Task list">
       selected="ABC-42" changed=${() => false} now=${MOMENT}/></${State}>
     <${State} name="several projects"><${TaskList} groups=${grouped(tasks, true)} selected="ABC-42"
       changed=${() => false} now=${MOMENT}/></${State}>
+    <${State} name="the shelf: a closed group at the list's end, its head wearing the mark of a shelved task that asks"><${TaskList}
+      groups=${grouped([first, { ...second, shelved: true }], false)} selected="ABC-42" changed=${() => false} now=${MOMENT}/></${State}>
     <${State} name="the open task, overview"><${Pane} card=${overview} tab="overview" shown=${null}/></${State}>
     <${State} name="the open task, its session"><${Pane} card=${session} tab="session"
       shown=${{ held: true, shown: "› npm test\n  ✗ restores the stored mode on load" }}/></${State}>
