@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -74,7 +75,18 @@ class HeadlessClaude {
    */
   Answer<JsonNode> read(
       String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
-    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout);
+    return read(prompt, schema, label, kind, timeout, List.of());
+  }
+
+  /** {@code extraTools} are allowed beside the server's reads, and still held by the gate. */
+  Answer<JsonNode> read(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      List<String> extraTools) {
+    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout, extraTools);
     answer.facts().ifPresent(said -> answered(label, kind, said));
     return reported(answer, label);
   }
@@ -108,17 +120,27 @@ class HeadlessClaude {
 
   Answer<JsonNode> ask(
       String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
-    HeadlessReply first = call(prompt, schema, label, kind, timeout);
+    return ask(prompt, schema, label, kind, timeout, List.of());
+  }
+
+  Answer<JsonNode> ask(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      List<String> extraTools) {
+    HeadlessReply first = call(prompt, schema, label, kind, timeout, extraTools);
     JsonNode firstEnvelope = first.envelope();
     Optional<JsonNode> answer =
         firstEnvelope != null
             ? SchemaAnswer.answerOf(firstEnvelope, label, schema)
             : Optional.empty();
-    if (firstEnvelope == null || answer.isPresent()) {
+    if (firstEnvelope == null || answer.isPresent() || !kind.repeatsUnreadAnswer()) {
       return new Answer<>(answer, first.usage(), first.cause(), first.refusals(), Optional.empty());
     }
     // The CLI at times hands back the model's prose without the object its schema tool validated.
-    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout);
+    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout, extraTools);
     JsonNode secondEnvelope = second.envelope();
     return new Answer<>(
         secondEnvelope != null
@@ -135,7 +157,12 @@ class HeadlessClaude {
    * it.
    */
   private HeadlessReply call(
-      String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      List<String> extraTools) {
     boolean withMcp = kind.readsTools();
     String pinned = assistant.mcpConfigFor(kind);
     List<String> cmd =
@@ -181,10 +208,13 @@ class HeadlessClaude {
     }
     // Headless `-p` cannot answer a permission prompt: what the allow-list does not name is
     // refused.
-    List<String> allowed = withMcp ? readOnlyTools.allowed(kind) : List.of();
+    List<String> allowed =
+        withMcp
+            ? Stream.concat(readOnlyTools.allowed(kind).stream(), extraTools.stream()).toList()
+            : List.of();
     if (withMcp) {
       cmd.addAll(List.of("--permission-mode", "dontAsk", "--disallowedTools"));
-      cmd.addAll(ReadOnlyTools.MCP_WRITES);
+      cmd.addAll(TrackerWriteFence.refusedFor(kind, ReadOnlyTools.MCP_WRITES));
       if (!allowed.isEmpty()) {
         cmd.add("--allowedTools");
         cmd.addAll(allowed);
@@ -223,7 +253,7 @@ class HeadlessClaude {
     fenced.addAll(
         List.of("--max-budget-usd", String.format(Locale.ROOT, "%.2f", assistant.maxCostUsd())));
     fenced.addAll(cmd.subList(1, cmd.size()));
-    fenced.addAll(readOnlyTools.fence(fence, scope, kind.answerNowAfterCalls()));
+    fenced.addAll(readOnlyTools.fence(fence, scope, kind));
     HeadlessReply reply;
     Optional<String> unheard;
     List<String> calls;

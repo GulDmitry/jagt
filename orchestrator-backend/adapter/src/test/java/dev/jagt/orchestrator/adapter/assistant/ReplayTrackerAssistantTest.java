@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -60,6 +61,19 @@ class ReplayTrackerAssistantTest {
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).isEqualTo("tracker unreachable");
+  }
+
+  @Test
+  void replayWritesNothingToTheTrackerBecauseRecordingsHoldNoWrite(@TempDir Path root)
+      throws Exception {
+    Path file = root.resolve("recording.jsonl");
+    Files.writeString(file, "\n");
+    ReplayTrackerAssistant assistant =
+        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+
+    Answer<Boolean> answer = assistant.write("ABC-1", new TrackerWrite("Done", "note"));
+
+    assertThat(answer).isEqualTo(Answer.unavailable());
   }
 
   @Test

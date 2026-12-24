@@ -87,7 +87,8 @@ class MoveProperties {
             .as((scenarios, shell, approval) ->
                 new Facts.Reach(
                     scenarios, shell, approval, false, null, null, Facts.Host.defaults()));
-    return Combinators.combine(delivery, hold, workspace, reach).as(Facts::new);
+    Arbitrary<Facts.Posts> posts = flag.map(Facts.Posts::new);
+    return Combinators.combine(delivery, hold, workspace, reach, posts).as(Facts::new);
   }
 
   @Provide

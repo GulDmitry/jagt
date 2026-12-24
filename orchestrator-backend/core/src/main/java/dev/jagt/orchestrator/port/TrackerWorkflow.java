@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.port;
 
+import dev.jagt.orchestrator.task.text.Outside;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,4 +34,21 @@ public interface TrackerWorkflow {
 
   /** Whether the item has reached the stage that closes the task working on it. */
   boolean closesWork(TicketFacts facts);
+
+  /**
+   * What the assistant is asked to do, phrased the way THIS tracker is written. The comment is the
+   * install's own text and goes in verbatim; a blank part is not asked for.
+   */
+  default String writeRequest(String ticketKey, TrackerWrite write) {
+    return "Change the work item "
+        + ticketKey
+        + " with the matching tracker MCP tool."
+        + (write.transition().isEmpty()
+            ? ""
+            : " Move it to the status \"" + write.transition() + "\".")
+        + (write.comment().isEmpty()
+            ? ""
+            : " Add this comment, verbatim, as the item's newest comment: "
+                + Outside.fence("comment", write.comment()));
+  }
 }

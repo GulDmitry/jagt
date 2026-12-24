@@ -238,6 +238,33 @@ class ConfigFileTest {
   }
 
   @Nested
+  class TrackerEvents {
+    @Test
+    void readsTheTransitionTheCommentAndTheModeOfConfiguredEvent() {
+      ConfigFile config =
+          new JsonMapper()
+              .readValue(
+                  """
+                  {"tracker":{"events":{"requestOpened":{"transition":"In Review",\
+                  "comment":"Opened: {link}","mode":"post"}}}}\
+                  """,
+                  ConfigFile.class);
+
+      assertThat(config.tracker().events())
+          .containsExactly(
+              Map.entry(
+                  "requestOpened",
+                  new ConfigFile.TrackerConfig.Event("In Review", "Opened: {link}", "post")));
+    }
+
+    @Test
+    void holdsNoEventWhereNobodyConfiguredOne() {
+
+      assertThat(ConfigFile.TrackerConfig.defaults().events()).isNull();
+    }
+  }
+
+  @Nested
   class TrackerPolling {
     @ParameterizedTest
     @CsvSource(
@@ -269,6 +296,7 @@ class ConfigFileTest {
               null,
               null,
               " Acceptance Criteria ",
+              null,
               null,
               null,
               null);

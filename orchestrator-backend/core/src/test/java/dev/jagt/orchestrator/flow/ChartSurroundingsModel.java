@@ -65,7 +65,8 @@ final class ChartSurroundingsModel {
             new Facts.Delivery(true, true, true, true, true, true, true, () -> true),
             new Facts.Hold(true, true, true, true, () -> true),
             new Facts.Workspace(true, true, true, false, false, Optional::empty, Optional::empty),
-            new Facts.Reach(true, true, false, false, null, null, Facts.Host.defaults()));
+            new Facts.Reach(true, true, false, false, null, null, Facts.Host.defaults()),
+            new Facts.Posts(true));
     List<Facts> variants =
         List.of(
             none,
@@ -83,6 +84,12 @@ final class ChartSurroundingsModel {
             none.withWorkspace(none.workspace().withGitStateChanged(true)),
             none.withWorkspace(none.workspace().withRepoRequested(true)),
             none.withWorkspace(none.workspace().withSeveralRepos(true)),
+            new Facts(
+                none.delivery(),
+                none.hold(),
+                none.workspace(),
+                none.reach(),
+                new Facts.Posts(true)),
             none.withReach(none.reach().withScenarios(true)),
             none.withReach(none.reach().withShellEscape(true)));
     return variants.stream()

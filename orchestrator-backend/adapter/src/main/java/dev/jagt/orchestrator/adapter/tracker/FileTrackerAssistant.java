@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -34,6 +35,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
 
   private final TrackerAssistant elsewhere;
   private final ConfigService configService;
+  private final FileTrackerWrites writes;
 
   @Override
   public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
@@ -68,6 +70,14 @@ public class FileTrackerAssistant implements TrackerAssistant {
         .map(items ->
             new Answer<>(Optional.of(items.stream().map(Item::key).toList()), TokenUsage.NONE))
         .orElseGet(Answer::unavailable);
+  }
+
+  @Override
+  public Answer<Boolean> write(String ticketRef, TrackerWrite write) {
+    if (!isKey(ticketRef)) {
+      return elsewhere.write(ticketRef, write);
+    }
+    return writes.write(ticketRef, write).orElseGet(() -> elsewhere.write(ticketRef, write));
   }
 
   private static TicketCopy copy(Item item) {

@@ -31,7 +31,8 @@ class HeadlessClaudeTrackerAssistantTest {
   private final HeadlessClaudeTrackerAssistant assistant =
       new HeadlessClaudeTrackerAssistant(
           headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)),
-          configService);
+          configService,
+          mock(HeadlessClaudeTrackerWrites.class));
 
   @BeforeEach
   void configuresNoCriteriaField() {
@@ -146,6 +147,7 @@ class HeadlessClaudeTrackerAssistantTest {
                           "Acceptance Criteria",
                           null,
                           null,
+                          null,
                           null)));
 
       assistant.readTicketText("ABC-42");
@@ -176,7 +178,9 @@ class HeadlessClaudeTrackerAssistantTest {
       UsageTracker usage = mock(UsageTracker.class);
       var assistant =
           new HeadlessClaudeTrackerAssistant(
-              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)), configService);
+              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)),
+              configService,
+              mock(HeadlessClaudeTrackerWrites.class));
 
       assistant.readTicketText("ABC-42");
 

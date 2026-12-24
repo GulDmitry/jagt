@@ -12,7 +12,7 @@ final class MarkdownItems {
 
   static final Pattern KEY = Pattern.compile("[A-Z][A-Z0-9]+-\\d+");
 
-  private static final Pattern ITEM_LINE =
+  static final Pattern ITEM_LINE =
       Pattern.compile("^- \\[([ xX])\\]\\s+\\**\\s*(" + KEY.pattern() + ")\\b\\s*[—–-]?\\s*(.*)$");
 
   private MarkdownItems() {}
@@ -22,7 +22,7 @@ final class MarkdownItems {
     @Nullable Matcher open = null;
     List<String> body = new ArrayList<>();
     for (String line : markdown.split("\\R", -1)) {
-      boolean boundary = line.startsWith("- [") || line.startsWith("#");
+      boolean boundary = boundary(line);
       if (boundary && open != null) {
         items.add(item(open, body));
       }
@@ -37,6 +37,11 @@ final class MarkdownItems {
       items.add(item(open, body));
     }
     return List.copyOf(items);
+  }
+
+  /** Where an item's body ends: the next checklist line or heading. */
+  static boolean boundary(String line) {
+    return line.startsWith("- [") || line.startsWith("#");
   }
 
   static Optional<Item> find(List<Item> items, String key) {
