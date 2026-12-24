@@ -1,0 +1,2 @@
+# One row per decision, appended by parallel branches: a merge keeps both sides' rows.
+docs/decisions/index-*.md merge=union
