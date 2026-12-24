@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.TaskLaunches;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
@@ -20,6 +22,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,6 +32,7 @@ class TaskLauncherPendingStartTest {
 
   private final ConfigService configService = mock(ConfigService.class);
   private final TaskLaunches launches = mock(TaskLaunches.class);
+  private final StartGate roomy = mock(StartGate.class);
 
   @Test
   void ticketStartIsOnDiskWithItsInstructionsWhileTheTicketIsRead(@TempDir Path root) {
@@ -45,7 +50,8 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()),
+            roomy);
 
     assertThatThrownBy(
             () -> launcher.launch(LaunchRequest.of("ABC-42").withNotes("tighten the parser")))
@@ -77,7 +83,8 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()),
+            roomy);
 
     launcher.launchLine("api tighten the parser");
 
@@ -94,7 +101,8 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()),
+            roomy);
 
     launcher.launch(LaunchRequest.of("ABC-42"));
 
@@ -111,7 +119,8 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()),
+            roomy);
 
     launcher.launch(LaunchRequest.defaults());
 
@@ -132,7 +141,8 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()),
+            roomy);
 
     Launched resumed = launcher.resumeStart("ABC-42");
 
@@ -152,9 +162,51 @@ class TaskLauncherPendingStartTest {
             new PendingStarts(
                 orchestratorPaths().withRoot(root).build().markerPaths(),
                 new JsonMapper(),
-                new FakeClock()));
+                new FakeClock()),
+            roomy);
 
     assertThatThrownBy(() -> launcher.resumeStart("ABC-42"))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void startWaitsAsOneRecordWithItsReasonWhileTheMemoryHasNoRoomAndNothingIsCut(
+      @TempDir Path root) {
+    PendingStarts starts =
+        new PendingStarts(
+            orchestratorPaths().withRoot(root).build().markerPaths(),
+            new JsonMapper(),
+            new FakeClock());
+    StartGate full = mock(StartGate.class);
+    when(full.shortage()).thenReturn(Optional.of("waits for memory: one more session"));
+    var launcher = new TaskLauncher(configService, launches, mock(TaskResume.class), starts, full);
+
+    Launched answer = launcher.launch(LaunchRequest.of("ABC-42"));
+
+    assertThat(answer.reason()).isEqualTo(Launched.Reason.WAITING);
+    assertThat(starts.waiting()).extracting(PendingStart::key).containsExactly("ABC-42");
+    assertThat(starts.waiting().getFirst().waitingFor()).contains("waits for memory");
+    assertThat(starts.interrupted()).isEmpty();
+    verifyNoInteractions(launches);
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void waitingStartRunsOnceTheMemoryHasRoomAndItsRecordEnds(@TempDir Path root) {
+    PendingStarts starts =
+        new PendingStarts(
+            orchestratorPaths().withRoot(root).build().markerPaths(),
+            new JsonMapper(),
+            new FakeClock());
+    LaunchRequest saved = LaunchRequest.of("ABC-42");
+    starts.waits("ABC-42", saved, Placement.PLACED, "waits for memory: one more session");
+    when(launches.ticket(saved, null)).thenReturn(Launched.created("ABC-42", "started"));
+    var launcher = new TaskLauncher(configService, launches, mock(TaskResume.class), starts, roomy);
+
+    Launched resumed = launcher.resumeStart("ABC-42");
+
+    assertThat(resumed.created()).isTrue();
+    assertThat(starts.waiting()).isEmpty();
   }
 }

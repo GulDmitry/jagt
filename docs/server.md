@@ -154,7 +154,7 @@ a service account without a token, one optional PVC, Secrets
 | knob | where | default |
 |------|-------|---------|
 | JVM options | `JAGT_JAVA_OPTIONS`, jagt's JVM alone | heap `-Xmx512m`, serial GC, exit on out-of-memory, dump to `/data/dumps` |
-| memory, CPU | `resources` | 2Gi requested, 4Gi limit, 1 CPU requested, 4 limited, small ephemeral storage (estimates) |
+| memory, CPU | `resources`, `sessionMemoryMegabytes` | 2Gi requested, 4Gi limit, 1 CPU requested, 4 limited, small ephemeral storage (estimates); a session is 2500 MB, an estimate (a CLI 250 MB, a language server up to 2.7 GB): it starts only while the limit less its use fits it, else its card names the wait; an idle session ends at its turn's end |
 | temporary files, caches | `TMPDIR`, `XDG_CACHE_HOME` | unset; with a tight ephemeral-storage quota set them under `/data`, and each start creates them |
 | shutdown | `terminationGracePeriodSeconds` | 60: preStop 5 s, `spring.lifecycle.timeout-per-shutdown-phase` 20 s twice |
 | probes | `/actuator/health/liveness`, `/actuator/health/readiness` | startup 5 min; liveness is the application's own state alone, 6 misses of 10 s, as a restart ends every session and only a hung JVM warrants one; readiness holds only while a clone runs (see step 5 above) |

@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +26,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The starts begun and not yet finished, kept in a file beside {@code state.json}. A start this
- * process still runs is no leftover: only entries it did not begin are interrupted.
+ * process still runs is no leftover: only entries it did not begin are interrupted. A start held
+ * back for want of room has begun nothing: it waits, and its record ends with the start.
  */
 @Service
 @Slf4j
@@ -56,8 +58,26 @@ public class PendingStarts {
   public synchronized void begin(String key, LaunchRequest request, Placement placement) {
     List<PendingStart> kept = new ArrayList<>(read());
     kept.removeIf(entry -> entry.key().equals(key));
-    kept.add(new PendingStart(key, request, clock.millis(), placement));
+    kept.add(new PendingStart(key, request, clock.millis(), placement, null));
     running.add(key);
+    write(kept);
+  }
+
+  /**
+   * Holds back a start that has not begun, for {@code reason}; a start already waiting keeps its
+   * first time.
+   */
+  public synchronized void waits(
+      String key, LaunchRequest request, Placement placement, String reason) {
+    List<PendingStart> kept = new ArrayList<>(read());
+    long since =
+        kept.stream()
+            .filter(entry -> entry.key().equals(key))
+            .findFirst()
+            .map(PendingStart::startedAt)
+            .orElse(clock.millis());
+    kept.removeIf(entry -> entry.key().equals(key));
+    kept.add(new PendingStart(key, request, since, placement, reason));
     write(kept);
   }
 
@@ -70,11 +90,23 @@ public class PendingStarts {
   }
 
   public synchronized List<PendingStart> interrupted() {
-    return read().stream().filter(entry -> !running.contains(entry.key())).toList();
+    return read().stream()
+        .filter(entry -> !running.contains(entry.key()) && !entry.waiting())
+        .toList();
+  }
+
+  /** The starts jagt holds back, oldest first. */
+  public synchronized List<PendingStart> waiting() {
+    return read().stream()
+        .filter(entry -> !running.contains(entry.key()) && entry.waiting())
+        .sorted(Comparator.comparingLong(PendingStart::startedAt))
+        .toList();
   }
 
   public synchronized Optional<PendingStart> find(String key) {
-    return interrupted().stream().filter(entry -> entry.key().equals(key)).findFirst();
+    return read().stream()
+        .filter(entry -> !running.contains(entry.key()) && entry.key().equals(key))
+        .findFirst();
   }
 
   private List<PendingStart> read() {
@@ -103,7 +135,7 @@ public class PendingStarts {
       return;
     }
     reported = true;
-    for (PendingStart start : entries) {
+    for (PendingStart start : entries.stream().filter(entry -> !entry.waiting()).toList()) {
       log.atWarn()
           .setMessage("task start interrupted")
           .addKeyValue("key", start.key())

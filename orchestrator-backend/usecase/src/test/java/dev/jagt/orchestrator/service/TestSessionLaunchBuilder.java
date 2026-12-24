@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.service.launch.StartGate;
+import dev.jagt.orchestrator.testing.FakeHost;
 import lombok.With;
 
 @With
@@ -15,6 +17,7 @@ public record TestSessionLaunchBuilder() {
       StateService state,
       AgentRuntime runtime,
       RungProvisioning provisioning) {
-    return new SessionLaunch(config, state, runtime, _ -> null, provisioning);
+    return new SessionLaunch(
+        config, state, runtime, new StartGate(_ -> null, config, FakeHost.machine()), provisioning);
   }
 }

@@ -113,8 +113,9 @@ public class RelayDelivery {
           "Instructions written to task_context.md; a fresh session was started to read them with"
               + " task_notes.md.";
       case WAITING ->
-          "Instructions written to task_context.md; the human is in the agent's window, so the"
-              + " fresh session starts when they are done.";
+          "Instructions written to task_context.md; the human is in the agent's window or the"
+              + " memory has no room for one more session, so the fresh session starts when"
+              + " that ends.";
       case WITHHELD ->
           "Instructions written to task_context.md; no fresh session was started: one started"
               + " less than a minute ago, or the task reached its cap of fresh starts.";

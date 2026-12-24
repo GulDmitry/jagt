@@ -5,6 +5,9 @@ import dev.jagt.orchestrator.service.role.HeaderChips;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,19 +22,31 @@ class PendingStartChips implements HeaderChips {
 
   @Override
   public List<HeaderChip> chips() {
-    List<PendingStart> open =
-        starts.interrupted().stream()
-            .filter(start -> !hasTask(start.key()))
-            .sorted(Comparator.comparingLong(PendingStart::startedAt))
-            .toList();
+    return Stream.of(
+            chip(
+                "start-interrupted",
+                Kind.BAD,
+                starts.interrupted().stream()
+                    .sorted(Comparator.comparingLong(PendingStart::startedAt))
+                    .toList(),
+                start -> start.key() + ": " + instructions(start)),
+            chip(
+                "start-waiting",
+                Kind.NOTE,
+                starts.waiting(),
+                start -> start.key() + ": " + start.waitingFor()))
+        .flatMap(Optional::stream)
+        .toList();
+  }
+
+  private Optional<HeaderChip> chip(
+      String key, Kind kind, List<PendingStart> all, Function<PendingStart, String> line) {
+    List<PendingStart> open = all.stream().filter(start -> !hasTask(start.key())).toList();
     if (open.isEmpty()) {
-      return List.of();
+      return Optional.empty();
     }
-    String detail =
-        String.join(
-            "\n", open.stream().map(start -> start.key() + ": " + instructions(start)).toList());
-    return List.of(
-        new HeaderChip("start-interrupted", null, Kind.BAD, open.getFirst().startedAt(), detail));
+    String detail = String.join("\n", open.stream().map(line).toList());
+    return Optional.of(new HeaderChip(key, null, kind, open.getFirst().startedAt(), detail));
   }
 
   private boolean hasTask(String key) {
