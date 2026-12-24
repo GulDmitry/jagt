@@ -22,3 +22,10 @@ housekeeping
 install
 usage
 custom-job
+stopped-design
+stopped-not-reproducible
+stopped-budget
+stopped-protected-path
+stopped-missing-check
+stopped-loop
+stopped-infra

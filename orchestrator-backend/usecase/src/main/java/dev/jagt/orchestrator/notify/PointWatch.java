@@ -6,11 +6,13 @@ import dev.jagt.orchestrator.notify.PointCatalogue.Standing;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -26,17 +28,20 @@ public class PointWatch {
   private final NotificationSink notifications;
   private final InstalledRoles roles;
   private final PhaseProfiles profiles;
+  private final ConfigService config;
   private final AtomicBoolean primed = new AtomicBoolean();
 
   public PointWatch(
       StateService state,
       NotificationSink notifications,
       InstalledRoles roles,
-      PhaseProfiles profiles) {
+      PhaseProfiles profiles,
+      ConfigService config) {
     this.state = state;
     this.notifications = notifications;
     this.roles = roles;
     this.profiles = profiles;
+    this.config = config;
   }
 
   @EventListener
@@ -50,12 +55,14 @@ public class PointWatch {
 
   private synchronized void scan(Map<String, TaskState> tasks) {
     boolean silent = !primed.getAndSet(true);
-    tasks.forEach((taskId, task) -> tellOnce(taskId, task, silent));
+    Set<String> routed = config.load().notifications().routeDefs().keySet();
+    tasks.forEach((taskId, task) -> tellOnce(taskId, task, silent, routed));
   }
 
-  private void tellOnce(String taskId, TaskState task, boolean silent) {
+  private void tellOnce(String taskId, TaskState task, boolean silent, Set<String> routed) {
     StopHold hold = StopHold.of(task, profiles.at(task));
-    for (Standing standing : PointCatalogue.of(task, roles.points(), hold)) {
+    for (Standing found : PointCatalogue.of(task, roles.points(), hold)) {
+      Standing standing = PointCatalogue.byReason(task, found, routed);
       String id = standing.point().id();
       if (task.round().toldOrNone().saidPoint(id, standing.key())) {
         continue;

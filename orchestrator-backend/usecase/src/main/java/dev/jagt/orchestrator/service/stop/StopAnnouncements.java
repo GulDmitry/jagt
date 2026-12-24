@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.repo.RequestLabelling;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.stop.StopReason;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,7 @@ public class StopAnnouncements {
             taskId,
             alias,
             trigger,
+            StopReason.of(stop.trigger()).map(StopReason::id).orElse(null),
             task.standing().status(),
             stop.evidence(),
             new StopLog.Steps(

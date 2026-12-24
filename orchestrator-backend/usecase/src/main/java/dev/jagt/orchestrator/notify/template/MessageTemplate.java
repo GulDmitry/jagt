@@ -27,6 +27,7 @@ public final class MessageTemplate {
           "board",
           "role",
           "stop",
+          "who",
           "origin");
 
   public static final List<String> OF_ANY_POINT = List.of("title", "body", "board");

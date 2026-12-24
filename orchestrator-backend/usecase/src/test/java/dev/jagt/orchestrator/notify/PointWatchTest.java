@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.notify;
 
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
+import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedConfigService;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -46,7 +47,7 @@ class PointWatchTest {
   @BeforeEach
   void stateAndWatchTellingNotifications() {
     state = stateService().withRoot(root).build();
-    watch = pointWatch().withRoot(root).build(state, notifications);
+    watch = pointWatch().withRoot(root).build(state, notifications, fixedConfigService().build());
   }
 
   @Test
@@ -118,7 +119,8 @@ class PointWatchTest {
     Files.copy(
         Path.of("../../roles/acceptance/role.yml.dist"),
         root.resolve("roles/acceptance/role.yml.dist"));
-    PointWatch installed = pointWatch().withRoot(root).build(state, notifications);
+    PointWatch installed =
+        pointWatch().withRoot(root).build(state, notifications, fixedConfigService().build());
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
     installed.sweep();
     state.putTask(
@@ -140,7 +142,7 @@ class PointWatchTest {
         pointWatch()
             .withRoot(root)
             .withProfile(new Arbiter.Profile(MasterMode.ACT, Set.of("lift")))
-            .build(state, notifications);
+            .build(state, notifications, fixedConfigService().build());
     state.putTask("ABC-1", inProgress);
     lifting.sweep();
     state.putTask("ABC-1", stalled);
@@ -196,7 +198,7 @@ class PointWatchTest {
         pointWatch()
             .withRoot(root)
             .withProfile(new Arbiter.Profile(MasterMode.ACT, Set.of()))
-            .build(state, notifications);
+            .build(state, notifications, fixedConfigService().build());
     state.putTask("ABC-1", inProgress);
     holding.sweep();
     state.putTask("ABC-1", stalled);

@@ -7,12 +7,14 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.stop.StopReason;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -30,6 +32,20 @@ final class PointCatalogue {
     requestPoints(task, standing);
     deployPoints(task, standing);
     return standing;
+  }
+
+  static Standing byReason(TaskState task, Standing standing, Set<String> routed) {
+    TaskStop stop = task.work().stop();
+    if (stop == null
+        || !standing.point().equals(Point.STOPPED)
+        || !standing.key().equals(stop.key())) {
+      return standing;
+    }
+    return StopReason.of(stop.trigger())
+        .map(Point::stoppedFor)
+        .filter(point -> routed.contains(point.id()))
+        .map(point -> new Standing(point, standing.key()))
+        .orElse(standing);
   }
 
   private static void requestPoints(TaskState task, List<Standing> standing) {
