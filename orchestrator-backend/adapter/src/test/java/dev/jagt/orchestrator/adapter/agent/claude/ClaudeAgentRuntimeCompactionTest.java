@@ -63,4 +63,12 @@ class ClaudeAgentRuntimeCompactionTest {
     assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofSeconds(1))).isFalse();
     assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofMillis(999L))).isTrue();
   }
+
+  @Test
+  void expiresItsCacheOnlyWhereTheLifetimeIsPositive() {
+    var runtime = claudeRuntime().build(new FakeClock());
+
+    assertThat(runtime.transcript().cacheExpires(Duration.ofHours(1))).isTrue();
+    assertThat(runtime.transcript().cacheExpires(Duration.ZERO)).isFalse();
+  }
 }

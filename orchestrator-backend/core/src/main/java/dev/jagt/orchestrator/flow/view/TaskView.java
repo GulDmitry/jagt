@@ -10,17 +10,14 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -59,8 +56,8 @@ public record TaskView(
    * This view with the time the session's cache goes cold, kept only where the move is the human's:
    * an answer typed after it starts a fresh session.
    */
-  public TaskView withCache(Session session, Duration cacheLifetime) {
-    long coldAt = owner() == Owner.YOU ? Liveness.coldAt(session, cacheLifetime) : 0;
+  public TaskView showingColdAt(long coldAt) {
+    long kept = owner() == Owner.YOU ? coldAt : 0;
     return new TaskView(
         identity,
         standing,
@@ -69,7 +66,7 @@ public record TaskView(
         replies,
         delivery,
         rights,
-        new Live(coldAt, live.activity()));
+        new Live(kept, live.activity()));
   }
 
   /** This view with the last screen line of its working agent. */

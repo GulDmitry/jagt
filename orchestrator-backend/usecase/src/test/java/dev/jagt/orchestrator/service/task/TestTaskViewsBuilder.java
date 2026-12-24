@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.task;
 
 import static dev.jagt.orchestrator.service.report.TestReachOffersBuilder.reachOffers;
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
@@ -10,16 +11,17 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.Rounds;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import lombok.With;
 
 @With
-public record TestTaskViewsBuilder(boolean scenariosReady) {
+public record TestTaskViewsBuilder(boolean scenariosReady, SessionRoles roles) {
 
   public static TestTaskViewsBuilder defaults() {
-    return new TestTaskViewsBuilder(false);
+    return new TestTaskViewsBuilder(false, sessionRoles().build());
   }
 
   public TaskViews build(
@@ -34,7 +36,8 @@ public record TestTaskViewsBuilder(boolean scenariosReady) {
                 reachOffers().withScenarios(scenariosReady).build(),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
-            screens),
+            screens,
+            roles),
         Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

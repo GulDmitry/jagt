@@ -57,11 +57,11 @@ public final class Liveness {
 
   /**
    * The epoch millis the session's cache goes cold: its last sign plus the lifetime, or the moment
-   * jagt ended it for idling; 0 where it signed nothing or the lifetime is zero.
+   * jagt ended it for idling; 0 where it signed nothing or the runtime's cache never expires.
    */
-  public static long coldAt(Session session, Duration cacheLifetime) {
+  public static long coldAt(Session session, AgentTranscript runtime, Duration cacheLifetime) {
     Session.Halt halt = session.halt();
-    if (cacheLifetime.isZero()) {
+    if (!runtime.cacheExpires(cacheLifetime)) {
       return 0;
     }
     if (endedIdle(session) && halt != null) {
