@@ -73,7 +73,8 @@ public class TaskViews {
                         cadence.watch(entry.getValue(), now),
                         deployBranches)
                     .withKept(config.arbiter().profile().keptOn(entry.getValue()))
-                    .showingColdAt(live.coldAt(entry.getValue(), cacheLifetime)))
+                    .showingColdAt(live.coldAt(entry.getValue(), cacheLifetime))
+                    .withChoices(QuestionNotes.of(entry.getValue())))
             .toList();
     return new Snapshot(views, cadence, List.copyOf(config.projects().keySet()));
   }

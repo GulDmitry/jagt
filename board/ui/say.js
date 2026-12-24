@@ -13,6 +13,15 @@ export const press = (task, key) =>
     )
     .then(render);
 
+/** @param {HTMLElement | SVGElement} chip */
+export const fill = (chip) => {
+  const field = chip.closest(".dock")?.querySelector("input[name=line]");
+  if (field instanceof HTMLInputElement) {
+    field.value = chip.dataset.answer || "";
+    field.focus();
+  }
+};
+
 /**
  * @param {HTMLFormElement} form
  * @param {SubmitEvent} event

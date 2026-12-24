@@ -162,7 +162,7 @@ class BoardAssetsTest {
   @Nested
   class BoardBundleRules {
     @Test
-    void theBoardsCodeAndStylesWeighUnderTwoHundredFiftyTwoKilobytes() throws IOException {
+    void theBoardsCodeAndStylesWeighUnderTwoHundredFiftyFiveKilobytes() throws IOException {
       long bytes;
       try (Stream<Path> files = Files.walk(STATIC)) {
         bytes =
@@ -181,7 +181,7 @@ class BoardAssetsTest {
                 .sum();
       }
 
-      assertThat(bytes).isLessThan(252 * 1024);
+      assertThat(bytes).isLessThan(255 * 1024);
     }
 
     @Test

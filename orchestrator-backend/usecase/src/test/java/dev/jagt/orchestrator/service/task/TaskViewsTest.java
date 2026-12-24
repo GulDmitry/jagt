@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -117,6 +118,49 @@ class TaskViewsTest {
           .singleElement()
           .extracting(view -> view.rights().kept(), view -> view.rights().handed())
           .containsExactly(List.of("scope", "plan"), List.of("replan"));
+    }
+  }
+
+  @Nested
+  class OptionsOnTheCard {
+    @Test
+    @Tag("scenario:board-workspace/options-stand-as-chips-under-the-question")
+    void carriesTheOptionsAndPickTheSessionWroteInItsNotes() throws Exception {
+      Files.writeString(
+          worktree.resolve("task_notes.md"), "question:\noption: 3\noption: 5\npick: 5\n");
+      TaskState task =
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .build();
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.live().options(), view -> view.live().pick())
+          .containsExactly(List.of("3", "5"), "5");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/options-stand-as-chips-under-the-question")
+    void carriesNoOptionsWhenTheSessionAsksNothing() throws Exception {
+      Files.writeString(worktree.resolve("task_notes.md"), "option: 3\noption: 5\npick: 5\n");
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.live().options())
+          .isEqualTo(List.of());
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/options-stand-as-chips-under-the-question")
+    void carriesNoOptionsWhenTheSessionWroteNoNotes() {
+      TaskState asked =
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .build();
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", asked));
+
+      assertThat(views.all().get(0).live().options()).isEmpty();
     }
   }
 
