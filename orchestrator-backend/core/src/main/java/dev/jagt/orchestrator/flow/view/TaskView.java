@@ -15,18 +15,13 @@ import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -122,39 +117,8 @@ public record TaskView(
     return asking.confirmations();
   }
 
-  private static Map<String, String> confirmations(
-      String id, TaskState task, Map<String, String> deployBranches) {
-    List<String> targets =
-        task.repos().stream()
-            .map(repo -> {
-              String branch = deployBranches.get(repo.project());
-              return repo.project()
-                  + " → "
-                  + (branch == null || branch.isBlank() ? "no deployBranch in jagt.yml" : branch);
-            })
-            .toList();
-    Map<String, String> confirmations = new LinkedHashMap<>();
-    for (TaskAction action : TaskAction.values()) {
-      action
-          .confirmation(id, targets)
-          .ifPresent(question -> confirmations.put(action.id(), question));
-    }
-    return confirmations;
-  }
-
   public @Nullable String waiting() {
     return asking.waiting();
-  }
-
-  private static @Nullable String waiting(TaskState task) {
-    if (task.standing().report() != AgentReport.WAIT) {
-      return null;
-    }
-    String next =
-        Wake.parse(task.work().turnOrNone().mark(Wake.MARK))
-            .map(wake -> "\nnext try " + UtcTime.clock(wake.at()))
-            .orElse("");
-    return (task.standing().message() == null ? "waiting" : task.standing().message()) + next;
   }
 
   public Owner owner() {
@@ -289,10 +253,10 @@ public record TaskView(
             asked(move, stop),
             move.hint(),
             actions,
-            confirmations(id, task, deployBranches),
+            AskTexts.confirmations(id, task, deployBranches),
             line.text(),
             line.kind(),
-            waiting(task),
+            AskTexts.waiting(task),
             Facts.unverifiedStands(task) ? task.checks().unverified() : List.of()),
         new Request(
             webLink(task.placement().mrUrl()),
@@ -300,8 +264,8 @@ public record TaskView(
             task.placement().hasReviewRequest()
                 ? task.checks().approvedRead(task.round().approved())
                 : null,
-            checks(task),
-            checksSaid(task),
+            CheckReading.pipeline(task),
+            CheckReading.said(task),
             task.checks().unread()),
         new Replies(draftedReplies, round.repliesWrittenAt(), watch, task.gate().switches()),
         new Delivery(
@@ -312,21 +276,6 @@ public record TaskView(
             PartView.of(task)),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
         new Cache(0));
-  }
-
-  private static Optional<InfraRetry> awaitingRetry(TaskState task) {
-    return Pipeline.of(task.checks().read()) == Pipeline.RED
-        ? InfraRetry.pending(task.checks().infraRetries())
-        : Optional.empty();
-  }
-
-  /** A red whose retry is armed reads as running: its verdict is not in. */
-  private static Pipeline checks(TaskState task) {
-    return awaitingRetry(task).isPresent() ? Pipeline.RUNNING : Pipeline.of(task.checks().read());
-  }
-
-  private static @Nullable String checksSaid(TaskState task) {
-    return awaitingRetry(task).map(InfraRetry::reading).orElse(task.checks().read());
   }
 
   private static List<Step> stepsOf(TaskState task) {
