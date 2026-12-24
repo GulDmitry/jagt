@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -44,6 +45,25 @@ class PendingStartChipsTest {
     assertThat(mark.detail())
         .contains("ABC-42: ABC-42 tighten the parser")
         .contains("start-1: rename the widget");
+  }
+
+  @Test
+  @Tag("scenario:board-verbs/a-start-held-for-memory")
+  void aStartHeldForMemoryIsOneNoteNamingItsReasonAndNotAnInterruptedStart(@TempDir Path root) {
+    var paths = orchestratorPaths().withRoot(root).build();
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
+        .waits("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED, "waits for memory: 2048 MB");
+    when(state.tasks()).thenReturn(Map.of());
+
+    var chips =
+        new PendingStartChips(
+                new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()), state)
+            .chips();
+
+    assertThat(chips).hasSize(1);
+    assertThat(chips.getFirst().key()).isEqualTo("start-waiting");
+    assertThat(chips.getFirst().kind()).isEqualTo(Kind.NOTE);
+    assertThat(chips.getFirst().detail()).isEqualTo("ABC-42: waits for memory: 2048 MB");
   }
 
   @Test

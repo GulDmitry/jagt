@@ -1,17 +1,21 @@
 package dev.jagt.orchestrator.adapter.host;
 
 import dev.jagt.orchestrator.port.host.HostMachine;
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
 public class SystemHost implements HostMachine {
+
+  private final CgroupLimits cgroup = new CgroupLimits(Path.of("/sys/fs/cgroup"));
+
+  @Override
+  public Limits limits() {
+    return cgroup.limits();
+  }
 
   @Override
   public String osName() {
@@ -56,20 +60,6 @@ public class SystemHost implements HostMachine {
   @Override
   public Optional<Path> jar() {
     return Optional.ofNullable(
-        jarFromClassPath(System.getProperty("java.class.path"), Files::isRegularFile));
-  }
-
-  /**
-   * {@code java -jar x.jar} puts EXACTLY that jar on the classpath, the one place the path is
-   * unambiguous: inside a fat jar {@code getProtectionDomain().getCodeSource()} answers a {@code
-   * jar:nested:…} URL that {@code Path.of} refuses. Anything else means several entries or a
-   * directory, and no single jar to watch.
-   */
-  static @Nullable Path jarFromClassPath(@Nullable String classPath, Predicate<Path> isFile) {
-    if (classPath == null || classPath.isBlank() || classPath.contains(File.pathSeparator)) {
-      return null;
-    }
-    Path path = Path.of(classPath.strip()).toAbsolutePath().normalize();
-    return path.getFileName().toString().endsWith(".jar") && isFile.test(path) ? path : null;
+        ClassPathJar.of(System.getProperty("java.class.path"), Files::isRegularFile));
   }
 }

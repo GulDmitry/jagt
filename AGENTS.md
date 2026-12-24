@@ -185,7 +185,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   guarantees is such a question, asked before the code picks a side. It is never decided quietly and named in the closing report.
 - **What is still open is a list, not a paragraph**: one `OPEN QUESTIONS:` line ending the terminal output
   names what the agent settled unasked. If the answer would have changed the code, it asks instead.
-- **Tasks are capped at `maxTasks`, 50 by default, and no bulk branch cleanup** — never a queue, a slots indicator or a `prune` verb.
+- **Tasks are capped at `maxTasks`, 50 by default, and no bulk branch cleanup** — no slots indicator, no `prune`; starts wait for memory (0329).
 
 ## Build & run
 

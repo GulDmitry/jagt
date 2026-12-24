@@ -39,6 +39,8 @@ public final class TaskOpeningDoorsFitness implements Fitness {
                 "dev.jagt.orchestrator.surface.board.task.NaturalLanguageDispatch")
             .and()
             .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.tracker.IntakeStart")
+            .and()
+            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.session.HeldStarts")
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName("dev.jagt.orchestrator.service.TaskLauncher"),

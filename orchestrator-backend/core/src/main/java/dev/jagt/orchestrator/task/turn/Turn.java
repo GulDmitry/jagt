@@ -35,6 +35,9 @@ public record Turn(
 
   public static final int MAX_RUN = 20;
 
+  /** The mark holding why a session due to start waits; the card shows it as what it waits on. */
+  public static final String START_WAITS = "start-waits";
+
   private static final String ANSWERS = ":answers";
   private static final String SENT = ":sent";
 

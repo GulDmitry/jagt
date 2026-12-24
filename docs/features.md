@@ -166,7 +166,7 @@
 - **Fitness functions in one file** — `fitness.yml` declares each in a reserved tree and each module's exposed packages; task `fitness` runs all,
   `fitnessRaises` fails a loosened row without a new `decision:`. [spec](../openspec/specs/fitness/spec.md) · [kinds](../ARCHITECTURE.md#the-kinds)
 
-## Startup · [spec](../openspec/specs/startup/spec.md) · [agent seams](../openspec/specs/agent-seams/spec.md)
+## Startup · [spec](../openspec/specs/startup/spec.md) · [agent seams](../openspec/specs/agent-seams/spec.md) · [server](features/server.md)
 - **Install checks** — A missing part of the installation is refused at start, with no network. [spec](../openspec/specs/startup/spec.md)
 - **One-line install** — `install.sh` and `install.ps1` install a verified jar and Java runtime per user; it starts with no checkout or project.
   [spec](../openspec/specs/release-artifacts/spec.md#requirement-one-line-installs-jagt-per-user)

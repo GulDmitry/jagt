@@ -1,19 +1,24 @@
 package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestFreshStartBudgetBuilder.freshStartBudget;
+import static dev.jagt.orchestrator.service.TestOwedStopsBuilder.owedStops;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static dev.jagt.orchestrator.task.turn.Turn.START_WAITS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +39,24 @@ class FreshStartBudgetTest {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(config.load().agent().freshStartCapOrDefault()).thenReturn(2);
     budget = freshStartBudget().build(config, clock, state);
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void marksTheTaskWhileTheMemoryHasNoRoomAndClearsTheMarkOnceItHas() {
+    StartGate headroom = mock(StartGate.class);
+    FreshStartBudget held =
+        new FreshStartBudget(config, clock, owedStops().build(state, clock), state, headroom);
+    when(headroom.shortage())
+        .thenReturn(Optional.of("waits for memory: 2048 MB"))
+        .thenReturn(Optional.empty());
+
+    held.shortage("ABC-42");
+    String whileShort = state.task("ABC-42").orElseThrow().work().turnOrNone().mark(START_WAITS);
+    held.shortage("ABC-42");
+
+    assertThat(whileShort).isEqualTo("waits for memory: 2048 MB");
+    assertThat(state.task("ABC-42").orElseThrow().work().turnOrNone().mark(START_WAITS)).isNull();
   }
 
   @Test

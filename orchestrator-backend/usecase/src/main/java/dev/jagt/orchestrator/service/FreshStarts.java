@@ -29,6 +29,9 @@ public class FreshStarts {
   private final CarriedBlock carried;
   private final FreshStartBudget budget;
 
+  private static final String HUMAN_IN_WINDOW =
+      "the human has unsent input or an open exchange in the agent's window";
+
   private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
 
   /** What a request to start a fresh session came to. */
@@ -40,10 +43,13 @@ public class FreshStarts {
 
   Start startWhenFree(String taskId, TaskState task, String cause) {
     if (human.holds(windows.session(taskId), taskId)) {
-      waits(taskId, task.ticket().alias(), cause);
+      waits(taskId, task.ticket().alias(), cause, null, HUMAN_IN_WINDOW);
       return Start.WAITING;
     }
-    return startFresh(taskId, task, cause, null) ? Start.STARTED : Start.WITHHELD;
+    if (startFresh(taskId, task, cause, null)) {
+      return Start.STARTED;
+    }
+    return freshWaits.containsKey(taskId) ? Start.WAITING : Start.WITHHELD;
   }
 
   /** An unanswered question of the agent: a fresh window would close it. */
@@ -55,16 +61,16 @@ public class FreshStarts {
    * The instructions are on disk already; what ends the wait is the human leaving, the window dying
    * or the task going.
    */
-  private void waits(String taskId, @Nullable String alias, String cause) {
-    if (freshWaits.putIfAbsent(taskId, new FreshWait(alias, cause, false)) != null) {
+  private void waits(
+      String taskId, @Nullable String alias, String cause, @Nullable ModelTier at, String why) {
+    if (freshWaits.putIfAbsent(taskId, new FreshWait(alias, cause, false, at)) != null) {
       return;
     }
     log.atInfo()
         .setMessage("fresh start waits")
         .addKeyValue("task", taskId)
         .addKeyValue("alias", alias)
-        .addKeyValue(
-            "cause", "the human has unsent input or an open exchange in the agent's window")
+        .addKeyValue("cause", why)
         .addKeyValue("start", cause)
         .log();
   }
@@ -95,14 +101,14 @@ public class FreshStarts {
     }
     if (holds.get() || !wait.free()) {
       freshWaits.replace(taskId, wait, wait.seen(!holds.get()));
-    } else if (freshWaits.remove(taskId, wait)) {
+    } else if (budget.shortage(taskId).isEmpty() && freshWaits.remove(taskId, wait)) {
       log.atInfo()
           .setMessage("fresh start proceeds")
           .addKeyValue("task", taskId)
           .addKeyValue("alias", wait.alias())
           .addKeyValue("cause", "the human left the agent's window")
           .log();
-      startFresh(taskId, task.get(), wait.cause(), null);
+      startFresh(taskId, task.get(), wait.cause(), wait.at());
     }
   }
 
@@ -119,8 +125,16 @@ public class FreshStarts {
     }
   }
 
-  /** False where the budget withholds the start: the instructions stay written. */
+  /**
+   * False where the budget withholds the start, the instructions staying written, or where the
+   * memory has no room for one more session: the start then waits for it.
+   */
   boolean startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
+    Optional<String> shortage = budget.shortage(taskId);
+    if (shortage.isPresent()) {
+      waits(taskId, task.ticket().alias(), cause, at, shortage.get());
+      return false;
+    }
     if (budget.admit(taskId, cause) != FreshStartBudget.Verdict.OPEN) {
       return false;
     }
@@ -146,9 +160,10 @@ public class FreshStarts {
     return true;
   }
 
-  private record FreshWait(@Nullable String alias, String cause, boolean free) {
+  private record FreshWait(
+      @Nullable String alias, String cause, boolean free, @Nullable ModelTier at) {
     FreshWait seen(boolean nowFree) {
-      return new FreshWait(alias, cause, nowFree);
+      return new FreshWait(alias, cause, nowFree, at);
     }
   }
 }

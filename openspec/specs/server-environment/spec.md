@@ -8,10 +8,9 @@ Holds jagt's image, the organisation's image and the server setup; read it befor
 ### Requirement: jagt's image carries no project toolchain
 jagt's image SHALL hold jagt, git, tmux and herdr, and no compiler, runtime or agent CLI of a project. An organisation builds its own image
 `FROM` it, adding its projects' toolchains (`examples/agent-image.Dockerfile`); sessions run in that image.
-#### Scenario: The shipped image
+#### Scenario: The shipped image, an organisation's image
 - **WHEN** a session runs in jagt's image with nothing added
 - **THEN** no project toolchain is present, and a check needing one fails naming the missing tool
-#### Scenario: An organisation's image
 - **WHEN** an image built `FROM` jagt's adds a toolchain
 - **THEN** every session started from it has that toolchain on its path
 
@@ -48,10 +47,9 @@ The mark SHALL name the project, the program and `Extend the image (docs/server.
 It SHALL end on the first read that finds the program.
 A program containing `/` SHALL NOT be checked.
 An absent command SHALL be no mark.
-#### Scenario: A verify program the image lacks
+#### Scenario: A verify program the image lacks, no command
 - **WHEN** a project's `verifyCommand` starts with a program the image lacks, and you start jagt
 - **THEN** the board's head names the project and the program and tells to extend the image, and jagt keeps running
-#### Scenario: No command
 - **WHEN** a project sets none of the three
 - **THEN** the head says nothing about it
 
@@ -75,20 +73,18 @@ When `JAGT_AGENT_SEED` and `JAGT_AGENT_HOME` are set and the seed folder exists,
 The image SHALL start jagt's JVM with the options in `JAGT_JAVA_OPTIONS`: a heap of at most a quarter of the container's memory,
 a serial collector, exit on an out-of-memory error, and a heap dump under `/data/dumps`.
 The environment SHALL override the variable. Programs a session starts SHALL NOT receive the options.
-#### Scenario: The image's default
+#### Scenario: The image's default, an override
 - **WHEN** the container starts with `JAGT_JAVA_OPTIONS` unset
 - **THEN** jagt's JVM runs with the image's options
-#### Scenario: An override
 - **WHEN** the container starts with `JAGT_JAVA_OPTIONS` set
 - **THEN** jagt's JVM runs with that value alone
 
 ### Requirement: The server starter sits behind a TLS ingress
 `jagt.server.yml.dist` SHALL set `server.forward-headers-strategy: native`, `server.servlet.session.cookie.secure: true` and
 `server.servlet.session.timeout: 30m`. `examples/kubernetes.yml`'s Ingress SHALL carry a `tls` block for its host with a Secret of its own.
-#### Scenario: A login behind the ingress
+#### Scenario: A login behind the ingress, an idle board
 - **WHEN** the ingress ends TLS and forwards `X-Forwarded-Proto: https` and `X-Forwarded-For`
 - **THEN** redirects keep `https`, the session cookie is Secure, and a login's peer address is the client's
-#### Scenario: An idle board
 - **WHEN** a login is idle for 30 minutes
 - **THEN** its session ends and the next request lands on the login page
 
@@ -96,10 +92,9 @@ The environment SHALL override the variable. Programs a session starts SHALL NOT
 The program read SHALL also resolve the first word of an enabled acceptance role's `flows.command` while its `flows.driver` is playwright.
 A program not found SHALL be one mark on the board's head naming the role, the program and `Extend the image (docs/server.md)`.
 It SHALL end on the first read that finds the program.
-#### Scenario: A flows program the image lacks
+#### Scenario: A flows program the image lacks, flows off
 - **WHEN** acceptance's driver is playwright and its `flows.command` starts with `npx`, which the image lacks
 - **THEN** the board's head names the role and the program and tells to extend the image
-#### Scenario: Flows off
 - **WHEN** acceptance's `flows.driver` is none
 - **THEN** the head says nothing about its command
 
@@ -116,16 +111,14 @@ unless `JAGT_CONFIG_FROM_IMAGE` is `true`: then every start SHALL copy the image
 #### Scenario: A project added, then a recreate
 - **WHEN** a project is added from the board and the container is recreated on the same volume
 - **THEN** the project is still in `jagt.yml`
-#### Scenario: A first start
+#### Scenario: A first start, with or without an upgrade
 - **WHEN** the volume holds no `jagt.yml`
 - **THEN** the image's starter is copied there
-#### Scenario: A first start after an upgrade
 - **WHEN** the volume holds no `jagt.yml` and one is mounted at `/app/jagt.yml`
 - **THEN** the mounted file is copied there instead of the starter
-#### Scenario: Image wins
+#### Scenario: Image wins, or the volume
 - **WHEN** `JAGT_CONFIG_FROM_IMAGE` is `true`, a new image changes a key and the pod restarts on the same volume
 - **THEN** the volume's `jagt.yml` is the new image's file and jagt runs with the new key
-#### Scenario: Volume wins
 - **WHEN** `JAGT_CONFIG_FROM_IMAGE` is unset or `false` and the pod restarts on a volume holding a `jagt.yml`
 - **THEN** the volume's file is kept as it was
 
@@ -143,10 +136,9 @@ The servers a seam names SHALL be probed every ten minutes; a named one not conn
 #### Scenario: A read inherits the servers
 - **WHEN** `disabledPlugins` names `acme-tracker@market`, no MCP config is pinned and a read starts
 - **THEN** the read loads no server of that plugin
-#### Scenario: A server needs a login
+#### Scenario: A server needs a login, its plugin is disabled
 - **WHEN** `tracker.mcpServer` names `acme tracker`, the probe finds it needing authentication and no read has failed
 - **THEN** the head names the tracker seam, `acme tracker` and its status
-#### Scenario: Its plugin is disabled
 - **WHEN** `acme-tracker@market` is in `disabledPlugins`, no seam names it and the probe lists `plugin:acme-tracker:tracker` needing authentication
 - **THEN** the head shows no mark for it
 
@@ -171,13 +163,11 @@ The shipped image SHALL run an init as PID 1 and jagt under a relaunch loop.
 When a signal kills jagt's process, the loop SHALL start it again and the container's tmux server SHALL keep running;
 any other exit SHALL end the container with jagt's exit code.
 A termination signal to the container SHALL stop jagt and the loop promptly.
-#### Scenario: The JVM dies
+#### Scenario: The JVM dies, exits or is stopped
 - **WHEN** jagt's JVM inside the container is killed while a session's tmux window is open
 - **THEN** jagt starts again in the same container and the window is still listed
-#### Scenario: jagt exits on its own
 - **WHEN** jagt's JVM exits with a code of its own, a failed start included
 - **THEN** the container exits with that code and its restart policy decides what follows
-#### Scenario: The container is stopped
 - **WHEN** the container receives SIGTERM
 - **THEN** jagt stops and the container exits without the loop starting jagt again
 
@@ -198,3 +188,11 @@ herdr's sessions SHALL live under `HOME` on the volume, and its server SHALL kee
 #### Scenario: The server starter runs its sessions in herdr
 - **WHEN** the image starts with the server starter
 - **THEN** every task's session is a herdr tab and survives a jagt restart
+
+### Requirement: A start waits for the memory of one more session on a server
+`orchestrator.sessionMemoryMegabytes` SHALL be the memory one working session is expected to take; `jagt.server.yml.dist` sets it,
+an estimate until measured. A session due to start SHALL wait while the cgroup memory limit less its use is under that size,
+its card naming why; reviews and reads still run. Unset, or with no limit, no start waits.
+#### Scenario: A start waits for memory
+- **WHEN** the limit less the use is under one session's size and a task is due to start, or to start fresh
+- **THEN** no session starts, its card or chip says it waits for memory, and its record ends once the memory has room

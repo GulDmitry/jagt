@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.TaskLaunches;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
@@ -32,6 +33,7 @@ public class TaskLauncher {
   private final TaskLaunches launches;
   private final TaskResume resumes;
   private final PendingStarts pending;
+  private final StartGate gate;
 
   /**
    * Spins up a task for {@code ref}, an issue key or a URL to it in any tracker, or for the words a
@@ -62,8 +64,8 @@ public class TaskLauncher {
   }
 
   /**
-   * Runs an interrupted start again from its saved request; the record keeps its key, so the start
-   * is replaced, never doubled.
+   * Runs an interrupted or a waiting start again from its saved request; the record keeps its key,
+   * so the start is replaced, never doubled.
    */
   public Launched resumeStart(String key) {
     PendingStart saved =
@@ -76,6 +78,13 @@ public class TaskLauncher {
 
   private Launched recorded(
       String key, LaunchRequest request, Placement placement, Supplier<Launched> start) {
+    Optional<String> shortage = gate.shortage();
+    if (shortage.isPresent()) {
+      pending.waits(key, request, placement, shortage.get());
+      return Launched.refused(
+          Launched.Reason.WAITING,
+          key + " " + shortage.get() + "; it starts by itself when the memory has room");
+    }
     pending.begin(key, request, placement);
     try {
       return start.get();

@@ -57,6 +57,7 @@ class OrphanScanTest {
                         null,
                         null,
                         null,
+                        null,
                         null)));
 
     var listed = orphans.scan();

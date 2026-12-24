@@ -27,6 +27,7 @@ public final class ConfigRanges {
           new Ranged("loopBreaker.ships", NO_CEILING, c -> c.loopBreaker().ships()),
           new Ranged("conflictStallMinutes", NO_CEILING, c -> c.sessions().stallMinutes()),
           new Ranged("maxTasks", NO_CEILING, c -> c.sessions().maxTasks()),
+          new Ranged("sessionMemoryMegabytes", NO_CEILING, c -> c.sessions().sessionMb()),
           new Ranged("agent.probeSeconds", NO_CEILING, c -> c.agent().cadence().probeSeconds()),
           new Ranged(
               "agent.autoplan.files", NO_CEILING, c -> c.agent().autoplanOrDefault().files()),
