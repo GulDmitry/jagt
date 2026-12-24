@@ -28,7 +28,8 @@
   replies since you last opened it.
 - `button.flag` ⚐/⚑ — flagged important, this browser only; its row leads its group, its `.flagged .alias` chip carries ⚑.
 - bold `.row-title.changed` — its state moved since you last had it open.
-- `.doc .changed` bold with a left bar, `.doc .removed` muted struck — a plan line new, changed or gone since your approval.
+- `.doc .changed` bold with a left bar, `.doc .removed` muted struck — a plan line new, changed or gone since your approval;
+  on a collapsed section's `summary`, a line inside it did.
 - `button.row-verb`, a terminal glyph — a row's `onRow` verb, `primary` filled only where it is your move.
 - `.detail.problem` in `--danger` / `.detail.you` in `--you` — the card's own line: broken, your move.
 - `.waiting` pill on `--you-bg`, in the header — how many cards interrupt you, pressed it filters to them (`is:mine`); a pause is not one.
