@@ -1,7 +1,5 @@
 // TWO questions, because they refuse different clicks: this exact button, and any other WRITING one on the task.
 
-/** @typedef {import("../core/store.js").Task} Task */
-/** @typedef {import("../core/store.js").Action} Action */
 /** @typedef {{ pending: Set<string>, writing: Map<string, string> }} Inflight */
 
 /** @returns {Inflight} */

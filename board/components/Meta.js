@@ -5,8 +5,6 @@ import { t } from "../core/i18n.js";
 
 const SEVERAL = 1;
 
-/** @typedef {import("../core/store.js").Task} CardTask */
-
 /** @param {{ repo: import("../core/store.js").TaskRepo, task: CardTask, now: number }} props */
 const RepoChip = ({ repo, task, now }) =>
   when(

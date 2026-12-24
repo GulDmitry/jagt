@@ -1,8 +1,6 @@
 import { MINE, byPhases, byText } from "./taskfilter.js";
 import { byId } from "../core/dom.js";
 
-/** @typedef {import("../core/store.js").Task} Task */
-
 /** @type {HTMLInputElement} */
 export const box = byId("filter");
 

@@ -1382,6 +1382,10 @@ main {
   border-color: var(--accent);
 }
 
+.log-filter {
+  width: 100%;
+}
+
 .log-scroll {
   overflow: auto;
   max-height: calc(100vh - 80px);

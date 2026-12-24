@@ -3,7 +3,6 @@ import { sessionVerbs } from "./panefacts.js";
 import { t } from "../core/i18n.js";
 
 /**
- * @typedef {import("./Pane.js").CardTask} CardTask
  * @typedef {import("./Pane.js").Window} Window
  */
 

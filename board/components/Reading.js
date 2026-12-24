@@ -5,7 +5,6 @@ import { reportParts } from "../core/reportparts.js";
 import { t } from "../core/i18n.js";
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
  * @typedef {{ names: string[], name?: string, html: string }} Doc
  * @typedef {{ project: string, base: string, diff?: string, cut?: boolean }} DiffRepo
  */

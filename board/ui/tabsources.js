@@ -2,8 +2,6 @@ import { api, text } from "../core/api.js";
 
 const FIRST = 0;
 
-/** @typedef {import("../core/store.js").Task} Task */
-/** @typedef {import("../core/store.js").Verb} Verb */
 /** @typedef {import("../components/Pane.js").Shown} Shown */
 /** @typedef {import("../components/Pane.js").Reading} Reading */
 /** @typedef {import("../components/Pane.js").Peek & { id?: string }} Peeked */

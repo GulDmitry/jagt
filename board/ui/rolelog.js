@@ -1,7 +1,17 @@
 import { api } from "../core/api.js";
 
-/** @type {{ role: string | null, lines: string[], next: number, repaint: () => void }} */
-const state = { lines: [], next: 0, repaint: () => null, role: null };
+/** @type {{ role: string | null, lines: string[], next: number, filter: string, repaint: () => void }} */
+const state = {
+  filter: "",
+  lines: [],
+  next: 0,
+  repaint: () => null,
+  role: null,
+};
+
+/** @param {string | null} role */
+const reset = (role) =>
+  Object.assign(state, { filter: "", lines: [], next: 0, role });
 
 /** @param {() => void} repaint */
 export const onChange = (repaint) => {
@@ -10,6 +20,18 @@ export const onChange = (repaint) => {
 
 export const open = () => state.role;
 export const lines = () => state.lines;
+export const filter = () => state.filter;
+
+export const shown = () =>
+  state.lines.filter((line) =>
+    line.toLowerCase().includes(state.filter.trim().toLowerCase()),
+  );
+
+/** @param {{ target: { value: string } }} typed */
+export const filterBy = ({ target }) => {
+  state.filter = target.value;
+  state.repaint();
+};
 
 /** @param {string} role */
 export const follow = async (role) => {
@@ -28,7 +50,7 @@ export const follow = async (role) => {
 };
 
 export const close = () => {
-  Object.assign(state, { lines: [], next: 0, role: null });
+  reset(null);
 };
 
 /** @param {string} role */
@@ -38,7 +60,7 @@ export const toggle = (role) => {
     state.repaint();
     return;
   }
-  Object.assign(state, { lines: [], next: 0, role });
+  reset(role);
   state.repaint();
   follow(role);
 };

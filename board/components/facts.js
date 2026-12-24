@@ -8,7 +8,6 @@ const SEVERAL = 1;
 const COUNT_PLACEHOLDER = "n";
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
  * @typedef {import("../core/store.js").Watch} Watch
  * @typedef {import("../core/store.js").TaskRepo} TaskRepo
  * @typedef {import("../core/store.js").Step} Step

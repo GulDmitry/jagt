@@ -1,6 +1,3 @@
-/** @typedef {import("../core/store.js").Task} Task */
-/** @typedef {import("../core/store.js").Action} Action */
-
 /** @type {Map<string, { since: number, said: string }>} */
 const state = new Map();
 
