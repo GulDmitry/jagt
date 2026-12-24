@@ -18,7 +18,7 @@ class AcceptanceCasesTest {
             AcceptanceCases::parse, List.of(), Path.of("..", "roles", "acceptance", "eval"));
 
     assertThat(cases)
-        .hasSize(17)
+        .hasSize(18)
         .allSatisfy(loaded ->
             assertThat(loaded.expect().rows().keySet())
                 .containsExactlyInAnyOrderElementsOf(

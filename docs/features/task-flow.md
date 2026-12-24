@@ -49,3 +49,9 @@
   [spec](../../openspec/specs/task-start/spec.md#requirement-a-task-may-plan-before-it-has-a-repository)
 - **One writer of a task** — a change of a stored task is a move the reducer applies and journals; a data file has two holders.
   [spec](../../openspec/specs/task-writes/spec.md)
+
+## Reproduction · [spec](../../openspec/specs/session-brief/spec.md)
+- **Reproduction** — A bug's plan shows how to reproduce it, by API calls or UI steps on a test environment.
+  Key: `orchestrator.projects.<p>.reproduce`, off by default: the session then reports `reproduced` or `not_reproducible` before any code.
+  The second stops the task until your lift.
+  [spec](../../openspec/specs/session-brief/spec.md#requirement-a-bugs-plan-shows-how-to-reproduce-it)

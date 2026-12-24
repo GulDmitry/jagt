@@ -11,13 +11,11 @@ does not know it (`RingsFitness`). What a message cannot carry is not the protoc
 (`service/HandBack`), and which status it may land on is `flow/FlowRules`'s ([task-flow](../task-flow/spec.md)).
 #### Scenario: A round claims no diff
 - **WHEN** a message says nothing changed **THEN** `service/HandBack` measures the worktree
-
 ### Requirement: No raw wire value travels inward
 A message SHALL arrive as the strings and maps it was written in: `violations(...)` judges it, `accepted(...)` returns it
 in jagt's own types or nothing. The status, the round's claim, its request and the human's line are resolved once, here.
 #### Scenario: Past the door
 - **WHEN** code needs a message's status **THEN** it reads the accepted type, never the wire
-
 ### Requirement: Arguments are read into the message
 `MessageTool` SHALL be the one path from the wire to a verb: arguments are read into the message and judged before the tool runs. A field the message
 does not declare is ignored, so a CLI a version ahead is not rejected; one misspelling a field the call left out is refused. A blank field reads as
@@ -26,7 +24,6 @@ absent and a padded one is stripped, the same for every message (`protocol/Wire`
 - **WHEN** a call carries an undeclared field **THEN** it is ignored and the rest judged
 - **WHEN** a call sends `task_id` and no `taskId` **THEN** it is refused naming `taskId`, never run on the caller's own task
 - **WHEN** a field is blank or padded with spaces **THEN** the blank one reads absent and the padded one is stripped
-
 ### Requirement: Field and consistency rules share one report
 Field rules SHALL catch a value out of its enum, a missing required field, a link nobody can open, a question with no message. Consistency rules catch
 two fields that cannot both hold: `reviewRequests` beside `reviewRequestUrl`, CI_POLLING with no request, a request under a project the task lacks.
@@ -59,7 +56,7 @@ a caller with no open step, or the Master, gets them all.
 - **WHEN** a session may report a new status **THEN** the schema offers it with no other edit
 #### Scenario: The open step takes few replies
 - **WHEN** a session lists tools while its step takes only `IN_PROGRESS` with `progress`
-- **THEN** `update_agent_status` offers `IN_PROGRESS` and the outcomes `progress` and `no_plan`; the Master's list offers every status
+- **THEN** it offers `IN_PROGRESS` and the outcomes `progress`, `no_plan`, `reproduced`, `not_reproducible`; the Master's list offers every status
 ### Requirement: A session's refusal is a correction
 A refusal SHALL come back from the session's call, never a block or a human's question. `surface/mcp/refusal/ToolFailures` reads
 what comes next off what the handler threw: `validation`, a wrong argument, is fixed and resent; `business` (a
@@ -140,7 +137,6 @@ record the request on the task (`Work.repoRequest`) until a repository is added 
 - **THEN** it is refused naming the keys there are, and nothing is recorded
 #### Scenario: Outside a question
 - **WHEN** `needsProject` comes with any other outcome **THEN** it is refused as a violation of `outcome`
-
 ### Requirement: A request says why
 `update_agent_status` and `initialize_task` SHALL require `why`, one sentence of at most 120 characters, kept on the
 step the call writes; missing or longer, the call is refused as `validation` naming `why` and 120.
@@ -155,14 +151,12 @@ ends it. The card's status tip SHALL list it.
 - **THEN** the task carries `integrationTest` and its card's status tip reads `not verified: integrationTest`
 #### Scenario: The list is cleared or left
 - **WHEN** a later report sends `unverified: []`, or leaves the field out **THEN** the task carries none, or the list as it was
-
 ### Requirement: A polled read caches as long as its cadence needs
 A headless call SHALL run with the 5-minute cache TTL.
 A polled kind with a configured cadence over 5 and at most 60 minutes SHALL run with the 1-hour TTL: today the tracker intake poll alone.
 #### Scenario: Intake polls every 10 minutes
 - **WHEN** `tracker.everyMinutes` is 10 and an intake call runs **THEN** it carries `ENABLE_PROMPT_CACHING_1H=1` and no `FORCE_PROMPT_CACHING_5M`
 - **AND** an intake call at 3 minutes, or any other kind, keeps `FORCE_PROMPT_CACHING_5M=1`
-
 ### Requirement: A project's required checks leave output
 `projects.<p>.requiredChecks` SHALL name the checks of a project that must leave output; empty by default. A verify run whose output lacks a listed
 name SHALL be refused at `VERIFYING` as a failed check naming the check and the project. A project listing one with no `verifyCommand` SHALL be
@@ -178,12 +172,10 @@ refused the same way. A `ship` SHALL be refused naming the check while the task'
 - **WHEN** `e2e` is in a task's `unverified` list and the project's `requiredChecks` **THEN** `ship` is refused naming `e2e`, relaying nothing
 #### Scenario: Nothing listed
 - **WHEN** a project lists no `requiredChecks` **THEN** its hand-back and ship behave as before
-
 ### Requirement: A tool is declared one way
 `McpToolRegistry` SHALL have one way to declare a tool: a message class and its schema rendered for the caller.
 #### Scenario: A tool skipping validation
 - **WHEN** a tool is declared without a message class and its schema **THEN** it does not compile
-
 ### Requirement: A hand-back carries a report template
 `projects.<p>.reportTemplate` SHALL name, in order, the sections a hand-back of the task's primary project carries; empty by default.
 `update_agent_status` SHALL take `reportSections`, section name to text. A REVIEW_PENDING report missing a named section, or giving it empty,
@@ -198,3 +190,11 @@ then the line `Review verdict: <verdict>`.
 #### Scenario: A ship of a templated project
 - **WHEN** you `ship ABC-42` of a project listing `reportTemplate: [Behaviour, Risks]`
 - **THEN** it names them in that order and a last line `Review verdict: ready`, or `none` where the Master has not read the round
+### Requirement: A session may report whether a bug reproduced
+`update_agent_status` SHALL take `outcome=reproduced` and `outcome=not_reproducible` with status `IN_PROGRESS` and a message, the one-line summary;
+the flow path, fixtures and steps, or what was tried, stay in `task_notes.md`. Both SHALL be refused while no project of the task has `reproduce` on.
+#### Scenario: A project that reproduces
+- **WHEN** a task's project has `reproduce` on and its session reports `IN_PROGRESS`, `outcome=reproduced` and a message **THEN** it is accepted
+#### Scenario: A project that does not reproduce
+- **WHEN** no project of the task has `reproduce` on and its session reports `reproduced` **THEN** it is refused as a violation of `outcome`
+- **WHEN** a session reports `not_reproducible` with no message, or `reproduced` from `REVIEW_PENDING` **THEN** it is refused, naming the field

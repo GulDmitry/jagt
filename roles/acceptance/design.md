@@ -31,6 +31,9 @@ jagt alone: a task DEPLOYED, its deploy pipelines green, the role's `environment
   listed environment and records it in the workspace's `index.md`
 - **WHEN** a criterion needs what only a human knows (a threshold, a login it lacks)
   **THEN** the row is `unprovable` behind a `question`, and the answer goes into the index for the next check
+- **WHEN** ABC-42 is a bug and its plan's `## Reproduction` names a flow path
+  **THEN** acceptance runs that same flow on a listed environment and expects it to pass; the session owns the
+  reproduction, acceptance supplies only the `environments` allow-list and the flow
 - **WHEN** a row is not met
   **THEN** the session gets an `acceptance-round`, as before
 - **WHEN** you run `acceptance`, or `scenarios` on ABC-42 before its deploy

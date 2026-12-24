@@ -64,7 +64,8 @@ class NewTaskWorktreesCompanionsTest {
                                     List.of("specs"),
                                     null,
                                     List.of(),
-                                    List.of()))
+                                    List.of(),
+                                    null))
                             .build(),
                         "specs",
                         TestProjectConfigBuilder.projectConfig()

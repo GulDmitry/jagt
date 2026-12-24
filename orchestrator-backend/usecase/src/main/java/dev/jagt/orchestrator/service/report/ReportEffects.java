@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.report;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
+import dev.jagt.orchestrator.protocol.OutcomeWords;
 import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
@@ -19,7 +20,8 @@ import org.springframework.stereotype.Component;
  * What a session's report sets going once it is applied: a wake after the next wait of {@code
  * infraWait.backoff} for a report of a wait, and a stop once the session has answered {@code
  * wait-over} with a wait as many times as there are waits. That stop keeps asking at the last wait,
- * until the session reports something but a wait. The stop is owed: the reconcile job writes it.
+ * until the session reports something but a wait. A report that the bug did not reproduce owes its
+ * own stop. A stop is owed: the reconcile job writes it.
  */
 @Component
 @RequiredArgsConstructor
@@ -47,7 +49,7 @@ public class ReportEffects {
 
   /** Called once the report is applied, so the turn it closed is the one a wake is armed for. */
   public void after(AgentStatusMessage said, String taskId) {
-    if (!said.waits()) {
+    if (!said.says(OutcomeWords.WAIT)) {
       doors
           .endings()
           .endOnReport(taskId)
@@ -58,6 +60,10 @@ public class ReportEffects {
                   .addKeyValue("trigger", stop.trigger())
                   .addKeyValue("read", "session report")
                   .log());
+      if (said.says(OutcomeWords.NOT_REPRODUCIBLE) && !doors.stops().stopped(taskId)) {
+        String tried = said.message() == null ? "the bug did not show" : said.message();
+        doors.owed().owe(taskId, TaskStop.Trigger.NOT_REPRODUCIBLE, tried);
+      }
       return;
     }
     if (doors.stops().standing(taskId, TaskStop.Trigger.WAIT)) {

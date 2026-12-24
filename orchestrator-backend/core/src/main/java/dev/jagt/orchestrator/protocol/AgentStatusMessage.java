@@ -47,7 +47,15 @@ public record AgentStatusMessage(
 
   /** The wire spelling of what a report means; absent is progress. */
   public static final Set<String> OUTCOMES =
-      Set.of("progress", "question", "permission", "no_changes", "no_plan", "wait");
+      Set.of(
+          "progress",
+          "question",
+          "permission",
+          "no_changes",
+          "no_plan",
+          "wait",
+          OutcomeWords.REPRODUCED,
+          OutcomeWords.NOT_REPRODUCIBLE);
 
   private static final Pattern URL = Pattern.compile("https?://\\S+");
 
@@ -76,7 +84,9 @@ public record AgentStatusMessage(
                   + " status IN_PROGRESS: the task meets none of its criteria, so no plan first"
                   + " (the message is the reason). `wait` = status IN_PROGRESS: a dependency you"
                   + " need is down and nothing here can bring it up (the message names it and how"
-                  + " to probe it).")
+                  + " to probe it). `reproduced` / `not_reproducible` = IN_PROGRESS on a bug task"
+                  + " of a project with reproduce on: the bug shows or not (detail in"
+                  + " task_notes.md); the second stops the task.")
           .text(
               "reviewRequestUrl",
               "The review request this report is about. Required with CI_POLLING.")
@@ -216,7 +226,11 @@ public record AgentStatusMessage(
   public List<Violation> reportViolations(MessageContext context) {
     List<Violation> found = new ArrayList<>(statusViolations());
     found.addAll(planViolations(context));
-    found.addAll(waitViolations(context));
+    found.addAll(waitViolations());
+    found.addAll(
+        OutcomeWords.reproductionViolations(
+            outcome, StageStatuses.inProgress(parsedStatus()), message));
+    OutcomeWords.refusedViolation(outcome, context.refused()).ifPresent(found::add);
     found.addAll(linkViolations(context.projectsOnTask(), context.jagtOpensRequest()));
     needsProjectViolation(context).ifPresent(found::add);
     ReportSections.violation(parsedStatus(), request.reportSections(), context.reportTemplate())
@@ -281,14 +295,11 @@ public record AgentStatusMessage(
     return found;
   }
 
-  private List<Violation> waitViolations(MessageContext context) {
-    if (!waits()) {
+  private List<Violation> waitViolations() {
+    if (!says(OutcomeWords.WAIT)) {
       return List.of();
     }
     List<Violation> found = new ArrayList<>();
-    if (context.waitsRefused()) {
-      found.add(new Violation("outcome", "not wait: jagt waits for nothing here"));
-    }
     if (!StageStatuses.inProgress(parsedStatus())) {
       found.add(new Violation("status", "IN_PROGRESS with wait"));
     }
@@ -355,9 +366,9 @@ public record AgentStatusMessage(
             SwitchJudgements.normalised(switches)));
   }
 
-  /** Whether the report says the session waits on a dependency that is down. */
-  public boolean waits() {
-    return outcome != null && "wait".equals(OutcomeWords.normalised(outcome));
+  /** Whether the report's outcome is {@code word}, spelled as {@link OutcomeWords} does. */
+  public boolean says(String word) {
+    return outcome != null && word.equals(OutcomeWords.normalised(outcome));
   }
 
   private boolean noPlan() {

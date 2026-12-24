@@ -61,7 +61,8 @@ class ProjectInstallTest {
                         List.of(),
                         null,
                         List.of("npm", "ci"),
-                        List.of("node_modules")))
+                        List.of("node_modules"),
+                        null))
                 .build(),
             project,
             root.resolve("wt"),

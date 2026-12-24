@@ -165,29 +165,23 @@ rows, its flow ids and its environment. It SHALL answer failed only where the re
 State written while the role was called `qa` SHALL load as the acceptance role's and be written back so. That covers the
 step `qa-round`, the origin `QA` and the stop trigger `QA_FAILED`; shapes older than 0.22.0 are not read (decision 0277).
 The file `qa-verdicts` SHALL be read where `acceptance-verdicts` is absent.
-
 #### Scenario: An old state file
 - **WHEN** `state.json` holds a history entry of origin `QA` and a stop `QA_FAILED`
 - **THEN** the task loads with that origin as the acceptance role's and the stop `ACCEPTANCE_FAILED`
-
 ### Requirement: A flow decides the row of the criterion it names
 The read's `flows` answer SHALL name per flow its `id` and the `criterion` it checks, as written in a row's `criterion`.
 A flow naming a criterion SHALL decide that criterion's row: `passed` makes it met, `failed` not met, `unprovable` leaves
 the read's row standing with the flow's reason added. A failed flow outranks a passed one. Deciding the last unprovable row drops the `question`.
 A flow naming no criterion, or one no row has, is a row of its own.
-
 #### Scenario: A passed flow proves a row the read could not
 - **WHEN** the read calls C1 unprovable behind a login, asks how to sign in, and its flow `open-page` for C1 passes
 - **THEN** C1 is met, the question is dropped and the check ends `accepted`
-
 #### Scenario: A failed flow
 - **WHEN** the read calls C1 met and its flow `open-page` for C1 fails with "no button"
 - **THEN** C1 is not met, citing the flow and "no button"
-
 #### Scenario: A flow that could not be run
 - **WHEN** the read calls C1 unprovable and its flow for C1 is unprovable with "no JSON report"
 - **THEN** C1 stays unprovable, its evidence adds "no JSON report", and the question stands
-
 ### Requirement: An ending is logged once with what it checked
 Every acceptance ending SHALL log one `acceptance ended` line naming `task`, `sha`, the environment `url` and the `verdict`.
 The verdicts are passed, not met, asks, failed, waiting, declined, disputes, disputes again, dropped and gone.
@@ -196,3 +190,10 @@ An environment the read named none is `unknown`; an asks or a dispute line carri
 - **WHEN** acceptance ends ABC-42's check on any verdict **THEN** one line names the task, the sha, the environment url and the verdict
 #### Scenario: An asks ending logs its question
 - **WHEN** acceptance asks `which user?` on ABC-42 **THEN** its line carries `question` `which user?`
+### Requirement: Acceptance supplies a bug's reproduction environment and flow
+Acceptance SHALL supply the environment a bug's reproduction runs on: the `environments` allow-list of its `role.yml`, never a second list.
+Where the task's reproduction names a flow path, the check SHALL run that same flow on a listed environment and expect it to pass.
+#### Scenario: A bug whose reproduction names a flow
+- **WHEN** ABC-42 is a bug, its plan's `## Reproduction` names flow `flows/abc-42.spec` and the fix is deployed
+- **THEN** acceptance runs that flow on a listed environment and a pass makes the criterion met
+- **WHEN** that flow fails **THEN** the criterion is not met, citing the flow

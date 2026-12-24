@@ -265,6 +265,12 @@ never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an 
 start command, its status and stop too. Any picture asked for gets a
 probe. With specs or an architecture doc, the plan names the spec requirement it continues; a bug adds its module,
 architecture kind and whether the fix keeps today's architecture. A fix needing a new pattern is rule 1, before code.
+A bug also adds `## Reproduction` inside `<details>`. It holds the API calls (method, path, body) and/or UI steps that
+show the bug. It names the test environment, an `environments` entry of `roles/acceptance/role.yml`, and the signal the
+report names. Where none can be shown, one line says why. No test environment named: say so there and ask (rule 1) with
+outcome=question. Where the project's `reproduce` is on, run the reproduction before any code. Report IN_PROGRESS with
+outcome=reproduced or outcome=not_reproducible, the message one line. The flow path, fixtures and steps, or what you
+tried, go in task_notes.md. not_reproducible stops the task for the human.
 List every file approval lets you create: spec delta, code, tests. The plan is necessary and sufficient:
 a line goes if approval survives without it, so criteria, steps, probes and file list repeat none of each other.
 It reads in one pass and keeps every required field. Report PLAN_PENDING and stop: jagt

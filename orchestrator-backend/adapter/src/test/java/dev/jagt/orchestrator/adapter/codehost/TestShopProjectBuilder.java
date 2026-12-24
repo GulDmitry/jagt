@@ -45,6 +45,13 @@ public record TestShopProjectBuilder(
             review),
         new ProjectConfig.Verify(verifyCommand, null, List.of()),
         new ProjectConfig.Setup(
-            setupCommand, null, credentialChecks, List.of(), null, installCommand, List.of()));
+            setupCommand,
+            null,
+            credentialChecks,
+            List.of(),
+            null,
+            installCommand,
+            List.of(),
+            null));
   }
 }

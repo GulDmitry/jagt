@@ -135,6 +135,12 @@ public record TaskStop(
         "Bring up what the session named: its next report clears it",
         Ends.SESSION_REPORT,
         false),
+    NOT_REPRODUCIBLE(
+        Kind.GUARD,
+        "the bug is not reproducible",
+        "Read what the session tried: give it what it lacked, or close the task",
+        Ends.LIFT,
+        false),
     @JsonAlias("QA_FAILED")
     ACCEPTANCE_FAILED(
         Kind.GUARD,
@@ -189,12 +195,6 @@ public record TaskStop(
         Kind.GUARD,
         "a design decision is open",
         "Decide the open design question, or send the session back with the answer",
-        Ends.LIFT,
-        false),
-    NOT_REPRODUCIBLE(
-        Kind.GUARD,
-        "the bug does not reproduce",
-        "Give the session steps that reproduce it, or close the task as not reproducible",
         Ends.LIFT,
         false),
     MISSING_CHECK(
