@@ -167,7 +167,10 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
 | stand-engines | `examples/kubernetes.yml` |
+| startup | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/telemetry/*` |
+| startup | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/telemetry/*` |
 | startup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/*` |
+| startup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/telemetry/*` |
 | statechart | `orchestrator-backend/statechart/src/main/java/dev/jagt/statechart/*` |
 | task-flow | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/deploy/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/conflict/*` |
