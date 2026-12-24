@@ -1,10 +1,13 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.ConnectException;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
@@ -13,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -35,6 +39,28 @@ public class UnixHerdrWire implements HerdrWire {
     } catch (ConnectException _) {
       log.atDebug().setMessage("herdr socket refused").addKeyValue("path", socket).log();
       return Optional.empty();
+    }
+  }
+
+  @Override
+  public boolean listen(Path socket, String request, Predicate<String> listener)
+      throws IOException {
+    if (!Files.exists(socket)) {
+      return false;
+    }
+    try (SocketChannel channel = SocketChannel.open(UnixDomainSocketAddress.of(socket));
+        BufferedReader lines =
+            new BufferedReader(
+                new InputStreamReader(Channels.newInputStream(channel), StandardCharsets.UTF_8))) {
+      channel.write(ByteBuffer.wrap((request + "\n").getBytes(StandardCharsets.UTF_8)));
+      String line = lines.readLine();
+      while (line != null && listener.test(line)) {
+        line = lines.readLine();
+      }
+      return true;
+    } catch (ConnectException _) {
+      log.atDebug().setMessage("herdr socket refused").addKeyValue("path", socket).log();
+      return false;
     }
   }
 

@@ -46,7 +46,8 @@ public final class HerdrHostWorldModel {
             panes,
             new HerdrViewer(home, processes, mock(TerminalDriver.class)));
     HerdrSessions sessions =
-        new HerdrSessions(windows, reads, new SessionEnvironmentWorldModel(root).getEnvironment());
+        new HerdrSessions(
+            windows, reads, new SessionEnvironmentWorldModel(root).getEnvironment(), _ -> {});
     taskWindows =
         new HerdrTaskWindows(
             sessions, new AgentWindowCommands(agentRuntime, new CliDrivers(List.of())));

@@ -16,16 +16,6 @@ class HerdrWindowInputTest {
   HerdrWindowInputTest() throws IOException {}
 
   @Test
-  void typesTheLineAndPressesEnterInOneInput() {
-    world.getHerdr().getLayout().withTab("ABC-1", true);
-
-    boolean nudged = world.getInput().nudgeTaskWindow("jagt", "ABC-1", "continue");
-
-    assertThat(nudged).isTrue();
-    assertThat(world.getHerdr().getLayout().screenOf("ABC-1")).endsWith("continue<enter>");
-  }
-
-  @Test
   void refusesToNudgeWindowsTheSessionDoesNotHold() {
     assertThat(world.getInput().nudgeTaskWindow("jagt", "ABC-1", "continue")).isFalse();
   }

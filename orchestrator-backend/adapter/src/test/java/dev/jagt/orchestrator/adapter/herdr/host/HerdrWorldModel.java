@@ -72,11 +72,12 @@ final class HerdrWorldModel {
                 new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine()),
                 new NoWorktreeContainers(),
                 FakeHost.machine(),
-                mock(StateService.class)));
+                mock(StateService.class)),
+            _ -> {});
     taskWindows =
         new HerdrTaskWindows(sessions, new AgentWindowCommands(agent, new CliDrivers(List.of())));
     commandWindows = new HerdrCommandWindows(sessions);
-    input = new HerdrWindowInput(sessions, panes);
+    input = new HerdrWindowInput(sessions, panes, new HerdrNudges(api, reads));
     screen = new HerdrWindowScreen(sessions, panes);
     when(agent.sessionCommand(any(), eq(LaunchMode.WORK), eq(Rung.none())))
         .thenReturn("agent --go");
