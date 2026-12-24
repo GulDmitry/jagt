@@ -56,6 +56,7 @@ final class FaultTicksModel {
     job(jobs.outward().trackerPosts().id(), jobs.outward().trackerPosts()::run);
     job(jobs.points().id(), jobs.points()::run);
     job(jobs.outward().custom().id(), jobs.outward().custom()::run);
+    job(services.refine().id(), services.refine()::run);
   }
 
   void hostRead() {

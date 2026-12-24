@@ -9,6 +9,7 @@ import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.job.refine.RefineJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.RoundOutcome;
@@ -33,6 +34,7 @@ final class FaultServicesModel {
   private final FaultSceneModel scene;
   private final FaultPortsModel ports;
   private final FaultJobModel jobs;
+  private final RefineJob refine;
   private @Nullable FaultStackModel current;
 
   FaultServicesModel(Path root, FaultSceneModel scene, FaultPortsModel ports) {
@@ -40,6 +42,11 @@ final class FaultServicesModel {
     this.scene = scene;
     this.ports = ports;
     jobs = new FaultJobModel(root, scene, ports);
+    refine = new FaultRefineModel(root).build(scene.clock());
+  }
+
+  RefineJob refine() {
+    return refine;
   }
 
   FaultStackModel current() {

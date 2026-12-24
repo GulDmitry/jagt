@@ -43,6 +43,8 @@ orchestrator:
       enabled: true                            # roles: the outer loop; its environments live in roles/acceptance/role.yml
     code-reviewer:
       enabled: true                            # roles: reads each request's change and posts notes; idle until a code host is chosen
+    refine:
+      enabled: false                           # roles: proposes a fix for a recurring class, one request each; set its project in roles/refine/refine.yml
     master:
       mode: act                                # roles: the Master presses what a human would; `mine` keeps its default: scope, plan, replan and deploy stay yours
   codeReview:

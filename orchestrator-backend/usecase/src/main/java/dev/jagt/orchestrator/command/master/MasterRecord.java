@@ -5,10 +5,8 @@ import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,25 +38,8 @@ public class MasterRecord {
                     && task.course().rounds() > 0
                     && !task.reached(TaskStatus.DEPLOYED)
                     && deployable(task)),
-        count(judged, MasterRecord::passedReverted),
-        count(judged, MasterRecord::failedButDeployed));
-  }
-
-  /** The latest task you undid a verdict on: you acted, so there is an exchange to learn from. */
-  public Optional<Disagreement> latestDisagreement() {
-    return finished.all().stream()
-        .filter(FinishedTask::judged)
-        .filter(task -> passedReverted(task) || failedButDeployed(task))
-        .max(Comparator.comparingLong(FinishedTask::finishedAt))
-        .map(task -> new Disagreement(task.identity().id(), task.passed()));
-  }
-
-  private static boolean passedReverted(FinishedTask task) {
-    return task.passed() && task.reached(TaskStatus.REVERTED);
-  }
-
-  private static boolean failedButDeployed(FinishedTask task) {
-    return !task.passed() && !task.asked() && task.judgedBefore(TaskStatus.DEPLOYED);
+        count(judged, FinishedTask::passedThenReverted),
+        count(judged, FinishedTask::failedThenDeployed));
   }
 
   /**
@@ -96,7 +77,4 @@ public class MasterRecord {
       return passedUndeployed + passedReverted + failedButDeployed;
     }
   }
-
-  /** {@code passed} false where it failed work you deployed anyway. */
-  public record Disagreement(String task, boolean passed) {}
 }

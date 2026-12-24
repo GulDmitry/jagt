@@ -3,7 +3,9 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.observe.JobName;
 import dev.jagt.orchestrator.task.observe.ProjectName;
+import java.util.List;
 import java.util.Map;
 
 /** What a read of the host said of a task's requests, checks and approval. */
@@ -62,14 +64,16 @@ public final class HostMoves {
 
   /**
    * {@code task} with the checks a read listed on {@code tip}, which ends any older round's failure
-   * to read them.
+   * to read them; {@code failing} names the checks that failed, none where none was read.
    */
-  public TaskState checksRead(TaskState task, String hostStatus, String tip) {
+  public TaskState checksRead(
+      TaskState task, String hostStatus, String tip, List<JobName> failing) {
     return HostReadBeat.listed(
         engine.step(
             task,
             Resolving.resolved(
-                task, new HostMove.ChecksRead(Resolving.head(task), hostStatus, tip, false))));
+                task,
+                new HostMove.ChecksRead(Resolving.head(task), hostStatus, tip, false, failing))));
   }
 
   /**

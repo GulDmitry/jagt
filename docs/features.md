@@ -95,8 +95,6 @@
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
 - **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
-- **Lessons** — When you disagree with the Master, it offers a lesson and changes no brief.
-  [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
 - **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
   Key: `projects.<p>.protectedPaths`, empty by default.
   [spec](../openspec/specs/guards/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
@@ -116,8 +114,7 @@
   `tracker.intake.maxYours` caps it on your reviews. [spec](../openspec/specs/unattended-work/spec.md#requirement-three-jobs-read-the-tracker)
 - **Take screen** — `tracker.screen` refuses at take a ticket matching a pattern or carrying a disallowed attachment type; empty by default.
   [spec](../openspec/specs/protocol/spec.md#requirement-tracker-stages-open-and-close-tasks)
-- **Says why** — A session's report and a new task each give one sentence why, read in the step's hover.
-  [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
+- **Says why** — A session's report and a new task each give one sentence why, read in the step's hover. [spec](../openspec/specs/protocol/spec.md)
 - **Required checks** — `projects.<p>.requiredChecks` names checks a verify run must leave output of; a hand-back or ship lacking one is refused.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-projects-required-checks-leave-output)
 - **Report template** — a hand-back owes its sections. [spec](../openspec/specs/protocol/spec.md#requirement-a-hand-back-carries-a-report-template)

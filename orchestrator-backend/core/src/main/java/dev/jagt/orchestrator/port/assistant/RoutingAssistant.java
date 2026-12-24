@@ -4,11 +4,12 @@ import dev.jagt.orchestrator.task.launch.RoutingAnswer;
 import dev.jagt.orchestrator.task.launch.RoutingQuestion;
 import dev.jagt.orchestrator.task.launch.RulePair;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Which repository a work item belongs in, what the written routing rules say, and the one read of
- * a human's own scheduled job. Every call is booked. Each call is given the prompt to ask, built by
- * the caller.
+ * Which repository a work item belongs in, what the written routing rules say, the one read of a
+ * human's own scheduled job and the refine role's one change as text. Every call is booked. Each
+ * call is given the prompt to ask, built by the caller.
  */
 public interface RoutingAssistant {
 
@@ -33,6 +34,18 @@ public interface RoutingAssistant {
    * its CLI name or a bare server for its reads; {@code label} names the job in the books.
    */
   Answer<JobReport> ownJob(String label, String prompt, List<String> tools);
+
+  /**
+   * The change {@code prompt} asks for, written as files by their path in the repository and the
+   * one test that proves it; the model reads nothing and writes nothing but its answer.
+   */
+  Answer<ChangeDraft> proposeChange(String label, String prompt);
+
+  /**
+   * {@code rootCause} in a sentence; {@code test} names the one test class that proves {@code
+   * files}.
+   */
+  record ChangeDraft(String rootCause, String test, Map<String, String> files) {}
 
   /** {@code notifies} true asks the human to read {@code summary} now. */
   record JobReport(String summary, boolean notifies) {}
