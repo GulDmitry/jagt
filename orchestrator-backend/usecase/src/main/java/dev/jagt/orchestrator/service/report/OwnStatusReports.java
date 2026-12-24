@@ -41,7 +41,7 @@ public class OwnStatusReports {
     if (note.isPresent()) {
       return statusReports.report(note.get().status(), note.get().detail(), taskId);
     }
-    final String answer = statusReports.report(said, taskId);
+    final String answer = statusReports.report(handBacks.shipped(said, taskId), taskId);
     handedBack.ifPresent(task -> handBacks.landed(taskId, task));
     followUps.effects().after(said, taskId);
     accepted.ifPresent(reported -> followUps.effects().linked(reported, taskId));

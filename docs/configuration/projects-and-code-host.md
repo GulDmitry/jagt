@@ -72,4 +72,8 @@ orchestrator:
   #   postCommand: ["ci-post", "{request}", "{replyTo}"]   # optional: posts the note, its text the last argument, prints its id
   #   reviewBots: ["ci-helper"]                      # optional: accounts that are bots, beside the host's own word
   #   loginCommand: ["ci-login", "--web"]       # optional: what the board's `login` opens when pipelineCommand exits 77 (signed out)
+  #   ship:                                     # optional: who pushes the task's branch and opens its request
+  #     by: jagt                                # session (default): the session does both. jagt: the session only commits and reports;
+  #                                             # jagt pushes and opens the request, and the tool gate refuses the session's push and host write
+  #     template: .github/pull_request_template.md   # a file of the repository: the request's description, {key} {title} {branch} replaced; none = the title alone
 ```

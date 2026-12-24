@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import dev.jagt.orchestrator.task.deploy.ShipConfig;
 import dev.jagt.orchestrator.task.stop.RequestLabels;
 import java.time.Duration;
 import java.util.Collections;
@@ -259,20 +260,37 @@ public record ProjectConfig(
   /**
    * {@code remote}: the remote branches are shared through; blank is origin, none a repository kept
    * on this machine. {@code baseByMarker}: a ticket label to the base branch a task carrying it is
-   * cut from, none by default.
+   * cut from, none by default. {@code ship}: who pushes the task's branch and opens its request.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Branches(
       String baseBranch,
       @Nullable String deployBranch,
       @Nullable String remote,
-      Map<String, String> baseByMarker) {
+      Map<String, String> baseByMarker,
+      @Nullable ShipConfig ship) {
 
     public Branches {
       baseByMarker =
           baseByMarker == null
               ? Map.of()
               : Collections.unmodifiableMap(new LinkedHashMap<>(baseByMarker));
+    }
+
+    public Branches(
+        String baseBranch,
+        @Nullable String deployBranch,
+        @Nullable String remote,
+        Map<String, String> baseByMarker) {
+      this(baseBranch, deployBranch, remote, baseByMarker, null);
+    }
+
+    public boolean shipsByJagt() {
+      return ship != null && ShipConfig.JAGT.equals(ship.by());
+    }
+
+    public @Nullable String shipTemplate() {
+      return ship == null ? null : ship.template();
     }
   }
 

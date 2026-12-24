@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.capability.ship;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ShipServiceLinksTest {
@@ -13,7 +14,7 @@ class ShipServiceLinksTest {
         ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", true, true, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", true, true, true, false)),
             false,
             "",
             "");
@@ -29,7 +30,7 @@ class ShipServiceLinksTest {
         ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", false, false, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, false, true, false)),
             false,
             "",
             "");
@@ -48,8 +49,8 @@ class ShipServiceLinksTest {
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipTarget("demo", "/wt", "dev", false, true, true),
-                new ShipTarget("web", "/wt-web", "dev", false, false, true)),
+                new ShipTarget("demo", "/wt", "dev", false, true, true, false),
+                new ShipTarget("web", "/wt-web", "dev", false, false, true, false)),
             true,
             "",
             "");
@@ -65,7 +66,7 @@ class ShipServiceLinksTest {
         ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true, false)),
             false,
             "",
             "");
@@ -82,13 +83,32 @@ class ShipServiceLinksTest {
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipTarget("demo", "/wt", "dev", false, true, true),
-                new ShipTarget("web", "/wt-web", "dev", false, true, true)),
+                new ShipTarget("demo", "/wt", "dev", false, true, true, false),
+                new ShipTarget("web", "/wt-web", "dev", false, true, true, false)),
             true,
             "",
             "");
 
     assertThat(instruction)
         .contains("reviewRequests={\"demo\": \"<its url>\", \"web\": \"<its url>\"}");
+  }
+
+  @Test
+  @Tag("scenario:git/ship-by-jagt")
+  void asksForCommitAloneAndNoUrlWhereJagtShipsTheRepository() {
+    String instruction =
+        ShipFacts.of(
+            "ABC-42 Widget layout is off",
+            "ABC-42",
+            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true, true)),
+            false,
+            "",
+            "");
+
+    assertThat(instruction)
+        .contains("Push nothing: jagt pushes the branch of this task.")
+        .contains("demo: /wt, merges into dev — jagt pushes it and opens its request: commit only")
+        .contains("CI_POLLING and no request URL")
+        .doesNotContain("Push branch ABC-42", "EXACTLY");
   }
 }

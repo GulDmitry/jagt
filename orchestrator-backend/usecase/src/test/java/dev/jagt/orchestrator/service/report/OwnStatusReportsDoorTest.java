@@ -71,6 +71,7 @@ class OwnStatusReportsDoorTest {
                         .withMark(Turn.sentKey("deploy"), "REVIEWED")))
             .build());
     when(contexts.contextFor("ABC-42")).thenReturn(MessageContext.NONE);
+    when(handBacks.shipped(any(), any())).thenAnswer(call -> call.getArgument(0));
   }
 
   @Test

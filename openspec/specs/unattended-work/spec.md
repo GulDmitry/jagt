@@ -18,7 +18,8 @@ Rounds: [review](../review/spec.md).
 ### Requirement: Detection is deterministic and a host write is named
 Detection SHALL be deterministic (a cadence, a status, an open request), a new trigger's too.
 A host write is a re-run after an infrastructure death ([infra-wait](../infra-wait/spec.md)), a note ([code-review](../code-review/spec.md))
-or a label the project named ([git](../git/spec.md)).
+or a label the project named ([git](../git/spec.md)). A project that [ships by jagt](../git/spec.md#requirement-jagt-ships-where-a-project-says-so)
+adds its push and request, off by default.
 #### Scenario: A new trigger
 - **WHEN** a trigger is added to the poll
 - **THEN** it detects by a cadence, a status or an open request, never by a model's word
@@ -59,8 +60,7 @@ Whether polling runs SHALL be said once above the grid (`Board.autoReview` → `
 absolute stamp (`core/format.js`).
 
 #### Scenario: Is anything polling
-- **WHEN** you ask whether anything is polling
-- **THEN** the header says `auto-review on` or `off`
+- **WHEN** you ask whether anything is polling **THEN** the header says `auto-review on` or `off`
 
 ### Requirement: Unattended work is a declared kind
 Each unattended job SHALL be a `job/Job`: id, one line for the human, an interval or `null` for once at startup, `run()`. `job/Jobs` schedules each on
@@ -86,8 +86,7 @@ A job failing with one cause run after run logs ERROR once, DEBUG after, and ERR
 `logback-spring.xml` SHALL drop Boot's rolling appender; `surface/ui/log/LogFileRoll` SHALL roll the file into `.1` before it opens
 and keep the `.1` it replaces as a dated archive for 14 days.
 #### Scenario: Restart
-- **WHEN** jagt starts
-- **THEN** the log holds this run, its `.1` the run before, and the runs before that sit beside it dated
+- **WHEN** jagt starts **THEN** the log holds this run, its `.1` the run before, and the runs before that sit beside it dated
 
 ### Requirement: A second wording of a rule merges into it
 When a written rule leaves `memory/routing.md` at its ceiling, one read of the whole file SHALL name two rules placing the same items

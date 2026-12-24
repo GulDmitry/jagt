@@ -65,7 +65,7 @@
 - **Deploy and revert** — Only these two write a shared branch; a revert picks from listed merges, `hand-off` gives the session a git case.
   [spec](../openspec/specs/board-verbs/spec.md#requirement-a-git-case-the-session-can-work-has-a-verb)
   [spec](../openspec/specs/revert/spec.md#requirement-revert-takes-out-the-last-deploy-or-refuses)
-- **Ship** — Ship has the session commit, push and open or update its review request against the base it reported; with no code host, push alone.
+- **Ship** — The session commits, pushes and opens or updates its request on the reported base; no code host, push alone. `ship.by: jagt` lets jagt.
   [spec](../openspec/specs/git/spec.md#requirement-ship-hands-the-work-to-the-agent)
 - **A repository kept on this machine** — `remote: none` cuts worktrees from the local base, pushes nothing and deploys into the local branch.
   [spec](../openspec/specs/task-start/spec.md#requirement-a-project-names-the-remote-its-branches-are-shared-through)

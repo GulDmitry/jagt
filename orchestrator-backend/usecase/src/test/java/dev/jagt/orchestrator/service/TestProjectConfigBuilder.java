@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.task.deploy.ShipConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,7 @@ public record TestProjectConfigBuilder(
     return new TestProjectConfigBuilder(
         new ProjectConfig.Repository(
             "/repo", List.of(), null, List.of(), List.of(), null, null, null),
-        new ProjectConfig.Branches("origin/main", "dev", null, Map.of()),
+        new ProjectConfig.Branches("origin/main", "dev", null, Map.of(), null),
         null,
         new ProjectConfig.Verify(List.of(), null, List.of()),
         ProjectConfig.Setup.NONE,
@@ -29,25 +30,51 @@ public record TestProjectConfigBuilder(
   public TestProjectConfigBuilder withBaseBranch(String baseBranch) {
     return withBranches(
         new ProjectConfig.Branches(
-            baseBranch, branches.deployBranch(), branches.remote(), branches.baseByMarker()));
+            baseBranch,
+            branches.deployBranch(),
+            branches.remote(),
+            branches.baseByMarker(),
+            branches.ship()));
   }
 
   public TestProjectConfigBuilder withDeployBranch(@Nullable String deployBranch) {
     return withBranches(
         new ProjectConfig.Branches(
-            branches.baseBranch(), deployBranch, branches.remote(), branches.baseByMarker()));
+            branches.baseBranch(),
+            deployBranch,
+            branches.remote(),
+            branches.baseByMarker(),
+            branches.ship()));
   }
 
   public TestProjectConfigBuilder withRemote(@Nullable String remote) {
     return withBranches(
         new ProjectConfig.Branches(
-            branches.baseBranch(), branches.deployBranch(), remote, branches.baseByMarker()));
+            branches.baseBranch(),
+            branches.deployBranch(),
+            remote,
+            branches.baseByMarker(),
+            branches.ship()));
   }
 
   public TestProjectConfigBuilder withBaseByMarker(Map<String, String> baseByMarker) {
     return withBranches(
         new ProjectConfig.Branches(
-            branches.baseBranch(), branches.deployBranch(), branches.remote(), baseByMarker));
+            branches.baseBranch(),
+            branches.deployBranch(),
+            branches.remote(),
+            baseByMarker,
+            branches.ship()));
+  }
+
+  public TestProjectConfigBuilder withShip(@Nullable ShipConfig ship) {
+    return withBranches(
+        new ProjectConfig.Branches(
+            branches.baseBranch(),
+            branches.deployBranch(),
+            branches.remote(),
+            branches.baseByMarker(),
+            ship));
   }
 
   public TestProjectConfigBuilder withPath(String path) {

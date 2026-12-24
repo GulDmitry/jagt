@@ -58,14 +58,38 @@ public final class ToolGate {
     return Pattern.compile("(?i):0*%d\\b|master-token|mcp_client\\.js".formatted(port));
   }
 
+  private static String commandOf(String line) {
+    return line.replace("\\\n", " ").replace("\\", "").replace("''", "").replace("\"\"", "");
+  }
+
+  /**
+   * Why a push or a code-host write is refused where jagt pushes the branch and opens the request
+   * itself, or empty when the line holds neither.
+   */
+  public Optional<String> jagtShipRefusal(@Nullable String line) {
+    if (line == null) {
+      return Optional.empty();
+    }
+    String command = commandOf(line);
+    List<String> segments = List.of(GitWords.SEPARATORS.split(command));
+    boolean pushes =
+        segments.stream().anyMatch(segment -> GitWords.subcommandIn(segment, "push").isPresent());
+    boolean writes = segments.stream().anyMatch(hostCli::writes) || hostCli.writes(command);
+    return pushes || writes
+        ? Optional.of(
+            "jagt refuses a push or a code-host write from here: ship.by is jagt for this task."
+                + " Commit, then report CI_POLLING with no request URL; jagt pushes the branch"
+                + " and opens the request.")
+        : Optional.empty();
+  }
+
   /** Why the line is refused, or empty when it is allowed. */
   public Optional<String> refusal(
       @Nullable String line, @Nullable String taskBranch, int boardPort, Remote remote) {
     if (line == null || taskBranch == null || taskBranch.isBlank()) {
       return Optional.empty();
     }
-    String command =
-        line.replace("\\\n", " ").replace("\\", "").replace("''", "").replace("\"\"", "");
+    String command = commandOf(line);
     String unquotedLine = GitWords.QUOTING.matcher(line).replaceAll("");
     String branch = taskBranch;
     return Stream.<Supplier<Optional<String>>>of(

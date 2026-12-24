@@ -18,7 +18,7 @@ A review judges a check against this file. The records it condenses keep the evi
 | `NotThePage` | a foreign Host or Origin, and every board write but `/mcp` and `/api/agent/` | allow-list | the Master's token, same-user trust |
 | `auth: password` (Spring Security) | the board, `/api` and its streams, from anyone off loopback | login; `/mcp`, `/api/agent/` and the login page's files exempt | `NotThePage` first, one bcrypt hash |
 | `LoopbackOrRootToken` | `/mcp` and `/api/agent/` under `auth: password`, from a peer off loopback or forwarded | allow-list: the Master token | `NotThePage` first; loopback peers pass as ever |
-| `ToolGate` | a session's shell line or a plan's command probe, `git worktree add` and a loop that sleeps included | block-list over one line, fails open | the worktree's `pre-push` |
+| `ToolGate` | a session's shell line or a plan's command probe, `git worktree add` and a loop that sleeps included; a push or host write where every repository ships by jagt | block-list over one line, fails open | the worktree's `pre-push` |
 | `PlanFirst` | a session's file write while its plan waits | allow-list: `plan.md`, `task_visual.md`, `task_notes.md` | the human, who reads the diff |
 | `ProtectedPaths` | a session's file write to a path its project's `protectedPaths` names | block-list of globs, fails open | the `PROTECTED_PATH` stop of a hand-back whose diff changes one |
 | `HostCliLine` | `gh`/`glab` wherever a line names them | a word reader, not a shell | the code host's branch protection |

@@ -199,6 +199,34 @@ class ProjectConfigTest {
     }
 
     @Test
+    void readsAndWritesTheShipKeyOfProjectEntry() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","ship":{"by":"jagt","template":".jagt/request.md"}}\
+          """;
+      JsonMapper mapper = JsonMapper.builder().build();
+
+      ProjectConfig project = mapper.readValue(written, ProjectConfig.class);
+
+      assertThat(project.branches().shipsByJagt()).isTrue();
+      assertThat(project.branches().shipTemplate()).isEqualTo(".jagt/request.md");
+      assertThat(mapper.<JsonNode>valueToTree(project).path("ship"))
+          .isEqualTo(mapper.readTree(written).path("ship"));
+    }
+
+    @Test
+    void leavesShippingToTheSessionWhereTheShipKeySaysSession() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","ship":{"by":"session"}}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.branches().shipsByJagt()).isFalse();
+    }
+
+    @Test
     void credentialCheckWithNoCommandOrRenewalReadsEmpty() {
       var check =
           JsonMapper.builder()

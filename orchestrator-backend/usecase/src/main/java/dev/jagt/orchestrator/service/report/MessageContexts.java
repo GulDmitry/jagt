@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.ReportTemplates;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -23,15 +24,18 @@ public class MessageContexts {
   private final StateService stateService;
   private final ConfigService configService;
   private final PictureProblems pictures;
+  private final ShipModes shipModes;
 
   public MessageContext contextFor(String taskId) {
     return new MessageContext(
-        known(taskId),
-        stateService
-            .task(taskId)
-            .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
-            .isPresent(),
-        List.copyOf(configService.load().projects().keySet()));
+            known(taskId),
+            stateService
+                .task(taskId)
+                .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
+                .isPresent(),
+            List.copyOf(configService.load().projects().keySet()))
+        .withJagtOpensRequest(
+            stateService.task(taskId).filter(shipModes::jagtShipsAll).isPresent());
   }
 
   private Optional<String> pictureProblem(Path worktree, ConfigFile config) {

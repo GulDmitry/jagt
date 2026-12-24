@@ -169,13 +169,13 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   the deploy (`roles.master.mine`); the human opts into `judge` or keeps more. Bounded by `FlowRules`, never inventing a move.
 - **Nothing else acts unasked but on a stage the tracker or the code host reports**: intake opens a task, the close ends one
   (`ActionOrigin.TRACKER`), an approved request deploys itself (`ActionOrigin.CODE_HOST`, `deploy.onApproval`, on in the server starter,
-  [0201](docs/decisions/0201-an-approved-request-deploys-itself-when-deploy-on-approval-is-on.md)); each off by default. The auto-review loop reads
-  and drafts, its gate in the outcome rather than the trigger. The base branch stays read-only for all four. jagt re-runs a pipeline the host says
-  died on infrastructure, and a red deploy pipeline once per pushed commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The
-  acceptance workspace request is sixth, off by default (`workspace.mergeRequest`): one open request per role on `jagt/acceptance-<role>`
-  ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is seventh (decisions 0231, 0240):
-  only on a request no task holds, with `post.others`. The labels a project names are eighth (decision 0326). Nothing else writes to the code
-  host unasked. A kept release switches itself only with `releaseFeed.autoUpgrade` (decision 0207).
+  [0201](docs/decisions/0201-an-approved-request-deploys-itself-when-deploy-on-approval-is-on.md)); each off by default. The auto-review loop only
+  reads and drafts. The base branch stays read-only for all four. jagt re-runs a pipeline the host says died on infrastructure, and a red deploy
+  pipeline once per commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The acceptance workspace request is sixth, off by
+  default (`workspace.mergeRequest`) ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is
+  seventh (decisions 0231, 0240): only on a request no task holds, with `post.others`. The labels a project names are eighth (0326). A task's push
+  and request are ninth, only where `ship.by` is `jagt` (0328). Nothing else writes to the code host unasked; a kept release switches itself only
+  with `releaseFeed.autoUpgrade` (0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.
 - **A behaviour the human's config or choice produces is reported as configured**, naming its key and file. It is never filed as a defect,
