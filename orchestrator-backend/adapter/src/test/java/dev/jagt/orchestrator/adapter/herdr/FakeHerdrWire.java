@@ -34,6 +34,7 @@ public final class FakeHerdrWire implements HerdrWire {
 
   public FakeHerdrWire() throws IOException {
     calls.putAll(new HerdrTabCallsModel(layout).calls());
+    calls.putAll(new HerdrPaneListingModel(layout).calls());
     calls.putAll(new HerdrPaneCallsModel(layout).calls());
     calls.put(
         "events.subscribe",

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -95,6 +96,11 @@ public class HerdrApi {
     } catch (IllegalStateException failed) {
       throw unreadable(failed);
     }
+  }
+
+  /** The herdr CLI line for the session, its arguments after. */
+  public List<String> command(String session, String... args) {
+    return home.argv(session, args);
   }
 
   public void closeTab(String session, String tabId) {
