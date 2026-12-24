@@ -169,7 +169,8 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `CodeHost`, `HostPipelines`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
 | `CodeHostCommands` | `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
 | `RoundReviewer`, `CheckerReader` | `adapter/assistant/Chosen<port>` choosing a driver by config (`HeadlessClaude<port>`, OpenCode), `Replay<port>` (a stand recording played back) |
-| `EnvironmentProbe`, `DiagramCheck` | `adapter/assistant/HttpEnvironmentProbe`; `adapter/diagram/MermaidDiagramCheck` — a picture checked by Mermaid's own parser |
+| `EnvironmentProbe` | `adapter/assistant/HttpEnvironmentProbe` |
+| `DiagramCheck` | `adapter/diagram/MermaidDiagramCheck` — a picture checked by Mermaid's own parser |
 | `FlowRunner` | `adapter/flows/FlowsRunner` choosing `PlaywrightRunner` by `flows.driver` in the role folder, read per run — scripted flows run as argv, judged from the JSON report |
 | `TrackerWorkflow` | `adapter/tracker/JiraWorkflow`, `NoTrackerWorkflow` |
 | `Reach` | `service/reach/ReachLedger` — jagt's lost reach per driver and host, held in memory, written by the drivers, read by the board's head and `login`; `adapter/assistant/AssistantBreaker` writes the assistant's outage into it |
@@ -183,7 +184,8 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `UserNotifier` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier` |
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
 | `TerminalDriver`, `EditorDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver`, `{CliEditorDriver,NoEditorDriver}` |
-| `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer`, `Telemetry` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}`; `adapter/telemetry/{NoTelemetry,OtlpTelemetry}` by `telemetry.kind`, its events built by `job/telemetry/TelemetryRelay` ([0331](docs/decisions/0331-telemetry-is-an-allow-listed-seam.md)) |
+| `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
+| `Telemetry` | `adapter/telemetry/{NoTelemetry,OtlpTelemetry}` by `telemetry.kind` — events built by `job/telemetry/TelemetryRelay` ([0331](docs/decisions/0331-telemetry-is-an-allow-listed-seam.md)) |
 | `GitDistrust`, `JobFaults`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `job/codereview/request/LedgerShipReadiness`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `flow/source/{CurrentOrigin,MergedRefresh}` | `service/ThreadOrigin`, `service/repo/MergedRequests` — reads the chart takes from the use cases, no OS or vendor behind them, so no ports |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
