@@ -1,3 +1,4 @@
+# scenario: guards/a-stop-behind-a-wrapper
 hook="$BATS_TEST_DIRNAME/../no-shared-kill.sh"
 
 run_cmd() {
@@ -37,8 +38,35 @@ for cmd in \
   "docker kill \$(docker ps -q)" \
   "docker rm -f \"\$(docker ps -aq)\"" \
   "docker system prune -af" \
-  "docker container prune -f"; do
-  bats_test_function --description "no-shared-kill denies: ${cmd//[\$\`()]/#}" -- denies "$cmd"
+  "docker container prune -f" \
+  "gradlew --stop" \
+  "../gradlew --stop" \
+  "./gradlew -q --stop" \
+  "./gradlew --stop -q" \
+  "./gradlew -p ../harness --stop" \
+  "./gradlew build; ./gradlew --stop" \
+  "./gradlew build || ./gradlew --stop" \
+  "timeout 60 ./gradlew --stop" \
+  "timeout --foreground 60 ./gradlew --stop" \
+  "timeout -k 5 60 ./gradlew --stop" \
+  "~/bin/gradle-slot ./gradlew --stop" \
+  "timeout --foreground 600 ~/bin/gradle-slot ./gradlew --stop" \
+  "env FOO=1 ./gradlew --stop" \
+  "env -u SOME_VAR ./gradlew --stop" \
+  "GRADLE_OPTS=-Xmx1g ./gradlew --stop" \
+  "nohup ./gradlew --stop" \
+  "nice ./gradlew --stop" \
+  "sudo ./gradlew --stop" \
+  "(cd x && ./gradlew --stop)" \
+  "echo \$(./gradlew --stop)" \
+  "sh -c './gradlew --stop'" \
+  "bash -lc \"cd x && gradlew --stop\"" \
+  "eval './gradlew --stop'" \
+  "timeout 5 pkill java" \
+  "env X=1 killall GradleDaemon" \
+  "~/bin/gradle-slot pkill -f gradle" \
+  "sh -c 'timeout 5 killall java'"; do
+  bats_test_function --description "no-shared-kill denies: ${cmd//[\$\`()\"]/#}" -- denies "$cmd"
 done
 
 for cmd in \
@@ -57,11 +85,20 @@ for cmd in \
   "echo 'run ./gradlew --stop'" \
   "git log --grep='pkill java'" \
   "git commit -m 'pkill java kills every build'" \
+  "~/bin/gradle-slot ./gradlew -q testsFor" \
+  "timeout --foreground 900 ~/bin/gradle-slot ./gradlew build" \
+  "./gradlew --status" \
+  "env FOO=1 ./gradlew build --stacktrace" \
+  "timeout 5 killall node" \
+  "grep -rn gradlew --stop docs" \
+  "echo gradlew --stop" \
+  "ls gradlew && echo --stop" \
+  "git commit -m \"never run ./gradlew --stop\"" \
   "docker kill jagt-run-42" \
   "docker ps -q | wc -l" \
   "docker ps -q --filter label=run=42 | xargs -r docker kill" \
   "docker rm -f \$(docker ps -aq --filter name=suite-42)"; do
-  bats_test_function --description "no-shared-kill passes: ${cmd//[\$\`()]/#}" -- passes "$cmd"
+  bats_test_function --description "no-shared-kill passes: ${cmd//[\$\`()\"]/#}" -- passes "$cmd"
 done
 
 # bats test_tags=exit:2
