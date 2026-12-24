@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.report;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.ReportTemplates;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,7 +56,8 @@ public class MessageContexts {
     return contextFor(taskId)
         .withSwitchesOn(config.agent().switchesOn())
         .withFirstReport(task.filter(one -> one.standing().status() == TaskStatus.NEW).isPresent())
-        .withVisualProblem(visualProblem);
+        .withVisualProblem(visualProblem)
+        .withReportTemplate(ReportTemplates.of(config, known(taskId)));
   }
 
   /**

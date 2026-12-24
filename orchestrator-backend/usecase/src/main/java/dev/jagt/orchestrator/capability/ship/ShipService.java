@@ -64,7 +64,12 @@ public class ShipService {
             taskId,
             Step.SHIP,
             ShipFacts.of(
-                title, taskId, carrying, found.targets().size() > 1, repliesStep(taskId, config)),
+                title,
+                taskId,
+                carrying,
+                found.targets().size() > 1,
+                repliesStep(taskId, config),
+                review.description(task, config)),
             SessionStanding.of(task))) {
       return notSent(taskId, task);
     }

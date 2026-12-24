@@ -112,7 +112,7 @@ class OwnStatusReportsTest {
   void answersPartHandBackWithoutLandingTheTaskWhileOtherPartsRun() {
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of())
-            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1"));
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1", Map.of()));
     when(handBacks.partEnded(handBack, "ABC-1")).thenReturn(Optional.of("Part p1 ended"));
 
     String answer = reports.report(handBack, "ABC-1");

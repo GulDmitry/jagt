@@ -3,7 +3,9 @@ package dev.jagt.orchestrator.capability.ship;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.ReportTemplates;
 import dev.jagt.orchestrator.service.RequiredChecks;
+import dev.jagt.orchestrator.service.report.RoundVerdict;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -24,6 +26,13 @@ public class ShipReview {
 
   private final ConfigService configService;
   private final WorktreeChanges changes;
+  private final RoundVerdict roundVerdict;
+
+  /** What the request's description is written from; empty where the project has no template. */
+  String description(TaskState task, ConfigFile config) {
+    String verdict = roundVerdict.of(task).orElse(ShipDescription.NO_VERDICT);
+    return ShipDescription.of(ReportTemplates.of(config, task.placement().projects()), verdict);
+  }
 
   public Review of(String taskId, TaskState task, ConfigFile config) {
     List<ShipTarget> targets = targets(task, config);

@@ -154,6 +154,7 @@ class ShipServiceRepositoriesTest {
                 new ShipTarget("demo", "/wt", "dev", true, true, true),
                 new ShipTarget("web", "/wt-web", "dev", false, true, true)),
             true,
+            "",
             "");
 
     assertThat(instruction)
@@ -197,6 +198,7 @@ class ShipServiceRepositoriesTest {
               "ABC-42",
               List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
               false,
+              "",
               "");
 
       assertThat(instruction)

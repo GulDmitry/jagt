@@ -515,6 +515,7 @@ class AgentStatusMessageTest {
           """
           {"status":"CI_POLLING","message":"shipped","outcome":"progress",
            "reviewRequestUrl":"https://host/mr/9","reviewRequests":{"api":"https://host/api/mr/1"},
+           "reportSections":{"Risks":"none known"},
            "taskId":"ABC-9","needsProject":"web","unverified":["lint","sonar"],"why":"request opened","switches":{"visualize":"no"}}\
           """;
 

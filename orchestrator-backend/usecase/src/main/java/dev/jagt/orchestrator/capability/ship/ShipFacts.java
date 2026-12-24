@@ -15,7 +15,8 @@ final class ShipFacts {
       String taskId,
       List<ShipTarget> targets,
       boolean spansRepositories,
-      String repliesStep) {
+      String repliesStep,
+      String description) {
     boolean requests = targets.stream().anyMatch(ShipTarget::hosted);
     boolean pushes = targets.stream().anyMatch(ShipTarget::pushes);
     return "Ship "
@@ -26,7 +27,7 @@ final class ShipFacts {
             : "Push nothing: no repository of this" + " task has a remote.")
         + "\n"
         + (requests
-            ? titleLine(title, taskId)
+            ? titleLine(title, taskId) + description
             : "No request is opened: no repository of this task has a code host.\n")
         + (targets.size() > 1
             ? "The task spans these repositories, and what each one still needs:\n"

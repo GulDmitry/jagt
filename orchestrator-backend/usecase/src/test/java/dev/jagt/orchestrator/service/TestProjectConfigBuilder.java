@@ -70,15 +70,27 @@ public record TestProjectConfigBuilder(
   }
 
   public TestProjectConfigBuilder withVerifyCommand(List<String> command) {
-    return withVerify(new ProjectConfig.Verify(command, verify.minutes(), verify.requiredChecks()));
+    return withVerify(
+        new ProjectConfig.Verify(
+            command, verify.minutes(), verify.requiredChecks(), verify.reportTemplate()));
   }
 
   public TestProjectConfigBuilder withVerifyMinutes(@Nullable Integer minutes) {
-    return withVerify(new ProjectConfig.Verify(verify.command(), minutes, verify.requiredChecks()));
+    return withVerify(
+        new ProjectConfig.Verify(
+            verify.command(), minutes, verify.requiredChecks(), verify.reportTemplate()));
   }
 
   public TestProjectConfigBuilder withRequiredChecks(List<String> checks) {
-    return withVerify(new ProjectConfig.Verify(verify.command(), verify.minutes(), checks));
+    return withVerify(
+        new ProjectConfig.Verify(
+            verify.command(), verify.minutes(), checks, verify.reportTemplate()));
+  }
+
+  public TestProjectConfigBuilder withReportTemplate(List<String> sections) {
+    return withVerify(
+        new ProjectConfig.Verify(
+            verify.command(), verify.minutes(), verify.requiredChecks(), sections));
   }
 
   public ProjectConfig build() {

@@ -57,6 +57,7 @@ class ShipServiceRequestsTest {
             "ABC-42",
             List.of(new ShipTarget("demo", "/wt", "dev", false, false, false)),
             false,
+            "",
             "");
 
     assertThat(instruction)

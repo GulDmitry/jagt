@@ -28,6 +28,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public record ShipWorldModel(
     StateService state,
@@ -65,7 +66,7 @@ public record ShipWorldModel(
             state,
             config,
             new StepDoors(relay, standing),
-            new ShipReview(config, changes),
+            new ShipReview(config, changes, _ -> Optional.empty()),
             new ReplyRight(door, state, new UnknownAuthors(new ThreadAuthors(state, notes))));
     return new ShipWorldModel(state, config, relay, standing, changes, notes, ships);
   }

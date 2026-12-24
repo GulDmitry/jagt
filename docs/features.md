@@ -93,7 +93,7 @@
 - **Master brief** — The Master judges by a brief you copy, edit. [spec](../openspec/specs/master/spec.md#requirement-the-master-judges-by-a-brief)
 - **Master acts for you** — The Master ships and answers; plan and deploy stay yours. Key: `orchestrator.roles.master.mode`, `act` by default.
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
-- **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; the card's hover lists who holds which.
+- **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
 - **Lessons** — When you disagree with the Master, it offers a lesson and changes no brief.
   [spec](../openspec/specs/master/spec.md#requirement-a-disagreement-offers-a-lesson-never-applies-one)
@@ -120,7 +120,7 @@
   [spec](../openspec/specs/protocol/spec.md#requirement-a-request-says-why)
 - **Required checks** — `projects.<p>.requiredChecks` names checks a verify run must leave output of; a hand-back or ship lacking one is refused.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-projects-required-checks-leave-output)
-
+- **Report template** — a hand-back owes its sections. [spec](../openspec/specs/protocol/spec.md#requirement-a-hand-back-carries-a-report-template)
 ## Review · [spec](../openspec/specs/review/spec.md) · [code review](features/code-review.md)
 - **Review threads** — Each is fixed, declined with why, or asked. [spec](../openspec/specs/review/spec.md#requirement-the-brief-routes-each-thread)
 - **Drafted replies** — Drafted into a file you read first. [spec](../openspec/specs/review-actors/spec.md#requirement-drafted-replies-are-a-file)

@@ -24,6 +24,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -86,7 +87,7 @@ class ShipServiceSessionBriefTest {
         .thenAnswer(
             call -> repoChange(call.getArgument(0, String.class)).withUntracked(true).build());
 
-    ShipService ships = world.ships(config, new ShipReview(config, changes));
+    ShipService ships = world.ships(config, new ShipReview(config, changes, _ -> Optional.empty()));
 
     OriginContext.as(ActionOrigin.BOARD, () -> ships.ship("ABC-42"));
 
