@@ -80,13 +80,13 @@ orchestrator:
   # your-move: a task's move became yours, or an agent's own word to you   stopped: a stop, an ask or silence
   # auto-review: a review window elapsed, a poll gave up, a request is gone  conflict-stalled: a handed conflict stopped moving
   # request-opened: a task's request opened   housekeeping: orphaned worktrees, intake refused
-  # install: restart needed   usage: a usage window filled
+  # install: restart needed   usage: a usage window filled   custom-job: a custom job answered notify
   # Also: checks-green, checks-failed, approved, deploy-pressed, deployed, deploy-conflict, reverted, merged, done,
   # master-sealed, master-asked-stop, master-left, master-unanswered, master-pressed-deploy, master-shipped-commented,
   # and <role>-passed, <role>-round-sent, <role>-declined of an enabled role.
   # A title and a text are templates: {task} {alias} {ticket} {status} {said} {next} {project} {requests} {request}
   # {pipeline} {sha} {board} {role} {stop} {origin}; {title} {body} are the point's own words. A point raised with no
-  # task (housekeeping, install, usage) has no value for the task ones. A route with no text, an unknown placeholder,
+  # task (housekeeping, install, usage, custom-job) has no value for the task ones. A route with no text, an unknown placeholder,
   # a channel not under `channels` or an unknown point refuses the start, all problems at once.
   notifications:
     channels:
@@ -103,6 +103,7 @@ orchestrator:
       housekeeping:     [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       install:          [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       usage:            [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
+      custom-job:       [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       # deployed: [ { channel: desktop, title: "jagt · {alias} · deployed", text: "{sha}" }, { channel: ops, title: "deployed", text: "{alias} is live: {sha}" } ]
 
   # ── Who may open the board ─────────────────────────────────────────────────────────────────────────────────

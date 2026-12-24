@@ -17,7 +17,7 @@ const FILES = {
   },
 };
 serveFiles(FILES);
-const { ago, dot, next, tables, verdict } =
+const { ago, dot, next, summaryOf, tables, verdict } =
   await import("../components/jobfacts.js");
 
 /** @param {object} fields */
@@ -106,4 +106,18 @@ test("theNextRunCountsDown whenItIsAMinuteAhead", () => {
   const now = 100000;
 
   assert.equal(next(job({ nextRunAt: 160000 }), now), "in 1m");
+});
+
+test.describe("theRowShowsTheLastSummary", () => {
+  for (const [
+    name,
+    fields,
+    expected,
+  ] of /** @type {[string, object, string][]} */ ([
+    ["itsText whenTheRunAnswered", { summary: "3 stale" }, "3 stale"],
+    ["nothing whenTheRunFailed", { lastError: "x", summary: "3 stale" }, ""],
+    ["nothing whenThereIsNone", {}, ""],
+  ])) {
+    test(name, () => assert.equal(summaryOf(job(fields)), expected));
+  }
 });

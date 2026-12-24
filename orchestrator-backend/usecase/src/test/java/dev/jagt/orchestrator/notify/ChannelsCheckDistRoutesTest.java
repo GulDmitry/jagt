@@ -64,7 +64,8 @@ class ChannelsCheckDistRoutesTest {
             "request-opened",
             "housekeeping",
             "install",
-            "usage");
+            "usage",
+            "custom-job");
   }
 
   @Test

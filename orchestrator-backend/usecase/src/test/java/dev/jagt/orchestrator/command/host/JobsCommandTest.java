@@ -17,11 +17,11 @@ class JobsCommandTest {
             "poll-reviews",
             "reads open review requests",
             Duration.ofMinutes(5),
-            now - 120_000,
-            null,
+            new JobScheduler.Status.Last(now - 120_000, null, null),
             now + 180_000,
             false,
-            "housekeeping");
+            "housekeeping",
+            null);
 
     String rendered = JobsCommand.render(List.of(status), now);
 
@@ -38,11 +38,11 @@ class JobsCommandTest {
             "scan-orphans",
             "warns about worktrees no task owns",
             null,
-            now - 3_600_000,
-            null,
+            new JobScheduler.Status.Last(now - 3_600_000, null, null),
             null,
             false,
-            "housekeeping");
+            "housekeeping",
+            null);
 
     String rendered = JobsCommand.render(List.of(status), now);
 
@@ -57,11 +57,11 @@ class JobsCommandTest {
             "poll-reviews",
             "reads open review requests",
             Duration.ofMinutes(5),
-            now - 120_000,
-            null,
+            new JobScheduler.Status.Last(now - 120_000, null, null),
             now + 180_000,
             true,
-            "housekeeping");
+            "housekeeping",
+            null);
 
     String rendered = JobsCommand.render(List.of(status), now);
 
@@ -76,11 +76,12 @@ class JobsCommandTest {
             "archive-logs",
             "trims the log activity is read back from",
             Duration.ofHours(1),
-            now - 60_000,
-            "java.lang.IllegalStateException: disk full",
+            new JobScheduler.Status.Last(
+                now - 60_000, "java.lang.IllegalStateException: disk full", null),
             now + 3_540_000,
             false,
-            "housekeeping");
+            "housekeeping",
+            null);
 
     String rendered = JobsCommand.render(List.of(status), now);
 
@@ -93,5 +94,24 @@ class JobsCommandTest {
   void saysNothingRunsUnattendedWhereNoJobIsRegistered() {
     assertThat(JobsCommand.render(List.of(), 1_700_000_000_000L))
         .isEqualTo("no jobs registered — nothing runs unattended.");
+  }
+
+  @Test
+  void showsCronJobByItsScheduleAndItsLastSummary() {
+    long now = 1_700_000_000_000L;
+    JobScheduler.Status status =
+        new JobScheduler.Status(
+            "sweep",
+            "your own job",
+            null,
+            new JobScheduler.Status.Last(now - 120_000, null, "3 stale"),
+            now + 180_000,
+            false,
+            "housekeeping",
+            "0 0 7 * * *");
+
+    String rendered = JobsCommand.render(List.of(status), now);
+
+    assertThat(rendered).contains("cron 0 0 7 * * *", "last summary: 3 stale");
   }
 }

@@ -1,4 +1,4 @@
-import { ago, dot, next, tables, verdict } from "./jobfacts.js";
+import { ago, dot, next, summaryOf, tables, verdict } from "./jobfacts.js";
 import { html, when } from "./html.js";
 import { t } from "../core/i18n.js";
 
@@ -22,7 +22,7 @@ const Row = ({ job, now }) =>
       ${job.describe}${when(
         job.lastError,
         html`<div class="detail problem">${job.lastError}</div>`,
-      )}
+      )}${when(summaryOf(job), html`<div class="detail">${summaryOf(job)}</div>`)}
     </td>
     <td class=${when(job.lastError, "last failed", "muted")}>
       ${when(job.running, t("jobs.running"), ago(job.lastStartedAt, now))}

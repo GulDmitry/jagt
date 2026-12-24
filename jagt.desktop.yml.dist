@@ -91,6 +91,8 @@ orchestrator:
       allowedAttachmentTypes: []
     everyMinutes: 10
     events: {}
+  jobs:
+    custom: []   # your own cron jobs: [{ id: sweep, cron: "0 0 7 * * MON-FRI", prompt: sweep.md, tools: [] }]
   codeReview:
     mrTitlePattern: "{ticket} {title}"
     postReviewReplies: true
@@ -124,6 +126,7 @@ orchestrator:
       housekeeping:     [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       install:          [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       usage:            [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
+      custom-job:       [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
   auth:
     mode: none
 server:

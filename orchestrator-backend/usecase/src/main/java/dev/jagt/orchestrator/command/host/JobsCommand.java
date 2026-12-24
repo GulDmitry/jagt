@@ -60,11 +60,17 @@ public class JobsCommand implements GlobalCommand {
       if (job.lastError() != null) {
         lines.add(" ".repeat(16) + "last run failed: " + job.lastError());
       }
+      if (job.summary() != null) {
+        lines.add(" ".repeat(16) + "last summary: " + job.summary());
+      }
     }
     return String.join("\n", lines);
   }
 
   private static String cadence(JobScheduler.Status job) {
+    if (job.cron() != null) {
+      return "cron " + job.cron();
+    }
     return job.every() == null
         ? "at startup"
         : "every " + DurationFormat.countdown(job.every().toMillis());

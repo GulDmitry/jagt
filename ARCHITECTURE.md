@@ -4,7 +4,6 @@ The map: **what kinds of thing jagt has, and where a new one goes.** Rules: [`AG
 
 Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives, **not** the root: `flow/` is
 `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
-
 ## Contents
 [Kinds](#the-kinds) · [Who decides](#who-decides) · [Rings](#the-rings) · [Flow machine](#the-flow-machine) · [Artifact chain](#the-artifact-chain) ·
 [Ports](#ports-and-who-answers-them) · [Package map](#the-package-map) · [Where things go](#where-a-new-thing-goes) ·
@@ -266,6 +265,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `config/role/brief` | usecase | a role's session cases and session brief |
 | `job` | usecase | unattended work with no feature of its own: `ScheduledJob` with its `BackgroundJob` and `TaskJob`, the points sweep |
 | `job/scheduler` | usecase | `JobScheduler` and what runs one job: its run state, books, guarded run and the event of its start and end |
+| `job/custom` | usecase | the jobs `jobs.custom` lists: each a cron, one headless call through `JobAssistant`, the last summary kept |
 | `job/housekeeping` | usecase | the project clones and the orphan-worktree scan |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |
 | `job/checker/rows` | usecase | how a flow's results decide the rows of an acceptance verdict |

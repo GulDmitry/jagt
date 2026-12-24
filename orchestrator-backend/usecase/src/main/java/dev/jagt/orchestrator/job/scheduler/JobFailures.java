@@ -15,13 +15,22 @@ final class JobFailures {
   private final AtomicInteger repeats = new AtomicInteger();
   private volatile JobFaultBook.@Nullable Booking booking;
   private volatile long reportedAt;
+  private volatile @Nullable String kept;
 
   JobFailures(Logger log) {
     this.log = log;
   }
 
   void booked(JobFaultBook.Booking booking) {
+    kept = summary();
     this.booking = booking;
+  }
+
+  /** What the last run that had something to show said of itself. */
+  @Nullable String summary() {
+    JobFaultBook.Booking held = booking;
+    String said = held == null ? null : held.summary();
+    return said != null ? said : kept;
   }
 
   /** The thrown cause, else the handled one a booking holds. */

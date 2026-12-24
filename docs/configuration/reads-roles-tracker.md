@@ -117,6 +117,9 @@ orchestrator:
     #   done:
     #     comment: "{ticket} landed"
     #     mode: post
+  jobs:
+    custom: []            # each: id (unique), cron (Spring, UTC), prompt (a file beside jagt.yml), tools (read-only MCP tools, `mcp__<server>__<tool>`, a bare `mcp__<server>` its reads);
+                          # jagt refuses to start on a blank or repeated id, a cron Spring cannot read or a prompt that is no file
   # It writes what placed an item no label could place to `memory/routing.md`, one rule per line, each with
   # how many items it has placed. Past 60 the least used goes, not the oldest. A rule stops being used when
   # the router changes its mind or when you place yourself an item it had placed elsewhere, and is kept,

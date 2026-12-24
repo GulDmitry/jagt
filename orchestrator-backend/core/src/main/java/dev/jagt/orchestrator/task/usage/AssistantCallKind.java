@@ -40,7 +40,9 @@ public enum AssistantCallKind {
   /** Naming the branch of a task opened from a prompt — once per such task. */
   BRANCH_NAME("branch name"),
   /** Moving a work item or commenting on it: the one kind that writes to a tracker. */
-  TRACKER_WRITE("tracker write");
+  TRACKER_WRITE("tracker write"),
+  /** One tick of a custom job: a read through the tools its owner listed, one fixed answer. */
+  CUSTOM_JOB("custom job");
 
   private final String label;
 

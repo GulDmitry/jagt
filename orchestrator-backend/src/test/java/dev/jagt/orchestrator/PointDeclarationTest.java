@@ -35,10 +35,10 @@ class PointDeclarationTest {
   }
 
   @Test
-  void onlyHousekeepingInstallUsageAreRaisedWithoutStoredFact() {
+  void onlyHousekeepingInstallUsageCustomJobAreRaisedWithoutStoredFact() {
     assertThat(Points.builtIn())
         .filteredOn(Point::raised)
         .extracting(Point::id)
-        .containsExactly("housekeeping", "install", "usage");
+        .containsExactly("housekeeping", "install", "usage", "custom-job");
   }
 }

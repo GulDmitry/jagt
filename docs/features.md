@@ -194,7 +194,7 @@
 - **Tracker writes as drafts** — A configured event moves and comments the ticket once; a person approves the draft, or the event posts.
 
 ## Unattended work · [spec](../openspec/specs/unattended-work/spec.md)
-- **Auto-review, activity log, stops** — a read-only poll, status changes, work halted until lifted: [their own page](features/unattended-work.md).
+- **Auto-review, activity log, stops, custom jobs** — polls, status changes, halts, your cron calls: [their own page](features/unattended-work.md).
 
 ## Usage limits · [spec](../openspec/specs/usage-limits/spec.md)
 - **Limits and spend** — warned once per period, a spend ceiling, the week's cost per accepted task: [their own page](features/usage-limits.md).

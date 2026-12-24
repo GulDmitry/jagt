@@ -77,7 +77,7 @@ public record ConfigFile(
         null,
         new Sessions(null, null, null, null, null, null, null),
         new Reviewing(null, null, null, null),
-        new Outside(null, null, null, null));
+        new Outside(null, null, null, null, null));
   }
 
   public ConfigFile withAgent(@Nullable AgentConfig agent) {
@@ -237,7 +237,8 @@ public record ConfigFile(
       @Nullable TrackerConfig tracker,
       @Nullable String codeHost,
       @With(AccessLevel.NONE) @Nullable String codeHostMcpServer,
-      @Nullable NotificationsConfig notifications) {}
+      @Nullable NotificationsConfig notifications,
+      @With(AccessLevel.NONE) @Nullable JobsConfig jobs) {}
 
   /** Where points are told: the channels, and the routes that send a point to them. */
   @JsonIgnoreProperties(ignoreUnknown = true)

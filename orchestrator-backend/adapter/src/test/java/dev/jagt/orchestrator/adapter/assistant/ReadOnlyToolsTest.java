@@ -108,6 +108,19 @@ class ReadOnlyToolsTest {
     }
 
     @Test
+    void allowsNoServerReadToCustomJobWhateverTheHumanAllowedElsewhere() {
+      McpHealth mcp = mock(McpHealth.class);
+      when(mcp.servers()).thenReturn(Optional.of(List.of("gitlab")));
+      var named = AssistantProperties.empty().withAllowedTools(List.of("mcp__acme_jira"));
+
+      List<String> allowed =
+          new ReadOnlyTools(mcp, named, new ReadScopes(), mock(HookEndpoint.class))
+              .allowed(AssistantCallKind.CUSTOM_JOB);
+
+      assertThat(allowed).isEmpty();
+    }
+
+    @Test
     void grantsBareServerTheHumanNamesOnlyItsReads() {
       var named = AssistantProperties.empty().withAllowedTools(List.of("mcp__your-jira-mcp"));
 
