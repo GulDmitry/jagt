@@ -37,24 +37,7 @@ public final class AssistantsModel {
           }
         },
         mock(TrackerAssistant.class, _ -> Answer.unavailable()),
-        new RoutingAssistant() {
-          @Override
-          public Answer<dev.jagt.orchestrator.task.launch.RoutingAnswer> routeProject(
-              dev.jagt.orchestrator.task.launch.RoutingQuestion question, String prompt) {
-            return Answer.unavailable();
-          }
-
-          @Override
-          public Answer<String> staleRule(String ticketKey, List<String> rules, String prompt) {
-            return Answer.unavailable();
-          }
-
-          @Override
-          public Answer<dev.jagt.orchestrator.task.launch.RulePair> sameRules(
-              List<String> rules, String prompt) {
-            return Answer.unavailable();
-          }
-        },
+        mock(RoutingAssistant.class, _ -> Answer.unavailable()),
         new RoundReviewer() {
           @Override
           public Answer<Judgement> review(Round round) {

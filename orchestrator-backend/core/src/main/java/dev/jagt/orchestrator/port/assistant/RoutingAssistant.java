@@ -6,8 +6,9 @@ import dev.jagt.orchestrator.task.launch.RulePair;
 import java.util.List;
 
 /**
- * Which repository a work item belongs in, and what the written routing rules say. Every call is
- * booked. Each call is given the prompt to ask, built by the caller.
+ * Which repository a work item belongs in, what the written routing rules say, and the one read of
+ * a human's own scheduled job. Every call is booked. Each call is given the prompt to ask, built by
+ * the caller.
  */
 public interface RoutingAssistant {
 
@@ -26,4 +27,13 @@ public interface RoutingAssistant {
 
   /** Two of {@code rules} that place the same items in other words, or {@code "none"} for both. */
   Answer<RulePair> sameRules(List<String> rules, String prompt);
+
+  /**
+   * One tick of a human's own job: {@code prompt} asked with only {@code tools} allowed, each by
+   * its CLI name or a bare server for its reads; {@code label} names the job in the books.
+   */
+  Answer<JobReport> ownJob(String label, String prompt, List<String> tools);
+
+  /** {@code notifies} true asks the human to read {@code summary} now. */
+  record JobReport(String summary, boolean notifies) {}
 }

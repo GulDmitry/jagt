@@ -2,7 +2,7 @@ import { countdown } from "../core/format.js";
 import { t } from "../core/i18n.js";
 
 /**
- * @typedef {{ id: string, serves: string, describe: string, running?: boolean, lastError?: string | null, lastStartedAt?: number | null, nextRunAt?: number | null }} Job
+ * @typedef {{ id: string, serves: string, describe: string, running?: boolean, lastError?: string | null, lastStartedAt?: number | null, nextRunAt?: number | null, summary?: string | null }} Job
  */
 
 /** @param {number | null | undefined} at @param {number} now */
@@ -39,6 +39,14 @@ export const verdict = (job) => {
     return t("jobs.fine");
   }
   return t("jobs.never");
+};
+
+/** @param {Job} job */
+export const summaryOf = (job) => {
+  if (job.lastError) {
+    return "";
+  }
+  return job.summary ?? "";
 };
 
 /** @param {Job} job @param {number} now */

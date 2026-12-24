@@ -200,8 +200,13 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/custom/*` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/scheduler/JobCadence.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/CustomJobConfig.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/JobsConfig.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/routing/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/review/*` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/startup/config/CustomJobProblems.java` |
 | usage-limits | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | usage-limits | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/*` |
 | usage-limits | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/stats/*` |

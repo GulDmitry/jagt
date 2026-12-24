@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.scheduler;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.job.JobSource;
 import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.port.PortFailure;
@@ -60,7 +61,7 @@ public class JobScheduler {
     try {
       return job.every();
     } catch (PortFailure _) {
-      return Objects.requireNonNull(runs.get(job.id())).lastEvery();
+      return Objects.requireNonNull(runs.get(job.id())).cadence().lastEvery();
     }
   }
 
@@ -89,7 +90,7 @@ public class JobScheduler {
       throw new IllegalStateException("'" + id + "' is running now");
     }
     synchronized (run) {
-      run.due();
+      run.cadence().due();
       if (ready) {
         run.cancel();
         schedule(Objects.requireNonNull(registered.get(id)));
@@ -113,11 +114,28 @@ public class JobScheduler {
       String id,
       String describe,
       @Nullable Duration every,
-      @Nullable Long lastStartedAt,
-      @Nullable String lastError,
+      @JsonUnwrapped Last last,
       @Nullable Long nextRunAt,
       boolean running,
-      String serves) {}
+      String serves,
+      @Nullable String cron) {
+
+    public @Nullable Long lastStartedAt() {
+      return last.lastStartedAt();
+    }
+
+    public @Nullable String lastError() {
+      return last.lastError();
+    }
+
+    public @Nullable String summary() {
+      return last.summary();
+    }
+
+    /** What the last run left: when it began, why it failed, and what it had to show. */
+    public record Last(
+        @Nullable Long lastStartedAt, @Nullable String lastError, @Nullable String summary) {}
+  }
 
   /**
    * {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled; {@code
