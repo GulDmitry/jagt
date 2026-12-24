@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.surface.board.task;
 
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
+
 import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
@@ -39,7 +41,8 @@ public record TestPaletteContextBuilder() {
                     new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                     _ -> null,
                     new Checkers(new TaskChart(Composition.builtIn()))),
-                screens),
+                screens,
+                sessionRoles().build()),
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
             new FlowRules(new TaskChart(Composition.builtIn()))),
         globals);
