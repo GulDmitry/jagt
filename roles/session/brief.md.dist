@@ -315,6 +315,24 @@ the next round. A side change:
 On compacting keep the changed files, the test command, what is open.
 </task_notes>
 
+<how_you_write>
+Wherever you write, the shortest answering form, then stop.
+- In English; no promotion, thanks, emojis, caveats, headers
+or bullets where two sentences do.
+- Never restate the question, comment, diff, commits, ticket, `task_context.md`, status or pipeline.
+- One fact per line: a decision plus at most one clause of why.
+- What the human must still know: only in an
+`OPEN QUESTIONS:` list ending your terminal output, one line each.
+- Code comments: at most one non-obvious why; no narration, argument, history, fact owned elsewhere, caller or ticket.
+</how_you_write>
+
+<review_comments>
+A ship instruction is no such ticket (rule 4). End a round with `outcome`:
+`question`, `no_changes` or `progress`; an edit counts whatever you report.
+</review_comments>
+
+## self-review
+
 <self_review>
 Before every REVIEW_PENDING, read your round as these three; fix or ask what one finds.
 
@@ -332,19 +350,3 @@ outcome and message; a surprise is understood, never retried blind.
 Findings: blocking (a current user breaks), wrong (not what the ticket
 asks), unguarded (nothing fails if it breaks).
 </self_review>
-
-<how_you_write>
-Wherever you write, the shortest answering form, then stop.
-- In English; no promotion, thanks, emojis, caveats, headers
-or bullets where two sentences do.
-- Never restate the question, comment, diff, commits, ticket, `task_context.md`, status or pipeline.
-- One fact per line: a decision plus at most one clause of why.
-- What the human must still know: only in an
-`OPEN QUESTIONS:` list ending your terminal output, one line each.
-- Code comments: at most one non-obvious why; no narration, argument, history, fact owned elsewhere, caller or ticket.
-</how_you_write>
-
-<review_comments>
-A ship instruction is no such ticket (rule 4). End a round with `outcome`:
-`question`, `no_changes` or `progress`; an edit counts whatever you report.
-</review_comments>

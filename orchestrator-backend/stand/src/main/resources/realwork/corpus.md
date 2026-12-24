@@ -590,7 +590,7 @@ ticket: LIB-170 — list a member's returned loans
 event: jagt is killed while intake reads the ticket
 must: the start is kept; one head mark; intake or `resume` ends it; no half task
 end: one task for LIB-170, never two
-spec: task-start: A start the server never finished is kept
+spec: shutdown: A start the server never finished is kept
 
 ## N3
 track: both

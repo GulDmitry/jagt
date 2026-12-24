@@ -47,6 +47,7 @@ public class MasterBriefs {
   }
 
   public String author() {
-    return sessionBrief.section(Step.CONTEXT).orElse("");
+    return sessionBrief.section(Step.CONTEXT).orElse("")
+        + sessionBrief.section(Step.SELF_REVIEW).map(review -> "\n\n" + review).orElse("");
   }
 }

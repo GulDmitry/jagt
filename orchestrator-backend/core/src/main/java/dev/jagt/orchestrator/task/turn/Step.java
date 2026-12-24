@@ -14,6 +14,7 @@ public enum Step {
   START("start"),
   REVIVE("revive"),
   CONTEXT("context"),
+  SELF_REVIEW("self-review"),
   PLAN("plan"),
   PLAN_NOT_READY("plan-not-ready"),
   PLAN_ANSWERED("plan-answered"),

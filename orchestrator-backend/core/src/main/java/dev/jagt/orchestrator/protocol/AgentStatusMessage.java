@@ -61,67 +61,57 @@ public record AgentStatusMessage(
   public static final Schema SCHEMA =
       Schema.of(
               "Report the task's status to jagt when it changes. MUST be called with"
-                  + " outcome=question BEFORE any question to the human: an interactive choice in"
-                  + " your own window reaches nobody, this call alone puts it on their board.")
+                  + " outcome=question BEFORE any question to the human: a choice in your own"
+                  + " window reaches nobody, only this call reaches their board.")
           .choice("status", OFFERED, Need.REQUIRED, null)
           .choice(
               "outcome",
               OUTCOMES,
               Need.OPTIONAL,
-              "What this report says, in jagt's words: `question` = you STOPPED and need the"
-                  + " human (the message is the question), `permission` = the same, stopped on a"
-                  + " call your CLI denied that only the human grants (the message names it),"
-                  + " `no_changes` = a review round edited no code (every comment handled, or"
-                  + " pushed back on), `progress` = anything else; no_changes over an edited"
-                  + " worktree is recorded as a round with a diff. `no_plan` = autoplan only,"
-                  + " status IN_PROGRESS: the task meets none of its criteria, so no plan comes"
-                  + " first (the message is the reason). `wait` = status IN_PROGRESS: a dependency"
-                  + " you need is down and nothing here can bring it up (the message names it and"
-                  + " how to probe it).")
+              "What this report says: `question` = you STOPPED and need the human (the message"
+                  + " is the question), `permission` = the same, stopped on a call your CLI"
+                  + " denied that only the human grants (the message names it), `no_changes` = a"
+                  + " review round edited no code (over an edited worktree it is recorded as a"
+                  + " round with a diff), `progress` = anything else. `no_plan` = autoplan only,"
+                  + " status IN_PROGRESS: the task meets none of its criteria, so no plan first"
+                  + " (the message is the reason). `wait` = status IN_PROGRESS: a dependency you"
+                  + " need is down and nothing here can bring it up (the message names it and how"
+                  + " to probe it).")
           .text(
               "reviewRequestUrl",
-              "The review request this report is about. Required with CI_POLLING (jagt"
-                  + " links it, and the board is where the human follows it).")
+              "The review request this report is about. Required with CI_POLLING.")
           .pairs(
               "reviewRequests",
               "One request URL per project key, for a task spanning several repositories:"
-                  + " {\"<project>\": \"<url>\"}. Give it instead of reviewRequestUrl and name"
-                  + " EVERY repository you opened one in — it is still one round.",
-              List.of(
-                  Map.of(
-                      "api",
-                      "https://host/api/-/merge_requests/7",
-                      "web",
-                      "https://host/web/-/merge_requests/3")))
+                  + " {\"<project>\": \"<url>\"}. Give it instead of reviewRequestUrl, naming"
+                  + " EVERY repository you opened one in.",
+              List.of())
           .text(
               "message",
-              "For the HUMAN, 10 words MAX (one narrow dashboard line; longer is truncated)."
-                  + " No marker words: the outcome field says what the report means.")
+              "For the HUMAN, 10 words MAX (longer is truncated). No marker words: outcome says"
+                  + " what the report means.")
           .text(
               "needsProject",
               "With outcome=question only: the key of the configured project (your briefing's)"
-                  + " whose repository this task needs and lacks. jagt adds it to the task on a"
-                  + " human's or the arbiter's word; the message says why.")
+                  + " whose repository this task needs and lacks; jagt adds it on a human's or"
+                  + " the arbiter's word. The message says why.")
           .pairs(
               "reportSections",
               "With REVIEW_PENDING where your briefing names a report template: one text per"
-                  + " section name, {\"<section>\": \"<text>\"}. The request's description is"
-                  + " written from them.",
-              List.of(Map.of("Behaviour", "what changed for the user", "Risks", "none known")))
+                  + " section, {\"<section>\": \"<text>\"}; the request's description is written"
+                  + " from them.",
+              List.of())
           .texts(
               "unverified",
               Need.OPTIONAL,
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
-                  + " pipeline or the human ends the hold on the deploy.")
+                  + " pipeline or the human ends the deploy hold.")
           .text("taskId", "Task id or alias; your own task when left out.")
           .text(
               "part",
-              "Only a session opened for one part of a plan: the part's id, given with every"
-                  + " hand-back so that part ends and the task moves on once all parts ended.")
-          .pairs(
-              SwitchJudgements.FIELD,
-              SwitchJudgements.DESCRIBES,
-              List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
+              "Only a session opened for one part of a plan: its id, given with every"
+                  + " hand-back; the task moves on once all parts ended.")
+          .pairs(SwitchJudgements.FIELD, SwitchJudgements.DESCRIBES, List.of())
           .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
 
   /** The form a caller whose open step takes {@code allowed} is given; empty narrows nothing. */
