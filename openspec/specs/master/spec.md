@@ -41,7 +41,7 @@ to confirm, never a ground to decide.
 
 ### Requirement: In act the Master moves for you
 With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a plan that holds as `approve-plan` does, and answer a question. It SHALL
-press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`). It SHALL
+press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`). It MAY press `approve-post` for a drafted tracker write; `mine: [approve-post]` keeps it yours. It SHALL
 deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)); `mine: [lift]` keeps
 it yours. Unset, the mode is `act`.
 #### Scenario: What it presses in act
