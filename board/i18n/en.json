@@ -182,6 +182,8 @@
   "card.master-refused.tip": "Master reads refused: {n}",
   "card.rights.handed.tip": "Master holds: {list}",
   "card.rights.kept.tip": "You keep: {list}",
+  "card.cache.warm.tip": "session stays warm {left} more",
+  "card.cache.cold.tip": "an answer starts a fresh session",
   "meta.next-poll": "next poll {when}",
   "request": "request",
   "assistant": "assistant unavailable",

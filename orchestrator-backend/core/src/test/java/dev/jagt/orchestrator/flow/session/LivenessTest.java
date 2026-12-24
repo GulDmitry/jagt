@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -148,6 +149,39 @@ class LivenessTest {
               .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, Liveness.IDLE_ENDED));
 
       assertThat(Liveness.cold(ended, runtime, Duration.ofHours(1))).isTrue();
+    }
+
+    @Test
+    @Tag("scenario:cold-prompts/a-question-waits-while-the-session-is-warm")
+    void goesColdAtTheLastSignPlusTheCacheLifetime() {
+      Session signed = Session.defaults().withMovedAt(1_000);
+
+      assertThat(Liveness.coldAt(signed, Duration.ofHours(1))).isEqualTo(3_601_000);
+    }
+
+    @Test
+    @Tag("scenario:cold-prompts/a-question-waits-after-the-cache-went-cold")
+    void wentColdWhenJagtEndedItForIdling() {
+      Session ended =
+          Session.defaults()
+              .withMovedAt(1_000)
+              .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 7_000, Liveness.IDLE_ENDED));
+
+      assertThat(Liveness.coldAt(ended, Duration.ofHours(1))).isEqualTo(7_000);
+    }
+
+    @Test
+    @Tag("scenario:cold-prompts/no-cache-line-without-a-human-move-or-a-lifetime")
+    void neverGoesColdWhereTheCacheLifetimeIsZero() {
+      Session signed = Session.defaults().withMovedAt(1_000);
+
+      assertThat(Liveness.coldAt(signed, Duration.ZERO)).isZero();
+    }
+
+    @Test
+    @Tag("scenario:cold-prompts/no-cache-line-without-a-human-move-or-a-lifetime")
+    void neverGoesColdWhereTheSessionSignedNothing() {
+      assertThat(Liveness.coldAt(Session.defaults(), Duration.ofHours(1))).isZero();
     }
 
     @Test

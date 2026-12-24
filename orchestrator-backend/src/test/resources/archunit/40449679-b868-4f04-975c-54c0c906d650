@@ -63,7 +63,6 @@ Method <dev.jagt.orchestrator.flow.view.TaskView.confirmations()> does not satis
 Method <dev.jagt.orchestrator.flow.view.TaskView.deployed()> does not satisfy be called from main in (TaskView.java:236)
 Method <dev.jagt.orchestrator.flow.view.TaskView.detail()> does not satisfy be called from main in (TaskView.java:204)
 Method <dev.jagt.orchestrator.flow.view.TaskView.history()> does not satisfy be called from main in (TaskView.java:188)
-Method <dev.jagt.orchestrator.flow.view.TaskView.owner()> does not satisfy be called from main in (TaskView.java:180)
 Method <dev.jagt.orchestrator.flow.view.TaskView.pipeline()> does not satisfy be called from main in (TaskView.java:220)
 Method <dev.jagt.orchestrator.flow.view.TaskView.pipelineSaid()> does not satisfy be called from main in (TaskView.java:224)
 Method <dev.jagt.orchestrator.flow.view.TaskView.project()> does not satisfy be called from main in (TaskView.java:105)
