@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.idlesession;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.task.TaskState;
@@ -29,6 +30,6 @@ public class IdleSessions {
   }
 
   private static boolean nothingOwed(TaskState task) {
-    return Liveness.idlesByDesign(task) && !task.standing().report().asks();
+    return Silence.idlesByDesign(task) && !task.standing().report().asks();
   }
 }

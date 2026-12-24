@@ -13,8 +13,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
@@ -113,6 +113,6 @@ class WatchdogServiceTest {
 
     world.getWatchdog().run();
 
-    assertThat(Liveness.silentSince(world.getState().task("ABC-1").orElseThrow())).isEqualTo(1_000);
+    assertThat(Silence.silentSince(world.getState().task("ABC-1").orElseThrow())).isEqualTo(1_000);
   }
 }

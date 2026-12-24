@@ -1,10 +1,7 @@
 package dev.jagt.orchestrator.flow.session;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Duration;
 
 /**
@@ -76,49 +73,5 @@ public final class Liveness {
   private static boolean endedIdle(Session session) {
     Session.Halt halt = session.halt();
     return halt != null && halt.kind() == Session.Halt.Kind.GONE && IDLE_ENDED.equals(halt.cause());
-  }
-
-  /** Whether the task's status stands idle by design: not watched, or the agent reported WAIT. */
-  public static boolean idlesByDesign(TaskState task) {
-    return !StageStatuses.watched(task.standing().status())
-        || task.standing().report() == AgentReport.WAIT;
-  }
-
-  /**
-   * Since when an agent that should be working has stopped and a human is owed the word, or 0 where
-   * it has not, where its status idles by design, or where jagt is still to wake it.
-   */
-  public static long silentSince(TaskState task) {
-    return wakeable(task) ? 0 : stoppedSince(task);
-  }
-
-  /**
-   * Since when a session whose turn ended still runs its process: jagt's to nudge and relay to
-   * before any human is told, a turn that ended after its own report included; 0 otherwise.
-   */
-  public static long wakeableSince(TaskState task) {
-    return wakeable(task) ? stoppedSince(task) : 0;
-  }
-
-  private static boolean wakeable(TaskState task) {
-    Session session = task.work().session();
-    Session.Halt halt = session.halt();
-    return phase(session) == SessionPhase.QUIET
-        && halt != null
-        && halt.kind() == Session.Halt.Kind.IDLE
-        && Boolean.TRUE.equals(session.alive());
-  }
-
-  private static long stoppedSince(TaskState task) {
-    if (idlesByDesign(task)) {
-      return 0;
-    }
-    Session session = task.work().session();
-    Session.Halt halt = session.halt();
-    return switch (phase(session)) {
-      case FAILED, GONE -> halt == null ? 0 : halt.at();
-      case QUIET -> session.quietSince();
-      case NONE, WORKING, IDLE -> 0;
-    };
   }
 }
