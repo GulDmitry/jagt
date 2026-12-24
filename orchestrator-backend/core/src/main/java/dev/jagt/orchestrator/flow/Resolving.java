@@ -104,7 +104,8 @@ final class Resolving {
               read.readAt(),
               read.hostStatus(),
               read.tip(),
-              !task.checks().readsStaleOn(read.tip()));
+              !task.checks().readsStaleOn(read.tip()),
+              read.failing());
       case null -> throw new IllegalArgumentException("move");
     };
   }

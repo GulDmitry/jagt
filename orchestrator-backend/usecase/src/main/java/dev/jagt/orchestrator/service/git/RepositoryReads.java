@@ -55,6 +55,22 @@ public class RepositoryReads {
         .publish(projectKey, project, folder, branch, message, checkout, fromBranch);
   }
 
+  /**
+   * The given files, by path in the repository, committed on {@code branch} in {@code checkout} and
+   * pushed there alone, continuing the branch's remote tip while it holds work not yet in the base;
+   * whether the branch differs from the base branch.
+   */
+  public boolean publishFiles(
+      String projectKey,
+      ProjectConfig project,
+      Map<String, String> contents,
+      String branch,
+      String message,
+      Path checkout) {
+    return new WorkspaceBranch(git, removal)
+        .publishFiles(projectKey, project, contents, branch, message, checkout);
+  }
+
   /** The remote's address; blank for a repository kept on this machine. */
   public String remoteUrl(Path projectPath) {
     Remote remote = git.remote(projectPath);

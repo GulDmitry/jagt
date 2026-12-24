@@ -174,8 +174,8 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   pipeline once per commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The acceptance workspace request is sixth, off by
   default (`workspace.mergeRequest`) ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is
   seventh (decisions 0231, 0240): only on a request no task holds, with `post.others`. The labels a project names are eighth (0326). A task's push
-  and request are ninth, only where `ship.by` is `jagt` (0328). Nothing else writes to the code host unasked; a kept release switches itself only
-  with `releaseFeed.autoUpgrade` (0207).
+  and request are ninth, only where `ship.by` is `jagt` (0328). The refine role's request is tenth, off by default, merged by a human alone (0337).
+  Nothing else writes to the code host unasked; a kept release switches itself only with `releaseFeed.autoUpgrade` (0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.
 - **A behaviour the human's config or choice produces is reported as configured**, naming its key and file. It is never filed as a defect,

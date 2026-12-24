@@ -1,0 +1,33 @@
+# The refine role. It is off unless jagt.yml says `orchestrator.roles.refine.enabled: true`.
+# Copy this file to refine.yml to change a value; a value that cannot be read leaves its default.
+
+# The project whose repository takes the requests. Unset, nothing is proposed.
+project: ""
+
+schedule:
+  intervalHours: 24
+
+# A class is proposed past this many requests in this many days; security and data at once.
+threshold:
+  requests: 3
+  days: 30
+
+maxProposalsPerRun: 3
+
+# A rule or check matching no item for this many days gets a request proposing its removal.
+unmatchedDays: 180
+
+# The command proving a check or a rule on a past commit: {test} is the class the model names; each word is one argument.
+# Unset, no check or rule is proposed. Run in a throwaway checkout of the project, so it must build there on its own.
+replay:
+  command: []
+  timeoutMinutes: 30
+
+# A class kind to the paths its proposal may write. A skill or a brief change is proven by the role's eval cases, not a replay.
+homes:
+  check: ["fitness.yml", "harness/guards/"]
+  rule: ["docs/rules/"]
+  skill: [".claude/skills/"]
+  brief: ["roles/"]
+  # A class that recurred after its accepted fix: a decision record draft, never code.
+  architecture: ["docs/decisions/"]

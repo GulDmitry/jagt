@@ -61,7 +61,7 @@ class HostReadBeatTest {
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
 
-    TaskState listed = REDUCER.hosts().checksRead(unread, "running", "aaa");
+    TaskState listed = REDUCER.hosts().checksRead(unread, "running", "aaa", List.of());
 
     assertThat(listed.standing().beats()).doesNotContainKey("HOST_READ");
   }

@@ -2,7 +2,9 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.JobName;
 import dev.jagt.orchestrator.task.observe.ProjectName;
+import java.util.List;
 import java.util.Map;
 
 /** What a read of the host, git or the infrastructure says of a task's requests and checks. */
@@ -54,10 +56,17 @@ public sealed interface HostMove extends TaskMove {
 
   /**
    * What a read listed of the checks on {@code tip}, {@code onHead} where that is the head the task
-   * has seen.
+   * has seen; {@code failing} names the jobs that failed, none where none was read. No status reads
+   * it: it is the record's.
    */
-  record ChecksRead(Generation readAt, String hostStatus, String tip, boolean onHead)
-      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
+  record ChecksRead(
+      Generation readAt, String hostStatus, String tip, boolean onHead, List<JobName> failing)
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {
+
+    public ChecksRead {
+      failing = failing == null ? List.of() : List.copyOf(failing);
+    }
+  }
 
   /** A round that could not list the checks. */
   record ChecksUnread(Generation readAt, dev.jagt.orchestrator.task.deploy.ChecksUnread read)

@@ -42,7 +42,9 @@ public enum AssistantCallKind {
   /** Moving a work item or commenting on it: the one kind that writes to a tracker. */
   TRACKER_WRITE("tracker write"),
   /** One tick of a custom job: a read through the tools its owner listed, one fixed answer. */
-  CUSTOM_JOB("custom job");
+  CUSTOM_JOB("custom job"),
+  /** The refine role's one change for a recurring class, written as text from its prompt alone. */
+  REFINE_CHANGE("refine change");
 
   private final String label;
 
@@ -50,9 +52,11 @@ public enum AssistantCallKind {
     return label;
   }
 
-  /** A mapping of text onto a command and a branch's name read nothing outside their prompt. */
+  /**
+   * A mapping of text onto a command, a branch's name and a refine change read only their prompt.
+   */
   public boolean readsTools() {
-    return this != COMMAND_MAP && this != BRANCH_NAME;
+    return this != COMMAND_MAP && this != BRANCH_NAME && this != REFINE_CHANGE;
   }
 
   /** A call that writes is never asked again on an unreadable answer: the write may have landed. */

@@ -106,7 +106,7 @@ class TaskReducerTurnAndDoorsProperties {
         task -> REDUCER.hosts().mergedByGit(task, "api", false),
         task -> REDUCER.hosts().mergedByHost(task, "api"),
         task -> REDUCER.hosts().headSeen(task, "t1"),
-        task -> REDUCER.hosts().checksRead(task, "failed", "t1"),
+        task -> REDUCER.hosts().checksRead(task, "failed", "t1", List.of()),
         task -> REDUCER.hosts().checksUnread(task, new ChecksUnread(500, "no listing")),
         task -> REDUCER.hosts().approvalRead(task, true),
         task ->

@@ -44,6 +44,8 @@ public final class RoleModules {
               .toList(),
           "triage",
           List.of(ROOT + "job.triage."),
+          "refine",
+          List.of(ROOT + "job.refine."),
           "code-reviewer",
           Stream.of(
                   "job.codereview.",

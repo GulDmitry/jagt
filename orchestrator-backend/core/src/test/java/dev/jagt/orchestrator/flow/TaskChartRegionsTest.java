@@ -484,7 +484,8 @@ class TaskChartRegionsTest {
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new HostMove.ChecksRead(new Generation(Generation.Kind.HEAD, ""), "ok", "t", false),
+            new HostMove.ChecksRead(
+                new Generation(Generation.Kind.HEAD, ""), "ok", "t", false, List.of()),
             "STALE",
             List.of(new TaskEffect.ReadsChecks("ok", "t"))),
         arguments(

@@ -176,7 +176,8 @@ class ReconcilerRetriesAndStopsTest {
                         new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
                         60_000),
                 "running",
-                "aaa"));
+                "aaa",
+                List.of()));
     reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(unread)

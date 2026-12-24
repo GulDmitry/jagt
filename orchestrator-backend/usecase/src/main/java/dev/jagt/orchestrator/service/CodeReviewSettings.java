@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -11,8 +10,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.error.YAMLException;
 
 /**
  * What {@code roles/code-reviewer/review.yml} over its {@code .dist} says, read on every call. The
@@ -51,13 +48,10 @@ public class CodeReviewSettings {
   }
 
   private static Settings layered(Settings below, Path file) {
-    Object tree;
-    try {
-      tree = new Yaml().load(Files.readString(file));
-    } catch (IOException | YAMLException | ClassCastException _) {
-      return below;
-    }
-    Map<?, ?> document = tree instanceof Map<?, ?> found ? found : Map.of();
+    return SettingsYaml.read(file).map(document -> layered(below, document)).orElse(below);
+  }
+
+  private static Settings layered(Settings below, Map<?, ?> document) {
     Map<?, ?> post = document.get("post") instanceof Map<?, ?> named ? named : Map.of();
     return new Settings(
         below.enabled(),

@@ -84,6 +84,7 @@ class LogbackLoggersTest {
             "RECENT",
             "ROLE_master",
             "ROLE_acceptance",
-            "ROLE_triage");
+            "ROLE_triage",
+            "ROLE_refine");
   }
 }

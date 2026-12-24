@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.JobName;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -53,6 +54,24 @@ public class RedCauses {
       return Verdict.CODE;
     }
     return judgeRed(round.task(), url);
+  }
+
+  /**
+   * The round's failed jobs, by name; none where the round names no pipeline or the host could not
+   * list them.
+   */
+  public List<JobName> failing(RoundReading.Round round) {
+    String url = round.facts().pipeline().url();
+    if (url.isBlank()) {
+      return List.of();
+    }
+    Answer<List<FailedJob>> failed = codeHost.failedJobs(round.task().project(), url);
+    return failed.facts().stream()
+        .flatMap(List::stream)
+        .map(FailedJob::name)
+        .sorted()
+        .map(JobName::new)
+        .toList();
   }
 
   /**

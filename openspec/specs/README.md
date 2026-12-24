@@ -63,6 +63,9 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [review](review/spec.md) | Holds how a review round is relayed, answered and drafted, and a request taken over; read it before changing a round. |
 | [review-actors](review-actors/spec.md) | Holds who acts and posts under which identity on a request, per moment and key; read it before changing who answers a note. |
 | [code-review](code-review/spec.md) | Holds the code reviewer role: its reads, notes, bot answers and ratings; read it before changing what it reads or posts. |
+| [refine](refine/spec.md) | Holds the refine role: the scheduled job collecting what the records say; read it before changing its sources, cursors or settings. |
+| [refine-change](refine-change/spec.md) | Holds how the refine role writes and proves a change for a check, a rule, a skill or a brief; read it before changing its replay or its model call. |
+| [refine-requests](refine-requests/spec.md) | Holds how the refine role opens a request and settles it; read it before changing a draft, a description or a settling. |
 | [acceptance](acceptance/spec.md) | Holds the headless check of a deployed change against its ticket; read it before changing the acceptance role or its verdict. |
 | [acceptance-probes](acceptance-probes/spec.md) | Holds a plan's tagged criteria and the typed probes jagt runs for them; read it before changing what a plan declares or VERIFYING runs. |
 | [acceptance-workspace](acceptance-workspace/spec.md) | Holds the folder acceptance keeps its scenarios, steps and flows in; read it before changing what acceptance reads or writes there. |

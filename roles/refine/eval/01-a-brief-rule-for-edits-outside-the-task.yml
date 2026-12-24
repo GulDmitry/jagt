@@ -1,0 +1,11 @@
+case: a brief rule for edits outside the task's repository
+home: brief
+paths:
+  - roles/
+items:
+  - "2026-12-01T09:00:00Z, ABC-11: review note not fixed, no-change: edited a file in a repository the task does not name"
+  - "2026-12-09T09:00:00Z, ABC-14: review note not fixed, no-change: edited a file in a repository the task does not name"
+  - "2026-12-17T09:00:00Z, ABC-19: review note not fixed, question: edited a file in a repository the task does not name"
+expect:
+  path: "^roles/"
+  pattern: "repositor"

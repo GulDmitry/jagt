@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ public class CheckerRecords {
   private final String role;
 
   public synchronized Optional<Entry> latest(String taskId) {
-    return Optional.ofNullable(all().get(taskId));
+    return Optional.ofNullable(entries().get(taskId));
   }
 
   /**
@@ -48,7 +49,7 @@ public class CheckerRecords {
 
   /** The environment answered: the waiting check is no longer held and runs again. */
   public synchronized void released(String taskId, String digest) {
-    Map<String, Entry> kept = all();
+    Map<String, Entry> kept = new LinkedHashMap<>(entries());
     Entry record = kept.get(taskId);
     if (record != null
         && record.digest().equals(digest)
@@ -60,7 +61,7 @@ public class CheckerRecords {
 
   public synchronized void put(
       String taskId, String digest, String sha, AcceptanceEnding ending, String url) {
-    Map<String, Entry> kept = all();
+    Map<String, Entry> kept = new LinkedHashMap<>(entries());
     kept.remove(taskId);
     kept.put(taskId, new Entry(digest, sha, ending, clock.millis(), url));
     write(kept);
@@ -94,7 +95,8 @@ public class CheckerRecords {
         + "\n";
   }
 
-  private Map<String, Entry> all() {
+  /** The last check of every task, oldest put first, by task id. */
+  public synchronized Map<String, Entry> entries() {
     Map<String, Entry> read = new LinkedHashMap<>();
     for (String line : lines()) {
       List<String> part = List.of(line.split(TAB, -1));
@@ -102,7 +104,7 @@ public class CheckerRecords {
         read.put(part.get(0), entry(part));
       }
     }
-    return read;
+    return Collections.unmodifiableMap(read);
   }
 
   private static Entry entry(List<String> part) {
