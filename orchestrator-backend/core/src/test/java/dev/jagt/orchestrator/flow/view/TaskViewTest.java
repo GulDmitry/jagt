@@ -139,6 +139,7 @@ class TaskViewTest {
             "waiting",
             "unverified",
             "repliesWrittenAt",
+            "draftedBlocks",
             "handed",
             "kept",
             "coldAt",

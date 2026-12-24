@@ -123,7 +123,7 @@
 - **Report template** — a hand-back owes its sections. [spec](../openspec/specs/protocol/spec.md#requirement-a-hand-back-carries-a-report-template)
 ## Review · [spec](../openspec/specs/review/spec.md) · [code review](features/code-review.md)
 - **Review threads** — Each is fixed, declined with why, or asked. [spec](../openspec/specs/review/spec.md#requirement-the-brief-routes-each-thread)
-- **Drafted replies** — Drafted into a file you read first. [spec](../openspec/specs/review-actors/spec.md#requirement-drafted-replies-are-a-file)
+- **Drafted replies** — Read first, posted as you pick. [spec](../openspec/specs/review-actors/spec.md#requirement-drafted-replies-are-a-file)
 - **Actors on a request** — Each actor, moment and setting has one written outcome. [spec](../openspec/specs/review-actors/spec.md)
 - **Take over** — A new task can take over an open review request. [spec](../openspec/specs/review/spec.md#requirement-resume-takes-over-a-request)
 - **Infrastructure waits** — A red pipeline goes back to its session unless the host blames infrastructure; a `wait` probes on, then stops.

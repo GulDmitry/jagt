@@ -15,7 +15,7 @@ export const TABS = [
 
 /**
  * @typedef {{ task: CardTask, manyProjects: boolean, flagged: boolean, blocked: Set<string>, quiet?: Map<string, string>, now: number }} CardProps
- * @typedef {CardProps & { offers: { part?: string }[] }} PaneCard
+ * @typedef {CardProps & { offers: { part?: string }[], drafts?: import("./Round.js").Drafts }} PaneCard
  * @typedef {{ name?: string | null, names?: string[], held?: boolean, shown?: string, Terminal?: import("preact").FunctionComponent<{ task: string, name: string | null | undefined }> }} Window
  * @typedef {{ Code?: import("preact").FunctionComponent<{ task: CardTask }>, failure?: string }} Reading
  * @typedef {import("./Reading.js").Doc} Doc

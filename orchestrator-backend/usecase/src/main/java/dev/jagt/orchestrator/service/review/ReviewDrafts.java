@@ -76,7 +76,8 @@ public class ReviewDrafts {
     return !drafts.isEmpty() && DraftBlocks.awaiting(task, drafts, codeHost).isEmpty();
   }
 
-  private List<ReplyBlocks.Block> pendingBlocks(TaskState task) {
+  /** The blocks a human may still post: written this round, not resolved, not posted. */
+  public List<ReplyBlocks.Block> pendingBlocks(TaskState task) {
     Path file = DraftFiles.draftsIn(task.placement().worktreePath());
     return file == null
             || !Files.isRegularFile(file)
@@ -103,5 +104,10 @@ public class ReviewDrafts {
 
   private boolean postsEveryDraft() {
     return configService.load().codeReview().shipPostsEveryDraft();
+  }
+
+  /** Remembers that a human posted {@code block}, so it is no longer pending. */
+  public void markPosted(TaskState task, ReplyBlocks.Block block) throws IOException {
+    DraftFiles.markPosted(task, block);
   }
 }

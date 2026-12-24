@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.Map;
 import lombok.With;
 
@@ -12,9 +13,8 @@ import lombok.With;
  * What the last review round left behind: what the agent said about it, whether replies it drafted
  * are still waiting, whether the Master has yet to read it, and where the Master still stands in
  * for the human on it. All decide the human's next move, and none is in {@link TaskStatus}. {@code
- * requestless} is that the work stands pushed where no request is opened. {@code repliesWrittenAt}
- * is when the drafted replies were last written, 0 where none stand. {@code reach} is what the
- * configuration lets jagt offer.
+ * requestless} is that the work stands pushed where no request is opened. {@code file} is the
+ * replies file the session drafted. {@code reach} is what the configuration lets jagt offer.
  */
 public record RoundState(
     AgentReport report,
@@ -23,7 +23,7 @@ public record RoundState(
     @With Arbiter.Profile arbiter,
     @With Map<String, CheckerPhase> checkers,
     @With boolean requestless,
-    @With long repliesWrittenAt,
+    @With DraftedFile file,
     @With Facts.Reach reach) {
 
   public static final RoundState NONE = of(AgentReport.PLAIN, false);
@@ -36,7 +36,22 @@ public record RoundState(
         Arbiter.Profile.OFF,
         Map.of(),
         false,
-        0,
+        DraftedFile.NONE,
         Facts.Reach.defaults());
   }
+
+  /**
+   * The replies file a session drafted: when it was last written, 0 where none stands, and the
+   * replies a human may post from the board.
+   */
+  public record DraftedFile(long writtenAt, List<DraftedBlock> blocks) {
+
+    public static final DraftedFile NONE = new DraftedFile(0, List.of());
+  }
+
+  /**
+   * One drafted reply a human may post from the board: the thread's note number, who wrote the note
+   * it answers, and the reply the box starts with.
+   */
+  public record DraftedBlock(String note, String author, String reply) {}
 }

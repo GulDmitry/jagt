@@ -68,6 +68,7 @@ Every other `app.css` class, once: what it is, its token, when it shows.
 | `.open`, `.back` | on `main#board`: a task is open, and under 1200px its pane replaces the list; `.back` returns to it | — | under 1200px |
 | `.history` | the open task's statuses, oldest first | `--mono`, `--muted` | the Overview tab |
 | `.round`, `.screen` | the Round tab's drafted replies; a block holding a session's screen, a round or a diff | `--chip-bg`, `--mono` | the Session, Round and Diff tabs |
+| `.drafts`, `.draft` | the Round tab's boxes: the select-all, a block's checkbox and author over its editable reply, the Post selected button | `--muted` author | the Round tab, drafted blocks a person or bot wrote |
 | `.doc-names`, `.diff`, `.mermaid` | the documents to choose from; the Diff tab, per repository; a diagram, its source until drawn | `--accent` pressed, `--muted`, `--mono` | the reading tabs |
 | `.dock`, `.peek`, `.say` | the pane's foot: the agent's last screen line, the form sending the session a line | `--bg`, `--mono` | a session window |
 | `.log-scroll`, `.log-lines`, `.log-head`, `.log-filter` | a log: its scroll box, its entries, what precedes the first entry or its empty note; a role log's text filter, matching any field of an entry | `--muted`, the control edge | a log is shown; the filter on a role's log |

@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.view.DashboardLine;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.PartView;
 import dev.jagt.orchestrator.flow.view.Phase;
+import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
@@ -78,7 +79,12 @@ class BoardContractTest {
                 List.of("lint")),
             new TaskView.Request(
                 "https://example.test/pr/1", 4L, true, Pipeline.GREEN, "success", false),
-            new TaskView.Replies(false, 5L, AutoReviewWatch.watching(6L), Map.of("a", "yes")),
+            new TaskView.Replies(
+                false,
+                5L,
+                List.of(new RoundState.DraftedBlock("7", "ana", "fixed")),
+                AutoReviewWatch.watching(6L),
+                Map.of("a", "yes")),
             new TaskView.Delivery(
                 List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")),
                 true,

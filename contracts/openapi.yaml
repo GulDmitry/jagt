@@ -692,6 +692,12 @@ components:
         pipelineSaid: {type: [string, 'null']}
         pipelineUnread: {type: boolean}
         repliesWrittenAt: {type: integer}
+        draftedBlocks:
+          type: array
+          items:
+            type: object
+            required: [note, author, reply]
+            properties: {note: {type: string}, author: {type: string}, reply: {type: string}}
         autoReview: {$ref: '#/components/schemas/TaskAutoReview'}
         switches:
           type: object

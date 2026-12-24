@@ -486,10 +486,6 @@ dialog form {
   text-decoration: line-through;
 }
 
-.doc summary {
-  cursor: pointer;
-}
-
 .doc pre {
   padding: 10px 12px;
   border-radius: 8px;
@@ -561,10 +557,6 @@ dialog form {
   text-overflow: ellipsis;
 }
 
-.say input {
-  flex: 1;
-}
-
 .round p {
   margin: 0 0 6px;
   font-size: 12px;
@@ -620,7 +612,8 @@ h1 {
   text-transform: uppercase;
 }
 
-.grow {
+.grow,
+.say input {
   flex: 1;
 }
 
@@ -1761,4 +1754,21 @@ article {
   margin: 18vh auto;
   display: grid;
   gap: 12px;
+}
+
+.drafts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.draft {
+  align-self: stretch;
+}
+
+.draft textarea {
+  width: 100%;
+  font: inherit;
 }

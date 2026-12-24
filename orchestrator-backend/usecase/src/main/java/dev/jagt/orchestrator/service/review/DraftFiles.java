@@ -2,12 +2,16 @@ package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -72,5 +76,39 @@ final class DraftFiles {
     return worktree == null || worktree.isBlank()
         ? null
         : Path.of(worktree).resolve(Artifact.REPLIES.fileName());
+  }
+
+  /**
+   * The key of a block a human posted from the board: its thread's note and the digest of the reply
+   * drafted, so a later round's reply to the same thread is a new block.
+   */
+  static String postedKey(ReplyBlocks.Block block) {
+    return block.note() + "@" + Turn.digestOf(block.reply());
+  }
+
+  /**
+   * What was posted from the board, kept beside the replies file so that file stays the session's.
+   */
+  static Set<String> posted(TaskState task) {
+    Path file = postedIn(task.placement().worktreePath());
+    return file == null
+        ? Set.of()
+        : FileIo.read(file)
+            .map(text -> new HashSet<>(text.lines().toList()))
+            .orElseGet(HashSet::new);
+  }
+
+  static void markPosted(TaskState task, ReplyBlocks.Block block) throws IOException {
+    Path file = postedIn(task.placement().worktreePath());
+    if (file == null) {
+      throw new IOException("the task has no worktree");
+    }
+    AtomicFiles.append(file, postedKey(block) + "\n");
+  }
+
+  private static @Nullable Path postedIn(@Nullable String worktree) {
+    return worktree == null || worktree.isBlank()
+        ? null
+        : Path.of(worktree).resolve(".jagt").resolve("posted_replies");
   }
 }

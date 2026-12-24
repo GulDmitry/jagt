@@ -1,23 +1,15 @@
 import * as repliesOpened from "./repliesOpened.js";
 import * as tabs from "./tabs.js";
-import { blockedOn, offersOn, sayingOn } from "./offers.js";
 import { Pane } from "../components/Pane.js";
+import { cardOf } from "./panecard.js";
 import { html } from "../components/html.js";
 
 /** @param {import("./view.js").OpenView} view @param {() => void} repaint */
-export const pane = ({ open, manyProjects, flagged, now }, repaint) =>
+export const pane = (view, repaint) =>
   html`<${Pane}
-    card=${{
-      blocked: blockedOn(open),
-      flagged,
-      manyProjects,
-      now,
-      offers: offersOn(open),
-      quiet: sayingOn(open),
-      task: open,
-    }}
+    card=${cardOf(view, repaint)}
     tab=${tabs.current()}
-    shown=${tabs.shown(open, repaint)}
-    peek=${tabs.peek(open)}
-    fresh=${repliesOpened.fresh(open)}
+    shown=${tabs.shown(view.open, repaint)}
+    peek=${tabs.peek(view.open)}
+    fresh=${repliesOpened.fresh(view.open)}
   />`;

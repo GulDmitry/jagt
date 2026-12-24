@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 public class RepliesCommand implements GlobalCommand {
 
   private final ReviewRepliesReport replies;
+  private final ReplyPosts posts;
 
   @Override
   public String id() {
@@ -56,5 +57,10 @@ public class RepliesCommand implements GlobalCommand {
   @Override
   public String run(String tail) {
     return replies.render(tail);
+  }
+
+  @Override
+  public String run(String tail, String body) {
+    return body.isBlank() ? run(tail) : posts.press(tail, body);
   }
 }

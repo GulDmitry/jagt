@@ -298,7 +298,12 @@ public record TaskView(
             CardReadings.pipeline(task),
             CardReadings.said(task),
             task.checks().unread()),
-        new Replies(draftedReplies, round.repliesWrittenAt(), watch, task.gate().switches()),
+        new Replies(
+            draftedReplies,
+            round.file().writtenAt(),
+            round.file().blocks(),
+            watch,
+            task.gate().switches()),
         new Delivery(
             task.repos().stream()
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
@@ -418,6 +423,8 @@ public record TaskView(
       @JsonIgnore boolean draftedReplies,
       // When the drafted replies were last written; 0 while none stand.
       long repliesWrittenAt,
+      // The drafted replies a human may post from the board; empty while none stand.
+      List<RoundState.DraftedBlock> draftedBlocks,
       AutoReviewWatch autoReview,
       // What the session judged on each switch that was on: name to "yes — why" or "no — why".
       Map<String, String> switches) {}
