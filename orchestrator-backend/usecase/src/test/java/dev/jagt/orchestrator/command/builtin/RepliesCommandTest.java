@@ -32,12 +32,15 @@ class RepliesCommandTest {
             AutoReviewWatch.none(),
             Map.of());
 
-    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class)).offeredOn(card))
+    assertThat(
+            new RepliesCommand(mock(ReviewRepliesReport.class), mock(ReplyPosts.class))
+                .offeredOn(card))
         .isEqualTo(drafted);
   }
 
   @Test
   void feedsTheRoundTab() {
-    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class)).part()).isEqualTo("round");
+    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class), mock(ReplyPosts.class)).part())
+        .isEqualTo("round");
   }
 }
