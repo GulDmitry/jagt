@@ -15,6 +15,7 @@ public enum MasterMove {
   REPLY("reply", false),
   DEPLOY("deploy", false),
   APPROVE_PLAN("approve-plan", false),
+  APPROVE_POST("approve-post", false),
   ADD_REPO("add-repo", false),
   LIFT("lift", false),
   REVERT("revert", false),

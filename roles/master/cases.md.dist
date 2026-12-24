@@ -44,6 +44,13 @@ at: PLAN_PENDING
 by: master
 The Master read the plan, it holds, and the Master approves it.
 
+## approve-post
+
+move: approve-post
+at: any but DONE
+by: master
+The Master approves the tracker writes drafted for the task, so jagt sends each once.
+
 ## add-repo
 
 move: add-repo
