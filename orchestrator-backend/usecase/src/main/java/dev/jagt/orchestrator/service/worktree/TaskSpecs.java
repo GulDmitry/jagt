@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The specs each repository of a task records its behaviour in, read in whichever of the task's
- * worktrees holds them.
+ * worktrees holds them. A repository whose diff touches no path its specs cover owes none.
  */
 @Component
 @RequiredArgsConstructor
@@ -23,6 +23,7 @@ public class TaskSpecs {
 
   private final ConfigService configService;
   private final Specs specs;
+  private final SpecCoverage coverage;
 
   /** Why the task's change may not be handed back yet, as its session is to read it. */
   public Optional<String> owed(String taskId, TaskState task) {
@@ -48,7 +49,11 @@ public class TaskSpecs {
   }
 
   private List<Home> homes(TaskState task) {
-    return task.repos().stream().map(repo -> home(task, repo)).distinct().toList();
+    return task.repos().stream()
+        .filter(repo -> coverage.touched(task, repo))
+        .map(repo -> home(task, repo))
+        .distinct()
+        .toList();
   }
 
   private Home home(TaskState task, TaskRepo repo) {
