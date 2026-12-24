@@ -12,7 +12,7 @@ public record TestHostSettingsBuilder(
     List<String> pipelineCommand,
     List<String> retryCommand,
     List<String> loginCommand,
-    List<String> closeCommand,
+    ProjectConfig.Writes writes,
     List<String> notesCommand,
     ProjectConfig.Review review) {
 
@@ -23,7 +23,7 @@ public record TestHostSettingsBuilder(
         List.of(),
         List.of(),
         List.of(),
-        List.of(),
+        ProjectConfig.Writes.NONE,
         List.of(),
         ProjectConfig.Review.NONE);
   }
@@ -39,7 +39,7 @@ public record TestHostSettingsBuilder(
             pipelineCommand,
             retryCommand,
             loginCommand,
-            closeCommand,
+            writes,
             notesCommand,
             review));
   }

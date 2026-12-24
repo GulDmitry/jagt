@@ -117,7 +117,6 @@ A ship SHALL refuse, relaying nothing, when HEAD holds commits of a remote branc
 `rebaseOntoTarget` SHALL put it on what origin holds: fast-forwarded when behind, REFUSED when both sides carry commits, left alone
 when only this machine's do. Then it replays on its target, pushed back under a lease, a refusal undoing it; a CONFLICTING rebase
 stands in the worktree for the session. One this machine never had comes from `origin/<branch>`, not the request's target.
-
 #### Scenario: Base checkout
 - **WHEN** the base repository holds the branch
 - **THEN** `freeCheckout` detaches it **in place**, never before the strategy switch, ignoring **untracked** files
@@ -127,7 +126,6 @@ stands in the worktree for the session. One this machine never had comes from `o
 `.jagt/hooks/pre-push` (`WorktreeHooks`, the refs) SHALL refuse a push not to the task's branch or carrying an `Artifact` at the root.
 `WorktreeHooks.gitEnv` sets `core.hooksPath` via `GIT_CONFIG_*` on the launch command: that session and children, no repository config.
 A guardrail: a runtime-built push, an alias or a script passes; `deploy`, `revert` and a human's shell run ungated.
-
 #### Scenario: Hooks
 - **WHEN** a client-side hook fires **THEN** a stub runs the repository's own, re-resolved at run time with the override off, guard first
 
@@ -135,7 +133,6 @@ A guardrail: a runtime-built push, an alias or a script passes; `deploy`, `rever
 `ToolGate` (`POST /api/agent/tool`) SHALL refuse that push too. It also refuses a push naming no branch, deleting the task's
 (`--de`, `-ud`) or forced unleased; `HEAD` unless bare and unmoved; `send-pack`, `http-push`, `receive-pack`; a `gh`/`glab`
 call but a read, however wrapped (quoted as data, it runs); a line naming the board's port or the Master's token.
-
 #### Scenario: Skipping the hook
 - **WHEN** a push line holds `--no-verify`, `git -c`, `core.hooksPath`, `alias.`, `GIT_CONFIG*`, `env -i`, `sh -c` or
   `eval`, however quoted; a git line holds `$'…'` or `$"…"`
@@ -154,10 +151,8 @@ as the least finished (`RoundMerging.merged`): approved only when all are, the *
 
 ### Requirement: Done retires checkouts, never in bulk
 `done` SHALL end the agent and delete every worktree and checkout the task cut; the branch survives. `prune all` MUST be refused by name.
-
 #### Scenario: Diff worktrees
 - **WHEN** `done <task>` with `jagt-diff-*` worktrees **THEN** removed, its project in `jagt.yml` or gone
-
 #### Scenario: A Master read finishing after done
 - **WHEN** done removed the worktree and a Master read finishes
 - **THEN** nothing is written, the worktree stays gone, INFO "gone"; a file unwritable in a live worktree stays ERROR
@@ -166,11 +161,9 @@ as the least finished (`RoundMerging.merged`): approved only when all are, the *
 `CodeHost.closeRequest` SHALL send nothing unless the request's address is on the host the repository lives on: its
 `codeHostName`, else the host its remote names. A remote naming no host (a local path, `file:`) refuses every address
 while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN with its cause. Reads keep judging no remote's links.
-
 #### Scenario: A local remote and a foreign link
 - **WHEN** ABC-42's repository has a local-path remote and a session reported a link on a public host
 - **THEN** `remove-repo` fails naming the hostless remote, and no host CLI runs
-
 #### Scenario: Another host, same project path
 - **WHEN** the link is on a second host whose group and project match the remote's
 - **THEN** `remove-repo` fails naming the other host, and no host CLI runs
@@ -198,3 +191,10 @@ A deploy landed SHALL be reverted on its landed targets only. A hostless track h
 #### Scenario: No deploy branch
 - **WHEN** only `web`, whose project names no `deployBranch`, stays open **THEN** deploy is not offered and its merge offers done
 - **WHEN** `web` is open beside `api` **THEN** both are reviewed and deploy lands `api`, naming `web` skipped
+
+### Requirement: jagt labels the requests it holds, as the project names
+`requestLabels` of a project SHALL name labels for `opened`, `merged` and `stopped.<trigger>`; none by default, an event naming none costs no call.
+`github` and `gitlab` set them; a refusal is logged at WARN with its cause and stops nothing.
+#### Scenario: The three events
+- **WHEN** jagt creates a request, !571 merges unasked of change, or ABC-42 stops on SHIPS **THEN** each adds its event's labels
+- **WHEN** a round asked a change before !571 merged, or ABC-42 is paused **THEN** no label is added

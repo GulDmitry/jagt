@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import dev.jagt.orchestrator.task.stop.RequestLabels;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -282,13 +283,13 @@ public record ProjectConfig(
       List<String> pipelineCommand,
       List<String> retryCommand,
       List<String> loginCommand,
-      List<String> closeCommand,
+      @JsonUnwrapped Writes writes,
       List<String> notesCommand,
       @JsonUnwrapped Review review) {
 
     public static CodeHost defaults() {
       return new CodeHost(
-          null, Naming.NONE, List.of(), List.of(), List.of(), List.of(), List.of(), Review.NONE);
+          null, Naming.NONE, List.of(), List.of(), List.of(), Writes.NONE, List.of(), Review.NONE);
     }
 
     public @Nullable String name() {
@@ -306,7 +307,22 @@ public record ProjectConfig(
       pipelineCommand = pipelineCommand == null ? List.of() : List.copyOf(pipelineCommand);
       retryCommand = retryCommand == null ? List.of() : List.copyOf(retryCommand);
       loginCommand = loginCommand == null ? List.of() : List.copyOf(loginCommand);
+      writes = writes == null ? Writes.NONE : writes;
+    }
+  }
+
+  /**
+   * What jagt writes on a request: {@code closeCommand} closes it, {@code codeHost: command} only;
+   * {@code requestLabels} names the labels set on it per event, none by default.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Writes(List<String> closeCommand, RequestLabels requestLabels) {
+
+    public static final Writes NONE = new Writes(List.of(), RequestLabels.NONE);
+
+    public Writes {
       closeCommand = closeCommand == null ? List.of() : List.copyOf(closeCommand);
+      requestLabels = requestLabels == null ? RequestLabels.NONE : requestLabels;
     }
   }
 

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +50,16 @@ final class GitHubRequests implements RequestDriver {
   public Answer<String> closeRequest(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
         .map(address -> cli.run(address.hostname(), List.of("pr", "close", requestUrl.strip())))
+        .orElseGet(() -> HostAnswers.notRequest(requestUrl));
+  }
+
+  @Override
+  public Answer<String> labelRequest(HostSettings host, String requestUrl, List<String> labels) {
+    return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
+        .map(address ->
+            cli.run(
+                address.hostname(),
+                List.of("pr", "edit", requestUrl.strip(), "--add-label", String.join(",", labels))))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
@@ -94,19 +105,23 @@ final class GitHubRequests implements RequestDriver {
   }
 
   private static List<String> create(HostAddress address, RequestDraft draft) {
-    return List.of(
-        "pr",
-        "create",
-        "--head",
-        draft.branch(),
-        "--base",
-        draft.target(),
-        "--title",
-        draft.title(),
-        "--body",
-        draft.description(),
-        "-R",
-        address.repository());
+    List<String> command =
+        new ArrayList<>(
+            List.of(
+                "pr",
+                "create",
+                "--head",
+                draft.branch(),
+                "--base",
+                draft.target(),
+                "--title",
+                draft.title(),
+                "--body",
+                draft.description(),
+                "-R",
+                address.repository()));
+    draft.labels().forEach(label -> command.addAll(List.of("--label", label)));
+    return command;
   }
 
   @Override

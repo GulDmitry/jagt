@@ -24,7 +24,7 @@ public record TestRemoteProjectBuilder(@Nullable String codeHost, @Nullable Stri
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
+            ProjectConfig.Writes.NONE,
             List.of(),
             ProjectConfig.Review.NONE),
         new ProjectConfig.Verify(List.of(), null, List.of()),

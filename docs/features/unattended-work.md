@@ -16,3 +16,5 @@
   [spec](../../openspec/specs/task-stops/spec.md#requirement-you-pause-a-started-task)
   [spec](../../openspec/specs/board-verbs/spec.md#requirement-a-board-wide-stop-halts-all-work-until-your-lift)
   [spec](../../openspec/specs/task-stops/spec.md#requirement-a-repeated-failure-lifts-on-the-next-tier)
+- **Labels on its requests** — `requestLabels` names the labels jagt sets when it opens a request, merges one unasked of change or stops its task.
+  [spec](../../openspec/specs/git/spec.md#requirement-jagt-labels-the-requests-it-holds-as-the-project-names)

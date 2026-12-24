@@ -102,6 +102,11 @@ public record RoundTrail(
                 change -> change.status().holdsPlan() && change.at() >= rounds.getLast().at());
   }
 
+  /** No round relayed carried an open thread or a red check: no change was asked of the work. */
+  public boolean askedNoChange() {
+    return rounds.stream().noneMatch(round -> round.threads() > 0 || round.key().red());
+  }
+
   public boolean relayed(String digest) {
     return !rounds.isEmpty() && rounds.getLast().digest().equals(digest);
   }

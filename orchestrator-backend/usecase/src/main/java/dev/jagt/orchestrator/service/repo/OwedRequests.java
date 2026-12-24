@@ -73,6 +73,10 @@ public class OwedRequests {
     return worktreeChanges.snapshot(task);
   }
 
+  String targetOf(TaskState task, String project) {
+    return TargetBranch.of(task, configService.project(project));
+  }
+
   Path projectPath(String project) {
     return Path.of(configService.project(project).path()).toAbsolutePath().normalize();
   }

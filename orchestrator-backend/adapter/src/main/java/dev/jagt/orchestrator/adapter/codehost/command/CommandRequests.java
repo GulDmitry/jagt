@@ -22,11 +22,11 @@ final class CommandRequests implements RequestDriver {
 
   @Override
   public Answer<String> closeRequest(HostSettings host, String requestUrl) {
-    if (host.host().closeCommand().isEmpty()) {
+    List<String> command = host.host().writes().closeCommand();
+    if (command.isEmpty()) {
       return Answer.failed(TokenUsage.NONE, host.key("closeCommand") + " is not set");
     }
-    return run.run(
-        host, "closeCommand", host.host().closeCommand(), Map.of("{request}", requestUrl));
+    return run.run(host, "closeCommand", command, Map.of("{request}", requestUrl));
   }
 
   @Override

@@ -11,6 +11,13 @@ public interface RequestDriver {
 
   Answer<String> closeRequest(HostSettings host, String requestUrl);
 
+  /**
+   * Adds {@code labels} to the request, none removed; a host that sets none answers unavailable.
+   */
+  default Answer<String> labelRequest(HostSettings host, String requestUrl, List<String> labels) {
+    return Answer.unavailable();
+  }
+
   Answer<String> openRequest(HostSettings host, String remoteUrl, RequestDraft draft);
 
   Answer<String> openRequestOf(HostSettings host, String remoteUrl, String branch);

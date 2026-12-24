@@ -65,6 +65,7 @@ orchestrator:
   #   pipelineCommand: ["ci-state", "{sha}"]  # codeHost command: run in the project's directory, prints success | failed | running | none | unknown
   #   retryCommand: ["ci-rerun", "{pipeline}"]  # optional: re-runs a pipeline that died on infrastructure
   #   closeCommand: ["ci-close", "{request}"]   # optional: closes the open request at {request}, for `remove-repo`
+  #   requestLabels: {opened: [from-agent], merged: [clean-merge], stopped.ships: [stuck]}  # optional, github and gitlab: labels jagt sets on a request: `opened` when it creates one, `merged` when no round asked a change, `stopped.<trigger>` (lower case, e.g. `stopped.rounds`) when its task stops; none by default
   #   notesCommand: ["ci-notes", "{request}"]   # optional: prints the ids of the request's unresolved review notes, one per line; unset = none, so a round is never read as a repeat
   #   awaitingCommand: ["ci-awaiting", "{remote}"]   # optional: JSON array of {url,title,author,headSha} awaiting review; unset = none
   #   changeCommand: ["ci-change", "{request}"]      # optional: JSON {title,description,baseBranch,headSha,diff}

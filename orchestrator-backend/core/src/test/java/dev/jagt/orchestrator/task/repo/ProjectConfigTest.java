@@ -182,11 +182,14 @@ class ProjectConfigTest {
            "verifyCommand":["make","check"],"about":"the parser","humanPaths":["db/**"],
            "codeHost":"gitlab","codeHostName":"main","codeHostMcpServer":"acme gitlab","pipelineCommand":["p"],"retryCommand":["r"],
            "loginCommand":["l"],"remote":"upstream","closeCommand":["c"],"notesCommand":["n"],"verifyMinutes":7,
-           "awaitingCommand":["a"],"changeCommand":["ch"],"postCommand":["po"],"reviewBots":["bot"]}\
+           "awaitingCommand":["a"],"changeCommand":["ch"],"postCommand":["po"],"reviewBots":["bot"],
+           "requestLabels":{"opened":["jagt"],"stopped.ships":["stuck"]}}\
           """;
       JsonMapper mapper = JsonMapper.builder().build();
 
       ProjectConfig project = mapper.readValue(written, ProjectConfig.class);
+
+      assertThat(project.host().writes().requestLabels().on("opened")).containsExactly("jagt");
 
       assertThat(project.path()).isEqualTo("/repos/parser");
       assertThat(project.verifyMinutes()).isEqualTo(7);

@@ -13,6 +13,8 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.stop.RequestLabels;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -67,6 +69,29 @@ class CodeHostCheckTest {
   }
 
   @Test
+  void refusesRequestLabelsNamingNoEventNamingTheKey() {
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "shop",
+                        shopProject()
+                            .withKind("none")
+                            .withWrites(
+                                new ProjectConfig.Writes(
+                                    List.of(),
+                                    new RequestLabels(
+                                        Map.of(
+                                            "opend", List.of("jagt"), "merged", List.of("clean")))))
+                            .build())));
+
+    assertThat(check.problems())
+        .extracting(Problem::key)
+        .containsExactly("orchestrator.projects.shop.requestLabels");
+  }
+
+  @Test
   void refusesCommandHostWhoseNotePostingProgramIsMissingNamingTheKey() {
     when(configService.load())
         .thenReturn(
@@ -77,7 +102,12 @@ class CodeHostCheckTest {
                         shopProject()
                             .withKind("command")
                             .withPipelineCommand(List.of("sh", "{sha}"))
-                            .withPostCommand(List.of("no-such-notes-program", "{request}"))
+                            .withReview(
+                                new ProjectConfig.Review(
+                                    List.of(),
+                                    List.of(),
+                                    List.of("no-such-notes-program", "{request}"),
+                                    List.of()))
                             .build())));
 
     assertThat(check.problems())

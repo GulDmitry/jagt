@@ -21,6 +21,12 @@ public interface CodeHost extends HostPipelines {
   Answer<String> closeRequest(String project, @Nullable String remoteUrl, String requestUrl);
 
   /**
+   * Adds {@code labels} to the request at {@code requestUrl}, those it has kept; an empty answer
+   * with no failure where the host sets no labels, its failure where it refused.
+   */
+  Answer<String> labelRequest(String project, String requestUrl, List<String> labels);
+
+  /**
    * The address of the one open request from {@code draft.branch()}, opened where none is; an empty
    * answer with no failure where the host opens no request.
    */

@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
@@ -65,6 +67,7 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
                             .withRoot(root.toString())
                             .withData(root.toString()),
                         FakeHost.machine())
-                    .recordPaths())));
+                    .recordPaths()),
+            requestLabelling().build()));
   }
 }

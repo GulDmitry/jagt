@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +39,23 @@ final class GitLabRequests implements RequestDriver {
             cli.run(
                 address.hostname(),
                 List.of("mr", "close", address.id(), "-R", address.repository())))
+        .orElseGet(() -> HostAnswers.notRequest(requestUrl));
+  }
+
+  @Override
+  public Answer<String> labelRequest(HostSettings host, String requestUrl, List<String> labels) {
+    return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
+        .map(address ->
+            cli.run(
+                address.hostname(),
+                List.of(
+                    "mr",
+                    "update",
+                    address.id(),
+                    "--label",
+                    String.join(",", labels),
+                    "-R",
+                    address.repository())))
         .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
@@ -75,21 +93,27 @@ final class GitLabRequests implements RequestDriver {
   }
 
   private static List<String> create(HostAddress address, RequestDraft draft) {
-    return List.of(
-        "api",
-        "--hostname",
-        address.hostname(),
-        "-X",
-        "POST",
-        "projects/" + GitLabApi.encoded(address) + "/merge_requests",
-        "-f",
-        "source_branch=" + draft.branch(),
-        "-f",
-        "target_branch=" + draft.target(),
-        "-f",
-        "title=" + draft.title(),
-        "-f",
-        "description=" + draft.description());
+    List<String> command =
+        new ArrayList<>(
+            List.of(
+                "api",
+                "--hostname",
+                address.hostname(),
+                "-X",
+                "POST",
+                "projects/" + GitLabApi.encoded(address) + "/merge_requests",
+                "-f",
+                "source_branch=" + draft.branch(),
+                "-f",
+                "target_branch=" + draft.target(),
+                "-f",
+                "title=" + draft.title(),
+                "-f",
+                "description=" + draft.description()));
+    if (!draft.labels().isEmpty()) {
+      command.addAll(List.of("-f", "labels=" + String.join(",", draft.labels())));
+    }
+    return command;
   }
 
   @Override

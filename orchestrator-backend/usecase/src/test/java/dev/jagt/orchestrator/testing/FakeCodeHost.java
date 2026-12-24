@@ -30,6 +30,11 @@ public record FakeCodeHost(Answer<List<String>> notes) implements CodeHost {
   }
 
   @Override
+  public Answer<String> labelRequest(String project, String requestUrl, List<String> labels) {
+    return Answer.unavailable();
+  }
+
+  @Override
   public Answer<String> openRequest(String project, String remoteUrl, RequestDraft draft) {
     return Answer.unavailable();
   }
