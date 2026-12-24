@@ -273,10 +273,10 @@ public record TaskView(
             asked(move, stop),
             move.hint(),
             actions,
-            AskTexts.confirmations(id, task, deployBranches),
+            CardReadings.confirmations(id, task, deployBranches),
             line.text(),
             line.kind(),
-            AskTexts.waiting(task),
+            CardReadings.waiting(task),
             Facts.unverifiedStands(task) ? task.checks().unverified() : List.of()),
         new Request(
             webLink(task.placement().mrUrl()),
@@ -284,8 +284,8 @@ public record TaskView(
             task.placement().hasReviewRequest()
                 ? task.checks().approvedRead(task.round().approved())
                 : null,
-            CheckReading.pipeline(task),
-            CheckReading.said(task),
+            CardReadings.pipeline(task),
+            CardReadings.said(task),
             task.checks().unread()),
         new Replies(draftedReplies, round.repliesWrittenAt(), watch, task.gate().switches()),
         new Delivery(
