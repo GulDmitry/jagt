@@ -5,9 +5,13 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -109,6 +113,59 @@ public final class WorktreeFiles {
           throw new UncheckedIOException("Cannot copy " + name + " to " + to, e);
         }
       }
+    }
+  }
+
+  /**
+   * The folders the project's install filled, cloned link for link into the worktree; a file the
+   * worktree already holds stays. A name outside the project is refused, a folder the install did
+   * not fill is skipped.
+   */
+  public static void cloneFolders(Path projectPath, Path worktreePath, List<String> folders) {
+    for (String folder : folders) {
+      Path relative = Path.of(folder).normalize();
+      if (relative.isAbsolute() || relative.startsWith("..") || relative.toString().isEmpty()) {
+        throw new IllegalArgumentException(
+            "installFolders names '" + folder + "', which is no folder inside the project");
+      }
+      Path source = projectPath.resolve(relative);
+      if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
+        log.atWarn()
+            .setMessage("install folder absent")
+            .addKeyValue("path", source)
+            .addKeyValue("cause", "no directory after the install")
+            .addKeyValue("effect", "nothing cloned from it")
+            .log();
+        continue;
+      }
+      cloneTree(source, worktreePath.resolve(relative));
+    }
+  }
+
+  private static void cloneTree(Path source, Path target) {
+    try {
+      Files.walkFileTree(
+          source,
+          new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs)
+                throws IOException {
+              Files.createDirectories(target.resolve(source.relativize(dir).toString()));
+              return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+                throws IOException {
+              Path to = target.resolve(source.relativize(file).toString());
+              if (!Files.exists(to, LinkOption.NOFOLLOW_LINKS)) {
+                Files.copy(file, to, StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS);
+              }
+              return FileVisitResult.CONTINUE;
+            }
+          });
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot clone " + source + " to " + target, e);
     }
   }
 

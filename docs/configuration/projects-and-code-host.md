@@ -31,6 +31,9 @@ orchestrator:
       # setupCommand: ["sh", "-c", "cp -al ../node_modules ."]   # run once in every new worktree of this project, after
                                                # `worktree.copyGlobs` and before the session starts; {branch} and {worktree} are filled;
                                                # a non-zero exit or the limit fails the start, no session opens
+      # installCommand: ["npm", "ci"]   # run in the project's own checkout once for each commit its base branch reaches, never per worktree;
+                                               # a registry answering 401 or 403 marks the board's head and stops no start
+      # installFolders: [node_modules]   # what it fills, cloned into every new worktree before the session starts
       # setupMinutes: 20    # minutes the setup command may run before jagt stops it; 20 where you write none
       # companions: [specs] # projects every task started on this one also works in, one worktree and one request each
       # approvedDesign: "design-approved"  # regular expression a ticket label matches in full: such a task starts with no plan gate; unset, autoplan decides

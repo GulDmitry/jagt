@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -36,7 +35,7 @@ class WorktreeSetupTest {
   private final ConfigService config = mock(ConfigService.class);
   private final SubAgentBriefing briefing = mock(SubAgentBriefing.class);
   private final Processes processes = mock(Processes.class);
-  private final WorktreeContainers containers = mock(WorktreeContainers.class);
+  private final FakeWorktreeContainers containers = new FakeWorktreeContainers();
   private WorktreeSetup setup;
   private Path project;
   private Path worktree;
@@ -61,7 +60,7 @@ class WorktreeSetupTest {
             roles,
             paths,
             config,
-            new FreshWorktree(briefing, processes, containers),
+            new FreshWorktree(briefing, processes, containers, mock(ProjectInstall.class)),
             new WorktreeProvisioning(roles, paths, config, FakeHost.machine(), List.of()));
     project = Files.createDirectories(root.resolve("repo"));
     worktree = Files.createDirectories(root.resolve("ABC-1-repo"));
@@ -225,14 +224,14 @@ class WorktreeSetupTest {
 
       setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
-      verify(containers).writeStackName(registryWorktree);
+      assertThat(containers.named()).containsOnlyOnce(registryWorktree);
     }
 
     @Test
     void namesTheStackOfTheWorktreeItCutsForTheTask() throws Exception {
       setup.fill(NewTask.builder("ABC-1", "repo").build(), repo, List.of(repo));
 
-      verify(containers).writeStackName(worktree);
+      assertThat(containers.named()).containsExactly(worktree);
     }
   }
 
@@ -320,7 +319,13 @@ class WorktreeSetupTest {
                   .withPath(project.toString())
                   .withSetup(
                       new ProjectConfig.Setup(
-                          List.of("seed", "{worktree}"), null, List.of(), List.of(), null))
+                          List.of("seed", "{worktree}"),
+                          null,
+                          List.of(),
+                          List.of(),
+                          null,
+                          List.of(),
+                          List.of()))
                   .build(),
               project,
               worktree,

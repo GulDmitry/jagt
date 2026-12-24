@@ -177,6 +177,14 @@ public record ProjectConfig(
     return ticketLabels.stream().anyMatch(label -> approved.matcher(label).matches());
   }
 
+  public List<String> installCommand() {
+    return setup.installCommand();
+  }
+
+  public List<String> installFolders() {
+    return setup.installFolders();
+  }
+
   public Duration setupTimeoutOrDefault() {
     return minutesOrDefault(setup.minutes());
   }
@@ -359,6 +367,9 @@ public record ProjectConfig(
    * a session of the project starts. {@code companions}: the projects every task started on this
    * one also works in. {@code approvedDesign}: a regular expression a ticket label matches in full
    * where the ticket's design is approved, so its task starts with no plan gate; blank = none.
+   * {@code installCommand}: run in the project's own checkout once per move of the base branch,
+   * within {@code minutes}, empty = nothing; {@code installFolders}: the folders it fills, cloned
+   * into every new worktree.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Setup(
@@ -366,11 +377,16 @@ public record ProjectConfig(
       @JsonProperty("setupMinutes") @Nullable Integer minutes,
       List<CredentialCheck> credentialChecks,
       List<String> companions,
-      @Nullable String approvedDesign) {
+      @Nullable String approvedDesign,
+      List<String> installCommand,
+      List<String> installFolders) {
 
-    public static final Setup NONE = new Setup(List.of(), null, List.of(), List.of(), null);
+    public static final Setup NONE =
+        new Setup(List.of(), null, List.of(), List.of(), null, List.of(), List.of());
 
     public Setup {
+      installCommand = installCommand == null ? List.of() : List.copyOf(installCommand);
+      installFolders = installFolders == null ? List.of() : List.copyOf(installFolders);
       command = command == null ? List.of() : List.copyOf(command);
       credentialChecks = credentialChecks == null ? List.of() : List.copyOf(credentialChecks);
       companions = companions == null ? List.of() : List.copyOf(companions);

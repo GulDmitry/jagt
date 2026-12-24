@@ -32,7 +32,7 @@ class ProjectConfigTest {
               new ProjectConfig.Branches("origin/main", "release", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+              ProjectConfig.Setup.NONE);
 
       assertThat(project.aboutOrPath()).isEqualTo("the PDF parser behind the intake form");
     }
@@ -60,7 +60,7 @@ class ProjectConfigTest {
               new ProjectConfig.Branches("main", "dev", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+              ProjectConfig.Setup.NONE);
       var undeclared = new ProjectConfig("/repos/parser", "main", "dev", List.of());
 
       assertThat(declared.humanPaths()).containsExactly("db/migration/**");
@@ -113,7 +113,7 @@ class ProjectConfigTest {
               new ProjectConfig.Branches("upstream/main", "dev", "upstream", Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+              ProjectConfig.Setup.NONE);
 
       assertThat(project.baseBranchName()).isEqualTo("main");
     }
@@ -127,7 +127,7 @@ class ProjectConfigTest {
               new ProjectConfig.Branches("main", "main", "none", Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), null, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+              ProjectConfig.Setup.NONE);
 
       assertThat(project.deploysIntoTheBaseBranch()).isTrue();
     }
@@ -145,7 +145,7 @@ class ProjectConfigTest {
               new ProjectConfig.Branches("main", "dev", null, Map.of()),
               ProjectConfig.CodeHost.defaults(),
               new ProjectConfig.Verify(List.of(), written, List.of()),
-              new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+              ProjectConfig.Setup.NONE);
 
       assertThat(project.verifyTimeoutOrDefault()).isEqualTo(Duration.ofMinutes(20));
     }

@@ -12,13 +12,14 @@ public record TestShopProjectBuilder(
     List<String> pipelineCommand,
     List<String> verifyCommand,
     List<String> setupCommand,
+    List<String> installCommand,
     List<String> postCommand,
     List<ProjectConfig.CredentialCheck> credentialChecks,
     List<String> reviewBots) {
 
   public static TestShopProjectBuilder shopProject() {
     return new TestShopProjectBuilder(
-        null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
   }
 
   public ProjectConfig build() {
@@ -36,6 +37,7 @@ public record TestShopProjectBuilder(
             List.of(),
             new ProjectConfig.Review(List.of(), List.of(), postCommand, reviewBots)),
         new ProjectConfig.Verify(verifyCommand, null, List.of()),
-        new ProjectConfig.Setup(setupCommand, null, credentialChecks, List.of(), null));
+        new ProjectConfig.Setup(
+            setupCommand, null, credentialChecks, List.of(), null, installCommand, List.of()));
   }
 }

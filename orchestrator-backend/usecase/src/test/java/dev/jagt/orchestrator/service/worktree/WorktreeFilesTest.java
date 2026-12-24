@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.worktree;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -11,8 +12,62 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class WorktreeFilesTest {
+
+  @Nested
+  class InstallFolderClones {
+    @Test
+    void clonesTheFolderWithItsLinksIntoTheWorktree(@TempDir Path root) throws Exception {
+      Path project = root.resolve("repo");
+      Files.createDirectories(project.resolve("vendor").resolve("lib"));
+      Files.writeString(project.resolve("vendor").resolve("lib").resolve("a.php"), "<?php");
+      Files.createSymbolicLink(project.resolve("vendor").resolve("bin"), Path.of("lib"));
+      Path worktree = Files.createDirectories(root.resolve("wt"));
+
+      WorktreeFiles.cloneFolders(project, worktree, List.of("vendor"));
+
+      assertThat(worktree.resolve("vendor").resolve("lib").resolve("a.php")).hasContent("<?php");
+      assertThat(Files.readSymbolicLink(worktree.resolve("vendor").resolve("bin")))
+          .isEqualTo(Path.of("lib"));
+    }
+
+    @Test
+    void keepsTheFileTheWorktreeAlreadyHoldsWhenCloningFolders(@TempDir Path root)
+        throws Exception {
+      Path project = root.resolve("repo");
+      Files.createDirectories(project.resolve("vendor"));
+      Files.writeString(project.resolve("vendor").resolve("a.php"), "installed");
+      Path worktree = Files.createDirectories(root.resolve("wt").resolve("vendor"));
+      Files.writeString(worktree.resolve("a.php"), "tracked");
+
+      WorktreeFiles.cloneFolders(project, root.resolve("wt"), List.of("vendor"));
+
+      assertThat(worktree.resolve("a.php")).hasContent("tracked");
+    }
+
+    @Test
+    void skipsFolderTheInstallDidNotFill(@TempDir Path root) throws Exception {
+      Path project = Files.createDirectories(root.resolve("repo"));
+      Path worktree = Files.createDirectories(root.resolve("wt"));
+
+      WorktreeFiles.cloneFolders(project, worktree, List.of("vendor"));
+
+      assertThat(worktree.resolve("vendor")).doesNotExist();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"../outside", "/etc", ".", "a/../.."})
+    void refusesFolderOutsideTheProject(String folder, @TempDir Path root) throws Exception {
+      Path project = Files.createDirectories(root.resolve("repo"));
+      Path worktree = Files.createDirectories(root.resolve("wt"));
+
+      assertThatThrownBy(() -> WorktreeFiles.cloneFolders(project, worktree, List.of(folder)))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
 
   @Nested
   class EditorFileCopies {

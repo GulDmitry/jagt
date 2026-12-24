@@ -53,6 +53,7 @@ public class ProjectProgramsReach implements BackgroundJob {
         .forEach((name, project) -> {
           read("verifyCommand", name, project.verifyCommand());
           read("setupCommand", name, project.setupCommand());
+          read("installCommand", name, project.installCommand());
         });
     credentials.runDue();
     codeHosts.readStanding();

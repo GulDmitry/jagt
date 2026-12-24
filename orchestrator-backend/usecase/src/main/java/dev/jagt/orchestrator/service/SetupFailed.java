@@ -8,4 +8,8 @@ public class SetupFailed extends IllegalStateException {
   public SetupFailed(String message) {
     super(message);
   }
+
+  public SetupFailed(String message, Throwable cause) {
+    super(message, cause);
+  }
 }

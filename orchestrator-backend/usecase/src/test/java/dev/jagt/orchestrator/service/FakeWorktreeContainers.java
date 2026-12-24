@@ -10,6 +10,11 @@ import java.util.Optional;
 public final class FakeWorktreeContainers implements WorktreeContainers {
 
   private final List<Path> suspended = new ArrayList<>();
+  private final List<Path> named = new ArrayList<>();
+
+  public List<Path> named() {
+    return List.copyOf(named);
+  }
 
   public List<Path> suspended() {
     return List.copyOf(suspended);
@@ -26,7 +31,9 @@ public final class FakeWorktreeContainers implements WorktreeContainers {
   }
 
   @Override
-  public void writeStackName(Path worktree) {}
+  public void writeStackName(Path worktree) {
+    named.add(worktree);
+  }
 
   @Override
   public void stop(Path worktree) {}
