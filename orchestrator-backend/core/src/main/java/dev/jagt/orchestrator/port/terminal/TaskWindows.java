@@ -47,6 +47,12 @@ public interface TaskWindows {
    */
   default void groupTaskWindow(String session, String taskId, String project) {}
 
+  /**
+   * Shows the task's status and whose move it is beside its window, where the host has a sidebar; a
+   * task with no window shows nothing.
+   */
+  default void reportTaskState(String session, String taskId, String status, String move) {}
+
   /** Brings the task's window to whoever is attached; false when there is no such window. */
   boolean focusTaskWindow(String session, String dedicatedTitle, String taskId);
 

@@ -110,7 +110,7 @@ public record TaskView(
     return standing.statusLabel();
   }
 
-  private static String statusLabel(TaskState task, RoundState round) {
+  public static String statusLabelOf(TaskState task, RoundState round) {
     if (task.work().paused()) {
       return "‖ paused";
     }
@@ -259,7 +259,7 @@ public record TaskView(
             task.gate().refusals().getOrDefault(RefusalKind.READ_GATE, 0)),
         new Standing(
             task.standing().status(),
-            statusLabel(task, round),
+            statusLabelOf(task, round),
             move.phase(),
             move.owner(),
             move.attention(),

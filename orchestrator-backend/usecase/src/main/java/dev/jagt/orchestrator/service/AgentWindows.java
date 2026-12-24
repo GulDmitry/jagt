@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
@@ -129,7 +128,7 @@ public class AgentWindows {
   }
 
   private String sessionIn(ConfigFile config, String taskId) {
-    String base = taskWindows.sessionName(config.viewer().session());
-    return config.viewer().sharedView() ? base : base + "-" + TaskName.slug(taskId);
+    return TaskSessions.in(
+        taskWindows.sessionName(config.viewer().session()), config.viewer().sharedView(), taskId);
   }
 }

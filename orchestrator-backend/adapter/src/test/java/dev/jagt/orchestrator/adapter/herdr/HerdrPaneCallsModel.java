@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -33,6 +34,8 @@ final class HerdrPaneCallsModel {
         this::processInfo,
         "pane.send_text",
         (params, _) -> sent(params, params.path("text").asString(""), List.of()),
+        "pane.report_metadata",
+        (params, _) -> reported(params),
         "pane.send_keys",
         (params, _) -> sent(params, "", keys(params)),
         "pane.send_input",
@@ -62,6 +65,17 @@ final class HerdrPaneCallsModel {
       return Optional.empty();
     }
     return Optional.of("pane_not_found");
+  }
+
+  private Optional<String> reported(JsonNode params) {
+    Optional<String> missing = missing(params);
+    if (missing.isEmpty()) {
+      target(params)
+          .report(
+              params.path("tokens").properties().stream()
+                  .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().asString(""))));
+    }
+    return missing;
   }
 
   private Optional<String> read(JsonNode params, ObjectNode result) {

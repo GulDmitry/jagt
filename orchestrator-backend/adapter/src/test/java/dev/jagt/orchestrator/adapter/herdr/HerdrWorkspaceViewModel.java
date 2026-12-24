@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 /** What the workspaces of a fake herdr server hold, read by label. */
@@ -22,6 +23,14 @@ public final class HerdrWorkspaceViewModel {
   }
 
   public String screenOf(String workspace, String label) {
+    return paneOf(workspace, label).getScreen();
+  }
+
+  public Map<String, String> tokensOf(String workspace, String label) {
+    return paneOf(workspace, label).getTokens();
+  }
+
+  private PaneModel paneOf(String workspace, String label) {
     String tab =
         layout.getWorkspaces().stream()
             .filter(w -> w[1].equals(workspace))
@@ -32,7 +41,6 @@ public final class HerdrWorkspaceViewModel {
     return layout.getPanes().values().stream()
         .filter(p -> p.getTabId().equals(tab))
         .findFirst()
-        .orElseThrow()
-        .getScreen();
+        .orElseThrow();
   }
 }

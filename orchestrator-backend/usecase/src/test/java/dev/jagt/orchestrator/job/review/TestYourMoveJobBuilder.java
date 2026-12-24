@@ -6,13 +6,16 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.notify.Notifications;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WindowStates;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.testing.FakeTaskWindows;
 import java.time.Clock;
 import java.util.List;
 import lombok.With;
@@ -36,19 +39,32 @@ public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
       WorktreeChanges worktreeChanges,
       ConfigService configService,
       Clock clock) {
+    return build(
+        state, notifications, worktreeChanges, configService, clock, new FakeTaskWindows());
+  }
+
+  public YourMoveJob build(
+      StateService state,
+      Notifications notifications,
+      WorktreeChanges worktreeChanges,
+      ConfigService configService,
+      Clock clock,
+      TaskWindows windows) {
     return new YourMoveJob(
         state,
         notifications,
-        new HandBack(
-            worktreeChanges,
-            new Rounds(
-                configService,
-                _ -> false,
-                new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
-                _ -> null,
-                new Checkers(new TaskChart(Composition.builtIn()))),
-            configService),
+        new YourMoves(
+            new HandBack(
+                worktreeChanges,
+                new Rounds(
+                    configService,
+                    _ -> false,
+                    new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
+                    _ -> null,
+                    new Checkers(new TaskChart(Composition.builtIn()))),
+                configService),
+            new FlowRules(new TaskChart(Composition.builtIn()))),
         clock,
-        new FlowRules(new TaskChart(Composition.builtIn())));
+        new WindowStates(configService, windows));
   }
 }

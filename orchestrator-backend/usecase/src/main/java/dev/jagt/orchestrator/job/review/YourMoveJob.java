@@ -1,17 +1,16 @@
 package dev.jagt.orchestrator.job.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WindowStates;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.time.Clock;
@@ -27,7 +26,7 @@ import org.springframework.stereotype.Service;
 /**
  * The human is tapped once each time a task's move becomes theirs, or what the tap says of it
  * changes, and only once it has stood for {@link #SETTLE}: a move a machine presses on within that
- * time was never theirs.
+ * time was never theirs. Each tick also shows every task's status and owner beside its window.
  */
 @Service
 @RequiredArgsConstructor
@@ -35,9 +34,9 @@ public class YourMoveJob implements BackgroundJob {
 
   private final StateService stateService;
   private final Notifications notifications;
-  private final HandBack handBack;
+  private final YourMoves moves;
   private final Clock clock;
-  private final FlowRules rules;
+  private final WindowStates windowStates;
 
   /** A task first seen after a restart counts as told, so a restart pings nobody. */
   private final Map<String, YourMoveStanding> seen = new ConcurrentHashMap<>();
@@ -76,12 +75,14 @@ public class YourMoveJob implements BackgroundJob {
   }
 
   private void watch(String taskId, TaskState task) {
-    RoundState round = handBack.round(task);
-    Move move = moveOf(task, round);
+    RoundState round = moves.round(task);
+    Move move = moves.of(task, round);
     String title = title(task.standing().status(), round);
     String banner = banner(move.hint(), round);
     Optional<String> yours =
         move.owner() == Owner.YOU ? Optional.of(title + "\n" + banner) : Optional.empty();
+    windowStates.report(
+        taskId, TaskView.statusLabelOf(task, round), move.owner().name().toLowerCase(Locale.ROOT));
     Instant now = clock.instant();
     YourMoveStanding standing = YourMoveStanding.of(seen.get(taskId), yours, now);
     boolean waiting =
@@ -94,16 +95,6 @@ public class YourMoveJob implements BackgroundJob {
       return;
     }
     seen.put(taskId, standing);
-  }
-
-  private Move moveOf(TaskState task, RoundState round) {
-    Facts projected = Facts.projected(task);
-    return Move.forTask(
-        rules,
-        task.standing().status(),
-        projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
-        round,
-        false);
   }
 
   private static boolean asksOrPlans(TaskState task, RoundState round) {
