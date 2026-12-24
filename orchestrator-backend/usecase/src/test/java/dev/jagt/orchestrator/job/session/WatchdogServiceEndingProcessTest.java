@@ -36,7 +36,7 @@ class WatchdogServiceEndingProcessTest {
     world.getState().putTask("ABC-1", watchedTask().withLastActive(world.getNow()).build());
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(
-            new SessionSign.Read(window, 0, 0, world.getNow(), 300_000, "Error: bad config"));
+            new SessionSign.Read(window, 0, 0, world.getNow(), 300_000, "Error: bad config", null));
 
     world.getWatchdog().run();
 

@@ -123,7 +123,8 @@ public sealed interface SessionSign {
    * the file the session appends to, and the task's own last activity. The window is {@code UNREAD}
    * where it was not asked. A halt older than a later sign is dropped; output alone never undoes a
    * halt, a repaint prints too; a running agent process ends an end. A window holding no agent
-   * process ends the session, its reason what the agent printed on the way out.
+   * process ends the session, its reason what the agent printed on the way out. A command in flight
+   * is work: no quiet counts while it runs, and the clock counts from its exit.
    */
   record Read(
       Session.Window.State window,
@@ -131,7 +132,8 @@ public sealed interface SessionSign {
       long logAt,
       long activeAt,
       long staleAfter,
-      @Nullable String exitTail)
+      @Nullable String exitTail,
+      @Nullable Running running)
       implements SessionSign {
 
     private Session.@Nullable Halt standing(Session.@Nullable Halt halt, long later, long now) {
@@ -155,7 +157,7 @@ public sealed interface SessionSign {
 
     @Override
     public Session applyTo(Session held, long now) {
-      Session session = held.readAt(now);
+      Session session = commandEnded(held.readAt(now), now);
       if (startGap(held)) {
         return session;
       }
@@ -165,10 +167,40 @@ public sealed interface SessionSign {
         return session
             .withHalt(goneHalt(halt, now))
             .withQuietSince(0)
+            .withCommand(null)
             .withWindow(windowAfter(session, now));
       }
-      long quiet = quietSince(session, halt, later, now);
-      return session.withHalt(halt).withQuietSince(quiet).withWindow(windowAfter(session, now));
+      long quiet = quietOf(session, halt, later, now);
+      return session
+          .withHalt(halt)
+          .withQuietSince(quiet)
+          .withCommand(commandAfter(session, halt))
+          .withWindow(windowAfter(session, now));
+    }
+
+    /** Its exit is a sign of life, seen by the first read that finds it gone. */
+    private Session commandEnded(Session session, long now) {
+      boolean ended =
+          session.command() != null && running == null && window == Session.Window.State.RUNNING;
+      return ended ? session.withMovedAt(Math.max(session.movedAt(), now)) : session;
+    }
+
+    private Session.@Nullable Command commandAfter(Session session, Session.@Nullable Halt halt) {
+      if (window == Session.Window.State.UNREAD) {
+        return session.command();
+      }
+      return running == null || halt != null ? null : running.command();
+    }
+
+    private static long hungSince(Running running, long later, long now) {
+      long hangAt = Math.max(running.command().startedAt(), later) + running.hangAfter();
+      return running.hangAfter() > 0 && now >= hangAt ? hangAt : 0;
+    }
+
+    private long quietOf(Session session, Session.@Nullable Halt halt, long later, long now) {
+      return running != null && halt == null
+          ? hungSince(running, later, now)
+          : quietSince(session, halt, later, now);
     }
 
     private long quietSince(Session session, Session.@Nullable Halt halt, long later, long now) {
@@ -195,5 +227,10 @@ public sealed interface SessionSign {
           ? held
           : new Session.Window(window, now, printedAt);
     }
+
+    /**
+     * A command found running, and how long it may run with no sign before it is quiet; 0: never.
+     */
+    public record Running(Session.Command command, long hangAfter) {}
   }
 }

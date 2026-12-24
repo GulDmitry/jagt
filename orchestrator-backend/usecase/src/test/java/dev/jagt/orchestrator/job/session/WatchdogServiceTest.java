@@ -85,7 +85,8 @@ class WatchdogServiceTest {
     AtomicInteger writes = new AtomicInteger();
     StateService counted = stateService().withRoot(root).build(_ -> writes.incrementAndGet());
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
-        .thenReturn(new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 300_000, null));
+        .thenReturn(
+            new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 300_000, null, null));
     WatchdogService counting =
         watchdogService()
             .withRoot(root)

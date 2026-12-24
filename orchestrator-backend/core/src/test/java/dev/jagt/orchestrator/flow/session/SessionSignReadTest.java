@@ -13,7 +13,8 @@ class SessionSignReadTest {
 
   @Test
   void keepsTheGoneHaltWhereTheProcessRunsButNothingWasReadAfterIt() {
-    SessionSign.Read running = new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null);
+    SessionSign.Read running =
+        new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null, null);
 
     Session read = running.applyTo(Session.defaults().withHalt(GONE_AT_100), 100);
 
@@ -22,7 +23,8 @@ class SessionSignReadTest {
 
   @Test
   void dropsTheGoneHaltWhereTheProcessRunsAgainAfterIt() {
-    SessionSign.Read running = new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null);
+    SessionSign.Read running =
+        new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null, null);
 
     Session read = running.applyTo(Session.defaults().withHalt(GONE_AT_100), 101);
 
@@ -33,7 +35,7 @@ class SessionSignReadTest {
   void keepsTheIdleHaltWhereTheWindowPrintedNothingSinceIt() {
     Session.Halt idle = new Session.Halt(Session.Halt.Kind.IDLE, 100, null);
     SessionSign.Read running =
-        new SessionSign.Read(Session.Window.State.RUNNING, 100, 0, 0, 0, null);
+        new SessionSign.Read(Session.Window.State.RUNNING, 100, 0, 0, 0, null, null);
 
     Session read = running.applyTo(Session.defaults().withHalt(idle), 200);
 
@@ -43,7 +45,7 @@ class SessionSignReadTest {
   @Test
   void goesQuietWhereTheStaleAfterSpanHasJustPassedSinceTheLastMove() {
     SessionSign.Read running =
-        new SessionSign.Read(Session.Window.State.RUNNING, 0, 100, 0, 50, null);
+        new SessionSign.Read(Session.Window.State.RUNNING, 0, 100, 0, 50, null, null);
 
     Session read = running.applyTo(Session.defaults(), 150);
 
@@ -56,9 +58,11 @@ class SessionSignReadTest {
         Session.defaults().withWindow(new Session.Window(Session.Window.State.RUNNING, 5, 7));
 
     Session same =
-        new SessionSign.Read(Session.Window.State.RUNNING, 7, 0, 0, 0, null).applyTo(held, 100);
+        new SessionSign.Read(Session.Window.State.RUNNING, 7, 0, 0, 0, null, null)
+            .applyTo(held, 100);
     Session printed =
-        new SessionSign.Read(Session.Window.State.RUNNING, 8, 0, 0, 0, null).applyTo(held, 100);
+        new SessionSign.Read(Session.Window.State.RUNNING, 8, 0, 0, 0, null, null)
+            .applyTo(held, 100);
 
     assertThat(Objects.requireNonNull(same.window()).at()).isEqualTo(5);
     assertThat(Objects.requireNonNull(printed.window()).at()).isEqualTo(100);
@@ -70,7 +74,8 @@ class SessionSignReadTest {
         Session.defaults().withWindow(new Session.Window(Session.Window.State.RUNNING, 5, 7));
 
     Session read =
-        new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 0, null).applyTo(held, 100);
+        new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 0, null, null)
+            .applyTo(held, 100);
 
     assertThat(read.window()).isEqualTo(held.window());
   }

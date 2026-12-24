@@ -95,7 +95,7 @@ class SessionProbeTest {
       assertThat(read)
           .isEqualTo(
               new SessionSign.Read(
-                  Session.Window.State.RUNNING, 9_990_000L, 0, 9_700_000L, 300_000, null));
+                  Session.Window.State.RUNNING, 9_990_000L, 0, 9_700_000L, 300_000, null, null));
     }
 
     @Test
@@ -118,7 +118,7 @@ class SessionProbeTest {
       assertThat(read)
           .isEqualTo(
               new SessionSign.Read(
-                  Session.Window.State.RUNNING, 0, 0, 1_000_000L, 7_600_000L, null));
+                  Session.Window.State.RUNNING, 0, 0, 1_000_000L, 7_600_000L, null, null));
     }
   }
 }

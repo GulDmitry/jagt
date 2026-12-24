@@ -20,7 +20,7 @@ class ConfigFileFreshStartCapTest {
   void takesTheWrittenCapOnlyFromOneUp(int written, int expected) {
     AgentConfig agent =
         AgentConfig.defaults()
-            .withCadence(new Cadence(null, null, null, null, null, null, written));
+            .withCadence(new Cadence(null, null, null, null, null, null, null, written));
 
     assertThat(agent.freshStartCapOrDefault()).isEqualTo(expected);
   }
