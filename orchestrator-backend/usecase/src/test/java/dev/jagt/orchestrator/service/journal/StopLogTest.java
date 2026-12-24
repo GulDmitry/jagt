@@ -14,15 +14,28 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.LongStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class StopLogTest {
 
-  @Test
-  void appendsOneLineWithEveryFieldBesideTheStateFile(@TempDir Path root) throws IOException {
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "NIL",
+      textBlock =
+          """
+          STALLED | NIL    | {"at":100,"task":"ABC-42","alias":"cart","trigger":"STALLED","status":"CI_POLLING","evidence":"3 rounds","steps":{"history":[],"trail":[]}}
+          BUDGET  | budget | {"at":100,"task":"ABC-42","alias":"cart","trigger":"BUDGET","reason":"budget","status":"CI_POLLING","evidence":"3 rounds","steps":{"history":[],"trail":[]}}
+          """)
+  @Tag("scenario:task-stops/a-stop-or-a-stuck-task-is-logged")
+  void appendsOneLineWithEveryFieldBesideTheStateFile(
+      String trigger, String reason, String line, @TempDir Path root) throws IOException {
     StopLog log =
         new StopLog(
             new JsonMapper(),
@@ -39,16 +52,13 @@ class StopLogTest {
             100,
             "ABC-42",
             "cart",
-            "STALLED",
+            trigger,
+            reason,
             TaskStatus.CI_POLLING,
             "3 rounds",
             new StopLog.Steps(List.of(), List.of())));
 
-    assertThat(Files.readString(root.resolve("records/stops.jsonl")))
-        .isEqualTo(
-            "{\"at\":100,\"task\":\"ABC-42\",\"alias\":\"cart\",\"trigger\":\"STALLED\","
-                + "\"status\":\"CI_POLLING\",\"evidence\":\"3 rounds\","
-                + "\"steps\":{\"history\":[],\"trail\":[]}}\n");
+    assertThat(Files.readString(root.resolve("records/stops.jsonl"))).isEqualTo(line + "\n");
   }
 
   @Test
@@ -79,6 +89,7 @@ class StopLogTest {
             "ABC-42",
             "cart",
             "ROUNDS",
+            null,
             TaskStatus.IN_PROGRESS,
             "x",
             new StopLog.Steps(history, trail)));

@@ -7,7 +7,9 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
+import dev.jagt.orchestrator.task.stop.StopReason;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,7 +37,17 @@ public class RouteProblems {
         .routeDefs()
         .forEach((id, routes) ->
             routes.forEach(route -> problems.addAll(routeProblems(notifications, id, route))));
+    notifications.stopDefs().keySet().stream()
+        .filter(key -> StopReason.ofId(key).isEmpty())
+        .sorted()
+        .forEach(key -> problems.add(unknownReason(key)));
     return problems;
+  }
+
+  private static Problem unknownReason(String key) {
+    String path = NOTIFICATIONS + "stops." + key;
+    List<String> reasons = Arrays.stream(StopReason.values()).map(StopReason::id).toList();
+    return new Problem(path, path + " names no stop reason; the reasons are " + reasons);
   }
 
   public Problem droppedNote(

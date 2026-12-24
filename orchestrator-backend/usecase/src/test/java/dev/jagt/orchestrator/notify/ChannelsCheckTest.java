@@ -65,9 +65,10 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of("deployd", List.of(new RouteDef("desktop", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of("deployd", List.of(new RouteDef("desktop", "t", "x"))))));
 
       assertThat(check.problems())
           .extracting(Problem::key)
@@ -80,8 +81,9 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of(), Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withPoints(
+                              Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
 
       assertThat(check.problems())
           .extracting(Problem::text)
@@ -97,9 +99,10 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of("deployed", List.of(new RouteDef("desktop", "t", " "))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of("deployed", List.of(new RouteDef("desktop", "t", " "))))));
 
       assertThat(check.problems())
           .extracting(Problem::text)
@@ -114,9 +117,11 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of("deployed", List.of(new RouteDef("desktop", "t", "{shaa}"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "deployed", List.of(new RouteDef("desktop", "t", "{shaa}"))))));
 
       assertThat(check.problems())
           .extracting(Problem::text)
@@ -131,10 +136,12 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of(
-                              "usage", List.of(new RouteDef("desktop", "t", "{task} {body}"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "usage",
+                                  List.of(new RouteDef("desktop", "t", "{task} {body}"))))));
       when(roles.points()).thenReturn(List.of(Point.USAGE));
 
       assertThat(check.problems())
@@ -157,9 +164,11 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of("acceptance-passed", List.of(new RouteDef("desktop", "t", "x")))))
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "acceptance-passed", List.of(new RouteDef("desktop", "t", "x")))))
                   .withRoles(Map.of("acceptance", new RoleConfig(false, null))));
       when(desktop.kind()).thenReturn("desktop");
       ChannelsCheck check =
@@ -184,8 +193,8 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("chat", new ChannelDef("pager", null, null)), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("chat", new ChannelDef("pager", null, null)))));
 
       assertThat(check.problems())
           .extracting(Problem::key)
@@ -201,8 +210,9 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("chat", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of("chat", new ChannelDef("teams", "ABC_HOOK", null)))));
 
       assertThat(check.problems()).isEmpty();
     }
@@ -213,8 +223,8 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("chat", new ChannelDef("teams", null, null)), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("chat", new ChannelDef("teams", null, null)))));
 
       assertThat(check.problems())
           .extracting(Problem::key)
@@ -229,8 +239,9 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("ops", new ChannelDef("command", null, List.of())), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of("ops", new ChannelDef("command", null, List.of())))));
 
       assertThat(check.problems())
           .extracting(Problem::key)
@@ -245,8 +256,8 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desk", new ChannelDef("desktop", null, null)), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desk", new ChannelDef("desktop", null, null)))));
 
       assertThat(check.problems()).isEmpty();
     }
@@ -260,9 +271,10 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("ops", new ChannelDef("command", "ABC_HOOK", List.of("cat"))),
-                          Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of(
+                                  "ops", new ChannelDef("command", "ABC_HOOK", List.of("cat"))))));
 
       assertThat(check.problems()).isEmpty();
     }
@@ -276,9 +288,10 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)),
-                          Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)))
+                          .withPoints(
+                              Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
 
       assertThat(check.problems()).isEmpty();
       assertThat(check.notes())
@@ -296,13 +309,15 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of(
-                              "team", new ChannelDef("teams", "ABC_HOOK", null),
-                              "ops", new ChannelDef("teams", "OPS_HOOK", null)),
-                          Map.of(
-                              "deployed", List.of(new RouteDef("team", "t", "x")),
-                              "merged", List.of(new RouteDef("ops", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of(
+                                  "team", new ChannelDef("teams", "ABC_HOOK", null),
+                                  "ops", new ChannelDef("teams", "OPS_HOOK", null)))
+                          .withPoints(
+                              Map.of(
+                                  "deployed", List.of(new RouteDef("team", "t", "x")),
+                                  "merged", List.of(new RouteDef("ops", "t", "x"))))));
 
       assertThat(check.notes())
           .extracting(Problem::text)
@@ -320,8 +335,9 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)))));
 
       assertThat(check.marks())
           .extracting(ReachLost::host, ReachLost::said)
@@ -335,15 +351,17 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of(
-                              "team", new ChannelDef("teams", "ABC_HOOK", null),
-                              "desktop", new ChannelDef("desktop", null, null)),
-                          Map.of(
-                              "deployed",
-                              List.of(
-                                  new RouteDef("team", "t", "x"),
-                                  new RouteDef("desktop", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(
+                              Map.of(
+                                  "team", new ChannelDef("teams", "ABC_HOOK", null),
+                                  "desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "deployed",
+                                  List.of(
+                                      new RouteDef("team", "t", "x"),
+                                      new RouteDef("desktop", "t", "x"))))));
 
       assertThat(check.notes())
           .extracting(Problem::text)
@@ -361,13 +379,16 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of(
-                              "deployed",
-                              List.of(
-                                  new RouteDef(
-                                      "desktop", "jagt · {alias}", "{sha} {pipeline} {board}"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "deployed",
+                                  List.of(
+                                      new RouteDef(
+                                          "desktop",
+                                          "jagt · {alias}",
+                                          "{sha} {pipeline} {board}"))))));
 
       assertThat(check.problems()).isEmpty();
     }
@@ -378,11 +399,12 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("chat", new ChannelDef("pager", null, null)),
-                          Map.of(
-                              "deployd", List.of(new RouteDef("ghost", "t", "{nope}")),
-                              "deployed", List.of(new RouteDef("chat", "t", ""))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("chat", new ChannelDef("pager", null, null)))
+                          .withPoints(
+                              Map.of(
+                                  "deployd", List.of(new RouteDef("ghost", "t", "{nope}")),
+                                  "deployed", List.of(new RouteDef("chat", "t", ""))))));
 
       assertThat(check.problems()).hasSizeGreaterThanOrEqualTo(5);
     }
@@ -409,9 +431,10 @@ class ChannelsCheckTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withNotifications(
-                      new NotificationsConfig(
-                          Map.of("desktop", new ChannelDef("desktop", null, null)),
-                          Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))))));
+                      NotificationsConfig.defaults()
+                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+                          .withPoints(
+                              Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))))));
 
       assertThat(check.notes()).isEmpty();
     }

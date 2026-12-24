@@ -26,3 +26,5 @@
   [spec](../../openspec/specs/refine-change/spec.md)
 - **Labels on its requests** — `requestLabels` names the labels jagt sets when it opens a request, merges one unasked of change or stops its task.
   [spec](../../openspec/specs/git/spec.md#requirement-jagt-labels-the-requests-it-holds-as-the-project-names)
+- **A stop reaches who can end it** — A stop's reason (design, budget, loop …) tells its own point and names the role that ends it.
+  [spec](../../openspec/specs/notification-routing/spec.md#requirement-a-stops-reason-picks-its-point-and-names-who-ends-it)

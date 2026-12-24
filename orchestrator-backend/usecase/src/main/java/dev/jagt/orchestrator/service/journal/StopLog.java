@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.journal;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -9,6 +10,7 @@ import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -38,11 +40,13 @@ public class StopLog {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Stop(
       long at,
       String task,
       String alias,
       String trigger,
+      @Nullable String reason,
       TaskStatus status,
       String evidence,
       Steps steps) {}

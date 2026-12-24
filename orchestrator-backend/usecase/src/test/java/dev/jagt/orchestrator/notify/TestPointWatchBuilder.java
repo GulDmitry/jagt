@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -17,7 +18,7 @@ public record TestPointWatchBuilder(Path root, Arbiter.Profile profile) {
     return new TestPointWatchBuilder(Path.of("/state"), Arbiter.Profile.OFF);
   }
 
-  public PointWatch build(StateService state, NotificationSink sink) {
+  public PointWatch build(StateService state, NotificationSink sink, ConfigService config) {
     return new PointWatch(
         state,
         sink,
@@ -27,6 +28,7 @@ public record TestPointWatchBuilder(Path root, Arbiter.Profile profile) {
                     .withRoot(root.toString())
                     .withData(root.toString()),
                 FakeHost.machine())),
-        _ -> profile);
+        _ -> profile,
+        config);
   }
 }

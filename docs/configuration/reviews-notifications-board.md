@@ -84,8 +84,10 @@ orchestrator:
   # Also: checks-green, checks-failed, approved, deploy-pressed, deployed, deploy-conflict, reverted, merged, done,
   # master-sealed, master-asked-stop, master-left, master-unanswered, master-pressed-deploy, master-shipped-commented,
   # and <role>-passed, <role>-round-sent, <role>-declined of an enabled role.
+  # stopped-<reason>: a stop of that reason, told in place of `stopped` once a route names it. Reasons: design,
+  # not-reproducible, budget, protected-path, missing-check, loop, infra. `stops.<reason>.role` names who can end it: {who}.
   # A title and a text are templates: {task} {alias} {ticket} {status} {said} {next} {project} {requests} {request}
-  # {pipeline} {sha} {board} {role} {stop} {origin}; {title} {body} are the point's own words. A point raised with no
+  # {pipeline} {sha} {board} {role} {stop} {who} {origin}; {title} {body} are the point's own words. A point raised with no
   # task (housekeeping, install, usage, custom-job) has no value for the task ones. A route with no text, an unknown placeholder,
   # a channel not under `channels` or an unknown point refuses the start, all problems at once.
   notifications:
@@ -104,6 +106,9 @@ orchestrator:
       install:          [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       usage:            [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       custom-job:       [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
+      # stopped-design: [ { channel: desktop, title: "jagt · {alias} · design stop", text: "{who}: {next}" } ]
+    # stops:
+    #   design: { role: design approver }
       # deployed: [ { channel: desktop, title: "jagt · {alias} · deployed", text: "{sha}" }, { channel: ops, title: "deployed", text: "{alias} is live: {sha}" } ]
 
   # ── Who may open the board ─────────────────────────────────────────────────────────────────────────────────

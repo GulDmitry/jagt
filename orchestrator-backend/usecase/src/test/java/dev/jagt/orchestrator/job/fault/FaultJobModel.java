@@ -59,7 +59,7 @@ final class FaultJobModel {
             ports.getCommands(),
             clock),
         new FaultOutwardModel(root).build(state),
-        new PointSweep(pointWatch().withRoot(root).build(state, sink)),
+        new PointSweep(pointWatch().withRoot(root).build(state, sink, config)),
         polled(state, config, clock),
         ports.getServed().build(root, state, config, stops, clock, ports.getReach()));
   }

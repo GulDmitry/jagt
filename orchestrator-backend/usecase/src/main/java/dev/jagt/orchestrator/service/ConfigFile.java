@@ -244,10 +244,16 @@ public record ConfigFile(
   @JsonIgnoreProperties(ignoreUnknown = true)
   @With
   public record NotificationsConfig(
-      @Nullable Map<String, ChannelDef> channels, @Nullable Map<String, List<RouteDef>> points) {
+      @Nullable Map<String, ChannelDef> channels,
+      @Nullable Map<String, List<RouteDef>> points,
+      @With(AccessLevel.NONE) @Nullable Map<String, StopDef> stops) {
 
     public static NotificationsConfig defaults() {
-      return new NotificationsConfig(null, null);
+      return new NotificationsConfig(null, null, null);
+    }
+
+    public Map<String, StopDef> stopDefs() {
+      return stops == null ? Map.of() : stops;
     }
 
     public Map<String, ChannelDef> channelDefs() {
@@ -267,6 +273,10 @@ public record ConfigFile(
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RouteDef(
         @Nullable String channel, @Nullable String title, @Nullable String text) {}
+
+    /** Who can end the stops of one reason. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record StopDef(@Nullable String role) {}
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)

@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.flow.role;
 
+import dev.jagt.orchestrator.task.stop.StopReason;
+
 /**
  * A fact worth telling a human: its id and what makes it stand. A raised point has no stored fact,
  * so whoever raises it supplies its title and body.
@@ -51,6 +53,11 @@ public record Point(String id, String stands, boolean raised) {
       new Point("usage", "a subscription window filled or paid usage is spent", true);
   public static final Point CUSTOM_JOB =
       new Point("custom-job", "a custom job's answer says the human should read its summary", true);
+
+  public static Point stoppedFor(StopReason reason) {
+    return new Point(
+        "stopped-" + reason.id(), "a stop with reason " + reason.id() + " is set", false);
+  }
 
   static Point of(String role, RolePointKind kind) {
     return new Point(role + "-" + kind.id(), kind.stands(), false);

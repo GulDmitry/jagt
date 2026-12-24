@@ -129,6 +129,11 @@ orchestrator:
       install:          [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       usage:            [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       custom-job:       [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
+      # stopped-<reason>: a stop of that reason, told in place of `stopped` once routed. Reasons: design, not-reproducible,
+      # budget, protected-path, missing-check, loop, infra
+      # stopped-design: [ { channel: desktop, title: "jagt · {alias} · design stop", text: "{who}: {next}" } ]
+    # stops:
+    #   design: { role: design approver }          # who can end a stop of this reason; {who} fills it in a text
   auth:
     mode: none
 server:
