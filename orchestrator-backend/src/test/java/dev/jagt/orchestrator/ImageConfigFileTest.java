@@ -3,6 +3,7 @@ package dev.jagt.orchestrator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ImageConfigFileTest {
@@ -52,6 +53,18 @@ class ImageConfigFileTest {
   void baseImageInstallsEveryBinaryJagtSpawns() {
     assertThat(SourceRoots.read(Path.of("../base/Dockerfile")))
         .contains("install -y --no-install-recommends git curl tmux ");
+  }
+
+  @Test
+  @Tag("scenario:server-environment/the-pinned-base-holds-herdr")
+  void imageSuiteRefusesAnImageWithNoHerdrOrTmuxOnPathBeforeStartingIt() {
+    String suite = SourceRoots.read(Path.of("scripts/container-suite.sh"));
+
+    assertThat(suite)
+        .containsSubsequence(
+            "compose build --quiet jagt",
+            "command -v herdr && command -v tmux",
+            "compose up --detach --build");
   }
 
   @Test
