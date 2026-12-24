@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeReach;
@@ -39,7 +40,10 @@ class MessageContextsTest {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
     contexts =
         new MessageContexts(
-            state, configService, new PictureProblems(_ -> Optional.empty(), new FakeReach()));
+            state,
+            configService,
+            new PictureProblems(_ -> Optional.empty(), new FakeReach()),
+            new ShipModes(configService));
   }
 
   @Test
@@ -139,7 +143,8 @@ class MessageContextsTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()));
+            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()),
+            new ShipModes(configService));
 
     assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).isEmpty();
   }
@@ -154,7 +159,8 @@ class MessageContextsTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()));
+            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()),
+            new ShipModes(configService));
 
     assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).contains("Parse error");
   }

@@ -55,7 +55,7 @@ class ShipServiceRequestsTest {
         ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", false, false, false)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, false, false, false)),
             false,
             "",
             "");

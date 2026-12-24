@@ -18,16 +18,13 @@ final class ShipFacts {
       String repliesStep,
       String description) {
     boolean requests = targets.stream().anyMatch(ShipTarget::hosted);
-    boolean pushes = targets.stream().anyMatch(ShipTarget::pushes);
     return "Ship "
         + taskId
         + ". "
-        + (pushes
-            ? "Push branch " + taskId + "."
-            : "Push nothing: no repository of this" + " task has a remote.")
+        + pushLine(targets, taskId)
         + "\n"
         + (requests
-            ? titleLine(title, taskId) + description
+            ? openLine(targets, title, taskId, description)
             : "No request is opened: no repository of this task has a code host.\n")
         + (targets.size() > 1
             ? "The task spans these repositories, and what each one still needs:\n"
@@ -41,6 +38,22 @@ final class ShipFacts {
         + " and "
         + reportField(targets, spansRepositories)
         + ".";
+  }
+
+  private static String pushLine(List<ShipTarget> targets, String taskId) {
+    if (targets.stream().anyMatch(target -> target.pushes() && !target.byJagt())) {
+      return "Push branch " + taskId + ".";
+    }
+    return targets.stream().anyMatch(ShipTarget::byJagt)
+        ? "Push nothing: jagt pushes the branch of this task."
+        : "Push nothing: no repository of this task has a remote.";
+  }
+
+  private static String openLine(
+      List<ShipTarget> targets, @Nullable String title, String taskId, String description) {
+    return targets.stream().anyMatch(target -> target.hosted() && !target.byJagt())
+        ? titleLine(title, taskId) + description
+        : "Open no request: jagt opens it from the project's template.\n";
   }
 
   private static String titleLine(@Nullable String title, String taskId) {
@@ -72,6 +85,9 @@ final class ShipFacts {
   }
 
   private static String requestLine(ShipTarget target) {
+    if (target.byJagt()) {
+      return " — jagt pushes it and opens its request: commit only, push nothing, open NO request";
+    }
     if (!target.hosted()) {
       return target.pushes()
           ? " — it has no code host: push the branch and open NO request"
@@ -82,7 +98,8 @@ final class ShipFacts {
 
   /** One round however many requests it names, so every link is reported in ONE call. */
   private static String reportField(List<ShipTarget> targets, boolean spansRepositories) {
-    List<ShipTarget> hosted = targets.stream().filter(ShipTarget::hosted).toList();
+    List<ShipTarget> hosted =
+        targets.stream().filter(target -> target.hosted() && !target.byJagt()).toList();
     if (hosted.isEmpty()) {
       return "no request URL";
     }

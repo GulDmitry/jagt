@@ -83,7 +83,6 @@ Method <dev.jagt.orchestrator.protocol.AgentStatusMessage$Request.withReviewRequ
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage$Request.withReviewRequests(java.util.Map)> does not satisfy be called from main in (AgentStatusMessage.java:39)
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage.of(java.lang.String, java.lang.String)> does not satisfy be called from main in (AgentStatusMessage.java:148)
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage.withOutcome(java.lang.String)> does not satisfy be called from main in (AgentStatusMessage.java:30)
-Method <dev.jagt.orchestrator.protocol.AgentStatusMessage.withRequest(dev.jagt.orchestrator.protocol.AgentStatusMessage$Request)> does not satisfy be called from main in (AgentStatusMessage.java:31)
 Method <dev.jagt.orchestrator.protocol.read.RetryPolicy.lastAttempt(int)> does not satisfy be called from main in (RetryPolicy.java:27)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig$Cadence.withDraftPoll(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:247)
 Method <dev.jagt.orchestrator.service.ConfigFile$AgentConfig$Cadence.withSubmitWait(java.lang.String)> does not satisfy be called from main in (ConfigFile.java:246)

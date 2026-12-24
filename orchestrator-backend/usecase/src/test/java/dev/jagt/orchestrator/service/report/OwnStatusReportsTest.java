@@ -55,6 +55,7 @@ class OwnStatusReportsTest {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
+    when(handBacks.shipped(any(), any())).thenAnswer(call -> call.getArgument(0));
   }
 
   @Test

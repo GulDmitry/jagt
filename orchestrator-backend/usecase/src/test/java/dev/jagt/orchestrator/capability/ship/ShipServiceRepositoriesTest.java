@@ -151,8 +151,8 @@ class ShipServiceRepositoriesTest {
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipTarget("demo", "/wt", "dev", true, true, true),
-                new ShipTarget("web", "/wt-web", "dev", false, true, true)),
+                new ShipTarget("demo", "/wt", "dev", true, true, true, false),
+                new ShipTarget("web", "/wt-web", "dev", false, true, true, false)),
             true,
             "",
             "");
@@ -196,7 +196,7 @@ class ShipServiceRepositoriesTest {
           ShipFacts.of(
               "ABC-42 Widget layout is off",
               "ABC-42",
-              List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
+              List.of(new ShipTarget("demo", "/wt", "dev", false, true, true, false)),
               false,
               "",
               "");

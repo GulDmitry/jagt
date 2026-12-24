@@ -217,7 +217,7 @@ public record AgentStatusMessage(
     List<Violation> found = new ArrayList<>(statusViolations());
     found.addAll(planViolations(context));
     found.addAll(waitViolations(context));
-    found.addAll(linkViolations(context.projectsOnTask()));
+    found.addAll(linkViolations(context.projectsOnTask(), context.jagtOpensRequest()));
     needsProjectViolation(context).ifPresent(found::add);
     ReportSections.violation(parsedStatus(), request.reportSections(), context.reportTemplate())
         .ifPresent(found::add);
@@ -252,7 +252,7 @@ public record AgentStatusMessage(
     return found;
   }
 
-  private List<Violation> linkViolations(List<String> projectsOnTask) {
+  private List<Violation> linkViolations(List<String> projectsOnTask, boolean jagtOpens) {
     List<Violation> found = new ArrayList<>();
     if (!request.reviewRequests().isEmpty() && request.reviewRequestUrl() != null) {
       found.add(
@@ -263,7 +263,7 @@ public record AgentStatusMessage(
             found.add(
                 new Violation(
                     "reviewRequestUrl", "an http(s) link the human can open, not " + link)));
-    if (StageStatuses.pollingCi(parsedStatus()) && link(projectsOnTask) == null) {
+    if (StageStatuses.pollingCi(parsedStatus()) && link(projectsOnTask) == null && !jagtOpens) {
       found.add(
           new Violation(
               "reviewRequestUrl",

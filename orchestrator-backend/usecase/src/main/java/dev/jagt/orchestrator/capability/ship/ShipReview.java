@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.ReportTemplates;
 import dev.jagt.orchestrator.service.RequiredChecks;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.service.report.RoundVerdict;
 import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -27,6 +28,7 @@ public class ShipReview {
   private final ConfigService configService;
   private final WorktreeChanges changes;
   private final RoundVerdict roundVerdict;
+  private final ShipModes shipModes;
 
   /** What the request's description is written from; empty where the project has no template. */
   String description(TaskState task, ConfigFile config) {
@@ -152,7 +154,8 @@ public class ShipReview {
                     task, configService.project(Objects.requireNonNull(repo.project()))),
                 repo.hasReviewRequest() && !repo.finished(),
                 !config.hasNoCodeHost(repo.project()),
-                !configService.project(repo.project()).gitRemote().local()))
+                !configService.project(repo.project()).gitRemote().local(),
+                shipModes.jagtShips(repo.project())))
         .toList();
   }
 
