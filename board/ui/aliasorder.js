@@ -1,5 +1,3 @@
-/** @typedef {import("../core/store.js").Task} Task */
-
 // An alias-less task sorts after every aliased one, as `-` reads on the card. `numeric` is what puts p2 before p10.
 /** @param {Task} task */
 const unaliased = (task) => Number(!task.alias);

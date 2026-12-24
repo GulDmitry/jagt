@@ -1,5 +1,3 @@
-/** @typedef {import("../core/store.js").Task} Task */
-
 const FIRST = 0;
 const ONE = 1;
 

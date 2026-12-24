@@ -11,8 +11,6 @@ import { duration } from "../core/format.js";
 import { httpOnly } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-/** @typedef {import("../core/store.js").Task} CardTask */
-
 export const ApprovalTick = () =>
   html`<span
     class="tick"

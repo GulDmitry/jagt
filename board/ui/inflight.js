@@ -1,8 +1,5 @@
 import * as rules from "./inflightrules.js";
 
-/** @typedef {import("../core/store.js").Task} Task */
-/** @typedef {import("../core/store.js").Action} Action */
-
 const state = rules.create();
 
 /** @param {Task} task @param {Action} action */

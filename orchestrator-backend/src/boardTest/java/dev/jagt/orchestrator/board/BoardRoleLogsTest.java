@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.ui.log.RoleFeeds.RoleFeedWritten;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -102,6 +103,31 @@ class BoardRoleLogsTest extends BoardPageContext {
 
     assertThat(page.locator("#pane.role-log")).hasCount(0);
     assertThat(page.locator("#role-logs button.chip")).hasAttribute("aria-pressed", "false");
+  }
+
+  @Tag("scenario:board-judgement/the-filter-keeps-the-entries-holding-its-text")
+  @Test
+  void theLogFilterKeepsOnlyTheEntriesHoldingItsTextAndSaysWhenNoneDoes() {
+    try (var page =
+        openBoard(
+            RoleLogsModel.serving(
+                "master",
+                "{\"lines\":["
+                    + "\"2026-11-25 09:00:01Z INFO moved task=\\\"ABC-42\\\" alias=\\\"p3\\\"\","
+                    + "\"2026-11-25 09:00:02Z INFO moved task=\\\"ABC-43\\\" alias=\\\"p4\\\"\"],"
+                    + "\"next\":2}"))) {
+      page.locator("#role-logs button.chip").click();
+
+      page.locator("#pane.role-log .log-filter").fill("P4");
+
+      assertThat(page.locator("#pane.role-log .log-line")).hasCount(1);
+      assertThat(page.locator("#pane.role-log .log-line")).hasText(Pattern.compile("ABC-43"));
+
+      page.locator("#pane.role-log .log-filter").fill("p9");
+
+      assertThat(page.locator("#pane.role-log .log-lines > :first-child"))
+          .hasText("no master log entry holds that text");
+    }
   }
 
   @Test

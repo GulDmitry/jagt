@@ -67,7 +67,7 @@ Every other `app.css` class, once: what it is, its token, when it shows.
 | `.round`, `.screen` | the Round tab's drafted replies; a block holding a session's screen, a round or a diff | `--chip-bg`, `--mono` | the Session, Round and Diff tabs |
 | `.doc-names`, `.diff`, `.mermaid` | the documents to choose from; the Diff tab, per repository; a diagram, its source until drawn | `--accent` pressed, `--muted`, `--mono` | the reading tabs |
 | `.dock`, `.peek`, `.say` | the pane's foot: the agent's last screen line, the form sending the session a line | `--bg`, `--mono` | a session window |
-| `.log-scroll`, `.log-lines`, `.log-head` | a log: its scroll box, its entries, what precedes the first entry or its empty note | `--muted` | a log is shown |
+| `.log-scroll`, `.log-lines`, `.log-head`, `.log-filter` | a log: its scroll box, its entries, what precedes the first entry or its empty note; a role log's text filter, matching any field of an entry | `--muted`, the control edge | a log is shown; the filter on a role's log |
 | `.report-head`, `.dialog-foot`, `.due` | a dialog's title bar with its close; its foot, the state slot then the submit; `.due` shows the settings foot, which holds its height hidden | `--panel`, `--line` | every dialog; `.due` the settings restart foot |
 | `.field`, `.field-row`, `.checkbox`, `.choice`, `.hint` | a form: a labelled input, inputs side by side, a labelled checkbox, a radio group of four options at most (`ui/choice.js`), a setting's default-or-set note | `--muted`, `--chip-bg`, `--accent` chosen | dialogs, the gear, settings |
 | `.checks-list` | a new project's check lines, hidden when empty | — | adding a project |

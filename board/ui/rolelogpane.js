@@ -9,7 +9,12 @@ import { pane } from "./pane.js";
 export const stand = (view, repaint) => {
   const role = rolelog.open();
   if (role) {
-    return html`<${RoleLog} role=${role} lines=${rolelog.lines()} />`;
+    return html`<${RoleLog}
+      role=${role}
+      lines=${rolelog.shown()}
+      filter=${rolelog.filter()}
+      onfilter=${rolelog.filterBy}
+    />`;
   }
   return pane(view, repaint);
 };

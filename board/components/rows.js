@@ -4,8 +4,6 @@ import { t } from "../core/i18n.js";
 const SEVERAL = 1;
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
- * @typedef {import("../core/store.js").Action} Action
  * @typedef {{ name: string, kind: string, tasks: CardTask[] }} Group
  */
 
