@@ -14,7 +14,7 @@ One root, `orchestrator:`, holds all of it.
 |----------------|------|
 | [projects and the code host](configuration/projects-and-code-host.md) | `projects`, `codeHost`, the per-project remote and command keys |
 | [platform, viewer and agents](configuration/platform-viewer-agents.md) | `platform`, `multiplexer`, `terminal`, `viewer`, `agent`, `claude`, `worktree`, `archive`, `loopBreaker`, `watchdog` |
-| [reads, roles and the tracker](configuration/reads-roles-tracker.md) | `assistant`, `roles`, `tracker` (its two ends) |
+| [reads, roles and the tracker](configuration/reads-roles-tracker.md) | `assistant`, `roles`, `tracker` (its two ends), `jobs` |
 | [reviews, limits, notifications and the login](configuration/reviews-notifications-board.md) | `codeReview`, `autoReview`, `infraWait`, `usageLimits`, `startupChecks`, `notifications`, `auth`, `server` |
 
 - The sections `projects`, `viewer`, `agent`, `worktree`, `codeReview`, `autoReview`, `tracker`, `loopBreaker`, `conflictStallMinutes`,

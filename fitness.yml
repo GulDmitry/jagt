@@ -77,7 +77,7 @@ technical:
       ci-jobs: { fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
-      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 63, decision: "0331" }
+      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 64, decision: "0334" }
       thread-starts: { fitness: ThreadStartsFitness, governs: count, max: 18, decision: "0268", hint: "a thread or an executor is started in a job or in a class holding an @EventListener, never beside them; the floor only falls" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
       public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }

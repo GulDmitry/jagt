@@ -30,7 +30,8 @@ public final class Points {
           Point.MASTER_SHIPPED,
           Point.HOUSEKEEPING,
           Point.INSTALL,
-          Point.USAGE);
+          Point.USAGE,
+          Point.CUSTOM_JOB);
 
   private Points() {}
 

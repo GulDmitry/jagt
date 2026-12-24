@@ -49,6 +49,8 @@ public record Point(String id, String stands, boolean raised) {
       new Point("install", "jagt cannot go on correctly until the human acts", true);
   public static final Point USAGE =
       new Point("usage", "a subscription window filled or paid usage is spent", true);
+  public static final Point CUSTOM_JOB =
+      new Point("custom-job", "a custom job's answer says the human should read its summary", true);
 
   static Point of(String role, RolePointKind kind) {
     return new Point(role + "-" + kind.id(), kind.stands(), false);

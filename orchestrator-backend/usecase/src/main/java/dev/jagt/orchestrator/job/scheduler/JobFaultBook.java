@@ -37,19 +37,36 @@ public class JobFaultBook implements JobFaults {
   }
 
   @Override
+  public void reported(String summary) {
+    Booking booking = running.get();
+    if (booking != null) {
+      booking.report(summary);
+    }
+  }
+
+  @Override
   public Runnable carry(Runnable work) {
     Booking booking = running.get();
     return booking == null ? work : () -> during(booking, work);
   }
 
-  /** The first handled failure of one run. */
+  /** The first handled failure of one run, and what it said of itself. */
   static final class Booking {
     private @Nullable String cause;
+    private @Nullable String summary;
 
     synchronized void book(String failure) {
       if (cause == null) {
         cause = failure;
       }
+    }
+
+    synchronized void report(String said) {
+      summary = said;
+    }
+
+    synchronized @Nullable String summary() {
+      return summary;
     }
 
     synchronized @Nullable String cause() {

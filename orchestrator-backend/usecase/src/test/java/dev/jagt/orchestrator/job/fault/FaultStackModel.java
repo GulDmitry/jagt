@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.fault;
 import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.job.PointSweep;
+import dev.jagt.orchestrator.job.custom.CustomJob;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
 import dev.jagt.orchestrator.job.reconcile.ReconcileJob;
 import dev.jagt.orchestrator.job.review.AutoReviewScheduler;
@@ -31,8 +32,11 @@ record FaultStackModel(
       ReconcileJob reconcile,
       MasterDeployJob deploy,
       TicketCloseJob close,
-      TrackerPostJob trackerPosts,
+      Outward outward,
       PointSweep points,
       AutoReviewScheduler autoReview,
       YourMoveJob yourMove) {}
+
+  /** The jobs that send something out on their own clock. */
+  record Outward(TrackerPostJob trackerPosts, CustomJob custom) {}
 }

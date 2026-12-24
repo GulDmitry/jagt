@@ -70,6 +70,8 @@ orchestrator:
     screen:
       refusePatterns: []                       # tracker: regular expressions, case aside; an item whose text matches one is never taken, its ticket untouched
       allowedAttachmentTypes: []               # tracker: file extensions; set, an item with an attachment of another type is never taken; empty allows all
+  # jobs:
+  #   custom: [ { id: sweep, cron: "0 0 7 * * MON-FRI", prompt: sweep.md, tools: [] } ]
   # notifications:
   #   channels:
   #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # the variable's NAME

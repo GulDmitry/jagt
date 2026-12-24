@@ -12,9 +12,6 @@ import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
-import dev.jagt.orchestrator.job.tracker.event.TrackerPostJob;
-import dev.jagt.orchestrator.job.tracker.event.TrackerPosts;
-import dev.jagt.orchestrator.job.tracker.event.TrackerWriter;
 import dev.jagt.orchestrator.notify.ChannelPosts;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -64,7 +61,7 @@ final class FaultJobModel {
             new TrackerClose(ports.getTickets(), ports.getWorkflow(), ports.getWorktrees()),
             ports.getCommands(),
             clock),
-        new TrackerPostJob(new TrackerPosts(state, mock(TrackerWriter.class))),
+        new FaultOutwardModel(root).build(state),
         new PointSweep(pointWatch().withRoot(root).build(state, sink)),
         autoReviewScheduler()
             .build(

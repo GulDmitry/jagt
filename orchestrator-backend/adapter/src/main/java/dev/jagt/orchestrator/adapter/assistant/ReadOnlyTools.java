@@ -177,9 +177,12 @@ class ReadOnlyTools {
 
   /**
    * The read-shaped tools of every server this kind of call loads, and the human's own list beside
-   * them.
+   * them; a custom job's call is allowed only the tools its own entry lists.
    */
   List<String> allowed(AssistantCallKind kind) {
+    if (kind == AssistantCallKind.CUSTOM_JOB) {
+      return List.of();
+    }
     String pinned = assistant.mcpConfigFor(kind);
     List<String> servers = pinned.isBlank() ? mcp.servers().orElse(List.of()) : declared(pinned);
     return Stream.concat(
