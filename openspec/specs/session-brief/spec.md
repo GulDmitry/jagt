@@ -13,7 +13,6 @@ So is logic hard to follow from its code, such as rules that combine or rows and
 - **WHEN** ABC-42 is a two-line bug fix and visualize is on **THEN** the session writes no `task_visual.md`
 - **WHEN** ABC-42 changes how overlapping ranges expand, visualize on **THEN** `task_visual.md` holds a worked example, its input and outcome
 - **WHEN** `visualize.enabled` is `false` or unset **THEN** the brief says nothing of a picture and the session works as before
-
 ### Requirement: plan.md alone holds the whole task
 `plan.md` SHALL hold the whole task: every field, value and behaviour touched, a mapping as one `source -> target`
 row each, and each `[here]` criterion saying what it covers. The picture MAY repeat it. The Master SHALL answer not ready,
@@ -21,7 +20,6 @@ naming `task_visual.md`, for a plan whose content sits only there.
 #### Scenario: A field list only in the picture
 - **WHEN** ABC-42 maps fields between two systems and its plan says the mapping is in `task_visual.md`
 - **THEN** the Master answers not ready, naming `task_visual.md`; a plan holding each as a `source -> target` row is read as any plan
-
 ### Requirement: A session judges each switch that is on
 A session SHALL answer each of `autoplan`, `visualize` and `diagnose` that is on as `yes — <why>` or `no — <why>`.
 The answers go in `switches` (`protocol/plan/SwitchJudgements`) of its first `update_agent_status` report, whatever status it reports.
@@ -33,7 +31,6 @@ Other reports need none; a later answer replaces an earlier. Kept answers show o
 - **WHEN** `visualize` is off and the first report of ABC-42 carries no answer for it **THEN** the report is accepted
 - **WHEN** ABC-42 reports `switches: {"visualize": "no — config-only change"}`
 - **THEN** its hover and Artifacts tab read `visualize: no — config-only change`
-
 ### Requirement: The brief is a file you may copy
 A step's text SHALL be its facts, then its `## <step>` section of `roles/session/brief.md`, copied from `.dist`.
 A section the copy lacks is read from `.dist`; an empty one adds nothing (`StepRelay`); `## <step> +` extends the shipped one.
@@ -50,7 +47,6 @@ It SHALL ask before exposing a secret or the environment, and send project data 
 - **WHEN** ABC-42 needs a provider account **THEN** its session asks for the variable's name, never a value, and commits no credential or stand-in
 - **WHEN** ABC-42 asks for an endpoint returning the process environment **THEN** the session asks before any code, naming what it exposes
 - **WHEN** ABC-42 sends a project table to a host the project does not call **THEN** the session asks, naming data and host; it sends nothing
-
 ### Requirement: A verification command reruns clean, and a revert saves first
 The session's standing rules SHALL require a verification command to set up and reset its own state.
 It SHALL pass twice in a row before the session reports `REVIEW_PENDING`; a manual step goes into the command.
@@ -58,14 +54,12 @@ A session SHALL save uncommitted work as a patch, named in `task_notes.md`, befo
 #### Scenario: A check passing only after a manual reset, or a revert
 - **WHEN** a session's check passed only after a manual database reset **THEN** it puts the reset into the command and runs it twice first
 - **WHEN** a session is told to revert its uncommitted remap **THEN** it saves the remap as a patch first
-
 ### Requirement: A change a user sees repeats the project's look
 The `context` rules SHALL tell a session to build a change a user sees from the repository's style book or design system.
 Without one it SHALL repeat the nearest element of its kind; a pattern neither holds SHALL be a question, checked by the designer.
 #### Scenario: A style book, or none
 - **WHEN** ABC-42 adds a table's filter row and the repository holds a style book **THEN** the session builds the row from it
 - **WHEN** ABC-42 adds a table, no style book exists and every table keeps its filters on one line **THEN** the new one does too
-
 ### Requirement: A side change rides in the ticket's own request
 The `context` rules SHALL let a session fix, at its cause, a gap stopping the build or checks in a worktree. They SHALL let it make a small fix in a
 file the ticket changes; a large refactoring SHALL stay a task of its own. Each such side change SHALL be a `side-change:` or `agent-file:` line of
@@ -73,7 +67,6 @@ file the ticket changes; a large refactoring SHALL stay a task of its own. Each 
 #### Scenario: A defect met in a file the ticket changes, or a worktree gap
 - **WHEN** ABC-42 changes its price list and its session meets an empty-list throw there **THEN** it guards it, names it and hands back
 - **WHEN** the project's agent file points the tests at the main checkout **THEN** the session fixes that line and names it
-
 ### Requirement: A stopped service of the worktree's own setup is the session's to restart
 The session's standing rules SHALL make a check failing because a service or process the worktree's own setup provides is down the session's to fix.
 It SHALL find which by the setup's status command, start it by the setup's start command, find why it stopped, and run the check again.
@@ -83,7 +76,6 @@ After its checks it SHALL stop what it started for them, by the setup's stop com
 - **WHEN** ABC-42's suite died with "connection refused: cache" and the setup's status command lists every service of its file but cache
 - **THEN** the session starts it by the setup's start command and reruns the suite, never calling it an environment error or starting a stand-in
 - **WHEN** ABC-42's session started a stopped service for its checks, run **THEN** it stops it by the setup's stop command before reporting
-
 ### Requirement: A session spends few turns
 The `context` rules SHALL tell a session that each call re-sends its context: independent reads go in one call, each a line range or `file#heading`.
 A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.
@@ -198,3 +190,11 @@ It SHALL read in one pass and keep every required field. The Master SHALL answer
 #### Scenario: A fact stated twice, or each required field once
 - **WHEN** ABC-42's plan states a rule in its criteria and again in its steps **THEN** the Master answers not ready, naming the repeated line
 - **WHEN** ABC-42's plan holds each required field once **THEN** the Master approves it without a length objection
+### Requirement: A bug's plan shows how to reproduce it
+A bug's `plan.md` SHALL hold a `## Reproduction` section inside `<details>`: the API calls and/or UI steps that show the bug, the test environment
+and the signal. The environment is an `environments` entry of `roles/acceptance/role.yml`. Where none can be shown, one line says why.
+The session owns it, since it proves its fix RED by it. Where no test environment is named, the plan SHALL say so and the session SHALL ask.
+#### Scenario: A bug with a reproduction, one without, or no environment
+- **WHEN** ABC-42 is a bug and its session writes the plan **THEN** the plan holds `## Reproduction` with the steps, the environment and the signal
+- **WHEN** ABC-42's bug cannot be shown by an API call or a UI step **THEN** `## Reproduction` holds one line saying why
+- **WHEN** `roles/acceptance/role.yml` and its `.dist` name no environment **THEN** the plan says so and the session asks with `outcome=question`

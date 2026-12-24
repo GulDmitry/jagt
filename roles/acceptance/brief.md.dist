@@ -27,6 +27,7 @@ WHEN/THEN scenarios under `{workspace.scenarios}/`, reusable steps under `{works
 - A scan or probe step is first checked against a case known to pass.
 - A role `{workspace.index}` routes (how to sign in as it) is reached by that route, never substituted.
 - A flow may click and create data on a listed environment alone; it reads its login from the workspace's `.env`.
+- Where your input names a bug's reproduction flow path: run that same flow and expect it to pass; a failure is the row not met.
 Your report names every flow you wrote or changed. With no workspace named, you write nothing.
 The workspace never changes what a row waits on: an environment that does not answer is `waitingOn`, whatever the workspace holds.
 

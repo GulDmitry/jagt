@@ -13,6 +13,7 @@ orchestrator:
       # baseByMarker: {hotfix: origin/production}   # projects
       # approvedDesign: "design-approved"      # projects
       # requiredChecks: []                     # projects
+      # reproduce: true                        # projects
   platform: linux                              # platform
   codeHost: none                               # codeHost: github or gitlab need `gh` or `glab` in your image
   codeHostMcpServer: ""                        # codeHost: the name `claude mcp list` gives your code host's connector; blank judges none

@@ -27,15 +27,24 @@ public class MessageContexts {
   private final ShipModes shipModes;
 
   public MessageContext contextFor(String taskId) {
-    return new MessageContext(
-            known(taskId),
-            stateService
-                .task(taskId)
-                .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
-                .isPresent(),
-            List.copyOf(configService.load().projects().keySet()))
-        .withJagtOpensRequest(
-            stateService.task(taskId).filter(shipModes::jagtShipsAll).isPresent());
+    ConfigFile config = configService.load();
+    MessageContext context =
+        new MessageContext(
+                known(taskId),
+                stateService
+                    .task(taskId)
+                    .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
+                    .isPresent(),
+                List.copyOf(config.projects().keySet()))
+            .withJagtOpensRequest(
+                stateService.task(taskId).filter(shipModes::jagtShipsAll).isPresent());
+    return reproduces(config, taskId) ? context : context.refusingReproduction();
+  }
+
+  private boolean reproduces(ConfigFile config, String taskId) {
+    return known(taskId).stream()
+        .map(config.projects()::get)
+        .anyMatch(project -> project != null && project.setup().reproduces());
   }
 
   private Optional<String> pictureProblem(Path worktree, ConfigFile config) {

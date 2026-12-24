@@ -42,7 +42,8 @@ class FreshWorktreeTest {
                       List.of(),
                       null,
                       List.of(),
-                      List.of()))
+                      List.of(),
+                      null))
               .build(),
           Path.of("/repo"),
           Path.of("/wt/ABC-42"),
@@ -81,7 +82,7 @@ class FreshWorktreeTest {
             TestProjectConfigBuilder.projectConfig()
                 .withSetup(
                     new ProjectConfig.Setup(
-                        List.of("seed"), 3, List.of(), List.of(), null, List.of(), List.of()))
+                        List.of("seed"), 3, List.of(), List.of(), null, List.of(), List.of(), null))
                 .build(),
             Path.of("/repo"),
             Path.of("/wt/ABC-42"),

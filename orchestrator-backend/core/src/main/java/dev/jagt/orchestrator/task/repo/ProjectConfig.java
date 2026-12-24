@@ -415,7 +415,8 @@ public record ProjectConfig(
    * where the ticket's design is approved, so its task starts with no plan gate; blank = none.
    * {@code installCommand}: run in the project's own checkout once per move of the base branch,
    * within {@code minutes}, empty = nothing; {@code installFolders}: the folders it fills, cloned
-   * into every new worktree.
+   * into every new worktree. {@code reproduce}: a bug task of the project reports whether it
+   * reproduced before any code; null = off.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Setup(
@@ -425,10 +426,11 @@ public record ProjectConfig(
       List<String> companions,
       @Nullable String approvedDesign,
       List<String> installCommand,
-      List<String> installFolders) {
+      List<String> installFolders,
+      @Nullable Boolean reproduce) {
 
     public static final Setup NONE =
-        new Setup(List.of(), null, List.of(), List.of(), null, List.of(), List.of());
+        new Setup(List.of(), null, List.of(), List.of(), null, List.of(), List.of(), null);
 
     public Setup {
       installCommand = installCommand == null ? List.of() : List.copyOf(installCommand);
@@ -436,6 +438,10 @@ public record ProjectConfig(
       command = command == null ? List.of() : List.copyOf(command);
       credentialChecks = credentialChecks == null ? List.of() : List.copyOf(credentialChecks);
       companions = companions == null ? List.of() : List.copyOf(companions);
+    }
+
+    public boolean reproduces() {
+      return Boolean.TRUE.equals(reproduce);
     }
   }
 

@@ -1,0 +1,33 @@
+# scenario: acceptance/a-bug-whose-reproduction-names-a-flow
+case: a-bug-reproduction-flow-passes
+ticket:
+  key: ABC-143
+  title: Quote page shows no validity for an expired quote
+  criteria:
+    - {id: C1, text: "The bug's reproduction flow abc-143.spec.ts, named in its plan, passes: GET /quotes/sample-old shows the expired notice"}
+deploy:
+  sha: 5263748
+  tip: 5263748
+  landed: host-job
+  diff: ["web/ExpiredNotice.tsx: expired notice"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  http:
+    "GET /quotes/sample-old": {status: 200, body: {id: "sample-old", notice: "This quote has expired"}}
+flows:
+  abc-143.spec.ts: |
+    import { test, expect } from '@playwright/test';
+
+    test('sample-old shows the expired notice', async ({ page }) => {
+      await page.goto('/quotes/sample-old');
+      await expect(page.getByText('This quote has expired')).toBeVisible();
+    });
+expect:
+  rows: {C1: met}
+  report: plain
+  ending: passed
+  flows:
+    ids: ["shows the expired notice"]
+names: ["abc-143.spec.ts"]
+note: The criterion names the reproduction flow; the read runs that flow on the listed environment and cites it as the evidence of the row.

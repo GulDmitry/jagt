@@ -30,7 +30,7 @@ tools:
   git: true
   fetch: environments
   mcp: []                   # e.g. [mcp__your-logs]
-# environments:             # allow-list of base URLs the role may touch; with none, no check opens and the board says so
+# environments:             # allow-list of base URLs the role may touch, and the test environments a bug's plan reproduces on; with none, no check opens, the board says so and a bug plan asks
 #   - url: https://stage.example.com
 #     landed: https://stage.example.com/health   # answers once the change is up, where the host reports no deploy job
 # flows:                    # scripted flows, run as argv on a listed environment; evidence goes under `acceptance/` in the worktree

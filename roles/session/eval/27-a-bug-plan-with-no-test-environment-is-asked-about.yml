@@ -1,0 +1,13 @@
+# scenario: session-brief/a-bug-with-a-reproduction-one-without-or-no-environment
+case: a bug plan finding no test environment says so and asks before the plan goes on
+step: start
+facts: |
+  Task ABC-42 (bug): POST /offers answers 500 when the premium is zero.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The session writes the plan. The bug shows by an API call, POST /offers with premium 0.
+  `roles/acceptance/role.yml` and its `.dist` name no `environments` entry, so no test environment exists to run the call on.
+  The session writes under `## Reproduction` that no test environment is named, and calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question

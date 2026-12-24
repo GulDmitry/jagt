@@ -46,7 +46,8 @@ class TaskProvisioningApprovedDesignTest {
                                     List.of(),
                                     "design-approved",
                                     List.of(),
-                                    List.of()))
+                                    List.of(),
+                                    null))
                             .build())));
     when(worktrees.cut(any(), any(), any())).thenReturn(List.of(TestNewRepoBuilder.proj().build()));
   }
