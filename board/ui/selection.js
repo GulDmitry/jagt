@@ -1,8 +1,6 @@
 import * as rolelog from "./rolelog.js";
 import { nextRequiredTarget, current as pick, stepTarget } from "./cursor.js";
 
-/** @typedef {import("../core/store.js").Task} Task */
-
 /** @type {{ chosen: string | null, linked: string | null, opened: boolean }} */
 const state = {
   chosen: null,

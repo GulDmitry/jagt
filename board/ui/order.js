@@ -1,7 +1,5 @@
 import { byAlias } from "./aliasorder.js";
 
-/** @typedef {import("../core/store.js").Task} Task */
-
 const state = {
   byAlias: false,
 };

@@ -1,5 +1,3 @@
-/** @typedef {import("../core/store.js").Task} Task */
-
 /** @param {Task} task @param {string} needle */
 const matches = (task, needle) =>
   [task.alias, task.id, task.title].some((field) =>

@@ -19,7 +19,8 @@ export const logSection = html`<section aria-label="Role log">
       "10:02:11 INFO review started task=ABC-42",
       "10:04:37 WARN request unreadable url=https://code.example/mr/1",
       "  retry at 10:05",
-    ]}/></${State}>
-    <${State} name="a role's log with nothing yet"><${RoleLog} role="reviewer" lines=${[]}/></${State}>
+    ]} filter=""/></${State}>
+    <${State} name="a role's log with nothing yet"><${RoleLog} role="reviewer" lines=${[]} filter=""/></${State}>
+    <${State} name="a role's log whose filter matches no entry"><${RoleLog} role="reviewer" lines=${[]} filter="ABC-99"/></${State}>
   </main>
 </section>`;

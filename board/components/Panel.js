@@ -5,7 +5,6 @@ import { Session } from "./Session.js";
 import { t } from "../core/i18n.js";
 
 /**
- * @typedef {import("./Pane.js").CardTask} CardTask
  * @typedef {import("./Pane.js").PaneCard} PaneCard
  * @typedef {import("./Pane.js").Reading} Reading
  * @typedef {import("./Pane.js").Shown} Shown
