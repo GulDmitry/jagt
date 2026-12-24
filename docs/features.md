@@ -157,6 +157,8 @@
   [spec](../openspec/specs/session-brief/spec.md#requirement-diagnose-finds-a-bugs-cause-from-facts-before-code)
 - **Switch judgements** — A session says yes or no, with why, to each switch that is on, and the board shows it.
   [spec](../openspec/specs/session-brief/spec.md#requirement-a-session-judges-each-switch-that-is-on)
+- **Parallel slices** — A session runs independent slices of a plan in different worktrees as parallel sub-agents, each given its slice only.
+  [spec](../openspec/specs/session-brief/spec.md#requirement-a-session-spends-few-turns)
 
 ## Spec changes · [spec](../openspec/specs/spec-changes/spec.md) · [principles](../openspec/specs/principles/spec.md)
 - **Spec change and fold** — A hand-back is refused until the task's spec change validates; a ship folds it into the specs in its commit.
