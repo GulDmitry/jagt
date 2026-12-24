@@ -107,6 +107,16 @@ public record FinishedTask(
     return course.history().isEmpty() ? null : course.history().get(0).origin();
   }
 
+  /** The reviewer passed it and you took it back out. */
+  public boolean passedThenReverted() {
+    return passed() && reached(TaskStatus.REVERTED);
+  }
+
+  /** The reviewer failed it and you deployed it anyway. */
+  public boolean failedThenDeployed() {
+    return judged() && !passed() && !asked() && judgedBefore(TaskStatus.DEPLOYED);
+  }
+
   /** Whether the last round judged came back before the task first reached {@code status}. */
   public boolean judgedBefore(TaskStatus status) {
     int judged = -1;

@@ -20,5 +20,9 @@
   Its summary shows in the job's row, and tells you through the `custom-job` point when the answer says notify.
   Key: `orchestrator.jobs.custom`.
   [spec](../../openspec/specs/unattended-work/spec.md#requirement-a-custom-job-is-four-keys-in-jagtyml)
+- **Refine role** — Off by default.
+  [spec](../../openspec/specs/refine/spec.md)
+  [spec](../../openspec/specs/refine-requests/spec.md)
+  [spec](../../openspec/specs/refine-change/spec.md)
 - **Labels on its requests** — `requestLabels` names the labels jagt sets when it opens a request, merges one unasked of change or stops its task.
   [spec](../../openspec/specs/git/spec.md#requirement-jagt-labels-the-requests-it-holds-as-the-project-names)

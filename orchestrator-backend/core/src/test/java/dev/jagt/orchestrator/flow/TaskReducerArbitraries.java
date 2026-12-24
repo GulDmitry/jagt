@@ -155,7 +155,7 @@ final class TaskReducerArbitraries {
             Arbitraries.of("t1", "t2")
                 .map(tip ->
                     new HostMove.ChecksRead(
-                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false)),
+                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false, List.of())),
             Arbitraries.just(
                 new HostMove.InfraArmed(
                     InfraRetry.armed(

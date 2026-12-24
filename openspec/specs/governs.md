@@ -114,6 +114,16 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/ReportSections.java` |
 | protocol | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/ReportTemplates.java` |
 | readiness | `contracts/openapi.yaml` |
+| refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/**` |
+| refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/SettingsYaml.java` |
+| refine | `roles/refine/**` |
+| refine-change | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/change/**` |
+| refine-change | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/ReplayCheckouts.java` |
+| refine-requests | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/RequestProposer.java` |
+| refine-requests | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/RequestSettling.java` |
+| refine-requests | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/ProposalRequests.java` |
+| refine-requests | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/ProposalDrafts.java` |
+| refine-requests | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/proposal/DecisionRecords.java` |
 | release-artifacts | `roles/session/brief.md.dist` |
 | repo-attach | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | repo-attach | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/repo/*` |

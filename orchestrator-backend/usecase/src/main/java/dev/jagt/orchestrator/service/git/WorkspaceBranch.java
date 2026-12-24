@@ -11,6 +11,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -39,35 +42,62 @@ final class WorkspaceBranch {
       String message,
       Path checkout,
       boolean fromBranch) {
-    Remote remote = project.gitRemote();
-    String base = project.baseBranchName();
-    if (branch.equals(base) || branch.equals(remote.branchOf(project.deployBranch()))) {
-      throw new PortFailure(branch + " is the base or the deploy branch of " + projectKey);
-    }
     Path repository = Path.of(project.path());
     Path relative = real(repository).relativize(real(folder));
     return git.locked(
         repository,
-        () -> publishLocked(project, repository, relative, checkout, branch, message, fromBranch));
+        () ->
+            publishLocked(
+                new Target(projectKey, project, branch, message, checkout, fromBranch),
+                () -> files(repository, relative),
+                (cut, names) -> replace(repository, cut, relative, names),
+                relative.toString()));
+  }
+
+  /**
+   * As {@link #publish}, for files given as text by their path in the repository: each is written
+   * over whatever the start holds. A path leaving the repository is refused.
+   */
+  boolean publishFiles(
+      String projectKey,
+      ProjectConfig project,
+      Map<String, String> contents,
+      String branch,
+      String message,
+      Path checkout) {
+    Path repository = Path.of(project.path());
+    GivenFiles given = new GivenFiles(contents);
+    return git.locked(
+        repository,
+        () ->
+            publishLocked(
+                new Target(projectKey, project, branch, message, checkout, true),
+                given::names,
+                (cut, _) -> given.writeInto(cut),
+                "."));
   }
 
   private boolean publishLocked(
-      ProjectConfig project,
-      Path repository,
-      Path relative,
-      Path checkout,
-      String branch,
-      String message,
-      boolean fromBranch) {
+      Target target,
+      Supplier<List<String>> files,
+      BiConsumer<Path, List<String>> fill,
+      String pathspec) {
+    ProjectConfig project = target.project();
+    String branch = target.branch();
+    Path checkout = target.checkout();
     Remote remote = project.gitRemote();
     String base = project.baseBranchName();
+    if (branch.equals(base) || branch.equals(remote.branchOf(project.deployBranch()))) {
+      throw new PortFailure(branch + " is the base or the deploy branch of " + target.projectKey());
+    }
+    Path repository = Path.of(project.path());
     git.fetchPruning(remote, repository).expectSuccess("git fetch in " + repository);
-    List<String> files = files(repository, relative);
+    List<String> names = files.get();
     removal.clearWorktreePath(repository, checkout);
     try {
-      cut(repository, checkout, start(repository, remote, branch, base, fromBranch));
-      replace(repository, checkout, relative, files);
-      commit(checkout, relative, message);
+      cut(repository, checkout, start(repository, remote, branch, base, target.fromBranch()));
+      fill.accept(checkout, names);
+      commit(checkout, pathspec, target.message());
       boolean carries = differs(checkout, remote.track(base));
       if (carries) {
         git.run(checkout, List.of("git", "push", remote.pushTarget(), "HEAD:refs/heads/" + branch))
@@ -147,8 +177,8 @@ final class WorkspaceBranch {
     }
   }
 
-  private void commit(Path checkout, Path relative, String message) {
-    git.run(checkout, List.of("git", "add", "-A", "--", relative.toString()))
+  private void commit(Path checkout, String pathspec, String message) {
+    git.run(checkout, List.of("git", "add", "-A", "--", pathspec))
         .expectSuccess("git add in " + checkout);
     if (git.run(checkout, List.of("git", "diff", "--cached", "--quiet")).exitCode() != 0) {
       git.run(checkout, List.of("git", "commit", "-q", "-m", message))
@@ -171,4 +201,13 @@ final class WorkspaceBranch {
       throw new UncheckedIOException("cannot resolve " + path, e);
     }
   }
+
+  /** Where a publication goes: the project's branch, cut in {@code checkout}. */
+  private record Target(
+      String projectKey,
+      ProjectConfig project,
+      String branch,
+      String message,
+      Path checkout,
+      boolean fromBranch) {}
 }

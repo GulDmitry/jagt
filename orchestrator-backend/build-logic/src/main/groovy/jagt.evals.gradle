@@ -1,5 +1,6 @@
 // One harness per kind of role, each over `roles/<id>/eval/*.yml`: a checker reads its brief against deploys, the
-// arbiter against rounds, triage against stops, the code reviewer against diffs, the session against the turns of its steps. -Prole=<id> picks the role; -ProleBrief and -ProleModel read another brief or
+// arbiter against rounds, triage against stops, the code reviewer against diffs, the session against the turns of its steps,
+// refine against the classes whose change it writes. -Prole=<id> picks the role; -ProleBrief and -ProleModel read another brief or
 // model against the same cases, to compare cost. -ProleCli=opencode reads at -PopencodeEndpoint on -ProleModel,
 // keyed by the variable -PopencodeApiKeyEnv names.
 def evalRole = (project.findProperty('role') ?: 'acceptance').toString()
@@ -7,8 +8,9 @@ def evalIsArbiter = evalRole == 'master'
 def evalIsTriage = evalRole == 'triage'
 def evalIsReviewer = evalRole == 'code-reviewer'
 def evalIsSession = evalRole == 'session'
+def evalIsRefine = evalRole == 'refine'
 def evalSet = evalIsArbiter ? sourceSets.masterEval : evalIsTriage ? sourceSets.triageEval
-        : evalIsReviewer || evalIsSession ? sourceSets.roleReadEval : sourceSets.acceptanceEval
+        : evalIsReviewer || evalIsSession || evalIsRefine ? sourceSets.roleReadEval : sourceSets.acceptanceEval
 def evalCli = (project.findProperty('roleCli') ?: 'claude').toString()
 def evalOnOpenCode = evalCli == 'opencode'
 tasks.register('roleEval', Test) {
@@ -18,10 +20,10 @@ tasks.register('roleEval', Test) {
     classpath = evalSet.runtimeClasspath
     useJUnitPlatform()
     String harness = evalIsArbiter ? 'master' : evalIsTriage ? 'triage' : evalIsReviewer ? 'codeReview'
-            : evalIsSession ? 'session' : 'acceptance'
+            : evalIsSession ? 'session' : evalIsRefine ? 'refine' : 'acceptance'
     String testClass = evalIsArbiter ? 'MasterVerdictEvalShard' : 'AcceptanceVerdictEvalShard'
     // A review is one task per tick, so cases go in parallel only across JVMs: one per shard class, each a full context.
-    int shards = evalIsTriage || evalIsReviewer || evalIsSession ? 1 : (project.findProperty('evalShards') ?: (evalIsArbiter ? '6' : '3')) as int
+    int shards = evalIsTriage || evalIsReviewer || evalIsSession || evalIsRefine ? 1 : (project.findProperty('evalShards') ?: (evalIsArbiter ? '6' : '3')) as int
     if (shards < 1 || shards > 6) {
         throw new GradleException("-PevalShards ${shards} must be between 1 and 6, the shard classes there are.")
     }
@@ -42,6 +44,8 @@ tasks.register('roleEval', Test) {
             includeTestsMatching '*CodeReviewEvalTest'
         } else if (evalIsSession) {
             includeTestsMatching '*SessionTurnEvalTest'
+        } else if (evalIsRefine) {
+            includeTestsMatching '*RefineChangeEvalTest'
         } else {
             (0..<shards).each { includeTestsMatching "*${testClass}${it}Test" }
         }
@@ -100,7 +104,7 @@ tasks.register('roleEval', Test) {
     // Gated on CAPABILITY, and it names what is missing rather than failing every case on it.
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = []
-        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
+        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession || evalIsRefine ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
             if (dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
@@ -189,7 +193,7 @@ tasks.named('promptEval') {
 // `acceptanceEval` is a new stats key: the trend recorded as `qaEval` does not carry over.
 tasks.named('roleEval') {
     systemProperty 'eval.suite', evalIsArbiter ? 'masterEval' : evalIsTriage ? 'triageEval' : evalIsReviewer ? 'codeReviewEval'
-            : evalIsSession ? 'sessionEval' : 'acceptanceEval'
+            : evalIsSession ? 'sessionEval' : evalIsRefine ? 'refineEval' : 'acceptanceEval'
     systemProperty 'eval.stats', file('eval-stats.jsonl').absolutePath
     systemProperty 'eval.model', (evalOnOpenCode ? 'opencode/' : '') + (project.findProperty('roleModel') ?: 'default')
     systemProperty 'eval.brief.file', project.findProperty('roleBrief')

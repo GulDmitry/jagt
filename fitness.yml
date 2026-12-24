@@ -77,7 +77,7 @@ technical:
       ci-jobs: { fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
-      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 64, decision: "0334" }
+      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 65, decision: "0337" }
       thread-starts: { fitness: ThreadStartsFitness, governs: count, max: 18, decision: "0268", hint: "a thread or an executor is started in a job or in a class holding an @EventListener, never beside them; the floor only falls" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
       public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }
@@ -94,7 +94,7 @@ technical:
       agent-settings-are-a-tree: { engine: scan, glob: "adapter/src/main/java/dev/jagt/orchestrator/adapter/agent/**/Claude*.java", per: line, regex: "\\.formatted\\(|\\+ quoted\\(", governs: count, max: 0, hint: "the agent CLI's settings file is built as one ObjectNode and serialised once, never spliced as JSON text" }
       adapter-builds-no-http-client: { engine: scan, glob: "adapter/src/main/java/**/*.java", per: line, regex: "HttpClient\\.new", governs: count, max: 0, hint: "an adapter takes the httpClient bean through its constructor; its connect timeout is stated once, where RuntimeWiring defines the bean" }
       json-mapper-built-inline: { engine: scan, set: main, per: line, regex: "new JsonMapper\\(\\)", governs: count, max: 33, hint: "a mapper is injected or a static builder-made constant; the floor only falls" }
-      silent-catches: { fitness: SilentCatchFitness, governs: count, max: 193, decision: "0250", hint: "a catch logs or rethrows; one that does neither hides its cause; the floor only falls" }
+      silent-catches: { fitness: SilentCatchFitness, governs: count, max: 192, decision: "0250", hint: "a catch logs or rethrows; one that does neither hides its cause; the floor only falls" }
       catch-defaults: { fitness: CatchDefaultsFitness, governs: count, max: 52, decision: "0312", hint: "a catch whose first statement returns a literal, null or an empty value turns could-not-read into nothing-there: return the unread variant with its cause; the floor only falls" }
       patterns-outside-readers: { engine: scan, glob: "usecase/src/main/java/**/*.java", except: "usecase/src/main/java/dev/jagt/orchestrator/service/git/**,usecase/src/main/java/dev/jagt/orchestrator/config/source/**", per: line, regex: "\\bPattern\\.compile\\(", governs: count, max: 66, decision: "0312", hint: "text from outside is parsed once, by the reader owning its source (service/git, config/source, a driver, a protocol parser); a use case past it takes a record, an enum or an id; the floor only falls" }
       status-predicate-aliases: { fitness: StatusPredicateAliasesFitness, governs: count, max: 0, hint: "two FlowRules status predicates accepting the same statuses are one: keep the better-named, move every caller, delete the other" }
@@ -108,9 +108,9 @@ technical:
       inline-dependency-versions: { engine: scan, set: tracked, glob: "../**/*.gradle", per: line, regex: "['\"][\\w.-]+:[\\w.-]+:\\d[^'\"$]*['\"]|\\bid\\s+['\"][^'\"]+['\"]\\s+version\\b|(?:toolVersion|pitestVersion|junit5PluginVersion)\\s*=\\s*['\"]\\d|googleJavaFormat\\(['\"]\\d", governs: count, max: 0, hint: "a build version lives in gradle/libs.versions.toml and a build file reads it as libs.<alias>, alias(libs.plugins.<alias>) or libs.versions.<name>.get()" }
       inline-dependency-version-properties: { engine: scan, set: tracked, glob: "../**/gradle.properties", per: line, regex: "^\\s*\\w+Version\\s*=", governs: count, max: 0, hint: "a dependency or tool version lives in gradle/libs.versions.toml, never as a Gradle property" }
       jackson-v3-imports: { engine: scan, set: tracked, glob: "../**/*.java", per: line, regex: "com\\.fasterxml\\.jackson\\.(?:databind|core|dataformat|datatype)\\b", governs: count, max: 0, hint: "Jackson v3 is tools.jackson.*; only the annotations stay com.fasterxml.jackson.annotation (AGENTS.md Code)" }
-      roles: { engine: scan, glob: "../roles/*", kind: directory, per: name, governs: count, max: 5, decision: "0231" }
+      roles: { engine: scan, glob: "../roles/*", kind: directory, per: name, governs: count, max: 6, decision: "0337" }
       legacy-readers: { engine: scan, glob: "core/src/main/java/dev/jagt/orchestrator/task/{Legacy*,*Migration}.java", per: file, governs: count, max: 0, decision: "0277", hint: "a reader of an old state shape is deleted at the first minor after the release that stopped writing it; the count only falls" }
-      spec-capabilities: { engine: scan, glob: "../openspec/specs/*", kind: directory, per: name, governs: count, max: 59, decision: "0276" }
+      spec-capabilities: { engine: scan, glob: "../openspec/specs/*", kind: directory, per: name, governs: count, max: 62, decision: "0349" }
       decision-lines: { engine: scan, glob: "../docs/decisions/????-*.md", per: file, measure: lines, governs: size, max: 50 }
       rule-lines: { engine: scan, glob: "../docs/rules/*.md", per: file, measure: lines, governs: size, max: 100 }
       # each exception ends when its class is cut to 1000 lines or less, at a cut of its own
@@ -204,7 +204,7 @@ technical:
       test-naming: { fitness: NamingFitness, governs: count, max: 0 }
       log-capture: { fitness: LogCaptureFitness, governs: class-dependency, max: 0 }
       scenario-tags-name-a-scenario: { fitness: ScenarioTagsFitness, governs: count, max: 0, decision: "0321", hint: "a test marker (@Tag(\"scenario:<id>\"), // scenario: <id>, # scenario: <id>) names a scenario some spec holds: <capability>/<slug of the title>" }
-      unpinned-scenarios: { fitness: UnpinnedScenariosFitness, governs: count, max: 1423, decision: "0321", hint: "a spec scenario a test names by its marker is pinned; the count of those no test names only falls, so a new scenario ships with its test" }
+      unpinned-scenarios: { fitness: UnpinnedScenariosFitness, governs: count, max: 1422, decision: "0321", hint: "a spec scenario a test names by its marker is pinned; the count of those no test names only falls, so a new scenario ships with its test" }
       fixed-bug-case: { fitness: FixedBugCaseFitness, governs: count, max: 0, hint: "a Defect-family commit carries Case: new|existing|none; main code needs an openspec file or Case: existing; Kind, Holds, Prevents too (docs/defect-investigation.md)" }
       master-rules-are-fields: { fitness: MasterRulesFitness, governs: count, max: 13, decision: "0314", hint: "a line of roles/master/brief.md.dist or cases.md.dist with must, never, always or only names its Judgement field or press id in backticks, or is advice with no outcome (docs/decisions/0314); the count only falls, to 0" }
       spec-edited-by-change: { fitness: SpecEditByChangeFitness, governs: count, max: 0, hint: "a commit editing a spec body under openspec/specs carries its archived change; a Purpose edit needs none; a size limit is met inside a delta (openspec/specs/spec-changes)" }

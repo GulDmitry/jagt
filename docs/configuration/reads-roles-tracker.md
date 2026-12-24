@@ -63,6 +63,10 @@ orchestrator:
       enabled: true         # on by default, idle while no code host is chosen (`codeHost`); false turns it off.
                             # Where it posts and the largest diff it reads: copy roles/code-reviewer/review.yml.dist to review.yml
 
+    refine:                 # collects what the records say since its last run, for fixes to classes that recur; proposes a decision record, a check or a rule as a request, merging none
+      enabled: false        # off: nothing is read; on: one collection per `schedule.intervalHours`
+                            # Its project, interval, threshold, homes and replay command: copy roles/refine/refine.yml.dist to refine.yml
+
     triage:                 # reads each stop once, read-only: who looped, its defect family, whether a lift looks safe
       enabled: false        # off: a stop carries no triage line on its hover; on: one read per stop, charged as the Master's
       # model: haiku        # the model of the read; blank inherits the agent CLI's

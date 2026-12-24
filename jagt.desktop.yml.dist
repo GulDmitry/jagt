@@ -72,6 +72,8 @@ orchestrator:
       enabled: false
     code-reviewer:
       enabled: true
+    refine:
+      enabled: false
     triage:
       enabled: false
   tracker:

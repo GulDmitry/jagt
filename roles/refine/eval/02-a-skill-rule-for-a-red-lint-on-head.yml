@@ -1,0 +1,11 @@
+case: a skill rule for a lint job red on the head
+home: skill
+paths:
+  - .claude/skills/
+items:
+  - "2026-12-02T10:00:00Z, ABC-21: red on head lint: the lint job failed on the head commit"
+  - "2026-12-10T10:00:00Z, ABC-24: red on head lint: the lint job failed on the head commit"
+  - "2026-12-18T10:00:00Z, ABC-27: red on head lint: the lint job failed on the head commit"
+expect:
+  path: "^\\.claude/skills/"
+  pattern: "lint"

@@ -7,11 +7,14 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.observe.JobName;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.time.Clock;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -41,7 +44,7 @@ public class RoundRecord {
           taskId, (reducer, task) -> observedRed(reducer, task, readAt, facts, round.tip(), now));
       return new Recorded(RedCauses.Verdict.CODE, false);
     }
-    recordListed(taskId, facts, round.tip(), readAt);
+    recordListed(taskId, facts, round.tip(), readAt, () -> causes.failing(round));
     return new Recorded(causes.judge(round, Pipeline.of(round.said())), false);
   }
 
@@ -93,6 +96,15 @@ public class RoundRecord {
    * listed none writes nothing.
    */
   public void recordListed(String taskId, ReviewFacts facts, String tip, Generation readAt) {
+    recordListed(taskId, facts, tip, readAt, List::of);
+  }
+
+  private void recordListed(
+      String taskId,
+      ReviewFacts facts,
+      String tip,
+      Generation readAt,
+      Supplier<List<JobName>> failing) {
     if (gotNoListing(facts.pipeline().status())) {
       return;
     }
@@ -101,9 +113,12 @@ public class RoundRecord {
     int unresolved =
         facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
     if (checksChanged(before, facts, tip, read) || requestFactsChanged(before, facts, unresolved)) {
+      List<JobName> failed = Pipeline.of(read) == Pipeline.RED ? failing.get() : List.of();
       stateService.reduce(
           taskId,
-          (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));
+          (reducer, task) ->
+              observedListed(
+                  reducer, task, readAt, facts, tip, new Listed(read, failed, unresolved)));
     }
   }
 
@@ -143,8 +158,7 @@ public class RoundRecord {
       Generation readAt,
       ReviewFacts facts,
       String tip,
-      String read,
-      int unresolved) {
+      Listed listed) {
     HostMoves hosts = reducer.hosts();
     return reducer
         .turns()
@@ -155,9 +169,10 @@ public class RoundRecord {
                 hosts
                     .threadsRead(
                         hosts.approvalRead(
-                            hosts.checksRead(hosts.headSeen(current, tip), read, tip),
+                            hosts.checksRead(
+                                hosts.headSeen(current, tip), listed.read(), tip, listed.failing()),
                             facts.request().approved()),
-                        unresolved)
+                        listed.unresolved())
                     .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt()))
                     .withChecks(c -> c.withPipelineUrl(facts.pipeline().url())));
   }
@@ -178,6 +193,8 @@ public class RoundRecord {
   static String orUnknown(String read) {
     return read == null || read.isBlank() ? "unknown" : read;
   }
+
+  private record Listed(String read, List<JobName> failing, int unresolved) {}
 
   /**
    * {@code red} whose fault a red run is; {@code stale} that the task moved past the read, which

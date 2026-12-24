@@ -16,7 +16,6 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -157,21 +156,7 @@ class MasterCommandTest {
   }
 
   @Nested
-  class MasterLessonsAndCost {
-    @Test
-    void offersLessonForTheTaskYouRevertedAfterItPassed() {
-      seen = new MasterRecord.Seen(1, 1, 0, 0, 1, 0);
-      when(record.latestDisagreement())
-          .thenReturn(Optional.of(new MasterRecord.Disagreement("ABC-42", true)));
-
-      String report = command.run("");
-
-      assertThat(report)
-          .contains(
-              "\n  lesson:    ABC-42 passed, then you reverted it — to teach the Master, run"
-                  + " /master-lesson with its master-review.md, what you said and why");
-    }
-
+  class MasterCost {
     @Test
     void totalsWhatTheReviewCostSinceJagtStarted() {
       when(usage.sessionByKind())

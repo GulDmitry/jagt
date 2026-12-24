@@ -146,7 +146,7 @@ class TaskReducerRepoTest {
     @Test
     void newHeadMakesTheChecksReadOnTheOldOneStale() {
       TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
-      TaskState read = HOSTS.checksRead(HOSTS.headSeen(task, "t1"), "failed", "t1");
+      TaskState read = HOSTS.checksRead(HOSTS.headSeen(task, "t1"), "failed", "t1", List.of());
 
       TaskState moved = HOSTS.headSeen(read, "t2");
 

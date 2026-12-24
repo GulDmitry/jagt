@@ -79,12 +79,10 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 
 - `task/`, `flow/` and `port/` depend on no other ring; `protocol/` only on them; `task/` on neither `flow/` nor `port/`, and `port/` not on `flow/`.
 - no two top-level folders depend on each other, either way round.
-- those four import no Spring; Lombok per [0107](docs/decisions/0107-one-lombok-set-core-included.md).
-  Jackson annotations stay: the record **is** the file format.
+- those four import no Spring; Lombok per [0107](docs/decisions/0107-one-lombok-set-core-included.md); Jackson annotations stay (file format).
 - no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), vendor or editor name in a source outside `adapter/`.
 - no ring between the centre and the edge depends on `adapter/`; no ring holds a static mutable field (`static-state`).
-- it proves it read every ring, so a refactor cannot empty it; it cannot see resources and scripts, or the words a host invents.
-- it exempts only `RenamedKeys`, which holds the retired keys by name until the release that drops them.
+- it proves it read every ring, so no refactor empties it; blind to resources, scripts and a host's words; exempts only `RenamedKeys` (retired keys).
 
 ## The flow machine
 
@@ -288,6 +286,10 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/telemetry` | usecase | one event per task state change and per check run, filtered once by the fields `jagt.yml` allow-lists |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
 | `job/stop` | usecase | stop reads |
+| `job/refine` | usecase | the refine role's job, its settings, cursors and run |
+| `job/refine/change` | usecase | a model's change for a check or a rule, and the replay that proves it on a past commit |
+| `job/refine/proposal` | usecase | the classes the role keeps its items under, and the clusters and homes they make due |
+| `job/refine/source` | usecase | each record the refine role reads, as items after a cursor |
 | `job/triage` | usecase | the triage role's job, panel and failure |
 | `job/usage` | usecase | usage-limit alerts, the job reading them, and the stop a limit reset ends |
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
@@ -430,9 +432,8 @@ A partner that cannot move without widening keeps its package whole until its pa
 | support another host, tracker, agent or OS | one adapter behind its port, plus the `@ConditionalOnProperty` value |
 
 - A verb reaches the board from `TaskAction`: `Move.actions()` is legal only, `FlowEngine` refuses the rest, `startup/FlowCheck` one nobody offers.
-- **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
-  before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
-  split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).
+- **The tree shows layers, then features, then kinds**: a new kind is named in [the package map](#the-package-map) before its first class;
+  three classes of one kind get a sub-package; no package holds one class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).
 - `do` and `resume` are named literally only in tier 2: `PaletteContext`'s prompt maps a line onto them, `NaturalLanguageDispatch` runs them.
 
 ## The board is two rings too
@@ -476,7 +477,6 @@ live in `startup/`, the rest at the edge, which can name the key that fixes it. 
   A role refused by its lint is left out and the rest start (`StartupCheck.notes`).
 
 ## The build
-
 Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dependency rule; `module-isolation` pins a module's inside (0211).
 
 | module | holds | sees |

@@ -169,12 +169,6 @@ session told only you open a task. A repository the task lacks is asked for and 
 #### Scenario: The Master's answer holds a `do` line
 - **WHEN** in `act` it answers a session naming `do proj drop the old keys` as a new task **THEN** no task opens; the session does it itself
 
-### Requirement: A disagreement offers a lesson, never applies one
-The `master` report SHALL offer a `master-lesson` run for the latest task you reverted after a pass or deployed after a fail (`MasterRecord`); it
-changes no brief.
-#### Scenario: You reverted what it passed
-- **WHEN** ABC-42 passed and you reverted it **THEN** `master` shows a `lesson:` line: what to paste into `/master-lesson`
-
 ### Requirement: A base-only move keeps the verdict
 `MasterPanel.review` SHALL keep the last verdict, not ready too, while the hand-back keeps the inputs it read: own diff identifier
 (`DiffReads.ownDiffId`), report kind, a digest of human lines, notes and probes, and the ticket's digest, no input while unread. It answers the
