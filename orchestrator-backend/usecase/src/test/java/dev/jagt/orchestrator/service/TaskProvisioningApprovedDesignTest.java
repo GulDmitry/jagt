@@ -40,7 +40,13 @@ class TaskProvisioningApprovedDesignTest {
                         TestProjectConfigBuilder.projectConfig()
                             .withSetup(
                                 new ProjectConfig.Setup(
-                                    List.of(), null, List.of(), List.of(), "design-approved"))
+                                    List.of(),
+                                    null,
+                                    List.of(),
+                                    List.of(),
+                                    "design-approved",
+                                    List.of(),
+                                    List.of()))
                             .build())));
     when(worktrees.cut(any(), any(), any())).thenReturn(List.of(TestNewRepoBuilder.proj().build()));
   }

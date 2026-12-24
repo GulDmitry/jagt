@@ -14,8 +14,7 @@ A message opening a task SHALL carry `mode` `auto` or `plan`, `branchStrategy` `
 - **WHEN** you run `do <project> <what to do…>`
 - **THEN** your words are the instructions; four words at most on what the work changes, a lightest-model reading, name the branch
 - **WHEN** no reading is available **THEN** the task opens all the same, your opening words naming the branch
-- **WHEN** you run `do ABC-42 from <branch>`
-- **THEN** it is cut from that branch and the request targets it ([git](../git/spec.md))
+- **WHEN** you run `do ABC-42 from <branch>` **THEN** it is cut from that branch and the request targets it ([git](../git/spec.md))
 - **WHEN** `baseByMarker` is `{hotfix: origin/production}` and `do` or intake starts ABC-42 labelled `hotfix`
 - **THEN** it is cut from `origin/production` and the request targets it; a task with no such label keeps the project's base
 #### Scenario: Plan before code
@@ -72,8 +71,7 @@ A closed gate refuses `ship` and a report of `REVIEW_PENDING`, `SHIPPING` or `CI
 A task SHALL record the `ActionOrigin` that opened it. Where an outside system did, the flow MUST refuse `no_plan` while its gate is closed.
 It MUST refuse a Master approval of a plan not headed `verdict: sound`; each is a `Refusal`, and your approval is never refused.
 #### Scenario: An outside-opened plan
-- **WHEN** the session of tracker-opened ABC-42 reports `no_plan` with its gate closed
-- **THEN** the report is refused and the gate stays closed
+- **WHEN** the session of tracker-opened ABC-42 reports `no_plan` with its gate closed **THEN** the report is refused and the gate stays closed
 - **WHEN** ABC-42's plan is headed `verdict: unsound`
 - **THEN** the approval of the Master in act is refused and the plan waits for you **AND** your approval opens the gate
 
@@ -91,8 +89,7 @@ Its planning session SHALL run in `scratch/<slug>`, a sibling of `state.json` un
 - **WHEN** a start names no project and is not `plan first` **THEN** it is refused and nothing is created
 - **WHEN** you `done` a task that never left its scratch folder **THEN** `done` deletes the folder
 #### Scenario: Routing stays for typed and tracker starts
-- **WHEN** you type `do ABC-42` with no project, or intake opens ABC-42
-- **THEN** the project is chosen by routing as before
+- **WHEN** you type `do ABC-42` with no project, or intake opens ABC-42 **THEN** the project is chosen by routing as before
 
 ### Requirement: An approved plan places the task
 `approve-plan` on a task with no repository SHALL cut a worktree per `[changed]` key of the plan's `## Repositories`, the first primary.
@@ -114,8 +111,7 @@ The scratch folder SHALL be deleted after the state write; the session starts fr
 - **WHEN** the Master in `act` approves that plan
 - **THEN** the Master never adds a project: nothing is cut, and the session is told to revise the plan: `billing` and the registered projects
 #### Scenario: A cut fails
-- **WHEN** the second worktree's cut fails
-- **THEN** every cut is unwound, the first is removed, and the task keeps its scratch folder
+- **WHEN** the second worktree's cut fails **THEN** every cut is unwound, the first is removed, and the task keeps its scratch folder
 
 ### Requirement: An existing branch is never lost
 Nothing SHALL be freed or moved until `recreate` or `resume` is picked for a branch that exists.
@@ -154,15 +150,13 @@ A base branch is read with that remote's prefix dropped, and the briefs and refu
 - **WHEN** `remote` is `none` and ABC-42 starts
 - **THEN** its worktree is cut from the local base branch `main`, nothing is fetched or pushed, and a deploy merges into the local deploy branch
 #### Scenario: A remote the repository lacks
-- **WHEN** `remote` is `upstream` and `git remote` lists `origin` alone
-- **THEN** startup refuses, naming `orchestrator.projects.<key>.remote`
+- **WHEN** `remote` is `upstream` and `git remote` lists `origin` alone **THEN** startup refuses, naming `orchestrator.projects.<key>.remote`
 
 ### Requirement: A worktree's local files come from the project's local folder
 A project's `localFiles` SHALL name the folder `worktree.copyGlobs` copies from into every new worktree; blank, it is the project's path.
 A clone is fetched before a task is cut from it.
 #### Scenario: A clone's gitignored file
-- **WHEN** a cloned project's `localFiles` holds `.env` and `worktree.copyGlobs` names `.env`
-- **THEN** every new worktree has it
+- **WHEN** a cloned project's `localFiles` holds `.env` and `worktree.copyGlobs` names `.env` **THEN** every new worktree has it
 #### Scenario: A clone fetched before a task
 - **WHEN** the url's repository gained a commit after the clone and a task starts
 - **THEN** the task's branch is cut from the base including that commit
@@ -178,23 +172,26 @@ A non-zero exit or the limit MUST fail the start naming the project, the exit an
 - **WHEN** `setupCommand` exits non-zero or passes `setupMinutes`
 - **THEN** the start fails naming the project, the exit and the output's tail, and no session starts
 
-### Requirement: A start the server never finished is kept
-A start SHALL be recorded, with its request, in `pending-starts.json` beside `state.json` before its first read or cut.
-The record SHALL end once the task's state is written, and on every refusal.
-A restart SHALL log `task start interrupted` with `key` and `cause` per leftover and keep it, once, on the first read of the record.
-It ends on `resume <key>`, which runs the saved request again, on `resume <key> discard`, or once a task has that key. No task status exists for it.
-#### Scenario: The server stops while the ticket is read
-- **WHEN** jagt restarts after `do ABC-42 tighten the parser` was cut short at the ticket read
-- **THEN** no task exists, the record holds `ABC-42` and the words, and the head shows one mark with them in its hover
-- **WHEN** a start of your own words is cut short before its branch is named
-- **THEN** its record holds the words under a generated key
-#### Scenario: Resume or discard
-- **WHEN** you run `resume ABC-42`, or `resume ABC-42 discard`
-- **THEN** the start runs again from the saved words, or the record is deleted; either way the mark ends
-
 ### Requirement: A task starts on the rung its type routes to
 `agent.tiers` is a ladder of rungs, each a map of `cli`, `model` and `effort`, sonnet at medium, sonnet at high, opus at high by default.
 A start SHALL run on the rung `routes` names for the task's tracker type, else on the first rung.
 #### Scenario: A mapped and an unmapped type
 - **WHEN** `routes` maps `chore` to rung two and a `chore` task starts, then a `bug` task starts
 - **THEN** the chore starts on rung two, and the bug, which `routes` does not map, on rung one
+
+### Requirement: A project's dependencies install once and reach every new worktree
+`installCommand`, an argv list, SHALL run in the project's own checkout within `setupMinutes`.
+It SHALL run only where the fetched base branch holds a commit other than the last green run recorded.
+`installFolders` SHALL name the folders it fills, cloned into every new worktree before the session starts.
+A red run MUST fail the start as `setupCommand` does, but a registry answering 401 or 403 MUST raise the project's lost-reach mark instead.
+#### Scenario: A base branch that has not moved
+- **WHEN** ABC-42 starts and the base branch holds the commit its last green install recorded **THEN** no install runs, the folders are cloned
+#### Scenario: A base branch that gained commits
+- **WHEN** the base branch gained a commit since the last green install, or none ran **THEN** the install runs, then its folders are cloned
+#### Scenario: Two starts at once
+- **WHEN** two tasks of one project start at once **THEN** the install runs once and both worktrees hold its folders
+#### Scenario: A red install
+- **WHEN** the install exits non-zero or passes `setupMinutes` **THEN** the start fails naming the project, the exit and the tail, recording nothing
+#### Scenario: A registry refuses the credential
+- **WHEN** the install shows its registry answering 401 or 403 **THEN** the board's head marks that project, the start goes on, nothing is cloned
+- **WHEN** the next install is green **THEN** the project's mark ends with no restart

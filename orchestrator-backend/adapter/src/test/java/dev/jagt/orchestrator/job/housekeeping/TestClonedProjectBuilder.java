@@ -18,6 +18,6 @@ public record TestClonedProjectBuilder(String url, String path) {
         new ProjectConfig.Branches("origin/main", null, null, Map.of()),
         ProjectConfig.CodeHost.defaults(),
         new ProjectConfig.Verify(List.of(), null, List.of()),
-        new ProjectConfig.Setup(List.of(), null, List.of(), List.of(), null));
+        ProjectConfig.Setup.NONE);
   }
 }

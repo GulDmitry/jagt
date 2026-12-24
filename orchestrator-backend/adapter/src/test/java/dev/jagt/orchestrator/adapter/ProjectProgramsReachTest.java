@@ -79,6 +79,24 @@ class ProjectProgramsReachTest {
   }
 
   @Test
+  void headNamesTheProgramWhereInstallCommandNamesOneTheImageLacks() {
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "shop",
+                        shopProject().withInstallCommand(List.of("no-such-installer")).build())));
+
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
+
+    assertThat(reach.standing())
+        .singleElement()
+        .satisfies(lost -> assertThat(lost.driver()).isEqualTo("installCommand"));
+  }
+
+  @Test
   void headClearsOnTheFirstReadThatFindsTheProgram() {
     when(configService.load())
         .thenReturn(

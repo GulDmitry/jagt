@@ -21,6 +21,7 @@ public class FreshWorktree {
   private final SubAgentBriefing briefing;
   private final Processes processes;
   private final WorktreeContainers containers;
+  private final ProjectInstall install;
 
   public void nameStack(Path worktree) {
     containers.writeStackName(worktree);
@@ -30,8 +31,12 @@ public class FreshWorktree {
     return briefing;
   }
 
-  /** The project's {@code setupCommand} in the worktree; a failure or the limit throws. */
+  /**
+   * The project's install cloned in, then its {@code setupCommand} in the worktree; a failure or
+   * the limit throws.
+   */
   public void setUp(NewTask request, NewRepo repo) {
+    install.intoWorktree(repo);
     List<String> template = repo.config().setupCommand();
     if (template.isEmpty()) {
       return;
