@@ -13,8 +13,8 @@ import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
 import dev.jagt.orchestrator.notify.ChannelPosts;
+import dev.jagt.orchestrator.notify.FakeNotificationSink;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
-import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 
 final class FaultJobModel {
@@ -44,11 +45,7 @@ final class FaultJobModel {
     ChannelPosts posts =
         new ChannelPosts(
             List.of(ports.getChannel()), ports.getReach(), Runnable::run, ports.getLater());
-    NotificationSink sink =
-        sent ->
-            posts.post(
-                CHANNEL,
-                new ChannelMessage(sent.point(), sent.taskId(), null, sent.title(), sent.body()));
+    NotificationSink sink = new FakeNotificationSink(_ -> List.of(CHANNEL), posts);
     return new FaultStackModel.Jobs(
         watchdogService()
             .withRoot(root)
@@ -63,6 +60,12 @@ final class FaultJobModel {
             clock),
         new FaultOutwardModel(root).build(state),
         new PointSweep(pointWatch().withRoot(root).build(state, sink)),
+        polled(state, config, clock),
+        ports.getServed().build(root, state, config, stops, clock, ports.getReach()));
+  }
+
+  private FaultStackModel.Polled polled(StateService state, ConfigService config, Clock clock) {
+    return new FaultStackModel.Polled(
         autoReviewScheduler()
             .build(
                 state,

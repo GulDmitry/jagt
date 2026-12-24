@@ -39,15 +39,25 @@ public final class MethodRoles {
 
   private static boolean isTestSetupOrArguments(JavaMethod method) {
     return isSyntheticOrTestable(method)
-        || method.getAnnotations().stream()
-            .anyMatch(a -> FRAMEWORK_CALLED.contains(a.getRawType().getName()))
         || MainMembers.overrides(method)
+        || isContractSeam(method)
         || argumentsOf(SuiteKinds.outermost(method.getOwner())).contains(method.getName());
+  }
+
+  private static boolean isFrameworkCalled(JavaMethod method) {
+    return method.getAnnotations().stream()
+        .anyMatch(a -> FRAMEWORK_CALLED.contains(a.getRawType().getName()));
+  }
+
+  private static boolean isContractSeam(JavaMethod method) {
+    return method.getModifiers().contains(JavaModifier.ABSTRACT)
+        && method.getOwner().getSimpleName().endsWith("ContractTest");
   }
 
   private static boolean isSyntheticOrTestable(JavaMethod method) {
     return method.getModifiers().contains(JavaModifier.SYNTHETIC)
-        || method.isMetaAnnotatedWith(TESTABLE);
+        || method.isMetaAnnotatedWith(TESTABLE)
+        || isFrameworkCalled(method);
   }
 
   private static Set<String> argumentsOf(JavaClass testClass) {

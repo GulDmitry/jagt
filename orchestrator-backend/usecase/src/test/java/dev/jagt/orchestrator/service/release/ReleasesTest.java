@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.release;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.testing.FakeCurrentPointer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -17,12 +18,12 @@ class ReleasesTest {
     Path kept = Files.createDirectories(root.resolve("versions/0.25.0"));
     Files.writeString(kept.resolve("jagt.jar"), "jar bytes");
     Files.writeString(kept.resolve("jagt.jar.sha256"), JAR_SUM);
-    FakeCurrentPointer pointer = new FakeCurrentPointer(false);
+    FakeCurrentPointer pointer = new FakeCurrentPointer().installedAt(root);
 
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Switched("0.25.0"));
-    assertThat(pointer.pointedAt()).isEqualTo("0.25.0");
+    assertThat(pointer.pointedAt(root)).contains("0.25.0");
   }
 
   @Test
@@ -30,29 +31,29 @@ class ReleasesTest {
     Path kept = Files.createDirectories(root.resolve("versions/0.25.0"));
     Files.writeString(kept.resolve("jagt.jar"), "tampered");
     Files.writeString(kept.resolve("jagt.jar.sha256"), JAR_SUM);
-    FakeCurrentPointer pointer = new FakeCurrentPointer(false);
+    FakeCurrentPointer pointer = new FakeCurrentPointer().installedAt(root);
 
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Refused(Releases.Refusal.MISMATCH));
-    assertThat(pointer.pointedAt()).isNull();
+    assertThat(pointer.pointedAt(root)).isEmpty();
   }
 
   @Test
   void leavesCurrentWhenTheReleaseWasKeptWithoutChecksum(@TempDir Path root) throws Exception {
     Path kept = Files.createDirectories(root.resolve("versions/0.25.0"));
     Files.writeString(kept.resolve("jagt.jar"), "jar bytes");
-    FakeCurrentPointer pointer = new FakeCurrentPointer(false);
+    FakeCurrentPointer pointer = new FakeCurrentPointer().installedAt(root);
 
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Refused(Releases.Refusal.NO_CHECKSUM));
-    assertThat(pointer.pointedAt()).isNull();
+    assertThat(pointer.pointedAt(root)).isEmpty();
   }
 
   @Test
   void leavesCurrentWhenTheReleaseIsNotKept(@TempDir Path root) {
-    FakeCurrentPointer pointer = new FakeCurrentPointer(false);
+    FakeCurrentPointer pointer = new FakeCurrentPointer().installedAt(root);
 
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
@@ -61,7 +62,7 @@ class ReleasesTest {
 
   @Test
   void refusesVersionThatIsNotVersionNumber(@TempDir Path root) {
-    FakeCurrentPointer pointer = new FakeCurrentPointer(false);
+    FakeCurrentPointer pointer = new FakeCurrentPointer().installedAt(root);
 
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "../elsewhere");
 
@@ -74,7 +75,7 @@ class ReleasesTest {
     Files.writeString(kept.resolve("jagt.jar"), "jar bytes");
     Files.writeString(kept.resolve("jagt.jar.sha256"), JAR_SUM);
 
-    Releases.Outcome outcome = new Releases(new FakeCurrentPointer(true)).switchTo(root, "0.25.0");
+    Releases.Outcome outcome = new Releases(new FakeCurrentPointer()).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Refused(Releases.Refusal.NOT_POINTED));
   }

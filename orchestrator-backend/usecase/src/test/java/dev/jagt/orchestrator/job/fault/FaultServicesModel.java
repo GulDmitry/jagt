@@ -96,7 +96,7 @@ final class FaultServicesModel {
         new ReviewRound(ports.getReader(), ports.getCodeHost(), new ReachLedger()),
         new RoundOutcome(new RoundRecord(state, clock, causes), ports.getRelay(), config),
         taskStops().withRoot(root).rounds(state, clock),
-        new FaultEngineModel(scene, ports).build(state),
+        new FaultEngineModel(scene, ports).build(state, config, stops),
         jobs.build(state, config, stops, flowReports().reconciliations(state, clock)));
   }
 }

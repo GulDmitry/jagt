@@ -1,37 +1,32 @@
 package dev.jagt.orchestrator.service.reach;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.role.RoleOptions;
+import dev.jagt.orchestrator.port.reach.ScenarioReach;
 import dev.jagt.orchestrator.service.role.RoleSettings;
-import org.junit.jupiter.api.Test;
 
-class ScenarioReadinessTest {
+class ScenarioReadinessLiveContractTest extends ScenarioReadinessContractTest {
 
   private final RoleSettings settings = mock(RoleSettings.class);
-  private final ScenarioReadiness readiness = new ScenarioReadiness(settings);
 
-  @Test
-  void isReadyWhereTheRoleIsOnAndHoldsWorkspace() {
+  @Override
+  ScenarioReach roleOnWithWorkspace() {
     when(settings.load()).thenReturn(RoleOptions.defaults().withEnabled(true).withWorkspace("/ws"));
-
-    assertThat(readiness.ready()).isTrue();
+    return new ScenarioReadiness(settings);
   }
 
-  @Test
-  void isNotReadyWhereTheRoleIsOff() {
+  @Override
+  ScenarioReach roleOff() {
     when(settings.load())
         .thenReturn(RoleOptions.defaults().withEnabled(false).withWorkspace("/ws"));
-
-    assertThat(readiness.ready()).isFalse();
+    return new ScenarioReadiness(settings);
   }
 
-  @Test
-  void isNotReadyWhereTheRoleHoldsNoWorkspace() {
+  @Override
+  ScenarioReach roleOnWithoutWorkspace() {
     when(settings.load()).thenReturn(RoleOptions.defaults().withEnabled(true).withWorkspace(""));
-
-    assertThat(readiness.ready()).isFalse();
+    return new ScenarioReadiness(settings);
   }
 }

@@ -1,14 +1,16 @@
-package dev.jagt.orchestrator.notify;
+package dev.jagt.orchestrator.testing;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class FakeChannelDriver implements ChannelDriver {
+public class FakeChannelDriver implements ChannelDriver {
 
   public static final String KIND = "fake";
+  public static final String REFUSED = "refused";
 
   private final List<ChannelMessage> delivered = new ArrayList<>();
 
@@ -19,6 +21,9 @@ public final class FakeChannelDriver implements ChannelDriver {
 
   @Override
   public void deliver(ChannelAddress address, ChannelMessage message) {
+    if (REFUSED.equals(address.name())) {
+      throw new PortFailure("the channel refused the post");
+    }
     delivered.add(message);
   }
 

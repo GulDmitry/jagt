@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
-import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.OneLine;
@@ -28,7 +28,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
   /** The window/tab needs a moment to open and attach; don't open a second one meanwhile. */
   private static final long ATTACH_GRACE_MS = 60_000;
 
-  private final ProcessRunner processRunner;
+  private final Processes processes;
   private final String kittyCommand;
   private final String kittyFontSize;
   private final Clock clock;
@@ -36,8 +36,8 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
   private final ConcurrentMap<String, Long> openedAt = new ConcurrentHashMap<>();
 
   protected AbstractKittyTerminalDriver(
-      ProcessRunner processRunner, KittyProperties options, Clock clock, HostMachine host) {
-    this.processRunner = processRunner;
+      Processes processes, KittyProperties options, Clock clock, HostMachine host) {
+    this.processes = processes;
     this.kittyCommand = Executables.resolve(options.command());
     this.kittyFontSize = options.fontSize();
     this.clock = clock;
@@ -95,7 +95,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
                   tabCwd.toString(),
                   "--"));
       tabCommand.addAll(attachCommand);
-      var launch = processRunner.run(null, TIMEOUT, tabCommand);
+      var launch = processes.run(null, TIMEOUT, tabCommand);
       if (launch.exitCode() != 0) {
         log.atWarn()
             .setMessage("kitty tab open failed")
@@ -106,7 +106,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
       return;
     }
     var open =
-        processRunner.run(
+        processes.run(
             null,
             TIMEOUT,
             firstOpenCommand(
@@ -133,7 +133,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
     if (!instanceRunning(socket)) {
       return Revealed.NOT_RUNNING;
     }
-    processRunner.run(
+    processes.run(
         null,
         TIMEOUT,
         List.of(kittyCommand, "@", "--to", socket, "focus-window", "--match", "cmdline:tmux"));
@@ -147,7 +147,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
     // On macOS a window-close leaves a headless instance holding the socket, so the dedicated
     // instance is
     // killed by its unique per-session socket path; no other process carries it.
-    processRunner.run(null, TIMEOUT, List.of("pkill", "-f", socketPath(dedicatedTitle)));
+    processes.run(null, TIMEOUT, List.of("pkill", "-f", socketPath(dedicatedTitle)));
   }
 
   /**
@@ -184,9 +184,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
   }
 
   private boolean instanceRunning(String socket) {
-    return processRunner
-            .run(null, TIMEOUT, List.of(kittyCommand, "@", "--to", socket, "ls"))
-            .exitCode()
+    return processes.run(null, TIMEOUT, List.of(kittyCommand, "@", "--to", socket, "ls")).exitCode()
         == 0;
   }
 

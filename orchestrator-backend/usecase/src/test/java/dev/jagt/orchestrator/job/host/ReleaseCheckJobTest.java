@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.release.Releases;
+import dev.jagt.orchestrator.testing.FakeReleaseFeed;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,7 +31,7 @@ class ReleaseCheckJobTest {
     @Test
     void keepsNewerReleaseVerifiedBesideTheRunningOne(@TempDir Path root) throws Exception {
       Path running = world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -46,7 +47,7 @@ class ReleaseCheckJobTest {
     @Test
     void keepsTheVerifiedChecksumBesideTheKeptJar(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -58,7 +59,7 @@ class ReleaseCheckJobTest {
     @Test
     void discardsTheDownloadWhenItsChecksumDoesNotMatch(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "tampered", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "tampered", SUMS);
 
       ReleaseCheckJob job = world.job(feed);
 
@@ -74,7 +75,7 @@ class ReleaseCheckJobTest {
       world.runningFrom(root, "0.24.1");
       Path leftover = Files.createDirectories(root.resolve(".staging.12345"));
       Files.writeString(leftover.resolve("jagt-0.25.0.jar"), "half");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", false);
+      FakeReleaseFeed feed = new FakeReleaseFeed();
 
       world.job(feed).run();
 
@@ -84,7 +85,7 @@ class ReleaseCheckJobTest {
     @Test
     void namesTheNewerReleaseItKeptAsWaitingUntilItIsSwitched(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
       ReleaseCheckJob job = world.job(feed);
 
       job.run();
@@ -99,7 +100,7 @@ class ReleaseCheckJobTest {
     @Test
     void namesNothingWaitingWhenTheLatestIsNotNewer(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.25.0");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
       ReleaseCheckJob job = world.job(feed);
 
       job.run();
@@ -114,7 +115,7 @@ class ReleaseCheckJobTest {
     void doesNothingWhenNotRunningFromAnInstalledLayout(@TempDir Path folder) throws Exception {
       Path jar = Files.writeString(folder.resolve("jagt.jar"), "built here");
       when(world.host().jar()).thenReturn(Optional.of(jar));
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -132,7 +133,7 @@ class ReleaseCheckJobTest {
       Path kept = Files.createDirectories(root.resolve("versions").resolve("0.25.0"));
       Files.writeString(kept.resolve("jagt.jar"), "kept earlier");
       when(world.host().jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.25.0", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -143,7 +144,7 @@ class ReleaseCheckJobTest {
     @Test
     void downloadsNothingWhenTheLatestIsNotNewer(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.25.0");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.24.9"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.24.9", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -153,8 +154,7 @@ class ReleaseCheckJobTest {
     @Test
     void refusesVersionThatCouldLeaveTheVersionsFolder(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed =
-          new FakeReleaseFeed(Optional.of("9.0.0/../../x"), "jar bytes", SUMS, false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("9.0.0/../../x", "jar bytes", SUMS);
 
       world.job(feed).run();
 
@@ -167,7 +167,7 @@ class ReleaseCheckJobTest {
     @Test
     void survivesFeedThatCannotBeReached(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", true);
+      FakeReleaseFeed feed = new FakeReleaseFeed().unreachable();
 
       assertThatCode(() -> world.job(feed).run()).doesNotThrowAnyException();
       assertThat(feed.downloads()).isZero();
@@ -176,7 +176,7 @@ class ReleaseCheckJobTest {
     @Test
     void marksTheBoardHeadWhenTheFeedCannotBeRead(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", true);
+      FakeReleaseFeed feed = new FakeReleaseFeed().unreachable();
 
       world.job(feed).run();
 
@@ -193,7 +193,7 @@ class ReleaseCheckJobTest {
     @Test
     void clearsTheMarkWhenTheFeedIsReadAgain(@TempDir Path root) throws Exception {
       world.runningFrom(root, "0.24.1");
-      FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.24.1"), "", "", false);
+      FakeReleaseFeed feed = new FakeReleaseFeed().publishing("0.24.1", "", "");
 
       world.job(feed).run();
 

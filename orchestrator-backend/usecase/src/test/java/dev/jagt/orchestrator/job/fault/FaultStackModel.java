@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.custom.CustomJob;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
@@ -16,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.stop.RoundVerdicts;
+import java.util.List;
 
 record FaultStackModel(
     StateService state,
@@ -34,9 +36,11 @@ record FaultStackModel(
       TicketCloseJob close,
       Outward outward,
       PointSweep points,
-      AutoReviewScheduler autoReview,
-      YourMoveJob yourMove) {}
+      Polled polled,
+      List<BackgroundJob> served) {}
 
   /** The jobs that send something out on their own clock. */
   record Outward(TrackerPostJob trackerPosts, CustomJob custom) {}
+
+  record Polled(AutoReviewScheduler autoReview, YourMoveJob yourMove) {}
 }

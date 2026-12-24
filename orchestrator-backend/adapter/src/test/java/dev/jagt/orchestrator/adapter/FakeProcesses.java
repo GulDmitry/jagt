@@ -70,7 +70,7 @@ public final class FakeProcesses extends IssuedCommandsModel implements Processe
 
   @Override
   public Process runDetached(@Nullable Path workingDir, List<String> command) {
-    throw new UnsupportedOperationException();
+    return launchHeld(command);
   }
 
   private Result answer(@Nullable Path workingDir, List<String> command) {

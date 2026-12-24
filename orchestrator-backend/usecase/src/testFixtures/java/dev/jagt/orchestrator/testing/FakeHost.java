@@ -37,7 +37,7 @@ public record FakeHost(
 
   @Override
   public String osName() {
-    throw new UnsupportedOperationException();
+    return "Fake OS";
   }
 
   @Override
@@ -47,17 +47,17 @@ public record FakeHost(
 
   @Override
   public boolean onPath(String name) {
-    throw new UnsupportedOperationException();
+    return false;
   }
 
   @Override
   public String resolve(String name) {
-    throw new UnsupportedOperationException();
+    return name;
   }
 
   @Override
   public List<Path> applicationDirs() {
-    throw new UnsupportedOperationException();
+    return List.of();
   }
 
   @Override

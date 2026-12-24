@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
-import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServer;
@@ -47,7 +46,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
 
   static final String DRIVER = "claude-mcp";
 
-  private final ProcessRunner processRunner;
+  private final Processes processes;
   private final ClaudeMcpSettings settings;
   private final RequiredMcpServers required;
   private final Reach reach;
@@ -172,7 +171,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
     String command = settings.command();
     Processes.Result result;
     try {
-      result = processRunner.run(host.temp(), TIMEOUT, List.of(command, "mcp", "list"));
+      result = processes.run(host.temp(), TIMEOUT, List.of(command, "mcp", "list"));
     } catch (Processes.Stopped _) {
       log.atInfo()
           .setMessage("mcp probe stopped with jagt")

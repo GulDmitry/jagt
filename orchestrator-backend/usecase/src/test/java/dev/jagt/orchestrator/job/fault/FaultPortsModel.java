@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.CommandService;
@@ -12,6 +11,9 @@ import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
+import dev.jagt.orchestrator.testing.FakeCodeHost;
+import dev.jagt.orchestrator.testing.FakeReach;
+import dev.jagt.orchestrator.testing.FakeTrackerWorkflow;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ScheduledExecutorService;
@@ -23,8 +25,10 @@ import org.mockito.Mockito;
 final class FaultPortsModel {
 
   private final FaultCapabilitiesModel capabilities = new FaultCapabilitiesModel();
+  private final FaultVerbsModel verbs = new FaultVerbsModel();
+  private final FaultServedJobsModel served = new FaultServedJobsModel();
   private final Deque<Runnable> retries = new ArrayDeque<>();
-  private final CodeHost codeHost = FaultUnscriptedModel.port(CodeHost.class, "code host");
+  private final CodeHost codeHost = new FakeCodeHost();
   private final ReviewReader reader =
       FaultUnscriptedModel.port(ReviewReader.class, "review reader");
   private final SessionProbe probe = FaultUnscriptedModel.port(SessionProbe.class, "session probe");
@@ -35,18 +39,17 @@ final class FaultPortsModel {
   private final WorktreeDiffs diffs = FaultUnscriptedModel.port(WorktreeDiffs.class, "git");
   private final RoundRelay relay = FaultUnscriptedModel.port(RoundRelay.class, "session relay");
   private final TicketReader tickets = FaultUnscriptedModel.port(TicketReader.class, "tracker");
-  private final TrackerWorkflow workflow =
-      FaultUnscriptedModel.port(TrackerWorkflow.class, "tracker workflow");
-  private final ChannelDriver channel = FaultUnscriptedModel.port(ChannelDriver.class, "channel");
-  private final Reach reach = FaultUnscriptedModel.port(Reach.class, "reach");
+  private final TrackerWorkflow workflow = new FakeTrackerWorkflow("To Do", "Done");
+  private final FaultChannelModel channel = new FaultChannelModel();
+  private final Reach reach = new FakeReach();
   private final ScheduledExecutorService later =
       FaultUnscriptedModel.port(ScheduledExecutorService.class, "retry scheduler");
 
   void close() {
-    Stream.of(
-            codeHost, reader, probe, commands, worktrees, newToShip, relay, tickets, workflow,
-            channel, reach, later)
+    Stream.of(reader, probe, commands, worktrees, newToShip, relay, tickets, later)
         .forEach(Mockito.framework()::clearInlineMock);
     capabilities.close();
+    verbs.close();
+    served.close();
   }
 }
