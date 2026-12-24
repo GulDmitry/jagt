@@ -251,7 +251,8 @@ class SchemaTest {
           .containsExactly("IN_PROGRESS", "CI_FAILED");
       assertThat(properties.path("outcome").path("enum"))
           .extracting(JsonNode::asString)
-          .containsExactlyInAnyOrder("progress", "no_plan", "question");
+          .containsExactlyInAnyOrder(
+              "progress", "no_plan", "reproduced", "not_reproducible", "question");
     }
 
     @Test

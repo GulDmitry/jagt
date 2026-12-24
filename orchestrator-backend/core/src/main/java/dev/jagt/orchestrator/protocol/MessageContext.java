@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.protocol;
 
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,7 +18,7 @@ public record MessageContext(
     boolean planRequired,
     List<String> configProjects,
     Judgements judgements,
-    @With boolean waitsRefused,
+    @With Map<String, String> refused,
     @With Map<TaskStatus, Set<AgentReport>> allowed,
     @With List<String> reportTemplate,
     @With boolean jagtOpensRequest) {
@@ -29,6 +30,7 @@ public record MessageContext(
     projectsOnTask = projectsOnTask == null ? List.of() : List.copyOf(projectsOnTask);
     configProjects = configProjects == null ? List.of() : List.copyOf(configProjects);
     judgements = judgements == null ? Judgements.NONE : judgements;
+    refused = refused == null ? Map.of() : Map.copyOf(refused);
     allowed = allowed == null ? Map.of() : Map.copyOf(allowed);
     reportTemplate = reportTemplate == null ? List.of() : List.copyOf(reportTemplate);
   }
@@ -40,7 +42,7 @@ public record MessageContext(
         planRequired,
         configProjects,
         Judgements.NONE,
-        false,
+        Map.of(),
         Map.of(),
         List.of(),
         false);
@@ -76,7 +78,7 @@ public record MessageContext(
         planRequired,
         configProjects,
         next,
-        waitsRefused,
+        refused,
         allowed,
         reportTemplate,
         jagtOpensRequest);
@@ -89,7 +91,19 @@ public record MessageContext(
 
   /** Nothing here waits, so a report asking for a wait is refused. */
   public MessageContext refusingWaits() {
-    return withWaitsRefused(true);
+    return refusing(Map.of(OutcomeWords.WAIT, "jagt waits for nothing here"));
+  }
+
+  /** No project of the task reproduces, so a report of a reproduction is refused. */
+  public MessageContext refusingReproduction() {
+    String reason = "no project of this task has reproduce on";
+    return refusing(Map.of(OutcomeWords.REPRODUCED, reason, OutcomeWords.NOT_REPRODUCIBLE, reason));
+  }
+
+  private MessageContext refusing(Map<String, String> more) {
+    Map<String, String> all = new HashMap<>(refused);
+    all.putAll(more);
+    return withRefused(all);
   }
 
   /** The judgements a session's own report owes: the switches that are on, and the picture. */

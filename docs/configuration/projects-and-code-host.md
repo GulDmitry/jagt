@@ -39,6 +39,7 @@ orchestrator:
       # setupMinutes: 20    # minutes the setup command may run before jagt stops it; 20 where you write none
       # companions: [specs] # projects every task started on this one also works in, one worktree and one request each
       # approvedDesign: "design-approved"  # regular expression a ticket label matches in full: such a task starts with no plan gate; unset, autoplan decides
+      # reproduce: true   # a bug task's session reports whether it reproduced before any code; not_reproducible stops the task; unset, off
       # credentialChecks:   # read-only commands, run at start, daily and before a session of this project starts; only the exit
       #   - name: npm registry   # code is read, never a credential; a failing one marks the board's head and holds the project's sessions
       #     command: ["npm", "view", "@scope/package", "version"]   # run in the project's folder, so its own .npmrc applies

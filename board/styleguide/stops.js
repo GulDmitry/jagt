@@ -69,6 +69,12 @@ const STOPS = [
     "Bring up what the session named: its next report clears it",
   ],
   [
+    "NOT_REPRODUCIBLE",
+    "GUARD",
+    "the bug is not reproducible",
+    "Read what the session tried: give it what it lacked, or close the task",
+  ],
+  [
     "ACCEPTANCE_FAILED",
     "GUARD",
     "the acceptance check failed",
@@ -121,12 +127,6 @@ const STOPS = [
     "GUARD",
     "a design decision is open",
     "Decide the open design question, or send the session back with the answer",
-  ],
-  [
-    "NOT_REPRODUCIBLE",
-    "GUARD",
-    "the bug does not reproduce",
-    "Give the session steps that reproduce it, or close the task as not reproducible",
   ],
   [
     "MISSING_CHECK",

@@ -325,7 +325,8 @@ class WorktreeSetupTest {
                           List.of(),
                           null,
                           List.of(),
-                          List.of()))
+                          List.of(),
+                          null))
                   .build(),
               project,
               worktree,

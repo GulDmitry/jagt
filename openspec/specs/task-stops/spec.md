@@ -32,7 +32,6 @@ verification, probe, not-ready plan or round, or a review round, sent back past 
 #### Scenario: Red rounds running
 - **WHEN** ABC-42's verification fails a fourth time with no other step sent between, or the Master returns it a fourth
 - **THEN** nothing is sent, nobody is asked, it stops where it is, and the hover says `verify sent 3 rounds running in 24h`
-
 ### Requirement: A round counts only while it answers the report before it
 A round SHALL count only while it answers the session report the one before answered.
 Every stop SHALL append `{at, task, alias, trigger, reason, status, evidence, steps}` to `stops.jsonl` beside `state.json`
@@ -44,7 +43,6 @@ The reconcile job SHALL append `{at, task, alias, status, since, ceiling, reason
 #### Scenario: A stop or a stuck task is logged
 - **WHEN** ABC-42 stops on `BUDGET` after 22 status changes **THEN** `stops.jsonl` gains a line with `reason: budget`, `steps` its newest 20
 - **WHEN** ABC-42 is `IN_PROGRESS` past its turn budget, no session or beat **THEN** one `NO_SESSION` line; none if `DONE`, stopped, held, `DEPLOYED`
-
 ### Requirement: A stopped task waits for your lift
 Nothing unattended SHALL poll, relay into, read, answer, ship or deploy a stopped task, but the triage read, which
 writes only the stop's hover. A job's `Watch` admits one only where it names the stop kind it ends.
@@ -55,7 +53,6 @@ writes only the stop's hover. A job's `Watch` admits one only where it names the
 - **WHEN** you press `ship` or `deploy` on a stopped task
 - **THEN** it runs, and the stop stands until you press `lift`, but a `deploy` lifts it once `DEPLOYED`
 - **AND** a deploy any other origin presses is refused and lifts nothing, saying jagt stopped it and only a human presses it until `lift`
-
 ### Requirement: In act the Master decides a stop for a suspected loop
 In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the
 Master once (`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it;
@@ -80,7 +77,6 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 #### Scenario: A task the Master left
 - **WHEN** the Master left ABC-42 to you, or read its round, and the task stops
 - **THEN** the stop is yours and the Master is not asked
-
 ### Requirement: A stopped task is rung on the board
 Each stop SHALL carry a kind, `stop.kind`. `PAUSE` is yours. `GUARD` is jagt's own loop guards and any stop only your lift ends.
 `BROKEN` is a failed check or outside condition that a read ends, its advice never to lift.
@@ -97,7 +93,6 @@ A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry
 - **THEN** ABC-42 wears the `!` problem badge and ABC-43 the plain required badge, each with its own legend row
 #### Scenario: A failed acceptance check is lifted like a guard
 - **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
-
 ### Requirement: Your lift ends the stop
 A human's `lift` or `deploy` SHALL clear a stop and restart its count. `CHECKS` and `INFRA` SHALL also end on a read listing the checks not
 red ([infra-wait](../infra-wait/spec.md)). The reconcile job sets `INFRA` after two reruns, `UNCHANGED_FAILURE` or `BASE_RED` on a repeated
@@ -112,7 +107,6 @@ and INFRA stops count on a request; others stand.
 - **WHEN** no read lists ABC-42's checks for three of its longest poll cadences
 - **THEN** it stops on `CHECKS` quoting each cause the reads gave, and the next read listing them not red ends it
 - **AND** while jagt's own reach is lost that clock is held
-
 ### Requirement: You pause a started task
 `pause` SHALL stop a started task for you to look at: nothing of jagt runs on it, reads included, until your `lift`.
 It is offered from IN_PROGRESS on, never to a stopped task, and is the human's in every Master mode.
@@ -134,7 +128,6 @@ The card reads `you paused` and `lift your pause`, never `jagt stopped`. A `depl
 - **WHEN** you tell the Master to pause ABC-42 at IN_PROGRESS "until the managers answer"
 - **THEN** its `pause_task` stops ABC-42 as your `pause` does, the stop reading "until the managers answer"
 - **AND** where `pause` is not offered, `pause_task` is refused and nothing is stopped
-
 ### Requirement: A repeated failure lifts on the next tier
 `lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session fresh on the next rung of `agent.tiers`,
 which may name another CLI. The work carries over through `task_notes.md`. Any other stop, and the last rung, lift as before.
@@ -156,7 +149,6 @@ A repeated failure naming only files the task did not change SHALL stop on BASE_
 #### Scenario: The tier is never sticky
 - **WHEN** ABC-42 runs on rung two after a lift, and its session later starts again, or you press `lift` on its next stop
 - **THEN** the next start is on its starting rung, and the record names no higher rung as running
-
 ### Requirement: A red base ends when the verify command passes
 A `BASE_RED` stop SHALL end on `VERIFY_READ`. Every 15 minutes for 3 days from the stop, `ReconcileJob` finds the project's verify command due.
 A background executor runs it, one run per task. The first run that passes ends the stop and clears the failed tree's record, so the next
@@ -171,7 +163,6 @@ hand-back is verified afresh. A run that fails, or a stop older than 3 days, lea
 - **WHEN** the verify command still fails at the next run **THEN** the stop stands
 #### Scenario: An old stop is left alone
 - **WHEN** ABC-42's BASE_RED stop is older than 3 days **THEN** the command is not run again and the stop stands until a lift
-
 ### Requirement: An untaken round is relayed again
 The round brief SHALL ask the session to name `round <tag>` in its report's message. The tag is the head of the round's digest,
 none where a fact the round turns on is unknown. A round SHALL stay untaken until a report names its tag or one of its note ids.
@@ -198,3 +189,11 @@ jagt's own `setupCommand` SHALL run before the session starts ([task-start](../t
 #### Scenario: A project holds a setup command
 - **WHEN** a project holds a `setupCommand` and a session of it starts
 - **THEN** the setup command runs before the session and so before any verify the job starts
+### Requirement: A bug that does not reproduce stops before any code
+A session reporting `outcome=not_reproducible` SHALL stop its task as `NOT_REPRODUCIBLE`, a `GUARD` stop whose evidence is the session's message.
+It ends on your `lift`. It SHALL be owed through the reconcile row, as a `WAIT` stop is, and not asked twice while a stop stands.
+#### Scenario: The bug does not show
+- **WHEN** ABC-42's session reports `not_reproducible` with the message `no 500 on POST /offers after 3 tries`
+- **THEN** ABC-42 stops as `NOT_REPRODUCIBLE`, its card reads `lift the stop` and its hover carries that message
+#### Scenario: A stop already stands
+- **WHEN** ABC-42 stands stopped and its session reports `not_reproducible` **THEN** no second stop is owed

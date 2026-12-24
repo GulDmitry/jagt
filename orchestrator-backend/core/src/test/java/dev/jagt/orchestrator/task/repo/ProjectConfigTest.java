@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -254,6 +255,29 @@ class ProjectConfigTest {
 
       assertThat(project.baseByMarkerOf(List.of("backend", "urgent", "hotfix")))
           .isEqualTo("origin/urgent");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,true", "false,false"})
+    @Tag("scenario:protocol/a-project-that-reproduces")
+    void reproducesExactlyWhereTheProjectWritesReproduceOn(String written, boolean reproduces) {
+      String entry =
+          "{\"path\":\"/repos/parser\",\"baseBranch\":\"main\",\"reproduce\":" + written + "}";
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(entry, ProjectConfig.class);
+
+      assertThat(project.setup().reproduces()).isEqualTo(reproduces);
+    }
+
+    @Test
+    @Tag("scenario:protocol/a-project-that-does-not-reproduce")
+    void reproducesNothingWhereTheProjectWritesNoReproduceAndWritesNoneBack() {
+      JsonMapper mapper = JsonMapper.builder().build();
+      String entry = "{\"path\":\"/repos/parser\",\"baseBranch\":\"main\"}";
+      ProjectConfig project = mapper.readValue(entry, ProjectConfig.class);
+
+      assertThat(project.setup().reproduces()).isFalse();
+      assertThat(mapper.<JsonNode>valueToTree(project).has("reproduce")).isFalse();
     }
 
     @Test
