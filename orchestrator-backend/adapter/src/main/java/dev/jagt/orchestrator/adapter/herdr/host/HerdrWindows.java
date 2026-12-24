@@ -20,6 +20,9 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public class HerdrWindows {
 
+  private static final String STATUS_TOKEN = "jagt_status";
+  private static final String MOVE_TOKEN = "jagt_move";
+
   private final HerdrApi api;
   private final HerdrListing listing;
   private final HerdrReads reads;
@@ -91,6 +94,19 @@ public class HerdrWindows {
     String fullLabel = window.name() + " (" + alias + ")";
     api.call(session, "pane.rename", Map.of("pane_id", window.paneId(), "label", alias));
     api.call(session, "tab.rename", Map.of("tab_id", window.tabId(), "label", fullLabel));
+  }
+
+  void report(String session, HerdrReads.Window window, String status, String move) {
+    api.call(
+        session,
+        "pane.report_metadata",
+        Map.of(
+            "pane_id",
+            window.paneId(),
+            "source",
+            "jagt",
+            "tokens",
+            Map.of(STATUS_TOKEN, status, MOVE_TOKEN, move)));
   }
 
   void ensureViewer(String session, String dedicatedTitle, Path viewerDir) {

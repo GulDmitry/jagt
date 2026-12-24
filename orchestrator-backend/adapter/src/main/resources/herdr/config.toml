@@ -2,6 +2,7 @@
 rows = [
   ["state_icon", "tab"],
   ["state_text"],
+  ["$jagt_status", "$jagt_move"],
 ]
 
 [ui.sidebar.spaces]
