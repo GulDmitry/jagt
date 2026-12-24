@@ -15,10 +15,16 @@ public class HerdrWindowInput implements WindowInput {
 
   private final HerdrSessions sessions;
   private final HerdrPanes panes;
+  private final HerdrNudges nudges;
 
   @Override
   public boolean nudgeTaskWindow(String session, String taskId, String message) {
-    return toPane(session, taskId, window -> panes.nudge(session, window, message));
+    synchronized (sessions.lock()) {
+      return sessions
+          .find(session, taskId)
+          .map(window -> nudges.nudge(session, window, message))
+          .orElse(false);
+    }
   }
 
   @Override

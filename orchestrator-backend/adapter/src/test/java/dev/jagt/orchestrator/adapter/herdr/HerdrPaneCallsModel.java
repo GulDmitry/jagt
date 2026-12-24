@@ -23,6 +23,8 @@ final class HerdrPaneCallsModel {
 
   Map<String, BiFunction<JsonNode, ObjectNode, Optional<String>>> calls() {
     return Map.of(
+        "agent.prompt", this::prompt,
+        "session.snapshot", this::snapshot,
         "pane.list", this::listPanes,
         "pane.rename", (params, _) -> missing(params),
         "pane.read", this::read,
@@ -44,6 +46,23 @@ final class HerdrPaneCallsModel {
         .getPanes()
         .values()
         .forEach(p -> list.addObject().put("pane_id", p.getId()).put("tab_id", p.getTabId()));
+    return Optional.empty();
+  }
+
+  private Optional<String> snapshot(JsonNode params, ObjectNode result) {
+    result.put("type", "session_snapshot");
+    var list = result.putObject("snapshot").putArray("panes");
+    layout.getPanes().values().forEach(p -> list.addObject().put("pane_id", p.getId()));
+    return Optional.empty();
+  }
+
+  private Optional<String> prompt(JsonNode params, ObjectNode result) {
+    PaneModel pane = layout.getPanes().get(params.path("target").asString(""));
+    if (pane == null || !pane.isAgentRunning()) {
+      return Optional.of("agent_not_found");
+    }
+    pane.append(params.path("text").asString("") + "<enter>");
+    result.put("type", "agent_prompted");
     return Optional.empty();
   }
 

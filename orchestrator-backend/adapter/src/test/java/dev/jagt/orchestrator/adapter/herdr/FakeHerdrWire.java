@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +35,12 @@ public final class FakeHerdrWire implements HerdrWire {
   public FakeHerdrWire() throws IOException {
     calls.putAll(new HerdrTabCallsModel(layout).calls());
     calls.putAll(new HerdrPaneCallsModel(layout).calls());
+    calls.put(
+        "events.subscribe",
+        (_, result) -> {
+          result.put("type", "subscription_started");
+          return Optional.empty();
+        });
   }
 
   @Override
@@ -47,6 +54,19 @@ public final class FakeHerdrWire implements HerdrWire {
       listening = false;
     }
     return Optional.of(answer);
+  }
+
+  @Override
+  public boolean listen(Path socket, String request, Predicate<String> listener) {
+    lastSocket = socket;
+    if (!listening) {
+      return false;
+    }
+    boolean open = listener.test(answer(json.readTree(request)));
+    for (int pushed = 0; open && pushed < layout.getPushed().size(); pushed++) {
+      open = listener.test(layout.getPushed().get(pushed));
+    }
+    return true;
   }
 
   @Nullable Path lastSocket() {
@@ -69,11 +89,6 @@ public final class FakeHerdrWire implements HerdrWire {
 
   public FakeHerdrWire downAfter(String method) {
     downAfter = method;
-    return this;
-  }
-
-  public FakeHerdrWire slowShell() {
-    layout.getSlowShell().set(true);
     return this;
   }
 

@@ -15,14 +15,9 @@ public class TaskAliasFeed {
 
   private final StateService stateService;
 
-  @EventListener(ApplicationReadyEvent.class)
-  void rememberStored() {
-    remember(stateService.tasks());
-  }
-
-  @EventListener
-  void rememberWritten(StateWritten written) {
-    remember(written.tasks());
+  @EventListener({ApplicationReadyEvent.class, StateWritten.class})
+  void remember(Object event) {
+    remember(event instanceof StateWritten written ? written.tasks() : stateService.tasks());
   }
 
   private static void remember(Map<String, TaskState> tasks) {

@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,13 +45,31 @@ public class HerdrApi {
    */
   public Optional<JsonNode> tryCall(String session, String method, Map<String, ?> params) {
     try {
-      String request =
-          json.writeValueAsString(Map.of("id", "jagt", "method", method, "params", params));
-      Optional<String> reply = wire.exchange(home.socket(session), request);
+      Optional<String> reply = wire.exchange(home.socket(session), request(method, params));
       return reply.isEmpty() ? Optional.empty() : result(json.readTree(reply.get()));
     } catch (IOException | JacksonException unreadable) {
       throw new PortFailure("herdr " + method + " failed: " + unreadable.getMessage(), unreadable);
     }
+  }
+
+  /**
+   * Hands each line the server sends after the request to the listener, until it answers false or
+   * the server closes the connection; false where no server listens.
+   */
+  public boolean listen(
+      String session, String method, Map<String, ?> params, Predicate<JsonNode> listener) {
+    try {
+      return wire.listen(
+          home.socket(session),
+          request(method, params),
+          line -> listener.test(json.readTree(line)));
+    } catch (IOException | JacksonException unreadable) {
+      throw new PortFailure("herdr " + method + " failed: " + unreadable.getMessage(), unreadable);
+    }
+  }
+
+  private String request(String method, Map<String, ?> params) {
+    return json.writeValueAsString(Map.of("id", "jagt", "method", method, "params", params));
   }
 
   /** As {@link #tryCall}, for a server that must be there. */
@@ -104,6 +123,7 @@ public class HerdrApi {
     if (tryCall(session, "ping", Map.of()).isPresent()) {
       return;
     }
+    home.writeConfig();
     Process server = processes.runDetached(null, home.argv(session, "server"));
     try {
       for (int tries = 0; tries < START_TRIES; tries++) {

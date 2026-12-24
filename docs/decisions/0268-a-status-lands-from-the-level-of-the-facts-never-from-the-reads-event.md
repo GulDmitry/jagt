@@ -25,6 +25,8 @@ Accepted 2026-11-28. Supersedes the choice of `1ce10cd91` (2026-10-29), held by 
 - **Facts outrank claims**: a reported status the facts contradict is held, as `FlowRules.reported` holds REVERTED.
 - **The first eventless edge leaves IN_PROGRESS**: a silence that ended green lands where the facts say, a LAND that strikes no `MasterBrake`.
 - **0108 reaches statuses**: a status an outside condition set ends on the read that disproves it.
+- **A thread starts in a job or in a class holding an `@EventListener`**: `thread-starts` counts each other thread start, `new Thread`
+  and `Executors.new*` in main, its floor only falls; new start work takes a trigger, which `start-triggers` caps.
 - Go once the tick lands: `FlowReports.read`, `readDeploy`, `endRedConflict`, `FlowRules.readLands`, `deployReadLands`, `StatusSets.READ_FROM`.
 
 ## Rejected
