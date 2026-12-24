@@ -56,12 +56,6 @@ export const Actions = (ctx) => {
     overflowRows(ctx.task).length,
     html`<${Overflow} ...${ctx} />`,
   );
-  if (!rows.length) {
-    return when(
-      more,
-      html`<div class="actions" data-group="overflow">${more}</div>`,
-    );
-  }
   return rows.map(
     (row) =>
       html`<${Row} ...${ctx} ...${row}
