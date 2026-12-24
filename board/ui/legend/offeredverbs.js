@@ -11,7 +11,6 @@ import * as store from "../../core/store.js";
 export const firstOffered = (tasks, matches) =>
   tasks.flatMap((task) => task.actions || []).find(matches);
 
-/** The verbs the cards offer that a legend row draws: the first keyed one and the first set apart. */
 export const verbKeyActions = () =>
   [
     firstOffered(store.tasks(), (action) => Boolean(action.key)),

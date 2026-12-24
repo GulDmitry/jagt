@@ -1,0 +1,39 @@
+package dev.jagt.orchestrator.service.task;
+
+import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.service.review.Rounds;
+import dev.jagt.orchestrator.task.TaskState;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** What a task's last round left and what its session shows now. */
+@Component
+@RequiredArgsConstructor
+public class LiveReads {
+
+  static final int MAX_LINE = 500;
+
+  private final Rounds rounds;
+  private final SessionScreens screens;
+
+  public RoundState round(TaskState task, ConfigFile config) {
+    return rounds.of(task, config);
+  }
+
+  /** The last non-blank line of the task's screen; empty where no window holds the session. */
+  public Optional<String> lastLine(String taskId) {
+    return screens
+        .screen(taskId)
+        .flatMap(shown ->
+            shown
+                .lines()
+                .map(String::strip)
+                .filter(line -> !line.isEmpty())
+                .reduce((_, newest) -> newest))
+        .map(line -> ReadBounds.oldest(line, MAX_LINE));
+  }
+}

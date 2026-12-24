@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.Rounds;
 import java.time.Clock;
@@ -21,16 +22,19 @@ public record TestTaskViewsBuilder(boolean scenariosReady) {
     return new TestTaskViewsBuilder(false);
   }
 
-  public TaskViews build(StateService stateService, ConfigService configService) {
+  public TaskViews build(
+      StateService stateService, ConfigService configService, SessionScreens screens) {
     return new TaskViews(
         stateService,
         configService,
-        new Rounds(
-            configService,
-            _ -> false,
-            reachOffers().withScenarios(scenariosReady).build(),
-            _ -> null,
-            new Checkers(new TaskChart(Composition.builtIn()))),
+        new LiveReads(
+            new Rounds(
+                configService,
+                _ -> false,
+                reachOffers().withScenarios(scenariosReady).build(),
+                _ -> null,
+                new Checkers(new TaskChart(Composition.builtIn()))),
+            screens),
         Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

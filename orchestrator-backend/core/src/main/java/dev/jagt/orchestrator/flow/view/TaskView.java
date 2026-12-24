@@ -40,7 +40,7 @@ public record TaskView(
     @JsonUnwrapped Replies replies,
     @JsonUnwrapped Delivery delivery,
     @JsonUnwrapped Rights rights,
-    @JsonUnwrapped Cache cache) {
+    @JsonUnwrapped Live live) {
 
   /** This view with the rights the human keeps on the task, read from the Master's profile. */
   public TaskView withKept(List<String> kept) {
@@ -52,7 +52,7 @@ public record TaskView(
         replies,
         delivery,
         new Rights(rights.handed(), kept),
-        cache);
+        live);
   }
 
   /**
@@ -62,7 +62,27 @@ public record TaskView(
   public TaskView withCache(Session session, Duration cacheLifetime) {
     long coldAt = owner() == Owner.YOU ? Liveness.coldAt(session, cacheLifetime) : 0;
     return new TaskView(
-        identity, standing, asking, request, replies, delivery, rights, new Cache(coldAt));
+        identity,
+        standing,
+        asking,
+        request,
+        replies,
+        delivery,
+        rights,
+        new Live(coldAt, live.activity()));
+  }
+
+  /** This view with the last screen line of its working agent. */
+  public TaskView withActivity(@Nullable String line) {
+    return new TaskView(
+        identity,
+        standing,
+        asking,
+        request,
+        replies,
+        delivery,
+        rights,
+        new Live(live.coldAt(), line));
   }
 
   public String id() {
@@ -275,7 +295,7 @@ public record TaskView(
             deployed,
             PartView.of(task)),
         new Rights(task.work().arbiterOrNone().handed(), List.of()),
-        new Cache(0));
+        new Live(0, null));
   }
 
   private static List<Step> stepsOf(TaskState task) {
@@ -391,11 +411,13 @@ public record TaskView(
       // Master acts.
       List<String> kept) {}
 
-  public record Cache(
+  public record Live(
       // The epoch millis the session's prompt cache goes cold, past it an answer starts a fresh
       // session; 0 where the move is not the human's, the lifetime is off or the session signed
       // nothing.
-      long coldAt) {}
+      long coldAt,
+      // The last non-blank line of the session's screen while its agent works; null otherwise.
+      @Nullable String activity) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.

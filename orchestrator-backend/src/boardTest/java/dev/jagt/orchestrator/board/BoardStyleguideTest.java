@@ -67,7 +67,7 @@ class BoardStyleguideTest extends BoardPageContext {
 
     assertThat(page.locator(LIGHT + " > article")).hasCount(56);
     assertThat(page.locator(DARK + " > article")).hasCount(56);
-    assertThat(page.locator(LIGHT + " #tasks")).hasCount(4);
+    assertThat(page.locator(LIGHT + " #tasks")).hasCount(5);
     assertThat(page.locator("figure[data-state='a row with no row verb'] [data-place=row]"))
         .hasCount(0);
     assertThat(page.locator(LIGHT + " #pane article")).hasCount(9);

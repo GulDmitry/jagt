@@ -21,10 +21,14 @@ The filter box (`/`) matches alias, ticket number or title, and the token `is:mi
 - **THEN** both clear and the list shows every task
 
 ### Requirement: A task is one row
-Each task SHALL be one row of at most two lines: alias, title, badge (none while paused) and the one verb the server marks `onRow`;
+Each task SHALL be one row of at most two lines: alias, title, badge and the one verb marked `onRow`;
 then the status with its age and the checks dot. A row whose poll stopped rings its status.
-A flagged task's alias chip SHALL carry the card's filled flag mark.
-A task of parts SHALL stay one row, its hover listing each part's repository and state; a part asking the human shows NEEDS INPUT naming its id.
+A flagged task's alias chip SHALL carry the filled flag mark.
+A task of parts SHALL stay one row; its hover lists each part's repository and state, and a part asking shows NEEDS INPUT naming its id.
+A working agent's last screen line SHALL end the second line, muted, whole in the hover.
+#### Scenario: A row shows what its agent does
+- **WHEN** a1's agent works **THEN** its second line ends in the session's last screen line, muted, and hovering it shows the line whole
+- **WHEN** the agent stops working **THEN** the line goes on the next push
 #### Scenario: A title too long for its row
 - **WHEN** a1's title is wider than its row, with or without a badge
 - **THEN** the badge ends in `…` first, and only then the title; hovering a clipped one shows it whole, and one that fits shows no tip
@@ -77,7 +81,6 @@ A shortcut's label SHALL name the modifier of the human's platform: `⌘K` on Ap
 
 ### Requirement: A page follows a restart
 The push stream's first event SHALL name the run serving it. A page reconnecting to another run SHALL load itself again, keeping no gone board's code.
-
 #### Scenario: jagt restarts under an open tab
 - **WHEN** jagt restarts on a new jar while a tab stays open
 - **THEN** the tab reconnects, sees a new run and loads the new board
@@ -105,7 +108,6 @@ hover. Each row's Run now sends `run <job>`. An open jobs table SHALL repaint wh
 ### Requirement: A verb carries its key
 A verb SHALL carry the letter that runs it on the open task, drawn on its button, from the server; a verb that asks before it runs asks on
 its key too, and `Done` carries none and stands apart at the end of its row.
-
 #### Scenario: Focus by key
 - **WHEN** the human presses `f` with a1 open
 - **THEN** Focus runs on a1
@@ -132,11 +134,9 @@ one run of steps SHALL show as one entry with its count and span; unfolding show
 ### Requirement: An item is placed in every project its labels name
 An item whose labels or tracker project match configured projects SHALL be placed in every one of them (`ProjectRouting.projectFor`). The
 router is asked only where no label matched and several projects are configured; it places the item in one project.
-
 #### Scenario: Labels name two projects
 - **WHEN** an item's labels match two configured projects
 - **THEN** the task opens in both and the router is never asked
-
 #### Scenario: No label matches
 - **WHEN** no label matches and several projects are configured
 - **THEN** the router reads the item and places it in one project, or in none
