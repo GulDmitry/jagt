@@ -2,13 +2,13 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
-import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Clock;
@@ -38,12 +38,21 @@ public class TaskViews {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final Rounds rounds;
+  private final LiveReads live;
   private final Clock clock;
   private final FlowRules rules;
 
+  /** The board's push: each task whose agent works carries its last screen line. */
   public Snapshot snapshot() {
-    return snapshot(stateService.tasks());
+    Snapshot plain = snapshot(stateService.tasks());
+    List<TaskView> views =
+        plain.tasks().stream()
+            .map(view ->
+                view.owner() == Owner.AGENT
+                    ? view.withActivity(live.lastLine(view.id()).orElse(null))
+                    : view)
+            .toList();
+    return new Snapshot(views, plain.cadence(), plain.projects());
   }
 
   private Snapshot snapshot(Map<String, TaskState> tasks) {
@@ -60,7 +69,7 @@ public class TaskViews {
                         rules,
                         entry.getKey(),
                         entry.getValue(),
-                        rounds.of(entry.getValue(), config),
+                        live.round(entry.getValue(), config),
                         cadence.watch(entry.getValue(), now),
                         deployBranches)
                     .withKept(config.arbiter().profile().keptOn(entry.getValue()))
@@ -70,7 +79,7 @@ public class TaskViews {
   }
 
   public List<TaskView> all() {
-    return snapshot().tasks();
+    return snapshot(stateService.tasks()).tasks();
   }
 
   /** A task per line, without its history or spend. */

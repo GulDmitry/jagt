@@ -43,6 +43,10 @@
     "lines": 100,
     "branches": 100
   },
+  "components/RowFacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/Session.js": {
     "lines": 100,
     "branches": 100

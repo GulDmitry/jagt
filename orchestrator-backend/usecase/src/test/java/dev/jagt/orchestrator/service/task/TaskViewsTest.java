@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -34,11 +35,12 @@ class TaskViewsTest {
 
   private final StateService stateService = mock(StateService.class);
   private final ConfigService configService = mock(ConfigService.class);
+  private final SessionScreens screens = mock(SessionScreens.class);
   private TaskViews views;
 
   @BeforeEach
   void setUp() {
-    views = TestTaskViewsBuilder.defaults().build(stateService, configService);
+    views = TestTaskViewsBuilder.defaults().build(stateService, configService, screens);
     when(stateService.tasks())
         .thenReturn(
             Map.of(
@@ -131,7 +133,7 @@ class TaskViewsTest {
 
       assertThat(views.all())
           .singleElement()
-          .extracting(view -> view.cache().coldAt())
+          .extracting(view -> view.live().coldAt())
           .isEqualTo(3_601_000L);
     }
   }
@@ -195,7 +197,7 @@ class TaskViewsTest {
       TaskViews ready =
           TestTaskViewsBuilder.defaults()
               .withScenariosReady(true)
-              .build(stateService, configService);
+              .build(stateService, configService, screens);
 
       assertThat(ready.listing()).contains("pause,done,scenarios,focus");
     }
@@ -225,6 +227,69 @@ class TaskViewsTest {
           .extracting("confirmations")
           .asInstanceOf(InstanceOfAssertFactories.MAP)
           .containsEntry("deploy", "Deploy ABC-1?\n\nThis merges and pushes:\nproj → dev");
+    }
+  }
+
+  @Nested
+  @Tag("scenario:board-workspace/a-row-shows-what-its-agent-does")
+  class LastScreenLine {
+    @Test
+    void carriesTheLastNonBlankScreenLineWhenTheAgentWorks() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+                      .build()));
+      when(screens.screen("ABC-1"))
+          .thenReturn(Optional.of("Reading files\n  running the tests  \n\n   \n"));
+
+      assertThat(views.snapshot().tasks())
+          .singleElement()
+          .extracting(view -> view.live().activity())
+          .isEqualTo("running the tests");
+    }
+
+    @Test
+    void cutsTheLineAtFiveHundredCharacters() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+                      .build()));
+      when(screens.screen("ABC-1")).thenReturn(Optional.of("x".repeat(501)));
+
+      assertThat(views.snapshot().tasks())
+          .singleElement()
+          .extracting(view -> view.live().activity())
+          .isEqualTo("x".repeat(500) + "… 1 more characters");
+    }
+
+    @Test
+    void carriesNoLineWhenTheTaskIsTheHumans() {
+      when(screens.screen("ABC-1")).thenReturn(Optional.of("running the tests"));
+
+      assertThat(views.snapshot().tasks())
+          .singleElement()
+          .extracting(view -> view.live().activity())
+          .isNull();
+    }
+
+    @Test
+    void carriesNoLineWhenNoWindowHoldsTheSession() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+                      .build()));
+      when(screens.screen("ABC-1")).thenReturn(Optional.empty());
+
+      assertThat(views.snapshot().tasks())
+          .singleElement()
+          .extracting(view -> view.live().activity())
+          .isNull();
     }
   }
 

@@ -57,6 +57,7 @@
     "components/Reading.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/Report.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/RoleLog.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
+    "components/RowFacts.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/Session.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/TaskList.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
     "components/Verbs.js": "Preact component rendering DOM; covered by boardTest, not loadable in node",
