@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.adapter.terminal.SessionNames;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Path;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ public class HerdrTaskWindows implements TaskWindows {
 
   private final HerdrSessions sessions;
   private final AgentWindowCommands commands;
+  private final HerdrProjectViews views;
 
   @Override
   public String sessionName(@Nullable String configured) {
@@ -70,9 +73,29 @@ public class HerdrTaskWindows implements TaskWindows {
   }
 
   @Override
+  public void groupTaskWindow(String session, String taskId, String project) {
+    synchronized (sessions.lock()) {
+      try {
+        views.show(session, taskId, project);
+      } catch (IllegalStateException failed) {
+        log.atWarn()
+            .setMessage("project view failed")
+            .addKeyValue("task", taskId)
+            .addKeyValue("project", project)
+            .addKeyValue("cause", OneLine.clipped(Causes.of(failed)))
+            .addKeyValue("effect", "the task runs without a project view")
+            .setCause(failed)
+            .log();
+      }
+    }
+  }
+
+  @Override
   public int killTaskWindows(String session, String taskId) {
     synchronized (sessions.lock()) {
-      return sessions.closeWindows(session, taskId);
+      int closed = sessions.closeWindows(session, taskId);
+      views.hide(session, taskId);
+      return closed;
     }
   }
 

@@ -41,7 +41,16 @@ final class HerdrTabCallsModel {
 
   private Optional<String> createWorkspace(JsonNode params, ObjectNode result) {
     String id = layout.workspaceId(params.path("label").asString(""));
+    String rootTab =
+        layout.getTabs().stream().filter(t -> t[1].equals(id)).findFirst().orElseThrow()[0];
+    PaneModel root =
+        layout.getPanes().values().stream()
+            .filter(p -> p.getTabId().equals(rootTab))
+            .findFirst()
+            .orElseThrow();
     result.put("type", "workspace_created").putObject("workspace").put("workspace_id", id);
+    result.putObject("tab").put("tab_id", root.getTabId());
+    result.putObject("root_pane").put("pane_id", root.getId()).put("tab_id", root.getTabId());
     return Optional.empty();
   }
 
@@ -87,8 +96,11 @@ final class HerdrTabCallsModel {
     if (at < 0) {
       return Optional.of("tab_not_found");
     }
-    layout.getTabs().remove(at);
+    String workspace = layout.getTabs().remove(at)[1];
     layout.getPanes().values().removeIf(p -> p.getTabId().equals(tabId));
+    if (layout.getTabs().stream().noneMatch(t -> t[1].equals(workspace))) {
+      layout.getWorkspaces().removeIf(w -> w[0].equals(workspace));
+    }
     if (tabId.equals(layout.getFocusedTab().get())) {
       layout
           .getFocusedTab()

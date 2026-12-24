@@ -23,37 +23,24 @@ final class HerdrPaneCallsModel {
 
   Map<String, BiFunction<JsonNode, ObjectNode, Optional<String>>> calls() {
     return Map.of(
-        "agent.prompt", this::prompt,
-        "session.snapshot", this::snapshot,
-        "pane.list", this::listPanes,
-        "pane.rename", (params, _) -> missing(params),
-        "pane.read", this::read,
-        "pane.process_info", this::processInfo,
-        "pane.send_text", (params, _) -> sent(params, params.path("text").asString(""), List.of()),
-        "pane.send_keys", (params, _) -> sent(params, "", keys(params)),
+        "agent.prompt",
+        this::prompt,
+        "pane.rename",
+        (params, _) -> missing(params),
+        "pane.read",
+        this::read,
+        "pane.process_info",
+        this::processInfo,
+        "pane.send_text",
+        (params, _) -> sent(params, params.path("text").asString(""), List.of()),
+        "pane.send_keys",
+        (params, _) -> sent(params, "", keys(params)),
         "pane.send_input",
-            (params, _) -> sent(params, params.path("text").asString(""), keys(params)));
+        (params, _) -> sent(params, params.path("text").asString(""), keys(params)));
   }
 
   private static List<String> keys(JsonNode params) {
     return params.path("keys").valueStream().map(key -> key.asString("")).toList();
-  }
-
-  private Optional<String> listPanes(JsonNode params, ObjectNode result) {
-    result.put("type", "pane_list");
-    var list = result.putArray("panes");
-    layout
-        .getPanes()
-        .values()
-        .forEach(p -> list.addObject().put("pane_id", p.getId()).put("tab_id", p.getTabId()));
-    return Optional.empty();
-  }
-
-  private Optional<String> snapshot(JsonNode params, ObjectNode result) {
-    result.put("type", "session_snapshot");
-    var list = result.putObject("snapshot").putArray("panes");
-    layout.getPanes().values().forEach(p -> list.addObject().put("pane_id", p.getId()));
-    return Optional.empty();
   }
 
   private Optional<String> prompt(JsonNode params, ObjectNode result) {

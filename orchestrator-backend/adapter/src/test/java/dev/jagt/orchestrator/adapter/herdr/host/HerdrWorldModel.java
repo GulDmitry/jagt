@@ -75,7 +75,10 @@ final class HerdrWorldModel {
                 mock(StateService.class)),
             _ -> {});
     taskWindows =
-        new HerdrTaskWindows(sessions, new AgentWindowCommands(agent, new CliDrivers(List.of())));
+        new HerdrTaskWindows(
+            sessions,
+            new AgentWindowCommands(agent, new CliDrivers(List.of())),
+            new HerdrProjectViews(api, sessions, panes));
     commandWindows = new HerdrCommandWindows(sessions);
     input = new HerdrWindowInput(sessions, panes, new HerdrNudges(api, reads));
     screen = new HerdrWindowScreen(sessions, panes);

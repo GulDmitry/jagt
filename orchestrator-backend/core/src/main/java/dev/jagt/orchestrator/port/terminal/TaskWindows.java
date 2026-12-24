@@ -41,6 +41,12 @@ public interface TaskWindows {
       @Nullable String alias,
       Path worktreePath);
 
+  /**
+   * Shows the task's window live in a view holding only that project's tasks, where the host keeps
+   * such views; the view closes with the project's last window ({@link #killTaskWindows}).
+   */
+  default void groupTaskWindow(String session, String taskId, String project) {}
+
   /** Brings the task's window to whoever is attached; false when there is no such window. */
   boolean focusTaskWindow(String session, String dedicatedTitle, String taskId);
 

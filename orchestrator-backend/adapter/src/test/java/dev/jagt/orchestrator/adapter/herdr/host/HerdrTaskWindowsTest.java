@@ -114,7 +114,8 @@ class HerdrTaskWindowsTest {
         .isEqualTo(WindowState.AGENT_RUNNING);
     assertThat(world.getReads().windows("jagt"))
         .extracting(HerdrReads.Window::name)
-        .containsExactly("ABC-42");
+        .contains("ABC-42")
+        .doesNotContain("ABC-42 (p3)");
   }
 
   @Test
