@@ -86,13 +86,18 @@ const Row = ({ task, selected, changed, project, now }) => {
 };
 
 /** @param {Group & { selected?: string | null, changed: (task: CardTask) => boolean, now: number }} props */
-const Group = ({ name, kind, tasks, selected, changed, now }) =>
-  html`<section class=${`group ${kind}`} aria-label=${name}>
+const Group = ({ name, kind, tasks, selected, changed, now }) => {
+  const shelf = kind === "shelf";
+  const Frame = when(shelf, "details", "section");
+  const Head = when(shelf, "summary", "h2");
+  const news = shelf && tasks.find(shows);
+  return html`<${Frame} class=${`group ${kind}`} aria-label=${name} open=${shelf && tasks.some((task) => task.id === selected)}>
     ${when(
       name,
-      html`<h2 class="group-head">
+      html`<${Head} class="group-head">
         ${name} <span class="count">${tasks.length}</span>
-      </h2>`,
+        ${news && html`<span class=${badgeClass(news)}>●</span>`}
+      </${Head}>`,
     )}
     ${tasks.map(
       (task) =>
@@ -104,7 +109,8 @@ const Group = ({ name, kind, tasks, selected, changed, now }) =>
           now=${now}
         />`,
     )}
-  </section>`;
+  </${Frame}>`;
+};
 
 /** @param {{ groups: Group[], selected?: string | null, changed: (task: CardTask) => boolean, now: number, keys?: string }} props */
 export const TaskList = ({ groups, selected, changed, now, keys }) =>

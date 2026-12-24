@@ -65,6 +65,7 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 | `pause <ticket>` / `lift <ticket>` | stop everything of jagt on a started task to look at it, until you lift the stop (a stop jagt set lifts the same way; a repeated failure's lift starts the session on the next model of `agent.tiers`) |
 | `trust <ticket>` | adopt the git config or hooks jagt found changed |
 | `approve-post <ticket>` | send the tracker writes drafted for the task, offered only while one waits |
+| `shelve <ticket>` | set the task on the shelf, the closed group at the list's end, or take it back; the status stays |
 | `done <ticket>` | close the task: session, worktree and state gone (the branch stays) |
 
 ### Global

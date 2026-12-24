@@ -88,6 +88,7 @@ class BoardContractTest {
             new TaskView.Delivery(
                 List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")),
                 true,
+                true,
                 List.of(new PartView("p1", "demo", PartRun.State.RUNNING)),
                 List.of("deploy")),
             new TaskView.Rights(List.of("replan"), List.of("plan")),

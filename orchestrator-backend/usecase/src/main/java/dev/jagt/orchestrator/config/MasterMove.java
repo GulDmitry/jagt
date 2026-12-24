@@ -23,6 +23,7 @@ public enum MasterMove {
   RUN("run", false),
   TRUST("trust", false),
   PAUSE("pause", false),
+  SHELVE("shelve", false),
   DONE("done", false),
   REMOVE_REPO("remove-repo", false),
   SWEEP("sweep", false),

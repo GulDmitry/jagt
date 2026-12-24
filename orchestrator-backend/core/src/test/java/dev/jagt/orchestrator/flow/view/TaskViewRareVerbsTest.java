@@ -17,7 +17,7 @@ class TaskViewRareVerbsTest {
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
   @Test
-  void onlyRestartAgentIsRareOnWorkingTask() {
+  void restartAgentAndShelveAreRareOnWorkingTask() {
     TaskView working =
         TaskView.of(
             rules,
@@ -30,11 +30,11 @@ class TaskViewRareVerbsTest {
     assertThat(working.actions())
         .filteredOn(action -> action.placement().rare())
         .extracting(TaskView.ActionView::id)
-        .containsExactly("respawn");
+        .containsExactlyInAnyOrder("respawn", "shelve");
   }
 
   @Test
-  void restartAgentAndRevertAreRareOnDeployedTask() {
+  void restartAgentRevertAndShelveAreRareOnDeployedTask() {
     TaskView deployed =
         TaskView.of(
             rules,
@@ -47,6 +47,6 @@ class TaskViewRareVerbsTest {
     assertThat(deployed.actions())
         .filteredOn(action -> action.placement().rare())
         .extracting(TaskView.ActionView::id)
-        .containsExactlyInAnyOrder("respawn", "revert");
+        .containsExactlyInAnyOrder("respawn", "revert", "shelve");
   }
 }

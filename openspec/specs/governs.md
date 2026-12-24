@@ -39,6 +39,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | board-verbs | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/role/*` |
 | board-verbs | `roles/master/**` |
 | board-workspace | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/plan/*` |
+| board-workspace | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ShelveCapability.java` |
 | board-workspace | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/*` |
 | cases | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/role/*` |
 | cases | `roles/acceptance/**` |

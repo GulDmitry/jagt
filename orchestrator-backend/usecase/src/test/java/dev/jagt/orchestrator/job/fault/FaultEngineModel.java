@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.capability.ApprovePostCapability;
+import dev.jagt.orchestrator.capability.ShelveCapability;
 import dev.jagt.orchestrator.capability.deploy.DeployCapability;
 import dev.jagt.orchestrator.capability.done.DoneCapability;
 import dev.jagt.orchestrator.capability.ship.ShipCapability;
@@ -35,6 +36,7 @@ final class FaultEngineModel {
                 new ShipCapability(ports.getCapabilities().getShips()),
                 new DeployCapability(ports.getCapabilities().getDeploys()),
                 new ApprovePostCapability(state),
+                new ShelveCapability(state),
                 new DoneCapability(
                     ports.getCapabilities().getRetirement(),
                     ports.getCapabilities().getFinished(),

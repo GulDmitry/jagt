@@ -1,6 +1,6 @@
 # A name from a discipline is that discipline's term
 
-[← AGENTS.md](../../AGENTS.md)
+[← AGENTS.md](../../AGENTS.md) · [the board's terms](glossary/board.md)
 
 - Where jagt implements a body of knowledge, every type, method, doc, spec, prompt and log key uses its term.
   Each term has one definition, below; jagt never coins a synonym.

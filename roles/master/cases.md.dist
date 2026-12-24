@@ -79,6 +79,13 @@ at: any but NEW, PLAN_PENDING, DONE
 by: master
 The Master pauses a started task: nothing of jagt runs on it until the stop is lifted.
 
+## shelve
+
+move: shelve
+at: any
+by: master
+The human asked to set a task aside, or to take it back, and the Master presses the one verb that flips the shelf.
+
 ## done
 
 move: done

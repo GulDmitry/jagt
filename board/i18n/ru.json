@@ -188,6 +188,7 @@
   "code.files": "Файлы",
   "code.changes": "Изменения",
   "list.label": "задачи",
+  "list.shelf": "полка",
   "list.changed": "изменилась с вашего последнего взгляда",
   "jobs.ago": "{when} назад",
   "jobs.not-yet": "ещё нет",

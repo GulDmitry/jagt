@@ -119,6 +119,7 @@ final class MoveClasses {
     chart.classes().bookkeeping(Bookkeeping.TrackerPostMoved.class);
     chart.classes().bookkeeping(Bookkeeping.WithholdingSet.class);
     chart.classes().bookkeeping(Bookkeeping.PolledAt.class);
+    chart.classes().bookkeeping(Bookkeeping.ShelfSet.class);
   }
 
   private static void lifecycle(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {

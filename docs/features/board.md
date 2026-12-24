@@ -7,6 +7,8 @@
 - **Session, Artifacts, Code and Diff tabs** — Watch the session and answer it, read a task's plan and notes, its worktree and its diff.
   [spec](../../openspec/specs/board-workspace/spec.md#requirement-the-open-task-has-its-six-tabs) ·
   [diff](../../openspec/specs/board-diff/spec.md) · [verbs](../../openspec/specs/board-verbs/spec.md)
+- **The shelf** — The `shelve` verb sets a task aside into the closed `shelf N` group at the list's end; the server keeps it, so every browser agrees.
+  [spec](../../openspec/specs/board-workspace/spec.md#requirement-rows-keep-their-place)
 - **Answer under the question** — A question gets the message line right under it, its options as chips; a chip fills the line, never sends.
   [spec](../../openspec/specs/board-workspace/spec.md#requirement-the-message-line-stands-under-a-question)
 - **Run a shell line** — The Session tab runs a shell line behind the CLI's escape, in a warm or a cold session; a CLI with none offers no run.

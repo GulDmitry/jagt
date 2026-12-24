@@ -127,6 +127,7 @@ class TaskViewTest {
             "requestOpenedAt",
             "history",
             "deployed",
+            "shelved",
             "parts",
             "withheld",
             "autoReview",

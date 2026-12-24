@@ -88,6 +88,12 @@ public enum TaskAction {
       "approve-post",
       "Approve post",
       "send the tracker writes waiting for your approval: each is sent once"),
+  SHELVE(
+      128,
+      Group.TOOL,
+      "shelve",
+      "Shelve",
+      "set the task on the shelf, the closed group at the list's end, until you take it back"),
   DONE(
       130,
       Group.FLOW,
@@ -159,7 +165,7 @@ public enum TaskAction {
   private static final Set<TaskAction> APART = EnumSet.of(DONE);
 
   /** Verbs a card keeps behind one overflow unless they are the highlighted move. */
-  private static final Set<TaskAction> RARE = EnumSet.of(RESPAWN, REVERT);
+  private static final Set<TaskAction> RARE = EnumSet.of(RESPAWN, REVERT, SHELVE);
 
   /**
    * One letter a key runs the verb by on an open task; a verb that cannot be taken back has none.
@@ -212,6 +218,7 @@ public enum TaskAction {
               Map.entry(APPROVE_POST, UNASKED),
               Map.entry(LIFT, UNASKED),
               Map.entry(PAUSE, UNASKED),
+              Map.entry(SHELVE, UNASKED),
               Map.entry(SCENARIOS, UNASKED),
               Map.entry(RUN, UNASKED),
               Map.entry(FOCUS, UNASKED),
@@ -300,13 +307,18 @@ public enum TaskAction {
     return label;
   }
 
+  /** The label of this press on {@code task}: the shelve verb turns to its take-back. */
+  public String label(TaskState task) {
+    return this == SHELVE && task.ticket().shelved() ? "Unshelve" : label;
+  }
+
   public String hint() {
     return hint;
   }
 
   /**
    * The hint of this press on {@code task}: the plan verb says which plan waits, the post verb
-   * which writes.
+   * which writes, the shelve verb which way it turns.
    */
   public String hint(TaskState task) {
     if (this == APPROVE_PLAN) {
@@ -315,6 +327,9 @@ public enum TaskAction {
     }
     if (this == APPROVE_POST) {
       return hint + ": " + task.ticket().drafts();
+    }
+    if (this == SHELVE && task.ticket().shelved()) {
+      return "take the task back from the shelf into its own group";
     }
     return hint;
   }
@@ -360,9 +375,10 @@ public enum TaskAction {
 
   /**
    * Which half of a card an action belongs to: FLOW moves the task along its life, closing it
-   * included; TOOL only looks at what is already there, or starts the same agent again; SESSION is
-   * drawn on the Session tab, never on a card; TAB is what a tab of the open task already shows, so
-   * only a typed command and the palette run it.
+   * included; TOOL only looks at what is already there, starts the same agent again, or sets the
+   * task aside on the board without changing it; SESSION is drawn on the Session tab, never on a
+   * card; TAB is what a tab of the open task already shows, so only a typed command and the palette
+   * run it.
    */
   public enum Group {
     FLOW("flow"),

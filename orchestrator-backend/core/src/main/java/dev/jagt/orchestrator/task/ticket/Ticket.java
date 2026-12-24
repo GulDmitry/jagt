@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task.ticket;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,22 +28,32 @@ public record Ticket(
     @Nullable String trackerType,
     // Each configured event's write, drafted or sent: the record is what makes it happen once.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<TrackerPost> trackerPosts,
-    // The ids of the verbs the human withholds from this task, sorted; empty by default.
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> withheld) {
+    // The human's own: the verbs withheld from the task, and the shelf.
+    @JsonUnwrapped Keeps keeps) {
 
   public Ticket {
     trackerPosts = trackerPosts == null ? List.of() : List.copyOf(trackerPosts);
-    withheld = withheld == null ? List.of() : List.copyOf(withheld);
+    keeps = keeps == null ? Keeps.none() : keeps;
+  }
+
+  public List<String> withheld() {
+    return keeps.withheld();
+  }
+
+  public boolean shelved() {
+    return keeps.shelved();
   }
 
   public boolean withholds(String actionId) {
-    return withheld.contains(actionId);
+    return withheld().contains(actionId);
   }
 
   public Ticket withWithheld(String actionId, boolean on) {
-    Stream<String> kept = withheld.stream().filter(id -> !id.equals(actionId));
+    Stream<String> kept = withheld().stream().filter(id -> !id.equals(actionId));
     Stream<String> added = on ? Stream.of(actionId) : Stream.empty();
-    return toBuilder().withheld(Stream.concat(kept, added).sorted().toList()).build();
+    return toBuilder()
+        .keeps(keeps.withWithheld(Stream.concat(kept, added).sorted().toList()))
+        .build();
   }
 
   /** The task's own base branch, or the project default when it has none (null or blank). */
@@ -90,6 +101,10 @@ public record Ticket(
                 .map(post -> post.event() == event ? post.withState(state) : post)
                 .toList())
         .build();
+  }
+
+  public Ticket withShelved(boolean on) {
+    return toBuilder().keeps(keeps.withShelved(on)).build();
   }
 
   @JsonIgnore

@@ -244,6 +244,7 @@
   "code.changes": "Changes",
   "code.editor": "Open in editor",
   "list.label": "tasks",
+  "list.shelf": "shelf",
   "list.changed": "changed since you looked",
   "jobs.ago": "{when} ago",
   "jobs.not-yet": "not yet",
