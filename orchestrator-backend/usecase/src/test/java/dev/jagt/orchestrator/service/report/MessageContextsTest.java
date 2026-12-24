@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -16,8 +17,11 @@ import dev.jagt.orchestrator.testing.FakeReach;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -59,6 +63,24 @@ class MessageContextsTest {
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThat(contexts.sessionContextFor("ABC-1").switchesOn()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:protocol/a-section-missing")
+  void carriesTheReportTemplateOfThePrimaryProjectOfTheTask() {
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "proj",
+                        projectConfig().withReportTemplate(List.of("Behaviour", "Risks")).build(),
+                        "other",
+                        projectConfig().withReportTemplate(List.of("Other")).build())));
+
+    assertThat(contexts.sessionContextFor("ABC-1").reportTemplate())
+        .containsExactly("Behaviour", "Risks");
   }
 
   @Test

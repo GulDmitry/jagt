@@ -41,7 +41,7 @@ class HandBackGatePartsTest {
     when(parts.ended("ABC-1", "p1")).thenReturn(false);
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of())
-            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1"));
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1", Map.of()));
 
     assertThat(gate.partEnded(handBack, "ABC-1"))
         .hasValueSatisfying(answer -> assertThat(answer).startsWith("Part p1 ended"));
@@ -53,7 +53,7 @@ class HandBackGatePartsTest {
     when(parts.ended("ABC-1", "p2")).thenReturn(true);
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of())
-            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p2"));
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p2", Map.of()));
 
     assertThat(gate.partEnded(handBack, "ABC-1")).isEmpty();
   }
@@ -63,7 +63,7 @@ class HandBackGatePartsTest {
     when(parts.holds("ABC-1", "p9")).thenReturn(false);
     AgentStatusMessage handBack =
         new AgentStatusMessage("REVIEW_PENDING", "done", null, null, Map.of())
-            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p9"));
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p9", Map.of()));
 
     assertThat(gate.partEnded(handBack, "ABC-1")).isEmpty();
     verify(parts, never()).ended(any(), any());
@@ -73,7 +73,7 @@ class HandBackGatePartsTest {
   void endsNoPartForProgressReportOfPart() {
     AgentStatusMessage progress =
         new AgentStatusMessage("IN_PROGRESS", "going", null, null, Map.of())
-            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1"));
+            .withRequest(new AgentStatusMessage.Request(null, Map.of(), "p1", Map.of()));
 
     assertThat(gate.partEnded(progress, "ABC-1")).isEmpty();
     verify(parts, never()).ended(any(), any());
