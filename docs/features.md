@@ -177,8 +177,8 @@
 - **Signed release** — SBOM, SHA-256 and signed provenance for the jar and the image. [spec](../openspec/specs/release-artifacts/spec.md)
 - **One data folder** — State, records, tasks, clones and logs live under `~/.jagt/data`, or the folder `orchestrator.data` names.
   [spec](../openspec/specs/startup/spec.md#requirement-one-data-folder-holds-everything-jagt-writes)
-- **Console logging** — `logging: console` writes every log line as one ECS JSON object on stdout and no file; `file` is the default.
-  [spec](../openspec/specs/startup/spec.md#requirement-logging-is-a-seam-file-or-console)
+- **Console logging** — `logging: console` writes each line as one ECS JSON object on stdout, no file. [spec](../openspec/specs/startup/spec.md)
+- **Telemetry** — `telemetry.kind: otlp` sends one allow-listed event per state change and check run. [spec](../openspec/specs/startup/spec.md)
 - **Values from the environment** — `${VAR}`, `${VAR:default}` and `${file:/path}` fill a value; `JAGT__a__b=value` sets the key `a.b`.
   [spec](../openspec/specs/startup/spec.md#requirement-a-value-may-come-from-the-environment-or-a-file)
 - **Local reads** — A local model may map commands, else the cloud; a down one is a lost reach. Key: `orchestrator.assistant.local.endpoint`, off.

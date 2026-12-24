@@ -40,3 +40,4 @@ Standard of each sphere: [0180](decisions/0180-each-spheres-industry-standard-is
 | Spotless (`spotless-plugin-gradle`) | https://github.com/diffplug/spotless/tree/main/plugin-gradle | 8.11.0, `libs.versions.toml` | 2026-12-22 |
 | CycloneDX (`cyclonedx-gradle-plugin`) | https://github.com/CycloneDX/cyclonedx-gradle-plugin | 3.6.1, `libs.versions.toml` | 2026-12-22 |
 | OpenSpec | https://github.com/Fission-AI/OpenSpec | 2.4.2, `openspec --version` | 2026-12-22 |
+| OTLP (OpenTelemetry protocol) | https://opentelemetry.io/docs/specs/otlp/ | 1.12.0, the `opentelemetry-proto` release; OTLP/HTTP JSON logs, no SDK | 2026-12-24 |

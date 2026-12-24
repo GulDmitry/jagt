@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import dev.jagt.orchestrator.job.telemetry.TelemetryProperties;
+import dev.jagt.orchestrator.job.telemetry.TelemetryRelay;
 import dev.jagt.orchestrator.service.FakeWorktreeContainers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
@@ -9,6 +11,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import lombok.With;
 
 @With
@@ -31,6 +34,10 @@ public record TestVerifyJobBuilder(Path root) {
             state,
             relay,
             statusReports,
+            new TelemetryRelay(
+                _ -> {},
+                new TelemetryProperties("none", List.of()),
+                Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
         new TaskStacks(new FakeWorktreeContainers()));
   }

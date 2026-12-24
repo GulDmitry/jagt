@@ -75,7 +75,14 @@ public class VerifyJob implements TaskJob {
     if (rounds.stopPending(task, key)) {
       return;
     }
-    List<String> failures = verification.failures(task, () -> rounds.started(taskId));
+    List<String> failures =
+        rounds.timed(
+            taskId,
+            task,
+            "verify",
+            verification.runs(task),
+            () -> verification.failures(task, () -> rounds.started(taskId)),
+            List::isEmpty);
     List<String> refused = failures.stream().filter(NoVerdict::in).toList();
     List<String> real = failures.stream().filter(said -> !refused.contains(said)).toList();
     if (!real.isEmpty()) {
@@ -95,7 +102,14 @@ public class VerifyJob implements TaskJob {
 
   private void probeRound(
       String taskId, TaskState task, Optional<String> key, List<String> refusedCommands) {
-    List<Probe> probed = verification.probed(taskId, task, () -> rounds.started(taskId));
+    List<Probe> probed =
+        rounds.timed(
+            taskId,
+            task,
+            "probe",
+            !task.gate().probes().isEmpty(),
+            () -> verification.probed(taskId, task, () -> rounds.started(taskId)),
+            run -> run.stream().noneMatch(Probe::failed));
     if (!rounds.stillThisRound(taskId, task, Step.PROBES)) {
       return;
     }
