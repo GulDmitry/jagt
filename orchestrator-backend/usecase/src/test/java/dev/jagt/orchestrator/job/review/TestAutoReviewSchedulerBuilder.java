@@ -1,18 +1,17 @@
 package dev.jagt.orchestrator.job.review;
 
 import static dev.jagt.orchestrator.job.TestPollingTaskBuilder.pollingTask;
+import static dev.jagt.orchestrator.service.journal.TestStopLogBuilder.stopLog;
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.port.host.Layout;
-import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
-import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
@@ -29,7 +28,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.concurrent.Executor;
 import lombok.With;
-import tools.jackson.databind.json.JsonMapper;
 
 @With
 public record TestAutoReviewSchedulerBuilder(Path root) {
@@ -93,7 +91,6 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
       Executor executor,
       Clock clock,
       FakeJobFaults faults) {
-    RecordPaths paths = new RecordPaths(new Layout(root, root.resolve("state.json")));
     return new AutoReviewScheduler(
         state,
         config,
@@ -103,7 +100,7 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
                 new StopPolicy(
                     _ -> Arbiter.Profile.OFF,
                     ConfigFile.defaults()::loopBreakerOrDefault,
-                    new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
+                    new StopAnnouncements(stopLog(root).build(), requestLabelling().build())),
                 state,
                 Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
                 new FlowRules(new TaskChart(Composition.builtIn()))),

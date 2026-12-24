@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.observe.HostId;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.RoundIds;
+import dev.jagt.orchestrator.task.stop.RequestLabels;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -38,8 +39,22 @@ public class ChosenCodeHost extends ChosenPipelines implements CodeHost {
   }
 
   @Override
+  public Answer<String> labelRequest(String project, String requestUrl, List<String> labels) {
+    return ask(project, (driver, host) -> driver.requests().labelRequest(host, requestUrl, labels));
+  }
+
+  @Override
   public Answer<String> openRequest(String project, String remoteUrl, RequestDraft draft) {
-    return ask(project, (driver, host) -> driver.requests().openRequest(host, remoteUrl, draft));
+    return ask(
+        project,
+        (driver, host) ->
+            driver
+                .requests()
+                .openRequest(
+                    host,
+                    remoteUrl,
+                    draft.withLabels(
+                        host.host().writes().requestLabels().on(RequestLabels.OPENED))));
   }
 
   @Override

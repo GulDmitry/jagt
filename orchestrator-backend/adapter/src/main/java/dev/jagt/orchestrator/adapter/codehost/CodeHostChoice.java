@@ -98,7 +98,7 @@ public record CodeHostChoice(String kind, HostSettings host) {
         host.pipelineCommand(),
         host.retryCommand(),
         host.loginCommand(),
-        host.closeCommand(),
+        host.writes(),
         host.notesCommand(),
         new ProjectConfig.Review(
             own.awaitingCommand(), own.changeCommand(), own.postCommand(), bots));

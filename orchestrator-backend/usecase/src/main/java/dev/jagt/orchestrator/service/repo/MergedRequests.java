@@ -3,10 +3,8 @@ package dev.jagt.orchestrator.service.repo;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
-import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -29,7 +27,7 @@ import org.springframework.stereotype.Service;
 public class MergedRequests implements MergedRefresh {
 
   private final StateService stateService;
-  private final ConfigService configService;
+  private final RequestLabelling labelling;
   private final BranchPosition branchPosition;
   private final OwedRequests owed;
   private final RepoDeparture departure;
@@ -109,7 +107,12 @@ public class MergedRequests implements MergedRefresh {
           .addKeyValue("project", project)
           .addKeyValue("by", "host")
           .log();
+      labelMerged(taskId, project);
     }
+  }
+
+  private void labelMerged(String taskId, String project) {
+    stateService.task(taskId).ifPresent(task -> labelling.merged(task, project));
   }
 
   /**
@@ -138,6 +141,9 @@ public class MergedRequests implements MergedRefresh {
         .addKeyValue("project", project)
         .addKeyValue("by", "git")
         .log();
+    if (merged) {
+      labelMerged(taskId, project);
+    }
   }
 
   private Optional<Boolean> mergedNow(String taskId, TaskState task, TaskRepo repo) {
@@ -147,7 +153,7 @@ public class MergedRequests implements MergedRefresh {
           branchPosition.mergedIntoTarget(
               owed.projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
-              TargetBranch.of(task, configService.project(project))));
+              owed.targetOf(task, project)));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       log.atWarn()
           .setMessage("merged read failed")
