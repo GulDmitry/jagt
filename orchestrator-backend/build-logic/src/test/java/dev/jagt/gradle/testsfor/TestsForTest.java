@@ -402,6 +402,71 @@ class TestsForTest {
         .noneMatch(line -> line.contains("UnrelatedTest"));
   }
 
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "orchestrator-backend/adapter/src/main/java/a/Foo.java",
+        "board/app.js",
+        "roles/master/brief.md",
+        "scripts/run.sh",
+        "openspec/specs/board/spec.md",
+        "openspec/specs/governs.md"
+      })
+  void runsTheGovernedCountWhenOneFileSpecsGovernOrTheirGlobsChange(
+      String changed, @TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "SpecGovernsTest.java", "class SpecGovernsTest {}")
+            .file(changed, "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(changed));
+
+    assertThat(plan.lines()).anyMatch(line -> line.contains("--tests '*SpecGovernsTest'"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/Foo.java",
+        "ARCHITECTURE.md"
+      })
+  void runsThePortsMapWhenOnePortOrTheMapChanges(String changed, @TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "PortsMapTest.java", "class PortsMapTest {}")
+            .file(ROOT_TESTS + "PortsMap.java", "class PortsMap {}")
+            .file(changed, "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(changed));
+
+    assertThat(plan.lines()).anyMatch(line -> line.contains("--tests '*PortsMapTest'"));
+    assertThat(plan.lines()).noneMatch(line -> line.contains("FitnessTest"));
+  }
+
+  @Test
+  void runsNeitherTheGovernedCountNorThePortsMapWhenNoGovernedFileChanges(
+      @TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "SpecGovernsTest.java", "class SpecGovernsTest {}")
+            .file(ROOT_TESTS + "PortsMapTest.java", "class PortsMapTest {}")
+            .file("orchestrator-backend/adapter/src/test/java/a/FooTest.java", "class FooTest {}")
+            .file("board/vendor/lib.js", "x")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(
+            List.of(
+                "orchestrator-backend/adapter/src/test/java/a/FooTest.java",
+                "board/vendor/lib.js"));
+
+    assertThat(plan.lines())
+        .noneMatch(line -> line.contains("SpecGovernsTest") || line.contains("PortsMapTest"));
+  }
+
   @Test
   void runsNoScanningRuleTestWhenAnotherModuleChanges(@TempDir Path repo) throws Exception {
     TestsFor testsFor =

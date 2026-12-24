@@ -77,6 +77,7 @@ Governs: `orchestrator-backend/build-logic/src/main/java/dev/jagt/gradle/testsfo
 #### Scenario: A governed path is gone or a main file is governed by no spec
 - **WHEN** a `Governs:` glob or a `governs.md` row matches no file, or the ungoverned main-file count moves **THEN** `SpecGovernsTest` fails
 - **AND** `testsFor` prints `read: openspec/specs/<name>/spec.md#<title>` per matching requirement, else its index page
+- **AND** `testsFor` names `SpecGovernsTest` for a main, board, role or script file or a spec, `PortsMapTest` for a port or `ARCHITECTURE.md`
 #### Scenario: A scenario names a class that is not in the tree
 - **WHEN** a scenario of this capability names a test class that exists in no source set **THEN** `EngineeringSpecTest` fails naming it
 #### Scenario: A rule is not reached

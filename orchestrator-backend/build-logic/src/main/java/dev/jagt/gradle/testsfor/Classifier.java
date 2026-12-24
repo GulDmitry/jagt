@@ -24,6 +24,8 @@ final class Classifier {
   private static final Pattern ROLE_HEADER = Pattern.compile(
           "^ {2,6}(?:# )?([a-z][a-z-]*):\\s*(?:#.*)?$");
   private static final Pattern MODEL_KEY = Pattern.compile("^\\s*(?:#\\s*)?model:");
+  private static final Pattern COUNTED_BY_SPECS =
+      Pattern.compile("(.*/src/main/java/.*\\.java|board/(?!vendor/).*|roles/.*|scripts/.*)");
   private static final String ROLE_CASE_TESTS = "/dev/jagt/orchestrator/eval";
 
   private final Repo repo;
@@ -60,6 +62,7 @@ final class Classifier {
       selection.fitnessBlocks().addAll(blocks);
     }
     readFirstDoc(path);
+    rootRulesCountingFiles(path);
     scenarioTests.take(path);
     testsScanning(path);
     if (like(path, ".github/*", "*/.github/*", "scripts/*", "*/scripts/*")) {
@@ -79,6 +82,25 @@ final class Classifier {
     if (path.endsWith(".yml.dist")) {
       selection.rules("ConfigReference");
       rolesNamingModelKey(path);
+    }
+  }
+
+  private void rootRulesCountingFiles(String path) {
+    if (COUNTED_BY_SPECS.matcher(path).matches()
+        || path.equals("openspec/specs/governs.md")
+        || like(path, "openspec/specs/*/spec.md")) {
+      rootTest("SpecGovernsTest");
+    }
+    if (path.equals("ARCHITECTURE.md")
+        || like(path, "*/src/main/java/dev/jagt/orchestrator/port/*")) {
+      rootTest("PortsMapTest");
+    }
+  }
+
+  private void rootTest(String type) {
+    String file = layout.testDirectory(Layout.ROOT) + "/dev/jagt/orchestrator/" + type + ".java";
+    if (repo.tracked(file)) {
+      selection.tests().add(entry(file));
     }
   }
 
