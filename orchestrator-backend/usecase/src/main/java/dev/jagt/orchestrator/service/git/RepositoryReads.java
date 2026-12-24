@@ -71,6 +71,19 @@ public class RepositoryReads {
                     .trim()));
   }
 
+  /** The commit {@code baseBranch} stands at in the repository, as its last fetch left it. */
+  public String baseCommit(Path projectPath, String baseBranch) {
+    Remote remote = git.remote(projectPath);
+    String ref = remote.track(remote.branchOf(baseBranch));
+    return git.locked(
+        projectPath,
+        () ->
+            git.run(projectPath, List.of("git", "rev-parse", "--verify", ref + "^{commit}"))
+                .expectSuccess("git rev-parse " + ref + " in " + projectPath)
+                .stdout()
+                .trim());
+  }
+
   public Path gitCommonDir(Path projectPath) {
     return git.locked(
         projectPath,

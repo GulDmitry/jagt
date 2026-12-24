@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,12 +20,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class FreshWorktreeTest {
 
   private final Processes processes = mock(Processes.class);
+  private final ProjectInstall install = mock(ProjectInstall.class);
   private final FreshWorktree fresh =
-      new FreshWorktree(mock(SubAgentBriefing.class), processes, mock(WorktreeContainers.class));
+      new FreshWorktree(
+          mock(SubAgentBriefing.class), processes, mock(WorktreeContainers.class), install);
   private final NewTask request = NewTask.builder("ABC-42", "api").build();
   private final NewRepo seeded =
       new NewRepo(
@@ -32,7 +36,13 @@ class FreshWorktreeTest {
           TestProjectConfigBuilder.projectConfig()
               .withSetup(
                   new ProjectConfig.Setup(
-                      List.of("seed", "{branch}", "{worktree}"), null, List.of(), List.of(), null))
+                      List.of("seed", "{branch}", "{worktree}"),
+                      null,
+                      List.of(),
+                      List.of(),
+                      null,
+                      List.of(),
+                      List.of()))
               .build(),
           Path.of("/repo"),
           Path.of("/wt/ABC-42"),
@@ -53,12 +63,25 @@ class FreshWorktreeTest {
   }
 
   @Test
+  void installsTheProjectsDependenciesIntoTheNewWorktreeBeforeItsSetupCommand() {
+    when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(0, "", ""));
+
+    fresh.setUp(request, seeded);
+
+    InOrder order = inOrder(install, processes);
+    order.verify(install).intoWorktree(seeded);
+    order.verify(processes).run(any(), any(), anyList());
+  }
+
+  @Test
   void runsSetupUnderTheProjectsSetupMinutes() {
     NewRepo limited =
         new NewRepo(
             "api",
             TestProjectConfigBuilder.projectConfig()
-                .withSetup(new ProjectConfig.Setup(List.of("seed"), 3, List.of(), List.of(), null))
+                .withSetup(
+                    new ProjectConfig.Setup(
+                        List.of("seed"), 3, List.of(), List.of(), null, List.of(), List.of()))
                 .build(),
             Path.of("/repo"),
             Path.of("/wt/ABC-42"),

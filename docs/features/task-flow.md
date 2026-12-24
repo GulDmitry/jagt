@@ -34,6 +34,9 @@
 - **Setup in a new worktree** — A project's `setupCommand` runs once in every new worktree before its session starts.
   A failure or `setupMinutes` ends the start, naming the project and the output's tail.
   [spec](../../openspec/specs/task-start/spec.md#requirement-a-projects-setup-command-runs-in-every-new-worktree)
+- **Install once** — A project's `installCommand` runs in its own checkout once per base commit; `installFolders` are cloned into each new worktree.
+  A registry answering 401 or 403 marks the board's head and stops no start.
+  [spec](../../openspec/specs/task-start/spec.md#requirement-a-projects-dependencies-install-once-and-reach-every-new-worktree)
 - **Companion projects** — A project's `companions` join every task started on it, one worktree and one request each.
   [spec](../../openspec/specs/repo-attach/spec.md#requirement-a-projects-companions-join-every-task-started-on-it)
 - **Plan first** — A task asked to plan, or under autoplan, changes no file but its plan until you approve the plan on the board.
