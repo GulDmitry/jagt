@@ -6,6 +6,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 |---|---|
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/AcceptanceEnded.java` |
+| acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/wiring/CheckerResults.java` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/plan/*` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/repo/*` |
@@ -58,6 +59,9 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | cost-per-accepted | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/usage/*` |
 | debug-reads | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
 | deploy-check | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |
+| deploy-on-approval | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/WithheldPrecondition.java` |
+| deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/TaskWithholding.java` |
+| deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/WithholdCommand.java` |
 | deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
 | engineering | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/*` |
 | engineering | `scripts/guards/read-first.sh` |
@@ -75,6 +79,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/change/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/RequestLabels.java` |
+| git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/delivery/*` |
 | git-trust | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/repo/*` |
 | git-trust | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | guards | `scripts/guards/read-first.sh` |
@@ -143,12 +148,14 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/usage/*` |
 | server-environment | `examples/agent-image.Dockerfile` |
 | server-environment | `examples/kubernetes.yml` |
+| server-environment | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/CgroupLimits.java` |
 | session-brief | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/text/*` |
 | session-brief | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/*` |
 | session-brief | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/turn/*` |
 | session-brief | `roles/session/brief.md.dist` |
 | session-host | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/session/*` |
 | session-host | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/events/*` |
+| session-host | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/process/CommandsInFlight.java` |
 | session-host | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/host/*` |
 | session-host | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/ReconcileOnWindowEnd.java` |
 | session-stream | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/herdr/*` |
@@ -182,6 +189,10 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | tracker-events | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | tracker-events | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/ticket/*` |
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/tracker/event/*` |
+| tracker-events | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/HeadlessClaudeTrackerWrites.java` |
+| tracker-events | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/TrackerWriteFence.java` |
+| tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ApprovePostCapability.java` |
+| tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/TrackerEventConfig.java` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |
