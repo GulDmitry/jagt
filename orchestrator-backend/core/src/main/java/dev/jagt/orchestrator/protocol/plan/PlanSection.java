@@ -3,7 +3,11 @@ package dev.jagt.orchestrator.protocol.plan;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The stripped lines a plan holds under one {@code ## } heading, or inside one fenced block. */
+/**
+ * The stripped lines a plan holds under one {@code ## } heading, or inside one fenced block. A
+ * {@code <details>} or {@code </details>} line ends a heading's lines, so a collapsed section's
+ * list never joins the section above it.
+ */
 record PlanSection(boolean found, boolean closed, List<String> lines) {
 
   static PlanSection under(String heading, String plan) {
@@ -14,6 +18,8 @@ record PlanSection(boolean found, boolean closed, List<String> lines) {
       if (line.startsWith("## ")) {
         inSection = line.equalsIgnoreCase(heading);
         found |= inSection;
+      } else if (line.startsWith("<details>") || "</details>".equals(line)) {
+        inSection = false;
       } else if (inSection) {
         lines.add(line);
       }

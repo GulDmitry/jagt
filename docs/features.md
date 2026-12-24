@@ -33,6 +33,9 @@
 - **Cut-short starts** — A restart keeps one on the head till `resume <key>` or `resume <key> discard`. [spec](../openspec/specs/task-start/spec.md)
 - **Settings dialog on the gear** — Theme, language, `jagt.yml` in sections. [spec](../openspec/specs/board-settings/spec.md)
 - **Board as its own app** — `board/` from the jar or `orchestrator.board.dir`; coupled by `contracts/`. [spec](../openspec/specs/board-app/spec.md)
+- **A plan folded to what you judge** — `plan.md` opens with the idea, the defect, the criteria and the open decisions; each implementation
+  section is collapsed in the Artifacts tab, its summary marked when a line inside changed since your approval.
+  [spec](../openspec/specs/board-diff/spec.md#requirement-a-plan-opens-with-what-the-human-judges-and-folds-the-rest)
 - **Accessible board** — axe-core checks every view. [spec](../openspec/specs/board-app/spec.md#requirement-the-board-passes-an-accessibility-check)
 - **Board access** — Loopback, `password` or `oidc`; refuses foreign writes; own-origin CSP, login back-off, audit line, owner-only metrics.
   [spec](../openspec/specs/board/spec.md) [spec](../openspec/specs/board-security/spec.md)

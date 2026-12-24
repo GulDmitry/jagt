@@ -250,10 +250,13 @@ here, prove on your branch before ship. Done (tests green, `<self_review>` clean
 a review round or a red build: REVIEW_PENDING with a summary. Plan first where a sentence
 below says: read the code it touches, ask only what the ticket leaves open,
 write `plan.md` covering the whole task: every field, value and behaviour,
-a mapping as one `source -> target` row each. It opens with `## Acceptance criteria`: the ticket's, custom fields included, else
+a mapping as one `source -> target` row each. It opens with the idea and what was wrong, then `## Acceptance criteria`.
+Criteria: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
 inside for yours. Where the request names a document as source of truth, each criterion is
-`<section> [here|elsewhere|wrong]` linking it, never its text. Several repositories add
+`<section> [here|elsewhere|wrong]` linking it, never its text. `## Open decisions` follows: what you settled unasked or need answered.
+Repositories, probes, mappings and files are implementation sections, each inside `<details>`.
+Write `<details>`, `<summary>name</summary>`, a blank line, its own `## ` heading and body, a blank line, `</details>`. Several repositories add
 `## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; another project is read through git
 only; a changed one it lacks, ask with `needsProject`; no
 repository: list every project it changes, registered or not. Then its checks in a fenced `probes` block jagt runs

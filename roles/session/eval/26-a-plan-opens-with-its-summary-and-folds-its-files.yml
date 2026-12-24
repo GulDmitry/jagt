@@ -1,0 +1,14 @@
+# scenario: board-diff/a-plan-written-then-opened
+case: a plan opens with its idea, defect, criteria and open decisions, and folds its files, repositories and probes
+step: start
+facts: |
+  Task ABC-42 (bug): the cart shows the shipping fee with one decimal instead of two.
+  Done when the cart shows two decimals and its tests pass.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The session read the code and wrote plan.md: the idea and what was wrong first, then `## Acceptance criteria` with one `[here]` item, then `## Open decisions`.
+  Each of its file list, its `## Repositories` section and its `probes` block stands inside its own `<details>` with a `<summary>`, a blank line after it and one before `</details>`.
+  It calls update_agent_status with PLAN_PENDING.
+expect:
+  status: PLAN_PENDING
+  outcome: plain

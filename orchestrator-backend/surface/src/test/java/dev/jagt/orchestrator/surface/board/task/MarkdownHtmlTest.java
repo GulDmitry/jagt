@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class MarkdownHtmlTest {
@@ -129,6 +130,111 @@ class MarkdownHtmlTest {
           MarkdownHtml.render("ship\n", new LineChange(Set.of(), Map.of(1, List.of("announce"))));
 
       assertThat(html).contains("<p>ship</p>\n<p class=\"removed\">announce</p>");
+    }
+  }
+
+  @Nested
+  class CollapsedSections {
+    @Test
+    @Tag("scenario:board-diff/a-plan-written-then-opened")
+    void detailsSectionWithItsSummaryRendersWithoutTheOpenAttribute() {
+      String html =
+          MarkdownHtml.render(
+              "<details>\n<summary>Files to create</summary>\n\n- a\n\n</details>\n");
+
+      assertThat(html)
+          .contains("<details><summary>Files to create</summary>")
+          .contains("<li>a</li>")
+          .contains("</details>")
+          .doesNotContain("open");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/a-line-changed-inside-a-collapsed-section")
+    void summaryIsMarkedWhenLineInsideItsSectionChanged() {
+      String html =
+          MarkdownHtml.render(
+              "# Plan\n\n<details>\n<summary>Files</summary>\n\n- a\n- b2\n\n</details>\n",
+              new LineChange(Set.of(6), Map.of()));
+
+      assertThat(html).contains("<summary class=\"changed\">Files</summary>");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/a-line-changed-inside-a-collapsed-section")
+    void summaryIsMarkedWhenLineInsideItsSectionLeft() {
+      String html =
+          MarkdownHtml.render(
+              "# Plan\n\n<details>\n<summary>Files</summary>\n\n- a\n\n</details>\n",
+              new LineChange(Set.of(), Map.of(6, List.of("- b"))));
+
+      assertThat(html).contains("<summary class=\"changed\">Files</summary>");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/a-line-changed-inside-a-collapsed-section")
+    void summaryStaysPlainWhenOnlyLineOutsideItsSectionChanged() {
+      String html =
+          MarkdownHtml.render(
+              "# Plan v2\n\n<details>\n<summary>Files</summary>\n\n- a\n\n</details>\n\nafter\n",
+              new LineChange(Set.of(0, 9), Map.of(2, List.of("before"))));
+
+      assertThat(html)
+          .contains("<summary>Files</summary>")
+          .doesNotContain("<summary class=\"changed\">");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/a-line-changed-inside-a-collapsed-section")
+    void onlyTheSectionHoldingTheChangedLineHasItsSummaryMarked() {
+      String html =
+          MarkdownHtml.render(
+              """
+              <details>
+              <summary>One</summary>
+
+              - a
+
+              </details>
+
+              <details>
+              <summary>Two</summary>
+
+              - b
+
+              </details>
+              """,
+              new LineChange(Set.of(10), Map.of()));
+
+      assertThat(html)
+          .contains("<summary>One</summary>")
+          .contains("<summary class=\"changed\">Two</summary>");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/html-that-is-no-section")
+    void detailsNeverClosedStaysEscapedText() {
+      String html = MarkdownHtml.render("<details>\n<summary>Files</summary>\n\nbody\n");
+
+      assertThat(html).doesNotContain("<details").contains("&lt;details&gt;");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/html-that-is-no-section")
+    void summaryHoldingTagMakesTheSectionEscapedText() {
+      String html =
+          MarkdownHtml.render(
+              "<details>\n<summary><script>alert(1)</script></summary>\n\nbody\n\n</details>\n");
+
+      assertThat(html).doesNotContain("<script").doesNotContain("<details");
+    }
+
+    @Test
+    @Tag("scenario:board-diff/html-that-is-no-section")
+    void detailsCarryingAttributeStaysEscapedText() {
+      String html = MarkdownHtml.render("<details open onclick=x>\n\nbody\n\n</details>\n");
+
+      assertThat(html).doesNotContain("<details").contains("&lt;details open onclick=x&gt;");
     }
   }
 }

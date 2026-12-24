@@ -30,7 +30,7 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [board-app](board-app/spec.md) | Holds the board as an app of its own, its assets and catalogs; read it before changing how the backend serves the board. |
 | [board-workspace](board-workspace/spec.md) | Holds the task list, the open task beside it and the header; read it before changing a row, a tab or the header. |
 | [board-verbs](board-verbs/spec.md) | Holds which verbs a card offers and how a command reaches the core; read it before adding a verb or a command. |
-| [board-diff](board-diff/spec.md) | Holds the Diff and Code tabs reading a task's change and worktree; read it before changing how the board shows code. |
+| [board-diff](board-diff/spec.md) | Holds the Diff and Code tabs reading a change and a worktree, and a plan's folded sections; read it before changing how the board shows code or plans. |
 | [board-judgement](board-judgement/spec.md) | Holds what the board shows of a judged task's evidence, trust, log and orphans; read it before changing those views. |
 | [board-settings](board-settings/spec.md) | Holds the settings dialog behind the gear and what the browser keeps; read it before adding a setting or a section. |
 | [board-security](board-security/spec.md) | Holds the board's login, origin checks and headers against a hostile peer; read it before changing auth or a public path. |

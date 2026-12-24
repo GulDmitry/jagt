@@ -487,6 +487,10 @@ dialog form {
   text-decoration: line-through;
 }
 
+.doc summary {
+  cursor: pointer;
+}
+
 .doc pre {
   padding: 10px 12px;
   border-radius: 8px;
