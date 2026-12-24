@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -82,6 +83,10 @@ public class AgentWindows {
   void revive(String session, String taskId, @Nullable String alias, Path worktreePath) {
     String viewer = taskWindows.sessionName(configService.load().viewer().session());
     taskWindows.reviveTaskWindow(session, viewer, taskId, alias, worktreePath);
+    stateService
+        .task(taskId)
+        .map(TaskState::project)
+        .ifPresent(project -> taskWindows.groupTaskWindow(session, taskId, project));
   }
 
   String focus(String session, String taskId) {
@@ -116,6 +121,10 @@ public class AgentWindows {
         worktreePath,
         mode,
         rung);
+    stateService
+        .task(taskId)
+        .map(TaskState::project)
+        .ifPresent(project -> taskWindows.groupTaskWindow(session, windowKey, project));
     return session;
   }
 

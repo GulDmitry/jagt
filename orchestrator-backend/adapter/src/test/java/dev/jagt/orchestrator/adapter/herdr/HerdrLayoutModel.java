@@ -67,6 +67,7 @@ public final class HerdrLayoutModel {
         .orElseGet(() -> {
           String[] created = {"w" + (workspaces.size() + 1), label};
           workspaces.add(created);
+          createTab(created[0], "1");
           return created;
         })[0];
   }

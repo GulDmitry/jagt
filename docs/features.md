@@ -132,10 +132,7 @@
   [spec](../openspec/specs/review/spec.md#requirement-pipeline-status-is-one-of-jagts-five-words)
   [spec](../openspec/specs/infra-wait/spec.md#requirement-a-session-waits-out-a-dependency-that-is-down)
 
-## Runtime · [spec](../openspec/specs/runtime/spec.md)
-- **Sessions in tmux or herdr** — Each agent runs in a tmux window or a herdr tab (`orchestrator.multiplexer`), viewed in kitty
-  or Ghostty (`orchestrator.terminal`), on the first rung of `orchestrator.agent.tiers` where the notes name none.
-  [spec](../openspec/specs/session-host/spec.md#requirement-the-session-host-is-chosen-by-a-key-tmux-the-default)
+## Runtime · [spec](../openspec/specs/runtime/spec.md) · [session host](features/session-host.md)
 - **Viewer detaches** — A closed viewer never stops a session. [spec](../openspec/specs/runtime/spec.md#requirement-the-backend-owns-no-terminal)
 - **Copies** — `instance start <name>`: a copy beside the live jagt. [spec](../openspec/specs/instances/spec.md#requirement-copies-are-isolated)
 - **Revive after a restart** — Sessions return where they were; one that wrote while jagt was down is asked once to repeat its report.
