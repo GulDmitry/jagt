@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.service.master.ReplyRight;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.turn.StepDoors;
@@ -66,7 +67,7 @@ public record ShipWorldModel(
             state,
             config,
             new StepDoors(relay, standing),
-            new ShipReview(config, changes, _ -> Optional.empty()),
+            new ShipReview(config, changes, _ -> Optional.empty(), new ShipModes(config)),
             new ReplyRight(door, state, new UnknownAuthors(new ThreadAuthors(state, notes))));
     return new ShipWorldModel(state, config, relay, standing, changes, notes, ships);
   }

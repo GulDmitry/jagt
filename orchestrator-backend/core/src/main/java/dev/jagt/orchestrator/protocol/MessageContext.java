@@ -19,7 +19,8 @@ public record MessageContext(
     Judgements judgements,
     @With boolean waitsRefused,
     @With Map<TaskStatus, Set<AgentReport>> allowed,
-    @With List<String> reportTemplate) {
+    @With List<String> reportTemplate,
+    @With boolean jagtOpensRequest) {
 
   /** Nothing is known about the task yet, so the rules that need it say nothing. */
   public static final MessageContext NONE = new MessageContext(List.of(), false, List.of());
@@ -34,7 +35,15 @@ public record MessageContext(
 
   public MessageContext(
       List<String> projectsOnTask, boolean planRequired, List<String> configProjects) {
-    this(projectsOnTask, planRequired, configProjects, Judgements.NONE, false, Map.of(), List.of());
+    this(
+        projectsOnTask,
+        planRequired,
+        configProjects,
+        Judgements.NONE,
+        false,
+        Map.of(),
+        List.of(),
+        false);
   }
 
   public List<String> switchesOn() {
@@ -63,7 +72,14 @@ public record MessageContext(
 
   private MessageContext withJudgements(Judgements next) {
     return new MessageContext(
-        projectsOnTask, planRequired, configProjects, next, waitsRefused, allowed, reportTemplate);
+        projectsOnTask,
+        planRequired,
+        configProjects,
+        next,
+        waitsRefused,
+        allowed,
+        reportTemplate,
+        jagtOpensRequest);
   }
 
   /** An empty {@code allowed} narrows nothing: no turn is open, or no case names its step. */

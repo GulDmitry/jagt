@@ -28,14 +28,14 @@ absent and a padded one is stripped, the same for every message (`protocol/Wire`
 - **WHEN** a field is blank or padded with spaces **THEN** the blank one reads absent and the padded one is stripped
 
 ### Requirement: Field and consistency rules share one report
-Field rules SHALL catch a value out of its enum, a missing required field, a link nobody can open, a question with no
-message. Consistency rules catch two fields that cannot both hold: `reviewRequests` beside `reviewRequestUrl`,
-CI_POLLING with no request, a request filed under a project the task does not have.
+Field rules SHALL catch a value out of its enum, a missing required field, a link nobody can open, a question with no message. Consistency rules catch
+two fields that cannot both hold: `reviewRequests` beside `reviewRequestUrl`, CI_POLLING with no request, a request under a project the task lacks.
 #### Scenario: CI_POLLING without a request, a question without a message
 - **WHEN** a message reports CI_POLLING without one, or `outcome=question` with no message
 - **THEN** it is refused, naming `reviewRequestUrl` or `message`, and nothing reaches the board or the Master
 - **WHEN** a CI_POLLING report links only requests outside the repository's remote
 - **THEN** the task stays at the status it holds, and a status that may not be reported again refuses the report
+- **WHEN** a project ships by jagt and its CI_POLLING report carries no request **THEN** it is accepted: jagt opens the request and links it
 ### Requirement: A session may declare that no plan comes first
 `update_agent_status` SHALL take `outcome=no_plan` with status `IN_PROGRESS`, its message the reason; the report opens the
 plan gate ([task-flow](../task-flow/spec.md)). For a task opened in `plan` mode it SHALL be a violation of `outcome`.
@@ -107,9 +107,9 @@ your allow rules included; unreachable, every call. An answer never reaching it 
 - **WHEN** no MCP server reaches the tracker of `do ABC-42 <project>` **THEN** the read fails naming what stopped it, and the task carries no title
 - **WHEN** the item has no summary **THEN** a short title comes from the description; a link is never invented
 ### Requirement: Tracker stages open and close tasks
-Off by default, a tracker stage SHALL open or close a task with no human action (`tracker`).
-`tracker.screen`, empty by default, SHALL hold refuse patterns over a ticket's text and an allow-list of attachment types.
-A match SHALL refuse the take before any session reads it, with a typed reason, the ticket untouched.
+Off by default, a tracker stage SHALL open or close a task with no human action (`tracker`). `tracker.screen`, empty by default, SHALL hold
+refuse patterns over a ticket's text and an allow-list of attachment types. A match SHALL refuse the take before any session reads it,
+with a typed reason, the ticket untouched.
 #### Scenario: Start and landed stages
 - **WHEN** an item reaches the start stage, then the landed stage
 - **THEN** its task opens itself, then closes itself, its work having left the worktree

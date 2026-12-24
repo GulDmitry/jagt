@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.job.conflict.SessionBriefWorldModel;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -87,7 +88,9 @@ class ShipServiceSessionBriefTest {
         .thenAnswer(
             call -> repoChange(call.getArgument(0, String.class)).withUntracked(true).build());
 
-    ShipService ships = world.ships(config, new ShipReview(config, changes, _ -> Optional.empty()));
+    ShipService ships =
+        world.ships(
+            config, new ShipReview(config, changes, _ -> Optional.empty(), new ShipModes(config)));
 
     OriginContext.as(ActionOrigin.BOARD, () -> ships.ship("ABC-42"));
 

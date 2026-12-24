@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -112,6 +113,14 @@ class AgentStatusMessageTest {
       assertThat(said.reportViolations(MessageContext.NONE))
           .extracting(Violation::expected)
           .allSatisfy(expected -> assertThat(expected).contains("required with CI_POLLING"));
+    }
+
+    @Test
+    @Tag("scenario:protocol/ci-polling-without-a-request-a-question-without-a-message")
+    void acceptsRoundWithNoRequestWhereJagtOpensIt() {
+      var said = AgentStatusMessage.of("CI_POLLING", "committed");
+
+      assertThat(said.reportViolations(MessageContext.NONE.withJagtOpensRequest(true))).isEmpty();
     }
 
     @Test

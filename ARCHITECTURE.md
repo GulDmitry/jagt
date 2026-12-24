@@ -197,7 +197,6 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 - **A driver that cannot reach its party fails jagt, not a task**: the board's head carries it, never a card's stop.
 
 ## The package map
-
 Every package of every module as it stands on disk, one line each; `PackagesTest` fails on a package or a row missing, or one over its limit.
 
 | package | module | holds |
@@ -298,6 +297,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
 | `service/assistant/retry` | usecase | the paid read: asked again with what was wrong, every attempt charged |
 | `service/assistant/prompt` | usecase | the words a command read and every host read are asked in, whichever driver asks |
+| `service/delivery` | usecase | where a project ships by jagt: who ships, the branch push and the request's text |
 | `service/deploy` | usecase | deploy targets and infra retries |
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |

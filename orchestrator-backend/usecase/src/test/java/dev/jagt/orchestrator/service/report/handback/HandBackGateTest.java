@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.PartSessions;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.delivery.JagtDeliveries;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -42,7 +43,7 @@ class HandBackGateTest {
     StateService state = stateService().withRoot(root).build();
     task = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     state.putTask("ABC-1", task);
-    gate = new HandBackGate(state, due, protectedPaths, parts);
+    gate = new HandBackGate(state, due, protectedPaths, parts, mock(JagtDeliveries.class));
   }
 
   @Test
