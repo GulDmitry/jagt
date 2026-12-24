@@ -79,6 +79,9 @@ orchestrator:
   #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # the variable's NAME
   #   points:
   #     stopped: [ { channel: chat, title: "jagt · {task} · stopped", text: "{next}" } ]
+  #     stopped-design: [ { channel: chat, title: "jagt · {task} · design", text: "{who}: {next}" } ]
+  #   stops:
+  #     design: { role: design approver }   # who ends a stop of that reason; {who} fills it
   usageLimits:
     enabled: false                             # usageLimits
   auth:

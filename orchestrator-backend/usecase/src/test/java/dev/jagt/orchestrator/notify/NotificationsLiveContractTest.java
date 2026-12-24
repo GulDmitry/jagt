@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import java.util.List;
@@ -31,16 +32,16 @@ class NotificationsLiveContractTest extends NotificationsContractTest {
                 point,
                 channels.stream()
                     .map(channel -> new RouteDef(channel.name(), "{title}", "{body}"))
-                    .toList()));
-    Routes routes =
-        new Routes(
-            fixedConfigService()
-                .withConfig(ConfigFile.defaults().withNotifications(notifications))
-                .build(),
-            new DroppedChannels(new StandardEnvironment()));
+                    .toList()),
+            null);
+    ConfigService config =
+        fixedConfigService()
+            .withConfig(ConfigFile.defaults().withNotifications(notifications))
+            .build();
+    Routes routes = new Routes(config, new DroppedChannels(new StandardEnvironment()));
     TaskStore tasks = mock(TaskStore.class);
     when(tasks.task("ABC-42")).thenReturn(Optional.empty());
     return new Notifications(
-        routes, new Messages(mock(BoardUrl.class), mock(NextMove.class)), posts, tasks);
+        routes, new Messages(mock(BoardUrl.class), mock(NextMove.class), config), posts, tasks);
   }
 }

@@ -60,7 +60,7 @@ final class JobWiringModel {
             .withRoot(root)
             .build(state, base.config(), sweeps, Runnable::run, clock, new FakeJobFaults()),
         yourMoveJob().build(state, notifications, git.changes(), base.config(), clock),
-        pointWatch().withRoot(root).build(state, notifications),
+        pointWatch().withRoot(root).build(state, notifications, base.config()),
         new RestartAskJob(
             sessions.activity(), new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
         alive,

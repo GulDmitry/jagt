@@ -36,7 +36,8 @@ record JobNotificationsModel(Notifications notifications) {
     return new JobNotificationsModel(
         new Notifications(
             new Routes(base.config(), new DroppedChannels(new StandardEnvironment())),
-            new Messages(new BoardUrl("8290", ""), new NextMove(handBack, base.rules())),
+            new Messages(
+                new BoardUrl("8290", ""), new NextMove(handBack, base.rules()), base.config()),
             new ChannelPosts(
                 List.of(fakes.getDriver()), new FakeReach(), Runnable::run, fakes.getRetries()),
             state));

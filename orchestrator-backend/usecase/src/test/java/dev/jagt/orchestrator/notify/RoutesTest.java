@@ -29,15 +29,17 @@ class RoutesTest {
         .getPropertySources()
         .addFirst(new MapPropertySource("test", Map.of("TEAMS_HOOK", "https://example.invalid")));
     NotificationsConfig notifications =
-        new NotificationsConfig(
-            Map.of(
-                "desktop", new ChannelDef("desktop", null, null),
-                "team", new ChannelDef("teams", "TEAMS_HOOK", null)),
-            Map.of(
-                "deployed",
-                List.of(
-                    new RouteDef("desktop", "jagt · {task}", "{sha}"),
-                    new RouteDef("team", null, "{alias} is live"))));
+        NotificationsConfig.defaults()
+            .withChannels(
+                Map.of(
+                    "desktop", new ChannelDef("desktop", null, null),
+                    "team", new ChannelDef("teams", "TEAMS_HOOK", null)))
+            .withPoints(
+                Map.of(
+                    "deployed",
+                    List.of(
+                        new RouteDef("desktop", "jagt · {task}", "{sha}"),
+                        new RouteDef("team", null, "{alias} is live"))));
 
     when(config.load()).thenReturn(ConfigFile.defaults().withNotifications(notifications));
 
@@ -56,9 +58,9 @@ class RoutesTest {
   @Test
   void routesPointToNobodyWhenNoRouteNamesIt() {
     NotificationsConfig notifications =
-        new NotificationsConfig(
-            Map.of("desktop", new ChannelDef("desktop", null, null)),
-            Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))));
+        NotificationsConfig.defaults()
+            .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
+            .withPoints(Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))));
 
     when(config.load()).thenReturn(ConfigFile.defaults().withNotifications(notifications));
 
@@ -68,8 +70,8 @@ class RoutesTest {
   @Test
   void skipsRouteNamingChannelThatIsNotDeclared() {
     NotificationsConfig notifications =
-        new NotificationsConfig(
-            Map.of(), Map.of("deployed", List.of(new RouteDef("ghost", "t", "x"))));
+        NotificationsConfig.defaults()
+            .withPoints(Map.of("deployed", List.of(new RouteDef("ghost", "t", "x"))));
 
     when(config.load()).thenReturn(ConfigFile.defaults().withNotifications(notifications));
 
@@ -79,13 +81,15 @@ class RoutesTest {
   @Test
   void skipsRouteToChannelWhoseWebhookEnvIsNotSet() {
     NotificationsConfig notifications =
-        new NotificationsConfig(
-            Map.of(
-                "desktop", new ChannelDef("desktop", null, null),
-                "team", new ChannelDef("teams", "TEAMS_HOOK", null)),
-            Map.of(
-                "deployed",
-                List.of(new RouteDef("desktop", "t", "x"), new RouteDef("team", "t", "x"))));
+        NotificationsConfig.defaults()
+            .withChannels(
+                Map.of(
+                    "desktop", new ChannelDef("desktop", null, null),
+                    "team", new ChannelDef("teams", "TEAMS_HOOK", null)))
+            .withPoints(
+                Map.of(
+                    "deployed",
+                    List.of(new RouteDef("desktop", "t", "x"), new RouteDef("team", "t", "x"))));
 
     when(config.load()).thenReturn(ConfigFile.defaults().withNotifications(notifications));
 

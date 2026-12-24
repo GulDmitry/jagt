@@ -185,6 +185,24 @@ public record TaskStop(
             + " stops it again",
         Ends.LIFT,
         false),
+    DESIGN(
+        Kind.GUARD,
+        "a design decision is open",
+        "Decide the open design question, or send the session back with the answer",
+        Ends.LIFT,
+        false),
+    NOT_REPRODUCIBLE(
+        Kind.GUARD,
+        "the bug does not reproduce",
+        "Give the session steps that reproduce it, or close the task as not reproducible",
+        Ends.LIFT,
+        false),
+    MISSING_CHECK(
+        Kind.GUARD,
+        "a required check is missing",
+        "Add the check the project requires, or lift where it does not apply",
+        Ends.LIFT,
+        false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
     private final Kind kind;
