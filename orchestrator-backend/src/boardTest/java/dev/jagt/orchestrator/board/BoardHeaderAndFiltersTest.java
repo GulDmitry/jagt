@@ -237,6 +237,19 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     }
 
     @Test
+    void thePhaseHoverListsEachStatusWordOfItsRowsOnItsOwnLine() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOYED).build());
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.DEPLOY_CONFLICT).build());
+      openLiveBoard();
+
+      getPage().locator("#phases button.phase").nth(4).hover();
+      String hover = (String) getPage().locator("#tip").evaluate("tip => tip.innerText");
+
+      org.assertj.core.api.Assertions.assertThat(hover)
+          .isEqualTo("show only deploy\ncounts: deployed\ncounts: deploy conflict");
+    }
+
+    @Test
     void ordersTasksAsTheyWereRegisteredSoReusedAliasCannotMoveCardAlreadyOnTheBoard() {
       getState().putTask("ABC-10", alphaTask("ABC-10", TaskStatus.IN_PROGRESS).build());
       getState()
