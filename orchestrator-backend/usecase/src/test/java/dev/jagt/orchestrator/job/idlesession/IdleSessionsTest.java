@@ -4,18 +4,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class IdleSessionsTest {
 
   private final SessionActivity activity = mock(SessionActivity.class);
-  private final IdleSessions idle = new IdleSessions(activity);
+  private final ConfigService configService = mock(ConfigService.class);
+  private final IdleSessions idle = new IdleSessions(activity, configService);
+
+  @BeforeEach
+  void configDefaults() {
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+  }
 
   @Test
   void endsColdSessionAwaitingReview() {
