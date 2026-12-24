@@ -44,11 +44,11 @@ class AgentBootstrapPromptTest {
     Files.copy(
         Path.of("../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
 
-    String context =
+    SessionBrief brief =
         new SessionBrief(
-                new OrchestratorPaths(
-                    OrchestratorProperties.defaults().withRoot(root.toString()), new SystemHost()))
-            .line(Step.CONTEXT);
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), new SystemHost()));
+    String context = brief.line(Step.CONTEXT) + brief.line(Step.SELF_REVIEW);
 
     assertThat(context).contains(rule);
   }

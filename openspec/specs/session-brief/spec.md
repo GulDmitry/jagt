@@ -44,7 +44,7 @@ It SHALL ask before exposing a secret or the environment, and send project data 
 - **WHEN** your copy holds `## plan` with nothing under it **THEN** an approved plan's session hears who read it and that it holds, and no more
 - **WHEN** your copy holds `## deploy +` with a line under it **THEN** the `deploy` step holds the shipped step, then that line
 #### Scenario: A session starts, or a copy drops the safety rule
-- **WHEN** a task's session is briefed **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task
+- **WHEN** a task's session is briefed **THEN** it reads the task's facts, the `context` and `self-review` steps, then jagt's `<hard_safety>`
 - **AND** its task line holds the board link `http://localhost:8290/?task=ABC-42`, on the public URL when one is set
 - **WHEN** your copy's `context` step says nothing of pushing **THEN** `<hard_safety>` still names the one branch the session may push
 - **WHEN** ABC-42 needs a provider account **THEN** its session asks for the variable's name, never a value, and commits no credential or stand-in

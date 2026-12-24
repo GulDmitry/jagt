@@ -5,6 +5,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | capability | governs |
 |---|---|
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |
+| acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/AcceptanceEnded.java` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/plan/*` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/repo/*` |
@@ -73,6 +74,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/change/*` |
+| git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/RequestLabels.java` |
 | git-trust | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/repo/*` |
 | git-trust | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | guards | `scripts/guards/read-first.sh` |
@@ -102,6 +104,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/read/*` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/*` |
 | protocol | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
+| protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/ReportSections.java` |
+| protocol | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/ReportTemplates.java` |
 | readiness | `contracts/openapi.yaml` |
 | release-artifacts | `roles/session/brief.md.dist` |
 | repo-attach | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |

@@ -15,7 +15,9 @@ import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -58,11 +60,7 @@ public class SubAgentBriefing {
             repo.worktreePath(),
             BriefingRepos.alsoYours(repo, repos) + deployConflictLine(taskId, repos),
             BriefingRepos.askable(projects, repos))
-        + brief
-            .section(Step.CONTEXT)
-            .filter(context -> !context.isBlank())
-            .map(context -> context + "\n\n")
-            .orElse("")
+        + standingRules()
         + hardSafety(taskId, BriefingRepos.baseBranches(repos), BriefingRepos.deployBranches(repos))
         + (switches.isBlank() ? "" : "\n\n<switches>\n" + switches.strip() + "\n</switches>")
         + scenarios.briefingLine(taskId);
@@ -84,14 +82,19 @@ public class SubAgentBriefing {
             request.taskId(),
             boardUrl.ofTask(request.taskId()),
             BriefingRepos.keys(projects.keySet()))
-        + brief
-            .section(Step.CONTEXT)
-            .filter(context -> !context.isBlank())
-            .map(context -> context + "\n\n")
-            .orElse("")
+        + standingRules()
         + SCRATCH_SAFETY
         + (switches.isBlank() ? "" : "\n\n<switches>\n" + switches.strip() + "\n</switches>")
         + scenarios.briefingLine(request.taskId());
+  }
+
+  private String standingRules() {
+    return Stream.of(Step.CONTEXT, Step.SELF_REVIEW)
+        .map(brief::section)
+        .flatMap(Optional::stream)
+        .filter(text -> !text.isBlank())
+        .map(text -> text + "\n\n")
+        .collect(Collectors.joining());
   }
 
   private static String switches(
