@@ -139,6 +139,8 @@
   "card.master-refused.tip": "Odmówione odczyty Mastera: {n}",
   "card.rights.handed.tip": "Master przejmuje: {list}",
   "card.rights.kept.tip": "Zachowujesz: {list}",
+  "card.cache.warm.tip": "sesja pozostaje ciepła jeszcze {left}",
+  "card.cache.cold.tip": "odpowiedź rozpocznie nową sesję",
   "meta.next-poll": "następne odpytanie {when}",
   "request": "request",
   "assistant": "asystent niedostępny",

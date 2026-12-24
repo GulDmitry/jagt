@@ -10,18 +10,21 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,12 +44,30 @@ public record TaskView(
     @JsonUnwrapped Request request,
     @JsonUnwrapped Replies replies,
     @JsonUnwrapped Delivery delivery,
-    @JsonUnwrapped Rights rights) {
+    @JsonUnwrapped Rights rights,
+    @JsonUnwrapped Cache cache) {
 
   /** This view with the rights the human keeps on the task, read from the Master's profile. */
   public TaskView withKept(List<String> kept) {
     return new TaskView(
-        identity, standing, asking, request, replies, delivery, new Rights(rights.handed(), kept));
+        identity,
+        standing,
+        asking,
+        request,
+        replies,
+        delivery,
+        new Rights(rights.handed(), kept),
+        cache);
+  }
+
+  /**
+   * This view with the time the session's cache goes cold, kept only where the move is the human's:
+   * an answer typed after it starts a fresh session.
+   */
+  public TaskView withCache(Session session, Duration cacheLifetime) {
+    long coldAt = owner() == Owner.YOU ? Liveness.coldAt(session, cacheLifetime) : 0;
+    return new TaskView(
+        identity, standing, asking, request, replies, delivery, rights, new Cache(coldAt));
   }
 
   public String id() {
@@ -288,7 +309,8 @@ public record TaskView(
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
             deployed),
-        new Rights(task.work().arbiterOrNone().handed(), List.of()));
+        new Rights(task.work().arbiterOrNone().handed(), List.of()),
+        new Cache(0));
   }
 
   private static Optional<InfraRetry> awaitingRetry(TaskState task) {
@@ -418,6 +440,12 @@ public record TaskView(
       // The rights the human still keeps on this task, `mine` less those handed; empty unless the
       // Master acts.
       List<String> kept) {}
+
+  public record Cache(
+      // The epoch millis the session's prompt cache goes cold, past it an answer starts a fresh
+      // session; 0 where the move is not the human's, the lifetime is off or the session signed
+      // nothing.
+      long coldAt) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.

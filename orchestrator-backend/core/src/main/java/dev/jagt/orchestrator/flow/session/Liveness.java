@@ -54,10 +54,28 @@ public final class Liveness {
    */
   public static boolean cold(Session session, AgentTranscript runtime, Duration cacheLifetime) {
     long lastSign = session.idleSince();
+    return endedIdle(session)
+        || (lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime));
+  }
+
+  /**
+   * The epoch millis the session's cache goes cold: its last sign plus the lifetime, or the moment
+   * jagt ended it for idling; 0 where it signed nothing or the lifetime is zero.
+   */
+  public static long coldAt(Session session, Duration cacheLifetime) {
     Session.Halt halt = session.halt();
-    boolean endedIdle =
-        halt != null && halt.kind() == Session.Halt.Kind.GONE && IDLE_ENDED.equals(halt.cause());
-    return endedIdle || (lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime));
+    if (cacheLifetime.isZero()) {
+      return 0;
+    }
+    if (endedIdle(session) && halt != null) {
+      return halt.at();
+    }
+    return session.idleSince() > 0 ? session.idleSince() + cacheLifetime.toMillis() : 0;
+  }
+
+  private static boolean endedIdle(Session session) {
+    Session.Halt halt = session.halt();
+    return halt != null && halt.kind() == Session.Halt.Kind.GONE && IDLE_ENDED.equals(halt.cause());
   }
 
   /** Whether the task's status stands idle by design: not watched, or the agent reported WAIT. */
