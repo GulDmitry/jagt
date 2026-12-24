@@ -17,6 +17,7 @@
 c70bc74dabeed0e45190bff9a3f622a40e26b64b edited a spec body directly before the rule test existed
 ca7c12b286c806e23d904a3926108db3d262eb3a edited a spec body directly before the rule test existed
 d0b8ea5fbd6b0cd25910b8c12326453a28d789fc edited a spec body directly before the rule test existed
+d4da4d02a4be37b550cfae38135df876cfad172f edited a spec body without its archived change, which the next commit archives (pushed history stays)
 e837d7466bae11adc424a22968325eebecdd1f8b edited a spec body directly before the rule test existed
 ee1754842f1d738dfacbee2c5abfd9a1ff17e993 edited a spec body directly before the rule test existed
 fabd0e4b156be9361c16e306171d50416f7d86df edited a spec body directly before the rule test existed

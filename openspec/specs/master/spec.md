@@ -41,10 +41,10 @@ to confirm, never a ground to decide.
 
 ### Requirement: In act the Master moves for you
 With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a plan that holds as `approve-plan` does, and answer a question. It SHALL
-press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`). It MAY press `approve-post` for a drafted tracker write; `mine: [approve-post]` keeps it yours. It SHALL
-deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)); `mine: [lift]` keeps
-it yours. Unset, the mode is `act`.
+press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`). It SHALL
+deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)). Unset, it is `act`.
 #### Scenario: What it presses in act
+- **WHEN** a write is drafted or a loop suspected **THEN** it presses `approve-post` or decides the stop unless `mine: [approve-post]`, `mine: [lift]`
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
 - **THEN** it deploys, never reverts, unless `mine: [deploy]`; unset is `mine: [scope, plan, replan, deploy, revert]`, `[]` hands it the press
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev, or ends with the outcome NOTHING
