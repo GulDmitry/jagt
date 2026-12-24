@@ -142,7 +142,7 @@
   [spec](../openspec/specs/runtime/spec.md#requirement-what-jagt-revives-it-re-enters)
   [spec](../openspec/specs/session-brief/spec.md#requirement-a-restart-asks-for-the-report-it-may-have-lost)
 - **Stop ends sessions** — SIGTERM with `onStop: end` ends each live session as gone; next start goes on. [spec](../openspec/specs/shutdown/spec.md)
-- **Cold prompts** — Past the cache lifetime or the context limit, a typed prompt starts fresh. [spec](../openspec/specs/cold-prompts/spec.md)
+- **Cold prompts** — Past the cache or context limit a prompt starts fresh; its badge says when. [spec](../openspec/specs/cold-prompts/spec.md)
 - **Open in your editor** — Open a worktree or diff in your editor. [spec](../openspec/specs/platform/spec.md#requirement-the-editor-is-a-launcher)
 - **Pinned servers** — A session loads jagt's MCP server and the ones you pin, none of yours. Keys: `claude.mcpConfig`, `disabledPlugins`.
   [spec](../openspec/specs/runtime/spec.md#requirement-a-sessions-servers-can-be-pinned)

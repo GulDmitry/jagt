@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +50,7 @@ public class TaskViews {
     ConfigFile config = readableConfig();
     AutoReviewCadence cadence = AutoReviewCadence.from(config.autoReview());
     long now = clock.millis();
+    Duration cacheLifetime = config.agent().cacheLifetimeOrDefault();
     Map<String, String> deployBranches = new java.util.LinkedHashMap<>();
     config.projects().forEach((key, project) -> deployBranches.put(key, project.deployBranch()));
     List<TaskView> views =
@@ -61,7 +63,8 @@ public class TaskViews {
                         rounds.of(entry.getValue(), config),
                         cadence.watch(entry.getValue(), now),
                         deployBranches)
-                    .withKept(config.arbiter().profile().keptOn(entry.getValue())))
+                    .withKept(config.arbiter().profile().keptOn(entry.getValue()))
+                    .withCache(entry.getValue().work().session(), cacheLifetime))
             .toList();
     return new Snapshot(views, cadence, List.copyOf(config.projects().keySet()));
   }

@@ -680,6 +680,7 @@ components:
         unverified: {type: array, items: {type: string}}
         handed: {type: array, items: {type: string}}
         kept: {type: array, items: {type: string}}
+        coldAt: {type: integer}
         reviewRequestUrl: {type: [string, 'null']}
         requestOpenedAt: {type: integer}
         approved: {type: [boolean, 'null']}

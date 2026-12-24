@@ -139,6 +139,8 @@
   "card.master-refused.tip": "Чтения Мастера отклонены: {n}",
   "card.rights.handed.tip": "За Мастером: {list}",
   "card.rights.kept.tip": "За вами: {list}",
+  "card.cache.warm.tip": "сессия остаётся тёплой ещё {left}",
+  "card.cache.cold.tip": "ответ начнёт новую сессию",
   "meta.next-poll": "следующий опрос {when}",
   "request": "запрос",
   "assistant": "ассистент недоступен",

@@ -1,4 +1,5 @@
-import { stopLines, switchLines } from "../core/format.js";
+import { countdown, stopLines, switchLines } from "../core/format.js";
+import { now } from "../core/clock.js";
 import { t } from "../core/i18n.js";
 
 /**
@@ -95,5 +96,17 @@ export const titleLines = (task) =>
     ...rightLines(task),
   ].filter(Boolean);
 
-/** @param {CardTask} task */
-export const badgeTip = (task) => [task.hint, ...stopLines(task)].join("\n");
+/** @param {CardTask} task @param {number} at */
+const cacheLines = (task, at) => {
+  if (!task.coldAt) {
+    return [];
+  }
+  if (task.coldAt > at) {
+    return [t("card.cache.warm.tip", { left: countdown(task.coldAt - at) })];
+  }
+  return [t("card.cache.cold.tip")];
+};
+
+/** @param {CardTask} task @param {number} [at] */
+export const badgeTip = (task, at = now()) =>
+  [task.hint, ...cacheLines(task, at), ...stopLines(task)].join("\n");

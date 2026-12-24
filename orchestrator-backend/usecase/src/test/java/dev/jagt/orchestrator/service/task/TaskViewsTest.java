@@ -119,6 +119,24 @@ class TaskViewsTest {
   }
 
   @Nested
+  class CacheColdTimeOnTheCard {
+    @Test
+    @Tag("scenario:cold-prompts/a-question-waits-while-the-session-is-warm")
+    void goesColdOneConfiguredLifetimeAfterTheSessionsLastSign() {
+      TaskState task =
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .build()
+              .withWork(w -> w.withSession(w.session().withMovedAt(1_000)));
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.cache().coldAt())
+          .isEqualTo(3_601_000L);
+    }
+  }
+
+  @Nested
   class TaskLineRendering {
     @Test
     void showsRoundTheMasterHasYetToReadAsItsReview() {
