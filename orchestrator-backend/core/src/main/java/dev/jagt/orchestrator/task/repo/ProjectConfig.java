@@ -136,6 +136,10 @@ public record ProjectConfig(
     return verify.requiredChecks();
   }
 
+  public List<String> reportTemplate() {
+    return verify.reportTemplate();
+  }
+
   /**
    * What a router is told this repository is; its path where nobody wrote a line, the name carrying
    * most.
@@ -344,20 +348,28 @@ public record ProjectConfig(
   /**
    * {@code command}: run in the worktree before a hand-back reaches a human, empty = nothing;
    * {@code minutes}: null, zero or negative = 20; {@code requiredChecks}: names a verify run must
-   * leave output of, empty = none.
+   * leave output of, empty = none; {@code reportTemplate}: the sections a hand-back report carries,
+   * empty = today's report.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Verify(
       @JsonProperty("verifyCommand") List<String> command,
       @JsonProperty("verifyMinutes") @Nullable Integer minutes,
-      @JsonProperty("requiredChecks") List<String> requiredChecks) {
+      @JsonProperty("requiredChecks") List<String> requiredChecks,
+      @JsonProperty("reportTemplate") List<String> reportTemplate) {
 
     public Verify {
       command = command == null ? List.of() : List.copyOf(command);
-      requiredChecks =
-          requiredChecks == null
-              ? List.of()
-              : requiredChecks.stream().filter(name -> !name.isBlank()).toList();
+      requiredChecks = named(requiredChecks);
+      reportTemplate = named(reportTemplate);
+    }
+
+    public Verify(List<String> command, @Nullable Integer minutes, List<String> requiredChecks) {
+      this(command, minutes, requiredChecks, List.of());
+    }
+
+    private static List<String> named(@Nullable List<String> names) {
+      return names == null ? List.of() : names.stream().filter(name -> !name.isBlank()).toList();
     }
   }
 

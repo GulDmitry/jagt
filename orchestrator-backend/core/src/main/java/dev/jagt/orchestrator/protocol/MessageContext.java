@@ -16,11 +16,10 @@ public record MessageContext(
     List<String> projectsOnTask,
     boolean planRequired,
     List<String> configProjects,
-    @With List<String> switchesOn,
-    @With boolean firstReport,
-    @With Supplier<String> visualProblem,
+    Judgements judgements,
     @With boolean waitsRefused,
-    @With Map<TaskStatus, Set<AgentReport>> allowed) {
+    @With Map<TaskStatus, Set<AgentReport>> allowed,
+    @With List<String> reportTemplate) {
 
   /** Nothing is known about the task yet, so the rules that need it say nothing. */
   public static final MessageContext NONE = new MessageContext(List.of(), false, List.of());
@@ -28,14 +27,43 @@ public record MessageContext(
   public MessageContext {
     projectsOnTask = projectsOnTask == null ? List.of() : List.copyOf(projectsOnTask);
     configProjects = configProjects == null ? List.of() : List.copyOf(configProjects);
-    switchesOn = switchesOn == null ? List.of() : List.copyOf(switchesOn);
-    visualProblem = visualProblem == null ? () -> "" : visualProblem;
+    judgements = judgements == null ? Judgements.NONE : judgements;
     allowed = allowed == null ? Map.of() : Map.copyOf(allowed);
+    reportTemplate = reportTemplate == null ? List.of() : List.copyOf(reportTemplate);
   }
 
   public MessageContext(
       List<String> projectsOnTask, boolean planRequired, List<String> configProjects) {
-    this(projectsOnTask, planRequired, configProjects, List.of(), false, () -> "", false, Map.of());
+    this(projectsOnTask, planRequired, configProjects, Judgements.NONE, false, Map.of(), List.of());
+  }
+
+  public List<String> switchesOn() {
+    return judgements.switchesOn();
+  }
+
+  public boolean firstReport() {
+    return judgements.firstReport();
+  }
+
+  public Supplier<String> visualProblem() {
+    return judgements.visualProblem();
+  }
+
+  public MessageContext withSwitchesOn(List<String> switchesOn) {
+    return withJudgements(judgements.withSwitchesOn(switchesOn));
+  }
+
+  public MessageContext withFirstReport(boolean firstReport) {
+    return withJudgements(judgements.withFirstReport(firstReport));
+  }
+
+  public MessageContext withVisualProblem(Supplier<String> visualProblem) {
+    return withJudgements(judgements.withVisualProblem(visualProblem));
+  }
+
+  private MessageContext withJudgements(Judgements next) {
+    return new MessageContext(
+        projectsOnTask, planRequired, configProjects, next, waitsRefused, allowed, reportTemplate);
   }
 
   /** An empty {@code allowed} narrows nothing: no turn is open, or no case names its step. */
@@ -46,5 +74,19 @@ public record MessageContext(
   /** Nothing here waits, so a report asking for a wait is refused. */
   public MessageContext refusingWaits() {
     return withWaitsRefused(true);
+  }
+
+  /** The judgements a session's own report owes: the switches that are on, and the picture. */
+  public record Judgements(
+      @With List<String> switchesOn,
+      @With boolean firstReport,
+      @With Supplier<String> visualProblem) {
+
+    public static final Judgements NONE = new Judgements(List.of(), false, () -> "");
+
+    public Judgements {
+      switchesOn = switchesOn == null ? List.of() : List.copyOf(switchesOn);
+      visualProblem = visualProblem == null ? () -> "" : visualProblem;
+    }
   }
 }

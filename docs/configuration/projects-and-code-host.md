@@ -28,6 +28,8 @@ orchestrator:
       # verifyMinutes: 20   # minutes the verify command may run before jagt stops it; 20 where you write none
       # requiredChecks: [e2e]   # names a verify run must leave output of, and CI jobs a ship must not leave unverified; a
                                                # hand-back or ship lacking one is refused as a failed check naming it; empty where you write none
+      # reportTemplate: [Behaviour, Decisions, Risks, Evidence, Not done]   # sections a hand-back report carries, written into the request
+                                               # description in this order; a hand-back missing one is refused naming it; empty where you write none
       # setupCommand: ["sh", "-c", "cp -al ../node_modules ."]   # run once in every new worktree of this project, after
                                                # `worktree.copyGlobs` and before the session starts; {branch} and {worktree} are filled;
                                                # a non-zero exit or the limit fails the start, no session opens

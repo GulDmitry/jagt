@@ -15,6 +15,7 @@ class ShipServiceLinksTest {
             "ABC-42",
             List.of(new ShipTarget("demo", "/wt", "dev", true, true, true)),
             false,
+            "",
             "");
 
     assertThat(instruction)
@@ -30,6 +31,7 @@ class ShipServiceLinksTest {
             "ABC-42",
             List.of(new ShipTarget("demo", "/wt", "dev", false, false, true)),
             false,
+            "",
             "");
 
     assertThat(instruction)
@@ -49,6 +51,7 @@ class ShipServiceLinksTest {
                 new ShipTarget("demo", "/wt", "dev", false, true, true),
                 new ShipTarget("web", "/wt-web", "dev", false, false, true)),
             true,
+            "",
             "");
 
     assertThat(instruction)
@@ -64,6 +67,7 @@ class ShipServiceLinksTest {
             "ABC-42",
             List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
             false,
+            "",
             "");
 
     assertThat(instruction)
@@ -81,6 +85,7 @@ class ShipServiceLinksTest {
                 new ShipTarget("demo", "/wt", "dev", false, true, true),
                 new ShipTarget("web", "/wt-web", "dev", false, true, true)),
             true,
+            "",
             "");
 
     assertThat(instruction)

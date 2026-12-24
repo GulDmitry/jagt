@@ -102,6 +102,12 @@ public record AgentStatusMessage(
               "With outcome=question only: the key of the configured project (your briefing's)"
                   + " whose repository this task needs and lacks. jagt adds it to the task on a"
                   + " human's or the arbiter's word; the message says why.")
+          .pairs(
+              "reportSections",
+              "With REVIEW_PENDING where your briefing names a report template: one text per"
+                  + " section name, {\"<section>\": \"<text>\"}. The request's description is"
+                  + " written from them.",
+              List.of(Map.of("Behaviour", "what changed for the user", "Risks", "none known")))
           .texts(
               "unverified",
               Need.OPTIONAL,
@@ -223,6 +229,8 @@ public record AgentStatusMessage(
     found.addAll(waitViolations(context));
     found.addAll(linkViolations(context.projectsOnTask()));
     needsProjectViolation(context).ifPresent(found::add);
+    ReportSections.violation(parsedStatus(), request.reportSections(), context.reportTemplate())
+        .ifPresent(found::add);
     return List.copyOf(found);
   }
 
@@ -416,23 +424,30 @@ public record AgentStatusMessage(
             .toList();
   }
 
+  /**
+   * {@code reportSections}: section name to text, what the request's description is written from.
+   */
   @With
   public record Request(
       @Nullable String reviewRequestUrl,
       Map<String, String> reviewRequests,
-      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String part) {
-
-    public Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
-      this(reviewRequestUrl, reviewRequests, null);
-    }
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String part,
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_EMPTY)
+          Map<String, String> reportSections) {
 
     public Request {
       part = absent(part);
       reviewRequestUrl = absent(reviewRequestUrl);
-      reviewRequests =
-          reviewRequests == null
-              ? Map.of()
-              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
+      reviewRequests = ordered(reviewRequests);
+      reportSections = ordered(reportSections);
+    }
+
+    public Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+      this(reviewRequestUrl, reviewRequests, null, Map.of());
+    }
+
+    private static Map<String, String> ordered(@Nullable Map<String, String> map) {
+      return map == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(map));
     }
   }
 }
