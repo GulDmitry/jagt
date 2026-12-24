@@ -22,6 +22,7 @@
     "components/historyfacts.js",
     "components/jobfacts.js",
     "components/panefacts.js",
+    "components/resultfacts.js",
     "components/rows.js",
     "ui/inflight.js",
     "ui/offers.js",

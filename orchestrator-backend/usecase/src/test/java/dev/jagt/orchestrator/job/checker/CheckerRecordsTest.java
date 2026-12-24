@@ -43,7 +43,7 @@ class CheckerRecordsTest {
     Files.writeString(root.resolve("qa-verdicts"), "ABC-42\td1\tabc123\tNOT_MET\t7\n");
 
     AcceptanceEnding ending = records.latest("ABC-42").orElseThrow().ending();
-    records.put("ABC-43", "d2", "def456", AcceptanceEnding.PASSED);
+    records.put("ABC-43", "d2", "def456", AcceptanceEnding.PASSED, "");
 
     assertThat(ending).isEqualTo(AcceptanceEnding.NOT_MET);
     assertThat(Files.readAllLines(root.resolve("acceptance-verdicts")))
@@ -71,11 +71,25 @@ class CheckerRecordsTest {
         root.resolve("acceptance-verdicts"),
         "ABC-42\td1\tabc123\tNOT_MET\t7\nABC-43\td2\tdef456\tPASSED\t8\n");
 
-    records.put("ABC-42", "d3", "fed789", AcceptanceEnding.PASSED);
+    records.put("ABC-42", "d3", "fed789", AcceptanceEnding.PASSED, "");
 
     assertThat(Files.readAllLines(root.resolve("acceptance-verdicts")))
         .last()
         .asString()
         .startsWith("ABC-42\td3");
+  }
+
+  @Test
+  void keepsTheEnvironmentUrlOfTheCheckInItsRecord() {
+    records.put("ABC-42", "d1", "abc123", AcceptanceEnding.NOT_MET, "https://dev.example.test");
+
+    assertThat(records.latest("ABC-42").orElseThrow().url()).isEqualTo("https://dev.example.test");
+  }
+
+  @Test
+  void readsNoUrlWhereTheFileWasWrittenBeforeTheUrlWasKept() throws Exception {
+    Files.writeString(root.resolve("acceptance-verdicts"), "ABC-42\td1\tabc123\tNOT_MET\t7\n");
+
+    assertThat(records.latest("ABC-42").orElseThrow().url()).isEmpty();
   }
 }

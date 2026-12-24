@@ -144,7 +144,8 @@ class TaskViewTest {
             "activity",
             "asking",
             "options",
-            "pick");
+            "pick",
+            "roleResults");
   }
 
   @Test

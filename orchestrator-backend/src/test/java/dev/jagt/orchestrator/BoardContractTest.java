@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.view.PartView;
 import dev.jagt.orchestrator.flow.view.Phase;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -83,7 +84,19 @@ class BoardContractTest {
                 true,
                 List.of(new PartView("p1", "demo", PartRun.State.RUNNING))),
             new TaskView.Rights(List.of("replan"), List.of("plan")),
-            new TaskView.Live(7L, "Reading the spec", true, List.of("3", "5"), "5"));
+            new TaskView.Live(
+                7L,
+                "Reading the spec",
+                true,
+                List.of("3", "5"),
+                "5",
+                List.of(
+                    new TaskView.RoleResult(
+                        "acceptance",
+                        AcceptanceEnding.NOT_MET,
+                        "demo@0123456789abcdef",
+                        "https://dev.example.test",
+                        8L))));
 
     String json = new JsonMapper().writeValueAsString(view);
 

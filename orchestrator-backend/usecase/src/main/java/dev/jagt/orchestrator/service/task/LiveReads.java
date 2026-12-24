@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.log.ReadBounds;
@@ -9,11 +10,12 @@ import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** What a task's last round left and what its session shows now. */
+/** What a task's last round left, what its checkers found and what its session shows now. */
 @Component
 @RequiredArgsConstructor
 public class LiveReads {
@@ -23,6 +25,7 @@ public class LiveReads {
   private final Rounds rounds;
   private final SessionScreens screens;
   private final SessionRoles roles;
+  private final RoleResults results;
 
   public RoundState round(TaskState task, ConfigFile config) {
     return rounds.of(task, config);
@@ -31,6 +34,10 @@ public class LiveReads {
   /** The epoch millis the task's session cache goes cold, in the cache of the CLI it runs in. */
   public long coldAt(TaskState task, Duration cacheLifetime) {
     return Liveness.coldAt(task.work().session(), roles.of(task).transcript(), cacheLifetime);
+  }
+
+  public List<TaskView.RoleResult> roleResults(String taskId, TaskState task) {
+    return results.of(taskId, task);
   }
 
   /** The last non-blank line of the task's screen; empty where no window holds the session. */

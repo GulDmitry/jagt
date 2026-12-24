@@ -96,6 +96,15 @@ const stateRows = () => [
     requestChip("mr-age", `${t("request")} 2d`),
   ),
   row(
+    "result",
+    ...[
+      ["passed", "✓"],
+      ["not-met", "✗"],
+      ["asks", "?"],
+      ["failed", "!"],
+    ].map(([name, glyph]) => span(`result ${name}`, `${glyph} role`)),
+  ),
+  row(
     "checks",
     ...["red", "green", "running"].map((colour) =>
       span(`checks ${colour}`, ""),

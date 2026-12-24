@@ -1330,8 +1330,21 @@ main {
   opacity: 0.92;
 }
 
-.status.live {
+.status.live,
+.result.passed {
   color: var(--ok);
+}
+
+.result.not-met {
+  color: var(--muted);
+}
+
+.result.asks {
+  color: var(--you);
+}
+
+.result.failed {
+  color: var(--danger);
 }
 
 .card-top > a,

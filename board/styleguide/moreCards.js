@@ -1,6 +1,24 @@
 import { ago, card, lift, tools, verb } from "./cardKit.js";
 
 export const moreCards = [
+  card("deployed, acceptance found a row not met", {
+    alias: "a6",
+    deployed: true,
+    id: "ABC-74",
+    owner: "NONE",
+    roleResults: [
+      {
+        at: ago({ minutes: 30 }),
+        ending: "NOT_MET",
+        role: "acceptance",
+        sha: "proj@0123456789abcdef",
+        url: "https://dev.example.test",
+      },
+    ],
+    status: "DEPLOYED",
+    statusLabel: "deployed",
+    title: "Footer links point at the old docs",
+  }),
   card("live, no deploy verb on the card", {
     alias: "a6",
     deployed: true,

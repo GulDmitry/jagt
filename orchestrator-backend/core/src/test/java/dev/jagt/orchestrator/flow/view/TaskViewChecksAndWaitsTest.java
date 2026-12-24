@@ -65,7 +65,7 @@ class TaskViewChecksAndWaitsTest {
   }
 
   @Test
-  void labelsDeployedTaskAcceptedWhereTheAcceptanceCheckerPassedItsLiveTips() {
+  void keepsDeployedStatusWhereTheAcceptanceCheckerPassedItsLiveTips() {
     Deployment.Target merged = Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef");
     TaskState deployed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
@@ -86,7 +86,7 @@ class TaskViewChecksAndWaitsTest {
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
 
-    assertThat(view.statusLabel()).isEqualTo("accepted");
+    assertThat(view.statusLabel()).isEqualTo(TaskStatus.DEPLOYED.label());
   }
 
   @Test

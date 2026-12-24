@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.flow.view.TestApiLandedTaskBuilder.apiLanded
 import static dev.jagt.orchestrator.flow.view.TestSharedBranchTaskBuilder.sharedBranchTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -15,7 +14,6 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.RoleRecord;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -81,35 +79,6 @@ class TaskViewHistoryAndDeployTest {
             Map.of("proj", "dev"));
 
     assertThat(view.deployed()).isTrue();
-  }
-
-  @Test
-  void namesTheCheckerThatPassedTheLiveDeployInTheStatus() {
-    TaskState passed =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-            .ticket(tb -> tb.alias("a1"))
-            .work(wb ->
-                wb.deployment(
-                    new Deployment(
-                        1,
-                        List.of(Deployment.Target.of("proj", "dev").withMerge("abc1234")),
-                        1,
-                        null)))
-            .build()
-            .withWork(
-                w -> w.withRole("acceptance", RoleRecord.defaults().withPassed("proj@abc1234")));
-
-    TaskView view =
-        TaskView.of(
-            rules,
-            "ABC-1",
-            passed,
-            RoundState.of(passed.standing().report(), false)
-                .withCheckers(new Checkers(new TaskChart(Composition.builtIn())).of(passed)),
-            AutoReviewWatch.none(),
-            Map.of("proj", "dev"));
-
-    assertThat(view.statusLabel()).isEqualTo("accepted");
   }
 
   @Test

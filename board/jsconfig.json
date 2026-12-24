@@ -11,6 +11,6 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "skipLibCheck": true
   },
-  "include": ["**/*.js", "types.d.ts"],
+  "include": ["**/*.js", "types.d.ts", "shapes.d.ts"],
   "exclude": ["node_modules", "vendor", "test", "coverage", "coverage-floors"]
 }

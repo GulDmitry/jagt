@@ -94,7 +94,7 @@ public class CheckerDeclineJob implements TaskJob {
         answer.facts().orElse(AcceptanceDecline.failed(sha, answer.failure()));
     AcceptanceEnding ending =
         outcomes.declined(taskId, decline, asked.get().ending() == AcceptanceEnding.DISPUTED);
-    records.put(taskId, asked.get().digest(), sha, ending);
+    records.put(taskId, asked.get().digest(), sha, ending, asked.get().url());
   }
 
   /** A round or a first dispute of this deploy stands, and the session replied after it was put. */

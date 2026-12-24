@@ -20,11 +20,6 @@ public final class Checkers {
     this.chart = chart;
   }
 
-  /** What the board says of a task this checker passed. */
-  public static String passedLabel(String id) {
-    return ACCEPTANCE.equals(id) ? "accepted" : id + " passed";
-  }
-
   /** The ids of the installed checkers, in composition order. */
   public List<String> installed() {
     return chart.composition().checkers();
