@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter;
 
+import dev.jagt.orchestrator.testing.FakeHeldProcess;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ public class IssuedCommandsModel {
 
   private final List<List<String>> issued = new ArrayList<>();
   private final List<@Nullable Path> directories = new ArrayList<>();
+  private final List<FakeHeldProcess> held = new ArrayList<>();
 
   public List<List<String>> issued() {
     return issued;
@@ -40,5 +42,16 @@ public class IssuedCommandsModel {
     List<List<String>> earlier = List.copyOf(issued);
     issued.add(command);
     return earlier;
+  }
+
+  public boolean heldAlive() {
+    return held.stream().anyMatch(FakeHeldProcess::isAlive);
+  }
+
+  protected final Process launchHeld(List<String> command) {
+    remember(command);
+    FakeHeldProcess launched = new FakeHeldProcess();
+    held.add(launched);
+    return launched;
   }
 }

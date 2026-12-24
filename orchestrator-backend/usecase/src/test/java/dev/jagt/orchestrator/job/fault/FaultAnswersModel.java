@@ -14,19 +14,14 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.RoundVerdicts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -48,15 +43,10 @@ final class FaultAnswersModel {
     this.standing = standing;
     reads = new FaultReadAnswersModel(scene);
     scripted(ports);
+    ports.getChannel().answerFor(scene);
   }
 
   private void scripted(FaultPortsModel ports) {
-    doAnswer(_ -> new Answer<>(Optional.empty(), TokenUsage.NONE))
-        .when(ports.getCodeHost())
-        .requestFingerprint(anyString(), anyString());
-    doAnswer(_ -> new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE))
-        .when(ports.getCodeHost())
-        .openThreads(anyString(), anyString());
     doAnswer(_ -> scene.deploy().tip()).when(ports.getWorktrees()).pushedTips(any());
     doAnswer(_ -> false).when(ports.getNewToShip()).holds(any());
     doAnswer(_ -> reads.review()).when(ports.getReader()).read(anyString(), anyString());
@@ -76,13 +66,6 @@ final class FaultAnswersModel {
         .relay(anyString(), any(), anyString(), any(), any(), anyString());
     doAnswer(_ -> reads.ticket()).when(ports.getTickets()).read(anyString());
     doAnswer(_ -> null).when(ports.getTickets()).charge(anyString(), any());
-    doAnswer(_ -> true).when(ports.getWorkflow()).isItemKey(anyString());
-    doAnswer(_ -> false).when(ports.getWorkflow()).closesWork(any());
-    doAnswer(_ -> "fake").when(ports.getChannel()).kind();
-    doAnswer(call -> posted(call.getArgument(1))).when(ports.getChannel()).deliver(any(), any());
-    doAnswer(_ -> null).when(ports.getReach()).reached(anyString(), anyString());
-    doAnswer(_ -> null).when(ports.getReach()).marked(any());
-    doAnswer(_ -> List.of()).when(ports.getReach()).standing();
     doAnswer(
             call -> {
               ports.getRetries().add(call.getArgument(0));
@@ -194,16 +177,5 @@ final class FaultAnswersModel {
         .state()
         .reduce(
             scene.task().id(), (reducer, task) -> reducer.deploys().deployStepped(task, step, now));
-  }
-
-  private @Nullable Void posted(ChannelMessage message) {
-    FaultTraceModel trace = scene.trace();
-    if (scene.outside().takePostFailure()) {
-      trace.add(trace.stamp("channel") + " refused " + message.point());
-      throw new PortFailure("the channel answered 500");
-    }
-    trace.tellings().tell(message.point() + " posted for " + message.text());
-    trace.add(trace.stamp("channel") + " posted " + message.point());
-    return null;
   }
 }

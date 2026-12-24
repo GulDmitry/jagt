@@ -12,11 +12,15 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.Facts;
+import dev.jagt.orchestrator.flow.capability.TaskCapability;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeAgentPresence;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 final class FaultEngineModel {
 
@@ -28,21 +32,27 @@ final class FaultEngineModel {
     this.ports = ports;
   }
 
-  FlowEngine build(StateService state) {
+  FlowEngine build(StateService state, ConfigService config, TaskStops stops) {
+    List<TaskCapability> declared =
+        Stream.concat(
+                Stream.of(
+                    new ShipCapability(ports.getCapabilities().getShips()),
+                    new DeployCapability(ports.getCapabilities().getDeploys()),
+                    new ApprovePostCapability(state),
+                    new ShelveCapability(state),
+                    new DoneCapability(
+                        ports.getCapabilities().getRetirement(),
+                        ports.getCapabilities().getFinished(),
+                        ports.getCapabilities().getArtifacts(),
+                        ports.getCapabilities().getFolders())),
+                ports
+                    .getVerbs()
+                    .build(state, config, stops, ports.getCapabilities().getSweep())
+                    .stream())
+            .toList();
     return new FlowEngine(
         state,
-        new Capabilities(
-            List.of(
-                new ShipCapability(ports.getCapabilities().getShips()),
-                new DeployCapability(ports.getCapabilities().getDeploys()),
-                new ApprovePostCapability(state),
-                new ShelveCapability(state),
-                new DoneCapability(
-                    ports.getCapabilities().getRetirement(),
-                    ports.getCapabilities().getFinished(),
-                    ports.getCapabilities().getArtifacts(),
-                    ports.getCapabilities().getFolders())),
-            List.of()),
+        new Capabilities(declared, List.of()),
         new FactSources(
             new FakeAgentPresence(),
             _ -> false,

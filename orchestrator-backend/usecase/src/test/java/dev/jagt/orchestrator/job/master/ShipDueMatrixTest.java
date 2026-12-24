@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
@@ -77,7 +76,7 @@ class ShipDueMatrixTest {
                 .withCodeReview(
                     new ConfigFile.CodeReviewConfig(
                         null, postReplies, null, repliesToPeople, null)));
-    ReviewDrafts real = new ReviewDrafts(configService, new FakeCodeHost(Answer.unavailable()));
+    ReviewDrafts real = new ReviewDrafts(configService, new FakeCodeHost());
     TaskState task =
         TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(content.anythingNew(task)).thenReturn(newWork);
