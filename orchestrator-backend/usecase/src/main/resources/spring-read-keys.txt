@@ -35,6 +35,7 @@ startupChecks
 stateFile
 stub
 supervisor
+telemetry
 terminal
 terminalNotifierCommand
 tmux

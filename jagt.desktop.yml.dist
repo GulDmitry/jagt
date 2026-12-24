@@ -20,6 +20,9 @@ orchestrator:
   onStop: keep
   keepAwake: none
   logging: file
+  # telemetry:
+  #   kind: none           # none | otlp. `otlp`: one OTLP/HTTP JSON log record per task state change and per check run; the endpoint and headers come from OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS, never from this file
+  #   fields: []           # the only facts an event holds, from taskId, ticketKey, project, state, check, result, durationMs, tokens, cost; empty: name and time alone
   interactionLog: true
   multiplexer: herdr
   # jagt runs its own herdr on a config it ships and never edits yours. To see the same sidebar rows in your own herdr,

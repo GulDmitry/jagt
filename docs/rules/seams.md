@@ -13,7 +13,7 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
   by `orchestrator.multiplexer` (tmux default, herdr; [0257](../decisions/0257-herdr-is-a-session-host-beside-tmux.md)),
   so the other's beans do not exist.
   `EditorDriver` by `orchestrator.editor` (cli default, run by `editor-command`). `KeepAwake` by `orchestrator.keep-awake`.
-  `ReleaseFeed` by `orchestrator.release-feed.kind` (github default, none).
+  `ReleaseFeed` by `orchestrator.release-feed.kind` (github default, none). `Telemetry` by `orchestrator.telemetry.kind` (none default, otlp).
   `AgentRuntime` and `SubscriptionUsage` by `orchestrator.agent.cli` (claude default, codex, opencode).
   `auth` by `orchestrator.auth.mode` (none default, password; [0167](../decisions/0167-the-board-is-guarded-by-an-auth-seam-on-spring-security.md)).
   `CodeHost` by `orchestrator.codeHost`, or a project's own (github default, gitlab, command, none, replay), never by `agent.cli`.

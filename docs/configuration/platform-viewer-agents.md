@@ -33,6 +33,9 @@ orchestrator:
   #   url: https://github.com/GulDmitry/jagt/releases   # the feed the installers read
   #   autoUpgrade: false   # true: switch to a kept release once no agent session is up, then exit 75; launcher only
   logging: file            # file | console. `console`: every line, the Master's included, is one ECS JSON object on stdout and no log file is written (a container); `file`: the files under logs/
+  # telemetry:
+  #   kind: none           # none | otlp. `otlp`: one OTLP/HTTP JSON log record per task state change and per check run; the endpoint and headers come from OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS, never from this file
+  #   fields: []           # the only facts an event holds, from taskId, ticketKey, project, state, check, result, durationMs, tokens, cost; empty: name and time alone
   interactionLog: true    # what you press on the board, to `interactions.jsonl` beside state.json; 1 MB, one `.1`
   # terminal: kitty       # kitty | ghostty | none: the viewer; ghostty is macOS only and needs Ghostty 1.3 or newer; `none` opens no window, needs no kitty and `focus` names this key
   # kitty:

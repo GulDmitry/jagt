@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.job.telemetry.TelemetryProperties;
+import dev.jagt.orchestrator.job.telemetry.TelemetryRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
@@ -60,7 +62,12 @@ class VerifyJobBeatsTest {
             state,
             verification,
             statusReports,
-            new VerifyRounds(state, mock(StepRelay.class), statusReports, clock),
+            new VerifyRounds(
+                state,
+                mock(StepRelay.class),
+                statusReports,
+                new TelemetryRelay(_ -> {}, new TelemetryProperties("none", List.of()), clock),
+                clock),
             mock(TaskStacks.class));
     job.runOn(state.tasks());
 

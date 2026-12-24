@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.telemetry.TelemetryProperties;
+import dev.jagt.orchestrator.job.telemetry.TelemetryRelay;
 import dev.jagt.orchestrator.service.FakeWorktreeContainers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
@@ -48,6 +50,10 @@ class VerifyJobStacksTest {
                 state,
                 mock(StepRelay.class),
                 statusReports,
+                new TelemetryRelay(
+                    _ -> {},
+                    new TelemetryProperties("none", List.of()),
+                    Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
                 Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
             new TaskStacks(containers));
   }
