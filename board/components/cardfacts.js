@@ -18,12 +18,13 @@ export const flagTexts = () => ({
 // An absent class attribute is `undefined`, which the lint config forbids as a literal.
 const [NO_CLASS] = /** @type {string[]} */ ([]);
 
-/** @param {Action} action @param {boolean} [quiet] */
-export const verbClass = (action, quiet = false) =>
+/** @param {Action} action @param {boolean} [quiet] @param {boolean} [held] */
+export const verbClass = (action, quiet = false, held = false) =>
   [
     action.primary && !action.apart && "primary",
     action.again && "again",
     quiet && "quiet",
+    held && "withheld",
     action.apart && "apart",
   ]
     .filter(Boolean)
@@ -94,12 +95,10 @@ export const detailClass = (task) => {
 };
 
 /** @param {string} key @param {string[] | undefined} rights */
-const listed = (key, rights) => {
-  if (!rights?.length) {
-    return [];
-  }
-  return [t(key, { [LIST_PLACEHOLDER]: rights.join(", ") })];
-};
+const listed = (key, rights) =>
+  [rights?.length && t(key, { [LIST_PLACEHOLDER]: rights.join(", ") })].filter(
+    Boolean,
+  );
 
 /** @param {CardTask} task */
 const rightLines = (task) => [

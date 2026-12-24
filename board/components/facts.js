@@ -117,6 +117,8 @@ export const statusTip = (task, stalled) => {
     task.unverified?.length &&
       t("meta.unverified", { checks: task.unverified.join(", ") }),
     live && t("meta.live"),
+    task.withheld?.length &&
+      t("card.withheld.tip", { list: task.withheld.join(", ") }),
     task.parts?.join("\n"),
   ];
   return { live, tip: parts.filter(Boolean).join("\n\n") };

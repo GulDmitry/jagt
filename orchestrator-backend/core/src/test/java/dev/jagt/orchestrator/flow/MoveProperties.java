@@ -73,10 +73,15 @@ class MoveProperties {
                     unverified,
                     () -> false));
     Arbitrary<Facts.Hold> hold =
-        Combinators.combine(flag, flag, flag, flag)
-            .as((stopped, paused, arbiters, closed) ->
+        Combinators.combine(flag, flag, flag, flag, flag)
+            .as((stopped, paused, arbiters, closed, withheld) ->
                 new Facts.Hold(
-                    stopped || paused || arbiters, paused, arbiters, closed, () -> false));
+                    stopped || paused || arbiters,
+                    paused,
+                    arbiters,
+                    closed,
+                    withheld,
+                    () -> false));
     Arbitrary<Facts.Workspace> workspace =
         Combinators.combine(flag, flag, flag, flag)
             .as((changed, requested, several, nothing) ->

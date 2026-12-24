@@ -75,6 +75,8 @@ final class Writing {
       case Bookkeeping.TrackerPostKept kept -> task.withTicket(t -> t.withPost(kept.post()));
       case Bookkeeping.TrackerPostMoved moved ->
           task.withTicket(t -> t.withPostState(moved.event(), moved.state()));
+      case Bookkeeping.WithholdingSet set ->
+          task.withTicket(t -> t.withWithheld(set.action(), set.withheld()));
       case Bookkeeping.PolledAt polled -> task.withRound(r -> r.withLastPolledAt(polled.at()));
     };
   }

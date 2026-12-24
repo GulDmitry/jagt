@@ -7,10 +7,11 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-/** What the task was opened for. */
+/** What the task was opened for, and the verbs its human keeps from it. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Builder(toBuilder = true)
@@ -25,10 +26,23 @@ public record Ticket(
     // The tracker's own issue type; null where the tracker has none or the task predates it.
     @Nullable String trackerType,
     // Each configured event's write, drafted or sent: the record is what makes it happen once.
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<TrackerPost> trackerPosts) {
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<TrackerPost> trackerPosts,
+    // The ids of the verbs the human withholds from this task, sorted; empty by default.
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> withheld) {
 
   public Ticket {
     trackerPosts = trackerPosts == null ? List.of() : List.copyOf(trackerPosts);
+    withheld = withheld == null ? List.of() : List.copyOf(withheld);
+  }
+
+  public boolean withholds(String actionId) {
+    return withheld.contains(actionId);
+  }
+
+  public Ticket withWithheld(String actionId, boolean on) {
+    Stream<String> kept = withheld.stream().filter(id -> !id.equals(actionId));
+    Stream<String> added = on ? Stream.of(actionId) : Stream.empty();
+    return toBuilder().withheld(Stream.concat(kept, added).sorted().toList()).build();
   }
 
   /** The task's own base branch, or the project default when it has none (null or blank). */

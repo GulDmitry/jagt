@@ -19,7 +19,7 @@ const Button = ({ task, action, blocked, quiet }) => {
   const said = quiet.get(action.id);
   const asked = typeof said === "string";
   return html`<button
-    class=${verbClass(action, asked)}
+    class=${verbClass(action, asked, task.withheld?.includes(action.id))}
     data-tip=${when(asked, `${action.hint}\n${said}`, action.hint)}
     data-task=${task.id}
     data-action=${action.id}

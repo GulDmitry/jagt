@@ -78,12 +78,13 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 | `resume <key>` / `resume <key> discard` | run again, or drop, a start a restart cut short; the header's mark names it with your words |
 | `restart` | restart jagt from the staged jar, after a rebuild or a fixed `jagt.yml` |
 | `upgrade` | switch to the newer release kept beside the running one; offered only while one is kept |
+| `withhold [release] <ticket> [action]` | keep `deploy` from one task, or hand it back: its verb, the Master and `deploy.onApproval` refuse it while withheld; the card wears ⊘ |
 | `stop` / `unstop` | interrupt every working session and pause jobs and intake until you lift it; the mark in the header lifts too, a restart keeps it |
 | `login` | log in where jagt lost its reach, in a window of its own |
 | `activity [created\|shipped\|deployed\|stopped\|done] [<project>]` | every status change of every task, live or finished, newest first |
 | `jobs` | every scheduled job, its cadence, last and next run |
 | `tail` | the last lines of jagt's own log, one readable line each |
-| `worktrees` | directories no task owns, what each holds, each with its `delete-worktree <name>` |
+| `worktrees` | directories no task owns, what each holds, each deleted by `worktrees delete <name>` |
 | `run <job>` | run an unattended job now instead of at its next tick |
 | `finished` | what has been closed, how long each took, how many rounds it cost and who held it |
 | `master` | the unattended reviewer: what it may do, and what it judges by |

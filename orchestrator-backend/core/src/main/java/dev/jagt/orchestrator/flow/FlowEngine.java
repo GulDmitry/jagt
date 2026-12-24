@@ -172,7 +172,8 @@ public class FlowEngine {
             .withAgentLive(() -> sources.agentLive(taskId))
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())
-            .withPlanClosed(task.gate().planGate().closed()),
+            .withPlanClosed(task.gate().planGate().closed())
+            .withDeployWithheld(task.ticket().withholds(TaskAction.DEPLOY.id())),
         Facts.Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())
             .withRepoRequested(task.work().asksForRepository())
