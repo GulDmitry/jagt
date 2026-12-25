@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -97,18 +96,15 @@ class BoardReplyRoundsTest extends BoardPageContext {
           .build();
       putReviewTask("ABC-5");
       when(getTyping().say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
-      page.clock().install();
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       ask(page, "replies a5");
       page.locator("#say").fill("no, answer 1 differently");
       page.locator("#say").press("Enter");
       assertThat(page.locator("#said")).isVisible();
-      long pausedAt =
-          ((Number) Objects.requireNonNull(page.evaluate("Date.now()"))).longValue() + 60_000L;
-      page.clock().pauseAt(pausedAt);
+      getPages().pauseClockOneMinuteAhead(page);
 
-      page.clock().runFor(243_000);
+      getPages().runClockFor(243_000);
 
       assertThat(page.locator("#said")).isHidden();
       assertThat(page.locator("#toasts .toast")).containsText("nothing said back yet");

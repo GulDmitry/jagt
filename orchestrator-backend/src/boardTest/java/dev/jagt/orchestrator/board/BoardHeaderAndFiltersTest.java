@@ -14,12 +14,14 @@ import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -331,17 +333,15 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void rowBadgeEndsInEllipsisBeforeRowTitleDoes() {
+      TaskStop stop =
+          new TaskStop(
+              TaskStop.Trigger.SHIPS, 1_700_000_000_000L, "a ship asked past 3 without a new note");
       getState()
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
                   .ticket(tb -> tb.title("Refund webhook retries with backoff"))
-                  .work(wb ->
-                      wb.stop(
-                          new TaskStop(
-                              TaskStop.Trigger.SHIPS,
-                              1_700_000_000_000L,
-                              "a ship asked past 3 without a new note")))
+                  .work(wb -> wb.stop(stop).master(Master.defaults().withAskedStop(stop.key())))
                   .build());
       openBoard();
 
@@ -709,6 +709,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
                       + "beta · glab · c.example.invalid",
                   Pattern.DOTALL));
       reach.reached("beta", "glab", "c.example.invalid");
+      jobs.runNow("breakable");
       assertThat(getPage().locator("#reach-lost")).hasText("2 lost reaches");
       assertThat(getPage().locator("#reach-lost"))
           .not()
@@ -774,12 +775,13 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void anOpenTipOnTheJobsChipFollowsItsCountdownThroughRepaint(Page page) {
       getBreakable().breakIt();
-      long now = getBreakable().nowMillis();
-      page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       jobs.runNow("breakable");
       page.waitForCondition(() -> !jobs.summary(getBreakable().nowMillis()).failing().isEmpty());
+      long now = getBreakable().nowMillis();
+      long nextRunAt = Objects.requireNonNull(jobs.summary(now).nextRunAt());
+      getPages().setClockTime(nextRunAt - Duration.ofMinutes(11).toMillis());
       getState()
           .putTask(
               "ABC-1",
@@ -789,7 +791,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       page.locator("#jobs-pulse").hover();
       assertThat(page.locator("#tip")).containsText("next run: 11m");
 
-      page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
+      getPages().setClockTime(nextRunAt - Duration.ofMinutes(6).toMillis());
       getState()
           .putTask(
               "ABC-2",

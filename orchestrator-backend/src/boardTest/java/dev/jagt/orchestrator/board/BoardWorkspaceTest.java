@@ -290,7 +290,7 @@ class BoardWorkspaceTest extends BoardPageContext {
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       first.navigate("http://localhost:" + getPort() + "/");
       assertThat(first.locator("#tasks .row")).hasCount(2);
-      first.close();
+      getPages().retire(first);
 
       getState()
           .putTask(

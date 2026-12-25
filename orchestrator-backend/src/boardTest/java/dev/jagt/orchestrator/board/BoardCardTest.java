@@ -20,7 +20,6 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.StopTriage;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.Collections;
@@ -865,27 +864,22 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void triagedStopCarriesItsReadAsTheLastLineOfTheHover() {
-      TaskStop stop =
-          new TaskStop(
-                  TaskStop.Trigger.SHIPS,
-                  1_700_000_000_000L,
-                  "a ship asked past 3 without a new note")
-              .withRead(
-                  new StopTriage(
-                      StopTriage.Who.JAGT,
-                      "ships counted past a merge",
-                      "H",
-                      StopTriage.Lift.SAFE,
-                      "request merged",
-                      ""));
       getState()
           .putTask(
               "ABC-42",
-              alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                  .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
-                  .ticket(tb -> tb.alias("a1"))
-                  .work(wb -> wb.stop(stop))
-                  .build());
+              stoppedOnShips(
+                      alphaTask("ABC-42", TaskStatus.CI_POLLING)
+                          .repos(
+                              List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
+                          .ticket(tb -> tb.alias("a1")))
+                  .buildReadAs(
+                      new StopTriage(
+                          StopTriage.Who.JAGT,
+                          "ships counted past a merge",
+                          "H",
+                          StopTriage.Lift.SAFE,
+                          "request merged",
+                          "")));
 
       openBoard();
 

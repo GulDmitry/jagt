@@ -160,12 +160,11 @@ class BoardSessionTabTest extends BoardPageContext {
   void theSessionTabReadsItsWindowsAgainEveryFiveSeconds(Page page) {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    page.clock().install();
     page.navigate("http://localhost:" + getPort() + "/");
     page.locator("#pane .tabs button[data-tab=session]").click();
     assertThat(page.locator("#pane .session")).isVisible();
 
-    page.waitForRequest("**/api/windows", () -> page.clock().runFor(5_000));
+    page.waitForRequest("**/api/windows", () -> getPages().runClockFor(5_000));
   }
 
   @Test
