@@ -212,6 +212,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | task-start | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/pending/*` |
 | task-start | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/plan/*` |
 | task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/review/*` |
+| task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/StopDue.java` |
 | task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/StopReason.java` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
