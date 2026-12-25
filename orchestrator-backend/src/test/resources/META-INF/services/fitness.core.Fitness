@@ -51,6 +51,7 @@ technical.maintainability.testability.FixedBugCaseFitness
 technical.maintainability.testability.DesignRuleChecksFitness
 technical.maintainability.testability.SpecEditByChangeFitness
 technical.maintainability.testability.MasterRulesFitness
+technical.maintainability.testability.RoleRulesFitness
 technical.maintainability.testability.BriefRuleCasesFitness
 technical.maintainability.testability.InstanceStateFitness
 technical.maintainability.analysability.JobCatchFitness
