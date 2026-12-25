@@ -81,7 +81,7 @@ class DesignRulesMeasuredTest extends BoardPageContext {
         .filter(verbs => verbs.querySelector('.primary') && !verbs.children[0].classList.contains('primary'))
         .map(verbs => verbs.textContent.trim())
       """;
-  private static final String LEGEND_ROWS_WITHOUT_SAMPLE_OR_MEANING =
+  private static final String BARE_LEGEND_KEYS =
       """
       () => [...document.querySelectorAll('.theme[data-theme=light] .legend-key')]
         .filter(key => key.children.length === 0
@@ -259,7 +259,7 @@ class DesignRulesMeasuredTest extends BoardPageContext {
     page.locator("figure.state").first().waitFor();
 
     assertThat(page.evaluate(LEGEND_ROWS)).asInstanceOf(INTEGER).isGreaterThan(30);
-    assertThat((List<?>) page.evaluate(LEGEND_ROWS_WITHOUT_SAMPLE_OR_MEANING)).isEmpty();
+    assertThat((List<?>) page.evaluate(BARE_LEGEND_KEYS)).isEmpty();
   }
 
   @Test

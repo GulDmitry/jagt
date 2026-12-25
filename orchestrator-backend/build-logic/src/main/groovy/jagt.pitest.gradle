@@ -61,7 +61,7 @@ allprojects {
             canBeConsumed = true
             canBeResolved = false
             extendsFrom configurations.testImplementation, configurations.testRuntimeOnly
-            outgoing.artifacts(provider { sourceSets.test.output.classesDirs.files }) { builtBy tasks.named('testClasses') }
+            outgoing.artifacts(provider { sourceSets.test.output.classesDirs.files + sourceSets.test.output.resourcesDir }) { builtBy tasks.named('testClasses') }
         }
     }
     if (project.path == ':usecase') {

@@ -222,6 +222,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `task` | core | the task record, its status and the migrations of old records |
 | `task/acceptance` | core | what the acceptance role leaves on a task: verdict, decline, question, ending |
 | `task/deploy` | core | the deployment record, its conflicts, failed jobs and infra retries |
+| `task/instruction` | core | what a task's session is told: the ledger of instructions and each one's delivery |
 | `task/launch` | core | what a task is born from: request, name, routing question |
 | `task/master` | core | what the Master leaves on a task: mode, rights, the record |
 | `task/observe` | core | a fact read from outside: its coverage, its unread variant and the cause |
@@ -319,7 +320,9 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `service/report` | usecase | status reports and their effects |
 | `service/report/handback` | usecase | what a hand-back must meet to be let through: its due notes and the protected paths |
 | `service/report/reply` | usecase | the replies a session's open step takes and the ones it refuses |
+| `service/relay` | usecase | what a task's session is told: the relay, its starts and the one writer of `task_context.md` |
 | `service/review` | usecase | review rounds: cadence, drafts, sweep |
+| `service/round` | usecase | a review round: its record, reading, relay, brief and outcome |
 | `service/role` | usecase | installed roles, their beans, settings and config origins |
 | `service/role/folder` | usecase | the role folders under `roles/` and the definition each one stands for, as a chart role |
 | `service/role/model` | usecase | the model roles a role module declares and which of them run |
@@ -414,7 +417,7 @@ A partner that cannot move without widening keeps its package whole until its pa
 |---------|-----|
 | `flow` | package-private `Fact`, `Landing`, `Phases` and `RegionRole` are partners of `TaskChart` and `TaskReducer` |
 | `protocol` | the codec of the message and read records here and in `message/` and `debug/` is public for those sub-packages |
-| `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
+| `service` | package-private `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
 | `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `RepositoryReads`; the split classes of `GitDeploy`, `GitRevert`, the worktree reads and the orphan scan are package-private partners |
 | `adapter/agent` | `SessionHooks`, `SessionTexts` and `TranscriptEntries` are public for the Claude driver in `claude/`; the other drivers' shared files stay here |
@@ -464,16 +467,13 @@ live in `startup/`, the rest at the edge, which can name the key that fixes it. 
 | # | check | state |
 |---|-------|-------|
 | 1 | every flow rule names a registered capability | run time only, and as an `IllegalStateException` — a 500, not a sentence |
-| 2 | every status something can put a task into | built (`startup/FlowCheck`) |
+| 2 | every status something can put a task into | built (`startup/FlowCheck`); no "stuck status" check beside it: the report door judges the status being reported, not the one being left, so none can trap a task |
 | 3 | every (status × capability × outcome) decided | planned — needs a capability to declare its outcomes |
 | 4 | a job's declared capability and watched statuses exist | partly — a `TaskJob` declares its `Watch` and `JobScheduler` hands it only those tasks (`JobsTest`); capability still planned |
-| 5 | a required port capability present in the selected adapter | weak form: a configured type resolves to a bean, and the platform it was picked for is the one jagt runs on (`adapter/PlatformCheck`) |
-| 6 | one owner per id | built for all three registries |
+| 5 | a required port capability present in the selected adapter | weak form: a configured type resolves to a bean, and the platform it was picked for is the one jagt runs on (`adapter/PlatformCheck`); it checks nothing about thread resolution, tab titles or an attachable session host |
+| 6 | one owner per id | built for all three registries: it refuses to start on a duplicate or blank job id, a duplicate command verb or an equal capability priority |
 | 7 | every role under `roles/<id>/` compiles and composes into the chart | built (`service/role/InstalledRoles`, `startup/role/RoleCheck`) — a role that does not is skipped with its reason, a note and never a problem |
 
-- No "stuck status" check beside #2: the report door judges the status being reported, not the one being left, so none can trap a task.
-- #5 checks nothing about thread resolution, tab titles or an attachable session host.
-- #6 refuses to start on a duplicate or blank job id, a duplicate command verb or an equal capability priority.
 - **The refusing half exists; the degrading half is the roles alone** — a missing kitty refuses rather than falling back.
   A role refused by its lint is left out and the rest start (`StartupCheck.notes`).
 

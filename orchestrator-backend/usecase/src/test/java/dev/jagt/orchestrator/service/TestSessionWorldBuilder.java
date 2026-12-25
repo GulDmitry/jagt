@@ -2,9 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestAgentSessionsBuilder.agentSessions;
 import static dev.jagt.orchestrator.service.TestAgentWindowsBuilder.agentWindows;
-import static dev.jagt.orchestrator.service.TestCarriedBlockBuilder.carriedBlock;
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
-import static dev.jagt.orchestrator.service.TestContextAdditionsBuilder.contextAdditions;
 import static dev.jagt.orchestrator.service.TestDraftReadsBuilder.draftReads;
 import static dev.jagt.orchestrator.service.TestFreshStartsBuilder.freshStarts;
 import static dev.jagt.orchestrator.service.TestRelayDeliveryBuilder.relayDelivery;
@@ -12,11 +10,16 @@ import static dev.jagt.orchestrator.service.TestSessionActivityBuilder.sessionAc
 import static dev.jagt.orchestrator.service.TestSessionKeyboardBuilder.sessionKeyboard;
 import static dev.jagt.orchestrator.service.TestSessionLaunchBuilder.sessionLaunch;
 import static dev.jagt.orchestrator.service.TestSessionNudgesBuilder.sessionNudges;
-import static dev.jagt.orchestrator.service.TestSessionRelayBuilder.sessionRelay;
 import static dev.jagt.orchestrator.service.TestSessionScreensBuilder.sessionScreens;
 import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTyping;
+import static dev.jagt.orchestrator.service.relay.TestCarriedBlockBuilder.carriedBlock;
+import static dev.jagt.orchestrator.service.relay.TestInstructionWriterBuilder.instructionWriter;
+import static dev.jagt.orchestrator.service.relay.TestSessionRelayBuilder.sessionRelay;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 
+import dev.jagt.orchestrator.service.relay.CarriedBlock;
+import dev.jagt.orchestrator.service.relay.InstructionWriter;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
@@ -35,6 +38,7 @@ public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> win
   public Wired build(StateService state, SessionHostModel host) throws IOException {
     SessionRoles roles = sessionRoles().withRunning(host.roles()).build();
     CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
+    InstructionWriter writer = instructionWriter().build(state, carried, new FakeClock());
     ConfigService config = configService().withRoot(root).build(host.roles().transcript());
     AgentWindows windows =
         windowsAs.apply(
@@ -54,11 +58,10 @@ public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> win
     DraftReads drafts = draftReads().build(config, host.screen(), host.input(), state, roles);
     SessionActivity activity = sessionActivity().build(config, state, roles, windows, drafts);
     FreshStarts starts =
-        freshStarts().build(windows, drafts, state, roles, carried, config, new FakeClock());
+        freshStarts().build(windows, drafts, state, roles, writer, config, new FakeClock());
     SessionNudges nudges = sessionNudges().build(state, windows, activity, drafts, starts);
     RelayDelivery delivery = relayDelivery().build(windows, activity, drafts, starts, nudges);
-    SessionRelay relay =
-        sessionRelay().build(state, starts, delivery, contextAdditions().build(windows, delivery));
+    SessionRelay relay = sessionRelay().build(state, starts, delivery, writer);
     SessionKeyboard keyboard =
         sessionKeyboard().build(host.input(), host.runtime(), roles, windows, drafts);
     return new Wired(

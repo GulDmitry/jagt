@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.UnansweredFindings;
+import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;

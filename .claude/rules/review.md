@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/service/review/ReviewSweepService.java"
-  - "**/service/Round*.java"
+  - "**/service/round/Round*.java"
   - "**/AutoReview*.java"
   - "**/task/review/AutoReviewWatch.java"
   - "**/dev/jagt/orchestrator/job/BackgroundJob.java"

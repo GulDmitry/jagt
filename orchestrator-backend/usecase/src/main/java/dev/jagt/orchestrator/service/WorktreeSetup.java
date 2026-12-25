@@ -132,13 +132,9 @@ public class WorktreeSetup {
     return folder;
   }
 
-  /**
-   * The instructions live where the session reads them, and a relay writes to that same one
-   * worktree.
-   */
+  /** What the task was opened with; the context file is the writer's alone. */
   private static void writeInstructions(Path worktreePath, NewTask request) {
     if (request.instructions() != null && !request.instructions().isBlank()) {
-      FileIo.write(worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
       FileIo.write(worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
     }
   }

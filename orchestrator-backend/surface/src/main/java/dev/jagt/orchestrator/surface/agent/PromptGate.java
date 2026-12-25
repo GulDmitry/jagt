@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.FreshReason;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.SessionActivity;
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.Optional;

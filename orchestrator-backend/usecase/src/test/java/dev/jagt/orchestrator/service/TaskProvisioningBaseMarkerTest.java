@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -33,7 +34,7 @@ class TaskProvisioningBaseMarkerTest {
             config,
             TestStateServiceBuilder.stateService().withRoot(root).build(),
             worktrees,
-            mock(AgentSessions.class),
+            mock(InstructedStarts.class),
             new FakeClock());
     when(config.load())
         .thenReturn(

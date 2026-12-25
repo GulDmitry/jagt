@@ -132,8 +132,8 @@
 ## Runtime · [spec](../openspec/specs/runtime/spec.md) · [session host](features/session-host.md)
 - **Viewer detaches** — A closed viewer never stops a session. [spec](../openspec/specs/runtime/spec.md#requirement-the-backend-owns-no-terminal)
 - **Copies** — `instance start <name>`: a copy beside the live jagt. [spec](../openspec/specs/instances/spec.md#requirement-copies-are-isolated)
-- **Revive after a restart** — Sessions return where they were; one that wrote while jagt was down is asked once to repeat its report.
-  [spec](../openspec/specs/runtime/spec.md#requirement-what-jagt-revives-it-re-enters)
+- **Revive after a restart** — Sessions return where they were, owing what they were told; a report lost in the downtime is asked once.
+  [spec](../openspec/specs/runtime/spec.md#requirement-what-jagt-revives-it-re-enters) [spec](../openspec/specs/instruction-ledger/spec.md)
   [spec](../openspec/specs/session-brief/spec.md#requirement-a-restart-asks-for-the-report-it-may-have-lost)
 - **Stop ends sessions** — SIGTERM with `onStop: end` ends each live session as gone; next start goes on. [spec](../openspec/specs/shutdown/spec.md)
 - **Cold prompts** — Past the cache or context limit a prompt starts fresh; its badge says when. [spec](../openspec/specs/cold-prompts/spec.md)

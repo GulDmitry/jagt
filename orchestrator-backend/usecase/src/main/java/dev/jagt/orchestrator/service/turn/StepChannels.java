@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.turn;
 
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.session.SessionLines;
 import org.springframework.stereotype.Component;
 
