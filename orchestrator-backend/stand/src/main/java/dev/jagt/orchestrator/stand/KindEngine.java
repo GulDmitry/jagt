@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -207,17 +208,19 @@ public final class KindEngine implements JagtEngine {
     @Override
     public Process open(Path dir, int local) throws IOException {
       ProcessBuilder builder =
-          new ProcessBuilder(
-                  "kubectl",
-                  "port-forward",
-                  "--address",
-                  InetAddress.getLoopbackAddress().getHostAddress(),
-                  "svc/jagt",
-                  local + ":" + JAGT_PORT)
-              .directory(dir.toFile())
+          StartEnvironment.defaults()
+              .withWorkingDir(dir)
+              .with(env)
+              .builder(
+                  List.of(
+                      "kubectl",
+                      "port-forward",
+                      "--address",
+                      InetAddress.getLoopbackAddress().getHostAddress(),
+                      "svc/jagt",
+                      local + ":" + JAGT_PORT))
               .redirectErrorStream(true)
               .redirectOutput(dir.resolve("forward.log").toFile());
-      builder.environment().putAll(env);
       return children.spawn(builder);
     }
 

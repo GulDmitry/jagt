@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCliDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.TokenVariables;
 import dev.jagt.orchestrator.adapter.host.Executables;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
@@ -24,21 +25,21 @@ public class GitLabCli extends HostCliDriver {
   private final PipelineDriver pipelines;
   private final RequestDriver requests;
 
-  public GitLabCli(Processes processes, Reach reach) {
+  public GitLabCli(Processes processes, Reach reach, HostMachine host) {
     super();
-    cli = cli(processes, reach);
+    cli = cli(processes, reach, host);
     pipelines = new GitLabPipelines(cli);
     requests = new GitLabRequests(cli);
   }
 
   /** The {@code glab} every driver of this host asks through. */
-  public static HostCli cli(Processes processes, Reach reach) {
+  public static HostCli cli(Processes processes, Reach reach, HostMachine host) {
     return new HostCli(
         processes,
         reach,
         "glab",
         GitLabCli::login,
-        TokenVariables.ofEnvironment(System.getenv(), "GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN"));
+        TokenVariables.ofHost(host, "GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN"));
   }
 
   private static List<String> login(String hostname) {

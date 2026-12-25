@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.process.CommandExecutions;
 import dev.jagt.orchestrator.adapter.process.DetachedLaunch;
@@ -56,8 +57,8 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   @Override
   public Process start(@Nullable Path workingDir, List<String> command) {
     try {
-      ProcessBuilder builder = new ProcessBuilder(command);
-      CommandExecutions.inDirectory(builder, workingDir);
+      ProcessBuilder builder =
+          StartEnvironment.defaults().withWorkingDir(workingDir).builder(command);
       builder.redirectError(ProcessBuilder.Redirect.DISCARD);
       return children.spawn(builder);
     } catch (IOException e) {
@@ -79,8 +80,8 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     try {
       List<String> detached = DetachedLaunch.detachedFrom(command);
       DetachedLaunch.requireOnPath(command);
-      ProcessBuilder builder = new ProcessBuilder(detached);
-      CommandExecutions.inDirectory(builder, workingDir);
+      ProcessBuilder builder =
+          StartEnvironment.defaults().withWorkingDir(workingDir).builder(detached);
       builder.redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")));
       builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
       builder.redirectError(ProcessBuilder.Redirect.DISCARD);

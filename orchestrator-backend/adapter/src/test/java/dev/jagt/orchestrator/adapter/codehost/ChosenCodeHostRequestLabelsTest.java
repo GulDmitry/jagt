@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.stop.RequestLabels;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,8 @@ class ChosenCodeHostRequestLabelsTest {
   private final Processes processes = mock(Processes.class);
   private final ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
   private final ChosenCodeHost host =
-      new ChosenCodeHost(configService, List.of(new GitHubCli(processes, new ReachLedger())));
+      new ChosenCodeHost(
+          configService, List.of(new GitHubCli(processes, new ReachLedger(), FakeHost.machine())));
 
   @Test
   @Tag("scenario:git/the-three-events")

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.stand;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assumptions.assumeThat;
 
+import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.stand.StandOutcome.Ending;
 import dev.jagt.orchestrator.stand.adversary.AdversarialPlan;
@@ -25,6 +26,7 @@ class AdversarialStandTest {
     AdversarialPlan plan =
         new AdversarialSession(
                 ChatCompletionReader.named(
+                    new SystemHost(),
                     endpoint,
                     StandInputs.of("orchestrator.opencode.model", ""),
                     StandInputs.of("orchestrator.opencode.apiKeyEnv", "")))

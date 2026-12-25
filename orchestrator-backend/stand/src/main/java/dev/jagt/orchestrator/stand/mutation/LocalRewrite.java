@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.mutation;
 
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.stand.StandFailure;
 import java.io.IOException;
 import java.net.URI;
@@ -20,17 +21,13 @@ public record LocalRewrite(Path directory, String endpoint, String model, Ticket
   private static final Duration TIMEOUT = Duration.ofSeconds(60);
   private static final JsonMapper MAPPER = new JsonMapper();
 
-  public static TicketRewrite fromEnvironment(Path directory) {
-    String endpoint =
-        System.getenv().getOrDefault("ORCHESTRATOR_ASSISTANT_LOCAL_ENDPOINT", "").strip();
+  public static TicketRewrite fromEnvironment(HostMachine host, Path directory) {
+    String endpoint = host.env("ORCHESTRATOR_ASSISTANT_LOCAL_ENDPOINT").orElse("").strip();
     TicketRewrite cloud = new HaikuRewrite(directory);
     return endpoint.isEmpty()
         ? cloud
         : new LocalRewrite(
-            directory,
-            endpoint,
-            System.getenv().getOrDefault("ORCHESTRATOR_ASSISTANT_LOCAL_MODEL", ""),
-            cloud);
+            directory, endpoint, host.env("ORCHESTRATOR_ASSISTANT_LOCAL_MODEL").orElse(""), cloud);
   }
 
   @Override

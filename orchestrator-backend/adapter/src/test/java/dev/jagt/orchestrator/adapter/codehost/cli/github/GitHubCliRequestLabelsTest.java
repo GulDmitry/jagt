@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -29,7 +30,7 @@ import org.mockito.ArgumentCaptor;
 class GitHubCliRequestLabelsTest {
 
   private final Processes processes = mock(Processes.class);
-  private final GitHubCli github = new GitHubCli(processes, new ReachLedger());
+  private final GitHubCli github = new GitHubCli(processes, new ReachLedger(), FakeHost.machine());
   private final HostSettings host = hostSettings().withRepository(Path.of("/repo")).build();
   private final ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
 
