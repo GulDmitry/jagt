@@ -130,10 +130,33 @@ class TestsForTest {
   }
 
   @Test
+  @Tag("scenario:test-selection/a-jqwik-class-sits-in-a-module-with-no-property-task")
+  void runsJqwikClassOfModuleWithNoPropertyTaskAsPlainTest(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "orchestrator-backend/src/test/java/r/RuleFitnessTest.java",
+                "import net.jqwik.api.Property;\nclass RuleFitnessTest {}")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/src/test/java/r/RuleFitnessTest.java"));
+
+    assertThat(String.join("\n", plan.lines()))
+        .contains("test --tests '*RuleFitnessTest'")
+        .doesNotContain("propertyTest");
+  }
+
+  @Test
   void runsThePropertyTestTaskNamingTheJqwikClassWhenMainClassChanges(@TempDir Path repo)
       throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
+            .file(
+                "orchestrator-backend/core/build.gradle",
+                "plugins { id 'jagt.property-tests' }")
             .file("orchestrator-backend/core/src/main/java/c/Reducer.java", "class Reducer {}")
             .file(
                 "orchestrator-backend/core/src/test/java/c/ReducerProperties.java",
@@ -155,6 +178,9 @@ class TestsForTest {
   void runsThePropertyTestTaskWhenTheJqwikClassItselfChanges(@TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
+            .file(
+                "orchestrator-backend/core/build.gradle",
+                "plugins { id 'jagt.property-tests' }")
             .file(
                 "orchestrator-backend/core/src/test/java/c/ReducerProperties.java",
                 "import net.jqwik.api.Property;\nclass ReducerProperties {}")

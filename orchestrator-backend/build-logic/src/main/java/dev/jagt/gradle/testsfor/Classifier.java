@@ -14,7 +14,7 @@ final class Classifier {
     this.selection = selection;
     scanRows = index.scanRows();
     java = new JavaChanges(repo, layout, selection, index.naming());
-    reached = new Reached(repo, layout, selection, index);
+    reached = new Reached(layout, selection, index);
     others = new Others(repo, layout, selection, index.marks());
   }
 
