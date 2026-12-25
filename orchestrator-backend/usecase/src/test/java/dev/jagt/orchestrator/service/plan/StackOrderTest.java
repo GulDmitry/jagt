@@ -53,16 +53,13 @@ class StackOrderTest {
 
   @Test
   void refusesStackProbeListedBeforeTheProbeThatStartsTheStack() {
-    List<String> start = List.of("stack", "up");
-    List<String> enter = List.of("stack", "enter", "app");
-    when(containers.starts(start)).thenReturn(true);
-    when(containers.enters(enter)).thenReturn(true);
-    when(containers.startCommand()).thenReturn(Optional.of("stack up --wait"));
+    when(containers.starts(List.of("stack", "up"))).thenReturn(true);
+    when(containers.enters(List.of("stack", "enter", "app"))).thenReturn(true);
 
     List<Probe> probes =
         List.of(
-            Probe.specified(Probe.Kind.COMMAND, null, enter, 0),
-            Probe.specified(Probe.Kind.COMMAND, null, start, 0));
+            Probe.specified(Probe.Kind.COMMAND, null, List.of("stack", "enter", "app"), 0),
+            Probe.specified(Probe.Kind.COMMAND, null, List.of("stack", "up"), 0));
 
     assertThat(order.violationsIn(probes)).hasSize(1);
   }

@@ -2,11 +2,15 @@ package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.session.AliveStamp;
+import dev.jagt.orchestrator.job.session.HeldStarts;
 import dev.jagt.orchestrator.job.session.ScenarioEndingJob;
 import dev.jagt.orchestrator.job.session.SessionWakeJob;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.SessionActivity;
+import dev.jagt.orchestrator.service.TaskLauncher;
+import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.scenario.ScenarioWindows;
@@ -29,14 +33,20 @@ final class FaultSessionJobsModel {
       FaultUnscriptedModel.port(SessionActivity.class, "activity");
   private final StepRelay relay = FaultUnscriptedModel.port(StepRelay.class, "step relay");
 
+  private final PendingStarts starts = FaultUnscriptedModel.port(PendingStarts.class, "starts");
+  private final StartGate gate = FaultUnscriptedModel.port(StartGate.class, "start gate");
+  private final TaskLauncher launcher = FaultUnscriptedModel.port(TaskLauncher.class, "launcher");
+
   List<BackgroundJob> build(Path root, Clock clock) {
     return List.of(
         new AliveStamp(new MarkerPaths(new Layout(root, null)), clock),
         new ScenarioEndingJob(windows, probe),
-        new SessionWakeJob(wakes, activity, relay, new FakeJobFaults()));
+        new SessionWakeJob(wakes, activity, relay, new FakeJobFaults()),
+        new HeldStarts(starts, gate, launcher, new FakeJobFaults()));
   }
 
   void close() {
-    Stream.of(windows, probe, wakes, activity, relay).forEach(Mockito.framework()::clearInlineMock);
+    Stream.of(windows, probe, wakes, activity, relay, starts, gate, launcher)
+        .forEach(Mockito.framework()::clearInlineMock);
   }
 }

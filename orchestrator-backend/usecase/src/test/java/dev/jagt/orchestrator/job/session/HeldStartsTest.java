@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.session;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
+import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,7 +29,8 @@ class HeldStartsTest {
   private final PendingStarts starts = mock(PendingStarts.class);
   private final StartGate gate = mock(StartGate.class);
   private final TaskLauncher launcher = mock(TaskLauncher.class);
-  private final HeldStarts held = new HeldStarts(starts, gate, launcher);
+  private final FakeJobFaults faults = new FakeJobFaults();
+  private final HeldStarts held = new HeldStarts(starts, gate, launcher, faults);
   private final PendingStart oldest =
       new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, "waits", null);
   private final PendingStart newest =
@@ -99,6 +102,17 @@ class HeldStartsTest {
     held.run();
 
     verify(starts).failed(oldest, "unknown project");
+  }
+
+  @Test
+  void countsTheJobAsFailedWhenTheLateRunThrows() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42")).thenThrow(new IllegalArgumentException("unknown project"));
+
+    held.run();
+
+    assertThat(faults.causes()).containsExactly("unknown project");
   }
 
   @Test
