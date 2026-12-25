@@ -78,21 +78,11 @@ public class ConfigCheck implements StartupCheck {
    */
   private List<Problem> unknownKeys() {
     return schema.unknown(configService.writtenSection()).stream()
-        .filter(key -> !retired(key.path()))
         .map(key ->
             new Problem(
                 key.path(),
-                key.path()
-                    + " is unknown: no setting reads it."
-                    + (key.nearest() == null ? "" : " Did you mean " + key.nearest() + "?")
-                    + " Fix its name or remove it from "
-                    + paths.configFile()
-                    + "."))
+                key.sentence() + " Fix its name or remove it from " + paths.configFile() + "."))
         .toList();
-  }
-
-  private static boolean retired(String path) {
-    return RetiredKeys.reasons().containsKey(path.substring("orchestrator.".length()));
   }
 
   private List<Problem> renamedKeys() {

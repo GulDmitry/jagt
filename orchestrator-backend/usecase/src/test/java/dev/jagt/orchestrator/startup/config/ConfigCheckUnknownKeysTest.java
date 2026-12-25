@@ -80,9 +80,9 @@ class ConfigCheckUnknownKeysTest {
         });
   }
 
-  @Tag("scenario:config-keys/a-key-read-by-hand")
+  @Tag("scenario:config-keys/a-key-an-environment-reader-names")
   @Test
-  void takesTopLevelKeyOnlyHandReadAndWrittenNull() throws Exception {
+  void takesTopLevelKeyHeldByRecordAndWrittenNull() throws Exception {
     Files.writeString(
         root.resolve("jagt.yml"), "orchestrator:\n  livePort: 8290\n  codeHostName:\n");
 
