@@ -23,6 +23,7 @@ public final class ShellWrites {
 
   private static final Pattern VARIABLE = Pattern.compile("\\$(\\w+|\\{\\w+\\})");
   private static final String EXPORT = "export";
+  private static final String CD = "cd";
   private static final Map<String, Function<Invocation, Optional<List<String>>>> READERS =
       Map.ofEntries(
           family("tee", FileWrites::everyOperand),
@@ -37,12 +38,12 @@ public final class ShellWrites {
           family("perl", new InPlaceEdit("MmIeEx", "-E")::targets),
           family("dd", FileWrites::dd),
           family("curl", FileWrites::curl),
-          family("python", PythonWrites::literals),
-          family("python3", PythonWrites::literals),
           family("git", GitWrites::read));
+  private static final Pattern PYTHON = Pattern.compile("python[0-9.]*");
 
   private final Map<String, String> variables = new HashMap<>();
   private final List<Write> writes = new ArrayList<>();
+  private String directory = "";
 
   private ShellWrites() {}
 
@@ -62,7 +63,7 @@ public final class ShellWrites {
   private void add(Statement statement) {
     for (String target : statement.redirects()) {
       if (!"/dev/null".equals(target)) {
-        writes.add(new Write("redirect", expand(target)));
+        writes.add(new Write("redirect", placed(expand(target))));
       }
     }
     Invocation invocation = Invocation.of(statement);
@@ -73,10 +74,19 @@ public final class ShellWrites {
     if (EXPORT.equals(invocation.program())) {
       assign(invocation.args());
     }
-    READERS
-        .getOrDefault(invocation.program(), ShellWrites::nothing)
+    if (CD.equals(invocation.program())) {
+      enter(invocation.operands());
+    }
+    reader(invocation.program())
         .apply(invocation)
         .ifPresent(targets -> record(invocation.program(), targets));
+  }
+
+  private static Function<Invocation, Optional<List<String>>> reader(String program) {
+    if (PYTHON.matcher(program).matches()) {
+      return PythonWrites::candidates;
+    }
+    return READERS.getOrDefault(program, ShellWrites::nothing);
   }
 
   private static Optional<List<String>> nothing(Invocation invocation) {
@@ -87,7 +97,17 @@ public final class ShellWrites {
     if (targets.isEmpty()) {
       writes.add(new Write(by, null));
     }
-    targets.forEach(target -> writes.add(new Write(by, expand(target))));
+    targets.forEach(target -> writes.add(new Write(by, placed(expand(target)))));
+  }
+
+  private void enter(List<String> operands) {
+    String folder = operands.isEmpty() ? "" : expand(operands.getFirst());
+    directory = folder.isEmpty() || folder.contains("$") ? "" : placed(folder);
+  }
+
+  private String placed(String target) {
+    boolean anchored = target.startsWith("/") || target.startsWith("~");
+    return directory.isEmpty() || anchored ? target : directory + "/" + target;
   }
 
   private void assign(List<String> words) {

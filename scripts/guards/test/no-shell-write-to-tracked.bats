@@ -54,3 +54,41 @@ run_cmd() {
     [ -z "$output" ]
   done
 }
+
+# scenario: guards/a-new-file-beside-tracked-files
+# bats test_tags=exit:2
+@test "a new file in a folder holding tracked files is denied, naming the file" {
+  run run_cmd 'python3 -c "open('"'"'docs/new/Test.java'"'"', '"'"'w'"'"').write('"'"'x'"'"')"'
+  [ "$status" -eq 2 ]
+  [[ "$output" == Refused:*docs/new/Test.java* ]] || false
+}
+
+# scenario: guards/a-python-write-in-another-spelling
+# bats test_tags=exit:2
+@test "a Python write by mode keyword, joined path or copy onto a tracked file is denied" {
+  for cmd in \
+    "python3 -c \"open('docs/a.md', mode='w').write('x')\"" \
+    "python3 -c \"import os; open(os.path.join('docs', 'a.md'), 'w')\"" \
+    "python3 -c \"import shutil; shutil.copy('scratch.txt', 'docs/a.md')\""; do
+    run run_cmd "$cmd"
+    [ "$status" -eq 2 ]
+  done
+}
+
+# scenario: guards/a-write-after-cd
+# bats test_tags=exit:2
+@test "a write after cd into a tracked folder is denied" {
+  run run_cmd 'cd docs && echo hi > a.md'
+  [ "$status" -eq 2 ]
+}
+
+# scenario: guards/a-write-that-leaves-the-tracked-tree
+# bats test_tags=exit:0
+@test "a write in a git-ignored path, in a folder with no tracked file or outside the repository passes" {
+  printf 'docs/ignored.md\n' >.gitignore
+  for cmd in 'echo hi > docs/ignored.md' 'echo hi > fresh/new.md' "echo hi > $T/../gnew-outside.txt"; do
+    run run_cmd "$cmd"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+  done
+}

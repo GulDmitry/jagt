@@ -126,6 +126,9 @@ class GuardsTest {
 
   @Tag("scenario:guards/a-redirect-onto-a-tracked-file")
   @Tag("scenario:guards/a-write-to-an-untracked-file")
+  @Tag("scenario:guards/a-new-file-beside-tracked-files")
+  @Tag("scenario:guards/a-python-write-in-another-spelling")
+  @Tag("scenario:guards/a-write-after-cd")
   @ParameterizedTest(name = "{0}: {1} judges {2}")
   @CsvSource(
       delimiterString = " ⇒ ",
@@ -160,6 +163,37 @@ class GuardsTest {
           tracked-write ⇒ no-shell-write-to-tracked ⇒ git mv docs/a.md docs/b.md ⇒ passed
           tracked-write ⇒ no-shell-write-to-tracked ⇒ mv scratch.txt docs/a.md ⇒ refused
           tracked-write ⇒ no-shell-write-to-tracked ⇒ mv docs/a.md scratch.txt ⇒ passed
+          new-file-in-tracked-folder ⇒ no-shell-write-to-tracked ⇒ echo hi > docs/new.md ⇒ refused
+          new-file-in-tracked-folder ⇒ no-shell-write-to-tracked ⇒ cp scratch.txt docs/deep/new.md ⇒ refused
+          new-file-in-tracked-folder ⇒ no-shell-write-to-tracked ⇒ python3 -c "open('docs/new.md', 'w').write('x')" ⇒ refused
+          new-file-in-tracked-folder ⇒ no-shell-write-to-tracked ⇒ echo hi > fresh/new.md ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "open('docs/a.md', mode='w').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "open('docs/a.md', 'r+').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "open('docs/a.md', encoding='utf-8', mode='wb').write(b'x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import os; open(os.path.join('docs', 'a.md'), 'w').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "from pathlib import Path; Path('docs/a.md').open('w').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "from pathlib import Path; (Path('docs') / 'a.md').write_text('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import shutil; shutil.copy('scratch.txt', 'docs/a.md')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import shutil; shutil.move('scratch.txt', 'docs/a.md')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import os; os.rename('scratch.txt', 'docs/a.md')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import os; os.replace('scratch.txt', 'docs/a.md')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import fileinput; fileinput.input('docs/a.md', inplace=True)" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import os; os.open('docs/a.md', os.O_WRONLY)" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3.12 -c "open('docs/a.md', 'w').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python -c "open('docs/a.md', 'w').write('x')" ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import sys; open(sys.argv[1], 'w').write('x')" docs/a.md ⇒ refused
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "import sys; open(sys.argv[1], 'w').write('x')" scratch.txt ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "print(open('docs/a.md', 'rb').read())" ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "print(open('docs/a.md').read().replace('a', 'w'))" ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "print(open('docs/a.md').read())" ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c "print(1)" scratch.txt docs/a.md ⇒ passed
+          python-spelling ⇒ no-shell-write-to-tracked ⇒ python3 -c ⇒ passed
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd docs && echo hi > a.md ⇒ refused
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd docs; python3 -c "open('a.md', 'w').write('x')" ⇒ refused
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd docs && echo hi > ../scratch.txt ⇒ passed
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd fresh && echo hi > a.md ⇒ passed
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd "$unknown" && echo hi > a.md ⇒ passed
+          write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd docs && echo hi > /scratch/a.md ⇒ passed
           """)
   void trackedWriteGuardJudgesTheParsedCommand(
       String fix, String guard, String command, String verdict, @TempDir Path repository)
