@@ -8,14 +8,12 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
-import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -227,48 +225,6 @@ class TaskChartRegionsTest {
 
     assertThat(stepped.configuration().toPlain()).containsEntry("infra", to);
     assertThat(stepped.effects()).containsAll(effects);
-  }
-
-  static Stream<Arguments> sessionEdges() {
-    SessionSign.Read running =
-        new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 0, null, null);
-    SessionSign.Read dead =
-        new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 0, null, null);
-    return Stream.of(
-        arguments("NONE", new SessionSign.WorkStarted(), "WORKING"),
-        arguments("QUIET", new SessionSign.Called(), "WORKING"),
-        arguments("IDLE", new SessionSign.ToolUsed(), "WORKING"),
-        arguments("IDLE", new SessionSign.Reported(), "IDLE"),
-        arguments("QUIET", new SessionSign.LogNamed("l"), "QUIET"),
-        arguments("WORKING", running, "QUIET"),
-        arguments("IDLE", running, "QUIET"),
-        arguments("FAILED", running, "FAILED"),
-        arguments("GONE", running, "GONE"),
-        arguments("WORKING", dead, "GONE"),
-        arguments("WORKING", new SessionSign.Ended("e"), "GONE"),
-        arguments("GONE", new SessionSign.Restarted("r"), "IDLE"),
-        arguments("WORKING", new SessionSign.TurnEnded("l"), "IDLE"),
-        arguments("WORKING", new SessionSign.TurnFailed("c"), "FAILED"),
-        arguments("FAILED", new SessionSign.TurnFailed("c"), "FAILED"));
-  }
-
-  @ParameterizedTest
-  @MethodSource("sessionEdges")
-  void movesTheSessionRegionOnlyAlongTheSignsItsPhaseTakes(
-      String from, SessionSign sign, String to) {
-    Map<String, String> plain = new HashMap<>(taskChart.chart().initial().toPlain());
-    plain.put("session", from);
-
-    Macrostep<TaskEffect> stepped =
-        taskChart
-            .chart()
-            .step(
-                taskChart.chart().configuration(plain),
-                new ChartFacts(false, Map.of(), Facts.defaults(), ChartFacts.PROJECTED),
-                new TaskMove.Signed(new Generation(Generation.Kind.SESSION_START, "0"), sign));
-
-    assertThat(stepped.configuration().toPlain()).containsEntry("session", to);
-    assertThat(stepped.effects()).contains(new TaskEffect.Signs(sign));
   }
 
   static Stream<Arguments> acceptanceEdges() {

@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What a session did, as data, stamped with the moment it arrived; {@link TaskReducer} is the one
- * place that records it. A halt keeps a tie with a call, and loses one to the start of work.
+ * place that records it. Signs of one instant tie by {@link TieRank}, never by arrival.
  */
 public sealed interface SessionSign {
 
@@ -21,15 +21,58 @@ public sealed interface SessionSign {
   }
 
   private static Session halted(Session session, Session.Halt halt, long now) {
-    return session.withHalt(halt).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now));
+    return TieRank.of(halt).outranksStanding(session, now)
+        ? session.withHalt(halt).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now))
+        : session;
+  }
+
+  /**
+   * What stands on a session at one instant, in the order that decides a tie: a sign of the same
+   * instant changes the standing one only where it ranks no lower, so arrival never decides.
+   */
+  enum TieRank {
+    NONE,
+    TURN_ENDED,
+    TURN_FAILED,
+    WORK_STARTED,
+    ENDED,
+    RESTARTED;
+
+    /**
+     * The rank of what the session holds at {@code now}; a halt of an earlier instant holds none.
+     */
+    static TieRank standing(Session session, long now) {
+      Session.Halt halt = session.halt();
+      if (halt != null && halt.at() == now) {
+        return of(halt);
+      }
+      return halt == null && session.workStartedAt() == now ? WORK_STARTED : NONE;
+    }
+
+    /** A restart is the one idle halt that names its cause. */
+    static TieRank of(Session.Halt halt) {
+      return switch (halt.kind()) {
+        case GONE -> ENDED;
+        case FAILED -> TURN_FAILED;
+        case IDLE -> halt.cause() == null ? TURN_ENDED : RESTARTED;
+      };
+    }
+
+    boolean outranksStanding(Session session, long now) {
+      return compareTo(standing(session, now)) >= 0;
+    }
   }
 
   record WorkStarted() implements SessionSign {
     @Override
     public Session applyTo(Session session, long now) {
-      return older(session, now, false)
-          ? session
-          : alive(session, now).withWorkStartedAt(now).withAskedAt(0);
+      if (older(session, now, false)) {
+        return session;
+      }
+      Session started = session.withWorkStartedAt(now).withAskedAt(0);
+      return TieRank.WORK_STARTED.outranksStanding(session, now)
+          ? alive(started, now)
+          : started.withMovedAt(Math.max(session.movedAt(), now));
     }
   }
 
@@ -111,7 +154,7 @@ public sealed interface SessionSign {
    * The session lives on in a fresh start of the same CLI: its earlier failure or end no longer
    * holds.
    */
-  record Restarted(@Nullable String reason) implements SessionSign {
+  record Restarted(String reason) implements SessionSign {
     @Override
     public Session applyTo(Session session, long now) {
       return halted(session, new Session.Halt(Session.Halt.Kind.IDLE, now, reason), now);

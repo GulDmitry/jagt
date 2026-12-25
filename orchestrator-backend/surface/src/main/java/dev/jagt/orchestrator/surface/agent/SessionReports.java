@@ -70,20 +70,21 @@ public class SessionReports {
         : Generation.of(Generation.Kind.SESSION_START, Objects.requireNonNull(report.task()));
   }
 
-  private boolean continuing(SessionProbe.State state, @Nullable String endedBy) {
-    return state == SessionProbe.State.GONE
-        && endedBy != null
-        && runtime.continuingEnds().stream()
-            .anyMatch(reason -> reason.equalsIgnoreCase(endedBy.strip()));
+  private boolean continuing(String endedBy) {
+    return runtime.continuingEnds().stream()
+        .anyMatch(reason -> reason.equalsIgnoreCase(endedBy.strip()));
+  }
+
+  private SessionSign endSign(@Nullable String endedBy) {
+    return endedBy != null && continuing(endedBy)
+        ? new SessionSign.Restarted(endedBy)
+        : new SessionSign.Ended(endedBy);
   }
 
   private SessionSign signOf(SessionProbe.State state, Report report) {
     return switch (state) {
       case WORKING -> new SessionSign.WorkStarted();
-      case GONE ->
-          continuing(state, report.endedBy())
-              ? new SessionSign.Restarted(report.endedBy())
-              : new SessionSign.Ended(report.endedBy());
+      case GONE -> endSign(report.endedBy());
       default ->
           new SessionSign.TurnEnded(
               report.sessionLog() == null ? null : report.sessionLog().toString());
