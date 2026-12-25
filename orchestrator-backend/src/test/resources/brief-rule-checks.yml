@@ -28,3 +28,9 @@
 - role: master
   covers: "One line: `lift: <why>` where the loop is not one"
   test: MasterStopAnswerTest#liftsWhereTheFirstLineStartsWithLiftAndItsReason
+- role: acceptance
+  covers: "Read only where `roles.acceptance.enabled` is on"
+  test: AcceptanceCaseCheckTest#readsNothingWhereAcceptanceIsOff
+- role: acceptance
+  covers: "Read only where `roles.acceptance.enabled` is on"
+  test: AcceptanceCaseCheckTest#readsTheCasesFileWhereAcceptanceIsOn
