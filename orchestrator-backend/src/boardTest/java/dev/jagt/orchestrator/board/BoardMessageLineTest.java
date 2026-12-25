@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static dev.jagt.orchestrator.board.TestUnansweredQuestionTaskBuilder.unansweredQuestion;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -59,7 +61,12 @@ class BoardMessageLineTest extends BoardPageContext {
   @Test
   @Tag("scenario:board-workspace/a-row-shows-what-its-agent-does")
   void aRowWhoseAgentDoesNotWorkShowsNoScreenLine() {
-    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.PLAN_PENDING).build());
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                .build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("> running tests"));
     openBoard();
 
@@ -80,12 +87,11 @@ class BoardMessageLineTest extends BoardPageContext {
   void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds(Page page) {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    page.clock().install();
     page.navigate("http://localhost:" + getPort() + "/");
     assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("tests green"));
 
-    page.clock().runFor(5_000);
+    getPages().runClockFor(5_000);
 
     assertThat(page.locator("#pane .dock .peek")).hasText("tests green");
   }
@@ -108,8 +114,7 @@ class BoardMessageLineTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.message("which retry budget").report(AgentReport.QUESTION))
+            unansweredQuestion(alphaTask("ABC-1", TaskStatus.IN_PROGRESS), "which retry budget")
                 .build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
 
@@ -128,8 +133,7 @@ class BoardMessageLineTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.message("which retry budget").report(AgentReport.QUESTION))
+            unansweredQuestion(alphaTask("ABC-1", TaskStatus.IN_PROGRESS), "which retry budget")
                 .build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
     openBoard();

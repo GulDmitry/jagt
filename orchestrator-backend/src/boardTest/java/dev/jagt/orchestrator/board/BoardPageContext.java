@@ -8,6 +8,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
+import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -38,7 +39,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "orchestrator.startup-checks=false",
       "orchestrator.usage-limits.enabled=false"
     })
-@Import({FakeBreakableJob.class, FakeRefusingProcesses.Wiring.class})
+@Import({
+  FakeBreakableJob.class,
+  FakeBreakableJob.OnlyThisJob.class,
+  FakeRefusingProcesses.Wiring.class
+})
 @ExtendWith({BoardBrowser.class, FakeRefusingProcesses.Check.class})
 class BoardPageContext extends BoardInputModel {
 
@@ -59,6 +64,9 @@ class BoardPageContext extends BoardInputModel {
 
   @Getter(AccessLevel.PACKAGE)
   private Page page;
+
+  @Getter(AccessLevel.PACKAGE)
+  private CoveredPagesModel pages;
 
   @Autowired
   BoardPageContext(FakeBreakableJob breakable, StateService state) {
@@ -115,16 +123,21 @@ class BoardPageContext extends BoardInputModel {
   }
 
   @BeforeEach
-  void emptyTheBoard(BrowserContext context) throws IOException {
+  void emptyTheBoard(BrowserContext context, CoveredPagesModel covered, @Autowired Reach reach)
+      throws IOException {
+    pages = covered;
+    session = context;
+    page = context.newPage();
     when(getReviewSweep().sweep(anyString()))
         .thenReturn(
             new ReviewSweepService.SweepResult(ReviewSweepService.SweepResult.Kind.UNCHANGED, ""));
     when(getTerminal().present()).thenReturn(true);
     when(getEditor().present()).thenReturn(true);
+    reach
+        .standing()
+        .forEach(lost -> reach.reached(lost.scope().project(), lost.driver(), lost.host()));
     state.tasks().keySet().forEach(state::removeTask);
     BoardRootModel.reset();
-    session = context;
-    page = context.newPage();
   }
 
   @AfterEach

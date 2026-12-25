@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -11,9 +10,6 @@ import org.springframework.util.FileSystemUtils;
 final class BoardRootModel {
 
   static final Path ROOT = createRoot("board-root");
-
-  private static final int DELETE_ATTEMPTS = 5;
-  private static final int LAST_ATTEMPT = 1;
 
   private BoardRootModel() {}
 
@@ -84,19 +80,7 @@ final class BoardRootModel {
         }
       }
     } else if (!shipped(entry)) {
-      deleteTree(entry, DELETE_ATTEMPTS);
-    }
-  }
-
-  // the live Master job can still write into a task folder while it is deleted
-  private static void deleteTree(Path entry, int attemptsLeft) throws IOException {
-    try {
       FileSystemUtils.deleteRecursively(entry);
-    } catch (DirectoryNotEmptyException lateWrite) {
-      if (attemptsLeft <= LAST_ATTEMPT) {
-        throw lateWrite;
-      }
-      deleteTree(entry, attemptsLeft - 1);
     }
   }
 }

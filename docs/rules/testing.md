@@ -35,14 +35,12 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 - **A test reaches an assertion** (`assertionless-tests`): `assert*`, `verify*`, `await*`, `check*`, `andExpect*`, here or in a sibling it calls.
 
 ### One constructor, the one production calls
-
 - **`constructors-called-from-main`** exempts a record's canonical constructor, a bean's or a `spring.factories` type's only one, a private one.
 - A test **mocks a collaborator, never a constructor**: a clock, a pool, a path, a limit or a host fact that varies is a collaborator, supplied by
   `RuntimeWiring`, `OrchestratorPaths` or `port/host/Host`; a limit that never varies is a constant, and the test writes the volume that reaches it.
 - **A class no unit test builds through that constructor is a design defect**: refactor it, never exempt it; a second one sidesteps `mocks-per-test`.
 
 ### Bare binary names, and a concurrent unit suite
-
 - A bare binary name (AGENTS.md): `adapter/host/Executables` resolves it against PATH, install directories (Homebrew included), per-user
   script dirs, then **inside application bundles**. An absolute default fails every task on Linux.
 - **Do not weaken the resolver**: a code viewer installed as an application needs the bundle step (`/Applications/<App>.app/Contents/MacOS/<name>`).
@@ -58,9 +56,11 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
   found before the next commit (a race gets a fix); never a longer wait, a retry or `@Disabled`.
 
 ### The board is tested in a browser
-
 - `boardTest` drives `board/` on the real backend in headless Chromium: grid, buttons, repaint; `boardCoverage` never skips on CI.
-- Its own track in `board/`: `npm run lint`, `npm test` in CI's `test` job, `npm run mutate` nightly; [gates](../decisions/0229-board-test-floor.md).
+  Its own track in `board/`: `npm run lint`, `npm test` in CI's `test` job, `npm run mutate` nightly; [gates](../decisions/0229-board-test-floor.md).
+- **A board case owns no page and no job**: pages, contexts and clock moves come from `BoardBrowser` and `BoardPageContext` alone
+  (`boardtest-opens-via-fixture`); the context schedules only the job a test ticks (`boardtest-no-live-job`, `BoardNoLiveJobTest`):
+  a case seeds the state a job would write (the Master's left step, its asked stop) through `StateService`.
 - Asserting through the **server** (seed `StateService`, stub a command), never by evaluating page JS. Its `@MockitoBean`s stub
   whole-app seams only: `CommandService`, `TaskLauncher`, `NaturalLanguageDispatch`, `AgentSessions`, `EditorDriver`, a `ReviewRepliesReport`
   spy; e2e's only ports. An unstubbed host command fails both (`FakeRefusingProcesses`). Geometry: an element in a sized viewport, never a screenshot.

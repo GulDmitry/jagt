@@ -4,9 +4,13 @@ import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 
 final class FakeBreakableJob implements BackgroundJob {
   private volatile boolean broken;
@@ -63,7 +67,7 @@ final class FakeBreakableJob implements BackgroundJob {
 
   @Override
   public @Nullable Duration every() {
-    return null;
+    return Duration.ofHours(1);
   }
 
   @Override
@@ -79,6 +83,16 @@ final class FakeBreakableJob implements BackgroundJob {
     }
     if (broken) {
       throw new IllegalStateException("job broken");
+    }
+  }
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class OnlyThisJob {
+
+    @Bean
+    @Primary
+    JobScheduler.Catalog onlyTheBreakableJob(FakeBreakableJob breakable) {
+      return new JobScheduler.Catalog(List.of(breakable), List.of());
     }
   }
 }

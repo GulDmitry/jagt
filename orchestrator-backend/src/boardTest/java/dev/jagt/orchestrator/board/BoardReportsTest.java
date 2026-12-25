@@ -366,12 +366,10 @@ class BoardReportsTest extends BoardPageContext {
       assertThat(getPage().locator("#toasts a.task-link")).hasText("a1 ABC-1");
       assertThat(getPage().locator("#report-body .log-line a.task-link")).hasText("a1 ABC-1");
 
-      try (Page opened =
-          getPage()
-              .context()
-              .waitForPage(() -> getPage().locator("#report-body a.task-link").click())) {
-        org.assertj.core.api.Assertions.assertThat(opened.url()).endsWith("?task=ABC-1");
-      }
+      String opened =
+          getPages().urlOpenedBy(() -> getPage().locator("#report-body a.task-link").click());
+
+      org.assertj.core.api.Assertions.assertThat(opened).endsWith("?task=ABC-1");
     }
 
     @Test
