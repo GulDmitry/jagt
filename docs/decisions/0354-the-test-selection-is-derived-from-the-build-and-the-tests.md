@@ -6,7 +6,8 @@
 
 ## Status
 
-Accepted 2026-12-25. Replaces the first line of 0304's decision ("`testsFor` derives the fitness blocks from the rows").
+Proposed 2026-12-25 for register row P12, awaiting the owner's acceptance.
+Replaces the first line of 0304's decision ("`testsFor` derives the fitness blocks from the rows").
 
 ## Context
 
