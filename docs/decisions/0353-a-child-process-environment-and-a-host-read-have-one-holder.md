@@ -5,10 +5,10 @@
 
 ## Status
 
-Accepted 2026-12-25, decided by the owner.
+Proposed 2026-12-25 for register row P17, awaiting the owner's acceptance.
 Exception to `env-read-owner` and `env-write-owner`.
-Owner approved 2026-12-25
-Reviewer agreed 2026-12-25, the owner as reviewer
+Owner approval pending
+Reviewer agreement pending
 
 ## Context
 

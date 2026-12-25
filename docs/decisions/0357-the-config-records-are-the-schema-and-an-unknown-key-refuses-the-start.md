@@ -5,7 +5,7 @@ on [0285](0285-a-guarantee-has-one-gate.md), [0180](0180-each-spheres-industry-s
 
 ## Status
 
-Accepted 2026-12-25, owner-decided.
+Proposed 2026-12-25 for register row P5, awaiting the owner's acceptance.
 
 ## Context
 
