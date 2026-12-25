@@ -7,7 +7,6 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.stop.ActHalt;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.review.LoopBreaker;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -100,22 +99,10 @@ public class ConfigService implements LoopBreaker.Current {
     return RenamedKeys.written(source.section());
   }
 
-  /**
-   * Full dotted paths of written keys no config record reads: what a read-back of the parsed config
-   * no longer holds. A written null is no value, so it never counts.
-   */
-  public List<String> unreadKeys() {
-    if (!(source.section() instanceof Map<?, ?>)) {
-      return List.of();
-    }
-    Object layered = WrittenConfig.layered(source.section());
-    List<String> unread = new ArrayList<>();
-    WrittenConfig.collectUnread(
-        "orchestrator",
-        mapper.valueToTree(layered),
-        mapper.valueToTree(mapper.convertValue(layered, ConfigFile.class)),
-        unread);
-    return unread;
+  /** The section as written, each renamed key moved to its new name; null where none is written. */
+  public @Nullable Object writtenSection() {
+    @Nullable Object section = source.section();
+    return section == null ? null : RenamedKeys.applied(section);
   }
 
   public ProjectConfig project(String projectKey) {

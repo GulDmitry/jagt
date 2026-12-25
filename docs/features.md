@@ -171,8 +171,8 @@
 - **One-line install** — `install.sh` and `install.ps1` install a verified jar and Java runtime per user; it starts with no checkout or project.
   [spec](../openspec/specs/release-artifacts/spec.md#requirement-one-line-installs-jagt-per-user)
 - **Upgrade** — `upgrade` switches to a newer kept release and restarts on it under the launcher. [spec](../openspec/specs/board-verbs/spec.md)
-- **One configuration file** — Options live in `jagt.yml`, a role's own in `roles/<id>/role.yml`; one that cannot check is a board mark.
-  [spec](../openspec/specs/startup/spec.md#requirement-a-role-folder-that-cannot-run-a-check-is-the-boards)
+- **One configuration file** — Options live in `jagt.yml`, a role's own in `roles/<id>/role.yml`; a misspelt key refuses the start.
+  [spec](../openspec/specs/startup/spec.md#requirement-the-configuration-is-checked-as-written)
 - **Server image** — Yours adds tools, seed. [spec](../openspec/specs/readiness/spec.md) · [env](../openspec/specs/server-environment/spec.md)
 - **Signed release** — SBOM, SHA-256 and signed provenance for the jar and the image. [spec](../openspec/specs/release-artifacts/spec.md)
 - **One data folder** — State, records, tasks, clones and logs live under `~/.jagt/data`, or the folder `orchestrator.data` names.
