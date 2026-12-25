@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.agent.TestHookEndpointBuilder.hookEndpoint;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -13,7 +14,6 @@ import dev.jagt.orchestrator.service.gate.ReadGate;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -231,13 +231,7 @@ class ReadOnlyToolsTest {
     private final ReadScopes scopes = new ReadScopes();
     private final ReadOnlyTools tools =
         new ReadOnlyTools(
-            mock(McpHealth.class),
-            AssistantProperties.empty(),
-            scopes,
-            new HookEndpoint(
-                "http://127.0.0.1:8290/api/agent/session",
-                "http://127.0.0.1:8290/api/agent",
-                FakeHost.machine()));
+            mock(McpHealth.class), AssistantProperties.empty(), scopes, hookEndpoint().build());
 
     @ParameterizedTest
     @ValueSource(
@@ -312,13 +306,7 @@ class ReadOnlyToolsTest {
     private final ReadScopes scopes = spy(new ReadScopes());
     private final ReadOnlyTools tools =
         new ReadOnlyTools(
-            mock(McpHealth.class),
-            AssistantProperties.empty(),
-            scopes,
-            new HookEndpoint(
-                "http://127.0.0.1:8290/api/agent/session",
-                "http://127.0.0.1:8290/api/agent",
-                FakeHost.machine()));
+            mock(McpHealth.class), AssistantProperties.empty(), scopes, hookEndpoint().build());
 
     @Test
     void putsEveryCallOfFencedRunToJagtAndRefusesItWhenJagtCannotAnswer() {

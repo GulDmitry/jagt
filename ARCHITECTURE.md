@@ -252,7 +252,8 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `config` | usecase | the properties jagt reads from `jagt.yml` |
 | `config/path` | usecase | the orchestrator root and the folders of a task's checkouts |
 | `config/source` | usecase | `jagt.yml` read and resolved: `${VAR}`, `${file:}`, `JAGT__` overrides, the environment and files it reads |
-| `config/source/keys` | usecase | the keys `jagt.yml` renamed, retired or leaves to Spring |
+| `config/declared` | usecase | the records declaring, for the schema, the keys only the environment reads |
+| `config/source/keys` | usecase | the keys `jagt.yml` renamed or retired |
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
 | `config/role/brief` | usecase | a role's session cases and session brief |
@@ -449,9 +450,8 @@ The coding agent is an adapter; the inner rings know one port — launch a sessi
 - **How an agent reaches the MCP server is the adapter's business**: direct HTTP with a working-directory header, or a stdio bridge.
 - **What a session is doing is read, never asked**: a CLI's log answers liveness (`lastSessionActivity`), its hooks report a stop (`surface/agent`),
   no model in either: a tokenless session still reaches the board. A CLI's reported events are a resource (`adapter/…/resources/hooks/`), not Java.
-- **What a session may push is refused below the CLI as well**: `service/git/WorktreeHooks` writes a `pre-push` into the
-  worktree's own `.jagt/hooks` and the launch command points that session's git at it, so a CLI with no hooks of its own
-  meets it too. Nothing goes into the repository ([`git`](openspec/specs/git/spec.md)).
+- **What a session may push is refused below the CLI as well**: `service/git/WorktreeHooks` writes a `pre-push` into the worktree's own `.jagt/hooks`;
+  the launch command points its git at it, so every CLI meets it and nothing enters the repository ([`git`](openspec/specs/git/spec.md)).
 - **The one-shot assistant is a separate port**, jagt's only spend, so metered: a local model may map text to commands
   while a vendor CLI runs the sessions. **Cloud and local models alike** ([0128](docs/decisions/0128-cloud-and-local-models-alike.md)):
   the model behind a session is the CLI's own setting; a feature built on a cloud trait (cache, limits, spend) works without it.

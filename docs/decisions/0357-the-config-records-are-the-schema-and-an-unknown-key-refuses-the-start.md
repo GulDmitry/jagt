@@ -27,7 +27,8 @@ Proposed 2026-12-25 for register row P5, awaiting the owner's acceptance.
 
 - **The record set is the schema**: `ConfigSchema` reads `ConfigFile` and each `@ConfigurationProperties` record at its prefix into one
   `KeyShape` tree, by record components. A key only the environment reads (`@ConditionalOnProperty`, a placeholder, a `@Value`) is declared
-  on a record too; its default stays at the reader, the record holds the name and the type.
+  on a record too; its default stays at the reader, the record holds the name and the type. A class reads a key through its record by
+  constructor injection; only a read before any record exists names it, and `ConfigReferenceTest` fails a spelling no component binds.
 - **An unknown key under `orchestrator` is a start problem**, naming the key, the file and the nearest known key
   (edit distance within a third of its length). A retired key keeps its own reason and is not named twice;
   a renamed key still notes until its drop release.

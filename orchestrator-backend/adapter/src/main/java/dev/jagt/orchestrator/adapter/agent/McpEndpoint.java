@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.adapter.agent;
 
+import dev.jagt.orchestrator.config.declared.EndpointProperties;
 import java.nio.file.Path;
-import lombok.RequiredArgsConstructor;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -12,15 +13,18 @@ import org.springframework.stereotype.Component;
  * address, carries the worktree.
  */
 @Component
-@RequiredArgsConstructor
 public class McpEndpoint {
 
   /** Identity, never a secret: which task an MCP call comes from. */
   public static final String CALLER_HEADER = "X-Working-Directory";
 
-  // Derived from the running port, so moving the backend cannot point every agent at a dead one.
-  @Value("${orchestrator.mcp-url:http://127.0.0.1:${server.port}/mcp}")
   private final String url;
+
+  // Unset, derived from the running port, so moving the backend cannot point every agent at a dead
+  // one.
+  public McpEndpoint(EndpointProperties endpoints, @Value("${server.port}") int port) {
+    url = Objects.requireNonNullElse(endpoints.mcpUrl(), "http://127.0.0.1:" + port + "/mcp");
+  }
 
   public String url() {
     return url;

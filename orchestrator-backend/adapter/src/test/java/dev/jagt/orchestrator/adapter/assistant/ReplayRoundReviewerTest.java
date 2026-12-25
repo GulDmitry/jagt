@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedVerdicts;
-import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -27,7 +27,7 @@ class ReplayRoundReviewerTest {
         {"type":"verdict","round":1,"role":"QA","judgement":{"failure":"","verdict":"ready","findings":[],"question":"","premises":[],"newTask":""}}
         """);
     ReplayRoundReviewer reviewer =
-        new ReplayRoundReviewer(new RecordedVerdicts(new Recording(file.toString())));
+        new ReplayRoundReviewer(new RecordedVerdicts(recording().withFile(file).build()));
 
     Answer<Judgement> answer =
         reviewer.review(
@@ -48,7 +48,7 @@ class ReplayRoundReviewerTest {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
     ReplayRoundReviewer reviewer =
-        new ReplayRoundReviewer(new RecordedVerdicts(new Recording(file.toString())));
+        new ReplayRoundReviewer(new RecordedVerdicts(recording().withFile(file).build()));
 
     Answer<Judgement> answer =
         reviewer.review(
@@ -70,7 +70,7 @@ class ReplayRoundReviewerTest {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
     ReplayRoundReviewer reviewer =
-        new ReplayRoundReviewer(new RecordedVerdicts(new Recording(file.toString())));
+        new ReplayRoundReviewer(new RecordedVerdicts(recording().withFile(file).build()));
 
     assertThat(reviewer.loadsMcpServer()).isTrue();
   }
