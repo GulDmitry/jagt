@@ -25,7 +25,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class BranchPublicationTest {
 
@@ -103,30 +103,15 @@ class BranchPublicationTest {
     assertThat(publication.subject("/wt")).isEqualTo("Fix the login");
   }
 
-  @Test
+  @ParameterizedTest
+  @CsvSource({"0,''", "1,'! [rejected] ABC-42 (non-fast-forward)'"})
   @Tag("scenario:git/ship-by-jagt")
-  void pushesPlainAndKeepsThePushedTipWhereNothingIsRefused() {
-    when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
-    when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
-    when(git.run(worktree, push)).thenReturn(new Processes.Result(0, "", ""));
-    when(git.run(worktree, recordTip)).thenReturn(new Processes.Result(0, "", ""));
-    when(configService.project("proj")).thenReturn(projectConfig().withPath("/repo").build());
-    when(reads.remoteUrl(Path.of("/repo"))).thenReturn("https://host/acme/app.git");
-
-    var url = publication.publish("proj", "/wt", "ABC-42");
-
-    assertThat(url).isEqualTo("https://host/acme/app.git");
-    verify(git).run(worktree, recordTip);
-    verify(git, never()).run(worktree, lastPushed);
-  }
-
-  @Test
   @Tag("scenario:git/a-lease-names-the-tip-jagt-pushed")
-  void repeatsTheNonFastForwardPushUnderLeaseOnTheTipJagtPushedLast() {
+  void keepsThePushedTipWhereThePlainPushOrTheLeasedRepeatIsAccepted(
+      int pushExit, String pushStderr) {
     when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
     when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
-    when(git.run(worktree, push))
-        .thenReturn(new Processes.Result(1, "", "! [rejected] ABC-42 (non-fast-forward)"));
+    when(git.run(worktree, push)).thenReturn(new Processes.Result(pushExit, "", pushStderr));
     when(git.run(worktree, lastPushed)).thenReturn(new Processes.Result(0, "beef02\n", ""));
     when(git.run(worktree, leasedPush)).thenReturn(new Processes.Result(0, "", ""));
     when(git.run(worktree, recordTip)).thenReturn(new Processes.Result(0, "", ""));
@@ -140,54 +125,29 @@ class BranchPublicationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "fatal: no permission",
-        "! [remote rejected] ABC-42 -> ABC-42 (protected branch hook declined)",
-        "! [rejected] ABC-42 -> ABC-42 (fetch first)"
-      })
+  @CsvSource({
+    "'fatal: no permission',0,0,'','fatal: no permission'",
+    "'! [remote rejected] ABC-42 -> ABC-42 (protected branch hook declined)',0,0,'',"
+        + "'protected branch hook declined'",
+    "'! [rejected] ABC-42 -> ABC-42 (fetch first)',0,0,'','fetch first'",
+    "'! [rejected] ABC-42 (non-fast-forward)',1,0,'','non-fast-forward'",
+    "'! [rejected] ABC-42 (non-fast-forward)',0,1,'stale info','stale info'"
+  })
   @Tag("scenario:git/a-lease-names-the-tip-jagt-pushed")
-  void refusesNamingTheCauseWithoutLeaseWhereTheRefusalIsNotNonFastForward(String stderr) {
+  void refusesNamingTheCauseWhereNoLeaseOnTheLastPushedTipCanRepeatThePush(
+      String pushStderr, int lastPushedExit, int leasedExit, String leasedStderr, String cause) {
     when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
     when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
-    when(git.run(worktree, push)).thenReturn(new Processes.Result(1, "", stderr + "\n"));
+    when(git.run(worktree, push)).thenReturn(new Processes.Result(1, "", pushStderr));
+    when(git.run(worktree, lastPushed))
+        .thenReturn(new Processes.Result(lastPushedExit, "beef02\n", ""));
+    when(git.run(worktree, leasedPush))
+        .thenReturn(new Processes.Result(leasedExit, "", leasedStderr));
 
     assertThatThrownBy(() -> publication.publish("proj", "/wt", "ABC-42"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("ABC-42")
-        .hasMessageContaining(stderr);
-    verify(git, never()).run(worktree, lastPushed);
-    verify(git, never()).run(worktree, leasedPush);
-  }
-
-  @Test
-  @Tag("scenario:git/a-lease-names-the-tip-jagt-pushed")
-  void refusesWithoutLeaseWhereJagtPushedNothingBefore() {
-    when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
-    when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
-    when(git.run(worktree, push))
-        .thenReturn(new Processes.Result(1, "", "! [rejected] ABC-42 (non-fast-forward)"));
-    when(git.run(worktree, lastPushed)).thenReturn(new Processes.Result(1, "", ""));
-
-    assertThatThrownBy(() -> publication.publish("proj", "/wt", "ABC-42"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("non-fast-forward");
-    verify(git, never()).run(worktree, leasedPush);
-  }
-
-  @Test
-  @Tag("scenario:git/a-lease-names-the-tip-jagt-pushed")
-  void refusesNamingTheCauseWhereEvenTheLeasedPushIsRefused() {
-    when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
-    when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
-    when(git.run(worktree, push))
-        .thenReturn(new Processes.Result(1, "", "! [rejected] ABC-42 (non-fast-forward)"));
-    when(git.run(worktree, lastPushed)).thenReturn(new Processes.Result(0, "beef02\n", ""));
-    when(git.run(worktree, leasedPush)).thenReturn(new Processes.Result(1, "", "stale info\n"));
-
-    assertThatThrownBy(() -> publication.publish("proj", "/wt", "ABC-42"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("stale info");
+        .hasMessageContaining(cause);
     verify(git, never()).run(worktree, recordTip);
   }
 }

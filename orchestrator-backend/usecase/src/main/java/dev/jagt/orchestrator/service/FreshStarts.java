@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,6 @@ public class FreshStarts {
   private static final String RESTARTED = "the server restarted while the start waited for memory";
 
   private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
-  private final Set<String> readAfterStart = ConcurrentHashMap.newKeySet();
 
   /** What a request to start a fresh session came to. */
   enum Start {
@@ -119,13 +117,10 @@ public class FreshStarts {
   }
 
   /**
-   * A wait ends with the process but its mark stays stored: the first read of a task in this
-   * process starts the session that mark held back, a raised tier lost.
+   * A wait ends with the process but its mark stays stored: a read finding the mark and no wait
+   * starts the session it held back, a raised tier lost. The start ends the mark or opens a wait.
    */
   private void startAgainAfterRestart(String taskId) {
-    if (!readAfterStart.add(taskId)) {
-      return;
-    }
     stateService
         .task(taskId)
         .filter(task -> task.work().turnOrNone().mark(Turn.START_WAITS) != null)

@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 public final class RecordSamples {
 
@@ -111,6 +112,9 @@ public final class RecordSamples {
     if (raw == Supplier.class) {
       Object value = sample(arguments[0], variant);
       return (Supplier<Object>) () -> value;
+    }
+    if (raw == UnaryOperator.class) {
+      return (UnaryOperator<Object>) value -> value;
     }
     return sample(raw, variant);
   }

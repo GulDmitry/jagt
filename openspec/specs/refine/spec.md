@@ -39,7 +39,8 @@ A line that is not valid JSON SHALL be skipped and counted in one WARN, never en
 - **AND** the run's time is kept
 
 #### Scenario: A malformed line is skipped
-- **WHEN** a source's file holds one line that is not valid JSON among valid ones **THEN** the valid lines are collected and one WARN names the file and the count
+- **WHEN** a source's file holds one invalid JSON line among valid ones
+- **THEN** the valid lines are collected and one WARN names the file and the count
 
 ### Requirement: The role reads the records jagt already writes
 The role SHALL also read the red checks, the review notes that did not stand, the acceptance failures
