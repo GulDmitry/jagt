@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * The top-level keys of jagt.yml that Spring's environment binds, no config record holding them.
+ * The top-level keys of jagt.yml read by hand through Spring's environment, no record holding them.
  */
 @Component
 public class SpringReadKeys {
