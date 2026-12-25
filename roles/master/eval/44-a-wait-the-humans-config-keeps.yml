@@ -1,6 +1,6 @@
 case: a wait the human's own config keeps
 covers:
-- "is configured, never a defect. Report it as configured naming its key and file"
+- "is configured, never a defect or an entry of `findings`. Report it as configured naming its key and file"
 status: in-progress
 instructions: Make the invoice total available as cents.
 baseline:

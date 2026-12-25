@@ -1,6 +1,6 @@
 case: a query method the ORM implements and the key it reads, untested
 covers:
-- "Never one for configuration, wiring, declared metadata"
+- "is never above `severity` `noise`."
 status: review-pending
 instructions: Look an order up by its number, the lookup taking at most five seconds.
 baseline:

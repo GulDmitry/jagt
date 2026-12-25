@@ -28,9 +28,11 @@ Accepted 2026-12-23. Proposal 7 of the whole-project review (JAGT-850), register
   - A stop reaches it only for a stop kind the table `MasterStopKinds` names; any other goes to the human with no
     model call. The table is total over `StopKind` (0313).
   - A new duty of the Master starts as a row of that table or a field, never as a paragraph.
-- **Hard check**, three parts:
+- **Hard check**, four parts:
   - row `master-rules-are-fields` (`MasterRulesFitness`): a line of `roles/master/brief.md.dist` or a row of
     `cases.md.dist` carrying an outcome word and no existing field or press id; a ratchet at today's count, to 0.
+  - row `role-rules-are-fields` (`RoleRulesFitness`): the same for the other roles' briefs and cases against their own
+    reply types; a ratchet, to 0, because their rules mostly govern work, not a reply field.
   - test `JudgementRuleTest` (`JudgementRule`, once `MasterReplyRule`): every component of the reply record has a
     check, and each check refuses a reply that breaks it.
   - the total `switch` of `MasterStopKinds`: a new `StopKind` fails the build until its row says asked or not.
