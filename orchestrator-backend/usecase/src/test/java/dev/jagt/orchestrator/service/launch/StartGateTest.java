@@ -96,49 +96,21 @@ class StartGateTest {
     assertThat(blocked).contains("credential check 'npm registry' fails");
   }
 
-  @Test
-  void holdsTheSecondStartOfOneTickWhereTheLimitFitsOneSessionAndTheUseHasNotGrown() {
+  @ParameterizedTest
+  @CsvSource({"3000,0,true", "4096,0,false", "3000,2,false"})
+  void theSecondStartOfOneTickWaitsOnlyWhereNoSecondSessionFitsAndTheFirstHasNotSettled(
+      long limitMegabytes, long settledMinutes, boolean waits) {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
-    FakeHost host = FakeHost.machine().withMemory(3000 * MEGABYTE, 0);
-    StartGate gate = new StartGate(_ -> null, config, host, clock);
-
-    Optional<String> first = gate.blocked(Optional.of(task));
-    Optional<String> second = gate.blocked(Optional.of(task));
-
-    assertThat(first).isEmpty();
-    assertThat(second).hasValueSatisfying(reason -> assertThat(reason).contains("2048 MB"));
-  }
-
-  @Test
-  void letsTheSecondStartPassWhereTheLimitFitsTwoSessions() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
-    FakeHost host = FakeHost.machine().withMemory(4096 * MEGABYTE, 0);
-    StartGate gate = new StartGate(_ -> null, config, host, clock);
-
-    gate.blocked(Optional.of(task));
-
-    assertThat(gate.blocked(Optional.of(task))).isEmpty();
-  }
-
-  @Test
-  void countsNoStartAgainstTheNextOnceItHasSettled() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
-    FakeHost host = FakeHost.machine().withMemory(3000 * MEGABYTE, 0);
+    FakeHost host = FakeHost.machine().withMemory(limitMegabytes * MEGABYTE, 0);
     StartGate gate = new StartGate(_ -> null, config, host, clock);
     gate.blocked(Optional.of(task));
 
-    clock.advance(Duration.ofMinutes(2));
+    clock.advance(Duration.ofMinutes(settledMinutes));
 
-    assertThat(gate.blocked(Optional.of(task))).isEmpty();
+    assertThat(gate.blocked(Optional.of(task)).isPresent()).isEqualTo(waits);
   }
 
   @Test

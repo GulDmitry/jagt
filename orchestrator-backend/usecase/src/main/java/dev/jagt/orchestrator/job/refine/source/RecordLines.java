@@ -48,6 +48,11 @@ public class RecordLines {
       } catch (JacksonException | DateTimeException malformed) {
         skipped++;
         cause = Causes.of(malformed);
+        log.atDebug()
+            .setMessage("record line skipped")
+            .addKeyValue("file", file)
+            .addKeyValue("cause", cause)
+            .log();
       }
     }
     if (skipped > 0) {

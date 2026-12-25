@@ -1,10 +1,7 @@
 # git Specification
-
 ## Purpose
 Holds shared-branch writes, commits, ships, worktree hooks and multi-repo tasks; read it before changing any git write.
-
 ## Requirements
-
 ### Requirement: Only deploy and revert write shared branches
 `deploy` SHALL merge `origin/<task>` into `deployBranch` (`mergeIntoAndPush`), `revert` its merge commit (`revertMergeAndPush`); root-only
 (`Audience.ROOT`). `do <ticket> from <branch>` (`Ticket.baseBranch`) moves the cut and the request's **target**, never the merge destination
@@ -15,7 +12,6 @@ checkout (git refuses a push to it), else push within the repository.
 - **WHEN** no repository names one **THEN** refused, naming every one
 #### Scenario: Diff base
 - **WHEN** `code <task> diff` shows files the task never touched **THEN** read against the request's target, never `deployBranch`
-
 ### Requirement: Nothing rewrites what left the machine
 `GitDeploy` (`HEAD:<target>`), `BranchSync` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push **one**
 branch, never `--force` or `-u`; no `commit --amend` or `reset --hard` onto a pushed commit (sub-agent rule 6). The one exception: a rebase of the
@@ -24,13 +20,11 @@ task's own branch onto its request's target. The resume or the session pushes it
 - **WHEN** resuming a `dev` → `main` request **THEN** refused
 #### Scenario: Target moved on
 - **WHEN** the target gained commits since the cut, or the session ships **THEN** it rebases and lease-pushes before the request is updated
-
 ### Requirement: A task never shares a branch with its base
 `detachUpstream` SHALL unset the inherited `origin/<baseBranch>` at creation. Each
 git call locks its repository (shared checkout). A task named after a base or deploy branch MUST be refused.
 #### Scenario: A task named after the base branch
 - **WHEN** a task is named after the base or a deploy branch **THEN** it is refused
-
 ### Requirement: No verdict gates deploy
 `FlowRules`' `DEPLOY` SHALL ask only for an open request naming a deploy branch, plus DEPLOY_CONFLICT;
 NEW, PLAN_PENDING, IN_PROGRESS, VERIFYING, SHIPPING, REVERTED and DONE
@@ -38,7 +32,6 @@ are refused; `ship` still runs from DEPLOYED. The confirm's `project → branch`
 #### Scenario: Confirms and REVERTED
 - **WHEN** you press Deploy **THEN** one `project → branch` line per repository, nothing else; Revert: its last deploy's branches
 - **WHEN** a task is REVERTED: `focus`, then `ship` or `done` **THEN** no `deploy`: re-merging it brings nothing
-
 ### Requirement: Deploy stops at the first conflict
 `deploy` SHALL check every repository deployable before the **first** push, land them in the task's order, and stop at
 the first conflict: DEPLOY_CONFLICT, naming both sides from there.
@@ -49,7 +42,6 @@ the first conflict: DEPLOY_CONFLICT, naming both sides from there.
 - **THEN** the next `deploy` resumes there, or is refused naming the deploy worktree if it was deleted by hand
 #### Scenario: Break-off
 - **WHEN** it breaks off for something no worktree fixes **THEN** status untouched, naming what is already live
-
 ### Requirement: Deploy and revert worktrees live under the data folder
 A deploy worktree SHALL be `<data>/tasks/<taskId>/worktrees/<project>-deploy`, a revert one `<project>-revert` beside it.
 `hasDeployWorktree` asks git who cut it, `mergeIntoAndPush` **refuses** another repository's, only DEPLOY_CONFLICT resumes.
@@ -61,13 +53,11 @@ Every press starts the merge over unless the human's own work sits there (staged
 - **AND** editor residue is **deleted** (`requireOnlyEditorResidue`); anything else is left and named (`StaleDeployPathException`)
 #### Scenario: Where a deploy cuts
 - **WHEN** a deploy or revert conflicts in a project at any path **THEN** its worktree stands under `<data>/tasks/<taskId>/worktrees/` alone
-
 ### Requirement: Commits carry task work, approved once
 A commit SHALL carry task work, never jagt's plumbing (`WorktreeFiles.generated`, out of every diff jagt reads); a modified `AGENTS.md` is the
 agent's. A ship approves ONE commit: only the next relay replaces `task_context.md`; re-reading it is no permission.
 #### Scenario: Follow-up
 - **WHEN** one more change after a ship: instruct the session **THEN** back uncommitted for review; only a new `ship` lands it
-
 ### Requirement: Ship hands the work to the agent
 `ship` SHALL send ONE `ShipService` instruction for every repository holding work (changed in its worktree or ahead of
 its target): commit, push, open or update a request against its own target, every link in one `update_agent_status`
@@ -84,7 +74,6 @@ ships by jagt (below); the task waits in SHIPPING.
 - **WHEN** every repository has `codeHost` `none` or no `remote`, and none holds unpublished work
 - **THEN** REVIEW_PENDING offers the deploy, read from the configuration and the worktrees each time; a sweep never asks them for a request
 - **AND** nothing to ship or deploy is no failure (`NothingToDeployException`, `holdsWork`): passed over and named, no request opened
-
 ### Requirement: A request is merged when the host says so
 A request SHALL count as merged when the host says so in a review read, which stands: git alone never sees a squash.
 Otherwise git decides: a merge commit of the target took the branch tip in (`mergedIntoTarget`, after a fetch; a failed fetch is no answer).
@@ -93,7 +82,6 @@ Otherwise git decides: a merge commit of the target took the branch tip in (`mer
 - **WHEN** `ship ABC-42` and !571 is merged
 - **THEN** nothing is shipped and no SHIPPING step is recorded; a squash counts by the host's word, a never-diverged branch not
 - **AND** once git no longer finds !571's tip in the target and the host never said it merged, `ship` is allowed and auto-review polls again
-
 ### Requirement: A new base is reported by the session
 A session that rebased onto a new base on the human's or the Master's word SHALL report it with `retarget_task`;
 jagt records it (`TaskRetarget`) only once origin has the branch and every worktree's HEAD holds it.
@@ -108,7 +96,6 @@ A ship SHALL refuse, relaying nothing, when HEAD holds commits of a remote branc
 - **THEN** ship is refused naming `ABC-41` and `retarget_task`, and no SHIPPING step is recorded
 - **WHEN** `retarget_task` recorded `ABC-41` **THEN** ship is relayed with `merges into ABC-41`
 - **WHEN** HEAD holds only the target's commits and its own **THEN** ship is relayed as today
-
 ### Requirement: Resume reconciles origin and target
 `rebaseOntoTarget` SHALL put it on what origin holds: fast-forwarded when behind, REFUSED when both sides carry commits, left alone
 when only this machine's do. Then it replays on its target, pushed back under a lease, a refusal undoing it; a CONFLICTING rebase
@@ -117,14 +104,12 @@ stands in the worktree for the session. One this machine never had comes from `o
 - **WHEN** the base repository holds the branch
 - **THEN** `freeCheckout` detaches it **in place**, never before the strategy switch, ignoring **untracked** files
 - **AND** tracked changes or another worktree holding it stay refusals
-
 ### Requirement: Push guard lives in the worktree
 `.jagt/hooks/pre-push` (`WorktreeHooks`, the refs) SHALL refuse a push not to the task's branch or carrying an `Artifact` at the root.
 `WorktreeHooks.gitEnv` sets `core.hooksPath` via `GIT_CONFIG_*` on the launch command: that session and children, no repository config.
 A guardrail: a runtime-built push, an alias or a script passes; `deploy`, `revert` and a human's shell run ungated.
 #### Scenario: Hooks
 - **WHEN** a client-side hook fires **THEN** a stub runs the repository's own, re-resolved at run time with the override off, guard first
-
 ### Requirement: ToolGate refuses the line
 `ToolGate` (`POST /api/agent/tool`) SHALL refuse that push too. It also refuses a push naming no branch, deleting the task's
 (`--de`, `-ud`) or forced unleased; `HEAD` unless bare and unmoved; `send-pack`, `http-push`, `receive-pack`; a `gh`/`glab`
@@ -137,7 +122,6 @@ It refuses a push and a host write while every repository of the task [ships by 
 - **WHEN** the base moved on, the branch was rebased and the refused line held `--force-with-lease=<b>:<sha>`
 - **THEN** its advice repeats that lease, alone on its line, which clears the request's conflict
 - **WHEN** every repository ships by jagt and a session runs `git push` or a host write **THEN** it is refused naming `ship.by`
-
 ### Requirement: Repositories multiply worktrees, not agents
 `task/repo/TaskRepo` SHALL be a list, `repos.get(0)` running the session. Creation is all-or-nothing (`resolveRepos`),
 unwinding what was cut wherever it fails; a task's repositories are one scope (`findByWorktree`). A round is merged
@@ -146,7 +130,6 @@ as the least finished (`RoundMerging.merged`): approved only when all are, the *
 - **WHEN** two repositories move independently **THEN** two tasks, every verb per task
 #### Scenario: Joint change
 - **WHEN** `do ABC-42 api,web` **THEN** one task, one session, a worktree per repository
-
 ### Requirement: Done retires checkouts, never in bulk
 `done` SHALL end the agent and delete every worktree and checkout the task cut; the branch survives. `prune all` MUST be refused by name.
 #### Scenario: Diff worktrees
@@ -154,7 +137,6 @@ as the least finished (`RoundMerging.merged`): approved only when all are, the *
 #### Scenario: A Master read finishing after done
 - **WHEN** done removed the worktree and a Master read finishes
 - **THEN** nothing is written, the worktree stays gone, INFO "gone"; a file unwritable in a live worktree stays ERROR
-
 ### Requirement: A code-host write goes only to the repository's own host
 `CodeHost.closeRequest` SHALL send nothing unless the request's address is on the host the repository lives on: its
 `codeHostName`, else the host its remote names. A remote naming no host (a local path, `file:`) refuses every address
@@ -165,7 +147,6 @@ while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN w
 #### Scenario: Another host, same project path
 - **WHEN** the link is on a second host whose group and project match the remote's
 - **THEN** `remove-repo` fails naming the other host, and no host CLI runs
-
 ### Requirement: A repository's change is one snapshot
 `WorktreeChanges.snapshot` SHALL read a repository's change once, as a `RepoChange`:
 `Read` when git answered (`holdsWork`, `holdsChange`, `newToShip` and `uncommitted` answer from it), `Unreadable` with its cause when git failed.
@@ -177,7 +158,6 @@ only the uncommitted-diff check reads it as clean, since a failed probe must not
 #### Scenario: A job meets an unreadable repository
 - **WHEN** reconcile, the ship content or a hostless ship reads one **THEN** it owes a ship; the tracker close is held back, naming the project
 - **WHEN** a hand-back reads one **THEN** it holds work, so no round is recorded as no changes, and it holds no uncommitted diff
-
 ### Requirement: Each request is a track of its own
 A task's facts SHALL be read over its open tracks: a track is one repository and its request, finished once the host or git says it merged.
 A finished track SHALL leave the round, the pushed tips and the deploy targets, and hold the tick only for work beyond its target branch.
@@ -189,25 +169,22 @@ A deploy landed SHALL be reverted on its landed targets only. A hostless track h
 #### Scenario: No deploy branch
 - **WHEN** only `web`, whose project names no `deployBranch`, stays open **THEN** deploy is not offered and its merge offers done
 - **WHEN** `web` is open beside `api` **THEN** both are reviewed and deploy lands `api`, naming `web` skipped
-
 ### Requirement: jagt labels the requests it holds, as the project names
 `requestLabels` of a project SHALL name labels for `opened`, `merged` and `stopped.<trigger>`; none by default, an event naming none costs no call.
 `github` and `gitlab` set them; a refusal is logged at WARN with its cause and stops nothing.
 #### Scenario: The three events
 - **WHEN** jagt creates a request, !571 merges unasked of change, or ABC-42 stops on SHIPS **THEN** each adds its event's labels
 - **WHEN** a round asked a change before !571 merged, or ABC-42 is paused **THEN** no label is added
-
 ### Requirement: Jagt ships where a project says so
 Where `projects.<p>.ship.by` is `jagt` (default `session`), the session SHALL only commit and report; jagt pushes the task's branch and
 opens or updates the request through `CodeHost.openRequest`, then links it as the session would. The description is the file
 `ship.template` names in the worktree, `{key}`, `{title}` and `{branch}` replaced; none or unreadable, the title alone.
+A push refused as non-fast-forward SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last.
+Any other refusal, and one where jagt pushed nothing before, SHALL fail the report with the cause.
 #### Scenario: Ship by jagt
 - **WHEN** `ship ABC-42` with `ship.by: jagt` **THEN** the session commits and reports; jagt pushes `ABC-42` and opens the request
 - **WHEN** the push or the host refuses **THEN** the report is refused with the cause and the task stays SHIPPING
-
-### Requirement: A lease names the tip jagt pushed
-Where `projects.<p>.ship.by` is `jagt`, a push of the task's branch refused as non-fast-forward SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last.
-Any other refusal, and a refusal where jagt pushed nothing before, SHALL fail the report with the cause.
 #### Scenario: A lease names the tip jagt pushed
 - **WHEN** the session rebased ABC-42 and the push is refused as non-fast-forward **THEN** it repeats under a lease on the tip jagt pushed last
-- **WHEN** the host refuses for a hook, a protected branch or a commit jagt never pushed **THEN** nothing is overwritten and the report is refused with the cause
+- **WHEN** the host refuses for a hook, a protected branch or a commit jagt never pushed
+- **THEN** nothing is overwritten and the report is refused with the cause

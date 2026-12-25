@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.PendingStarts;
@@ -23,9 +24,12 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class HeldStarts implements BackgroundJob {
 
+  private static final String KEPT = "kept as an interrupted start for resume or discard";
+
   private final PendingStarts starts;
   private final StartGate gate;
   private final TaskLauncher launcher;
+  private final JobFaults faults;
 
   @Override
   public String id() {
@@ -60,16 +64,24 @@ public class HeldStarts implements BackgroundJob {
         keep(next, launched.message());
       }
     } catch (RuntimeException failed) {
-      keep(next, Causes.of(failed));
+      String cause = Causes.of(failed);
+      log.atWarn()
+          .setMessage("held start threw")
+          .addKeyValue("key", next.key())
+          .addKeyValue("cause", cause)
+          .addKeyValue("effect", KEPT)
+          .log();
+      faults.faulted(cause);
+      starts.failed(next, cause);
     }
   }
 
   private void keep(PendingStart start, String cause) {
     log.atWarn()
-        .setMessage("held start failed")
+        .setMessage("held start refused")
         .addKeyValue("key", start.key())
         .addKeyValue("cause", cause)
-        .addKeyValue("effect", "kept as an interrupted start for resume or discard")
+        .addKeyValue("effect", KEPT)
         .log();
     starts.failed(start, cause);
   }

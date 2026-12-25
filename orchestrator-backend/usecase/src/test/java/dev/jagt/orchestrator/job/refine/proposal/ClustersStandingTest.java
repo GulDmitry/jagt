@@ -19,16 +19,17 @@ class ClustersStandingTest {
   private final Clusters clusters = new Clusters(clock);
   private final long now = clock.millis();
 
-  @Test
+  @ParameterizedTest
+  @CsvSource({"PROPOSED", "REMOVAL"})
   @Tag("scenario:refine/a-request-is-open")
-  void proposesNothingWhereTheClassHasAnOpenRequest() {
+  @Tag("scenario:refine/a-removal-is-requested")
+  void proposesNothingWhereTheClassHasAnOpenRequest(ClassEvent.Kind open) {
     List<ClassedItem> all =
         List.of(
             classedItem().withTask("ABC-1").withAt(now - 6 * DAY).build(),
             classedItem().withTask("ABC-2").withAt(now - 5 * DAY).build(),
             classedItem().withTask("ABC-3").withAt(now - 4 * DAY).build());
-    List<ClassEvent> events =
-        List.of(new ClassEvent("a", ClassEvent.Kind.PROPOSED, now, "https://host.invalid/r/1"));
+    List<ClassEvent> events = List.of(new ClassEvent("a", open, now, "https://host.invalid/r/1"));
 
     assertThat(clusters.past(all, events, 3, 30)).isEmpty();
   }
@@ -138,22 +139,6 @@ class ClustersStandingTest {
             new ClassEvent("a", requested, now - DAY, "https://host.invalid/r/2"));
 
     assertThat(clusters.unmatched(List.of(), events, 180)).isEmpty();
-  }
-
-  @Test
-  @Tag("scenario:refine/a-removal-is-requested")
-  void proposesNothingWhereTheClassHasAnOpenRemovalRequest() {
-    List<ClassedItem> all =
-        List.of(
-            classedItem().withTask("ABC-1").withAt(now - 3 * DAY).build(),
-            classedItem().withTask("ABC-2").withAt(now - 2 * DAY).build(),
-            classedItem().withTask("ABC-3").withAt(now - DAY).build());
-    List<ClassEvent> events =
-        List.of(
-            new ClassEvent(
-                "a", ClassEvent.Kind.REMOVAL, now - 5 * DAY, "https://host.invalid/r/2"));
-
-    assertThat(clusters.past(all, events, 3, 30)).isEmpty();
   }
 
   @Test
