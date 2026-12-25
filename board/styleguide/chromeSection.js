@@ -53,6 +53,16 @@ export const chromeSection = html`<section aria-label="Chrome">
       <footer id="settings-restart" class="dialog-foot due"><span class="muted">restart to apply</span><span class="grow"></span>
         <button type="button" class="primary">Restart jagt</button></footer>
     </dialog></${State}>
+    <${State} name="the project dialog: title bar, a field, two fields side by side, the foot"><dialog id="project-dialog" open><form>
+      <header class="report-head"><strong>Add a project</strong><span class="grow"></span><button type="button">Close</button></header>
+      <label class="field"><span>Repository path</span><input placeholder="~/www/billing-api" /></label>
+      <div class="field-row">
+        <label class="field"><span>Key</span><input /></label>
+        <label class="field"><span>Tasks cut from</span><input placeholder="main" /></label>
+      </div>
+      <footer class="dialog-foot"><span class="muted state">ready</span><span class="grow"></span>
+        <button type="submit" class="primary">Add to jagt.yml</button></footer>
+    </form></dialog></${State}>
     <${State} name="a hover taller than the screen takes the pointer to scroll"><div id="tip" class="scrolls">A long hover
 line two
 line three</div></${State}>
