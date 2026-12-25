@@ -76,17 +76,15 @@ public record AgentStatusMessage(
               "outcome",
               OUTCOMES,
               Need.OPTIONAL,
-              "What this report says: `question` = you STOPPED and need the human (the message"
-                  + " is the question), `permission` = the same, stopped on a call your CLI"
-                  + " denied that only the human grants (the message names it), `no_changes` = a"
-                  + " review round edited no code (over an edited worktree it is recorded as a"
-                  + " round with a diff), `progress` = anything else. `no_plan` = autoplan only,"
-                  + " status IN_PROGRESS: the task meets none of its criteria, so no plan first"
-                  + " (the message is the reason). `wait` = status IN_PROGRESS: a dependency you"
-                  + " need is down and nothing here can bring it up (the message names it and how"
-                  + " to probe it). `reproduced` / `not_reproducible` = IN_PROGRESS on a bug task"
-                  + " of a project with reproduce on: the bug shows or not (detail in"
-                  + " task_notes.md); the second stops the task.")
+              "What this report says: `question` = you STOPPED and need the human, `permission`"
+                  + " = the same, on a call your CLI denied that only the human grants; message:"
+                  + " the question or the call. `no_changes` = a review round edited no code"
+                  + " (over an edited worktree: a round with a diff), `progress` = anything"
+                  + " else. With IN_PROGRESS: `no_plan` = autoplan only, the task meets none of"
+                  + " its criteria, so no plan first (message: why); `wait` = a dependency you"
+                  + " need is down and nothing here brings it up (message: its name and how to"
+                  + " probe it); `reproduced` / `not_reproducible` = a bug task with reproduce"
+                  + " on: it shows or not (detail in task_notes.md); the second stops the task.")
           .text(
               "reviewRequestUrl",
               "The review request this report is about. Required with CI_POLLING.")
