@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class MessagesStopRoleTest {
@@ -30,7 +29,6 @@ class MessagesStopRoleTest {
       new ChannelAddress("desktop", "desktop", "", List.of());
 
   @Test
-  @Tag("scenario:notification-routing/a-design-stop-is-routed-to-its-role")
   void fillsWhoWithRoleConfiguredForStopsReason() {
     ConfigService config =
         fixedConfigService()
@@ -38,20 +36,20 @@ class MessagesStopRoleTest {
                 ConfigFile.defaults()
                     .withNotifications(
                         new NotificationsConfig(
-                            null, null, Map.of("design", new StopDef("design approver")))))
+                            null, null, Map.of("budget", new StopDef("budget owner")))))
             .build();
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
-            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.DESIGN, 1L, "which store")))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.BUDGET, 1L, "spent")))
             .build();
     Notification sent =
-        Notification.fromAgent("stopped-design", "ABC-42", "stopped design", "DESIGN@1");
+        Notification.fromAgent("stopped-budget", "ABC-42", "stopped budget", "BUDGET@1");
 
     ChannelMessage message =
         new Messages(new BoardUrl("8290", ""), mock(NextMove.class), config)
             .of(new Routed(DESKTOP, "", "{who}"), sent, Optional.of(task));
 
-    assertThat(message.text()).isEqualTo("design approver");
+    assertThat(message.text()).isEqualTo("budget owner");
   }
 
   @Test

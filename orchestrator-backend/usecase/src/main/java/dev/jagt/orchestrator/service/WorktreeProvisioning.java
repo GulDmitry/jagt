@@ -34,14 +34,22 @@ class WorktreeProvisioning {
     provision(
         worktreePath,
         WorktreeSandbox.of(
-            configService.load().agent().sandboxOrDefault(), repos, host.home(), host.temp()));
+            configService.load().agent().sandboxOrDefault(),
+            repos,
+            host.home(),
+            host.temp(),
+            host.toolStateDirs()));
   }
 
   void ofScratch(Path folder) {
     provision(
         folder,
         WorktreeSandbox.scratch(
-            configService.load().agent().sandboxOrDefault(), folder, host.home(), host.temp()));
+            configService.load().agent().sandboxOrDefault(),
+            folder,
+            host.home(),
+            host.temp(),
+            host.toolStateDirs()));
   }
 
   /** What another CLI needs in the first worktree, writing in all of them. */
@@ -50,7 +58,11 @@ class WorktreeProvisioning {
         target,
         worktrees.getFirst(),
         WorktreeSandbox.cut(
-            configService.load().agent().sandboxOrDefault(), worktrees, host.home(), host.temp()));
+            configService.load().agent().sandboxOrDefault(),
+            worktrees,
+            host.home(),
+            host.temp(),
+            host.toolStateDirs()));
   }
 
   private void provision(Path worktreePath, Sandbox sandbox) {

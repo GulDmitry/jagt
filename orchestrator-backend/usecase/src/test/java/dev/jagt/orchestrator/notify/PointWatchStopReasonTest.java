@@ -32,11 +32,10 @@ class PointWatchStopReasonTest {
 
   @ParameterizedTest
   @CsvSource({
-    "DESIGN,stopped-design,stopped-design,stopped design,DESIGN@7",
-    "BUDGET,stopped,stopped,stopped,BUDGET@7",
+    "BUDGET,stopped-budget,stopped-budget,stopped budget,BUDGET@7",
+    "PROTECTED_PATH,stopped,stopped,stopped,PROTECTED_PATH@7",
     "STALLED,stopped-loop,stopped-loop,stopped loop,STALLED@7"
   })
-  @Tag("scenario:notification-routing/a-design-stop-is-routed-to-its-role")
   @Tag("scenario:notification-routing/a-reason-nobody-routes")
   void tellsStopAtItsReasonPointWhereRoutedElseAtStoppedOnce(
       TaskStop.Trigger trigger,

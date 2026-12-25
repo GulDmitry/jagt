@@ -57,8 +57,7 @@ class ChannelsCheckStopReasonsTest {
             tuple(
                 "orchestrator.notifications.stops.cost",
                 "orchestrator.notifications.stops.cost names no stop reason; the reasons are"
-                    + " [design, not-reproducible, budget, protected-path, missing-check, loop,"
-                    + " infra]"));
+                    + " [not-reproducible, budget, protected-path, loop, infra]"));
   }
 
   @Test

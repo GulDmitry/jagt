@@ -2,8 +2,12 @@ package dev.jagt.orchestrator.job.reconcile.verification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.reconcile.verification.RepeatedFailure.EnvironmentFault;
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,21 +36,43 @@ class RepeatedFailureFaultTest {
             EnvironmentFault.REGISTRY));
   }
 
+  private final WorktreeContainers containers = mock(WorktreeContainers.class);
+
   @ParameterizedTest
   @MethodSource("faults")
   void namesTheFaultTheOutputSays(String output, EnvironmentFault expected) {
-    assertThat(EnvironmentFault.in(output)).contains(expected);
+    assertThat(EnvironmentFault.in(output, containers)).contains(expected);
   }
 
   @ParameterizedTest
   @MethodSource("faults")
   void questionNamesTheFixOfEachFault(String output, EnvironmentFault fault) {
-    assertThat(fault.question("`./gradlew test`")).contains("Fix: ").contains("`./gradlew test`");
+    assertThat(fault.question("`./gradlew test`", containers))
+        .contains("Fix: ")
+        .contains("`./gradlew test`")
+        .endsWith(", then lift.");
+  }
+
+  @Test
+  void namesStackDownWhereTheContainerRuntimeSaysItIsNotRunning() {
+    when(containers.runtimeDown("daemon not running")).thenReturn(true);
+
+    assertThat(EnvironmentFault.in("daemon not running", containers))
+        .contains(EnvironmentFault.STACK_DOWN);
+  }
+
+  @Test
+  void quotesTheHostsStartCommandAsTheExampleOfStartingTheStack() {
+    when(containers.startCommand()).thenReturn(Optional.of("stack up --wait"));
+
+    assertThat(EnvironmentFault.STACK_DOWN.question("`./check`", containers))
+        .contains("start the stack the verify command needs (for example `stack up --wait`)");
   }
 
   @Test
   void namesNoFaultOfAnAssertionFailure() {
-    assertThat(EnvironmentFault.in("PayTest > refuses() FAILED\n  expected: 3 but was: 4"))
+    assertThat(
+            EnvironmentFault.in("PayTest > refuses() FAILED\n  expected: 3 but was: 4", containers))
         .isEmpty();
   }
 }

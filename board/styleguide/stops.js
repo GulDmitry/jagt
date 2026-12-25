@@ -122,18 +122,6 @@ const STOPS = [
     "task budget spent",
     "Raise usageLimits.perTask in jagt.yml and restart jagt: a lift under the same limit stops it again",
   ],
-  [
-    "DESIGN",
-    "GUARD",
-    "a design decision is open",
-    "Decide the open design question, or send the session back with the answer",
-  ],
-  [
-    "MISSING_CHECK",
-    "GUARD",
-    "a required check is missing",
-    "Add the check the project requires, or lift where it does not apply",
-  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 

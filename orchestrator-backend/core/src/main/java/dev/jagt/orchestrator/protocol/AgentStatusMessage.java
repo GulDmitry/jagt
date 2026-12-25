@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,15 +48,9 @@ public record AgentStatusMessage(
 
   /** The wire spelling of what a report means; absent is progress. */
   public static final Set<String> OUTCOMES =
-      Set.of(
-          "progress",
-          "question",
-          "permission",
-          "no_changes",
-          "no_plan",
-          "wait",
-          OutcomeWords.REPRODUCED,
-          OutcomeWords.NOT_REPRODUCIBLE);
+      Arrays.stream(AgentReport.values())
+          .flatMap(OutcomeWords::of)
+          .collect(Collectors.toUnmodifiableSet());
 
   private static final Pattern URL = Pattern.compile("https?://\\S+");
 

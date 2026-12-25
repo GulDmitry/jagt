@@ -36,6 +36,20 @@ class AgentStatusMessageTest {
   @Nested
   class OutcomeAndStatusRules {
     @Test
+    void namesEveryOutcomeWordTheReportKindsSpell() {
+      assertThat(AgentStatusMessage.OUTCOMES)
+          .containsExactlyInAnyOrder(
+              "progress",
+              "question",
+              "permission",
+              "no_changes",
+              "no_plan",
+              "wait",
+              "reproduced",
+              "not_reproducible");
+    }
+
+    @Test
     void refusesAnOutcomeItDoesNotNameInsteadOfReadingTheMessageInstead() {
       var said = AgentStatusMessage.of("IN_PROGRESS", "still going").withOutcome("done");
 

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -21,6 +22,7 @@ import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,13 +45,24 @@ class RepeatedFailureEnvironmentTest {
     Verification verification = mock(Verification.class);
     when(verification.failingOutsideTheDiff(any(), anyString())).thenReturn(List.of());
     StandingClaims claims = mock(StandingClaims.class);
+    WorktreeContainers containers = mock(WorktreeContainers.class);
+    when(containers.runtimeDown(anyString())).thenReturn(true);
+    when(containers.startCommand()).thenReturn(Optional.of("stack up --wait"));
     RepeatedFailure failure =
         new RepeatedFailure(
-            verification, taskStops().withRoot(root).build(state, new FakeClock()), claims);
+            verification,
+            taskStops().withRoot(root).build(state, new FakeClock()),
+            claims,
+            containers);
 
     failure.stop("ABC-42", state.task("ABC-42").orElseThrow());
 
-    verify(claims).ask(eq("ABC-42"), eq(AgentReport.QUESTION), contains("Fix: start the stack"));
+    verify(claims)
+        .ask(
+            eq("ABC-42"),
+            eq(AgentReport.QUESTION),
+            contains(
+                "Fix: start the stack the verify command needs (for example `stack up --wait`)"));
     assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
   }
 }

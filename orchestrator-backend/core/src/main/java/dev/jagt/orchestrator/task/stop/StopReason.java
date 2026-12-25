@@ -8,21 +8,17 @@ import java.util.Optional;
 
 /** Who a stop concerns, apart from which guard tripped it; a trigger has one reason or none. */
 public enum StopReason {
-  DESIGN,
   NOT_REPRODUCIBLE,
   BUDGET,
   PROTECTED_PATH,
-  MISSING_CHECK,
   LOOP,
   INFRA;
 
   private static final Map<Trigger, StopReason> OF_TRIGGER =
       Map.ofEntries(
-          Map.entry(Trigger.DESIGN, DESIGN),
           Map.entry(Trigger.NOT_REPRODUCIBLE, NOT_REPRODUCIBLE),
           Map.entry(Trigger.BUDGET, BUDGET),
           Map.entry(Trigger.PROTECTED_PATH, PROTECTED_PATH),
-          Map.entry(Trigger.MISSING_CHECK, MISSING_CHECK),
           Map.entry(Trigger.STALLED, LOOP),
           Map.entry(Trigger.SHIPS, LOOP),
           Map.entry(Trigger.ROUNDS, LOOP),
