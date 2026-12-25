@@ -61,11 +61,6 @@ public record FakeHost(
   }
 
   @Override
-  public List<Path> applicationDirs() {
-    return List.of();
-  }
-
-  @Override
   public Optional<Path> jar() {
     return Optional.empty();
   }

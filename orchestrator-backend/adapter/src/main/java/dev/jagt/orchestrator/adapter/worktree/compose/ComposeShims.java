@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.worktree;
+package dev.jagt.orchestrator.adapter.worktree.compose;
 
 import java.io.IOException;
 import java.nio.file.Files;

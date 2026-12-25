@@ -17,7 +17,7 @@ class TaskStacksTest {
     new TaskStacks(containers)
         .suspend(TaskStateBuilder.of("shop", "/wt/shop", TaskStatus.VERIFYING).build());
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/shop"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/shop"));
   }
 
   @Test
@@ -25,6 +25,6 @@ class TaskStacksTest {
     new TaskStacks(containers)
         .suspend(TaskStateBuilder.of("shop", null, TaskStatus.VERIFYING).build());
 
-    assertThat(containers.suspended()).isEmpty();
+    assertThat(containers.recorded().suspended()).isEmpty();
   }
 }

@@ -45,9 +45,4 @@ class SystemHostTest {
   void keepsTemporaryFilesWhereTheMachineKeepsThem() {
     assertThat(new SystemHost().temp()).isEqualTo(Path.of(System.getProperty("java.io.tmpdir")));
   }
-
-  @Test
-  void looksForApplicationsInTheSystemApplicationsDirectory() {
-    assertThat(new SystemHost().applicationDirs()).contains(Path.of("/Applications"));
-  }
 }
