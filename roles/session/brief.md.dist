@@ -88,7 +88,7 @@ IN_PROGRESS with outcome=wait again, naming it and the probe.
 ## silent
 
 Your turn ended with no report. Report where you stand: REVIEW_PENDING if the work is done, outcome=question if you
-need the human, IN_PROGRESS if you go on.
+need the human, else IN_PROGRESS, then go on with the next step in this turn.
 
 ## restarted
 

@@ -113,7 +113,8 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
       ProgressStep step, Holder holder, TaskStatus status, Configuration chart, Stored task) {
     return switch (step) {
       case null -> throw new IllegalArgumentException("step");
-      case ProgressStep.SessionTurn turn -> holder == Holder.Fixed.SESSION;
+      case ProgressStep.SessionTurn turn ->
+          holder == Holder.Fixed.SESSION && !StageStatuses.awaitingVerification(status);
       case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
       case ProgressStep.HostRead read ->
           chart.get(REQUEST) == RequestPhase.OPEN

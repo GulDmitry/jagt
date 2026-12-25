@@ -73,7 +73,7 @@ public class TurnEndVerdicts {
             + task.standing().status()
             + " on the board and nothing reported this turn. Call update_agent_status first:"
             + " REVIEW_PENDING if the work is done, outcome=question if you need the human,"
-            + " IN_PROGRESS if you go on.");
+            + " IN_PROGRESS, then go on with the next step in this turn.");
   }
 
   private static Optional<String> stoppedOnProgress(

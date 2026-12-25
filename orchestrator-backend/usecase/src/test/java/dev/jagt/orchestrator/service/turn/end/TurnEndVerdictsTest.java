@@ -25,6 +25,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +45,8 @@ class TurnEndVerdictsTest {
   @Nested
   class TurnEndSendRules {
     @Test
-    void sendsOnTurnThatEndsWithOnlyReadCallSinceItBegan() {
+    @Tag("scenario:runtime/a-turn-ends")
+    void sendsOnTurnThatEndsWithOnlyReadCallSinceItBeganAskingToGoOnInTheSameTurn() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(3_000L))
@@ -59,7 +61,9 @@ class TurnEndVerdictsTest {
       assertThat(answered)
           .isInstanceOfSatisfying(
               TurnEndVerdict.Refuse.class,
-              refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
+              refusal ->
+                  assertThat(refusal.reason())
+                      .contains("update_agent_status", "go on with the next step in this turn"));
     }
 
     @Test
