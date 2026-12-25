@@ -33,4 +33,26 @@ class RoleBriefsTest {
         .containsEntry("session", "698310fadbfa")
         .doesNotContainEntry("master", "698310fadbfa");
   }
+
+  @Test
+  @Tag("scenario:judgement-resilience/an-edited-brief-is-flagged")
+  void namesEachBriefFileThatDiffersFromItsShippedCopyAndNoOther(@TempDir Path root)
+      throws Exception {
+    Files.createDirectories(root.resolve("roles/master"));
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.createDirectories(root.resolve("roles/triage"));
+    Files.createDirectories(root.resolve("roles/mine"));
+    Files.writeString(root.resolve("roles/master/brief.md.dist"), "shipped");
+    Files.writeString(root.resolve("roles/master/brief.md"), "edited");
+    Files.writeString(root.resolve("roles/session/brief.md.dist"), "shipped");
+    Files.writeString(root.resolve("roles/session/brief.md"), "shipped");
+    Files.writeString(root.resolve("roles/triage/brief.md.dist"), "shipped");
+    Files.writeString(root.resolve("roles/mine/brief.md"), "a role with no shipped brief");
+    RoleBriefs briefs =
+        new RoleBriefs(
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
+
+    assertThat(briefs.edited()).containsExactly("roles/master/brief.md");
+  }
 }

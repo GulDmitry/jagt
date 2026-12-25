@@ -9,8 +9,6 @@
 - **Parts** — A plan may split a task into parts, one session each, on one card. [spec](../openspec/specs/acceptance-probes/spec.md)
 - **Tagged criteria** — A plan lists the ticket's acceptance criteria, each tagged here, elsewhere or wrong; one without is refused.
   [spec](../openspec/specs/acceptance-probes/spec.md#requirement-a-plan-carries-its-tagged-acceptance-criteria)
-- **Plan files** — A plan lists its files under `## Files`; the Master is quoted each changed file it leaves out, as advice.
-  [spec](../openspec/specs/protocol/spec.md)
 
 ## Attention · [spec](../openspec/specs/attention/spec.md)
 - **Questions come first** — A session that needs an answer says so before anything else, and the move becomes yours.
@@ -97,7 +95,7 @@
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
 - **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
-- **Version stamp** — A finished task names its briefs' digests and the Master's model. [spec](../openspec/specs/refine/spec.md)
+- **Plan and brief versions** — A plan lists its files; a done task names its briefs; the head flags an edit. [spec](../openspec/specs/refine/spec.md)
 - **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
   Key: `projects.<p>.protectedPaths`, empty by default.
   [spec](../openspec/specs/guards/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)

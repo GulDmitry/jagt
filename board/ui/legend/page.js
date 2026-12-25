@@ -114,6 +114,7 @@ const allRows = () => [
     span("chip", t("start-waiting")),
     span("chip bad", t("jobs-failed", { count: 16, failing: 1 })),
     span("chip", t("header.acting")),
+    span("chip", t("brief-edited")),
     make("button", "chip log on", t("legend.role")),
   ),
   row("headerpaused", span("chip paused", t("board-stopped"))),
