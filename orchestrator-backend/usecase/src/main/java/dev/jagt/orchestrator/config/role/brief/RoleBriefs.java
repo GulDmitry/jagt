@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-/** The briefs under {@code roles/}: which version of each is in force. */
+/** The briefs under {@code roles/}: which version of each is in force, and which a human edited. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -32,6 +32,11 @@ public class RoleBriefs {
       digestOf(id).ifPresent(digest -> digests.put(id, digest));
     }
     return digests;
+  }
+
+  /** The human's brief files that differ from the shipped ones, relative to the root. */
+  public List<String> edited() {
+    return ids().stream().flatMap(id -> new RoleFiles(paths, id).editedBrief().stream()).toList();
   }
 
   private Optional<String> digestOf(String id) {
