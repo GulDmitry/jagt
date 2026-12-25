@@ -14,8 +14,10 @@ import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SessionTurnBeatTest {
@@ -38,7 +40,8 @@ class SessionTurnBeatTest {
   }
 
   @Test
-  void workingSessionAnswersItsSilenceSpendingNoAttempt() {
+  @Tag("scenario:cold-prompts/the-session-was-silent-after-its-own-report")
+  void workingSessionCountsItsDeadlineAgainKeepingTheAttemptsSpent() {
     TaskState restarted =
         TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
             .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
@@ -48,7 +51,26 @@ class SessionTurnBeatTest {
 
     assertThat(working.standing().beats().get("SESSION_TURN"))
         .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)
-        .containsExactly(1_000L, 9_000L, 0);
+        .containsExactly(1_000L, 9_000L, 2);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"IN_PROGRESS, IN_PROGRESS, false", "VERIFYING, REVIEW_PENDING, true"})
+  @Tag("scenario:cold-prompts/the-session-was-silent-after-its-own-report")
+  void reportLeavingTheStatusWhereItStoodKeepsTheAttemptsSpent(
+      TaskStatus standing, TaskStatus reported, boolean verificationOwed) {
+    TaskState restarted =
+        TaskStateBuilder.of("api", "/wt", standing)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
+            .build();
+
+    TaskState answered =
+        REDUCER.reduce(
+            restarted, new TaskMove.Reported(reported, verificationOwed), "next", false, 9_000);
+
+    assertThat(answered.standing().beats().get("SESSION_TURN"))
+        .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)
+        .containsExactly(1_000L, 9_000L, 2);
   }
 
   static Stream<TaskEffect> answers() {
@@ -61,6 +83,7 @@ class SessionTurnBeatTest {
 
   @ParameterizedTest
   @MethodSource("answers")
+  @Tag("scenario:cold-prompts/the-session-resumes-and-falls-silent-again")
   void landedStatusOrLiftedStopStartsTheRowAfresh(TaskEffect answer) {
     TaskState stopped =
         TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)

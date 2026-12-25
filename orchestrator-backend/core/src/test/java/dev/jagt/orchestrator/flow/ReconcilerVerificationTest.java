@@ -6,10 +6,12 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ReconcilerVerificationTest {
@@ -41,6 +43,22 @@ class ReconcilerVerificationTest {
   void verificationRunStartedWithinItsDeadlineWaits() {
     FakeReducingStore store =
         new FakeReducingStore(chart, VerificationBeat.started(started, 30_000));
+    Reconciliations reconciliations =
+        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+
+    Decision decided =
+        reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
+
+    assertThat(decided).isEqualTo(new Decision.Stay());
+  }
+
+  @Test
+  @Tag("scenario:cold-prompts/a-hand-back-waiting-on-its-verification")
+  void sessionIdlePastItsTurnDeadlineIsLeftAloneWhileItsVerificationRuns() {
+    TaskState idleSession =
+        VerificationBeat.started(started, 30_000)
+            .withStanding(s -> s.withBeat("SESSION_TURN", new StepBeat(0, 0, 1, 0, "0")));
+    FakeReducingStore store = new FakeReducingStore(chart, idleSession);
     Reconciliations reconciliations =
         new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
 
