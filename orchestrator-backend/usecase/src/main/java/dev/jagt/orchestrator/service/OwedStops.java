@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,6 @@ public class OwedStops {
     state.reduce(
         id,
         (reducer, task) ->
-            reducer.books().stopOwed(task, new TaskStop(trigger, clock.millis(), evidence)));
+            reducer.books().stopOwed(task, StepPolicy.stop(trigger, clock.millis(), evidence)));
   }
 }

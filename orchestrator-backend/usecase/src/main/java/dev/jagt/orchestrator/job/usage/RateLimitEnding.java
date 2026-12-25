@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.usage;
 
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.StateService;
@@ -50,7 +51,7 @@ public class RateLimitEnding {
         .task(state.canonicalTaskId(taskId))
         .flatMap(RateLimitEnding::haltOf)
         .filter(this::onLimit)
-        .map(_ -> new TaskStop(TaskStop.Trigger.USAGE_LIMIT, earned.at(), failure()))
+        .map(_ -> StepPolicy.stop(TaskStop.Trigger.USAGE_LIMIT, earned.at(), failure()))
         .orElse(earned);
   }
 
