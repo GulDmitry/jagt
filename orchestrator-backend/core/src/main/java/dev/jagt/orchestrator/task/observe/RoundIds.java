@@ -19,6 +19,11 @@ public sealed interface RoundIds extends Observation {
     return new Read(List.of(new OpenThread(tree, tree)), Optional.empty(), List.of());
   }
 
+  /** The round of a request holding no open thread and no failing job, at its head commit. */
+  static RoundIds atHead(HostId head) {
+    return new Read(List.of(), Optional.of(head), List.of());
+  }
+
   /**
    * Open threads awaiting an answer, each with its newest note; the head commit, none where the
    * host names none; the ids of the jobs failing there. Its coverage is every id it names, so a

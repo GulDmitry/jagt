@@ -23,10 +23,14 @@ public final class RunEvidence {
     return root.resolve("records").resolve("code-review.jsonl");
   }
 
-  public String statusLabel(String task) {
+  public String roleEnding(String task, String role) {
     for (JsonNode card : live.engine().board().tasks().path("tasks")) {
       if (card.path("id").asString().equals(task)) {
-        return card.path("statusLabel").asString();
+        for (JsonNode result : card.path("roleResults")) {
+          if (result.path("role").asString().equals(role)) {
+            return result.path("ending").asString();
+          }
+        }
       }
     }
     return "";

@@ -136,7 +136,8 @@ final class ScriptDriver {
       boolean done =
           replay.drained()
               && timeline.latest().statusIs(script.until())
-              && (!acceptanceRecorded() || "accepted".equals(evidence.statusLabel(script.ref())));
+              && (!acceptanceRecorded()
+                  || "PASSED".equals(evidence.roleEnding(script.ref(), "acceptance")));
       return replay.divergences().isEmpty() && !done && StandClock.now().isBefore(deadline);
     }
     return !Objects.requireNonNull(end)

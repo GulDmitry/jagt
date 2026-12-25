@@ -6,8 +6,10 @@ import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ReplayCodeHostTest {
@@ -70,5 +72,13 @@ class ReplayCodeHostTest {
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:review/a-replayed-request-is-swept")
+  void replayedRequestRoundIsReadSoTheSweepNeverAsksTheMasterOfAnUnreadHost() {
+    RoundIds round = replay.requests().roundIds(host, "http://127.0.0.1:8080/requests/1");
+
+    assertThat(round).isInstanceOf(RoundIds.Read.class);
   }
 }
