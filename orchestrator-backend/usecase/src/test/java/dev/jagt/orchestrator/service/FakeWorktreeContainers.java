@@ -9,15 +9,11 @@ import java.util.Optional;
 
 public final class FakeWorktreeContainers implements WorktreeContainers {
 
-  private final List<Path> suspended = new ArrayList<>();
   private final List<Path> named = new ArrayList<>();
+  private final List<Path> suspended = new ArrayList<>();
 
-  public List<Path> named() {
-    return List.copyOf(named);
-  }
-
-  public List<Path> suspended() {
-    return List.copyOf(suspended);
+  public Recorded recorded() {
+    return new Recorded(List.copyOf(named), List.copyOf(suspended));
   }
 
   @Override
@@ -62,4 +58,6 @@ public final class FakeWorktreeContainers implements WorktreeContainers {
   public void suspend(Path worktree) {
     suspended.add(worktree);
   }
+
+  public record Recorded(List<Path> named, List<Path> suspended) {}
 }

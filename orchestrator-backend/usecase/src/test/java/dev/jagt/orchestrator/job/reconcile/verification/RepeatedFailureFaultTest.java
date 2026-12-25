@@ -16,6 +16,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class RepeatedFailureFaultTest {
 
+  private final WorktreeContainers containers = mock(WorktreeContainers.class);
+
   static Stream<Arguments> faults() {
     return Stream.of(
         argumentSet(
@@ -35,8 +37,6 @@ class RepeatedFailureFaultTest {
             "npm ERR! 401 Unauthorized - GET https://registry.example/pkg",
             EnvironmentFault.REGISTRY));
   }
-
-  private final WorktreeContainers containers = mock(WorktreeContainers.class);
 
   @ParameterizedTest
   @MethodSource("faults")

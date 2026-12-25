@@ -224,14 +224,14 @@ class WorktreeSetupTest {
 
       setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
-      assertThat(containers.named()).containsOnlyOnce(registryWorktree);
+      assertThat(containers.recorded().named()).containsOnlyOnce(registryWorktree);
     }
 
     @Test
     void namesTheStackOfTheWorktreeItCutsForTheTask() throws Exception {
       setup.fill(NewTask.builder("ABC-1", "repo").build(), repo, List.of(repo));
 
-      assertThat(containers.named()).containsExactly(worktree);
+      assertThat(containers.recorded().named()).containsExactly(worktree);
     }
   }
 

@@ -78,7 +78,6 @@ Method <dev.jagt.orchestrator.port.channel.Notification.deployed(java.lang.Strin
 Method <dev.jagt.orchestrator.port.channel.Notification.requestOpened(java.lang.String, java.lang.String, java.lang.String)> does not satisfy be called from main in (Notification.java:60)
 Method <dev.jagt.orchestrator.port.channel.Notification.watchdog(java.lang.String, java.lang.String, java.lang.String, java.lang.String)> does not satisfy be called from main in (Notification.java:44)
 Method <dev.jagt.orchestrator.port.channel.Notification.withPoint(java.lang.String)> does not satisfy be called from main in (Notification.java:12)
-Method <dev.jagt.orchestrator.port.host.HostMachine.applicationDirs()> does not satisfy be called from main in (HostMachine.java:0)
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage$Request.withReviewRequestUrl(java.lang.String)> does not satisfy be called from main in (AgentStatusMessage.java:39)
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage$Request.withReviewRequests(java.util.Map)> does not satisfy be called from main in (AgentStatusMessage.java:39)
 Method <dev.jagt.orchestrator.protocol.AgentStatusMessage.of(java.lang.String, java.lang.String)> does not satisfy be called from main in (AgentStatusMessage.java:148)

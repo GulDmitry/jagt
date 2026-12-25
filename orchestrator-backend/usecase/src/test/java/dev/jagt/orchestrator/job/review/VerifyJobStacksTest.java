@@ -65,7 +65,7 @@ class VerifyJobStacksTest {
 
     job.runOn(state.tasks());
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/a"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/a"));
   }
 
   @Test
@@ -75,7 +75,7 @@ class VerifyJobStacksTest {
 
     job.runOn(state.tasks());
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/a"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/a"));
   }
 
   @Test
@@ -87,7 +87,7 @@ class VerifyJobStacksTest {
 
     job.runOn(state.tasks());
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/a"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/a"));
   }
 
   @Test
@@ -96,6 +96,6 @@ class VerifyJobStacksTest {
 
     job.runOn(state.tasks());
 
-    assertThat(containers.suspended()).isEmpty();
+    assertThat(containers.recorded().suspended()).isEmpty();
   }
 }

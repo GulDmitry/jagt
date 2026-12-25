@@ -58,12 +58,7 @@ public class SystemHost implements HostMachine {
 
   @Override
   public String resolve(String name) {
-    return Executables.resolve(name, applicationDirs());
-  }
-
-  @Override
-  public List<Path> applicationDirs() {
-    return Executables.applicationDirs(System.getProperty("user.home"));
+    return Executables.resolve(name);
   }
 
   @Override

@@ -31,12 +31,6 @@ public interface HostMachine {
   String resolve(String name);
 
   /**
-   * Where application bundles are installed, system-wide first; a code viewer's launcher sits
-   * inside one.
-   */
-  List<Path> applicationDirs();
-
-  /**
    * The one jar this JVM was started from; empty when it runs from a directory or several entries.
    */
   Optional<Path> jar();
