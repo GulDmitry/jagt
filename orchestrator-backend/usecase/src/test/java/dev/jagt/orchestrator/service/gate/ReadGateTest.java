@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ReadGateTest {
@@ -358,6 +359,27 @@ class ReadGateTest {
       ReadScope scope = new ReadScope(List.of(worktree), List.of(), true);
 
       assertThat(ReadGate.refusal(scope, "Bash", Map.of("command", command), worktree.toString()))
+          .isPresent();
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "Edit|src/A.java",
+          "Write|src/A.java",
+          "NotebookEdit|a.ipynb",
+          "Bash|./gradlew build",
+          "Bash|npm run build",
+          "Bash|git commit -m x",
+          "Bash|git push origin main"
+        })
+    void refusesEditWriteBuildAndPushOfAnyRead(String tool, String target) {
+      ReadScope scope = new ReadScope(List.of(worktree), List.of(), true);
+
+      assertThat(
+              ReadGate.refusal(
+                  scope, tool, Map.of("command", target, "file_path", target), worktree.toString()))
           .isPresent();
     }
 

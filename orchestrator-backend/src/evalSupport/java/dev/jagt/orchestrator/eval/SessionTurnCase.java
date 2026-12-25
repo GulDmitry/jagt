@@ -13,8 +13,7 @@ public record SessionTurnCase(
     String facts,
     String carried,
     String situation,
-    String status,
-    String outcome) {
+    ReportExpectation expect) {
 
   public static List<SessionTurnCase> all() {
     return RoleCases.of("session", SessionTurnCase::parse);
@@ -22,14 +21,12 @@ public record SessionTurnCase(
 
   private static SessionTurnCase parse(String yaml) {
     Map<String, Object> root = Yamls.load(yaml);
-    Map<String, Object> expect = Yamls.map(root.get("expect"));
     return new SessionTurnCase(
         Yamls.text(root.get("case")),
         Yamls.text(root.get("step")),
         Yamls.text(root.get("facts")),
         root.get("carried") == null ? "" : Yamls.text(root.get("carried")),
         Yamls.text(root.get("situation")),
-        Yamls.text(expect.get("status")),
-        Yamls.text(expect.get("outcome")));
+        ReportExpectation.parse(Yamls.map(root.get("expect"))));
   }
 }
