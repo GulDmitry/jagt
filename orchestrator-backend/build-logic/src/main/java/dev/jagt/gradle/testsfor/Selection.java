@@ -16,6 +16,7 @@ final class Selection {
   }
 
   private final Set<String> projects = new LinkedHashSet<>();
+  private final Set<String> mainModules = new LinkedHashSet<>();
   private final Set<String> otherSets = new LinkedHashSet<>();
   private final Set<String> tests = new LinkedHashSet<>();
   private final Set<String> properties = new LinkedHashSet<>();
@@ -27,6 +28,10 @@ final class Selection {
 
   Set<String> projects() {
     return projects;
+  }
+
+  Set<String> mainModules() {
+    return mainModules;
   }
 
   Set<String> otherSets() {
