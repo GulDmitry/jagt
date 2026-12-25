@@ -104,6 +104,7 @@ class StateServiceCompatibilityTest {
                 .get("rounds")
                 .forEach(round ->
                     ((ObjectNode) round).remove(RETIRED_FIELDS).put("key", UNKNOWN_ROUND_KEY)));
+    ((ObjectNode) expected.get("tasks").get("ABC-2").get("stop")).put("trigger", "SILENT");
     assertThat(readToday).isEqualTo(expected);
   }
 

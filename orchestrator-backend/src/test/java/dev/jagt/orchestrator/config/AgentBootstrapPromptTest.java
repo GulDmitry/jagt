@@ -36,7 +36,7 @@ class AgentBootstrapPromptTest {
       strings = {
         "CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait",
         "follows the repository's style book or design system, else the nearest element",
-        "A new pattern is a question (rule 1).",
+        "a new pattern is rule 1.",
         "mark and colour, rule 13, less text"
       })
   void theShippedContextHoldsItsStandingRule(String rule, @TempDir Path root) throws Exception {
