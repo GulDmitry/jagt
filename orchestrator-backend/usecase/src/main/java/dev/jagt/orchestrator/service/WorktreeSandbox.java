@@ -14,9 +14,7 @@ import java.util.stream.Stream;
 
 final class WorktreeSandbox {
 
-  /** Where the build tools, a cluster client and a container client keep their state. */
-  static final List<String> WRITABLE =
-      List.of("/tmp", "~/.gradle", "~/.m2", "~/.npm", "~/.cache", "~/.kube", "~/.docker");
+  private static final Path TEMP = Path.of("/tmp");
 
   /** A remote spoken to over ssh, which no web proxy carries. */
   static final List<String> EXCLUDED =
@@ -26,25 +24,26 @@ final class WorktreeSandbox {
 
   private WorktreeSandbox() {}
 
-  static Sandbox of(SandboxConfig config, List<NewRepo> repos, Path home, Path tempDir) {
+  static Sandbox of(
+      SandboxConfig config, List<NewRepo> repos, Path home, Path tempDir, List<Path> toolState) {
     Set<Path> writable = new LinkedHashSet<>();
     repos.forEach(repo -> {
       writable.add(real(repo.worktreePath()));
       writable.add(real(repo.gitCommonDir()));
     });
-    return of(config, writable, home, tempDir);
+    return of(config, writable, home, tempDir, toolState);
   }
 
-  private static Sandbox of(SandboxConfig config, Set<Path> writable, Path home, Path tempDir) {
+  private static Sandbox of(
+      SandboxConfig config, Set<Path> writable, Path home, Path tempDir, List<Path> toolState) {
     if (!config.enabledOrDefault()) {
       return Sandbox.off();
     }
     // A JVM opens its attach socket here, not in /tmp: denied, a test that mocks with an agent
     // cannot start.
     writable.add(real(tempDir));
-    Stream.concat(
-            WRITABLE.stream().map(entry -> expanded(entry, home)),
-            config.allowWritePaths(home).stream())
+    writable.add(real(TEMP));
+    Stream.concat(toolState.stream(), config.allowWritePaths(home).stream())
         .map(WorktreeSandbox::real)
         .forEach(writable::add);
     return Sandbox.on(
@@ -58,18 +57,20 @@ final class WorktreeSandbox {
             config.weakNetworkOrDefault());
   }
 
-  static Sandbox scratch(SandboxConfig config, Path folder, Path home, Path tempDir) {
-    return of(config, new LinkedHashSet<>(Set.of(real(folder))), home, tempDir);
+  static Sandbox scratch(
+      SandboxConfig config, Path folder, Path home, Path tempDir, List<Path> toolState) {
+    return of(config, new LinkedHashSet<>(Set.of(real(folder))), home, tempDir, toolState);
   }
 
   /** Worktrees already cut: each itself and the git directory it shares, which a commit writes. */
-  static Sandbox cut(SandboxConfig config, List<Path> worktrees, Path home, Path tempDir) {
+  static Sandbox cut(
+      SandboxConfig config, List<Path> worktrees, Path home, Path tempDir, List<Path> toolState) {
     Set<Path> writable = new LinkedHashSet<>();
     for (Path worktree : worktrees) {
       writable.add(real(worktree));
       sharedGitDirectory(worktree).ifPresent(writable::add);
     }
-    return of(config, writable, home, tempDir);
+    return of(config, writable, home, tempDir, toolState);
   }
 
   private static Optional<Path> sharedGitDirectory(Path worktree) {
@@ -80,10 +81,6 @@ final class WorktreeSandbox {
         .map(Path::getParent)
         .map(Path::getParent)
         .map(WorktreeSandbox::real);
-  }
-
-  private static Path expanded(String entry, Path home) {
-    return entry.startsWith("~/") ? home.resolve(entry.substring(2)) : Path.of(entry);
   }
 
   /** A sandbox matches the path a write resolves to, so a symlinked {@code /tmp} allows nothing. */

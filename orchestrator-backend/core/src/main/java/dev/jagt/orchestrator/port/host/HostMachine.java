@@ -17,6 +17,9 @@ public interface HostMachine {
   /** The directory the machine keeps its temporary files in. */
   Path temp();
 
+  /** The folders under the home where the machine's build and cluster tools keep their state. */
+  List<Path> toolStateDirs();
+
   Optional<String> env(String name);
 
   boolean onPath(String name);

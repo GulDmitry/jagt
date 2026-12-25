@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -79,7 +80,9 @@ class RepeatedFailureTest {
     TaskStops stops = taskStops().withRoot(root).build(state, new FakeClock());
     Verification verification = mock(Verification.class);
     when(verification.failingOutsideTheDiff(any(), anyString())).thenReturn(files);
-    RepeatedFailure failure = new RepeatedFailure(verification, stops, mock(StandingClaims.class));
+    RepeatedFailure failure =
+        new RepeatedFailure(
+            verification, stops, mock(StandingClaims.class), mock(WorktreeContainers.class));
 
     failure.stop("ABC-42", state.task("ABC-42").orElseThrow());
 

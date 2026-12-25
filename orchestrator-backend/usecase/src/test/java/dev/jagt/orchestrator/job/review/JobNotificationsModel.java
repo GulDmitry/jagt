@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.service.plan.TestStackOrderBuilder.stackOrder;
+
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -32,7 +34,8 @@ record JobNotificationsModel(Notifications notifications) {
                 new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
-            base.config());
+            base.config(),
+            stackOrder().build());
     return new JobNotificationsModel(
         new Notifications(
             new Routes(base.config(), new DroppedChannels(new StandardEnvironment())),

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.plan.TestStackOrderBuilder.stackOrder;
 import static dev.jagt.orchestrator.service.report.TestRoundsBuilder.rounds;
 
 import dev.jagt.orchestrator.service.ConfigService;
@@ -15,6 +16,7 @@ public record TestHandBackBuilder() {
   }
 
   public HandBack build(WorktreeChanges worktreeChanges, ConfigService configService) {
-    return new HandBack(worktreeChanges, rounds().build(configService), configService);
+    return new HandBack(
+        worktreeChanges, rounds().build(configService), configService, stackOrder().build());
   }
 }

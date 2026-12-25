@@ -42,7 +42,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             List.of(web, api),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable())
         .contains(
@@ -65,7 +66,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             List.of(web, api),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable())
         .contains(
@@ -82,21 +84,24 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/users-temp/T"));
+            Path.of("/users-temp/T"),
+            List.of());
 
     assertThat(sandbox.writable()).contains(Path.of("/users-temp/T"));
   }
 
   @Test
-  void addsTheConfiguredPathsToTheBuiltInOnesWithTheHomeExpanded() {
+  void addsTheConfiguredPathsToTheHostsToolStateWithTheHomeExpanded() {
     Sandbox sandbox =
         WorktreeSandbox.of(
             SandboxConfig.defaults().withEnabled(true).withAllowWrite(List.of("~/www/specs")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of(Path.of("/h/me/.tool-cache")));
 
-    assertThat(sandbox.writable()).contains(Path.of("/h/me/.gradle"), Path.of("/h/me/www/specs"));
+    assertThat(sandbox.writable())
+        .contains(Path.of("/h/me/.tool-cache"), Path.of("/h/me/www/specs"));
   }
 
   @Test
@@ -109,7 +114,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true).withAllowWrite(List.of(root + "/link")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable())
         .contains(target.toRealPath())
@@ -123,7 +129,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true).withExcludedCommands(List.of("~/bin/db *")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.excludedCommands()).contains("git push *", "ssh *", "~/bin/db *");
   }
@@ -135,7 +142,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(false),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox).isEqualTo(Sandbox.off());
   }
@@ -143,7 +151,8 @@ class WorktreeSandboxTest {
   @Test
   void confinesNothingUnlessTheSandboxIsTurnedOn() {
     Sandbox sandbox =
-        WorktreeSandbox.of(SandboxConfig.defaults(), List.of(), Path.of("/h/me"), Path.of("/tmp"));
+        WorktreeSandbox.of(
+            SandboxConfig.defaults(), List.of(), Path.of("/h/me"), Path.of("/tmp"), List.of());
 
     assertThat(sandbox).isEqualTo(Sandbox.off());
   }
@@ -155,7 +164,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             Path.of("/w/scratch/ABC-42"),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable()).contains(Path.of("/w/scratch/ABC-42"));
   }
@@ -171,7 +181,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             List.of(web),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable()).doesNotContain(Path.of("/other/a"));
   }

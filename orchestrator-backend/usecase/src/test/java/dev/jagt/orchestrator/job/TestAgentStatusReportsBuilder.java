@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.service.plan.TestStackOrderBuilder.stackOrder;
 import static dev.jagt.orchestrator.service.report.TestMessageContextsBuilder.messageContexts;
 
 import dev.jagt.orchestrator.flow.Checkers;
@@ -44,7 +45,8 @@ public record TestAgentStatusReportsBuilder() {
                 new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
-            config),
+            config,
+            stackOrder().build()),
         messageContexts().build(state, config));
   }
 }

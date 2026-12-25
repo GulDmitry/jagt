@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.worktree;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -29,4 +30,18 @@ public interface WorktreeContainers {
 
   /** Stops the worktree's stacks and keeps their volumes, so the next check starts them again. */
   void suspend(Path worktree);
+
+  /**
+   * The command line that starts a stack and waits until it is up; empty where the host has none.
+   */
+  Optional<String> startCommand();
+
+  /** Whether {@code words}, a program and its arguments, start a stack. */
+  boolean starts(List<String> words);
+
+  /** Whether {@code words} run a program inside a stack that is already up. */
+  boolean enters(List<String> words);
+
+  /** Whether a failed run's output says the container runtime itself is not running. */
+  boolean runtimeDown(String output);
 }

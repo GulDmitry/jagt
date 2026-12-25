@@ -36,6 +36,11 @@ public record FakeHost(
   }
 
   @Override
+  public List<Path> toolStateDirs() {
+    return List.of();
+  }
+
+  @Override
   public String osName() {
     return "Fake OS";
   }

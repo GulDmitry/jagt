@@ -99,6 +99,31 @@ public class DockerComposeContainers implements WorktreeContainers {
     stopWith(worktree, Stop.SUSPEND);
   }
 
+  @Override
+  public Optional<String> startCommand() {
+    return Optional.of("docker compose up -d --wait");
+  }
+
+  @Override
+  public boolean starts(List<String> words) {
+    return composes(words, "up");
+  }
+
+  @Override
+  public boolean enters(List<String> words) {
+    return composes(words, "exec");
+  }
+
+  @Override
+  public boolean runtimeDown(String output) {
+    return output.toLowerCase(Locale.ROOT).contains("cannot connect to the docker daemon");
+  }
+
+  private static boolean composes(List<String> words, String subcommand) {
+    int compose = Math.max(words.indexOf("compose"), words.indexOf("docker-compose"));
+    return compose >= 0 && words.subList(compose + 1, words.size()).contains(subcommand);
+  }
+
   private void stopWith(Path worktree, Stop how) {
     try {
       stopOrThrow(worktree, how);

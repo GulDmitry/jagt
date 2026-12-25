@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.worktree;
 
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,4 +30,24 @@ public class NoWorktreeContainers implements WorktreeContainers {
 
   @Override
   public void suspend(Path worktree) {}
+
+  @Override
+  public Optional<String> startCommand() {
+    return Optional.empty();
+  }
+
+  @Override
+  public boolean starts(List<String> words) {
+    return false;
+  }
+
+  @Override
+  public boolean enters(List<String> words) {
+    return false;
+  }
+
+  @Override
+  public boolean runtimeDown(String output) {
+    return false;
+  }
 }

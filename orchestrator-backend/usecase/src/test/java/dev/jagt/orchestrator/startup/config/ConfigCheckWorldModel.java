@@ -54,6 +54,11 @@ public final class ConfigCheckWorldModel {
     }
 
     @Override
+    public List<Path> toolStateDirs() {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
     public Optional<String> env(String name) {
       throw new UnsupportedOperationException();
     }

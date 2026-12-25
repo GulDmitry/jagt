@@ -15,7 +15,8 @@ class WorktreeSandboxNetworkTest {
   @Tag("scenario:guards/unset")
   void reachesEveryHostAndMayRunOutsideTheSandboxUnlessConfiguredOtherwise() {
     Sandbox sandbox =
-        WorktreeSandbox.of(sandboxConfig().build(), List.of(), Path.of("/h/me"), Path.of("/tmp"));
+        WorktreeSandbox.of(
+            sandboxConfig().build(), List.of(), Path.of("/h/me"), Path.of("/tmp"), List.of());
 
     assertThat(sandbox.allowedDomains()).containsExactly("*");
     assertThat(sandbox.outsideAllowed()).isTrue();
@@ -35,7 +36,8 @@ class WorktreeSandboxNetworkTest {
                 .build(),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.allowedDomains()).containsExactly("repo.maven.apache.org");
     assertThat(sandbox.outsideAllowed()).isFalse();
@@ -49,7 +51,8 @@ class WorktreeSandboxNetworkTest {
             sandboxConfig().withAllowedDomains(List.of()).build(),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.allowedDomains()).isEmpty();
   }

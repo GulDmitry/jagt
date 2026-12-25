@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
+import dev.jagt.orchestrator.service.plan.StackOrder;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,7 +24,11 @@ class HandBackPlanPartsTest {
   @TempDir private Path root;
 
   private final HandBack planner =
-      new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));
+      new HandBack(
+          mock(WorktreeChanges.class),
+          mock(Rounds.class),
+          mock(ConfigService.class),
+          mock(StackOrder.class));
 
   @Test
   @Tag("scenario:acceptance-probes/a-part-naming-a-repository-the-task-lacks-or-waiting-in-a-cycle")
