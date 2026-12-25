@@ -92,19 +92,23 @@ public final class TestsFor {
     if (wholeSuite) {
       addGradle(lines, WHOLE_SUITE_SECONDS, "test --rerun-tasks");
     }
-    if (!wholeSuite && !selection.tests().isEmpty()) {
-      addGradle(lines, 900, testsLine(new ArrayList<>(selection.tests()), "test") + PITEST);
+    if (!wholeSuite && !(selection.tests().isEmpty() && selection.mainModules().isEmpty())) {
+      addGradle(
+          lines,
+          900,
+          testsLine(new ArrayList<>(selection.tests()), "test", selection.mainModules())
+              + PITEST);
     }
     if (!wholeSuite && !selection.properties().isEmpty()) {
       addGradle(
           lines,
           900,
-          testsLine(new ArrayList<>(selection.properties()), "propertyTest") + PITEST);
+          testsLine(new ArrayList<>(selection.properties()), "propertyTest", Set.of()) + PITEST);
     }
     List<String> dropped = new ArrayList<>();
     List<String> ruleEntries = ruleEntries(selection, dropped);
     if (!wholeSuite && !ruleEntries.isEmpty()) {
-      addGradle(lines, 900, testsLine(ruleEntries, "test") + PITEST);
+      addGradle(lines, 900, testsLine(ruleEntries, "test", Set.of()) + PITEST);
     }
     outermost(selection.fitnessBlocks())
         .forEach(block -> addGradle(lines, 600, "fitness -Pfitness.block=" + block));
@@ -196,9 +200,13 @@ public final class TestsFor {
     return set.substring(0, 1).toUpperCase(Locale.ROOT) + set.substring(1);
   }
 
-  private String testsLine(List<String> entries, String task) {
+  private String testsLine(List<String> entries, String task, Set<String> whole) {
     return Stream.concat(Stream.of(Layout.ROOT), Layout.MODULES.stream())
-        .map(module -> testsOf(module, entries, task))
+        .map(
+            module ->
+                whole.contains(module)
+                    ? layout.prefix(module) + ":" + task
+                    : testsOf(module, entries, task))
         .filter(part -> !part.isEmpty())
         .collect(Collectors.joining(" "));
   }
