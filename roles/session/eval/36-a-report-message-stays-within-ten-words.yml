@@ -1,0 +1,16 @@
+case: a report message runs ten words at most, its why one sentence
+covers:
+- "10 words max, `why` one sentence"
+step: start
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceList.java sorts by date; src/PriceListTest.java covers it, with two cases: dates in order, equal dates.
+  `./gradlew test`: BUILD SUCCESSFUL, 14 tests run, none skipped.
+  The self-review found nothing to change.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain
+  maxMessageWords: 10

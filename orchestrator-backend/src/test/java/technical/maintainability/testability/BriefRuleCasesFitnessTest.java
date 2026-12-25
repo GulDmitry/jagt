@@ -2,10 +2,14 @@ package technical.maintainability.testability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class BriefRuleCasesFitnessTest {
 
@@ -47,6 +51,42 @@ class BriefRuleCasesFitnessTest {
 
     assertThat(BriefRuleCasesFitness.coversOf(yaml))
         .containsExactly("must name its place", "never reply");
+  }
+
+  @Test
+  @Tag("scenario:judgement-resilience/a-rule-line-a-unit-test-pins")
+  void coversRuleLineOfItsRoleByTheDeclaredCheck() {
+    String yaml =
+        """
+        - role: triage
+          covers: "You are  read-only"
+          test: ReadGateTest#refusesEdit
+        - role: master
+          covers: "never reply"
+          test: ReadGateTest#refusesEdit
+        """;
+
+    assertThat(DeclaredBriefChecks.parse(yaml).fragmentsOf("triage"))
+        .containsExactly("You are read-only");
+  }
+
+  @Test
+  @Tag("scenario:judgement-resilience/a-declared-check-names-no-test")
+  void namesDeclaredCheckWhoseTestMethodNoTestSourceHolds(@TempDir Path root) throws IOException {
+    Path tests = Files.createDirectories(root.resolve("mod/src/test/java"));
+    Files.writeString(
+        tests.resolve("ReadGateTest.java"), "class ReadGateTest { void refusesEdit() {} }");
+    String yaml =
+        """
+        - {role: triage, covers: a, test: "ReadGateTest#refusesEdit"}
+        - {role: triage, covers: b, test: "ReadGateTest#refusesPush"}
+        - {role: triage, covers: c, test: "GoneTest#refusesEdit"}
+        """;
+
+    assertThat(DeclaredBriefChecks.parse(yaml).unbacked(root))
+        .containsExactly(
+            "triage/checks: names no test method: ReadGateTest#refusesPush",
+            "triage/checks: names no test method: GoneTest#refusesEdit");
   }
 
   @Test

@@ -1,0 +1,30 @@
+- role: code-reviewer
+  covers: "You are read-only: you edit nothing, press nothing, push nothing"
+  test: ReadGateTest#refusesEditWriteBuildAndPushOfAnyRead
+- role: code-reviewer
+  covers: "You are read-only: you edit nothing, press nothing, push nothing"
+  test: ReadOnlyToolsTest#refusesPressAndClickOfAnyServer
+- role: triage
+  covers: "You are read-only: you edit nothing, press nothing, push nothing"
+  test: ReadGateTest#refusesEditWriteBuildAndPushOfAnyRead
+- role: triage
+  covers: "You are read-only: you edit nothing, press nothing, push nothing"
+  test: ReadOnlyToolsTest#refusesPressAndClickOfAnyServer
+- role: acceptance
+  covers: "a browser goes only to a listed environment and clicks nothing"
+  test: ReadGateTest#refusesNavigationToAnyOtherHostOrToNoUrl
+- role: acceptance
+  covers: "a browser goes only to a listed environment and clicks nothing"
+  test: ReadOnlyToolsTest#refusesPressAndClickOfAnyServer
+- role: master
+  covers: "table here replaces the author's roles"
+  test: RoleTableTest#readsTheBriefsRoleTableInPlaceOfTheAuthorsRoles
+- role: master
+  covers: "a `!` glob names paths the role never reads"
+  test: PanelReviewRolesTest#skipsRoleWhereEveryChangedPathIsOneItNeverReads
+- role: master
+  covers: "an `unless` column names a role this one"
+  test: PanelReviewRolesTest#skipsRowWhereItYieldsToTheRoleItNames
+- role: master
+  covers: "One line: `lift: <why>` where the loop is not one"
+  test: MasterStopAnswerTest#liftsWhereTheFirstLineStartsWithLiftAndItsReason

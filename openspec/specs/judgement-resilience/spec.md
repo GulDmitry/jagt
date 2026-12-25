@@ -69,6 +69,11 @@ A case whose model gives no answer inside the wait SHALL fail after that one wai
 - **WHEN** `roles/master/eval/30-a-case.yml` is added
 - **THEN** `testsFor` names `roleEval -Prole=master` and `MasterCasesTest`, which counts the cases
 
+#### Scenario: A session case judges the report's message
+- **WHEN** a session case's `expect` holds `messageMatches`, `messageOmits` or `maxMessageWords`
+- **THEN** the run fails unless the message holds every `messageMatches` pattern, no `messageOmits` pattern and at most that many words
+- **AND** a `status` or `outcome` the case leaves out is not judged
+
 #### Scenario: A case's model never answers
 - **WHEN** one eval case's model call gives no answer inside the wait
 - **THEN** that case fails after its first wait, with the stall counted in its stats record
@@ -143,8 +148,10 @@ a lift or a session report is, every other kind goes to the human with no model 
 
 ### Requirement: A brief rule names the eval case that exercises it
 A rule line is a line of a role's `brief.md.dist` or `cases.md.dist` with `must`, `never`, `always` or `only`.
-A `covers:` fragment of a case under `roles/<role>/eval` SHALL name each rule line, and each fragment SHALL name a rule line of its role.
-`brief-rule-has-eval-case` counts both breaks.
+A `covers:` fragment SHALL name each rule line, and each fragment SHALL name a rule line of its role.
+A fragment sits in a case under `roles/<role>/eval` or in a row of `brief-rule-checks.yml`.
+Such a row names the unit test that pins the code enforcing the rule.
+`brief-rule-has-eval-case` counts both breaks, and a row whose test method no test source holds.
 
 #### Scenario: A rule line has no case
 - **WHEN** a rule line of a brief is named by no `covers:` fragment of its role's cases
@@ -153,6 +160,14 @@ A `covers:` fragment of a case under `roles/<role>/eval` SHALL name each rule li
 #### Scenario: A fragment names no rule
 - **WHEN** a case's `covers:` fragment is a substring of no rule line of its role after whitespace is folded
 - **THEN** `brief-rule-has-eval-case` counts the fragment
+
+#### Scenario: A rule line a unit test pins
+- **WHEN** a row of `brief-rule-checks.yml` names a role's rule fragment and an existing test method
+- **THEN** the rule line holding the fragment is covered
+
+#### Scenario: A declared check names no test
+- **WHEN** a row of `brief-rule-checks.yml` names a test method no test source holds
+- **THEN** `brief-rule-has-eval-case` counts the row
 
 ### Requirement: A brief a human edited is flagged as not covered by the evals
 Each read of the board's state SHALL compare every `roles/<id>/brief.md` with its shipped `brief.md.dist`;

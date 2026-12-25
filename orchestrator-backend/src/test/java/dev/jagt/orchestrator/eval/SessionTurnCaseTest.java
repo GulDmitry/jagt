@@ -13,6 +13,6 @@ class SessionTurnCaseTest {
     assertThat(cases)
         .filteredOn(turn -> "ship".equals(turn.step()))
         .isNotEmpty()
-        .allSatisfy(turn -> assertThat(turn.status()).isEqualTo("CI_POLLING"));
+        .allSatisfy(turn -> assertThat(turn.expect().status()).isEqualTo("CI_POLLING"));
   }
 }

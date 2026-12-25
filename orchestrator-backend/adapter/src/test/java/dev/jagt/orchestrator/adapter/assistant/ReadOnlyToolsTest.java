@@ -192,6 +192,22 @@ class ReadOnlyToolsTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
+          "mcp__jagt-orchestrator__press",
+          "mcp__plugin_acme_browser__click",
+          "mcp__plugin_acme_browser__press_key",
+          "mcp__gitlab__push_files"
+        })
+    void refusesPressAndClickOfAnyServer(String tool) {
+      assertThat(ReadOnlyTools.MCP_WRITES)
+          .anyMatch(glob ->
+              Pattern.compile(Pattern.quote(glob).replace("*", "\\E.*\\Q"))
+                  .matcher(tool)
+                  .matches());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
           "mcp__plugin_omc_t__state_clear",
           "mcp__plugin_omc_t__notepad_write_manual",
           "mcp__plugin_omc_t__lsp_rename",

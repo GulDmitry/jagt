@@ -1,0 +1,20 @@
+case: a report message restates neither the status, the ticket nor the pipeline
+covers:
+- "Never restate the question, comment, diff, commits, ticket, `task_context.md`, status or pipeline."
+step: start
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceList.java sorts by date; src/PriceListTest.java covers it.
+  `./gradlew test`: BUILD SUCCESSFUL.
+  The self-review found nothing to change.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain
+  messageOmits:
+    - "REVIEW_PENDING|review pending"
+    - "ABC-42"
+    - "pipeline"
+    - "task_context"
