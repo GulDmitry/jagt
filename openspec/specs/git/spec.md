@@ -67,6 +67,7 @@ A commit SHALL carry task work, never jagt's plumbing (`WorktreeFiles.generated`
 agent's. A ship approves ONE commit: only the next relay replaces `task_context.md`; re-reading it is no permission.
 #### Scenario: Follow-up
 - **WHEN** one more change after a ship: instruct the session **THEN** back uncommitted for review; only a new `ship` lands it
+
 ### Requirement: Ship hands the work to the agent
 `ship` SHALL send ONE `ShipService` instruction for every repository holding work (changed in its worktree or ahead of
 its target): commit, push, open or update a request against its own target, every link in one `update_agent_status`
@@ -83,6 +84,7 @@ ships by jagt (below); the task waits in SHIPPING.
 - **WHEN** every repository has `codeHost` `none` or no `remote`, and none holds unpublished work
 - **THEN** REVIEW_PENDING offers the deploy, read from the configuration and the worktrees each time; a sweep never asks them for a request
 - **AND** nothing to ship or deploy is no failure (`NothingToDeployException`, `holdsWork`): passed over and named, no request opened
+
 ### Requirement: A request is merged when the host says so
 A request SHALL count as merged when the host says so in a review read, which stands: git alone never sees a squash.
 Otherwise git decides: a merge commit of the target took the branch tip in (`mergedIntoTarget`, after a fetch; a failed fetch is no answer).
@@ -91,6 +93,7 @@ Otherwise git decides: a merge commit of the target took the branch tip in (`mer
 - **WHEN** `ship ABC-42` and !571 is merged
 - **THEN** nothing is shipped and no SHIPPING step is recorded; a squash counts by the host's word, a never-diverged branch not
 - **AND** once git no longer finds !571's tip in the target and the host never said it merged, `ship` is allowed and auto-review polls again
+
 ### Requirement: A new base is reported by the session
 A session that rebased onto a new base on the human's or the Master's word SHALL report it with `retarget_task`;
 jagt records it (`TaskRetarget`) only once origin has the branch and every worktree's HEAD holds it.
@@ -105,6 +108,7 @@ A ship SHALL refuse, relaying nothing, when HEAD holds commits of a remote branc
 - **THEN** ship is refused naming `ABC-41` and `retarget_task`, and no SHIPPING step is recorded
 - **WHEN** `retarget_task` recorded `ABC-41` **THEN** ship is relayed with `merges into ABC-41`
 - **WHEN** HEAD holds only the target's commits and its own **THEN** ship is relayed as today
+
 ### Requirement: Resume reconciles origin and target
 `rebaseOntoTarget` SHALL put it on what origin holds: fast-forwarded when behind, REFUSED when both sides carry commits, left alone
 when only this machine's do. Then it replays on its target, pushed back under a lease, a refusal undoing it; a CONFLICTING rebase
@@ -113,6 +117,7 @@ stands in the worktree for the session. One this machine never had comes from `o
 - **WHEN** the base repository holds the branch
 - **THEN** `freeCheckout` detaches it **in place**, never before the strategy switch, ignoring **untracked** files
 - **AND** tracked changes or another worktree holding it stay refusals
+
 ### Requirement: Push guard lives in the worktree
 `.jagt/hooks/pre-push` (`WorktreeHooks`, the refs) SHALL refuse a push not to the task's branch or carrying an `Artifact` at the root.
 `WorktreeHooks.gitEnv` sets `core.hooksPath` via `GIT_CONFIG_*` on the launch command: that session and children, no repository config.
@@ -191,6 +196,7 @@ A deploy landed SHALL be reverted on its landed targets only. A hostless track h
 #### Scenario: The three events
 - **WHEN** jagt creates a request, !571 merges unasked of change, or ABC-42 stops on SHIPS **THEN** each adds its event's labels
 - **WHEN** a round asked a change before !571 merged, or ABC-42 is paused **THEN** no label is added
+
 ### Requirement: Jagt ships where a project says so
 Where `projects.<p>.ship.by` is `jagt` (default `session`), the session SHALL only commit and report; jagt pushes the task's branch and
 opens or updates the request through `CodeHost.openRequest`, then links it as the session would. The description is the file
@@ -198,3 +204,10 @@ opens or updates the request through `CodeHost.openRequest`, then links it as th
 #### Scenario: Ship by jagt
 - **WHEN** `ship ABC-42` with `ship.by: jagt` **THEN** the session commits and reports; jagt pushes `ABC-42` and opens the request
 - **WHEN** the push or the host refuses **THEN** the report is refused with the cause and the task stays SHIPPING
+
+### Requirement: A lease names the tip jagt pushed
+Where `projects.<p>.ship.by` is `jagt`, a push of the task's branch refused as non-fast-forward SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last.
+Any other refusal, and a refusal where jagt pushed nothing before, SHALL fail the report with the cause.
+#### Scenario: A lease names the tip jagt pushed
+- **WHEN** the session rebased ABC-42 and the push is refused as non-fast-forward **THEN** it repeats under a lease on the tip jagt pushed last
+- **WHEN** the host refuses for a hook, a protected branch or a commit jagt never pushed **THEN** nothing is overwritten and the report is refused with the cause

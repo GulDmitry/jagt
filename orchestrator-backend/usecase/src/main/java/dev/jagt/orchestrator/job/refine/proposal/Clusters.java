@@ -83,8 +83,8 @@ public class Clusters {
     }
     List<ClassedItem> after = items.stream().filter(item -> item.at() > last.at()).toList();
     return switch (last.kind()) {
-      case PROPOSED -> Optional.empty();
-      case ACCEPTED, REMOVAL, KEPT ->
+      case PROPOSED, REMOVAL -> Optional.empty();
+      case ACCEPTED, KEPT ->
           after.isEmpty()
               ? Optional.empty()
               : due(new Cluster(key, kindOf(after), after, true, ""), requests, true);
