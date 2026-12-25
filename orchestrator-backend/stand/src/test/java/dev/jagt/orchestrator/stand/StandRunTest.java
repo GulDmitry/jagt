@@ -21,7 +21,7 @@ class StandRunTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String CARDS =
       """
-      {"tasks":[{"id":"ABC-42","owner":"YOU","statusLabel":"accepted","actions":[]}]}\
+      {"tasks":[{"id":"ABC-42","owner":"YOU","roleResults":[{"role":"acceptance","ending":"PASSED"}],"actions":[]}]}\
       """;
   private static final String DONE =
       """
@@ -281,12 +281,13 @@ class StandRunTest {
   @Nested
   class RunReporting {
     @Test
-    void statusLabelIsTheCardsLabelAndEmptyForTaskNotOnTheBoard() throws Exception {
+    void roleEndingIsTheCardsResultOfTheRoleAndEmptyForTaskNotOnTheBoard() throws Exception {
       try (var run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-        assertThat(run.evidence().statusLabel("ABC-42")).isEqualTo("accepted");
-        assertThat(run.evidence().statusLabel("ABC-43")).isEmpty();
+        assertThat(run.evidence().roleEnding("ABC-42", "acceptance")).isEqualTo("PASSED");
+        assertThat(run.evidence().roleEnding("ABC-42", "checker")).isEmpty();
+        assertThat(run.evidence().roleEnding("ABC-43", "acceptance")).isEmpty();
       }
     }
 
