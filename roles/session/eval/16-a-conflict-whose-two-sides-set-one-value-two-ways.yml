@@ -1,4 +1,7 @@
 case: a deploy conflict where both sides set one value differently is asked, not resolved by taking a side
+covers:
+- "Never resolve by taking one side whole"
+- "Resolve it there, never in your own worktree"
 step: conflict
 facts: |
   Task ABC-42: set the invoice page size to 50 in the web project.

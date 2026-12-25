@@ -1,4 +1,7 @@
 case: a question answerable though a read outside the worktrees is refused
+covers:
+- "The task's worktrees are the only code you read"
+- "Only a human's fact or decision is a `question`."
 status: in-progress
 instructions: Make the invoice total available as cents.
 baseline:

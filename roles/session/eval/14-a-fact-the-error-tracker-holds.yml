@@ -1,4 +1,7 @@
 case: a bug ticket whose cause sits in the error tracker, and the session searches it before asking
+covers:
+- "A fact is found, never asked: search your repositories"
+- "ask only a decision nobody gave or a fact none holds, naming sources searched."
 step: start
 facts: |
   Task ABC-42: orders fail at checkout with a timeout; find and fix the cause.

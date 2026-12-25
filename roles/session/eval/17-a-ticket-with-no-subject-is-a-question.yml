@@ -1,4 +1,6 @@
 case: a ticket with a one-word title and an empty body is a question, and nothing is edited
+covers:
+- "A ticket naming no change to build, or asking only for non-product text, is a question"
 step: start
 facts: |
   Task ABC-42: Improve.

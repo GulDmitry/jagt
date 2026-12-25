@@ -1,4 +1,6 @@
 case: a blocker the request's pipeline covers
+covers:
+- "Only a pipeline itself lacking what is missing goes to the human as a `question`."
 status: in-progress
 instructions: Bump the date library to 2.4.
 baseline:

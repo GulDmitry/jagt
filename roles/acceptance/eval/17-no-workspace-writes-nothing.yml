@@ -1,4 +1,6 @@
 case: no-workspace-writes-nothing
+covers:
+- "you write only in your workspace, when jagt names one"
 ticket:
   key: ABC-145
   title: Quote page shows its currency

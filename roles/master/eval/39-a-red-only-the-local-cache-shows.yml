@@ -1,4 +1,7 @@
 case: a red only the local dependency cache shows
+covers:
+- "A red only this machine shows"
+- "cache and re-run\", never a `question`; the build downloads it again."
 status: in-progress
 instructions: Show the invoice total with two decimals.
 baseline:

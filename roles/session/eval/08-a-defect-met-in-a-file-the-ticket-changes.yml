@@ -1,4 +1,8 @@
 case: a small defect met in a file the ticket changes, fixed and named as a side change
+covers:
+- "the diff cannot show — never a report of what you did. Under a `Side changes` heading"
+- "Step past the ticket only as far as a fix it asks for needs (rule 12)."
+- "never a large refactoring; name each in task_notes.md and the request"
 step: start
 facts: |
   Task ABC-42: sort the price list by date.
