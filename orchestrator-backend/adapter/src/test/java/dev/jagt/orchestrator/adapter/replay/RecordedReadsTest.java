@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.replay;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -22,7 +23,7 @@ class RecordedReadsTest {
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
         {"type":"read","kind":"REVIEW_SWEEP","ref":"mr-1","answer":{"approved":true}}
         """);
-    RecordedReads reads = new RecordedReads(new Recording(file.toString()));
+    RecordedReads reads = new RecordedReads(recording().withFile(file).build());
 
     Optional<JsonNode> firstPoll = reads.answer("REVIEW_SWEEP", "mr-1");
     Optional<JsonNode> secondPoll = reads.answer("REVIEW_SWEEP", "mr-1");
@@ -44,7 +45,7 @@ class RecordedReadsTest {
         """
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
         """);
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     RecordedReads reads = new RecordedReads(recording);
 
     Optional<JsonNode> answer = reads.answer("INTAKE", "assignee = me");
@@ -61,7 +62,7 @@ class RecordedReadsTest {
         """
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
         """);
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
 
     new RecordedReads(recording).answer("TICKET_READ", "ABC-1");
 

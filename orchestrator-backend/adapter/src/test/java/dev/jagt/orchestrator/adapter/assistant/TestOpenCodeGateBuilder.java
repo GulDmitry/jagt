@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
-import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
+import static dev.jagt.orchestrator.adapter.agent.TestHookEndpointBuilder.hookEndpoint;
+
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
@@ -25,17 +26,7 @@ public record TestOpenCodeGateBuilder(Path state) {
                     .withData(state.toString()),
                 FakeHost.machine())
             .markerPaths(),
-        new ReadOnlyTools(
-            health,
-            AssistantProperties.empty(),
-            scopes,
-            new HookEndpoint(
-                "http://127.0.0.1:8290/api/agent/session",
-                "http://127.0.0.1:8290/api/agent",
-                FakeHost.machine())),
-        new HookEndpoint(
-            "http://127.0.0.1:8290/api/agent/session",
-            "http://127.0.0.1:8290/api/agent",
-            FakeHost.machine()));
+        new ReadOnlyTools(health, AssistantProperties.empty(), scopes, hookEndpoint().build()),
+        hookEndpoint().build());
   }
 }

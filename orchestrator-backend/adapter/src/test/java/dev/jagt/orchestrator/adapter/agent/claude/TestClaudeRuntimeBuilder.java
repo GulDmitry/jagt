@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
+import static dev.jagt.orchestrator.adapter.agent.TestHookEndpointBuilder.hookEndpoint;
+import static dev.jagt.orchestrator.adapter.agent.TestMcpEndpointBuilder.mcpEndpoint;
+
 import dev.jagt.orchestrator.adapter.agent.ClaudeContext;
 import dev.jagt.orchestrator.adapter.agent.ClaudeEndpoints;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
-import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
-import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
@@ -35,11 +36,7 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
                     OrchestratorProperties.defaults().withRoot(briefRoot), FakeHost.machine())),
             properties,
             new ClaudeEndpoints(
-                new McpEndpoint("http://localhost:8290/mcp"),
-                new HookEndpoint(
-                    "http://127.0.0.1:8290/api/agent/session",
-                    "http://127.0.0.1:8290/api/agent",
-                    FakeHost.machine())),
+                mcpEndpoint().withUrl("http://localhost:8290/mcp").build(), hookEndpoint().build()),
             clock,
             FakeHost.machine());
     ClaudeFiles files = new ClaudeFiles();

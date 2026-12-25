@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.job.host;
 
+import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
 import dev.jagt.orchestrator.service.release.Releases;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,11 +27,11 @@ public class AutoUpgrade {
       Releases releases,
       ReleaseSwitch releaseSwitch,
       StateService state,
-      @Value("${orchestrator.release-feed.auto-upgrade:false}") boolean enabled) {
+      ReleaseFeedProperties feed) {
     this.releases = releases;
     this.releaseSwitch = releaseSwitch;
     this.state = state;
-    this.enabled = enabled;
+    enabled = Boolean.TRUE.equals(feed.autoUpgrade());
   }
 
   public void attempt() {

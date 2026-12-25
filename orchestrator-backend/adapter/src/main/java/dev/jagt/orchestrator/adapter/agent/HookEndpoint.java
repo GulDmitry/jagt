@@ -1,9 +1,10 @@
 package dev.jagt.orchestrator.adapter.agent;
 
+import dev.jagt.orchestrator.config.declared.EndpointProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.protocol.SessionHookReport;
 import java.nio.file.Path;
-import lombok.RequiredArgsConstructor;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,18 +14,21 @@ import org.springframework.stereotype.Component;
  * wrote into the line, not from what the vendor hands the hook.
  */
 @Component
-@RequiredArgsConstructor
 public class HookEndpoint {
 
   public static final int GATE_SECONDS = 10;
 
-  @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port}/api/agent/session}")
   private final String url;
-
-  @Value("${orchestrator.gate-url:http://127.0.0.1:${server.port}/api/agent}")
   private final String gateUrl;
-
   private final HostMachine host;
+
+  public HookEndpoint(
+      EndpointProperties endpoints, @Value("${server.port}") int port, HostMachine host) {
+    String base = "http://127.0.0.1:" + port + "/api/agent";
+    url = Objects.requireNonNullElse(endpoints.hookUrl(), base + "/session");
+    gateUrl = Objects.requireNonNullElse(endpoints.gateUrl(), base);
+    this.host = host;
+  }
 
   /**
    * Same shape, another address; the answer is a verdict, and refusing it when jagt is unreachable
