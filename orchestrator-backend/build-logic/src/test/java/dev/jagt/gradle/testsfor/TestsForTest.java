@@ -50,8 +50,63 @@ class TestsForTest {
             GRADLE
                 + "600 ./gradlew :adapter:checkstyleMain :adapter:checkstyleTest"
                 + " :adapter:pmdMain :adapter:pmdTest",
-            GRADLE + "900 ./gradlew :adapter:test --tests '*FooTest' -x pitestDiff",
+            GRADLE + "900 ./gradlew :adapter:test -x pitestDiff",
             GRADLE + "900 ./gradlew :test --tests '*PackagesTest' -x pitestDiff");
+  }
+
+  @Test
+  @Tag("scenario:engineering/a-changed-main-class-runs-the-whole-module-suite")
+  void runsTheWholeTestSuiteOfTheModuleWhenNoTestNamesTheChangedMainClass(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/core/src/main/java/c/Keeps.java", "record Keeps() {}")
+            .file(
+                "orchestrator-backend/core/src/test/java/c/TaskStateTest.java",
+                "class TaskStateTest {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/core/src/main/java/c/Keeps.java"));
+
+    assertThat(plan.lines()).contains(GRADLE + "900 ./gradlew :core:test -x pitestDiff");
+  }
+
+  @Test
+  @Tag("scenario:engineering/a-changed-main-class-runs-the-whole-module-suite")
+  void runsTheWholeTestSuiteOfEveryModuleWhoseMainClassChanges(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/core/src/main/java/c/Keeps.java", "record Keeps() {}")
+            .file("orchestrator-backend/usecase/src/main/java/u/Shelf.java", "class Shelf {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(
+            List.of(
+                "orchestrator-backend/core/src/main/java/c/Keeps.java",
+                "orchestrator-backend/usecase/src/main/java/u/Shelf.java"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :core:test :usecase:test -x pitestDiff");
+  }
+
+  @Test
+  void runsNoWholeSuiteWhenOnlyTestClassOfTheModuleChanges(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "orchestrator-backend/core/src/test/java/c/TaskStateTest.java",
+                "class TaskStateTest {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/core/src/test/java/c/TaskStateTest.java"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :core:test --tests '*TaskStateTest' -x pitestDiff");
   }
 
   @Test
@@ -86,7 +141,7 @@ class TestsForTest {
         .contains(
             GRADLE
                 + "900 ./gradlew :core:propertyTest --tests '*ReducerProperties' -x pitestDiff")
-        .noneMatch(line -> line.contains(":core:test "));
+        .noneMatch(line -> line.contains(":core:test --tests"));
   }
 
   @Test
@@ -106,7 +161,7 @@ class TestsForTest {
         .contains(
             GRADLE
                 + "900 ./gradlew :core:propertyTest --tests '*ReducerProperties' -x pitestDiff")
-        .noneMatch(line -> line.contains(":core:test "));
+        .noneMatch(line -> line.contains(":core:test --tests"));
   }
 
   @Test
@@ -123,7 +178,8 @@ class TestsForTest {
         testsFor.plan(List.of("orchestrator-backend/core/src/main/java/c/Ticket.java"));
 
     assertThat(plan.lines())
-        .contains(GRADLE + "900 ./gradlew :usecase:test --tests '*BoardTest' -x pitestDiff");
+        .contains(
+            GRADLE + "900 ./gradlew :core:test :usecase:test --tests '*BoardTest' -x pitestDiff");
   }
 
   @Test
@@ -139,7 +195,9 @@ class TestsForTest {
         testsFor.plan(List.of("orchestrator-backend/surface/src/main/java/s/Doors.java"));
 
     assertThat(plan.lines())
-        .contains(GRADLE + "900 ./gradlew :test --tests '*BoardOnTomcatTest' -x pitestDiff");
+        .contains(
+            GRADLE
+                + "900 ./gradlew :test --tests '*BoardOnTomcatTest' :surface:test -x pitestDiff");
   }
 
   @Test
@@ -398,7 +456,9 @@ class TestsForTest {
     TestsFor.Plan plan = testsFor.plan(List.of(ADAPTER + "main/java/a/Foo.java"));
 
     assertThat(plan.lines())
-        .contains(GRADLE + "900 ./gradlew :test --tests '*SeamSelectionTest' -x pitestDiff")
+        .contains(
+            GRADLE
+                + "900 ./gradlew :test --tests '*SeamSelectionTest' :adapter:test -x pitestDiff")
         .noneMatch(line -> line.contains("UnrelatedTest"));
   }
 

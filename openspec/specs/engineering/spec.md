@@ -163,6 +163,8 @@ Spotless, Checkstyle, PMD and Error Prone with NullAway SHALL cover every source
 - **WHEN** any source set breaks Error Prone or NullAway **THEN** its compile fails; `unmarked-packages` holds every package marked
 #### Scenario: A touched source set is analysed by PMD
 - **WHEN** a file of a source set changes **THEN** `testsFor` lists that source set's `pmd` task beside its Checkstyle task
+#### Scenario: A changed main class runs the whole module suite
+- **WHEN** a main class of a module changes **THEN** `testsFor` lists that module's whole `test` task, in place of its `--tests` filters
 ### Requirement: Every module keeps a coverage floor
 A module SHALL keep 80 percent line coverage, the root's floor its measured ratio.
 #### Scenario: A module falls under the floor
@@ -183,14 +185,12 @@ Every test run SHALL end in mutants on the diff, each survivor judged. The same 
 A gate no stack meets yet SHALL be listed here by what is missing, never silent, each gap once. The work closing it SHALL write the gate above.
 #### Scenario: The open gaps
 - **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit; a board JS line gets Stryker on demand, never per diff: gaps
-
 ### Requirement: A task's wait is reported by reason
 `waitReport --task=<id or alias>` SHALL print the task's wall clock, agent active time and human wait by reason, and write nothing.
 #### Scenario: A task has waits and session logs
 - **WHEN** `waitReport` runs on a task whose record holds waits **THEN** it prints each reason with its count and hours; a wait still open ends now
 - **AND** agent active time counts model gaps up to 5 min, tool calls up to 30 min once (shell calls apart), naming each missing log
 - **AND** unaccounted time is the wall clock less agent active time, human wait and downtime; it prints ids, durations and reasons only
-
 ### Requirement: A class fixed in many families fails the build
 The row `families-per-class` SHALL fail when a main class took fix commits of more defect families than its ceiling in 30 days.
 It SHALL fail too when the count fell below the ceiling.

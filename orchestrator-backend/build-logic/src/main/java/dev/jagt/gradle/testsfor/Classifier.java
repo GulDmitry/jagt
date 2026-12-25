@@ -186,6 +186,9 @@ final class Classifier {
   private void located(String path, Located at) {
     boolean main = at.set().equals(MAIN);
     selection.projects().add(at.module());
+    if (main && Layout.MODULES.contains(at.module())) {
+      selection.mainModules().add(at.module());
+    }
     if (main) {
       testsNaming(at.module(), TOMCAT);
     } else if (!at.set().equals("test") && repo.exists(layout.setDirectory(at))) {
