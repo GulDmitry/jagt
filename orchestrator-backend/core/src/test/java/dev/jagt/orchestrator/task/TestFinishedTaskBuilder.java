@@ -29,6 +29,7 @@ public record TestFinishedTaskBuilder(
             null,
             null,
             Map.of()),
-        List.of());
+        List.of(),
+        FinishedTask.Stamp.none());
   }
 }

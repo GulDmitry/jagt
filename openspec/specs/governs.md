@@ -108,12 +108,15 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | principles | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/observe/*` |
 | project-setup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/project/*` |
 | project-setup | `roles/master/**` |
+| protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/plan/PlanFiles.java` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/read/*` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/*` |
 | protocol | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/ReportSections.java` |
 | protocol | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/ReportTemplates.java` |
 | readiness | `contracts/openapi.yaml` |
+| refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/done/BriefStamps.java` |
+| refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/role/brief/RoleBriefs.java` |
 | refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/refine/**` |
 | refine | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/SettingsYaml.java` |
 | refine | `roles/refine/**` |

@@ -1,9 +1,13 @@
 package dev.jagt.orchestrator.command.stats;
 
 import dev.jagt.orchestrator.service.task.FinishedTasks;
+import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.usage.DeliveryFigures;
 import dev.jagt.orchestrator.task.usage.DeliveryStage;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,7 +22,8 @@ public class DeliveryRenderer {
   private final FinishedTasks finished;
 
   String render() {
-    DeliveryFigures delivery = DeliveryFigures.over(finished.all());
+    List<FinishedTask> records = finished.all();
+    DeliveryFigures delivery = DeliveryFigures.over(records);
     StringBuilder out =
         new StringBuilder(
             "delivery — time to market of finished tasks: from a task's first step to its first"
@@ -50,7 +55,28 @@ public class DeliveryRenderer {
                 delivery.rounds(),
                 "rounds out for review"))
         .append(stops(delivery))
+        .append(versions(records))
         .toString();
+  }
+
+  private static String versions(List<FinishedTask> records) {
+    Map<String, List<FinishedTask>> byVersion =
+        records.stream()
+            .filter(FinishedTask::judged)
+            .collect(
+                Collectors.groupingBy(
+                    task -> task.stamp().judgedUnder(), TreeMap::new, Collectors.toList()));
+    StringBuilder lines = new StringBuilder();
+    byVersion.forEach((version, tasks) ->
+        lines.append(
+            "%s: %d judged, %d passed, %d passed then reverted, %d failed then deployed%n"
+                .formatted(
+                    version,
+                    tasks.size(),
+                    tasks.stream().filter(FinishedTask::passed).count(),
+                    tasks.stream().filter(FinishedTask::passedThenReverted).count(),
+                    tasks.stream().filter(FinishedTask::failedThenDeployed).count())));
+    return byVersion.isEmpty() ? "" : "verdicts by version:\n" + lines;
   }
 
   private static String share(String label, int part, int whole, String of) {

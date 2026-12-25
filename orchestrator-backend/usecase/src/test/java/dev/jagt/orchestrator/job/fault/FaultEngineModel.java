@@ -44,7 +44,8 @@ final class FaultEngineModel {
                         ports.getCapabilities().getRetirement(),
                         ports.getCapabilities().getFinished(),
                         ports.getCapabilities().getArtifacts(),
-                        ports.getCapabilities().getFolders())),
+                        ports.getCapabilities().getFolders(),
+                        ports.getCapabilities().getStamps())),
                 ports
                     .getVerbs()
                     .build(state, config, stops, ports.getCapabilities().getSweep())
