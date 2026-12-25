@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class HeadlessClaudeOwnJobTest {
@@ -80,6 +81,7 @@ class HeadlessClaudeOwnJobTest {
   }
 
   @Test
+  @Tag("scenario:unpriced-cost/a-custom-job-is-run")
   void booksTheCallUnderTheCustomJobKind() {
     runner.answering(
         new Processes.Result(
