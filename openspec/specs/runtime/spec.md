@@ -123,12 +123,13 @@ After a compaction the start SHALL be answered with the task key, branch, title,
 - **AND** every other report is answered empty
 ### Requirement: jagt reaps a worktree's processes
 A session's language servers outlive its CLI. jagt SHALL reap every process whose cwd is in the worktree, and its descendants
-(`LsofWorktreeProcesses.reap`), on `done` and when `SessionEndings.endIfIdle` ends a session: last sign past the cache lifetime, status not watched or
-report `WAIT`, no open question, no draft. An idle end SHALL reap the worktree of every repository of the task.
+(`LsofWorktreeProcesses.reap`), on `done` and when `SessionEndings.endIfIdle` ends an idle session.
 `orchestrator.claude.disabledPlugins` SHALL write `enabledPlugins: {"<name>": false}` into worktree settings, default empty.
 #### Scenario: A session ends, works on or is relayed
 - **WHEN** `done` runs **THEN** every process whose cwd is in the worktree is killed
-- **WHEN** a REVIEW_PENDING session last signed past the cache lifetime **THEN** its window closes, its processes are reaped and no alarm shows
+- **WHEN** a REVIEW_PENDING session last signed past the cache lifetime, with its status not watched or its report `WAIT`
+- **AND** it has no open question and no draft
+- **THEN** its window closes, its processes are reaped and no alarm shows
 - **WHEN** an idle session of a task in two repositories ends **THEN** the processes of both worktrees are reaped
 - **WHEN** a session is IN_PROGRESS without a `WAIT` report, is within the cache lifetime, has an open question or a draft **THEN** it runs on
 - **WHEN** a relay reaches a task whose session was ended **THEN** a fresh session starts from `task_notes.md`
@@ -159,3 +160,18 @@ below the pending instruction.
 - **THEN** the `Next:` step of the notes is relayed on the running or re-entered session, the context file now holding it
 - **WHEN** the next silent turn finds the same `Next:` step as the last relay **THEN** nothing is sent
 - **WHEN** the notes hold no `Next:` line **THEN** the restart is the fresh session it was
+### Requirement: A child process starts with one environment
+`StartEnvironment` SHALL build every child process jagt starts: its directory and the same directory as its PWD, and the variables it
+drops and adds. No other main class SHALL build a process or read or write its environment; jagt's own
+environment SHALL be read through `HostMachine` (`env-read-owner`, `env-write-owner`, `process-builder-owner`).
+#### Scenario: A command runs in a worktree
+- **WHEN** a command runs in ABC-42's worktree
+- **THEN** the child's working directory and its PWD are that worktree
+#### Scenario: A start drops and adds variables
+- **WHEN** a start drops every variable whose name begins `CLAUDE` and adds `TMUX_TMPDIR`
+- **THEN** the child sees no `CLAUDE*` variable and sees `TMUX_TMPDIR` as added
+#### Scenario: A class builds a process itself
+- **WHEN** a main class other than `StartEnvironment` calls `new ProcessBuilder` or `ProcessBuilder.environment`
+- **THEN** `process-builder-owner` or `env-write-owner` fails naming it
+- **WHEN** a main class other than `SystemHost`, `Executables`, `ProcessInputs` and `GuardsGateTask` calls `System.getenv`
+- **THEN** `env-read-owner` fails naming it

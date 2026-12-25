@@ -5,7 +5,7 @@ paths:
   - "**/dev/jagt/orchestrator/adapter/PlatformCheck.java"
   - "**/dev/jagt/orchestrator/adapter/DetectedPlatform.java"
   - "**/dev/jagt/orchestrator/adapter/channel/DesktopNotifier.java"
-  - "**/dev/jagt/orchestrator/adapter/worktree/DockerComposeContainers.java"
+  - "**/dev/jagt/orchestrator/adapter/worktree/compose/DockerComposeContainers.java"
   - "**/dev/jagt/orchestrator/port/terminal/**"
   - "**/dev/jagt/orchestrator/port/host/**"
 ---

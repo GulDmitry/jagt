@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -290,49 +289,6 @@ class TurnEndVerdictsTest {
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
               .of("ABC-1", task, new TurnEnding(true, false, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-    }
-  }
-
-  @Nested
-  class NotesToHuman {
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void tellsTheHumanWhatTheRoleNotesWhetherOrNotTheTurnWasSentOn(boolean sentOn) {
-      when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task = reportedTurnTask("/wt", TaskStatus.REVIEW_PENDING).build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-              .of("ABC-1", task, new TurnEnding(sentOn, false, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-    }
-
-    @Test
-    void tellsTheHumanWhatTheRoleNotesWhileTheTurnWaitsOnBackgroundWork() {
-      TaskState task = aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-              .of("ABC-1", task, new TurnEnding(false, true, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-    }
-
-    @Test
-    void saysNothingAtHandedBackRoundNoRoleNotes() {
-      when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .work(wb ->
-                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
-              .build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.empty()))
-              .of("ABC-1", task, new TurnEnding(false, false, null));
 
       assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
     }

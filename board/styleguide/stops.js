@@ -114,7 +114,7 @@ const STOPS = [
     "BUDGET",
     "GUARD",
     "task budget spent",
-    "Raise usageLimits.perTask in jagt.yml and restart jagt: a lift under the same limit stops it again",
+    "Raise the limit the evidence names in jagt.yml and restart jagt, or close the task: a lift under the same limit stops it again",
   ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];

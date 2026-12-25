@@ -56,7 +56,7 @@ class DesignRuleChecksFitnessTest {
   void aWrappedBulletTakesItsMarkerFromItsContinuationLine() {
     String doc = "- a long rule that wraps\n  onto a second line <!-- check: card-edge-3px -->\n";
 
-    assertThat(DesignRuleChecksFitness.blocks(doc.lines().toList())).hasSize(1);
+    assertThat(DesignBlocks.blocks(doc.lines().toList())).hasSize(1);
     assertThat(DesignRuleChecksFitness.findings("d.md", doc, KNOWN::contains)).isEmpty();
   }
 
@@ -64,7 +64,7 @@ class DesignRuleChecksFitnessTest {
   void starNamesEveryCheckOfPrefix() {
     String doc = "- a mark <!-- check: card-*, nope-* -->\n";
 
-    assertThat(DesignRuleChecksFitness.findings("d.md", doc, id -> id.equals("card-*")))
+    assertThat(DesignRuleChecksFitness.findings("d.md", doc, "card-*"::equals))
         .singleElement()
         .asString()
         .startsWith("check 'nope-*' not found");
@@ -81,7 +81,7 @@ class DesignRuleChecksFitnessTest {
   void tableTakesItsMarkerFromWrappedCommentAfterItsLastRow() {
     String doc = "| a |\n|---|\n| 1 |\n<!-- check: card-edge-3px,\nBoardStyleguideTest -->\n";
 
-    assertThat(DesignRuleChecksFitness.blocks(doc.lines().toList())).hasSize(1);
+    assertThat(DesignBlocks.blocks(doc.lines().toList())).hasSize(1);
     assertThat(DesignRuleChecksFitness.findings("d.md", doc, KNOWN::contains)).isEmpty();
   }
 
@@ -89,6 +89,6 @@ class DesignRuleChecksFitnessTest {
   void headingsAndTheNavigationLineAreNoRules() {
     String doc = "# Title\n\n[← back](x.md) · [next](y.md)\n\n## Section\n";
 
-    assertThat(DesignRuleChecksFitness.blocks(doc.lines().toList())).isEqualTo(List.of());
+    assertThat(DesignBlocks.blocks(doc.lines().toList())).isEqualTo(List.of());
   }
 }

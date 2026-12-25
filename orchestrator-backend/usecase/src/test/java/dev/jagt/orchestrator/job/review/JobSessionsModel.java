@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.CarriedBlock;
+import dev.jagt.orchestrator.service.ContextAdditions;
 import dev.jagt.orchestrator.service.DraftReads;
 import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.service.RelayDelivery;
@@ -64,9 +65,9 @@ record JobSessionsModel(
                 base.config(),
                 new FakeClock());
     SessionNudges nudges = new SessionNudges(state, windows, activity, drafts, starts);
+    RelayDelivery delivery = new RelayDelivery(windows, activity, drafts, starts, nudges);
     SessionRelay sessionRelay =
-        new SessionRelay(
-            state, windows, starts, new RelayDelivery(windows, activity, drafts, starts, nudges));
+        new SessionRelay(state, starts, delivery, new ContextAdditions(windows, delivery));
     SessionKeyboard keyboard =
         new SessionKeyboard(fakes.getInput(), base.runtime(), roles, windows, drafts);
     SessionTyping typing = new SessionTyping(state, activity, keyboard, sessionRelay);

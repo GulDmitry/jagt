@@ -67,7 +67,7 @@ class SpecEditCommitsTest {
   }
 
   @Nested
-  class PurposeOnlyEdits {
+  class PurposeOrBlankLineOnlyEdits {
     @Test
     void holdsWhereOnlyThePurposeLineDiffers() {
       String before =
@@ -75,7 +75,16 @@ class SpecEditCommitsTest {
       String after =
           "# a\n\n## Purpose\nNew line.\n\n## Requirements\n\n### Requirement: A\nText.\n";
 
-      assertThat(SpecEditCommits.onlyPurposeDiffers(before, after)).isTrue();
+      assertThat(SpecEditCommits.onlyPurposeOrBlankLinesDiffer(before, after)).isTrue();
+    }
+
+    @Test
+    void holdsWhereOnlyBlankLinesDiffer() {
+      String before =
+          "# a\n\n## Purpose\nLine.\n\n## Requirements\n\n### Requirement: A\nText.\n\n";
+      String after = "# a\n\n## Purpose\nLine.\n\n## Requirements\n### Requirement: A\nText.\n";
+
+      assertThat(SpecEditCommits.onlyPurposeOrBlankLinesDiffer(before, after)).isTrue();
     }
 
     @Test
@@ -85,7 +94,7 @@ class SpecEditCommitsTest {
       String after =
           "# a\n\n## Purpose\nNew line.\n\n## Requirements\n\n### Requirement: A\nMore.\n";
 
-      assertThat(SpecEditCommits.onlyPurposeDiffers(before, after)).isFalse();
+      assertThat(SpecEditCommits.onlyPurposeOrBlankLinesDiffer(before, after)).isFalse();
     }
 
     @Test
@@ -93,7 +102,7 @@ class SpecEditCommitsTest {
       String after =
           "# a\n\n## Purpose\nNew line.\n\n## Requirements\n\n### Requirement: A\nText.\n";
 
-      assertThat(SpecEditCommits.onlyPurposeDiffers("", after)).isFalse();
+      assertThat(SpecEditCommits.onlyPurposeOrBlankLinesDiffer("", after)).isFalse();
     }
 
     @Test
@@ -101,7 +110,7 @@ class SpecEditCommitsTest {
       String before =
           "# a\n\n## Purpose\nOld line.\n\n## Requirements\n\n### Requirement: A\nText.\n";
 
-      assertThat(SpecEditCommits.onlyPurposeDiffers(before, "")).isFalse();
+      assertThat(SpecEditCommits.onlyPurposeOrBlankLinesDiffer(before, "")).isFalse();
     }
   }
 }

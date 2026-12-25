@@ -153,6 +153,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/macos/*` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/terminal/*` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/worktree/*` |
+| runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/worktree/compose/*` |
 | runtime | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/agent/*` |
 | runtime | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/host/*` |
 | runtime | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/session/*` |
@@ -198,6 +199,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/journal/*` |
 | task-start | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/view/*` |
 | task-start | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/*` |
+| task-start | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/pending/*` |
 | task-start | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/plan/*` |
 | task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/review/*` |
 | task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/StopReason.java` |

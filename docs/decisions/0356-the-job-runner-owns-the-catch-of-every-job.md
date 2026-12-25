@@ -1,4 +1,4 @@
-# 0355 — The job runner owns the catch of every job
+# 0356 — The job runner owns the catch of every job
 
 [← decisions](README.md) · rule: [`unattended-work`](../../openspec/specs/unattended-work/spec.md) ·
 on [0263](0263-a-job-reports-a-failure-it-handled-through-jobfaults.md), [0250](0250-a-catch-names-its-failure-and-reports-it.md),

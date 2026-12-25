@@ -16,6 +16,8 @@ public final class SpecEditCommits {
   private static final String ARCHIVED = "openspec/changes/archive/";
   private static final Pattern PURPOSE = Pattern.compile("(?ms)^## Purpose[ \\t]*$.*?(?=^## )");
 
+  private static final Pattern BLANK_LINES = Pattern.compile("(?m)^[ \\t]*\\R");
+
   private SpecEditCommits() {}
 
   public static List<String> defects() {
@@ -49,14 +51,16 @@ public final class SpecEditCommits {
         .toList();
   }
 
-  static boolean onlyPurposeDiffers(String before, String after) {
-    return !before.isEmpty()
-        && !after.isEmpty()
-        && PURPOSE.matcher(before).replaceFirst("").equals(PURPOSE.matcher(after).replaceFirst(""));
+  static boolean onlyPurposeOrBlankLinesDiffer(String before, String after) {
+    return !before.isEmpty() && !after.isEmpty() && comparable(before).equals(comparable(after));
+  }
+
+  private static String comparable(String spec) {
+    return BLANK_LINES.matcher(PURPOSE.matcher(spec).replaceFirst("")).replaceAll("");
   }
 
   private static boolean purposeOnly(String sha, String file) {
-    return onlyPurposeDiffers(contentAt(sha + "^", file), contentAt(sha, file));
+    return onlyPurposeOrBlankLinesDiffer(contentAt(sha + "^", file), contentAt(sha, file));
   }
 
   private static String contentAt(String revision, String file) {

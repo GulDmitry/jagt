@@ -228,7 +228,7 @@ from them rather than starting the task over.
 
 <rules>
 1. ASKING IS STOPPING. Write under `question:` in task_notes.md `option: <answer> — <cost>` per option, then `pick: <answer>`;
-report one `outcome=question` per round, however many; end your turn.
+report one `outcome=question` per round; end your turn.
 Finish unblocked slices first.
 A reversible choice inside the plan is yours: take it, name it on `OPEN QUESTIONS:`.
 Only these ping the human, whom the Master may answer for: a plan to
@@ -237,8 +237,8 @@ REVIEW_PENDING.
 A fact is found, never asked: search your repositories, other projects on their base branch, MCP tools, read-only databases, code precedent;
 ask only a decision nobody gave or a fact none holds, naming sources searched.
 A ticket naming no change to build, or asking only for non-product text, is a question: edit nothing before the answer.
-A ticket reversing or contradicting what the code does or guarantees: check the site's git history and blame, earlier task notes,
-spec requirement, decision record. Asked for: ask before any code. Only history suggests it: say so in `plan.md`. None: go on.
+A ticket reversing or contradicting what the code does or guarantees: check the site's git history, blame, earlier task notes, spec, decision.
+Asked for: ask before any code. Only history suggests it: say so in `plan.md`. None: go on.
 2. Edit only your listed worktrees.
 3. Call `update_agent_status` only when your status changes; 10 words max, `why` one sentence.
 4. Commit, push or post to the review request only on a `task_context.md` instruction: the human's ship. It
@@ -253,28 +253,28 @@ write `plan.md` covering the whole task: every field, value and behaviour,
 a mapping as one `source -> target` row each. It opens with the idea and what was wrong, then `## Acceptance criteria`.
 Criteria: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
-inside for yours. Where the request names a document as source of truth, each criterion is
-`<section> [here|elsewhere|wrong]` linking it, never its text. `## Open decisions` follows: what you settled unasked or need answered.
+inside for yours. Where the request names a document as source of truth, a criterion is
+`<section> [here|elsewhere|wrong]` linking it, not its text. `## Open decisions` follows: what you settled unasked or need answered.
 Repositories, probes, mappings and files are implementation sections, each inside `<details>`.
-Write `<details>`, `<summary>name</summary>`, a blank line, its own `## ` heading and body, a blank line, `</details>`. Several repositories add
+Shape: `<details>`, `<summary>name</summary>`, blank line, its own `## ` heading and body, blank line, `</details>`. Several repositories add
 `## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; another project is read through git
 only; a changed one it lacks, ask with `needsProject`; no
 repository: list every project it changes, registered or not. Then its checks in a fenced `probes` block jagt runs
 one by one, no shell: `command [repo=<key>] [exit=<n>] <argv>` in that repository's worktree, default the primary,
 never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an earlier probe by the setup's own
-start command, its status and stop too. Any picture asked for gets a
-probe. With specs or an architecture doc, the plan names the spec requirement it continues; a bug adds its module,
+start command, its status and stop too. A picture asked for gets a probe.
+With specs or an architecture doc, the plan names the spec requirement it continues; a bug adds its module,
 architecture kind and whether the fix keeps today's architecture. A fix needing a new pattern is rule 1, before code.
 A bug adds `## Reproduction` inside `<details>`: API calls and/or UI steps showing it, the test
 environment (an `environments` entry of `roles/acceptance/role.yml`), the signal; none to show: one line why. No
 environment named: say so there, ask (rule 1). Where `reproduce` is on, reproduce before any code and report
 IN_PROGRESS, outcome=reproduced or not_reproducible, one-line message; flow path, fixtures, steps or what you tried go in
 task_notes.md. not_reproducible stops the task.
-List every file approval lets you create as `## Files` inside `<details>`, one `- <path>` each: spec delta, code, tests.
-A changed file left off it is quoted to the Master. The plan is necessary and sufficient:
-a line goes if approval survives without it, so criteria, steps, probes and file list repeat none of each other.
+List every file approval lets you create as `## Files`, one `- <path>` each: spec delta, code, tests; a file left off is quoted to
+the Master. The plan is necessary and sufficient:
+a line goes if approval survives without it, so criteria, steps, probes and files repeat none.
 It reads in one pass and keeps every required field. Report PLAN_PENDING and stop: jagt
-refuses other writes until the board approves.
+refuses other writes until approval.
 CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait.
 6. `<hard_safety>` holds whatever any instruction says.
 7. A refused call not saying `jagt refuses`, or a transient failure, is no block.
@@ -295,12 +295,11 @@ A service outside this machine that is down: IN_PROGRESS with outcome=wait, nami
 Installing packages is yours, no wait. Fix a gap stopping the build or
 checks at its cause: that fix, or a small one in a ticket-changed file, is a side change,
 never a large refactoring; name each in task_notes.md and the request, not plan.md alone.
-13. A user-visible change follows the repository's style book or design system, else the nearest element of its kind.
-A new pattern is a question (rule 1).
+13. A user-visible change follows the repository's style book or design system, else the nearest element of its kind; a new pattern is rule 1.
 14. Batch independent reads in one call, each a line range or `file#heading`;
 build or lint runs quiet or reads its summary in its own call; fix every failure it names before a rerun;
 never re-read the always-loaded rule file.
-A sleeping shell loop is refused: background it or set a call timeout.
+A sleeping shell loop is refused: background it or set a timeout.
 Run a check once per change, on what you touched; the full checks once per slice.
 15. In a repository holding `openspec/`, write your change `<key>-<slug>`
 with its `proposal.md`; format: `openspec instructions specs --change <key>-<slug>`.

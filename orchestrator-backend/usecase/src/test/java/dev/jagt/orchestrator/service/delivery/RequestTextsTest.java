@@ -41,6 +41,7 @@ class RequestTextsTest {
 
   @Test
   @Tag("scenario:git/ship-by-jagt")
+  @Tag("scenario:git/the-description-is-the-project-s-template")
   void fillsTheKeyTheTitleAndTheBranchIntoTheProjectsTemplate() throws IOException {
     Files.writeString(worktree.resolve("request.md"), "{key}: {title} ({branch})");
     when(configService.project("proj"))
@@ -55,6 +56,7 @@ class RequestTextsTest {
   @NullSource
   @ValueSource(strings = {"missing.md", "../outside.md"})
   @Tag("scenario:git/ship-by-jagt")
+  @Tag("scenario:git/the-description-is-the-project-s-template")
   void describesTheRequestByItsTitleAloneWhereTheTemplateCannotBeUsed(String template) {
     when(configService.project("proj"))
         .thenReturn(projectConfig().withShip(new ShipConfig("jagt", template)).build());

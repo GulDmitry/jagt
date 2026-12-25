@@ -1,11 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.usage.ModelTier;
-import java.nio.file.Path;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,13 +11,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SessionRelay {
 
-  private static final String UNDER =
-      "\n\n--- added by jagt; the instruction above still stands ---\n\n";
-
   private final StateService stateService;
-  private final AgentWindows windows;
   private final FreshStarts freshStarts;
   private final RelayDelivery delivery;
+  private final ContextAdditions additions;
 
   private TaskState requireTask(String taskId) {
     return stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
@@ -61,37 +55,20 @@ public class SessionRelay {
     if (freshStarts.questionOpen(id)) {
       return false;
     }
-    writeUnder(id, task, addition);
+    additions.write(id, task, addition);
     return freshStarts.startFresh(id, task, reason.cause(), null);
   }
 
   String under(String taskId, String addition, FreshReason reason) {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
-    writeUnder(id, task, addition);
+    additions.write(id, task, addition);
     return delivery.reach(id, task, reason);
   }
 
   private String relay(String rawTaskId, String instructions, FreshReason reason) {
     String taskId = stateService.canonicalTaskId(rawTaskId);
     return delivery.relay(taskId, requireTask(taskId), instructions, reason);
-  }
-
-  private void writeUnder(String id, TaskState task, String addition) {
-    synchronized (windows.contextLock(id)) {
-      delivery.write(id, task, instructionsUnder(task, addition));
-    }
-  }
-
-  private String instructionsUnder(TaskState task, String addition) {
-    Path contextFile =
-        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
-    String standing =
-        FileIo.read(contextFile)
-            .map(CarriedBlock::without)
-            .map(held -> held.contains(UNDER) ? held.substring(0, held.indexOf(UNDER)) : held)
-            .orElse("");
-    return standing.isBlank() ? addition : standing + UNDER + addition;
   }
 
   /**
