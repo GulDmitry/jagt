@@ -91,6 +91,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/session/*` |
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/read/*` |
 | judgement-resilience | `roles/code-reviewer/eval/**` |
+| judgement-resilience | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/role/folder/EditedBriefChips.java` |
 | judgement-resilience | `roles/master/brief.md.dist` |
 | judgement-resilience | `roles/master/eval/**` |
 | judgement-resilience | `roles/session/brief.md.dist` |
