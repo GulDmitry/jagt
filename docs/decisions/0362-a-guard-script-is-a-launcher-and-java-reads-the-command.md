@@ -26,7 +26,7 @@ Reviewer agreement pending
   writes, `tree` places a file and lists the tracked files, `check` holds one class per guard. It depends on no other module.
 - **One `bash-call` event answers a Bash call in one JVM**: every Bash guard judges it, every refusal is reported, one per line,
   under 300 ms. Each guard keeps its own script for a call that needs it alone. `no-shell-write-to-tracked` joins them.
-- **`GitTracked` alone starts `git`** (`git ls-files -z --literal-pathspecs`), **`Invocation` alone names `setsid`**: the module has
+- **`GitTracked` alone starts `git`** (`ls-files`, `check-ignore`, `rev-parse --show-prefix`), **`Invocation` alone names `setsid`**: the module has
   no jagt port to spawn through and parses contributor shell, so its wrapper words list that program.
 - **Fitness row `guard-uses-reader`** at 0: no line of a guard script matches a command with `grep`, `sed`, `awk`, `perl`, `tr` or `cut`.
 - **`run.sh` runs `guard/build`**, this tree's or the main checkout's; unbuilt, it exits 1 naming `./gradlew -q :guard:classes`.
@@ -37,7 +37,7 @@ Reviewer agreement pending
 |-----|-------|--------------|
 | `spawn-owner` | `ChildProcesses` | the owner that spawns and reaps every child |
 | `spawn-owner` | `Git` | `build-logic`'s own process call, outside the application |
-| `spawn-owner` | `GitTracked` | the guard module's one `git ls-files` read, outside the application |
+| `spawn-owner` | `GitTracked` | the guard module's git reads of what is tracked or ignored, outside the application |
 | `edge-names` | `Invocation` | the guard module parses contributor shell by design: its wrapper words name `setsid` |
 
 ## Rejected

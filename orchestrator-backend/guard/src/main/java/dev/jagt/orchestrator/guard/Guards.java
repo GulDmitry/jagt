@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.guard.check.ReadFirst;
 import dev.jagt.orchestrator.guard.check.ReviewerReadOnly;
 import dev.jagt.orchestrator.guard.tree.GitTracked;
 import dev.jagt.orchestrator.guard.tree.ReadIndex;
+import dev.jagt.orchestrator.guard.tree.TrackedTarget;
 import dev.jagt.orchestrator.guard.tree.TreeResolver;
 import java.nio.file.Path;
 import java.util.List;
@@ -46,7 +47,8 @@ public final class Guards {
   }
 
   private CommandCheck noShellWriteToTracked() {
-    return new NoShellWriteToTracked(new GitTracked(workingDirectory));
+    return new NoShellWriteToTracked(
+        new TrackedTarget(workingDirectory, new GitTracked(workingDirectory)));
   }
 
   private CommandCheck bashCall(List<String> arguments) {

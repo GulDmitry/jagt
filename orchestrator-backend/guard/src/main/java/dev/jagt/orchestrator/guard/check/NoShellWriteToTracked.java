@@ -4,8 +4,9 @@ import dev.jagt.orchestrator.guard.write.ShellWrites;
 import java.util.function.Predicate;
 
 /**
- * Refuses a Bash call that writes a file the repository tracks: Edit and Write are the writers, so
- * the read-first guard sees the change. An untracked target passes.
+ * Refuses a Bash call that writes a file the repository tracks or creates one beside tracked files:
+ * Edit and Write are the writers, so the read-first guard sees the change. The predicate says which
+ * targets count.
  */
 public final class NoShellWriteToTracked implements CommandCheck {
 
@@ -29,7 +30,7 @@ public final class NoShellWriteToTracked implements CommandCheck {
     return Verdict.refuse(
         "Refused: `"
             + target
-            + "` is a tracked file; change it with Edit or Write, never through the shell"
-            + " (the read-first guard sees only those).");
+            + "` is a tracked file or lies in a folder of tracked files; create or change it with"
+            + " Edit or Write, never through the shell (the read-first guard sees only those).");
   }
 }
