@@ -160,6 +160,8 @@
   [hand-back](../openspec/specs/spec-changes/spec.md#requirement-a-hand-back-carries-a-valid-change) ·
   [ship](../openspec/specs/spec-changes/spec.md#requirement-a-ship-folds-the-change-into-the-specs)
 - **Engineering gates** — Each gate: [spec](../openspec/specs/engineering/spec.md), [practices](practices.md), [stand](features/stand-engines.md).
+- **Targeted tests derived from the build** — `testsFor` lists no path kind: modules, source sets and the tests a path reaches come from the
+  build files and the tests' own literals. [spec](../openspec/specs/test-selection/spec.md)
 - **Fitness functions in one file** — `fitness.yml` declares each in a reserved tree and each module's exposed packages; task `fitness` runs all,
   `fitnessRaises` fails a loosened row without a new `decision:`. [spec](../openspec/specs/fitness/spec.md) · [kinds](../ARCHITECTURE.md#the-kinds)
 

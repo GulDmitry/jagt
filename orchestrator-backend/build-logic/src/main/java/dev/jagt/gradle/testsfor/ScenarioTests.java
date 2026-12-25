@@ -3,17 +3,19 @@ package dev.jagt.gradle.testsfor;
 import dev.jagt.gradle.testsfor.Layout.Located;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 final class ScenarioTests {
-
-  private static final List<String> MARKED = List.of(".java", ".js", ".bats", ".yml");
 
   private final Repo repo;
   private final Layout layout;
   private final Selection selection;
+  private final BuildChanges builds;
+  private final ScenarioMarks marks;
 
-  ScenarioTests(Repo repo, Layout layout, Selection selection) {
+  ScenarioTests(
+      Repo repo, Layout layout, Selection selection, BuildChanges builds, ScenarioMarks marks) {
+    this.builds = builds;
+    this.marks = marks;
     this.repo = repo;
     this.layout = layout;
     this.selection = selection;
@@ -28,20 +30,12 @@ final class ScenarioTests {
     if (ids.isEmpty()) {
       return;
     }
-    Pattern marker =
-        Pattern.compile(
-            "scenario:\\s*\"?(?:"
-                + String.join("|", ids.stream().map(Pattern::quote).toList())
-                + ")(?![a-z0-9-])");
-    List<String> directories = List.of(layout.backend(), "board", "scripts", "roles", "harness");
-    repo.filesWhoseText(text -> marker.matcher(text).find(), directories).stream()
-        .filter(file -> MARKED.stream().anyMatch(file::endsWith))
-        .forEach(this::run);
+    ids.stream().flatMap(id -> marks.filesNaming(id).stream()).forEach(this::run);
   }
 
   private void run(String file) {
     if (file.endsWith(".js")) {
-      selection.need(Selection.Need.BOARD);
+      builds.take(file);
     } else if (file.endsWith(".bats")) {
       selection.shellTests().add(file);
     } else if (file.endsWith(".yml")) {

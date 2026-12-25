@@ -1,0 +1,181 @@
+package dev.jagt.gradle.testsfor;
+
+import dev.jagt.gradle.exec.Git;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.PathMatcher;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class RealRepoModel {
+
+  private static final Path BACKEND = Path.of("..").toAbsolutePath().normalize();
+  private static final Path TOP = BACKEND.getParent();
+  private static final Pattern PACKAGE = Pattern.compile("(?m)^package\\s+([\\w.]+);");
+  private static final Pattern IMPORT =
+      Pattern.compile("(?m)^import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?;");
+  private static final Pattern MAIN_FILE =
+      Pattern.compile("(.*)/src/main/java/.+/(\\w+)\\.java");
+  private static final Pattern TEST_FILE =
+      Pattern.compile("(.*)/src/test/java/.+/(\\w+)\\.java");
+
+  private RealRepoModel() {}
+
+  static List<String> unreachedPaths() {
+    List<PathMatcher> exempt =
+        exemptions().stream()
+            .map(glob -> FileSystems.getDefault().getPathMatcher("glob:" + glob))
+            .toList();
+    List<String> tracked =
+        new Git(TOP)
+            .lines("ls-files").stream()
+                .filter(file -> Files.isRegularFile(TOP.resolve(file)))
+                .filter(file -> exempt.stream().noneMatch(m -> m.matches(Path.of(file))))
+                .toList();
+    return TestsFor.in(BACKEND).plan(tracked).unreached();
+  }
+
+  static List<String> testsLeftOutWhenTheClassTheyImportChanges() {
+    List<String> files =
+        new Git(TOP).lines("ls-files", "--", "*.java").stream()
+            .filter(file -> Files.isRegularFile(TOP.resolve(file)))
+            .toList();
+    List<Suite> suites = suitesIn(files);
+    Map<String, List<Suite>> importing = new HashMap<>();
+    Map<String, List<Suite>> samePackage = new HashMap<>();
+    for (Suite suite : suites) {
+      IMPORT
+          .matcher(suite.text())
+          .results()
+          .forEach(
+              found ->
+                  importing.computeIfAbsent(found.group(1), _ -> new ArrayList<>()).add(suite));
+      samePackage.computeIfAbsent(packageOf(suite.text()), _ -> new ArrayList<>()).add(suite);
+    }
+    TestsFor testsFor = TestsFor.in(BACKEND);
+    List<String> left = new ArrayList<>();
+    for (String file : files) {
+      Matcher main = MAIN_FILE.matcher(file);
+      if (main.matches()) {
+        Set<Suite> users = usersOf(file, main.group(2), importing, samePackage);
+        List<String> lines = testsFor.plan(List.of(file)).lines();
+        users.stream()
+            .filter(suite -> !runs(lines, suite))
+            .forEach(suite -> left.add(file + " leaves out " + suite.file()));
+      }
+    }
+    return left;
+  }
+
+  private static List<Suite> suitesIn(List<String> files) {
+    List<Suite> suites = new ArrayList<>();
+    for (String file : files) {
+      Matcher test = TEST_FILE.matcher(file);
+      if (!test.matches()) {
+        continue;
+      }
+      String text = read(TOP.resolve(file));
+      boolean property = text.contains("import net.jqwik.");
+      if (test.group(2).endsWith("Test") || property) {
+        suites.add(new Suite(file, unitOf(test.group(1)), test.group(2), text, property));
+      }
+    }
+    return suites;
+  }
+
+  private static Set<Suite> usersOf(
+      String file,
+      String type,
+      Map<String, List<Suite>> importing,
+      Map<String, List<Suite>> samePackage) {
+    String packageName = packageOf(read(TOP.resolve(file)));
+    Set<Suite> users = new HashSet<>(importing.getOrDefault(packageName + "." + type, List.of()));
+    Pattern word = Pattern.compile("\\b" + type + "\\b");
+    samePackage.getOrDefault(packageName, List.of()).stream()
+        .filter(suite -> word.matcher(suite.text()).find())
+        .forEach(users::add);
+    return users;
+  }
+
+  private static boolean runs(List<String> lines, Suite suite) {
+    if (!suite.unit().equals(Layout.ROOT) && !modules().contains(suite.unit())) {
+      return lines.stream()
+          .anyMatch(
+              line ->
+                  line.contains("/" + suite.unit() + " && timeout")
+                      || line.contains("test --rerun-tasks"));
+    }
+    String prefix = suite.unit().equals(Layout.ROOT) ? "" : ":" + suite.unit();
+    String task = suite.property() ? "propertyTest" : "test";
+    Pattern whole =
+        Pattern.compile("(?:^|\\s)" + prefix + ":" + task + "(?!\\s+--tests)(?:\\s|$)");
+    Pattern named =
+        Pattern.compile(
+            "(?:^|\\s)" + prefix + ":" + task + "(?:\\s+--tests '[^']*')*\\s+--tests '\\*"
+                + suite.type() + "'");
+    return lines.stream()
+        .anyMatch(line -> whole.matcher(line).find() || named.matcher(line).find());
+  }
+
+  private static List<String> modules() {
+    Pattern include = Pattern.compile("(?m)^include\\s+'([\\w-]+)'");
+    return include.matcher(read(BACKEND.resolve("settings.gradle"))).results()
+        .map(found -> found.group(1))
+        .toList();
+  }
+
+  private static String unitOf(String directory) {
+    String backend = BACKEND.getFileName() + "/";
+    Pattern build = Pattern.compile("(?m)^includeBuild\\s+'([\\w-]+)'");
+    String included =
+        build
+            .matcher(read(BACKEND.resolve("settings.gradle")))
+            .results()
+            .map(found -> found.group(1))
+            .filter(name -> directory.startsWith(backend + name + "/"))
+            .findFirst()
+            .orElse("");
+    if (!included.isEmpty()) {
+      return included;
+    }
+    return directory.equals(BACKEND.getFileName().toString())
+        ? Layout.ROOT
+        : directory.substring(directory.lastIndexOf('/') + 1);
+  }
+
+  private static String packageOf(String text) {
+    Matcher found = PACKAGE.matcher(text);
+    return found.find() ? found.group(1) : "";
+  }
+
+  private static List<String> exemptions() {
+    Path file = Path.of("src/test/resources/unreached-paths.txt");
+    try {
+      return Files.readAllLines(file).stream()
+          .filter(line -> !line.isBlank() && !line.startsWith("#"))
+          .map(line -> line.split("\\s+#", 2)[0].strip())
+          .toList();
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read " + file, e);
+    }
+  }
+
+  private static String read(Path file) {
+    try {
+      return Files.readString(file);
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read " + file, e);
+    }
+  }
+
+  private record Suite(String file, String unit, String type, String text, boolean property) {}
+}

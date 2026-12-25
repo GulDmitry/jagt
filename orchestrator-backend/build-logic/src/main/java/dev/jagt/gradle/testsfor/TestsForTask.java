@@ -35,8 +35,9 @@ public abstract class TestsForTask extends DefaultTask {
             ? testsFor.resolve(Arrays.asList(getPaths().get().split(",")), getBase().get())
             : testsFor.changedAgainst(getBase().get());
     TestsFor.Plan plan = testsFor.plan(paths);
-    plan.dropped().forEach(note -> getLogger().error(note));
     plan.lines().forEach(line -> getLogger().quiet(line));
-    plan.reads().forEach(file -> getLogger().quiet("read: " + file));
+    plan.unreached().forEach(path -> getLogger().error("tests-for: no suite reaches " + path));
+    plan.batch().forEach(suite -> getLogger().quiet("batch: " + suite));
+    testsFor.reads(paths).forEach(file -> getLogger().quiet("read: " + file));
   }
 }

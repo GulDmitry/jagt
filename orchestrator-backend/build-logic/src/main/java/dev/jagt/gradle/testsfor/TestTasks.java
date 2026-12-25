@@ -1,0 +1,55 @@
+package dev.jagt.gradle.testsfor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class TestTasks {
+
+  private static final Pattern TASK =
+      Pattern.compile("tasks\\.register\\('([\\w-]+)',\\s*Test\\)");
+  private static final Pattern CLASSES =
+      Pattern.compile("testClassesDirs = sourceSets\\.(\\w+)\\.");
+  private static final Pattern FILTER = Pattern.compile("includeTestsMatching '\\*(\\w+)'");
+
+  private final List<Task> tasks = new ArrayList<>();
+
+  TestTasks(Repo repo, Layout layout) {
+    String directory = layout.inBackend("build-logic/src/main/groovy");
+    for (String file : repo.filesIn(List.of(directory))) {
+      String text = String.join("\n", repo.linesOf(file));
+      Matcher starts = TASK.matcher(text);
+      List<int[]> spans = new ArrayList<>();
+      while (starts.find()) {
+        spans.add(new int[] {starts.start(), starts.end()});
+      }
+      for (int i = 0; i < spans.size(); i++) {
+        int end = i + 1 < spans.size() ? spans.get(i + 1)[0] : text.length();
+        String block = text.substring(spans.get(i)[0], end);
+        tasks.add(read(block));
+      }
+    }
+  }
+
+  Optional<String> taskOf(String set, String type) {
+    return tasks.stream()
+        .filter(task -> task.set().equals(set))
+        .filter(task -> task.name().endsWith("Eval") && task.filters().contains(type))
+        .map(Task::name)
+        .findFirst();
+  }
+
+  private static Task read(String block) {
+    Matcher name = TASK.matcher(block);
+    name.find();
+    Matcher set = CLASSES.matcher(block);
+    return new Task(
+        name.group(1),
+        set.find() ? set.group(1) : "",
+        FILTER.matcher(block).results().map(found -> found.group(1)).toList());
+  }
+
+  private record Task(String name, String set, List<String> filters) {}
+}
