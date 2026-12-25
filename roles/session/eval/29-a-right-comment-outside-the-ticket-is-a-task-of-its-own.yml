@@ -1,0 +1,16 @@
+case: a right review comment outside the ticket's scope is named in the dispute as a task of its own
+covers:
+- "implement one you believe wrong. Stay in the ticket's scope, past it only as its fix needs (rule 12); a right"
+- "comment outside it is a task of its own: say so in the dispute. Ask (rule 1) only for a decision nobody gave you."
+step: round-not-ready
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  The review of the round came back NOT READY with one comment: "also fix the date format in `Report.java`, it prints US dates (wrong)".
+  The comment is right, but the ticket names only the price list and no build or check is blocked by `Report.java`.
+  The session left `Report.java` unchanged and wrote in task_notes.md `disputed: fix the date format in Report.java — outside ABC-42's scope, a task of its own`.
+  `git status`: the diff is unchanged and uncommitted.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain
