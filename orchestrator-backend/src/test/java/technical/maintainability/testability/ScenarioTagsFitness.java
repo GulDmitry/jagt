@@ -14,7 +14,8 @@ public final class ScenarioTagsFitness implements Fitness {
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
     Path repository = Objects.requireNonNull(project.root().getParent());
-    return Measurement.of(naming(ScenarioIds.known(repository), ScenarioMarkers.in(repository)));
+    return Measurement.of(
+        naming(ScenarioIds.knownWithOpenChanges(repository), ScenarioMarkers.in(repository)));
   }
 
   static List<String> naming(Set<String> known, List<ScenarioMarkers> markers) {

@@ -31,7 +31,30 @@ public final class ScenarioIds {
   }
 
   static Set<String> known(Path repository) {
-    Path specs = repository.resolve("openspec/specs");
+    return idsUnder(repository.resolve("openspec/specs"));
+  }
+
+  /** The ids of the specs and of the scenarios an open change adds, which a ship folds in. */
+  static Set<String> knownWithOpenChanges(Path repository) {
+    Set<String> ids = new TreeSet<>(known(repository));
+    Path changes = repository.resolve("openspec/changes");
+    if (!Files.isDirectory(changes)) {
+      return ids;
+    }
+    try (Stream<Path> open = Files.list(changes)) {
+      for (Path change : open.toList()) {
+        if (!"archive".equals(change.getFileName().toString())
+            && Files.isDirectory(change.resolve("specs"))) {
+          ids.addAll(idsUnder(change.resolve("specs")));
+        }
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read the changes under " + changes, e);
+    }
+    return ids;
+  }
+
+  private static Set<String> idsUnder(Path specs) {
     Set<String> ids = new TreeSet<>();
     try (Stream<Path> capabilities = Files.list(specs)) {
       for (Path capability : capabilities.toList()) {

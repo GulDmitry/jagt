@@ -41,10 +41,16 @@ public class PanelReview {
   }
 
   private static String roundFor(
-      String shared, String taskId, TaskState task, QuotedRound read, PanelRole role) {
+      String shared,
+      String scope,
+      String taskId,
+      TaskState task,
+      QuotedRound read,
+      PanelRole role) {
     QuotedRound own = RoleDiffs.scoped(read, role);
     return shared
         + "\n\n"
+        + scope
         + MasterPrompts.quote(taskId, task, own)
         + (own.equals(read) ? "" : RoleDiffs.SCOPED);
   }
@@ -85,6 +91,7 @@ public class PanelReview {
     String shared =
         MasterPrompts.shared(
             brief, briefs.author(), config.may(MasterRight.ANSWER), sources.ticket().now());
+    String scope = sources.scope().of(task);
     Map<String, String> heads = sources.quotes().heads(task);
     Optional<QuotedRound> read = sources.quotes().round(taskId, task);
     List<Judgement> judgements = new ArrayList<>();
@@ -97,7 +104,7 @@ public class PanelReview {
           roles.stream()
               .map(role ->
                   new RoundReviewer.Round(
-                      roundFor(shared, taskId, task, read.get(), role),
+                      roundFor(shared, scope, taskId, task, read.get(), role),
                       MasterPrompts.prompt(role),
                       worktrees,
                       role.modelOr(config.modelOrInherited()),

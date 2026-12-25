@@ -62,6 +62,7 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   mean is not scope but a `question`. A side change passes only when named on a `side-change:` or
   `agent-file:` line of `task_notes.md`: in a file the ticket's change touches, or at the cause of a gap stopping
   the build or checks in a worktree. An unnamed one, or one elsewhere, is this pattern.
+  Each file quoted under `<plan_scope>` is a finding of severity `noise` naming it: advice, so it stops no round.
 - **`dropped criterion`** — a plan's `## Acceptance criteria` omits a criterion the ticket or the named document
   holds, or tags it `elsewhere` or `wrong` where they do not bear that out; the finding cites the document's section.
 - **`plan outside plan.md`** — a plan whose field list, mapping or behaviour sits only in `task_visual.md`, so `plan.md`

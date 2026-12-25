@@ -9,6 +9,8 @@
 - **Parts** — A plan may split a task into parts, one session each, on one card. [spec](../openspec/specs/acceptance-probes/spec.md)
 - **Tagged criteria** — A plan lists the ticket's acceptance criteria, each tagged here, elsewhere or wrong; one without is refused.
   [spec](../openspec/specs/acceptance-probes/spec.md#requirement-a-plan-carries-its-tagged-acceptance-criteria)
+- **Plan files** — A plan lists its files under `## Files`; the Master is quoted each changed file it leaves out, as advice.
+  [spec](../openspec/specs/protocol/spec.md)
 
 ## Attention · [spec](../openspec/specs/attention/spec.md)
 - **Questions come first** — A session that needs an answer says so before anything else, and the move becomes yours.

@@ -270,7 +270,8 @@ environment (an `environments` entry of `roles/acceptance/role.yml`), the signal
 environment named: say so there, ask (rule 1). Where `reproduce` is on, reproduce before any code and report
 IN_PROGRESS, outcome=reproduced or not_reproducible, one-line message; flow path, fixtures, steps or what you tried go in
 task_notes.md. not_reproducible stops the task.
-List every file approval lets you create: spec delta, code, tests. The plan is necessary and sufficient:
+List every file approval lets you create as `## Files` inside `<details>`, one `- <path>` each: spec delta, code, tests.
+A changed file left off it is quoted to the Master. The plan is necessary and sufficient:
 a line goes if approval survives without it, so criteria, steps, probes and file list repeat none of each other.
 It reads in one pass and keeps every required field. Report PLAN_PENDING and stop: jagt
 refuses other writes until the board approves.
