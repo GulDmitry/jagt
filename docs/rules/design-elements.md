@@ -4,7 +4,7 @@
 
 ## The marks
 
-**A wait on you says why in a glyph, the same on a card and in the header** (`stop.kind`, `BoardStopKindsTest`):
+**A wait on you says why in a glyph, the same on a card and in the header** (`stop.kind`, `BoardStopKindsTest`): <!-- check: BoardStopKindsTest -->
 
 | why | badge | state | counted in `.waiting` |
 |-----|-------|-------|-----------------------|
@@ -13,47 +13,60 @@
 | jagt stopped it (`GUARD`) | `.badge.stop` `■` | `.status.stalled`, `--you` ring | yes |
 | you paused it (`PAUSE`) | `.badge.paused` `‖` | `.status.paused`, dashed `--muted` | no |
 | header | `.chip.bad`: a start cut short, a job failed, reach lost | `.chip.stalled` `■`: `act` stopped | `.chip.paused` `‖`: the board |
+<!-- check: BoardStopKindsTest, stopKindGlyphs, badge-problem-danger, status-stalled-you-ring, paused-status-* -->
 
 - card edge, 3px — `article.you` / `.agent` / `.ci` / none, a `.row`'s own left border; `.optional`, the quiet tier, drops the colour.
-- `.status` chip — the state in words, its age inside it; `.status.live` green: the work is on a shared branch.
+  <!-- check: card-edge-*, row-edge-* -->
+- `.status` chip — the state in words, its age inside it; `.status.live` green: the work is on a shared branch. <!-- check: status-live -->
 - `--you` ring, also `.mr-age.stalled` / `.repos.stalled` — nothing will look again on its own: a poll ended, or a guard.
-- `button.again` `↻` after its label, `--ok` border (a ring on the primary): it ran and what it did is live.
-- `button.quiet` dashed `--muted` — pressed and changed nothing; ends when the card moves or it is pressed again.
-- dotted underline — `a.id`, `a.mr-age`, `a.task-link`: the text opens something.
+  <!-- check: status-stalled-you-ring, stalled-mr-age-you -->
+- `button.again` `↻` after its label, `--ok` border (a ring on the primary): it ran and what it did is live. <!-- check: again-border-ok -->
+- `button.quiet` dashed `--muted` — pressed and changed nothing; ends when the card moves or it is pressed again. <!-- check: quiet-dashed -->
+- dotted underline — `a.id`, `a.mr-age`, `a.task-link`: the text opens something. <!-- check: id-link-dotted, mr-age-link-dotted -->
 - `.result` chip, `<glyph> <role>` — a role's result on the deploy tip: `.passed` ✓ `--ok`, `.not-met` ✗ `--muted`,
-  `.asks` ? `--you`, `.failed` ! `--danger`.
+  `.asks` ? `--you`, `.failed` ! `--danger`. <!-- check: result-* -->
 - `.checks`, 9px — `.green` a filled disc, `.red` a filled square, `.running` a hollow ring carrying the board's one
   `@keyframes` (`prefers-reduced-motion` safe); hollow means waiting everywhere, a said line or a retry pending.
-- `✓` on `.mr-age.approved`, or `.tick` closing `.repos`: approved.
+  <!-- check: checks-*, css-keyframes -->
+- `✓` on `.mr-age.approved`, or `.tick` closing `.repos`: approved. <!-- check: everyMarkClass* -->
 - in a round's replies — `.block` head, its `.verdict` word green FIXED / `--you` a question / grey pushed back; `.quote` muted.
+  <!-- check: verdict-*, quote-muted -->
 - `.tabs` — an `--accent` underline means open, nothing else; a `.badge.required` `new` pill on the Drafted tab:
-  replies since you last opened it.
+  replies since you last opened it. <!-- check: tabs-*, badge-required-you -->
 - ⊘ closing `.status` — an action is kept from the task, the hover naming it; `button.withheld`, dashed `--muted`: that verb.
+  <!-- check: BoardWithheldTest, withheldVerbDashedMuted -->
 - `button.flag` ⚐/⚑ — flagged important, this browser only; its row leads its group, its `.flagged .alias` chip carries ⚑.
-- bold `.row-title.changed` — its state moved since you last had it open.
+  <!-- check: none: the flag glyph and its group order are judged in the ux review -->
+- bold `.row-title.changed` — its state moved since you last had it open. <!-- check: row-title-changed-bold -->
 - `.doc .changed` bold with a left bar, `.doc .removed` muted struck — a plan line new, changed or gone since your approval;
-  on a collapsed section's `summary`, a line inside it did.
+  on a collapsed section's `summary`, a line inside it did. <!-- check: plan-line-* -->
 - `button.row-verb`, a terminal glyph — a row's `onRow` verb, `primary` filled only where it is your move.
-- `.detail.problem` in `--danger` / `.detail.you` in `--you` — the card's own line: broken, your move.
+  <!-- check: none: which row verb is the move is judged in the ux review -->
+- `.detail.problem` in `--danger` / `.detail.you` in `--you` — the card's own line: broken, your move. <!-- check: detail-problem, detail-you -->
 - `.waiting` pill on `--you-bg`, in the header — how many cards interrupt you, pressed it filters to them (`is:mine`); a pause is not one.
-- `button.chip.log` — a running model role, a `▸` before its name; `.on` in `--accent` while its log stands in the pane.
+  <!-- check: waiting-pill-ground, BoardStopKindsTest -->
+- `button.chip.log` — a running model role, a `▸` before its name; `.on` in `--accent` while its log stands in the pane. <!-- check: chip-on -->
 - `.badge.required` on `--you-bg` — the act waiting on you now; `.badge.optional` on `--chip-bg`, whenever you like.
+  <!-- check: badge-required-*, badge-optional-* -->
 - `.log-time` in `--muted`, UTC, newest first, `.log-line` blocks 6px apart, a wrapped line hanging 9ch under its time;
   `<UTC time> <level> <message> <fields>`, `.log-level` `--muted`; `.log-line.danger` a WARN or ERROR entry in `--danger`.
-- `td.last.failed` in `--danger` — a job's last run failed.
-- toast edge, 3px — `.toast` `--ok`, `.toast.error` `--danger`: the verb ran, or was refused.
-- a verb's key drawn after its name (`data-key`); `button.apart` muted at the row's end until hovered.
+  <!-- check: log-*, logLineHangs -->
+- `td.last.failed` in `--danger` — a job's last run failed. <!-- check: job-failed-danger -->
+- toast edge, 3px — `.toast` `--ok`, `.toast.error` `--danger`: the verb ran, or was refused. <!-- check: toast-* -->
+- a verb's key drawn after its name (`data-key`); `button.apart` muted at the row's end until hovered. <!-- check: apart-muted -->
 - `details.overflow` ⋯ at a card's row end, its `.overflow-menu` listing the rare verbs with their keys, a rule between groups;
-  a rare verb that is the highlighted move stands on the card instead.
-- `body.stale` at half opacity — the backend is gone and nothing on the page runs; `.chip.bad` says so.
+  a rare verb that is the highlighted move stands on the card instead. <!-- check: BoardOverflowTest -->
+- `body.stale` at half opacity — the backend is gone and nothing on the page runs; `.chip.bad` says so. <!-- check: staleBoardHalfOpacity -->
 - the tab's title `(n) jagt` and an icon — a red `!` something broke, else an amber dot something waits.
+  <!-- check: none: the tab title and icon lie outside the page DOM -->
 - absence — no dot, no tick, no badge: the expected state, the hover saying which. **Absence is the cheapest mark**:
   a fact earning neither height nor colour goes in `data-tip`, not `title`.
-- transient, no legend row — `#palette-state.ok`/`.bad`, a said line's wait.
+  <!-- check: none: whether a fact earns height or colour is judged in the ux review -->
+- transient, no legend row — `#palette-state.ok`/`.bad`, a said line's wait. <!-- check: none: a transient mark has no legend row by rule -->
 
 ## The other elements
 
-Every other `app.css` class, once: what it is, its token, when it shows.
+Every other `app.css` class, once: what it is, its token, when it shows. <!-- check: everyStyledClass*, everyClassIsDescribed* -->
 
 | element | is | token | shows |
 |---------|----|-------|-------|
@@ -81,3 +94,5 @@ Every other `app.css` class, once: what it is, its token, when it shows.
 | `.legend`, `.legend-head`, `.legend-key`, `.legend-says`, `.legend-edge` | the Help legend: its heading, a row's inert samples, a row's meaning, a card edge drawn as a sample | `--line`, `--muted`, `--mono`, an owner's token on the edge | the Help report |
 | `.scrolls` | on `#tip`: a hover taller than the screen takes the pointer, to scroll | — | a long hover |
 | `.login` | the login page's form | — | signed out |
+<!-- check: everyStyledClass*, everySelectorDesign*, everyClassIsUsed*, row-*, rowsHoldFourThingsAtMost,
+moveLeadsTheVerbs, age-mono, settingsHeaderSharesTheGearHeaderInset -->
