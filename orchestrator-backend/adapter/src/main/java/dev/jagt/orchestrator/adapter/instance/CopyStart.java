@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.instance;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.layout.Instance;
 import java.io.IOException;
@@ -70,15 +71,9 @@ final class CopyStart {
             "--orchestrator.state-file=" + folder.data().resolve("jagt").resolve("state.json"),
             "--orchestrator.config-file=" + folder.config(),
             "--server.port=" + port);
-    ProcessBuilder builder = new ProcessBuilder(command);
-    builder
-        .environment()
-        .keySet()
-        .removeIf(name ->
-            name.startsWith("ORCHESTRATOR_")
-                || name.startsWith("JAGT__")
-                || "LOG_FILE".equals(name));
-    return builder
+    return StartEnvironment.defaults()
+        .without("ORCHESTRATOR_", "JAGT__", "LOG_FILE")
+        .builder(command)
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.to(folder.output().toFile()));
   }

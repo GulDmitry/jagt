@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.adversary;
 
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.stand.StandFailure;
 import java.io.IOException;
 import java.net.URI;
@@ -7,7 +8,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.Objects;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -21,11 +21,10 @@ public record ChatCompletionReader(String endpoint, String model, String key)
   private static final Duration LIMIT = Duration.ofMinutes(10);
 
   /** The key is what the environment variable {@code keyEnv} holds, blank when it names none. */
-  public static ChatCompletionReader named(String endpoint, String model, String keyEnv) {
+  public static ChatCompletionReader named(
+      HostMachine host, String endpoint, String model, String keyEnv) {
     return new ChatCompletionReader(
-        endpoint,
-        model,
-        keyEnv.isBlank() ? "" : Objects.requireNonNullElse(System.getenv(keyEnv), ""));
+        endpoint, model, keyEnv.isBlank() ? "" : host.env(keyEnv).orElse(""));
   }
 
   @Override

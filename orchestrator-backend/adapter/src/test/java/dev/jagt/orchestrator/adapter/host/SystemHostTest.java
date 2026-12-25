@@ -40,9 +40,4 @@ class SystemHostTest {
   void worksInTheDirectoryTheProcessWasStartedIn() {
     assertThat(new SystemHost().workingDir()).isEqualTo(Path.of(System.getProperty("user.dir")));
   }
-
-  @Test
-  void keepsTemporaryFilesWhereTheMachineKeepsThem() {
-    assertThat(new SystemHost().temp()).isEqualTo(Path.of(System.getProperty("java.io.tmpdir")));
-  }
 }

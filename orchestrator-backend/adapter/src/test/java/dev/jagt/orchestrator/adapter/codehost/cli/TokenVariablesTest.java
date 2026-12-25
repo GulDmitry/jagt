@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.adapter.codehost.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -27,9 +29,11 @@ class TokenVariablesTest {
   }
 
   @Test
-  void readsTheEnvironmentMapItIsGiven() {
-    TokenVariables tokens =
-        TokenVariables.ofEnvironment(Map.of("B_TOKEN", "secret"), "A_TOKEN", "B_TOKEN");
+  void readsTheEnvironmentOfTheHostItIsGiven() {
+    HostMachine host = mock(HostMachine.class);
+    when(host.env("B_TOKEN")).thenReturn(Optional.of("secret"));
+
+    TokenVariables tokens = TokenVariables.ofHost(host, "A_TOKEN", "B_TOKEN");
 
     assertThat(tokens.set()).isEqualTo("B_TOKEN");
   }

@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +59,10 @@ class ChosenCodeHostLiveContractTest extends ChosenCodeHostContractTest {
             isNull(),
             any(Duration.class),
             argThat(command -> command.contains("close") && command.contains(OPEN_URL)));
-    host = new ChosenCodeHost(configService, List.of(new GitHubCli(processes, new ReachLedger())));
+    host =
+        new ChosenCodeHost(
+            configService,
+            List.of(new GitHubCli(processes, new ReachLedger(), FakeHost.machine())));
   }
 
   @Override

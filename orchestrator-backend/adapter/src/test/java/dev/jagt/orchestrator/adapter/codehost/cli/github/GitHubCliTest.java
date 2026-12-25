@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -33,7 +34,7 @@ class GitHubCliTest {
 
   private final Processes processes = mock(Processes.class);
   private final ReachLedger reach = new ReachLedger();
-  private final GitHubCli github = new GitHubCli(processes, reach);
+  private final GitHubCli github = new GitHubCli(processes, reach, FakeHost.machine());
   private final HostSettings host = hostSettings().withRepository(Path.of("/repo")).build();
 
   @Nested

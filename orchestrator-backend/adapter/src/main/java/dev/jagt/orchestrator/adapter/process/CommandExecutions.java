@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.process;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import java.io.IOException;
@@ -21,13 +22,6 @@ public final class CommandExecutions {
   private final ChildProcesses children;
   private final AtomicBoolean closing;
 
-  public static void inDirectory(ProcessBuilder builder, @Nullable Path workingDir) {
-    if (workingDir != null) {
-      builder.directory(workingDir.toFile());
-      builder.environment().put("PWD", workingDir.toAbsolutePath().toString());
-    }
-  }
-
   public Processes.Result execute(
       @Nullable Path workingDir,
       Duration timeout,
@@ -37,10 +31,12 @@ public final class CommandExecutions {
       List<String> command) {
     Process process = null;
     try {
-      ProcessBuilder builder = new ProcessBuilder(command);
-      inDirectory(builder, workingDir);
-      builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
-      builder.environment().putAll(env);
+      ProcessBuilder builder =
+          StartEnvironment.defaults()
+              .withWorkingDir(workingDir)
+              .with("GIT_OPTIONAL_LOCKS", "0")
+              .with(env)
+              .builder(command);
       // /dev/null so no subprocess steals the console's stdin, and a CLI waiting on it gets instant
       // EOF.
       if (stdin == null) {

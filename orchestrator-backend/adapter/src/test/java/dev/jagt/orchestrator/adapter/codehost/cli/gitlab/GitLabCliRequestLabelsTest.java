@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -30,7 +31,7 @@ class GitLabCliRequestLabelsTest {
 
   private final Processes processes = mock(Processes.class);
   private final HostSettings host = hostSettings().withRepository(Path.of("/repo")).build();
-  private final GitLabCli gitlab = new GitLabCli(processes, new ReachLedger());
+  private final GitLabCli gitlab = new GitLabCli(processes, new ReachLedger(), FakeHost.machine());
 
   static Stream<Arguments> draftsAndTheCommandsTheyEndIn() {
     return Stream.of(

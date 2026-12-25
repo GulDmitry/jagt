@@ -33,7 +33,7 @@ public final class OrchestratorRoot {
    */
   public static Path configFileOutside(String[] args, HostMachine host) {
     String named = named(args, "--orchestrator.config-file=");
-    String env = System.getenv("ORCHESTRATOR_CONFIG_FILE");
+    String env = host.env("ORCHESTRATOR_CONFIG_FILE").orElse(null);
     String override = named != null ? named : env;
     if (override != null && !override.isBlank()) {
       return Path.of(override).toAbsolutePath().normalize();

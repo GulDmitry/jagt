@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
@@ -28,8 +29,8 @@ public class GitHubNotes implements NotesDriver {
 
   private final HostCli cli;
 
-  public GitHubNotes(Processes processes, Reach reach) {
-    cli = GitHubCli.cli(processes, reach);
+  public GitHubNotes(Processes processes, Reach reach, HostMachine host) {
+    cli = GitHubCli.cli(processes, reach, host);
   }
 
   @Override
