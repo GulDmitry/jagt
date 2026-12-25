@@ -67,11 +67,6 @@ public class StopEndings {
             VerificationBeat.cleared(reducer.gates().untold(ended, ToldOnce.Kind.VERIFY_FAILED)));
   }
 
-  /** The stop that ended because the session's window runs again: one whose trigger ends on it. */
-  public Optional<TaskStop> endOnSessionAlive(String taskId) {
-    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_ALIVE, true, "");
-  }
-
   /** The stop a session's report that is no wait ended: one whose trigger ends on it. */
   public Optional<TaskStop> endOnReport(String taskId) {
     return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_REPORT, true, "");

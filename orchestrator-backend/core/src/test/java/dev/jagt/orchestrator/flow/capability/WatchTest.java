@@ -30,14 +30,14 @@ class WatchTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"UNDELIVERED,true", "CHECKS,false"})
+  @CsvSource({"CHECKS,true", "WAIT,false"})
   void admitsStoppedTaskOnlyWhereItsStopEndsAsNamed(TaskStop.Trigger trigger, boolean admitted) {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .work(wb -> wb.stop(new TaskStop(trigger, 1, "evidence")))
             .build();
 
-    assertThat(Watch.defaults().withStops(StopKind.SESSION_ALIVE).admits(task)).isEqualTo(admitted);
+    assertThat(Watch.defaults().withStops(StopKind.HOST_READ).admits(task)).isEqualTo(admitted);
   }
 
   @Test

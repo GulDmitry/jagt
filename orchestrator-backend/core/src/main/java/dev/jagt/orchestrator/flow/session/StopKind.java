@@ -9,7 +9,6 @@ public enum StopKind {
   NONE,
   LIFT,
   HOST_READ,
-  SESSION_ALIVE,
   SESSION_REPORT,
   DEPLOY_READ,
   INPUT_READ,

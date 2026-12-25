@@ -85,7 +85,6 @@ class ReconcileJobDecisionTest {
         new Decision.Rerun(turn),
         new Decision.Retry(turn),
         new Decision.Restart(turn),
-        new Decision.Stop(
-            turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 5L, "a step never landed")));
+        new Decision.Stop(turn, new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")));
   }
 }

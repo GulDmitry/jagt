@@ -58,6 +58,7 @@ technical.maintainability.analysability.JobRunCatchFitness
 technical.maintainability.modularity.ConfigKeyVendorsFitness
 technical.maintainability.modularity.WorktreeWritersFitness
 technical.maintainability.modularity.RepositoryStateLiteralsFitness
+technical.maintainability.modularity.StopWritersFitness
 technical.maintainability.modularity.TableOwnersFitness
 technical.maintainability.testability.ScenarioTagsFitness
 technical.maintainability.testability.UnpinnedScenariosFitness

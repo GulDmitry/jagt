@@ -14,7 +14,6 @@ class MasterStopKindsTest {
     "NONE,false",
     "LIFT,true",
     "HOST_READ,false",
-    "SESSION_ALIVE,false",
     "SESSION_REPORT,true",
     "DEPLOY_READ,false",
     "INPUT_READ,false",

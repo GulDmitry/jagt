@@ -41,11 +41,6 @@ A pipeline the host says failed with every failed job on infrastructure (`runner
 - **WHEN** the read of a task stopped as `INFRA` is red, or lists no checks at all
 - **THEN** the stop stands and the read is made again at the next poll
 
-#### Scenario: The session comes back
-- **WHEN** a task stopped as `UNDELIVERED` and its session's window is running again
-- **THEN** the stop is voided and the log says `stop voided by read` once, with the task, the trigger and `read=session alive`
-- **AND** a window still not running, or one that cannot be listed, leaves the stop standing
-
 #### Scenario: A stop for judgement
 - **WHEN** a task stopped as `PACE`, `STALLED`, `SHIPS`, `ROUNDS`, `MISS` or `UNCHANGED_FAILURE` is read green
 - **THEN** the stop stands until a human lifts it
@@ -71,7 +66,6 @@ task's status. `infraWait.backoff: []` SHALL turn this off.
 ### Requirement: A stop set by an outside condition ends on a read
 A stop this sets (`INFRA`, `CHECKS`) SHALL end on the first read listing the task's checks not red.
 `StopReadJob` makes that read every 5 minutes while the stop stands, whatever auto-review says; it relays, ships and presses nothing.
-A step that never landed (`UNDELIVERED`) SHALL end when `SessionAliveJob` finds the session's window running again, which it looks for every minute.
 
 #### Scenario: Infrastructure comes back
 - **WHEN** a task stopped as `INFRA` or `CHECKS` and a later read lists its checks, not red
@@ -88,6 +82,20 @@ A step that never landed (`UNDELIVERED`) SHALL end when `SessionAliveJob` finds 
 - **THEN** the stop is voided and the log says `stop voided by read` once, with `request=gone`
 - **AND** a request the stop was not counted on that is gone leaves the stop standing
 - **AND** a read refused because the host or CLI cannot answer leaves the stop standing
+
+### Requirement: Every stop has a writer and an ending
+Every `Trigger` SHALL name the classes that build it.
+Every ending SHALL have a trigger and a reader, and every `StopReason` a trigger.
+A trigger no class builds SHALL go; a stop stored under its old name loads as its successor.
+#### Scenario: A stop with no writer
+- **WHEN** no class builds a trigger, or a class builds one outside its row
+- **THEN** `stop-has-writer-and-end` fails naming both
+#### Scenario: An ending nobody reads
+- **WHEN** no trigger ends on an `Ends` value, or no class but `TaskStop` names it
+- **THEN** `stop-has-writer-and-end` fails naming it
+#### Scenario: A stop written as undelivered
+- **WHEN** a state file holds a stop of the trigger `UNDELIVERED`
+- **THEN** it loads as `SILENT`, which ends on the session's report
 
 ### Requirement: A pipeline that died on infrastructure is re-run
 The reconcile job's infra rerun row SHALL re-run a pipeline whose armed retry is due, a lost reach of jagt's own holding its clock.

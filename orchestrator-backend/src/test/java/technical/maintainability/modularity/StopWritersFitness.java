@@ -1,0 +1,130 @@
+package technical.maintainability.modularity;
+
+import dev.jagt.orchestrator.SourceRoots;
+import dev.jagt.orchestrator.task.stop.StopReason;
+import dev.jagt.orchestrator.task.stop.TaskStop.Trigger;
+import fitness.core.Fitness;
+import fitness.core.FitnessFunction;
+import fitness.core.Measurement;
+import fitness.core.Project;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+public final class StopWritersFitness implements Fitness {
+
+  private static final List<String> MODULES = List.of("core", "usecase", "adapter", "surface");
+
+  private static final Pattern BUILDS =
+      Pattern.compile(
+          "(?:new TaskStop\\(|\\bstop\\(|\\bowe\\(|\\bstopped\\()\\s*"
+              + "(?:[\\w.]+(?:\\(\\))?\\s*,\\s*)?(?:TaskStop\\.)?Trigger\\.([A-Z_]+)");
+
+  private static final Pattern ENDS = Pattern.compile("\\bEnds\\.([A-Z_]+)");
+
+  private static final String STOP_DEFINITION = "TaskStop";
+
+  @Override
+  public Measurement measure(FitnessFunction function, Project project) {
+    Map<String, String> sources = mainSources(project.root());
+    Map<Trigger, Set<String>> built = builtBy(sources);
+    Set<String> read = endsRead(sources);
+    return Measurement.of(
+        Stream.of(
+                Arrays.stream(Trigger.values()).flatMap(trigger -> writers(trigger, built)),
+                Arrays.stream(Trigger.Ends.values()).flatMap(ends -> endings(ends, read)),
+                Arrays.stream(StopReason.values()).flatMap(StopWritersFitness::reasons))
+            .flatMap(violations -> violations)
+            .toList());
+  }
+
+  private static Set<String> expectedWriters(Trigger trigger) {
+    return switch (trigger) {
+      case STALLED, SHIPS, ROUNDS, PACE -> Set.of("LoopBreaker");
+      case MISS -> Set.of("CaseDoor", "RefusedReplies");
+      case CHECKS, SILENT, DEPLOY_UNREAD -> Set.of("StepPolicy");
+      case INFRA -> Set.of("StepPolicy", "InfraRerunEffect");
+      case UNCHANGED_FAILURE, BASE_RED -> Set.of("RepeatedFailure");
+      case WAIT, NOT_REPRODUCIBLE -> Set.of("ReportEffects");
+      case ACCEPTANCE_FAILED, ACCEPTANCE_UNREAD -> Set.of("CheckerOutcomes");
+      case USAGE_LIMIT -> Set.of("RateLimitEnding");
+      case FRESH_STARTS -> Set.of("FreshStartBudget");
+      case PROTECTED_PATH -> Set.of("ProtectedHandBack");
+      case BUDGET -> Set.of("BudgetEffect", "CheckerOutcomes");
+      case PAUSE -> Set.of("PauseCapability", "TaskStops");
+    };
+  }
+
+  private static Stream<String> writers(Trigger trigger, Map<Trigger, Set<String>> built) {
+    Set<String> expected = expectedWriters(trigger);
+    Set<String> found = built.getOrDefault(trigger, Set.of());
+    Stream<String> missing =
+        expected.stream()
+            .filter(writer -> !found.contains(writer))
+            .map(writer -> trigger + ": its row names " + writer + ", which does not build it");
+    Stream<String> unlisted =
+        found.stream()
+            .filter(writer -> !expected.contains(writer))
+            .map(writer -> trigger + ": " + writer + " builds it outside the trigger's row");
+    return Stream.concat(missing, unlisted);
+  }
+
+  private static Stream<String> endings(Trigger.Ends ends, Set<String> read) {
+    boolean used = Arrays.stream(Trigger.values()).anyMatch(trigger -> trigger.endsOn(ends));
+    Stream<String> noTrigger = used ? Stream.empty() : Stream.of(ends + ": no trigger ends on it");
+    Stream<String> noReader =
+        read.contains(ends.name()) ? Stream.empty() : Stream.of(ends + ": no class reads it");
+    return Stream.concat(noTrigger, noReader);
+  }
+
+  private static Stream<String> reasons(StopReason reason) {
+    boolean raised =
+        Arrays.stream(Trigger.values())
+            .anyMatch(trigger -> StopReason.of(trigger).filter(reason::equals).isPresent());
+    return raised ? Stream.empty() : Stream.of(reason + ": no trigger carries it");
+  }
+
+  private static Map<Trigger, Set<String>> builtBy(Map<String, String> sources) {
+    Map<Trigger, Set<String>> built = new EnumMap<>(Trigger.class);
+    sources.forEach((type, source) -> {
+      Matcher found = BUILDS.matcher(source);
+      while (found.find()) {
+        built.computeIfAbsent(Trigger.valueOf(found.group(1)), _ -> new HashSet<>()).add(type);
+      }
+    });
+    return built;
+  }
+
+  private static Set<String> endsRead(Map<String, String> sources) {
+    return sources.entrySet().stream()
+        .filter(source -> !source.getKey().equals(STOP_DEFINITION))
+        .flatMap(source -> ENDS.matcher(source.getValue()).results())
+        .map(found -> found.group(1))
+        .collect(Collectors.toSet());
+  }
+
+  private static Map<String, String> mainSources(Path root) {
+    Map<String, String> sources = new TreeMap<>();
+    MODULES.stream()
+        .map(module -> root.resolve(module).resolve("src/main/java"))
+        .filter(Files::isDirectory)
+        .flatMap(SourceRoots::javaFilesUnder)
+        .forEach(file -> {
+          String name = file.getFileName().toString();
+          sources.put(
+              name.substring(0, name.length() - ".java".length()),
+              SourceRoots.read(file).replaceAll("\\s+", " "));
+        });
+    return sources;
+  }
+}
