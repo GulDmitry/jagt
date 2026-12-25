@@ -21,6 +21,9 @@ public record AcceptanceVerdict(
   public static final String DECLINE = "decline";
   public static final String AGAIN = "again";
 
+  /** The head of a failure whose call reached its spend ceiling, so the check read nothing. */
+  public static final String SPEND_CEILING = "spend ceiling reached";
+
   public AcceptanceVerdict {
     rows = List.copyOf(rows);
   }
@@ -56,6 +59,9 @@ public record AcceptanceVerdict(
    * first.
    */
   public AcceptanceEnding ending() {
+    if (failure.startsWith(SPEND_CEILING)) {
+      return AcceptanceEnding.OVER_BUDGET;
+    }
     if (!failure.isBlank()) {
       return AcceptanceEnding.FAILED;
     }

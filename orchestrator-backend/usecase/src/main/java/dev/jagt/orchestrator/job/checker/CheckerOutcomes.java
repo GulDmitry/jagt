@@ -104,6 +104,7 @@ public class CheckerOutcomes {
               AgentReport.QUESTION,
               AcceptanceQuestion.PREFIX + verdict.sha() + ":\n" + verdict.asked());
       case FAILED -> failed(taskId, verdict.failure());
+      case OVER_BUDGET -> overBudget(taskId, verdict.failure());
       default -> {}
     }
     AcceptanceEnded.of(taskId, verdict, ending).log();
@@ -180,6 +181,23 @@ public class CheckerOutcomes {
         .setMessage("acceptance check failed")
         .addKeyValue("task", taskId)
         .addKeyValue("cause", OneLine.clipped(failure))
+        .log();
+  }
+
+  private void overBudget(String taskId, String reached) {
+    doors
+        .owed()
+        .owe(
+            taskId,
+            TaskStop.Trigger.BUDGET,
+            "acceptance check: "
+                + reached
+                + "; the limit is orchestrator.assistant.maxCostUsd in jagt.yml");
+    log.atWarn()
+        .setMessage("acceptance over budget")
+        .addKeyValue("task", taskId)
+        .addKeyValue("cause", OneLine.clipped(reached))
+        .addKeyValue("fix", "orchestrator.assistant.maxCostUsd")
         .log();
   }
 }
