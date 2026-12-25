@@ -11,6 +11,8 @@
 | T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, `docsEval`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
 
 Windows and macOS install run in T2 only: the one job without a local twin.
+`testsFor` keeps no list: build files give modules and source sets, test literals and imports give the tests; it names a path no suite reaches.
+[0354](../decisions/0354-the-test-selection-is-derived-from-the-build-and-the-tests.md): `TestsForCoverageTest` fails on a path no suite reaches.
 `testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path.
 A requirement whose `Governs:` glob matches adds `read: <spec>#<requirement>`, else the capability page `openspec/specs/governs.md` names.
 GitLab runs compose alone: kind needs a privileged runner. Absolute stand budgets need `-Pbudgets=true` on the idle reference machine.
@@ -95,6 +97,4 @@ and no other Gradle line (`workflow-gradle-lines`); `scripts/ci-local.sh` runs t
 
 - Only the argument-free run, every job above green, records the tree for the push guard.
 - A CI red after a local green is a defect ([testing](testing.md)).
-
-## Planned
 

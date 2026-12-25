@@ -16,6 +16,21 @@ record TestRepoBuilder(Path root) {
     return this;
   }
 
+  TestRepoBuilder settings() throws IOException {
+    return file(
+        "orchestrator-backend/settings.gradle",
+        """
+        includeBuild 'build-logic'
+        includeBuild 'fitness'
+        include 'statechart'
+        include 'core'
+        include 'usecase'
+        include 'adapter'
+        include 'surface'
+        include 'stand'
+        """);
+  }
+
   TestsFor trackedAtTheTop() throws IOException, InterruptedException {
     new ProcessBuilder("git", "-C", root.toString(), "init", "-q").start().waitFor();
     new ProcessBuilder("git", "-C", root.toString(), "add", "-A").start().waitFor();

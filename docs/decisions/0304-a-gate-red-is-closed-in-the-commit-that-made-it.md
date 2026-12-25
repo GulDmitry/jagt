@@ -5,7 +5,7 @@
 
 ## Status
 
-Accepted 2026-12-22.
+Accepted 2026-12-22. Its first decision line is replaced by [0354](0354-the-test-selection-is-derived-from-the-build-and-the-tests.md).
 
 ## Context
 
