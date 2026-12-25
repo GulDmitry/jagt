@@ -37,7 +37,7 @@ class ReconcilerProperties {
       soft.assertThat(run.violations()).isEmpty();
       soft.assertThat(model.stalls(run, P4)).isEmpty();
       soft.assertThat(run.offTable()).isEmpty();
-      soft.assertThat(run.states()).isEqualTo(12_140);
+      soft.assertThat(run.states()).isEqualTo(11_728);
       soft.assertThat(ReconcilerBoundsModel.bound()).isEqualTo(13);
     });
   }

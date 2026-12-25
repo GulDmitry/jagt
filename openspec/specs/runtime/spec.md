@@ -113,7 +113,8 @@ reported nothing (`TurnTree`), at every status but REVERTED, DEPLOY_CONFLICT and
 - **WHEN** a turn at DEPLOYED ends with the tree as the last end left it **THEN** the turn ends
 - **WHEN** a turn edits and reports, and the next turn at PLAN_PENDING only reads
 - **THEN** the next turn ends: every end, reported or sent on, records the tree the next is measured from
-- **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart **THEN** the end is refused once
+- **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart
+- **THEN** the end is refused once, asking for `IN_PROGRESS` and then the next step in that same turn
 ### Requirement: A start after compaction is answered with the task
 After a compaction the start SHALL be answered with the task key, branch, title, board status and last report: open question, else status message.
 #### Scenario: A session starts after compaction
