@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.refine.source;
 
+import dev.jagt.orchestrator.service.Causes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -19,6 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 /** Reads a JSON-lines record file into the items its lines say, those after a cursor. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class RecordLines {
 
   private final ObjectMapper mapper;
@@ -27,15 +30,34 @@ public class RecordLines {
     if (!Files.isRegularFile(file)) {
       return List.of();
     }
-    List<RefineItem> items = new ArrayList<>();
+    List<String> lines;
     try {
-      for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-        if (!line.isBlank()) {
-          item.apply(mapper.readTree(line)).filter(read -> read.at() > since).ifPresent(items::add);
-        }
-      }
-    } catch (IOException | JacksonException | DateTimeException unread) {
+      lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+    } catch (IOException unread) {
       throw new SourceUnreadable(file, unread);
+    }
+    List<RefineItem> items = new ArrayList<>();
+    int skipped = 0;
+    String cause = "";
+    for (String line : lines) {
+      if (line.isBlank()) {
+        continue;
+      }
+      try {
+        item.apply(mapper.readTree(line)).filter(read -> read.at() > since).ifPresent(items::add);
+      } catch (JacksonException | DateTimeException malformed) {
+        skipped++;
+        cause = Causes.of(malformed);
+      }
+    }
+    if (skipped > 0) {
+      log.atWarn()
+          .setMessage("record lines skipped")
+          .addKeyValue("file", file)
+          .addKeyValue("value", skipped)
+          .addKeyValue("cause", cause)
+          .addKeyValue("effect", "the other lines are read")
+          .log();
     }
     items.sort(Comparator.comparingLong(RefineItem::at));
     return items;

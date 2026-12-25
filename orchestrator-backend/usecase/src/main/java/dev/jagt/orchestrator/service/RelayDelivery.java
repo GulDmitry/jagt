@@ -23,6 +23,10 @@ public class RelayDelivery {
 
   String relay(String taskId, TaskState task, String instructions, FreshReason reason) {
     write(taskId, task, instructions);
+    return reach(taskId, task, reason);
+  }
+
+  String reach(String taskId, TaskState task, FreshReason reason) {
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
     Optional<FreshReason> fresh = freshReason(session, taskId, task, reason);

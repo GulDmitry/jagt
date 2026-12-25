@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -62,9 +63,27 @@ class RecordLinesTest {
   }
 
   @Test
-  void failsOnLineThatIsNotJson() throws IOException {
+  @Tag("scenario:refine/a-malformed-line-is-skipped")
+  void skipsLineThatIsNotJsonAndReadsTheOthers() throws IOException {
     Path file = dir.resolve("stops.jsonl");
-    Files.writeString(file, "{\"at\":1}\nnot json\n");
+    Files.writeString(file, "{\"at\":100}\nnot json\n{\"at\":200}\n");
+
+    List<RefineItem> read =
+        lines.since(
+            file,
+            0,
+            line -> Optional.of(new RefineItem("stops", line.path("at").asLong(0), "", "", "")));
+
+    assertThat(read)
+        .containsExactly(
+            new RefineItem("stops", 100, "", "", ""), new RefineItem("stops", 200, "", "", ""));
+  }
+
+  @Test
+  @Tag("scenario:refine/a-source-cannot-be-read")
+  void failsOnFileThatCannotBeDecoded() throws IOException {
+    Path file = dir.resolve("stops.jsonl");
+    Files.write(file, new byte[] {(byte) 0xFF, (byte) 0xFE, '\n'});
 
     assertThatThrownBy(() -> lines.since(file, 0, _ -> Optional.empty()))
         .isInstanceOf(SourceUnreadable.class);

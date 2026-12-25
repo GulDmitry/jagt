@@ -61,14 +61,15 @@ public class SessionRelay {
     if (freshStarts.questionOpen(id)) {
       return false;
     }
-    delivery.write(id, task, instructionsUnder(id, task, addition));
+    writeUnder(id, task, addition);
     return freshStarts.startFresh(id, task, reason.cause(), null);
   }
 
   String under(String taskId, String addition, FreshReason reason) {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
-    return delivery.relay(id, task, instructionsUnder(id, task, addition), reason);
+    writeUnder(id, task, addition);
+    return delivery.reach(id, task, reason);
   }
 
   private String relay(String rawTaskId, String instructions, FreshReason reason) {
@@ -76,17 +77,21 @@ public class SessionRelay {
     return delivery.relay(taskId, requireTask(taskId), instructions, reason);
   }
 
-  private String instructionsUnder(String id, TaskState task, String addition) {
+  private void writeUnder(String id, TaskState task, String addition) {
+    synchronized (windows.contextLock(id)) {
+      delivery.write(id, task, instructionsUnder(task, addition));
+    }
+  }
+
+  private String instructionsUnder(TaskState task, String addition) {
     Path contextFile =
         Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
-    synchronized (windows.contextLock(id)) {
-      String standing =
-          FileIo.read(contextFile)
-              .map(CarriedBlock::without)
-              .map(held -> held.contains(UNDER) ? held.substring(0, held.indexOf(UNDER)) : held)
-              .orElse("");
-      return standing.isBlank() ? addition : standing + UNDER + addition;
-    }
+    String standing =
+        FileIo.read(contextFile)
+            .map(CarriedBlock::without)
+            .map(held -> held.contains(UNDER) ? held.substring(0, held.indexOf(UNDER)) : held)
+            .orElse("");
+    return standing.isBlank() ? addition : standing + UNDER + addition;
   }
 
   /**
