@@ -6,22 +6,16 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-record Layout(String backend) {
+record Layout(String backend, Modules modules) {
 
   static final String ROOT = "root";
-  static final List<String> MODULES =
-      List.of("statechart", "core", "usecase", "adapter", "surface", "stand", "mutation-scope");
-  static final List<String> EVERY_UNIT = Stream.concat(MODULES.stream(), Stream.of(ROOT)).toList();
+
+  List<String> units() {
+    return modules.units();
+  }
 
   List<String> dependents(String module) {
-    return switch (module) {
-      case "statechart" -> List.of("core", "usecase", "adapter", "surface", "stand", ROOT);
-      case "core" -> List.of("usecase", "adapter", "surface", "stand", ROOT);
-      case "usecase" -> List.of("adapter", "surface", "stand", ROOT);
-      case "adapter" -> List.of("stand", ROOT);
-      case "surface" -> List.of(ROOT);
-      case null, default -> List.of();
-    };
+    return modules.dependents(module);
   }
 
   String prefix(String module) {
@@ -36,8 +30,17 @@ record Layout(String backend) {
     return within() + (at.module().equals(ROOT) ? "" : at.module() + "/") + "src/" + at.set();
   }
 
+  String unitDirectory(String unit) {
+    String directory = within() + (unit.equals(ROOT) ? "" : unit);
+    return directory.endsWith("/") ? directory.substring(0, directory.length() - 1) : directory;
+  }
+
   String directory() {
     return backend.isEmpty() ? "." : backend;
+  }
+
+  String inBackend(String relative) {
+    return within() + relative;
   }
 
   private String within() {
@@ -70,7 +73,7 @@ record Layout(String backend) {
     }
     String module = rest.substring(0, rest.indexOf('/'));
     String inside = rest.substring(src + "/src/".length());
-    if (!MODULES.contains(module) || inside.indexOf('/') < 0) {
+    if (!modules.names().contains(module) || inside.indexOf('/') < 0) {
       return Optional.empty();
     }
     return Optional.of(new Located(module, inside.substring(0, inside.indexOf('/'))));

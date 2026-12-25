@@ -1,0 +1,21 @@
+package dev.jagt.gradle.testsfor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+class TestsForCoverageTest {
+
+  @Test
+  @Tag("scenario:test-selection/a-path-reaches-no-suite")
+  void everyTrackedPathReachesSomeSuiteOrIsListedWithItsReason() {
+    assertThat(RealRepoModel.unreachedPaths()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-test-imports-a-changed-main-class")
+  void everyTestImportingTheChangedMainClassRuns() {
+    assertThat(RealRepoModel.testsLeftOutWhenTheClassTheyImportChanges()).isEmpty();
+  }
+}

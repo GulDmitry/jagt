@@ -1,0 +1,154 @@
+package dev.jagt.gradle.testsfor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class TestsForDerivationTest {
+
+  private static final String ROOT_TESTS =
+      "orchestrator-backend/src/test/java/dev/jagt/orchestrator/";
+  private static final String GRADLE = "cd orchestrator-backend && timeout ";
+
+  @Test
+  @Tag("scenario:test-selection/a-path-reaches-no-suite")
+  void namesPathNoTestNorRowNorBuildReads(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                ROOT_TESTS + "DocLinksTest.java", "class DocLinksTest { String d = \"../docs\"; }")
+            .file("docs/a.md", "# a")
+            .file("misc/orphan.txt", "x")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("docs/a.md", "misc/orphan.txt"));
+
+    assertThat(plan.unreached()).containsExactly("misc/orphan.txt");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-path-reaches-no-suite")
+  void runsTheWholeSuiteForPathOnlyBuildFileNames(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(".tool-versions", "java 25")
+            .file(
+                "orchestrator-backend/build-logic/build.gradle",
+                "def v = file('../../.tool-versions')")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(".tool-versions"));
+
+    assertThat(plan.lines()).containsExactly(GRADLE + "2700 ./gradlew test --rerun-tasks");
+    assertThat(plan.unreached()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-path-reaches-no-suite")
+  void runsShellTestFileItself(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo).file("scripts/guards/test/a.bats", "x").settings().tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("scripts/guards/test/a.bats"));
+
+    assertThat(plan.lines()).containsExactly("timeout 600 bats scripts/guards/test/a.bats");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-source-set-or-a-module-appears")
+  void runsTheWholeModuleSuiteWhenTestResourceOfTheModuleChanges(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/core/src/test/resources/trails/a.jsonl", "{}")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/core/src/test/resources/trails/a.jsonl"));
+
+    assertThat(plan.lines()).containsExactly(GRADLE + "900 ./gradlew :core:test -x pitestDiff");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-source-set-or-a-module-appears")
+  void readsModuleAddedToSettingsWithNoEditOfTheSelection(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/settings.gradle", "include 'ledger'\n")
+            .file("orchestrator-backend/ledger/src/main/java/l/Book.java", "class Book {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/ledger/src/main/java/l/Book.java"));
+
+    assertThat(plan.lines())
+        .contains(
+            GRADLE + "600 ./gradlew :ledger:compileJava :ledger:compileTestJava",
+            GRADLE + "900 ./gradlew :ledger:test -x pitestDiff");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-test-reads-a-new-folder")
+  void runsTheTestListingTrackedFilesWhoseRegexLiteralMatchesTheChangedFile(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                ROOT_TESTS + "PinningTest.java",
+                """
+                class PinningTest {
+                  String files = "git ls-files";
+                  String name = "(Dockerfile.*|.*\\\\.Dockerfile)";
+                }
+                """)
+            .file("base/Dockerfile.ci", "FROM a")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("base/Dockerfile.ci"));
+
+    assertThat(plan.lines())
+        .containsExactly(GRADLE + "900 ./gradlew :test --tests '*PinningTest' -x pitestDiff");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-test-imports-a-changed-main-class")
+  void runsTheSuiteThatReachesChangedTestHelperThroughAnotherHelper(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "CyclesTest.java", "class CyclesTest { ClassCyclesFitness f; }")
+            .file(ROOT_TESTS + "ClassCyclesFitness.java", "class ClassCyclesFitness { Graph g; }")
+            .file(ROOT_TESTS + "Graph.java", "class Graph {}")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(ROOT_TESTS + "Graph.java"));
+
+    assertThat(plan.lines()).anyMatch(line -> line.contains("--tests '*CyclesTest'"));
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-source-set-or-a-module-appears")
+  void compilesAndTestsTheModuleWhenItsLockfileChanges(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/stand/gradle.lockfile", "x")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("orchestrator-backend/stand/gradle.lockfile"));
+
+    assertThat(plan.lines())
+        .contains(
+            GRADLE + "600 ./gradlew :stand:compileJava :stand:compileTestJava",
+            GRADLE + "900 ./gradlew :stand:test -x pitestDiff");
+  }
+}

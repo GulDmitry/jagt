@@ -113,5 +113,6 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [principles](principles/spec.md) | Holds the ideology every change to jagt keeps; read it before proposing a new mechanism, term, decision or check. |
 | [spec-changes](spec-changes/spec.md) | Holds the spec change a task adds and how jagt gates and folds it; read it before changing a hand-back or a ship's fold. |
 | [engineering](engineering/spec.md) | Holds every gate of jagt's engineering practices and its check; read it before adding, loosening or removing a gate. |
+| [test-selection](test-selection/spec.md) | Holds how `testsFor` derives the tests a change runs; read it before adding a source set, a module or a path kind to it. |
 | [fitness](fitness/spec.md) | Holds every automated fitness function declared in fitness.yml; read it before adding a rule or changing a threshold. |
 | [stand-engines](stand-engines/spec.md) | Holds where the stand starts jagt and the restarts it applies; read it before changing a stand engine or its timings. |

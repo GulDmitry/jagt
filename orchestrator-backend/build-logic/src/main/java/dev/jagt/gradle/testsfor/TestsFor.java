@@ -8,40 +8,32 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class TestsFor {
 
-  private static final List<String> OTHER_SETS =
-      List.of(
-          "LinuxTest",
-          "InstallTest",
-          "BoardTest",
-          "E2e",
-          "EvalSupport",
-          "PromptEval",
-          "MasterEval",
-          "TriageEval",
-          "AcceptanceEval");
-  private static final String FITNESS_TEST = "root:FitnessTest";
   private static final int WHOLE_SUITE_SECONDS = 2700;
   private static final String PITEST = " -x pitestDiff";
 
   private final Repo repo;
   private final Layout layout;
+  private final SourceSets sourceSets;
+  private final Index index;
 
   TestsFor(Repo repo, Layout layout) {
     this.repo = repo;
     this.layout = layout;
+    this.sourceSets = new SourceSets(repo, layout);
+    index = Index.of(repo, layout);
   }
 
   public static TestsFor in(Path directory) {
     try {
       Repo repo = Repo.around(directory);
       Path inside = repo.top().toRealPath().relativize(directory.toRealPath());
-      return new TestsFor(repo, new Layout(inside.toString().replace('\\', '/')));
+      String backend = inside.toString().replace('\\', '/');
+      return new TestsFor(repo, new Layout(backend, Modules.of(repo, backend)));
     } catch (IOException e) {
       throw new UncheckedIOException("cannot resolve the repository around " + directory, e);
     }
@@ -81,14 +73,27 @@ public final class TestsFor {
 
   public Plan plan(List<String> paths) {
     Selection selection = new Selection();
-    Classifier classifier = new Classifier(repo, layout, selection);
-    paths.forEach(classifier::take);
+    List<String> unreached = new ArrayList<>();
+    boolean wholeSuite = false;
+    for (String path : paths) {
+      Selection one = new Selection();
+      Classifier each = new Classifier(repo, layout, one, index);
+      each.take(path);
+      boolean wholeHere =
+          each.isWholeSuite(path) || (!one.runsAnyTest() && each.isNamedInBuildFiles(path));
+      wholeSuite |= wholeHere;
+      if (!one.runsAnyTest() && !wholeHere) {
+        unreached.add(path);
+      }
+      selection.merge(one);
+    }
+    return new Plan(render(selection, wholeSuite), unreached, List.copyOf(selection.batch()));
+  }
+
+  private List<String> render(Selection selection, boolean wholeSuite) {
     List<String> lines = new ArrayList<>();
-    String compile = compile(selection);
-    String check = check(selection);
-    addGradle(lines, 600, compile);
-    addGradle(lines, 600, check);
-    boolean wholeSuite = paths.stream().anyMatch(BuildFiles::is);
+    addGradle(lines, 600, compile(selection));
+    addGradle(lines, 600, check(selection));
     if (wholeSuite) {
       addGradle(lines, WHOLE_SUITE_SECONDS, "test --rerun-tasks");
     }
@@ -105,32 +110,26 @@ public final class TestsFor {
           900,
           testsLine(new ArrayList<>(selection.properties()), "propertyTest", Set.of()) + PITEST);
     }
-    List<String> dropped = new ArrayList<>();
-    List<String> ruleEntries = ruleEntries(selection, dropped);
-    if (!wholeSuite && !ruleEntries.isEmpty()) {
-      addGradle(lines, 900, testsLine(ruleEntries, "test", Set.of()) + PITEST);
-    }
     outermost(selection.fitnessBlocks())
         .forEach(block -> addGradle(lines, 600, "fitness -Pfitness.block=" + block));
-    if (selection.needs(Selection.Need.FITNESS)) {
-      lines.add("cd " + layout.directory() + "/fitness && timeout 600 ../gradlew test");
-    }
-    if (selection.needs(Selection.Need.BUILD_LOGIC)) {
-      lines.add("cd " + layout.directory() + "/build-logic && timeout 600 ../gradlew test");
-    }
+    selection
+        .builds()
+        .forEach(
+            build ->
+                lines.add(
+                    "cd " + layout.directory() + "/" + build + " && timeout 600 ../gradlew test"));
     selection.roleEvals().forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
     selection.shellTests().forEach(file -> lines.add("timeout 600 bats " + file));
-    if (selection.needs(Selection.Need.DOCS_EVAL)) {
-      addGradle(lines, 1800, "docsEval");
-    }
-    if (selection.needs(Selection.Need.BOARD)) {
-      lines.add("cd board && timeout 600 sh -c 'npm run lint && npm test'");
-      addGradle(lines, 900, "boardTest");
-    }
-    return new Plan(lines, dropped, reads(paths));
+    selection.tasks().forEach(task -> addGradle(lines, task.endsWith("Eval") ? 1800 : 900, task));
+    selection
+        .npmDirectories()
+        .forEach(
+            directory ->
+                lines.add("cd " + directory + " && timeout 600 sh -c 'npm run lint && npm test'"));
+    return lines;
   }
 
-  private List<String> reads(List<String> paths) {
+  public List<String> reads(List<String> paths) {
     List<String> reads =
         new ArrayList<>(new Pointers(repo.top().resolve(".claude/rules")).readsFor(paths));
     reads.addAll(new Requirements(repo.top().resolve("openspec/specs")).governing(paths));
@@ -165,13 +164,14 @@ public final class TestsFor {
     for (String set : selection.otherSets()) {
       tasks.add(layout.prefix(module(set)) + ":compile" + capitalised(set) + "Java");
     }
-    if (selection.needs(Selection.Need.REMOVED_MAIN)) {
-      for (String module : Layout.EVERY_UNIT) {
+    if (selection.hasRemovedMain()) {
+      for (String module : layout.units()) {
         tasks.add(layout.prefix(module) + ":compileJava");
         tasks.add(layout.prefix(module) + ":compileTestJava");
+        for (String set : sourceSets.beyondMainAndTest(module)) {
+          tasks.add(layout.prefix(module) + ":compile" + capitalised(module + ":" + set) + "Java");
+        }
       }
-      OTHER_SETS.forEach(set -> tasks.add(":compile" + set + "Java"));
-      tasks.add(":stand:compileStandJava");
     }
     return String.join(" ", new LinkedHashSet<>(tasks));
   }
@@ -201,7 +201,7 @@ public final class TestsFor {
   }
 
   private String testsLine(List<String> entries, String task, Set<String> whole) {
-    return Stream.concat(Stream.of(Layout.ROOT), Layout.MODULES.stream())
+    return layout.units().stream()
         .map(
             module ->
                 whole.contains(module)
@@ -220,31 +220,5 @@ public final class TestsFor {
     return names.isEmpty() ? "" : layout.prefix(module) + ":" + task + names;
   }
 
-  private List<String> ruleEntries(Selection selection, List<String> dropped) {
-    List<String> entries = new ArrayList<>();
-    String tests = layout.testDirectory(Layout.ROOT);
-    List<String> tracked = repo.trackedFiles(tests);
-    for (String rule : selection.rules()) {
-      if (selection.tests().contains("root:" + rule + "Test")) {
-        continue;
-      }
-      Pattern named = Pattern.compile("^" + Pattern.quote(tests) + "/.+/" + rule + "\\.java$");
-      if (tracked.stream().anyMatch(file -> named.matcher(file).matches())) {
-        if (!entries.contains(FITNESS_TEST)) {
-          entries.add(FITNESS_TEST);
-        }
-      } else if (repo.tracked(tests + "/dev/jagt/orchestrator/" + rule + "Test.java")) {
-        entries.add("root:" + rule + "Test");
-      } else {
-        dropped.add("tests-for: no rule test " + rule + "Test, dropped");
-      }
-    }
-    if (selection.needs(Selection.Need.BOARD)) {
-      entries.add("surface:BoardAssetsTest");
-      entries.add(FITNESS_TEST);
-    }
-    return entries;
-  }
-
-  public record Plan(List<String> lines, List<String> dropped, List<String> reads) {}
+  public record Plan(List<String> lines, List<String> unreached, List<String> batch) {}
 }
