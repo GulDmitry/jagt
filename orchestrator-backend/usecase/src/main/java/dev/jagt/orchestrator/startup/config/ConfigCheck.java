@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
-import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -20,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +36,7 @@ public class ConfigCheck implements StartupCheck {
   private final OrchestratorPaths paths;
   private final TaskWindows sessions;
   private final HostMachine host;
-  private final SpringReadKeys springKeys;
+  private final ConfigSchema schema;
 
   @Override
   public List<Problem> problems() {
@@ -57,6 +55,7 @@ public class ConfigCheck implements StartupCheck {
       return List.of(new Problem(CONFIG_FILE, String.valueOf(unreadable.getMessage())));
     }
     List<Problem> problems = new ArrayList<>(retiredKeys());
+    problems.addAll(unknownKeys());
     problems.addAll(viewerProblems(config));
     problems.addAll(ConfigFileProblems.numbers(config));
     problems.addAll(ConfigFileProblems.diagramCheck(config));
@@ -70,19 +69,30 @@ public class ConfigCheck implements StartupCheck {
 
   @Override
   public List<Problem> notes() {
-    Set<String> bySpring = springKeys.names();
-    List<Problem> notes = new ArrayList<>(renamedKeys());
-    configService.unreadKeys().stream()
-        .filter(key -> !bySpring.contains(key.substring("orchestrator.".length())))
+    return renamedKeys();
+  }
+
+  /**
+   * A key no record reads is dropped in silence, so a misspelt one runs the default; a retired key
+   * has its own reason.
+   */
+  private List<Problem> unknownKeys() {
+    return schema.unknown(configService.writtenSection()).stream()
+        .filter(key -> !retired(key.path()))
         .map(key ->
             new Problem(
-                key,
-                key
-                    + " is unknown: no setting reads it. Fix its name or remove it from "
+                key.path(),
+                key.path()
+                    + " is unknown: no setting reads it."
+                    + (key.nearest() == null ? "" : " Did you mean " + key.nearest() + "?")
+                    + " Fix its name or remove it from "
                     + paths.configFile()
                     + "."))
-        .forEach(notes::add);
-    return notes;
+        .toList();
+  }
+
+  private static boolean retired(String path) {
+    return RetiredKeys.reasons().containsKey(path.substring("orchestrator.".length()));
   }
 
   private List<Problem> renamedKeys() {

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.ToolchainProperties;
 import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
+import dev.jagt.orchestrator.startup.config.ConfigSchema;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
@@ -13,12 +14,17 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.beans.factory.support.RootBeanDefinition;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 class ConfigReferenceTest {
@@ -56,8 +62,14 @@ class ConfigReferenceTest {
         .isEmpty();
   }
 
+  @Tag("scenario:startup/a-key-a-class-reads-by-hand-and-the-list-lacks")
   @Test
-  void everyTopLevelKeyBeyondTheConfigFileIsNamedAsReadBySpring() {
+  void everyTopLevelKeyOfTheGeneratedSchemaIsKnownToTheStartCheck() {
+    DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+    SourceRoots.ALL.stream()
+        .filter(type -> type.isAnnotatedWith(ConfigurationProperties.class))
+        .forEach(type ->
+            beans.registerBeanDefinition(type.getName(), new RootBeanDefinition(type.reflect())));
     Set<String> schemaKeys =
         Set.copyOf(
             JagtYmlSchema.generate()
@@ -67,8 +79,24 @@ class ConfigReferenceTest {
                 .propertyNames());
 
     assertThat(schemaKeys)
-        .filteredOn(key -> !JagtYmlSchema.fileKeys().contains(key))
-        .containsExactlyInAnyOrderElementsOf(new SpringReadKeys().names());
+        .allSatisfy(key ->
+            assertThat(new ConfigSchema(new SpringReadKeys(), beans).unknown(Map.of(key, 1)))
+                .isEmpty());
+    assertThat(schemaKeys).containsAll(new SpringReadKeys().names());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"../jagt.desktop.yml.dist", "../jagt.server.yml.dist"})
+  void startCheckRefusesNoKeyOfTheShippedConfigurationFiles(String file) throws IOException {
+    DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+    SourceRoots.ALL.stream()
+        .filter(type -> type.isAnnotatedWith(ConfigurationProperties.class))
+        .forEach(type ->
+            beans.registerBeanDefinition(type.getName(), new RootBeanDefinition(type.reflect())));
+    Map<?, ?> written = new YAMLMapper().readValue(Files.readString(Path.of(file)), Map.class);
+
+    assertThat(new ConfigSchema(new SpringReadKeys(), beans).unknown(written.get("orchestrator")))
+        .isEmpty();
   }
 
   @ParameterizedTest

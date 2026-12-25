@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,21 +49,7 @@ class ConfigCheckKeysTest {
                 "orchestrator.agent.visualize.diagramCheck is 'graal': it is mermaid or none."));
   }
 
-  @ParameterizedTest
-  @CsvSource(
-      delimiter = '|',
-      textBlock =
-          """
-          codeHostName: gitlab                  | orchestrator.codeHostName
-          viewer: { tmuxSessoin: jagt }         | orchestrator.viewer.tmuxSessoin
-          projects: { demo: { basebranch: x } } | orchestrator.projects.demo.basebranch
-          """)
-  void notesEveryKeyNoSettingReadsWithItsFullPath(String written, String path) throws Exception {
-    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  " + written + "\n");
-
-    assertThat(world.check().notes()).extracting(Problem::key).containsExactly(path);
-  }
-
+  @Tag("scenario:startup/a-renamed-key")
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
@@ -87,15 +74,7 @@ class ConfigCheckKeysTest {
         });
   }
 
-  @Test
-  void notesNoKeyOfTheShippedExample() throws Exception {
-    Files.copy(
-        Path.of("../../jagt.desktop.yml.dist").toAbsolutePath().normalize(),
-        root.resolve("jagt.yml"));
-
-    assertThat(world.check().notes()).isEmpty();
-  }
-
+  @Tag("scenario:startup/a-retired-key-is-named-once")
   @ParameterizedTest
   @MethodSource
   void namesKeyNothingReadsAnyMoreSoAnOldConfigDoesNotGoOnPromisingIt(String key, String expected)

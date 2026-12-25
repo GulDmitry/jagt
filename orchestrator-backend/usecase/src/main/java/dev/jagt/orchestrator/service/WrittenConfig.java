@@ -14,7 +14,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.databind.JsonNode;
 
 final class WrittenConfig {
 
@@ -100,21 +99,5 @@ final class WrittenConfig {
     return node instanceof Map<?, ?> keys
         ? keys.keySet().stream().map(String::valueOf).collect(Collectors.toUnmodifiableSet())
         : Set.of();
-  }
-
-  static void collectUnread(String path, JsonNode written, JsonNode read, List<String> unread) {
-    for (Map.Entry<String, JsonNode> entry : written.properties()) {
-      JsonNode value = entry.getValue();
-      String key = path + "." + entry.getKey();
-      JsonNode kept = read.path(entry.getKey());
-      if (value.isNull()) {
-        continue;
-      }
-      if (kept.isMissingNode()) {
-        unread.add(key);
-      } else if (value.isObject() && kept.isObject()) {
-        collectUnread(key, value, kept, unread);
-      }
-    }
   }
 }

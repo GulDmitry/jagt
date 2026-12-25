@@ -24,7 +24,7 @@ Master's token, in `.mcp.json`; Codex reads `AGENTS.md` and `.codex/config.toml`
 
 - `jagt.yml`: user config, gitignored, from `jagt.desktop.yml.dist`; one `orchestrator` root, re-read per access, Spring
   binding `orchestrator.*` once; sections are omissible value records (`ConfigFile.*Config`). A key moved, renamed or
-  re-meant carries the existing config: the local `jagt.yml` adjusted in that turn, a key nothing reads named at startup.
+  re-meant carries the existing config: the local `jagt.yml` adjusted in that turn; a key no record holds refuses the start.
 - Root (`OrchestratorPaths`): a `versions/<v>/` jar's home, else the nearest parent with `jagt.desktop.yml.dist` or
   `mcp_client.js`; `ORCHESTRATOR_ROOT` wins.
 - `initialize_task` copies gitignored local files, a code viewer's included, best-effort (`WorktreeFiles.copyProjectFiles(…,
