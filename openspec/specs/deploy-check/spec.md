@@ -159,10 +159,10 @@ signed out. `github` and `gitlab` name their own CLI's login on the host read.
 - **THEN** the lost reach names `ci-login --web` as the fix
 
 ### Requirement: A later green pipeline ends a red deploy
-A deploy conflict held by red pipelines alone SHALL be read while it stands: the newest finished pipeline containing the deploy commit on each
-held deploy branch. Green on every one, the read SHALL only end those holds and the tick lands `DEPLOYED`; else it stands, re-running nothing and
-opening no worktree. A merge or revert conflict SHALL never end by it. A deploy red on the code, not yet re-run, SHALL stand on such a
-later green too. `ConflictEnding` names every read that ends one.
+A deploy SHALL stand on every pipeline holding its commit: its own and the newest finished one on its deploy branch containing it.
+A green one SHALL stand for a red own pipeline, on the code or on infrastructure, before any judgement, re-run or retry.
+A conflict held by red pipelines alone ends on it; a merge or revert conflict SHALL never.
+`DeployHoldings` alone reads them (`deploy-pipelines-one-reader`); `ConflictEnding` names every read that ends a conflict.
 
 #### Scenario: A later pipeline containing the deploy commit is green
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red deploy pipeline and a later finished one on `dev` containing it is green
@@ -172,8 +172,8 @@ later green too. `ConflictEnding` names every read that ends one.
 - **AND** the deploy commit's own pipeline, its failed jobs run again by anyone, ends it once it reads green
 
 #### Scenario: A later green exists before the re-run
-- **WHEN** the pipeline on ABC-42's deploy commit is red on the code, not yet re-run, and a later one on `dev` containing it is green
-- **THEN** the deploy stands on that green and the red pipeline's jobs are not re-run
+- **WHEN** ABC-42's deploy commit is red, on the code not yet re-run or on infrastructure, and a later pipeline on `dev` holding it is green
+- **THEN** the deploy stands on that green, the red pipeline's jobs are not re-run and no infrastructure retry is counted
 
 #### Scenario: The newest containing pipeline is still red
 - **WHEN** the newest finished pipeline on `dev` containing the deploy commit is red, or the host lists none or cannot be read

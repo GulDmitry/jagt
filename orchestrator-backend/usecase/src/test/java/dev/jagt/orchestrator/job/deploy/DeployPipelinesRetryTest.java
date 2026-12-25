@@ -136,7 +136,7 @@ class DeployPipelinesRetryTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("redCommitsStandingOnLaterGreenPipeline")
-  void redDeployCommitStandsOnLaterGreenPipelineWithoutAnotherReRunOrFixWorktree(
+  void redDeployCommitStandsOnLaterGreenPipelineBeforeItsCauseIsJudgedOrItIsReRun(
       String situation, Deployment.Target target) {
     state.putTask("ABC-42", deployedTask().withTargets(List.of(target)).build());
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
@@ -150,6 +150,8 @@ class DeployPipelinesRetryTest {
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.GREEN);
+    Mockito.verify(causes, Mockito.never())
+        .judgeDeploy(ArgumentMatchers.any(), ArgumentMatchers.anyString());
     Mockito.verify(fixes, Mockito.never())
         .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     Mockito.verify(pipelines, Mockito.never())

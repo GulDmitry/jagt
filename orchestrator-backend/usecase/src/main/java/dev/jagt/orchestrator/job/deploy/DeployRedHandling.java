@@ -1,47 +1,25 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.DeployReports;
-import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines.Kind;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines.Reading;
-import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.DeployRedLine;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
-/** What a red deploy pipeline becomes: waiting, green on a later pipeline, or handed back. */
+/** What a red deploy pipeline no later green holds becomes: waiting, or handed back. */
 @RequiredArgsConstructor
 class DeployRedHandling {
 
-  private final CodeHost codeHost;
   private final RedCauses causes;
   private final DeployFixWorktrees fixes;
   private final DeployReports reports;
-
-  boolean greenSince(TaskState task, Deployment.Target held) {
-    Optional<TaskRepo> repo = task.placement().repo(held.project());
-    if (repo.isEmpty()) {
-      return true;
-    }
-    String remoteUrl = repo.get().remoteUrl();
-    if (!held.landed() || remoteUrl == null || remoteUrl.isBlank()) {
-      return false;
-    }
-    return codeHost
-        .onBranchSince(
-            held.project(), remoteUrl, held.deployBranch(), Objects.requireNonNull(held.tip()))
-        .facts()
-        .filter(read -> read.hosted() && Pipeline.of(read.status()) == Pipeline.GREEN)
-        .isPresent();
-  }
 
   Reading red(
       String taskId,
@@ -54,9 +32,6 @@ class DeployRedHandling {
     RedCauses.Verdict verdict = causes.judgeDeploy(new TaskProject(taskId, project), url);
     if (verdict.cause() == RedCause.INFRASTRUCTURE) {
       return Reading.waiting(at + "red on infrastructure, " + verdict.waiting());
-    }
-    if (greenSince(task, landed)) {
-      return Reading.green();
     }
     if (!landed.retriedTip()) {
       if (landed.redUrl() == null) {

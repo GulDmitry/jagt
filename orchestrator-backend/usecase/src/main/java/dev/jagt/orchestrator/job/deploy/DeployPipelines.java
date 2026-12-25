@@ -33,7 +33,7 @@ public class DeployPipelines {
    */
   public static final Duration NO_PIPELINE_AFTER = Duration.ofMinutes(10);
 
-  private final CodeHost codeHost;
+  private final DeployHoldings holdings;
   private final RedCauses causes;
   private final Clock clock;
   private final DeployRedHandling reds;
@@ -44,10 +44,10 @@ public class DeployPipelines {
       DeployFixWorktrees fixes,
       Clock clock,
       DeployReports reports) {
-    this.codeHost = codeHost;
+    this.holdings = new DeployHoldings(codeHost);
     this.causes = causes;
     this.clock = clock;
-    this.reds = new DeployRedHandling(codeHost, causes, fixes, reports);
+    this.reds = new DeployRedHandling(causes, fixes, reports);
   }
 
   /**
@@ -61,7 +61,7 @@ public class DeployPipelines {
         && deployment.heldByRedPipeline()
         && deployment.targets().stream()
             .filter(Deployment.Target::conflicted)
-            .allMatch(target -> reds.greenSince(task, target));
+            .allMatch(target -> holdings.disproved(task, target));
   }
 
   /** The first red the code owns, else the first repository still open, else green. */
@@ -92,7 +92,7 @@ public class DeployPipelines {
     if (remoteUrl.isBlank()) {
       return withoutPipeline(taskId, label, "no remote recorded");
     }
-    Answer<CommitPipeline> read = codeHost.onCommit(project, remoteUrl, commit);
+    Answer<CommitPipeline> read = holdings.standing(landed, remoteUrl);
     Reading unavailable = unavailable(read, project, commit, at);
     if (unavailable != null) {
       return unavailable;

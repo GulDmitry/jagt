@@ -14,6 +14,11 @@ public record CommitPipeline(String status, String url) {
     return new CommitPipeline(UNHOSTED, "");
   }
 
+  /** A finished pipeline that passed, no address kept. */
+  public static CommitPipeline succeeded() {
+    return new CommitPipeline("success", "");
+  }
+
   public boolean hosted() {
     return !UNHOSTED.equals(status);
   }
