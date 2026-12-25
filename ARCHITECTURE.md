@@ -4,10 +4,6 @@ The map: **what kinds of thing jagt has, and where a new one goes.** Rules: [`AG
 
 Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives, **not** the root: `flow/` is
 `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
-## Contents
-[Kinds](#the-kinds) · [Who decides](#who-decides) · [Rings](#the-rings) · [Flow machine](#the-flow-machine) · [Artifact chain](#the-artifact-chain) ·
-[Ports](#ports-and-who-answers-them) · [Package map](#the-package-map) · [Where things go](#where-a-new-thing-goes) ·
-[Board](#the-board-is-two-rings-too) · [Agent system](#the-agent-system-is-a-ring) · [Assembly](#assembly-validation) · [Build](#the-build)
 ## The kinds
 Anything that runs, tells, decides, or is done to a task is one of the **kinds**: one interface — in `port/` when
 something outside implements it, in `flow/` when it speaks the table's words — one registry, one folder of
@@ -29,7 +25,7 @@ implementations. **If something fits no kind, the kind is missing. Add a kind, n
 | deployment example | a file a user copies and edits to run jagt somewhere, in `examples/`; `.dist` stays for a file whose copy is ignored | built — `Dockerfile` and `docker-compose.yml` (jagt's own image), `examples/agent-image.Dockerfile`, `examples/kubernetes.yml`, `examples/server.env`; one walk-through, [`docs/server.md`](docs/server.md), [0171](docs/decisions/0171-the-image-is-a-base-without-agent-clis.md) | twelve-factor app, Kubernetes restricted Pod Security Standard · `KubernetesManifestsTest` |
 | `roles/<id>/` | an optional role, off or absent with jagt still whole: nothing outside its modules names or needs it (owner 2026-11-19): a role's words stay in its modules, core holds only the pinned kinds (`RoleModules`); its `design.md` (use cases as WHEN/THEN, who triggers it, its cost against a session doing the same), agreed before its first code, then its definition (`points` the role raises), brief, cases and eval, composed into the task chart; a third shape is a job with no region, the code reviewer ([0231](docs/decisions/0231-a-code-reviewer-role-posts-notes-on-requests.md)) | built — `role.yml` → `RoleDefinition` and `CheckerRegion` (its words: [`docs/role-vocabulary.md`](docs/role-vocabulary.md)), the Master's `MasterRegion`; its classes sit in the package set `RoleModules` declares, `RoleNamesFitness` | use cases as WHEN/THEN before code · `RoleNamesFitness` |
 | script | a program the repository stores to run from a shell or a CI step | built — **logic is Java**: a `build-logic` task (`testsFor`) or a JUnit suite in its own source set (`installTest`), under the build's floor (Checkstyle, complexity, duplication, JUnit, pitest). **Shell only** where no JVM runs yet (`install.sh`, `install.ps1`, the container `entrypoint.sh`), where a JVM is wrong (a fake CLI a suite spawns; an example project a suite hands jagt to work on, `stand`'s `realwork/`, Python too), or as a one-call wrapper of a tool (scans, publish, the container and Linux suites); `mcp_client.js` stays a per-session Node bridge, one JVM per session being the cost. **Speed decides the edge**: a script stays shell when Java's start breaks its latency budget for how often it runs; measured 2026-11-22 on a laptop, a JVM starts in 0.05 s, a warm Gradle task in 0.7 s, a cold one in 7 s. **Done**: Java — its tests and `fitness` green; shell — one bats case per promise and a run on a real setup | Google Shell Style Guide, "When to use Shell": past 100 lines or with non-straightforward control flow, a structured language · `scripts-are-java` ([0227](docs/decisions/0227-a-script-with-logic-is-java.md)); where a script runs, by tier: [`ci`](docs/rules/ci.md) |
-| contributor guard | a hook script that refuses one mistake of a contributor's agent session, shared by every contributor | built — `scripts/guards/*.sh`: the bare command on stdin, exit 2 blocks, any other exit allows; wired by a `jq` pipe in the tracked `.claude/settings.json`; `orchestrator-backend/scripts/ci-local.sh` records the green tree `push-after-local-ci.sh` reads; the loop, the backlog and the owner's limits stay private ([0230](docs/decisions/0230-contributor-guards-are-tracked-shell-the-loop-the-backlog-and-the-owners-limits-stay-private.md)) | Google Shell Style Guide, "When to use Shell": a hook runs per tool call, `jq` 0.02 s against a JVM 0.9 s, measured 2026-11-22 · `guardsTest`: shellcheck, one bats case per promise |
+| contributor guard | a hook script that refuses one mistake of a contributor's agent session, shared by every contributor | built — `scripts/guards/*.sh` launch the module `guard` (`lib/run.sh`): the bare command on stdin, exit 2 blocks, any other exit allows; wired by a `jq` pipe in the tracked `.claude/settings.json`; `orchestrator-backend/scripts/ci-local.sh` records the green tree `push-after-local-ci.sh` reads; the loop, the backlog and the owner's limits stay private ([0230](docs/decisions/0230-contributor-guards-are-tracked-shell-the-loop-the-backlog-and-the-owners-limits-stay-private.md), [0362](docs/decisions/0362-a-guard-script-is-a-launcher-and-java-reads-the-command.md)) | Google Shell Style Guide, "When to use Shell": a script launches, Java reads the command; one guard call 0.12 s, measured 2026-12-25 · `guardsTest`: shellcheck, bats per promise; `:guard:test` |
 
 **A new kind names its sphere's standard and the check pinning it before its first code.** The gates of testing, QA,
 operations and supply chain have one inventory, `openspec/specs/engineering/spec.md`; [`docs/practices.md`](docs/practices.md) copies them.
@@ -403,6 +399,11 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `stand/realwork` | stand | the emulated real-work run: its case corpus, read beside the example projects' seed trees ([0299](docs/decisions/0299-an-emulated-real-work-run-stands-beside-the-stand.md)) |
 | `stand/realwork/home` | stand | one case on one track: its home (projects as local repositories, tickets, the track's starter), its run, the board's reads and its record |
 | `stand/replay` | stand | a run's recording and the snapshots it replays from |
+| `guard` | guard | `GuardMain`, `Guards` and `BashCall`: the contributor guards' entry, its registry and the one JVM judging a Bash call |
+| `guard/check` | guard | one class per guard over the parsed call: poll loop, shared kill, change-directory delete, tracked write, read-first, reviewer |
+| `guard/shell` | guard | the reader: a command text into statements, words, redirects, heredoc bodies and the program a wrapper hides |
+| `guard/tree` | guard | where a file lives: its tree, branch and rule doc, the read record of a session and the files git tracks |
+| `guard/write` | guard | what each program family writes: a redirect, `sed -i`, `git`, a Python or a copy, read from the parsed statement |
 | `(root)` | backend | the application, its wiring and the one isolation of state writes |
 
 ### Over ten classes
@@ -477,7 +478,7 @@ live in `startup/`, the rest at the edge, which can name the key that fixes it. 
   A role refused by its lint is left out and the rest start (`StartupCheck.notes`).
 
 ## The build
-Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dependency rule; `module-isolation` pins a module's inside (0211).
+Nine Gradle modules under `orchestrator-backend/`, the compiler holding the dependency rule; `module-isolation` pins a module's inside (0211).
 
 | module | holds | sees |
 |--------|-------|------|
@@ -488,6 +489,7 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
 | `:surface` | `surface/` | `:core`, `:usecase` |
 | `:stand` | `stand/`: the Blood Games harness, built apart; nothing consumes it and the jar never ships it | `:core`, `:usecase`, `:adapter` |
 | `:mutation-scope` | `dev.jagt.mutationscope`: the pitest filter that keeps `pitestDiff`'s mutants on changed lines, loaded by pitest's tool classpath ([0196](docs/decisions/0196-pitestdiff-mutates-only-the-changed-lines.md)) | pitest only |
+| `:guard` | `guard/`: the contributor guards' reader and checks, run by `scripts/guards/lib/run.sh` from `guard/build`, never shipped ([0362](docs/decisions/0362-a-guard-script-is-a-launcher-and-java-reads-the-command.md)) | the JDK only, no jagt type |
 | root | `OrchestratorApplication`, `FlowWiring`, `FlowEngineWiring`, `FlowReportWiring`, `RuntimeWiring`, `HttpWiring`, `ExecutorWiring`, `application.yml` | all four — the assembly |
 
 - Tests live with what they test: `:core:test` (no container), `:usecase:test`, `:adapter:test` (real git, `lsof`, binaries; a `:usecase` class
@@ -495,8 +497,6 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
 - Seven suites stay out of `check`: `e2eTest` (git + tmux, real worktrees), `standTest` (docker, kind), `boardTest` (a real browser),
   `linuxDriverTest` (Linux binaries, container), `promptEval`, `roleEval` and `docsEval` (the assistant's CLI, tokens).
 - `spotlessCheck` (google-java-format, every source set) is in `check`; `build-logic/` and `fitness/` are included builds, one plugin per concern.
-- `./gradlew test e2eTest boardTest` runs everything runnable here; `./gradlew build stageJar && java -jar build/libs/jagt-run.jar` starts the board.
 - **A bean has one constructor**, the one a test calls too: what varies — a clock, a pool, a policy, a host fact — is
   a collaborator that `RuntimeWiring` or `adapter/host/SystemHost` supplies (`constructors-called-from-main`).
-- **No init hook that does work**: `@PostConstruct` only validates config; start work is an event or a `BackgroundJob` (`post-construct-hooks`).
 - `config/` keeps what the human wrote and the edge resolves a binary where it spawns it, so no use case names `adapter/host/Executables`.

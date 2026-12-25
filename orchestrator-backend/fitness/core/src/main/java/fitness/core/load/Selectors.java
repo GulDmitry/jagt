@@ -90,7 +90,7 @@ final class Selectors {
       return TOOL_VOCABULARY;
     }
     return FitnessFunction.FITNESS_ENGINE.equals(engine)
-        ? Map.of()
+        ? Map.of("except", Set.of())
         : engines.get(engine).vocabulary();
   }
 

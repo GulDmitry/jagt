@@ -87,6 +87,14 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | git-trust | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | guards | `scripts/guards/read-first.sh` |
 | guards | `scripts/guards/no-shared-kill.sh` |
+| guards | `scripts/guards/bash-call.sh` |
+| guards | `scripts/guards/no-shell-write-to-tracked.sh` |
+| guards | `scripts/guards/lib/run.sh` |
+| guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/*` |
+| guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/check/*` |
+| guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/shell/*` |
+| guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/tree/*` |
+| guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/write/*` |
 | infra-wait | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/*` |
 | infra-wait | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/stop/*` |
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/role/*` |
