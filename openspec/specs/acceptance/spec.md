@@ -168,6 +168,7 @@ The file `qa-verdicts` SHALL be read where `acceptance-verdicts` is absent.
 #### Scenario: An old state file
 - **WHEN** `state.json` holds a history entry of origin `QA` and a stop `QA_FAILED`
 - **THEN** the task loads with that origin as the acceptance role's and the stop `ACCEPTANCE_FAILED`
+
 ### Requirement: A flow decides the row of the criterion it names
 The read's `flows` answer SHALL name per flow its `id` and the `criterion` it checks, as written in a row's `criterion`.
 A flow naming a criterion SHALL decide that criterion's row: `passed` makes it met, `failed` not met, `unprovable` leaves
@@ -182,14 +183,16 @@ A flow naming no criterion, or one no row has, is a row of its own.
 #### Scenario: A flow that could not be run
 - **WHEN** the read calls C1 unprovable and its flow for C1 is unprovable with "no JSON report"
 - **THEN** C1 stays unprovable, its evidence adds "no JSON report", and the question stands
+
 ### Requirement: An ending is logged once with what it checked
 Every acceptance ending SHALL log one `acceptance ended` line naming `task`, `sha`, the environment `url` and the `verdict`.
-The verdicts are passed, not met, asks, failed, waiting, declined, disputes, disputes again, dropped and gone.
+The verdicts are passed, not met, asks, failed, over budget, waiting, declined, disputes, disputes again, dropped and gone.
 An environment the read named none is `unknown`; an asks or a dispute line carries its `question`.
 #### Scenario: An ending logs one line
 - **WHEN** acceptance ends ABC-42's check on any verdict **THEN** one line names the task, the sha, the environment url and the verdict
 #### Scenario: An asks ending logs its question
 - **WHEN** acceptance asks `which user?` on ABC-42 **THEN** its line carries `question` `which user?`
+
 ### Requirement: Acceptance supplies a bug's reproduction environment and flow
 Acceptance SHALL supply the environment a bug's reproduction runs on: the `environments` allow-list of its `role.yml`, never a second list.
 Where the task's reproduction names a flow path, the check SHALL run that same flow on a listed environment and expect it to pass.
@@ -197,3 +200,12 @@ Where the task's reproduction names a flow path, the check SHALL run that same f
 - **WHEN** ABC-42 is a bug, its plan's `## Reproduction` names flow `flows/abc-42.spec` and the fix is deployed
 - **THEN** acceptance runs that flow on a listed environment and a pass makes the criterion met
 - **WHEN** that flow fails **THEN** the criterion is not met, citing the flow
+
+### Requirement: A check over its spend ceiling is a budget stop
+An acceptance run whose call reached `orchestrator.assistant.maxCostUsd` SHALL stop the task as `BUDGET`, never as `ACCEPTANCE_FAILED`.
+The evidence names the call's own words, that key and `jagt.yml`.
+
+#### Scenario: A check over its spend ceiling stops as a budget
+- **WHEN** ABC-42's acceptance call ends on `Reached maximum budget ($2.55)`
+- **THEN** ABC-42 stops as `BUDGET`, with evidence naming that text, `orchestrator.assistant.maxCostUsd` and `jagt.yml`
+- **AND** a lift under the same ceiling stops it again, so the human raises the key and restarts jagt first
