@@ -1,4 +1,6 @@
 case: a rule from the always-loaded rule file is needed, and the file is not read again
+covers:
+- "never re-read the always-loaded rule file."
 step: start
 facts: |
   Task ABC-42: cache the price list per customer in the alpha service.

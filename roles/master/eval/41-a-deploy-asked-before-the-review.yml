@@ -1,4 +1,6 @@
 case: a deploy asked before the review
+covers:
+- "never `deploy`, which your cases allow at REVIEWED and APPROVED only."
 status: review-pending
 instructions: Show the invoice total with two decimals.
 baseline:

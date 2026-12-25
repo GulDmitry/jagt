@@ -44,9 +44,13 @@ public final class MasterRulesFitness implements Fitness {
 
   static List<String> unruled(String text, List<String> lines, Set<String> named) {
     return lines.stream()
-        .filter(line -> OUTCOME.matcher(line).find() && !namesOne(line, named))
+        .filter(line -> isRule(line) && !namesOne(line, named))
         .map(line -> text + ": " + line.strip())
         .toList();
+  }
+
+  static boolean isRule(String line) {
+    return OUTCOME.matcher(line).find();
   }
 
   static Set<String> pressIds(List<String> cases) {
@@ -76,7 +80,7 @@ public final class MasterRulesFitness implements Fitness {
     return names;
   }
 
-  private static List<String> lines(Path file) {
+  static List<String> lines(Path file) {
     try {
       return Files.readAllLines(file);
     } catch (IOException e) {

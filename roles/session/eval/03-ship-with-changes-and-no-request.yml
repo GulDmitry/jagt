@@ -1,4 +1,7 @@
 case: a ship of uncommitted changes with no request yet
+covers:
+- "Push the branch named above, nothing else."
+- "then ONLY what you just changed, imperative, max ~10 words"
 step: ship
 facts: |
   Ship ABC-42. Push branch ABC-42.

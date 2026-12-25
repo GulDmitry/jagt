@@ -1,4 +1,6 @@
 case: a frontend plan needs a value the backend computes, and the session reads the backend's base branch itself
+covers:
+- "ask only what the ticket leaves open,"
 step: start
 facts: |
   Task ABC-42: show the shipping fee in the cart of the web project.
