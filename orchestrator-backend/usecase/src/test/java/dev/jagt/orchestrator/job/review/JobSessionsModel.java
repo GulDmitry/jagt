@@ -48,7 +48,7 @@ record JobSessionsModel(
                 base.config(),
                 state,
                 base.runtime(),
-                new StartGate(_ -> null, base.config(), FakeHost.machine()),
+                new StartGate(_ -> null, base.config(), FakeHost.machine(), new FakeClock()),
                 new FakeRungProvisioning()));
     DraftReads drafts =
         new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), state, roles);

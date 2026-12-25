@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.reach.SessionVet;
+import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,8 +33,8 @@ class SessionRolesWiring {
   }
 
   @Bean
-  StartGate startGate(SessionVet credentials, ConfigService config, HostMachine host) {
-    return new StartGate(credentials, config, host);
+  StartGate startGate(SessionVet credentials, ConfigService config, HostMachine host, Clock clock) {
+    return new StartGate(credentials, config, host, clock);
   }
 
   @Bean

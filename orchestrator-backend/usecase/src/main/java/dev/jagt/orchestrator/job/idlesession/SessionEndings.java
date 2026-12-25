@@ -8,7 +8,11 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.git.WorktreeRemoval;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,12 +44,23 @@ public class SessionEndings {
     }
   }
 
+  /** The session's worktree first, then every other repository's of the task. */
+  private static List<Path> worktrees(TaskState task) {
+    return Stream.concat(
+            Stream.of(task.placement().worktreePath()),
+            task.repos().stream().map(TaskRepo::worktreePath))
+        .filter(Objects::nonNull)
+        .map(Path::of)
+        .distinct()
+        .toList();
+  }
+
   private void end(String taskId, TaskState task) {
     ledger.sign(
         taskId,
         Generation.of(Generation.Kind.SESSION_START, task),
         new SessionSign.Ended(Liveness.IDLE_ENDED));
-    removal.reap(Path.of(task.placement().worktreePath()));
+    worktrees(task).forEach(removal::reap);
     sessions.killWindows(taskId);
     log.atInfo()
         .setMessage("idle session ended")

@@ -44,7 +44,12 @@ public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> win
                     host.tasks(),
                     host.screen(),
                     sessionLaunch()
-                        .build(config, state, host.runtime(), new FakeRungProvisioning())));
+                        .build(
+                            config,
+                            state,
+                            host.runtime(),
+                            new FakeRungProvisioning(),
+                            new FakeClock())));
     DraftReads drafts = draftReads().build(config, host.screen(), host.input(), state, roles);
     SessionActivity activity = sessionActivity().build(config, state, roles, windows, drafts);
     FreshStarts starts =
