@@ -177,7 +177,7 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `WindowStream`, `ReadScope` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer`; `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
 | `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
 | `BuildTools`, `LineDiff`, `RequestlessShip`, `ToolGateEnvelope`, `WorktreeProcesses` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff,LsofWorktreeProcesses}`, `service/repo/HostlessShips`, `adapter/agent/hook/ClaudeToolGateEnvelope` |
-| `WorktreeContainers` | `adapter/worktree/{DockerComposeContainers,NoWorktreeContainers}` — by `orchestrator.containers` |
+| `WorktreeContainers` | `adapter/worktree/{compose/DockerComposeContainers,NoWorktreeContainers}` — by `orchestrator.containers` |
 | `UserNotifier` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier` |
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
 | `TerminalDriver`, `EditorDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver`, `{CliEditorDriver,NoEditorDriver}` |
@@ -306,7 +306,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
-| `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record |
+| `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record and its head chips (`pending/`) |
 | `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins; the routing reads' prompts |
 | `service/journal` | usecase | the append-only records: stops, misses, presses and applied moves |
 | `service/log` | usecase | jagt's own logs: rolling files, board url, debug and screen reads |
@@ -380,7 +380,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `adapter/herdr/events` | adapter | herdr's pushed pane events, followed per session and run as a reconcile |
 | `adapter/herdr/host` | adapter | the herdr session host: its window hooks, tabs, panes and viewer |
 | `adapter/tracker` | adapter | tracker drivers: file and Jira workflows |
-| `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers, processes, build tools, OpenSpec |
+| `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers (`compose/`), processes, build tools, OpenSpec |
 | `surface/agent` | surface | what a session calls into: hooks, prompts, gates, reports |
 | `surface/board` | surface | the board's HTTP: API, projects, interactions, event stream |
 | `surface/board/auth` | surface | the board's login: the `auth` seam's properties, start check, security chains and CSP |

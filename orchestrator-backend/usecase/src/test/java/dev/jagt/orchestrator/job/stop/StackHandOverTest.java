@@ -24,7 +24,7 @@ class StackHandOverTest {
 
     handOver.observe(new StateWritten(Map.of("ABC-42", before), Map.of("ABC-42", after)));
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/shop"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/shop"));
   }
 
   @Test
@@ -34,7 +34,7 @@ class StackHandOverTest {
 
     handOver.observe(new StateWritten(Map.of("ABC-42", before), Map.of("ABC-42", after)));
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/shop"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/shop"));
   }
 
   @Test
@@ -45,7 +45,7 @@ class StackHandOverTest {
 
     handOver.observe(new StateWritten(Map.of("ABC-42", before), Map.of("ABC-42", after)));
 
-    assertThat(containers.suspended()).containsExactly(Path.of("/wt/shop"));
+    assertThat(containers.recorded().suspended()).containsExactly(Path.of("/wt/shop"));
   }
 
   @Test
@@ -54,7 +54,7 @@ class StackHandOverTest {
 
     handOver.observe(new StateWritten(Map.of("ABC-42", before), Map.of("ABC-42", before)));
 
-    assertThat(containers.suspended()).isEmpty();
+    assertThat(containers.recorded().suspended()).isEmpty();
   }
 
   @Test
@@ -63,6 +63,6 @@ class StackHandOverTest {
 
     handOver.observe(new StateWritten(Map.of("ABC-42", held), Map.of("ABC-42", held)));
 
-    assertThat(containers.suspended()).isEmpty();
+    assertThat(containers.recorded().suspended()).isEmpty();
   }
 }

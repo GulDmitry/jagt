@@ -244,7 +244,10 @@ class ProjectConfigTest {
 
       assertThat(project.credentialChecks()).isEmpty();
     }
+  }
 
+  @Nested
+  class MarkersAndReproduction {
     @Test
     void mapsTheFirstTicketLabelNamingMarkerToItsBase() {
       String written =

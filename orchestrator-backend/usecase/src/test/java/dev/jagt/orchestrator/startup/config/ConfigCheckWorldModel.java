@@ -79,11 +79,6 @@ public final class ConfigCheckWorldModel {
     }
 
     @Override
-    public List<Path> applicationDirs() {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
     public Limits limits() {
       throw new UnsupportedOperationException();
     }

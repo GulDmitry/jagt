@@ -134,7 +134,7 @@ class PendingStartsTest {
         .begin("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED);
     var restarted = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
 
-    try (FakeLogCapture log = new FakeLogCapture(PendingStarts.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(PendingStartFile.class)) {
       restarted.interrupted();
       restarted.interrupted();
       restarted.begin("ABC-43", LaunchRequest.of("ABC-43"), Placement.PLACED);

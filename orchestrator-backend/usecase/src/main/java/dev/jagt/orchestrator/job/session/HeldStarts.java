@@ -63,7 +63,7 @@ public class HeldStarts implements BackgroundJob {
       if (!launched.created() && launched.reason() != Launched.Reason.WAITING) {
         keep(next, launched.message());
       }
-    } catch (RuntimeException failed) {
+    } catch (IllegalArgumentException | IllegalStateException failed) {
       String cause = Causes.of(failed);
       log.atWarn()
           .setMessage("held start threw")
