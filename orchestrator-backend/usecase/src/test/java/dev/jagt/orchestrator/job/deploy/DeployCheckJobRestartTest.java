@@ -14,9 +14,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;

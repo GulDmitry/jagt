@@ -81,7 +81,8 @@ final class Applying {
                       .turnOrNone()
                       .relayed(opens.step(), opens.digest(), opens.answered(), now)));
       case TaskEffect.ClosesTurn _ ->
-          task.withWork(w -> w.withTurn(task.work().turnOrNone().closed(now)));
+          task.withWork(w -> w.withTurn(task.work().turnOrNone().closed(now)))
+              .withInstructions(i -> i.taken(now));
       case TaskEffect.RestoresTurn restores -> task.withWork(w -> w.withTurn(restores.before()));
       case TaskEffect.Deploys deploys ->
           task.withWork(

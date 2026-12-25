@@ -10,8 +10,6 @@ import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -34,20 +32,6 @@ public class AgentWindows {
   private final TaskWindows taskWindows;
   private final WindowScreen windowScreen;
   private final SessionLaunch launch;
-
-  /**
-   * Never pruned: a lock dropped while a writer holds it lets a second writer in, and an entry
-   * costs bytes.
-   */
-  private final ConcurrentMap<String, Object> contextLocks = new ConcurrentHashMap<>();
-
-  /**
-   * One monitor per task id, so writes of one task's context file serialise while different tasks
-   * never wait on each other.
-   */
-  Object contextLock(String taskId) {
-    return contextLocks.computeIfAbsent(taskId, _ -> new Object());
-  }
 
   String session(String taskId) {
     return sessionIn(configService.load(), taskId);

@@ -6,13 +6,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.RoundOutcome;
-import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
-import dev.jagt.orchestrator.service.UnreadRounds;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
+import dev.jagt.orchestrator.service.round.RoundOutcome;
+import dev.jagt.orchestrator.service.round.RoundReading;
+import dev.jagt.orchestrator.service.round.UnreadRounds;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;

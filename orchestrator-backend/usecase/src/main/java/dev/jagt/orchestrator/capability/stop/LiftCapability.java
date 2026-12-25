@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.capability.stop;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.stop.StopLifts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

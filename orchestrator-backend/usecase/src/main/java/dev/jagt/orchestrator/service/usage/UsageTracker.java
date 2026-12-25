@@ -50,7 +50,7 @@ public class UsageTracker {
     }
     String canonical = stateService.canonicalTaskId(taskId);
     if (!stateService.reduce(
-        canonical, (reducer, task) -> reducer.books().usageCharged(task, usage))) {
+        canonical, (reducer, task) -> reducer.books().spend().usageCharged(task, usage))) {
       log.atWarn()
           .setMessage("task charge skipped")
           .addKeyValue("task", canonical)

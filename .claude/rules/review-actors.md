@@ -3,7 +3,7 @@ paths:
   - "**/dev/jagt/orchestrator/job/codereview/request/**"
   - "**/dev/jagt/orchestrator/service/ThreadAuthors.java"
   - "**/dev/jagt/orchestrator/service/ThreadOrigin.java"
-  - "**/dev/jagt/orchestrator/service/UnansweredFindings.java"
+  - "**/dev/jagt/orchestrator/service/round/UnansweredFindings.java"
   - "**/dev/jagt/orchestrator/service/CodeReviewSettings.java"
 ---
 

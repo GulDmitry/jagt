@@ -6,10 +6,11 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The one place a task's status, stop, plan gate, report, turn, deployment, session, git trust,
- * repository request, review requests, checks, approval and infrastructure re-runs are written: the
- * chart's step, every effect applied in order. Each family of moves is reached by its accessor. A
- * step breaking an invariant of the write is applied and told to {@code violated}, never thrown.
+ * The one place a task's status, stop, plan gate, report, turn, instructions, deployment, session,
+ * git trust, repository request, review requests, checks, approval and infrastructure re-runs are
+ * written: the chart's step, every effect applied in order. Each family of moves is reached by its
+ * accessor. A step breaking an invariant of the write is applied and told to {@code violated},
+ * never thrown.
  */
 public final class TaskReducer {
 

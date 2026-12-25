@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.protocol.message.TaskInstructions;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.surface.mcp.Audience;
 import dev.jagt.orchestrator.surface.mcp.Effect;
 import dev.jagt.orchestrator.surface.mcp.McpToolRegistry;

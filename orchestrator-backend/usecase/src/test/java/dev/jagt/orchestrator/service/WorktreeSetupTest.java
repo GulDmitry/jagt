@@ -126,7 +126,6 @@ class WorktreeSetupTest {
 
       setup.fill(request, repo, List.of(repo));
 
-      assertThat(worktree.resolve("task_context.md")).hasContent("Implement ABC-1.");
       assertThat(worktree.resolve("task_request.md")).hasContent("Implement ABC-1.");
       assertThat(knowledge).hasContent("the briefing");
     }
@@ -138,7 +137,6 @@ class WorktreeSetupTest {
 
       setup.fill(request, notPrimary, List.of(notPrimary));
 
-      assertThat(worktree.resolve("task_context.md")).doesNotExist();
       assertThat(worktree.resolve("task_request.md")).doesNotExist();
     }
 
@@ -148,7 +146,7 @@ class WorktreeSetupTest {
 
       setup.fill(request, repo, List.of(repo));
 
-      assertThat(worktree.resolve("task_context.md")).doesNotExist();
+      assertThat(worktree.resolve("task_request.md")).doesNotExist();
     }
 
     @Test
@@ -195,7 +193,7 @@ class WorktreeSetupTest {
       assertThat(session).isEqualTo(folder);
       assertThat(folder.resolve(".git")).doesNotExist();
       assertThat(folder.resolve("AGENTS.md")).hasContent("the scratch briefing");
-      assertThat(folder.resolve("task_context.md")).hasContent("Plan ABC-1.");
+      assertThat(folder.resolve("task_request.md")).hasContent("Plan ABC-1.");
     }
   }
 

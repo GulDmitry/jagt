@@ -41,6 +41,7 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 
 | capability | Purpose |
 |------------|---------|
+| [instruction-ledger](instruction-ledger/spec.md) | Holds how a task keeps the instructions its session owes and renders `task_context.md`; read it before changing a relay or that file. |
 | [runtime](runtime/spec.md) | Holds how jagt runs agent sessions, their terminals, hooks and leftovers; read it before touching a terminal or a process. |
 | [session-host](session-host/spec.md) | Holds which session host keeps the agents running, chosen by a key; read it before changing tmux or herdr handling. |
 | [session-stream](session-stream/spec.md) | Holds the Session tab's live terminal, its output, keys and size; read it before changing how a window reaches the board. |

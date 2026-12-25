@@ -130,9 +130,9 @@ class TaskReducerAppliedMovesTest {
   @Test
   void countsTheSpendOfLogOnceWhereItsMarkStillStandsAtTheStartOfTheRead() {
     TokenUsage usage = TokenUsage.ofCall(10, 0, 5, 0.25);
-    TaskState counted = reducer.books().spendCounted(task, "/log", 0, usage, 40);
+    TaskState counted = reducer.books().spend().spendCounted(task, "/log", 0, usage, 40);
 
-    TaskState again = reducer.books().spendCounted(counted, "/log", 0, usage, 40);
+    TaskState again = reducer.books().spend().spendCounted(counted, "/log", 0, usage, 40);
 
     assertThat(again.gate().agentSpendOrNone().markFor("/log")).isEqualTo(40);
     assertThat(again.gate().agentSpendOrNone().usageOrNone()).isEqualTo(usage);

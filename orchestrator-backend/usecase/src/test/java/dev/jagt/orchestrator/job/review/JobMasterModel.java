@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.job.verdict.MasterReviewJob;
 import dev.jagt.orchestrator.job.verdict.MasterRuling;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.master.MasterBriefs;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterPanel;
@@ -22,6 +21,7 @@ import dev.jagt.orchestrator.service.master.RoundFingerprints;
 import dev.jagt.orchestrator.service.master.RoundQuotes;
 import dev.jagt.orchestrator.service.master.RoundSources;
 import dev.jagt.orchestrator.service.master.TicketReaches;
+import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 
 final class JobMasterModel {
