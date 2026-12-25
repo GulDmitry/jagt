@@ -57,6 +57,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
+| config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/startup/config/*` |
+| config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/source/keys/*` |
 | cost-per-accepted | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/usage/*` |
 | debug-reads | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
 | deploy-check | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |

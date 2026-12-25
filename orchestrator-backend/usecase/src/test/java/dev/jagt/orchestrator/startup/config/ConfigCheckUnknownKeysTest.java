@@ -21,9 +21,9 @@ class ConfigCheckUnknownKeysTest {
     world = new ConfigCheckWorldModel(root);
   }
 
-  @Tag("scenario:startup/a-misspelt-key")
-  @Tag("scenario:startup/a-key-below-a-bound-record")
-  @Tag("scenario:startup/a-key-inside-a-list")
+  @Tag("scenario:config-keys/a-misspelt-key")
+  @Tag("scenario:config-keys/a-key-below-a-bound-record")
+  @Tag("scenario:config-keys/a-key-inside-a-list")
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
@@ -47,7 +47,7 @@ class ConfigCheckUnknownKeysTest {
         });
   }
 
-  @Tag("scenario:startup/a-key-near-no-known-key")
+  @Tag("scenario:config-keys/a-key-near-no-known-key")
   @Test
   void refusesKeyNearNoKnownKeyWithoutSuggestion() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  zzzzzzzz: 1\n");
@@ -60,7 +60,7 @@ class ConfigCheckUnknownKeysTest {
         });
   }
 
-  @Tag("scenario:startup/a-key-below-a-role")
+  @Tag("scenario:config-keys/a-key-below-a-role")
   @Test
   void refusesRoleKeyOfTheMasterButTakesAnyRoleIdWithItsOwnKeys() throws Exception {
     Files.writeString(
@@ -80,7 +80,7 @@ class ConfigCheckUnknownKeysTest {
         });
   }
 
-  @Tag("scenario:startup/a-key-read-by-hand")
+  @Tag("scenario:config-keys/a-key-read-by-hand")
   @Test
   void takesTopLevelKeyOnlyHandReadAndWrittenNull() throws Exception {
     Files.writeString(

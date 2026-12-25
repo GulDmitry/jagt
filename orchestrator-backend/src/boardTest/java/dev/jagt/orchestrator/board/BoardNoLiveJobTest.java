@@ -19,7 +19,7 @@ class BoardNoLiveJobTest extends BoardPageContext {
   }
 
   @Test
-  @Tag("scenario:engineering/a-board-test-schedules-a-production-job")
+  @Tag("scenario:board-test/a-board-test-schedules-a-production-job")
   void onlyTheBreakableJobIsScheduledInTheBoardContext() {
     assertThat(jobs.statuses(0)).extracting(JobScheduler.Status::id).containsExactly("breakable");
   }
