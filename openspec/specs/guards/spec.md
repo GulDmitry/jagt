@@ -1,7 +1,9 @@
 # guards Specification
 ## Purpose
-Holds what a refusal leaves on its task and how its logs stay bounded; read it before changing a guard or a log's roll.
+Holds what a refusal leaves on its task, what each guard stops and where a session may write; read it before changing a guard.
+
 ## Requirements
+
 ### Requirement: A refusal is counted on its task
 A session line `ToolGate` refuses and a report `ReportRules.refusedReport` refuses SHALL each add one to the task's
 `refusals`, per `task/stop/RefusalKind`. `finished.jsonl` SHALL carry the count, and `finished` SHALL sum it per kind.
@@ -11,23 +13,7 @@ A session line `ToolGate` refuses and a report `ReportRules.refusedReport` refus
 #### Scenario: The finished report
 - **WHEN** the human runs `finished`
 - **THEN** its last line sums the refusals of every finished task per kind
-### Requirement: The press log rolls at one megabyte
-`interactions.jsonl` past 1 MB SHALL roll into one `interactions.jsonl.1`, replacing the last; the page holds at most
-200 unsent presses.
-#### Scenario: A long week of presses
-- **WHEN** a batch takes the log past 1 MB
-- **THEN** it becomes `interactions.jsonl.1`, the older `.1` is gone, and the next press starts a new file
-### Requirement: A log keeps one archive and a headless read none
-`jagt-backend.log` and `jagt-master.log` SHALL roll at 10 MB into one `.1`, replacing the last. At each start the previous `.1`
-SHALL become `<log>.<UTC yyyy-MM-dd-HHmmss>` and the log `.1`; dated archives SHALL be deleted past 14 days, then oldest first
-past 200 MB in total. A headless read SHALL keep no transcript (`--no-session-persistence`); a session's own transcripts are
-bounded by its agent CLI.
-#### Scenario: A long run
-- **WHEN** the Master's log passes 10 MB
-- **THEN** it becomes `jagt-master.log.1` and the Master's feed on the board is not touched
-#### Scenario: A headless read ends
-- **WHEN** a ticket read returns
-- **THEN** nothing it said is left under the agent CLI's transcripts
+
 ### Requirement: A session writes only inside its task
 When `orchestrator.agent.sandbox.enabled` is `true`, a session's shell SHALL write only in the task's worktrees
 and the git directories they commit to.
@@ -57,44 +43,7 @@ By default the sandbox SHALL be off and a session SHALL reach every host.
 #### Scenario: Linux without the sandbox's tools
 - **WHEN** jagt starts on Linux with Claude, `sandbox.enabled` `true`, and `bwrap` or `socat` missing
 - **THEN** the start is refused, naming the packages and `sandbox.enabled: false`
-### Requirement: The finished log packs its older half
-`finished.jsonl` past 10 MB SHALL pack its older half beside it as `finished-<stamp>.jsonl.gz`; the newer half stays where
-every reader looks.
-#### Scenario: The finished log passes its ceiling
-- **WHEN** `done` appends a line past 10 MB
-- **THEN** the older half is packed beside it and the `finished` report names the archive
-- **AND** an intake still sees the newer half's ids
-### Requirement: A done leaves one snapshot
-Each `done` SHALL write `archive/<yyMMdd-HHmmss>-<task>/` beside `state.json`: the task's documents and `finished.json`,
-the pretty-printed finished record, which holds `usage`, `agentUsage` and the paths of the session logs as `transcripts`.
-A document past 10 MB SHALL NOT be copied; `<name>.not-kept` names its size.
-A failure writing a snapshot is logged and never refuses `done`.
-#### Scenario: A task done twice in one day
-- **WHEN** ABC-42 is done at 09:00 and again at 15:00 the same day
-- **THEN** `archive/` holds `<day>-090000-ABC-42` and `<day>-150000-ABC-42`, each with its own documents
-#### Scenario: A finished record with its budgets
-- **WHEN** a task with its own usage and agent-session usage is done
-- **THEN** its snapshot holds its documents and a `finished.json` carrying its id, `usage`, `agentUsage` and `transcripts`
-#### Scenario: A runaway document
-- **WHEN** a finished task's `plan.md` is 12 MB
-- **THEN** its snapshot holds `plan.md.not-kept` instead
-### Requirement: The archive is bounded by bytes
-After each snapshot, while `archive/` holds more than `archive.maxMegabytes` of `jagt.yml` (default 20), the oldest entry
-by name SHALL be deleted, an older `archive-*.zip` first. The snapshot just written is never deleted.
-Where `archive.retentionDays` is set, an entry younger than that many days SHALL be spared and the next one judged.
-Spared entries SHALL stay even past the bound, with one ERROR line `archive bound unmet` and one reach mark on the board's head.
-#### Scenario: The archive passes its budget
-- **WHEN** a snapshot takes `archive/` past `archive.maxMegabytes`
-- **THEN** the oldest entries are deleted until it fits, and the newest snapshot stays
-#### Scenario: An entry inside its retention
-- **WHEN** a snapshot takes `archive/` past `archive.maxMegabytes`, retention is 30 days and the oldest entry is 8 days old
-- **THEN** that entry stays and the next older one in the order is judged
-#### Scenario: An entry past its retention
-- **WHEN** a snapshot takes `archive/` past `archive.maxMegabytes`, retention is 30 days and the oldest entry is 90 days old
-- **THEN** that entry is deleted
-#### Scenario: Retention and the bound cannot both hold
-- **WHEN** every entry but the newest is inside its retention and `archive/` is still past `archive.maxMegabytes`
-- **THEN** no entry is deleted, one ERROR line is logged and the head carries one mark that ends once `archive/` fits
+
 ### Requirement: A session never waits in a loop
 `ToolGate` SHALL refuse a shell line holding an `until`, `while` or `for` loop whose body runs `sleep`, and `watch`,
 whatever bounds the loop: a wait that polls can outlive its limit. The refusal names the bounded forms, a background run
@@ -105,29 +54,24 @@ whose exit wakes the session and a call timeout. A loop or `sleep` only in quote
 #### Scenario: A wait that does not poll
 - **WHEN** the line holds one `sleep`, a loop without `sleep`, or the loop only inside quotes
 - **THEN** it passes
+
 ### Requirement: An edit waits for a whole read of its rule's doc
 `scripts/guards/read-first.sh` SHALL refuse an edit of a file a rule pointer covers until the session has read its doc whole.
 A read by one of the session's agents counts. A Read with `offset` or `limit` does not.
+A read counts in the tree of the edited file alone: a worktree's doc and the checkout's doc are two docs.
 The guard SHALL read only the session's own logs, and only the bytes added since its last check.
 So an edit costs the same whatever a log weighs.
 #### Scenario: A session read the first lines
 - **WHEN** the session's only Read of the doc has `limit: 5` **THEN** the edit is refused, naming the doc
 #### Scenario: A session read the whole doc
 - **WHEN** the session has one Read of the doc with no `offset` and no `limit` **THEN** the edit passes
+#### Scenario: A read in another tree
+- **WHEN** the session read the doc in the checkout and edits a file of its worktree **THEN** the edit is refused, naming the worktree's doc
+#### Scenario: A read in the tree of the edited file
+- **WHEN** the session read the doc in the worktree it edits, by any path spelling of that tree **THEN** the edit passes
 #### Scenario: A repeat edit under a huge log
-- **WHEN** an agent edits again with a 500 MB session log present **THEN** the guard answers in under 100 ms
-### Requirement: A done keeps the session logs for the retention
-Where `archive.retentionDays` is set, `done` SHALL copy each readable session log of the task up to 10 MB to
-`transcripts/<n>-<name>` in its snapshot.
-The `transcripts` of `finished.json` and of the `finished.jsonl` line SHALL name the copies.
-A log past 10 MB, gone or unreadable keeps its original path; `<n>-<name>.not-kept` names the size of one past 10 MB.
-Unset, no log is copied.
-#### Scenario: A task done with retention set
-- **WHEN** `archive.retentionDays` is 30 and ABC-42, with one session log, is done and its worktree cleaned
-- **THEN** the snapshot holds `transcripts/01-<name>` and `finished.jsonl` and `finished.json` name that copy
-#### Scenario: A task done with retention unset
-- **WHEN** `archive.retentionDays` is unset and ABC-42 is done
-- **THEN** no log is copied and `transcripts` keeps the original paths
+- **WHEN** an agent edits again with a 500 MB session log present **THEN** the guard answers in under 300 ms
+
 ### Requirement: A project's protected paths are refused to its sessions
 `projects.<p>.protectedPaths` SHALL list globs, empty by default, of repository paths its sessions never change.
 The tool gate SHALL refuse a session's file write to one (`ProtectedPaths`).
@@ -140,6 +84,7 @@ A hand-back whose diff changes one SHALL stop the task as `PROTECTED_PATH`, a hu
 - **WHEN** its changed paths are unread **THEN** it stops as well, its evidence `unread`
 #### Scenario: A project protects nothing
 - **WHEN** `protectedPaths` is unset **THEN** no write is refused and no hand-back stops
+
 ### Requirement: A sandbox reaches the hosts its configuration names
 When `sandbox.enabled` is `true`, a session SHALL reach every host unless `sandbox.allowedDomains` lists them, and then only those.
 An empty list allows none.
@@ -152,10 +97,12 @@ The agent CLI's driver writes the three into its own sandbox settings (`ClaudeSe
 - **WHEN** `sandbox.allowedDomains` is unset **THEN** the settings allow `*`, with both switches on
 #### Scenario: Locked down
 - **WHEN** both switches are `false` **THEN** the session cannot ask to run a command outside the sandbox
+
 ### Requirement: A shared stop is refused behind any wrapper
 `no-shared-kill.sh` SHALL refuse a Gradle `--stop` or a `pkill` of java or gradle behind `timeout`, `env`, `VAR=`, `gradle-slot`, `nice` or `sh -c`.
 #### Scenario: A stop behind a wrapper
 - **WHEN** the line is `timeout 60 ./gradlew --stop` or `~/bin/gradle-slot pkill java` **THEN** refused; `~/bin/gradle-slot ./gradlew build` passes
+
 ### Requirement: A protected change stops the task once
 A hand-back showing the protected change a task last stopped on, the same path in the same tree, SHALL owe no second stop.
 A change of path or tree, and a path no one could read, SHALL stop it again.
@@ -163,3 +110,37 @@ A change of path or tree, and a path no one could read, SHALL stop it again.
 - **WHEN** a hand-back changes `ci/lint.yml`, the task is stopped and lifted, and the next hand-back shows the same change **THEN** no stop is owed
 - **WHEN** the next hand-back changes the tree again or another protected path **THEN** it stops as `PROTECTED_PATH`
 - **WHEN** the changed paths are unread **THEN** it stops each time
+
+### Requirement: A guard script is a launcher over the guard module
+Each script under `scripts/guards` SHALL run the `guard` module's reader and parse no command text itself.
+The reader SHALL read a quote, a heredoc body and a substitution as the shell reads them.
+The launcher SHALL run the classes of this tree's build, else the main checkout's.
+Unbuilt, it SHALL exit 1 naming `./gradlew -q :guard:classes`, and the call is not stopped.
+A guard that cannot run SHALL exit 1 after one `guard failed` line naming the guard as `rule` and the `cause`.
+#### Scenario: A redirect inside quotes is data
+- **WHEN** the line is `echo 'a; rm x' "b | c" d\ e` **THEN** the reader holds one command with the three quoted words
+#### Scenario: A substitution in front of an operand hides nothing
+- **WHEN** the line is `rm -rf $(pwd) openspec/changes/abc-42` **THEN** the reader holds `pwd` and `rm -rf openspec/changes/abc-42`
+#### Scenario: A guard that cannot run names itself
+- **WHEN** the script is given the name `no-such-guard` **THEN** stderr holds `guard failed rule=no-such-guard cause=no such guard` and the exit is 1
+#### Scenario: The reader is not built
+- **WHEN** a tree and the main checkout hold no build of `guard` **THEN** the launcher exits 1 naming `./gradlew -q :guard:classes`
+
+### Requirement: One bash-call event judges a Bash call by every Bash guard
+`scripts/guards/bash-call.sh` SHALL judge one Bash call by every Bash guard in one JVM and report each refusal on its own line.
+The reviewer's read-only guard SHALL judge the agent `jagt-reviewer` alone.
+#### Scenario: A write by the reviewer or by another agent
+- **WHEN** `git commit -m x` is run by `jagt-reviewer` **THEN** it is refused as read-only; by `jagt-implementer` it passes
+#### Scenario: A call two guards refuse
+- **WHEN** `jagt-reviewer` runs `rm -rf openspec/changes/abc-42` **THEN** one refusal names the read-only rule and one names `openspec`
+
+### Requirement: A shell write to a tracked file is refused
+`no-shell-write-to-tracked` SHALL refuse a Bash call writing a file git tracks.
+The write is a redirect, `tee`, `cp`, `mv`, `sed -i`, `perl -i`, `dd of=`, `curl -o` or a Python write; a path in a variable counts.
+A heredoc body and quoted text SHALL be data, never a command.
+#### Scenario: A redirect onto a tracked file
+- **WHEN** the line is `echo hi > docs/a.md`, `sed -i '' s/a/b/ docs/a.md` or `f=docs/a.md; echo hi > "$f"` **THEN** refused, naming the file
+#### Scenario: A heredoc body is data
+- **WHEN** the line is `cat <<'EOF' > docs/a.md` and its body holds `x > scratch.txt` **THEN** refused for `docs/a.md` alone
+#### Scenario: A write to an untracked file
+- **WHEN** the line writes `scratch.txt` or `/dev/null`, or reads `docs/a.md` **THEN** it passes

@@ -54,11 +54,13 @@ The CLI's `onFailure: "block"` (2.1.309) would close it, and stays off for that 
 | `no-shared-kill.sh` | a Bash call of any session | `gradle --stop`; `pkill`/`killall` of java or gradle, behind `timeout`, `env`, `VAR=`, `gradle-slot`, `nice` or `sh -c`; docker `prune`, kill/stop of `ps` output; `kill` of `$PPID` or a named pid variable | nothing: a killed run restarts | a numeric pid; a name built at runtime; other docker spellings |
 | `no-change-dir-delete.sh` | a Bash call of any session | `rm`, `git rm` or `find -delete` of a path under `openspec/changes` | nothing: an unfolded deletion lost three deltas | `openspec archive`; a deletion elsewhere; quoted text |
 | `read-first.sh` | an Edit, Write or notebook edit of any session | a file a `.claude/rules/` pointer covers while neither the session nor one of its agents has read the doc that pointer names whole (a Read with `offset` or `limit` is not); reads only the session's own logs, new bytes only | the read-first table, the eval of a fresh session finding it | a doc read by `cat` or `grep`; a new file in a folder not yet made; an unreadable transcript |
-| `reviewer-read-only.sh` | a Bash call of the reviewer agent | `git` writes, `rm`, `mv`, `cp`, `touch`, `mkdir`, `ln`, `chmod`, `tee`, `sed -i`, `perl -i`, `curl -o`, any `>` (quoted too) | nothing: the reviewer reads a range | a write by `python3 -c`, `dd`, `rsync`, `install`, `truncate`, `awk`; a `git` alias; a line built at runtime |
+| `reviewer-read-only.sh` | a Bash call of the reviewer agent | `git` writes, `rm`, `mv`, `cp`, `touch`, `mkdir`, `ln`, `chmod`, `tee`, `sed -i`, `perl -i`, `dd of=`, `curl -o`, a Python `open(..., 'w')`, any redirect but to `/dev/null` | nothing: the reviewer reads a range | a write by `rsync`, `install`, `truncate`, `awk`; a `git` alias; a line built at runtime |
+| `no-shell-write-to-tracked.sh` | a Bash call of any session | a redirect, `tee`, `cp`/`mv`, `sed -i`, `perl -i`, `dd of=`, `curl -o` or a Python write onto a file git tracks, a path held in a variable the call assigned included | the read-first guard, which sees only Edit and Write | an unresolved variable; a path built at runtime; a script file Python runs |
 
-A guard parses no shell grammar ([0028](../decisions/0028-what-the-guards-still-pass-after-round-four.md)):
-a `>` inside quotes stays refused, a spelling it cannot read passes.
-Its promises are bats cases; one left without a case is a row of `contract-gaps.txt`.
+**A guard script is a launcher** ([0362](../decisions/0362-a-guard-script-is-a-launcher-and-java-reads-the-command.md)):
+`scripts/guards/lib/run.sh` runs `GuardMain` of the module `guard` from `guard/build/classes` (`./gradlew -q :guard:classes`);
+`ShellScript` parses the text once, a quote, a heredoc body or a substitution read as the shell reads it; a spelling it cannot place passes.
+`bash-call.sh` judges a Bash call by every Bash guard in one JVM; `GuardsTest` holds a row per fix, `guard-uses-reader` bars a regex.
 
 ## What a review reports
 

@@ -22,7 +22,15 @@ final class SourceTypeGraph {
 
   private static final List<String> MODULES =
       List.of(
-          ".", "statechart", "core", "usecase", "adapter", "surface", "mutation-scope", "stand");
+          ".",
+          "statechart",
+          "core",
+          "usecase",
+          "adapter",
+          "surface",
+          "mutation-scope",
+          "stand",
+          "guard");
 
   private static final Pattern PACKAGE =
       Pattern.compile("^package\\s+([\\w.]+);", Pattern.MULTILINE);

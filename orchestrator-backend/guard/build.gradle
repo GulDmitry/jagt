@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+}
+
+// Contributor tooling: it reads a session's tool call and depends on no other module, so it may name the tools a
+// contributor's machine runs (git, gradle, docker) that no ring may.
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.assertj:assertj-core'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

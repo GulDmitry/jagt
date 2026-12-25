@@ -57,8 +57,7 @@ for cmd in \
   "git apply p.diff" \
   "perl -pi -e 's/a/b/' f" \
   "curl -o f https://example.test" \
-  "curl -sSLo f https://example.test" \
-  "echo '>' x"; do
+  "curl -sSLo f https://example.test"; do
   bats_test_function --description "reviewer-read-only denies: $cmd" -- denies "$cmd"
 done
 
@@ -69,6 +68,7 @@ for cmd in \
   "git tag --list" \
   "git branch --list" \
   "sed -n 1,5p f" \
+  "echo '>' x" \
   "grep -rn foo src"; do
   bats_test_function --description "reviewer-read-only passes: $cmd" -- passes "$cmd"
 done

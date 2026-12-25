@@ -5,7 +5,7 @@
 
 ## Status
 
-Exception to `no-system-current-time-millis`, `no-clock-system-utc`, `no-clock-system`, `spawn-owner`,
+Exception to `no-system-current-time-millis`, `no-clock-system-utc`, `no-clock-system`,
 `post-construct-hooks` and `host-properties-owner`.
 Owner approved 2026-12-05
 Reviewer agreed 2026-12-23, the owner as reviewer
@@ -30,8 +30,6 @@ Reviewer agreed 2026-12-23, the owner as reviewer
 | `no-clock-system-utc` | `WaitReportTask` | a Gradle task in `build-logic`, no application context |
 | `no-clock-system` | `EvalStats` | an eval writes a real timestamp, outside the application's context |
 | `no-system-current-time-millis` | `JobsWorldModel` | a static wait helper that reads real time beside the scheduler |
-| `spawn-owner` | `ChildProcesses` | the owner that spawns and reaps every child |
-| `spawn-owner` | `Git` | `build-logic`'s own process call, outside the application |
 | `host-properties-owner` | `SystemHost` | the host's own property reads |
 | `host-properties-owner` | `Executables` | resolves binaries from the home directory property |
 | `host-properties-owner` | `StandInputs` | the stand reads its own `-D` inputs |
@@ -39,6 +37,7 @@ Reviewer agreed 2026-12-23, the owner as reviewer
 
 - Each row names this decision in `exception:`; a class not in the table fails its row.
 - A boardTest class reads the clock its page context gives it, never the system's.
+- `spawn-owner` moved to [0362](0362-a-guard-script-is-a-launcher-and-java-reads-the-command.md), which names a third class.
 
 ## Rejected
 

@@ -9,6 +9,7 @@ import fitness.core.Project;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Stream;
 
 public final class EdgeNamesFitness implements Fitness {
@@ -51,23 +52,39 @@ public final class EdgeNamesFitness implements Fitness {
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
+    Set<String> exempt = exempt(function);
     return Measurement.of(
         Stream.of(
-                osNamed().map(name -> "os named outside the edge: " + name),
-                vendorNamed().map(name -> "vendor named outside the edge: " + name),
-                ideFolderNamed().map(name -> "ide folder named outside the edge: " + name))
+                osNamed(exempt).map(name -> "os named outside the edge: " + name),
+                vendorNamed(exempt).map(name -> "vendor named outside the edge: " + name),
+                ideFolderNamed(exempt).map(name -> "ide folder named outside the edge: " + name))
             .flatMap(items -> items)
             .toList());
   }
 
-  private static Stream<Path> osNamed() {
-    return RingFiles.outsideTheEdge(true)
+  private static Set<String> exempt(FitnessFunction function) {
+    return function.selectors().get("except") instanceof String names
+        ? Set.of(names.split(","))
+        : Set.of();
+  }
+
+  private static Stream<Path> outsideTheEdge(boolean withTests, Set<String> exempt) {
+    return RingFiles.outsideTheEdge(withTests).filter(path -> !exempt.contains(stem(path)));
+  }
+
+  private static String stem(Path path) {
+    String name = path.getFileName().toString();
+    return name.substring(0, name.lastIndexOf('.'));
+  }
+
+  private static Stream<Path> osNamed(Set<String> exempt) {
+    return outsideTheEdge(true, exempt)
         .filter(path -> OS_ONLY.stream().anyMatch(name -> SourceRoots.read(path).contains(name)))
         .map(Path::getFileName);
   }
 
-  private static Stream<Path> vendorNamed() {
-    return RingFiles.outsideTheEdge(false)
+  private static Stream<Path> vendorNamed(Set<String> exempt) {
+    return outsideTheEdge(false, exempt)
         .filter(path -> !RETIRED_KEY_TABLE.equals(path.getFileName().toString()))
         .filter(path -> {
           String text = SourceRoots.read(path).toLowerCase(Locale.ROOT);
@@ -76,8 +93,8 @@ public final class EdgeNamesFitness implements Fitness {
         .map(Path::getFileName);
   }
 
-  private static Stream<Path> ideFolderNamed() {
-    return RingFiles.outsideTheEdge(false)
+  private static Stream<Path> ideFolderNamed(Set<String> exempt) {
+    return outsideTheEdge(false, exempt)
         .filter(path -> !WORKTREE_FILLING.contains(path.getFileName().toString()))
         .filter(path -> IDE_FOLDERS.stream().anyMatch(SourceRoots.read(path)::contains))
         .map(Path::getFileName);

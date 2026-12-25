@@ -97,7 +97,8 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [server-environment](server-environment/spec.md) | Holds jagt's image, the organisation's image and the server setup; read it before changing the image or a server volume. |
 | [shutdown](shutdown/spec.md) | Holds what a stop of jagt leaves for the next start; read it before changing how jagt ends its sessions on stop. |
 | [instances](instances/spec.md) | Holds how several jagt instances run at once without sharing a file, a port or a repository; read it before changing a path or a port. |
-| [guards](guards/spec.md) | Holds what a refusal leaves on its task and how its logs stay bounded; read it before changing a guard or a log's roll. |
+| [guards](guards/spec.md) | Holds what a refusal leaves on its task, what each guard stops and where a session may write; read it before changing a guard. |
+| [archives](archives/spec.md) | Holds how jagt's logs roll and what a done leaves in its snapshot and the archive; read it before changing a log's roll or the archive's bound. |
 | [debug-reads](debug-reads/spec.md) | Holds how a running jagt is read from outside and never changed; read it before adding a debug read or widening one. |
 
 ## Cost
