@@ -124,6 +124,21 @@ class BranchPublicationTest {
     verify(git).run(worktree, recordTip);
   }
 
+  @Test
+  @Tag("scenario:git/ship-by-jagt")
+  void neverReadsTheLastPushedTipWhereThePlainPushIsAccepted() {
+    when(configService.project("proj")).thenReturn(projectConfig().withPath("/repo").build());
+    when(reads.remoteUrl(Path.of("/repo"))).thenReturn("https://host/acme/app.git");
+    when(git.remote(worktree)).thenReturn(Remote.ORIGIN);
+    when(git.run(worktree, tip)).thenReturn(new Processes.Result(0, "feed01\n", ""));
+    when(git.run(worktree, push)).thenReturn(new Processes.Result(0, "", ""));
+    when(git.run(worktree, recordTip)).thenReturn(new Processes.Result(0, "", ""));
+
+    publication.publish("proj", "/wt", "ABC-42");
+
+    verify(git, never()).run(worktree, lastPushed);
+  }
+
   @ParameterizedTest
   @CsvSource({
     "'fatal: no permission',0,0,'','fatal: no permission'",

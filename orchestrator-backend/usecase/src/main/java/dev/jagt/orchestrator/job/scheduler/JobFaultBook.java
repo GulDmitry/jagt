@@ -1,6 +1,9 @@
 package dev.jagt.orchestrator.job.scheduler;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
+import dev.jagt.orchestrator.service.Causes;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -8,6 +11,7 @@ import org.springframework.stereotype.Component;
  * Books each handled failure against the run it happened in, for {@link JobScheduler} to report.
  */
 @Component
+@Slf4j
 public class JobFaultBook implements JobFaults {
 
   // A singleton bean: its one instance holds the one ThreadLocal.
@@ -33,6 +37,22 @@ public class JobFaultBook implements JobFaults {
     Booking booking = running.get();
     if (booking != null) {
       booking.book(cause);
+    }
+  }
+
+  @Override
+  public void isolated(String subject, String effect, Runnable work) {
+    try {
+      work.run();
+    } catch (PortFailure failed) {
+      String cause = Causes.of(failed);
+      faulted(cause);
+      log.atWarn()
+          .setMessage("job item failed")
+          .addKeyValue("ref", subject)
+          .addKeyValue("cause", cause)
+          .addKeyValue("effect", effect)
+          .log();
     }
   }
 

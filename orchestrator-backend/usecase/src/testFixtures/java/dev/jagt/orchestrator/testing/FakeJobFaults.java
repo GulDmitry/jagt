@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,6 +26,15 @@ public final class FakeJobFaults implements JobFaults {
   @Override
   public void faulted(String cause) {
     causes.add(cause);
+  }
+
+  @Override
+  public void isolated(String subject, String effect, Runnable work) {
+    try {
+      work.run();
+    } catch (PortFailure failed) {
+      causes.add(failed.getMessage());
+    }
   }
 
   @Override

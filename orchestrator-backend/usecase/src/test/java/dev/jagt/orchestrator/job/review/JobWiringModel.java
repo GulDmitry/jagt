@@ -7,6 +7,7 @@ import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 
 import dev.jagt.orchestrator.job.conflict.ConflictWatchModel;
+import dev.jagt.orchestrator.job.session.AliveFile;
 import dev.jagt.orchestrator.job.session.AliveStamp;
 import dev.jagt.orchestrator.job.session.RestartAskJob;
 import dev.jagt.orchestrator.job.verdict.MasterReviewJob;
@@ -54,7 +55,7 @@ final class JobWiringModel {
     StepRelay relay =
         stepRelay().withRoot(root).build(state, sessions.relay(), sessions.typing(), clock);
     Notifications notifications = JobNotificationsModel.of(base, git, fakes, state).notifications();
-    AliveStamp alive = new AliveStamp(base.paths().markerPaths(), clock);
+    AliveStamp alive = new AliveStamp(new AliveFile(base.paths().markerPaths()), clock);
     return new JobJobsModel(
         autoReviewScheduler()
             .withRoot(root)

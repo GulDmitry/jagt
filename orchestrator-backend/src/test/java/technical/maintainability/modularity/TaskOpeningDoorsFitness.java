@@ -40,7 +40,7 @@ public final class TaskOpeningDoorsFitness implements Fitness {
             .and()
             .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.tracker.IntakeStart")
             .and()
-            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.session.HeldStarts")
+            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.session.held.HeldStartResume")
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName("dev.jagt.orchestrator.service.TaskLauncher"),
