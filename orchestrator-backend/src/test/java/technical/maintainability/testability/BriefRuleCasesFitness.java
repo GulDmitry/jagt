@@ -22,14 +22,18 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 public final class BriefRuleCasesFitness implements Fitness {
 
+  private static final String DECLARED = "src/test/resources/brief-rule-checks.yml";
+
   private static final List<String> TEXTS = List.of("brief.md.dist", "cases.md.dist");
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
     Path roles = Objects.requireNonNull(project.root().getParent()).resolve("roles");
-    List<String> findings = new ArrayList<>();
+    DeclaredBriefChecks declared = DeclaredBriefChecks.read(project.root().resolve(DECLARED));
+    List<String> findings = new ArrayList<>(declared.unbacked(project.root()));
     for (Path role : directories(roles)) {
       Set<String> fragments = coveredFragments(role.resolve("eval"));
+      fragments.addAll(declared.fragmentsOf(role.getFileName().toString()));
       Map<String, List<String>> texts = textsOf(role);
       texts.forEach((name, lines) -> findings.addAll(uncovered(name, lines, fragments)));
       findings.addAll(stale(role.getFileName().toString(), fragments, texts.values()));

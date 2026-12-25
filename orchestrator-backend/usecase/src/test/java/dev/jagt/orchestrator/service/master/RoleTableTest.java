@@ -39,6 +39,26 @@ class RoleTableTest {
   }
 
   @Test
+  void readsTheBriefsRoleTableInPlaceOfTheAuthorsRoles() {
+    String brief =
+        """
+        | role | the question it asks |
+        |------|----------------------|
+        | chaplain | should this exist at all |
+        """;
+    String authorBrief =
+        """
+        | role | the question it asks |
+        |------|----------------------|
+        | developer | is the code right |
+        """;
+
+    assertThat(RoleTable.roles(brief, authorBrief))
+        .extracting(PanelRole::name)
+        .containsExactly("chaplain");
+  }
+
+  @Test
   void readsEveryRowOfTheBriefsRoleTableAsItsOwnReviewer() {
     String brief =
         """
