@@ -62,6 +62,17 @@ class AcceptanceCaseCheckTest {
   }
 
   @Test
+  void readsTheCasesFileWhereAcceptanceIsOn() throws Exception {
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        "orchestrator:\n  roles:\n    acceptance:\n      enabled: true\n");
+    Files.createDirectories(root.resolve("roles/acceptance"));
+    Files.writeString(root.resolve("roles/acceptance/cases.md"), "## broken\n\nnot a case\n");
+
+    assertThat(check.problems()).isNotEmpty();
+  }
+
+  @Test
   void acceptsTheShippedCasesAgainstTheShippedBriefWhereAcceptanceIsOn() throws Exception {
     Files.writeString(
         root.resolve("jagt.yml"),
