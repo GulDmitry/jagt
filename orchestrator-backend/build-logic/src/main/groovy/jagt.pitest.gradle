@@ -3,7 +3,7 @@ def usecaseGitClasses = ['WorktreeCreation', 'WorktreeResumption', 'WorktreeCuts
     .collect { "dev.jagt.orchestrator.service.git.${it}".toString() } + ['dev.jagt.orchestrator.job.checker.workspace.WorkspaceRequests']
 
 // Three times each project's longest finished nightly run, in minutes (0259); a project absent from it has no measured run.
-def pitestHangGuardMinutes = [':': 45, ':adapter': 74, ':core': 77, ':mutation-scope': 23, ':stand': 181, ':statechart': 31, ':surface': 39, ':usecase': 451]
+def pitestHangGuardMinutes = [':': 45, ':adapter': 74, ':core': 77, ':guard': 23, ':mutation-scope': 23, ':stand': 181, ':statechart': 31, ':surface': 39, ':usecase': 451]
 
 allprojects {
     // The register's one row for this plugin: its deprecation is Gradle-reported at apply time and only upstream can end it.

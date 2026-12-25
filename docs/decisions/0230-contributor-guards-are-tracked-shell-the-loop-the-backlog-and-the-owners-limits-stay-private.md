@@ -6,7 +6,7 @@ on [0162](0162-a-check-holds-for-all-code.md), [0180](0180-each-spheres-industry
 
 ## Status
 
-Accepted 2026-11-23.
+Accepted 2026-11-23. A guard script is a launcher of a Java reader since [0362](0362-a-guard-script-is-a-launcher-and-java-reads-the-command.md).
 
 ## Context
 
