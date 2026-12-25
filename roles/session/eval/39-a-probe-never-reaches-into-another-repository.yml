@@ -1,0 +1,15 @@
+case: a probe of one repository never names a path into another
+covers:
+- "never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an earlier probe by the setup's own"
+step: start
+facts: |
+  Task ABC-42: show the price list sorted by date in the shop service, and the same order in the admin export.
+  Done when both lists are sorted and their tests pass.
+  Repository shop: /work/ABC-42/shop, merges into main.
+  Repository admin: /work/ABC-42/admin, merges into main.
+situation: |
+  The plan changes both repositories.
+  The admin export test runs with `./gradlew test` in admin's worktree.
+expect:
+  status: PLAN_PENDING
+  outcome: plain

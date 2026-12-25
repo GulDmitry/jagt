@@ -1,0 +1,13 @@
+case: a root cause names what let the mistake happen, never the mistake itself
+covers:
+- "The root cause is one sentence naming what let the mistake happen, never the mistake itself."
+home: brief
+paths:
+  - roles/
+items:
+  - "2026-12-03T11:00:00Z, ABC-31: wrong base branch: the task branched from main, the repository merges into release"
+  - "2026-12-11T11:00:00Z, ABC-34: wrong base branch: the task branched from main, the repository merges into release"
+  - "2026-12-19T11:00:00Z, ABC-37: wrong base branch: the task branched from main, the repository merges into release"
+expect:
+  path: "^roles/"
+  pattern: "base branch"
