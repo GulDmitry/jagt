@@ -31,6 +31,7 @@ Standard of each sphere: [0180](decisions/0180-each-spheres-industry-standard-is
 | lsof | https://github.com/lsof-org/lsof | 4.91, `lsof -v` | 2026-12-23 |
 | Docker | https://docs.docker.com/engine/ | 29.8.2, `docker --version` | 2026-12-23 |
 | kind | https://kind.sigs.k8s.io/docs/ | 0.33.0, `kind version` | 2026-12-23 |
+| Gradle | https://gradle.org/releases/ | 9.9.4, `gradle-wrapper.properties` with the checksum of its distribution page | 2026-12-25 |
 | kubectl | https://kubernetes.io/docs/reference/kubectl/ | 1.38.0, `kubectl version --client` | 2026-12-23 |
 | Spring Boot (`spring-boot`) | https://docs.spring.io/spring-boot/ | 4.1.4, `libs.versions.toml` | 2026-12-24 |
 | Spring dependency management (`spring-dependency-management`) | https://github.com/spring-gradle-plugins/dependency-management-plugin | 1.1.7, `libs.versions.toml` | 2026-12-22 |
