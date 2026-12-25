@@ -55,7 +55,6 @@ public class StopTriageJob implements TaskJob {
         .withStops(
             StopKind.LIFT,
             StopKind.HOST_READ,
-            StopKind.SESSION_ALIVE,
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,

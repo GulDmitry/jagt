@@ -45,12 +45,6 @@ const STOPS = [
     "jagt nudged it and handed it to a fresh session; ask it where it stands",
   ],
   [
-    "UNDELIVERED",
-    "BROKEN",
-    "a step never landed",
-    "Check that the session's window is running",
-  ],
-  [
     "UNCHANGED_FAILURE",
     "GUARD",
     "same failure again",

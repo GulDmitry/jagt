@@ -19,7 +19,6 @@ public final class MasterStopKinds {
               StopKind.SESSION_REPORT, true,
               StopKind.NONE, false,
               StopKind.HOST_READ, false,
-              StopKind.SESSION_ALIVE, false,
               StopKind.DEPLOY_READ, false,
               StopKind.INPUT_READ, false,
               StopKind.VERIFY_READ, false,

@@ -48,16 +48,7 @@ class StopHoldTest {
   @ParameterizedTest
   @EnumSource(
       value = TaskStop.Trigger.class,
-      names = {
-        "MISS",
-        "ACCEPTANCE_FAILED",
-        "PAUSE",
-        "CHECKS",
-        "INFRA",
-        "UNDELIVERED",
-        "WAIT",
-        "DEPLOY_UNREAD"
-      })
+      names = {"MISS", "ACCEPTANCE_FAILED", "PAUSE", "CHECKS", "INFRA", "WAIT", "DEPLOY_UNREAD"})
   void stopTheHumanSetOrReadEndsIsNeverTheMastersTurn(TaskStop.Trigger trigger) {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)

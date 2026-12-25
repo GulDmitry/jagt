@@ -190,7 +190,6 @@ final class MoveClasses {
         EnumSet.of(
             StopKind.NONE,
             StopKind.HOST_READ,
-            StopKind.SESSION_ALIVE,
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,
@@ -204,7 +203,6 @@ final class MoveClasses {
         EnumSet.of(
             StopKind.LIFT,
             StopKind.HOST_READ,
-            StopKind.SESSION_ALIVE,
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,

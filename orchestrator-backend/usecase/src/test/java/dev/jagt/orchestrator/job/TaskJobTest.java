@@ -30,17 +30,17 @@ class TaskJobTest {
 
   @Test
   void handsStoppedTaskOnlyToTaskJobWhoseWatchNamesItsStopKind() {
-    FakeTaskJob job = new FakeTaskJob(Watch.defaults().withStops(StopKind.SESSION_ALIVE));
+    FakeTaskJob job = new FakeTaskJob(Watch.defaults().withStops(StopKind.HOST_READ));
     Map<String, TaskState> tasks = new LinkedHashMap<>();
     tasks.put(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.UNDELIVERED, 1, "evidence")))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.CHECKS, 1, "evidence")))
             .build());
     tasks.put(
         "ABC-2",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.CHECKS, 1, "evidence")))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.WAIT, 1, "evidence")))
             .build());
 
     job.runOn(tasks);

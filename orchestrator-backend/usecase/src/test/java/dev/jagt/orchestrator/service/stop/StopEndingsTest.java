@@ -160,10 +160,6 @@ class StopEndingsTest {
             (Function<StopEndings, Optional<TaskStop>>)
                 endings -> endings.endOnVerifyRead("ABC-42")),
         Arguments.of(
-            TaskStop.Trigger.UNDELIVERED,
-            (Function<StopEndings, Optional<TaskStop>>)
-                endings -> endings.endOnSessionAlive("ABC-42")),
-        Arguments.of(
             TaskStop.Trigger.WAIT,
             (Function<StopEndings, Optional<TaskStop>>) endings -> endings.endOnReport("ABC-42")),
         Arguments.of(

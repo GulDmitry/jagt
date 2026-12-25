@@ -2,9 +2,11 @@ package dev.jagt.orchestrator.task.stop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class TaskStopTest {
 
@@ -21,7 +23,6 @@ class TaskStopTest {
     "ACCEPTANCE_FAILED,GUARD,LIFT",
     "CHECKS,BROKEN,HOST_READ",
     "INFRA,BROKEN,HOST_READ",
-    "UNDELIVERED,BROKEN,SESSION_ALIVE",
     "WAIT,BROKEN,SESSION_REPORT",
     "DEPLOY_UNREAD,BROKEN,DEPLOY_READ",
     "ACCEPTANCE_UNREAD,BROKEN,INPUT_READ"
@@ -33,7 +34,7 @@ class TaskStopTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"CHECKS", "INFRA", "UNDELIVERED", "WAIT", "DEPLOY_UNREAD", "ACCEPTANCE_UNREAD"})
+  @CsvSource({"CHECKS", "INFRA", "WAIT", "DEPLOY_UNREAD", "ACCEPTANCE_UNREAD"})
   void neverTellsTheHumanToLiftWhereReadEndsTheStop(TaskStop.Trigger trigger) {
     assertThat(trigger.next()).doesNotContain("lift");
     assertThat(new TaskStop(trigger, 1L, "evidence").reading()).doesNotContain("lift");
@@ -51,5 +52,16 @@ class TaskStopTest {
     String next = TaskStop.Trigger.UNCHANGED_FAILURE.next();
 
     assertThat(next).contains("probe that execs into a stack no earlier probe starts");
+  }
+
+  @Test
+  @Tag("scenario:infra-wait/a-stop-written-as-undelivered")
+  void stopWrittenAsUndeliveredLoadsAsSilentThatEndsOnTheSessionsReport() {
+    String json = "{\"trigger\":\"UNDELIVERED\",\"at\":2,\"evidence\":\"ev\"}";
+
+    TaskStop stop = new JsonMapper().readValue(json, TaskStop.class);
+
+    assertThat(stop.trigger()).isEqualTo(TaskStop.Trigger.SILENT);
+    assertThat(stop.trigger().endsOn(TaskStop.Trigger.Ends.SESSION_REPORT)).isTrue();
   }
 }

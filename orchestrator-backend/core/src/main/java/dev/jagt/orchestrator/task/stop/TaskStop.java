@@ -104,12 +104,6 @@ public record TaskStop(
         "Check that the code host's MCP can list the pipelines",
         Ends.HOST_READ,
         true),
-    UNDELIVERED(
-        Kind.BROKEN,
-        "a step never landed",
-        "Check that the session's window is running",
-        Ends.SESSION_ALIVE,
-        false),
     UNCHANGED_FAILURE(
         Kind.GUARD,
         "same failure again",
@@ -160,6 +154,7 @@ public record TaskStop(
         "Check that the code host's CLI can list the deploy commit's pipelines",
         Ends.DEPLOY_READ,
         false),
+    @JsonAlias("UNDELIVERED")
     SILENT(
         Kind.GUARD,
         "session silent",
@@ -228,14 +223,13 @@ public record TaskStop(
 
     /**
      * What ends a stop: a human's lift, a read of the checks that shows the outside condition gone,
-     * the session's window running again, a report of the session that is no wait, a read of the
-     * deploy's pipeline, a read of what an acceptance round is given, a green run of the verify
-     * command, or, for a human's pause, only the human's lift.
+     * a report of the session that is no wait, a read of the deploy's pipeline, a read of what an
+     * acceptance round is given, a green run of the verify command, or, for a human's pause, only
+     * the human's lift.
      */
     public enum Ends {
       LIFT,
       HOST_READ,
-      SESSION_ALIVE,
       SESSION_REPORT,
       DEPLOY_READ,
       INPUT_READ,
