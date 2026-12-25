@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -77,6 +78,7 @@ class PanelReviewQuoteTest {
   }
 
   @Test
+  @Tag("scenario:review/a-changed-file-the-plan-does-not-list")
   void givesEveryRoleTheRoundAsTheSamePrefixSoItIsReadFromCache() {
     when(briefs.master(eq("ABC-1"), any()))
         .thenReturn(
@@ -86,6 +88,8 @@ class PanelReviewQuoteTest {
                 | chaplain | should it exist |
                 | developer | is the code right |\
                 """));
+    when(sources.scope().of(reviewPending))
+        .thenReturn("<plan_scope>\n- src/Other.java\n</plan_scope>\n");
     when(sources.quotes().round("ABC-1", reviewPending))
         .thenReturn(Optional.of(new QuotedRound("", "", "+int x;\n", "", List.of(), "")));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("stopped"));
@@ -97,6 +101,8 @@ class PanelReviewQuoteTest {
     assertThat(round.getAllValues())
         .extracting(RoundReviewer.Round::shared)
         .containsOnly(round.getAllValues().getFirst().shared())
-        .allMatch(shared -> shared.contains("<diff>\n+int x;\n</diff>"));
+        .allMatch(shared -> shared.contains("<diff>\n+int x;\n</diff>"))
+        .allMatch(
+            shared -> shared.contains("<plan_scope>\n- src/Other.java\n</plan_scope>\nThe round"));
   }
 }
