@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -31,6 +33,7 @@ class RunningJarWatchTest {
   private final Notifications notifications = mock(Notifications.class);
   private final HostMachine host = mock(HostMachine.class);
   private final Supervisor supervisor = mock(Supervisor.class);
+  private final JarStamps stamps = new JarStamps();
 
   @Nested
   class RewriteDetection {
@@ -38,7 +41,7 @@ class RunningJarWatchTest {
     void saysSoOnceWhenTheJarIsRewrittenUnderTheRunningProcess(@TempDir Path dir) throws Exception {
       Path jar = Files.writeString(dir.resolve("jagt.jar"), "first build");
       when(host.jar()).thenReturn(Optional.of(jar));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Files.writeString(jar, "a different build entirely");
       Files.setLastModifiedTime(jar, FileTime.fromMillis(1_700_000_000_000L));
@@ -55,7 +58,7 @@ class RunningJarWatchTest {
     void staysQuietWhileTheJarIsUntouched(@TempDir Path dir) throws Exception {
       Path jar = Files.writeString(dir.resolve("jagt.jar"), "one build");
       when(host.jar()).thenReturn(Optional.of(jar));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       watch.run();
       watch.run();
@@ -67,7 +70,7 @@ class RunningJarWatchTest {
     void treatsVanishedJarAsRewrite(@TempDir Path dir) throws Exception {
       Path jar = Files.writeString(dir.resolve("jagt.jar"), "build");
       when(host.jar()).thenReturn(Optional.of(jar));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
       Files.delete(jar);
 
       watch.run();
@@ -79,17 +82,18 @@ class RunningJarWatchTest {
     }
 
     @Test
-    void staysQuietWhenTheJarCannotBeReadForAnyReasonButItsAbsence(@TempDir Path dir)
-        throws Exception {
+    void raisesNoBannerAndFailsTheRunWhenTheJarCannotBeReadForAnyReasonButItsAbsence(
+        @TempDir Path dir) throws Exception {
       Path folder = Files.createDirectories(dir.resolve("libs"));
       Path jar = Files.writeString(folder.resolve("jagt.jar"), "build");
       when(host.jar()).thenReturn(Optional.of(jar));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
       Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("---------"));
 
-      watch.run();
+      Throwable failed = catchThrowable(watch::run);
 
       Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("rwx------"));
+      assertThat(failed).isInstanceOf(UncheckedIOException.class);
       verifyNoInteractions(notifications);
     }
 
@@ -97,15 +101,15 @@ class RunningJarWatchTest {
     @CsvSource({"1000,42,false", "2000,42,true", "1000,43,true"})
     void readsChangeInEitherTheStampOrTheSizeAsRewrite(
         long modifiedAt, long size, boolean rewritten) {
-      var before = new RunningJarWatch.Stamp(1_000, 42);
+      var before = new JarStamps.Stamp(1_000, 42);
 
-      assertThat(RunningJarWatch.rewritten(before, new RunningJarWatch.Stamp(modifiedAt, size)))
+      assertThat(JarStamps.rewritten(before, new JarStamps.Stamp(modifiedAt, size)))
           .isEqualTo(rewritten);
     }
 
     @Test
     void readsJarThatCanNoLongerBeStampedAtAllAsRewrite() {
-      assertThat(RunningJarWatch.rewritten(new RunningJarWatch.Stamp(1_000, 42), null)).isTrue();
+      assertThat(JarStamps.rewritten(new JarStamps.Stamp(1_000, 42), null)).isTrue();
     }
   }
 
@@ -117,7 +121,7 @@ class RunningJarWatchTest {
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
       when(host.jar()).thenReturn(Optional.of(link));
       when(supervisor.present()).thenReturn(true);
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Path newer = Files.writeString(dir.resolve("jagt-run-20260819-120001.jar"), "second build");
       Files.delete(link);
@@ -146,7 +150,7 @@ class RunningJarWatchTest {
       Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
       when(host.jar()).thenReturn(Optional.of(link));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Path newer = Files.writeString(dir.resolve("jagt-run-20260819-120001.jar"), "second build");
       Files.delete(link);
@@ -168,7 +172,7 @@ class RunningJarWatchTest {
       Path link = dir.resolve("jagt-run.jar");
       Files.createSymbolicLink(link, staged);
       when(host.jar()).thenReturn(Optional.of(link));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
       Files.delete(link);
 
       watch.run();
@@ -181,7 +185,7 @@ class RunningJarWatchTest {
       Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
       when(host.jar()).thenReturn(Optional.of(link));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Files.writeString(staged, "a different build entirely");
       Files.setLastModifiedTime(staged, FileTime.fromMillis(1_700_000_000_000L));
@@ -208,19 +212,19 @@ class RunningJarWatchTest {
 
     @Test
     void reportsTheResolvedStagedTargetRemovedAsCorrupt(@TempDir Path dir) throws Exception {
-      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "first build");
+      Path staged = Files.writeString(dir.resolve("jagt-run-20260819-120000.jar"), "one build");
       Path link = Files.createSymbolicLink(dir.resolve("jagt-run.jar"), staged);
       when(host.jar()).thenReturn(Optional.of(link));
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Files.delete(staged);
       try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
         watch.run();
 
         assertThat(log.events())
-            .filteredOn(event -> "running jar rewritten".equals(event.getMessage()))
+            .filteredOn(logged -> "running jar rewritten".equals(logged.getMessage()))
             .singleElement()
-            .satisfies(event -> assertThat(event.getLevel()).isEqualTo(Level.ERROR));
+            .satisfies(logged -> assertThat(logged.getLevel()).isEqualTo(Level.ERROR));
       }
       verify(notifications)
           .send(
@@ -236,7 +240,7 @@ class RunningJarWatchTest {
       Path jar = Files.writeString(dir.resolve("jagt.jar"), "first build");
       when(host.jar()).thenReturn(Optional.of(jar));
       when(supervisor.present()).thenReturn(true);
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Files.writeString(jar, "a different build entirely");
       Files.setLastModifiedTime(jar, FileTime.fromMillis(1_700_000_000_000L));
@@ -253,7 +257,8 @@ class RunningJarWatchTest {
 
       when(host.jar()).thenReturn(Optional.of(built));
 
-      assertThat(new RunningJarWatch(notifications, host, supervisor).runningTheBuildsOwnJar())
+      assertThat(
+              new RunningJarWatch(notifications, host, supervisor, stamps).runningTheBuildsOwnJar())
           .isTrue();
     }
 
@@ -264,7 +269,7 @@ class RunningJarWatchTest {
               Files.createDirectories(dir.resolve("versions/0.24.1")).resolve("jagt.jar"), "x");
       when(host.jar()).thenReturn(Optional.of(installed));
 
-      assertThat(new RunningJarWatch(notifications, host, supervisor).rewriteFix())
+      assertThat(new RunningJarWatch(notifications, host, supervisor, stamps).rewriteFix())
           .doesNotContain("gradlew");
     }
 
@@ -276,7 +281,8 @@ class RunningJarWatchTest {
 
       when(host.jar()).thenReturn(Optional.of(installed));
 
-      assertThat(new RunningJarWatch(notifications, host, supervisor).runningTheBuildsOwnJar())
+      assertThat(
+              new RunningJarWatch(notifications, host, supervisor, stamps).runningTheBuildsOwnJar())
           .isFalse();
     }
   }
@@ -285,7 +291,7 @@ class RunningJarWatchTest {
   class WatchScope {
     @Test
     void watchesNothingWhenTheProcessDidNotStartFromJar() {
-      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor);
+      RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       watch.run();
 
@@ -298,7 +304,8 @@ class RunningJarWatchTest {
 
       when(host.jar()).thenReturn(Optional.of(staged));
 
-      assertThat(new RunningJarWatch(notifications, host, supervisor).runningTheBuildsOwnJar())
+      assertThat(
+              new RunningJarWatch(notifications, host, supervisor, stamps).runningTheBuildsOwnJar())
           .isFalse();
     }
   }

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.housekeeping;
 
 import static dev.jagt.orchestrator.job.housekeeping.TestClonedProjectBuilder.clonedProject;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -37,7 +38,8 @@ class ProjectClonesJobTest {
   private final ConfigService config = mock(ConfigService.class);
   private final ReachLedger reach = new ReachLedger();
   private final FakeJobFaults faults = new FakeJobFaults();
-  private final ProjectClonesJob job = new ProjectClonesJob(config, runner, reach, faults);
+  private final ProjectClonesJob job =
+      new ProjectClonesJob(config, new ProjectCloner(runner, faults), reach, faults);
   private Path origin;
 
   @BeforeEach
@@ -111,10 +113,17 @@ class ProjectClonesJobTest {
   }
 
   @Test
-  void reportsAsItsJobsFailureTheConfigurationItCannotRead() {
+  void endsTheRunWithTheFailureOfTheConfigurationItCannotRead() {
     when(config.load()).thenThrow(new ConfigSource.Unreadable("jagt.yml unreadable", null));
 
-    job.run();
+    assertThatThrownBy(job::run).isInstanceOf(ConfigSource.Unreadable.class);
+  }
+
+  @Test
+  void isolatesTheFailureOfTheConfigurationItCannotReadAtStart() {
+    when(config.load()).thenThrow(new ConfigSource.Unreadable("jagt.yml unreadable", null));
+
+    job.cloneAtStart();
 
     assertThat(faults.causes()).containsExactly("jagt.yml unreadable");
   }
@@ -139,7 +148,8 @@ class ProjectClonesJobTest {
   @Test
   void reportsCloningWhileOneProjectIsClonedAndNotBeforeNorAfter() {
     Processes processes = mock(Processes.class);
-    ProjectClonesJob watched = new ProjectClonesJob(config, processes, reach, new FakeJobFaults());
+    ProjectClonesJob watched =
+        new ProjectClonesJob(config, new ProjectCloner(processes, faults), reach, faults);
     AtomicBoolean duringTheClone = new AtomicBoolean();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenAnswer(_ -> {
@@ -164,7 +174,8 @@ class ProjectClonesJobTest {
   @Test
   void reportsNotCloningWhereNoProjectIsMissing() throws Exception {
     Processes processes = mock(Processes.class);
-    ProjectClonesJob watched = new ProjectClonesJob(config, processes, reach, new FakeJobFaults());
+    ProjectClonesJob watched =
+        new ProjectClonesJob(config, new ProjectCloner(processes, faults), reach, faults);
     AtomicBoolean duringTheRun = new AtomicBoolean(true);
     when(config.load())
         .thenAnswer(_ -> {

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.verdict;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.master.TestMasterReviewBuilder.bareMasterReview;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -71,7 +72,7 @@ class MasterReviewJobNotReadyRoundTest {
   }
 
   @Test
-  void keepsTheTickGoingWhenVerdictFindsTheTaskMovedOn() {
+  void endsTheRunForTheRunnerWhenVerdictFindsTheTaskMovedOn() {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -80,7 +81,7 @@ class MasterReviewJobNotReadyRoundTest {
     reviews.write("ABC-1", back, bareMasterReview().withRound(5).build(), "");
     TaskState written = state.task("ABC-1").orElseThrow();
 
-    job.run();
+    assertThatThrownBy(job::run).isInstanceOf(TaskMovedOn.class);
 
     verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), any());
   }

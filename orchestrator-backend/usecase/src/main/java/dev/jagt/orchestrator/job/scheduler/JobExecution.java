@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
+import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,13 @@ public class JobExecution {
           .addKeyValue("job", job.id())
           .addKeyValue("cause", open.lastCause())
           .addKeyValue("effect", "the next run asks again")
+          .log();
+    } catch (TaskMovedOn moved) {
+      log.atInfo()
+          .setMessage("job dropped")
+          .addKeyValue("job", job.id())
+          .addKeyValue("cause", Causes.of(moved))
+          .addKeyValue("effect", "the task is gone or moved on, the next run reads it as it is")
           .log();
     } catch (Processes.Stopped _) {
       log.atInfo()

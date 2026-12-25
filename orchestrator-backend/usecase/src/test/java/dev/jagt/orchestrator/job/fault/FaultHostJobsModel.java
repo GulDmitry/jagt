@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.host.AutoUpgrade;
+import dev.jagt.orchestrator.job.host.JarStamps;
 import dev.jagt.orchestrator.job.host.KeepAwakeJob;
 import dev.jagt.orchestrator.job.host.ReleaseCheckJob;
 import dev.jagt.orchestrator.job.host.ReleaseFeedRead;
@@ -38,7 +39,8 @@ final class FaultHostJobsModel {
             new Releases(new FakeCurrentPointer()),
             autoUpgrade,
             new ReleaseStaging(feed)),
-        new RunningJarWatch(notifications, FakeHost.machine(), new FakeSupervisor()));
+        new RunningJarWatch(
+            notifications, FakeHost.machine(), new FakeSupervisor(), new JarStamps()));
   }
 
   void close() {

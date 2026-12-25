@@ -19,6 +19,8 @@ import org.springframework.mock.env.MockEnvironment;
 
 class LocalModelReachTest {
 
+  private final ServedModels served =
+      new ServedModels(HttpClient.newHttpClient(), new MockEnvironment());
   private @Nullable ModelServerModel server;
 
   @AfterEach
@@ -39,13 +41,28 @@ class LocalModelReachTest {
             OpenCodeProperties.defaults(),
             new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), ""),
             reach,
-            HttpClient.newHttpClient(),
-            new MockEnvironment())
+            served)
         .run();
 
     assertThat(reach.standing())
         .extracting(ReachLost::said)
         .containsExactly(endpoint + " does not serve qwen");
+  }
+
+  @Test
+  void aReadInterruptedMidCallKeepsTheInterruptForTheCaller() throws IOException {
+    server = new ModelServerModel(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
+    String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
+
+    Thread.currentThread().interrupt();
+    new LocalModelReach(
+            new OpenCodeProperties("", endpoint, "qwen", Map.of(), ""),
+            LocalModelProperties.off(),
+            new ReachLedger(),
+            served)
+        .run();
+
+    assertThat(Thread.interrupted()).isTrue();
   }
 
   @Test
@@ -59,8 +76,7 @@ class LocalModelReachTest {
             new OpenCodeProperties("", endpoint, "qwen", Map.of(), ""),
             LocalModelProperties.off(),
             reach,
-            HttpClient.newHttpClient(),
-            new MockEnvironment());
+            served);
     job.run();
     assertThat(reach.standing()).hasSize(1);
 
@@ -79,8 +95,8 @@ class LocalModelReachTest {
             new OpenCodeProperties("", endpoint, "qwen", Map.of(), "ABC_KEY"),
             LocalModelProperties.off(),
             new ReachLedger(),
-            HttpClient.newHttpClient(),
-            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+            new ServedModels(
+                HttpClient.newHttpClient(), new MockEnvironment().withProperty("ABC_KEY", "k-42")))
         .run();
 
     assertThat(server.authorization()).contains("Bearer k-42");
@@ -95,8 +111,8 @@ class LocalModelReachTest {
             new OpenCodeProperties("", endpoint, "qwen", Map.of(), ""),
             LocalModelProperties.off(),
             new ReachLedger(),
-            HttpClient.newHttpClient(),
-            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+            new ServedModels(
+                HttpClient.newHttpClient(), new MockEnvironment().withProperty("ABC_KEY", "k-42")))
         .run();
 
     assertThat(server.authorization()).isEmpty();
@@ -114,8 +130,7 @@ class LocalModelReachTest {
             OpenCodeProperties.defaults(),
             new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), ""),
             reach,
-            HttpClient.newHttpClient(),
-            new MockEnvironment())
+            served)
         .run();
 
     assertThat(reach.standing())
@@ -132,8 +147,8 @@ class LocalModelReachTest {
             OpenCodeProperties.defaults(),
             new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), "ABC_KEY"),
             new ReachLedger(),
-            HttpClient.newHttpClient(),
-            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+            new ServedModels(
+                HttpClient.newHttpClient(), new MockEnvironment().withProperty("ABC_KEY", "k-42")))
         .run();
 
     assertThat(server.authorization()).contains("Bearer k-42");

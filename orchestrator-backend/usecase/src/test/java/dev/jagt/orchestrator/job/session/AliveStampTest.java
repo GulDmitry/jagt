@@ -1,17 +1,19 @@
 package dev.jagt.orchestrator.job.session;
 
+import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeHost;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,17 +21,10 @@ class AliveStampTest {
 
   @Test
   void theNextStartReadsTheLastStampThisProcessWrote(@TempDir Path root) {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
-    new AliveStamp(
-            paths.markerPaths(), Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC))
-        .run();
+    AliveFile file = new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths());
+    new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
 
-    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
+    long lastAlive = new AliveStamp(file, new FakeClock()).lastAliveBefore();
 
     assertThat(lastAlive).isEqualTo(1_793_862_000_000L);
   }
@@ -37,14 +32,9 @@ class AliveStampTest {
   @Test
   void anUnreadableStampReadsAsNoneLeft(@TempDir Path root) throws Exception {
     Files.writeString(root.resolve("alive"), "half-writ");
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
+    AliveFile file = new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths());
 
-    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
+    long lastAlive = new AliveStamp(file, new FakeClock()).lastAliveBefore();
 
     assertThat(lastAlive).isZero();
   }
@@ -52,19 +42,10 @@ class AliveStampTest {
   @Test
   void aRestartAppendsTheStretchFromTheLastStampOnItsFirstRunOnly(@TempDir Path root)
       throws Exception {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
-    new AliveStamp(
-            paths.markerPaths(), Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC))
-        .run();
+    AliveFile file = new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths());
+    new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
     AliveStamp restarted =
-        new AliveStamp(
-            paths.markerPaths(),
-            Clock.fixed(Instant.parse("2026-11-05T09:30:00Z"), ZoneOffset.UTC));
+        new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T09:30:00Z"), ZoneOffset.UTC));
 
     restarted.run();
     String afterFirstRun = Files.readString(root.resolve("downtimes"));
@@ -76,14 +57,10 @@ class AliveStampTest {
 
   @Test
   void aStampTwoHoursAfterTheLastOneAppendsThatGapAsDowntime(@TempDir Path root) throws Exception {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
     FakeClock clock = new FakeClock();
-    AliveStamp stamp = new AliveStamp(paths.markerPaths(), clock);
+    AliveStamp stamp =
+        new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()), clock);
     stamp.run();
 
     clock.advance(Duration.ofHours(2));
@@ -95,14 +72,10 @@ class AliveStampTest {
 
   @Test
   void aStampOneIntervalAfterTheLastOneAppendsNoDowntime(@TempDir Path root) {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
     FakeClock clock = new FakeClock();
-    AliveStamp stamp = new AliveStamp(paths.markerPaths(), clock);
+    AliveStamp stamp =
+        new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()), clock);
     stamp.run();
 
     clock.advance(Duration.ofMinutes(1));
@@ -112,15 +85,38 @@ class AliveStampTest {
   }
 
   @Test
-  void aFirstStartWithNoStampAppendsNoDowntime(@TempDir Path root) {
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
+  void aStampExactlyTheGapLimitAfterTheLastOneAppendsNoDowntime(@TempDir Path root) {
+    FakeClock clock = new FakeClock();
+    AliveStamp stamp =
+        new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()), clock);
+    stamp.run();
 
-    new AliveStamp(paths.markerPaths(), new FakeClock()).run();
+    clock.advance(DowntimeRecord.GAP_LIMIT);
+    stamp.run();
+
+    assertThat(root.resolve("downtimes")).doesNotExist();
+  }
+
+  @Test
+  @Tag("scenario:unattended-work/a-job-cannot-write-its-own-file")
+  void aStampThatCannotBeWrittenFailsTheRunForTheRunnerToReport(@TempDir Path root)
+      throws Exception {
+    Files.createDirectories(root.resolve("alive").resolve("held"));
+    AliveStamp stamp =
+        new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()),
+            new FakeClock());
+
+    assertThatThrownBy(stamp::run).isInstanceOf(UncheckedIOException.class);
+  }
+
+  @Test
+  void aFirstStartWithNoStampAppendsNoDowntime(@TempDir Path root) {
+    new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()),
+            new FakeClock())
+        .run();
 
     assertThat(root.resolve("downtimes")).doesNotExist();
   }

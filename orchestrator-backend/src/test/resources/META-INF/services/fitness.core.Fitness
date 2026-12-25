@@ -53,6 +53,7 @@ technical.maintainability.testability.SpecEditByChangeFitness
 technical.maintainability.testability.MasterRulesFitness
 technical.maintainability.testability.InstanceStateFitness
 technical.maintainability.analysability.JobCatchFitness
+technical.maintainability.analysability.JobRunCatchFitness
 technical.maintainability.modularity.ConfigKeyVendorsFitness
 technical.maintainability.modularity.WorktreeWritersFitness
 technical.maintainability.modularity.RepositoryStateLiteralsFitness

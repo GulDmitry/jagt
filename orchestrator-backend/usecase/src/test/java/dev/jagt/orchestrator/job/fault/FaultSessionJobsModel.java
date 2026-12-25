@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.session.AliveFile;
 import dev.jagt.orchestrator.job.session.AliveStamp;
-import dev.jagt.orchestrator.job.session.HeldStarts;
 import dev.jagt.orchestrator.job.session.ScenarioEndingJob;
 import dev.jagt.orchestrator.job.session.SessionWakeJob;
+import dev.jagt.orchestrator.job.session.held.HeldStartResume;
+import dev.jagt.orchestrator.job.session.held.HeldStarts;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.SessionActivity;
@@ -39,10 +41,10 @@ final class FaultSessionJobsModel {
 
   List<BackgroundJob> build(Path root, Clock clock) {
     return List.of(
-        new AliveStamp(new MarkerPaths(new Layout(root, null)), clock),
+        new AliveStamp(new AliveFile(new MarkerPaths(new Layout(root, null))), clock),
         new ScenarioEndingJob(windows, probe),
         new SessionWakeJob(wakes, activity, relay, new FakeJobFaults()),
-        new HeldStarts(starts, gate, launcher, new FakeJobFaults()));
+        new HeldStarts(starts, gate, new HeldStartResume(launcher, starts, new FakeJobFaults())));
   }
 
   void close() {

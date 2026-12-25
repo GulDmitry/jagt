@@ -2,8 +2,6 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -11,11 +9,9 @@ import dev.jagt.orchestrator.task.turn.Step;
 import java.time.Duration;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class SessionWakeJob implements BackgroundJob {
 
@@ -52,17 +48,11 @@ public class SessionWakeJob implements BackgroundJob {
   @Override
   public void run() {
     for (SessionWakes.Due due : wakes.takeDue(sessions::composing)) {
-      try {
-        relay.say(due.taskId(), due.step(), LINES.getOrDefault(due.step(), ""), due.read());
-      } catch (PortFailure e) {
-        faults.faulted(Causes.of(e));
-        log.atWarn()
-            .setMessage("session wake not sent")
-            .addKeyValue("task", due.taskId())
-            .addKeyValue("cause", Causes.of(e))
-            .addKeyValue("effect", "the session stays stopped")
-            .log();
-      }
+      faults.isolated(
+          due.taskId(),
+          "the session stays stopped",
+          () ->
+              relay.say(due.taskId(), due.step(), LINES.getOrDefault(due.step(), ""), due.read()));
     }
   }
 }

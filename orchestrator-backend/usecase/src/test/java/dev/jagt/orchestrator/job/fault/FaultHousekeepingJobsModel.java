@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.housekeeping.HuskSweep;
+import dev.jagt.orchestrator.job.housekeeping.ProjectCloner;
 import dev.jagt.orchestrator.job.housekeeping.ProjectClonesJob;
 import dev.jagt.orchestrator.job.housekeeping.WorktreeOrphanScanner;
 import dev.jagt.orchestrator.notify.Notifications;
@@ -22,8 +24,12 @@ final class FaultHousekeepingJobsModel {
 
   List<BackgroundJob> build(ConfigService config, Reach reach) {
     return List.of(
-        new WorktreeOrphanScanner(orphanScan, notifications),
-        new ProjectClonesJob(config, new FakeCommands(), reach, new FakeJobFaults()));
+        new WorktreeOrphanScanner(orphanScan, new HuskSweep(), notifications),
+        new ProjectClonesJob(
+            config,
+            new ProjectCloner(new FakeCommands(), new FakeJobFaults()),
+            reach,
+            new FakeJobFaults()));
   }
 
   void close() {

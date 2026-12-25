@@ -216,11 +216,16 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ApprovePostCapability.java` |
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/ReplyPosts.java` |
 | tracker-events | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/TrackerEventConfig.java` |
+| unattended-work | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/reach/ServedModels.java` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/assistant/*` |
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/custom/*` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/host/JarStamps.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/housekeeping/HuskSweep.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/housekeeping/ProjectCloner.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/scheduler/JobCadence.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/held/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/CustomJobConfig.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/JobsConfig.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/routing/*` |
