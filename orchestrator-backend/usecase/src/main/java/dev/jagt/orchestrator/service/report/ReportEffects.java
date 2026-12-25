@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.OutcomeWords;
@@ -62,7 +63,7 @@ public class ReportEffects {
                   .log());
       if (said.says(OutcomeWords.NOT_REPRODUCIBLE) && !doors.stops().stopped(taskId)) {
         String tried = said.message() == null ? "the bug did not show" : said.message();
-        doors.owed().owe(taskId, TaskStop.Trigger.NOT_REPRODUCIBLE, tried);
+        doors.owed().owe(taskId, StopRow.NOT_REPRODUCIBLE.due(tried));
       }
       return;
     }
@@ -85,7 +86,7 @@ public class ReportEffects {
             () -> {
               turns.marks().unmark(taskId, WAITS);
               if (!doors.stops().stopped(taskId)) {
-                doors.owed().owe(taskId, TaskStop.Trigger.WAIT, down);
+                doors.owed().owe(taskId, StopRow.WAIT.due(down));
                 askAgain(taskId);
               }
             });

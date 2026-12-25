@@ -57,7 +57,32 @@ class StopWritersFitnessTest {
 
   @Test
   @Tag("scenario:infra-wait/a-stop-with-no-writer")
-  void namesNoTriggerWhoseRowClassBuildsIt(@TempDir Path backend) throws IOException {
+  void namesNoTriggerWhoseRowClassBuildsItThroughItsStopRow(@TempDir Path backend)
+      throws IOException {
+    Path review = Files.createDirectories(backend.resolve("core/src/main/java/review"));
+    Files.writeString(
+        review.resolve("LoopBreaker.java"),
+        """
+        class LoopBreaker {
+          Object stalled() {
+            return StopRow.STALLED.due("same");
+          }
+        }
+        """);
+
+    List<String> items =
+        new StopWritersFitness()
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .items();
+
+    assertThat(items)
+        .noneMatch(item -> item.startsWith("STALLED:"))
+        .contains("SHIPS: its row names LoopBreaker, which does not build it");
+  }
+
+  @Test
+  @Tag("scenario:infra-wait/a-stop-with-no-writer")
+  void namesClassBuildingTheTriggerOfStopRowWithoutIt(@TempDir Path backend) throws IOException {
     Path review = Files.createDirectories(backend.resolve("core/src/main/java/review"));
     Files.writeString(
         review.resolve("LoopBreaker.java"),
@@ -74,9 +99,23 @@ class StopWritersFitnessTest {
             .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
             .items();
 
-    assertThat(items)
-        .noneMatch(item -> item.startsWith("STALLED:"))
-        .contains("SHIPS: its row names LoopBreaker, which does not build it");
+    assertThat(items).contains("STALLED: LoopBreaker builds it without its StopRow");
+  }
+
+  @Test
+  @Tag("scenario:infra-wait/a-stop-with-no-writer")
+  void namesNoStopRowTriggerStepPolicyBuildsByLiteral(@TempDir Path backend) throws IOException {
+    Path flow = Files.createDirectories(backend.resolve("core/src/main/java/flow"));
+    Files.writeString(
+        flow.resolve("StepPolicy.java"),
+        "class StepPolicy { Object a() { return new StopDue(Trigger.PACE, \"x\"); } }");
+
+    List<String> items =
+        new StopWritersFitness()
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .items();
+
+    assertThat(items).noneMatch(item -> item.contains("without its StopRow"));
   }
 
   @Test

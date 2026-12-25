@@ -1,6 +1,7 @@
 package technical.maintainability.modularity;
 
 import dev.jagt.orchestrator.SourceRoots;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.task.stop.StopReason;
 import dev.jagt.orchestrator.task.stop.TaskStop.Trigger;
 import fitness.core.Fitness;
@@ -27,6 +28,8 @@ public final class StopWritersFitness implements Fitness {
       Pattern.compile(
           "(?:new StopDue\\(|\\bstop\\(|\\bowe\\(|\\bstopped\\()\\s*"
               + "(?:[\\w.]+(?:\\(\\))?\\s*,\\s*)?(?:TaskStop\\.)?Trigger\\.([A-Z_]+)");
+
+  private static final Pattern ROW_DUE = Pattern.compile("\\bStopRow\\.([A-Z_]+)\\.due\\(");
 
   private static final Pattern NEW_STOP = Pattern.compile("\\bnew TaskStop\\(");
 
@@ -69,7 +72,8 @@ public final class StopWritersFitness implements Fitness {
                 Arrays.stream(Trigger.values()).flatMap(trigger -> writers(trigger, built)),
                 Arrays.stream(Trigger.Ends.values()).flatMap(ends -> endings(ends, read)),
                 Arrays.stream(StopReason.values()).flatMap(StopWritersFitness::reasons),
-                constructors(sources))
+                constructors(sources),
+                bypassingRows(sources))
             .flatMap(violations -> violations)
             .toList());
   }
@@ -80,6 +84,22 @@ public final class StopWritersFitness implements Fitness {
         .filter(source -> !STOP_GATE.equals(source.getKey()))
         .filter(source -> NEW_STOP.matcher(source.getValue()).find())
         .map(source -> source.getKey() + " builds a TaskStop outside " + STOP_GATE);
+  }
+
+  private static Stream<String> bypassingRows(Map<String, String> sources) {
+    Set<String> rows =
+        Arrays.stream(StopRow.values()).map(StopRow::name).collect(Collectors.toSet());
+    return sources.entrySet().stream()
+        .filter(source -> !STOP_GATE.equals(source.getKey()))
+        .flatMap(source ->
+            BUILDS
+                .matcher(source.getValue())
+                .results()
+                .map(found -> found.group(1))
+                .filter(rows::contains)
+                .distinct()
+                .map(trigger -> trigger + ": " + source.getKey() + " builds it without its StopRow")
+                .sorted());
   }
 
   private static Stream<String> writers(Trigger trigger, Map<Trigger, Set<String>> built) {
@@ -114,9 +134,8 @@ public final class StopWritersFitness implements Fitness {
   private static Map<Trigger, Set<String>> builtBy(Map<String, String> sources) {
     return sources.entrySet().stream()
         .flatMap(source ->
-            BUILDS
-                .matcher(source.getValue())
-                .results()
+            Stream.of(BUILDS, ROW_DUE)
+                .flatMap(pattern -> pattern.matcher(source.getValue()).results())
                 .map(found -> Map.entry(Trigger.valueOf(found.group(1)), source.getKey())))
         .collect(
             Collectors.groupingBy(

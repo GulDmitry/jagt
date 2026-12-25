@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.LoopBreaker;
 import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Facts;
@@ -8,7 +9,6 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.review.LoopBreaker;
 import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Standing;
@@ -43,6 +43,11 @@ public class TaskStops {
     String bounded =
         evidence.length() <= MAX_EVIDENCE ? evidence : evidence.substring(0, MAX_EVIDENCE) + CUT;
     return trip(taskId, task -> task, _ -> Optional.of(new StopDue(trigger, bounded)));
+  }
+
+  /** The stop of a row, set as {@link #stop(String, TaskStop.Trigger, String)} sets one. */
+  public Optional<TaskStop> stop(String taskId, StopDue due) {
+    return stop(taskId, due.trigger(), due.evidence());
   }
 
   /** A pause the human ordered in words, held to the same offer as their press. */
@@ -149,8 +154,7 @@ public class TaskStops {
     }
     TaskState recorded = record.apply(task);
     long now = clock.millis();
-    Optional<TaskStop> stop =
-        check.apply(recorded).map(due -> StepPolicy.stop(due.trigger(), now, due.evidence()));
+    Optional<TaskStop> stop = check.apply(recorded).map(due -> StepPolicy.stop(due, now));
     TaskState after = stop.map(s -> reducer.standing().stop(recorded, s, now)).orElse(recorded);
     stop.ifPresent(tripped::set);
     stop.ifPresent(_ -> stoppedTask.set(after));

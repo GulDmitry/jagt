@@ -3,12 +3,12 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.MasterCases;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.config.role.brief.SessionCases;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -103,8 +103,8 @@ public class CaseDoor {
         .owed()
         .owe(
             id,
-            TaskStop.Trigger.MISS,
-            "no case sends " + step.id() + " at " + status + ", set off by " + by.id());
+            StopRow.MISS.due(
+                "no case sends " + step.id() + " at " + status + ", set off by " + by.id()));
     return false;
   }
 

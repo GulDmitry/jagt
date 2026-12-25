@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.StandingClaims;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -15,7 +16,6 @@ import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceQuestion;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.Objects;
@@ -161,9 +161,7 @@ public class CheckerOutcomes {
 
   /** The round cannot start without {@code input}: the stop ends on a read that finds it. */
   public void unread(String taskId, String input) {
-    doors
-        .owed()
-        .owe(taskId, TaskStop.Trigger.ACCEPTANCE_UNREAD, "no " + input + " to check against");
+    doors.owed().owe(taskId, StopRow.ACCEPTANCE_UNREAD.due("no " + input + " to check against"));
     log.atWarn()
         .setMessage("acceptance input unread")
         .addKeyValue("task", taskId)
@@ -176,7 +174,7 @@ public class CheckerOutcomes {
   }
 
   private void failed(String taskId, String failure) {
-    doors.owed().owe(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, failure);
+    doors.owed().owe(taskId, StopRow.ACCEPTANCE_FAILED.due(failure));
     log.atWarn()
         .setMessage("acceptance check failed")
         .addKeyValue("task", taskId)
@@ -189,10 +187,10 @@ public class CheckerOutcomes {
         .owed()
         .owe(
             taskId,
-            TaskStop.Trigger.BUDGET,
-            "acceptance check: "
-                + reached
-                + "; the limit is orchestrator.assistant.maxCostUsd in jagt.yml");
+            StopRow.BUDGET.due(
+                "acceptance check: "
+                    + reached
+                    + "; the limit is orchestrator.assistant.maxCostUsd in jagt.yml"));
     log.atWarn()
         .setMessage("acceptance over budget")
         .addKeyValue("task", taskId)
