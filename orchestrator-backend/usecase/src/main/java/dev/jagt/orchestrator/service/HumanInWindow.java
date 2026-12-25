@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -36,14 +38,16 @@ class HumanInWindow {
   }
 
   private boolean turnOpen(String taskId) {
-    return stateService
-        .task(taskId)
-        .filter(task ->
-            roles
-                .of(task)
-                .transcript()
-                .humanExchangeOpen(
-                    Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))
-        .isPresent();
+    return stateService.task(taskId).filter(this::exchangeOpen).isPresent();
+  }
+
+  private boolean exchangeOpen(TaskState task) {
+    Reading<Boolean> open =
+        roles
+            .of(task)
+            .transcript()
+            .humanExchangeOpen(
+                Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
+    return open instanceof Reading.Read<Boolean>(Boolean said) && said;
   }
 }

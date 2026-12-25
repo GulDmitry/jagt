@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -60,7 +61,7 @@ class FreshStartsTest {
     when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
     when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
-        .thenAnswer(_ -> ownTurnOpen.get());
+        .thenAnswer(_ -> new Reading.Read<>(ownTurnOpen.get()));
     when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
   }
 

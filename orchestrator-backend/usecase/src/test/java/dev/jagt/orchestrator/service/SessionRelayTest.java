@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
@@ -293,7 +294,7 @@ class SessionRelayTest {
       when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
       when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
-          .thenReturn(true);
+          .thenReturn(new Reading.Read<>(true));
 
       boolean started =
           relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.COLD_PROMPT);
