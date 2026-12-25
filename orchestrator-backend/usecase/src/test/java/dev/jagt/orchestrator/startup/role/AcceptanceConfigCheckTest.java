@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.startup.Misconfigured;
@@ -65,7 +66,8 @@ class AcceptanceConfigCheckTest {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  " + key + "\n");
 
     assertThatThrownBy(
-            new StartupValidation(List.of(check), new FakeReach(), true)
+            new StartupValidation(
+                    List.of(check), new FakeReach(), new LaunchProperties(null, null, true, null))
                 ::refuseToRunWithoutWhatItNeeds)
         .isInstanceOf(Misconfigured.class)
         .hasMessageContaining("roles.acceptance");

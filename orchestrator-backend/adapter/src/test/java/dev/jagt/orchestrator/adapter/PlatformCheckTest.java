@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.SeamChoices;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import java.util.List;
@@ -23,7 +24,9 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
-    List<Problem> problems = new PlatformCheck(properties, host, "kitty").problems();
+    List<Problem> problems =
+        new PlatformCheck(properties, host, new SeamChoices(null, null, null, null, null, "kitty"))
+            .problems();
 
     assertThat(problems).extracting(Problem::key).containsExactly("orchestrator.platform");
     assertThat(problems.getFirst().text())
@@ -38,7 +41,11 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
-    assertThat(new PlatformCheck(properties, host, "kitty").problems()).isEmpty();
+    assertThat(
+            new PlatformCheck(
+                    properties, host, new SeamChoices(null, null, null, null, null, "kitty"))
+                .problems())
+        .isEmpty();
   }
 
   @Test
@@ -48,7 +55,10 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn("Windows 11");
 
-    assertThat(new PlatformCheck(properties, host, "kitty").problems())
+    assertThat(
+            new PlatformCheck(
+                    properties, host, new SeamChoices(null, null, null, null, null, "kitty"))
+                .problems())
         .extracting(Problem::key)
         .containsExactly("orchestrator.platform");
   }
@@ -59,7 +69,11 @@ class PlatformCheckTest {
     when(host.osName()).thenReturn("Linux");
 
     List<Problem> notes =
-        new PlatformCheck(OrchestratorProperties.defaults(), host, "none").notes();
+        new PlatformCheck(
+                OrchestratorProperties.defaults(),
+                host,
+                new SeamChoices(null, null, null, null, null, "none"))
+            .notes();
 
     assertThat(notes).extracting(Problem::key).containsExactly("orchestrator.terminal");
     assertThat(notes.getFirst().text()).contains("focus is not offered", "`terminal`");
@@ -70,7 +84,12 @@ class PlatformCheckTest {
     HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn("Linux");
 
-    assertThat(new PlatformCheck(OrchestratorProperties.defaults(), host, "ghostty").notes())
+    assertThat(
+            new PlatformCheck(
+                    OrchestratorProperties.defaults(),
+                    host,
+                    new SeamChoices(null, null, null, null, null, "ghostty"))
+                .notes())
         .isEmpty();
   }
 }

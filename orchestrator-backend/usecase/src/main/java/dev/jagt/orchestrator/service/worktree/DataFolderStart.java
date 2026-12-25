@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
@@ -14,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -38,12 +38,12 @@ public class DataFolderStart {
   public DataFolderStart(
       OrchestratorPaths paths,
       Processes processes,
-      @Value("${orchestrator.previous-data:}") String previousData,
+      LaunchProperties launch,
       OlderPlacement... placements) {
     this.paths = paths;
     this.processes = processes;
     this.placements = List.of(placements);
-    this.previousData = previousData;
+    previousData = launch.previousData() == null ? "" : launch.previousData();
   }
 
   @EventListener(ContextRefreshedEvent.class)

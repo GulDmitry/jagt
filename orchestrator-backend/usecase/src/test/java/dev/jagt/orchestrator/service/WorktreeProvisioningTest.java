@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
@@ -30,10 +31,16 @@ class WorktreeProvisioningTest {
     AgentProvisioning target = mock(AgentProvisioning.class);
     ArgumentCaptor<AgentWorktree> written = ArgumentCaptor.forClass(AgentWorktree.class);
 
-    new WorktreeProvisioning(sessionRoles().running(), paths, configService, host, List.of())
+    new WorktreeProvisioning(
+            sessionRoles().running(),
+            paths,
+            configService,
+            host,
+            new RunProperties(List.of("Bash(gh pr create:*)"), null, null, null))
         .ofCut(target, List.of(Path.of("/wt"), Path.of("/wt-api")));
 
     verify(target).provisionWorktree(written.capture());
     assertThat(written.getValue().path()).isEqualTo(Path.of("/wt"));
+    assertThat(written.getValue().allowedTools()).containsExactly("Bash(gh pr create:*)");
   }
 }

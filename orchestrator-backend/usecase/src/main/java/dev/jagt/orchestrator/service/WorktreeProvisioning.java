@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
@@ -10,7 +11,6 @@ import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Path;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /** Writes the agent runtime's settings into a worktree: its sandbox and its allowed tools. */
@@ -23,12 +23,7 @@ class WorktreeProvisioning {
   private final ConfigService configService;
   private final HostMachine host;
 
-  /**
-   * A step a ship instruction asks for, such as opening the request, is not left to a classifier's
-   * guess.
-   */
-  @Value("${orchestrator.agent-allowed-tools:}")
-  private final List<String> agentAllowedTools;
+  private final RunProperties run;
 
   void ofRepos(Path worktreePath, List<NewRepo> repos) {
     provision(
@@ -65,6 +60,14 @@ class WorktreeProvisioning {
             host.toolStateDirs()));
   }
 
+  /**
+   * A step a ship instruction asks for, such as opening the request, is not left to a classifier's
+   * guess.
+   */
+  private List<String> allowedTools() {
+    return run.agentAllowedTools() == null ? List.of() : run.agentAllowedTools();
+  }
+
   private void provision(Path worktreePath, Sandbox sandbox) {
     provision(agent.provisioning(), worktreePath, sandbox);
   }
@@ -72,7 +75,7 @@ class WorktreeProvisioning {
   private void provision(AgentProvisioning target, Path worktreePath, Sandbox sandbox) {
     target.provisionWorktree(
         AgentWorktree.of(worktreePath, paths.root())
-            .withAllowedTools(agentAllowedTools)
+            .withAllowedTools(allowedTools())
             .withSandbox(sandbox));
   }
 }

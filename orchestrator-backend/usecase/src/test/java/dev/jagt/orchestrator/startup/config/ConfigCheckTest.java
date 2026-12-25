@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.startup.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.startup.StartupValidation;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Files;
@@ -69,7 +70,8 @@ class ConfigCheckTest {
   void freshInstallStartsWithNoProject() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
     StartupValidation validation =
-        new StartupValidation(List.of(world.check()), new FakeReach(), true);
+        new StartupValidation(
+            List.of(world.check()), new FakeReach(), new LaunchProperties(null, null, true, null));
 
     assertThatCode(validation::refuseToRunWithoutWhatItNeeds).doesNotThrowAnyException();
   }

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.journal;
 
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.log.RollingFile;
 import java.io.IOException;
@@ -8,7 +9,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -30,13 +30,10 @@ public class PressLog {
   private final RollingFile file;
   private final boolean enabled;
 
-  public PressLog(
-      ObjectMapper mapper,
-      RecordPaths records,
-      @Value("${orchestrator.interaction-log:true}") boolean enabled) {
+  public PressLog(ObjectMapper mapper, RecordPaths records, RunProperties run) {
     this.mapper = mapper;
     this.file = new RollingFile(records.interactions());
-    this.enabled = enabled;
+    enabled = !Boolean.FALSE.equals(run.interactionLog());
   }
 
   /**

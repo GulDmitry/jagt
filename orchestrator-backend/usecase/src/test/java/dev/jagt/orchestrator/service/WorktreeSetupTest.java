@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.session.AgentRoles;
@@ -61,7 +62,12 @@ class WorktreeSetupTest {
             paths,
             config,
             new FreshWorktree(briefing, processes, containers, mock(ProjectInstall.class)),
-            new WorktreeProvisioning(roles, paths, config, FakeHost.machine(), List.of()));
+            new WorktreeProvisioning(
+                roles,
+                paths,
+                config,
+                FakeHost.machine(),
+                new RunProperties(List.of(), null, null, null)));
     project = Files.createDirectories(root.resolve("repo"));
     worktree = Files.createDirectories(root.resolve("ABC-1-repo"));
     knowledge = worktree.resolve("AGENTS.md");
