@@ -130,7 +130,6 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 - **`Facts.projected`** assumes no live agent, at no cost; the gate runs the real probe, so a stuck SHIPPING card offers SHIP and may be refused.
 
 ## The artifact chain
-
 A lifecycle is read as artifacts, not phases: every step ends by writing something the next one reads; the chain is the audit trail.
 The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its loop from accepted plan to deploy.
 
@@ -285,6 +284,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/idlesession` | usecase | which idle sessions end, and their ending |
 | `job/telemetry` | usecase | one event per task state change and per check run, filtered once by the fields `jagt.yml` allow-lists |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
+| `job/session/held` | usecase | the held starts and their resume |
 | `job/stop` | usecase | stop reads |
 | `job/refine` | usecase | the refine role's job, its settings, cursors and run |
 | `job/refine/change` | usecase | a model's change for a check or a rule, and the replay that proves it on a past commit |
@@ -306,7 +306,8 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
-| `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record and its head chips (`pending/`) |
+| `service/launch` | usecase | starting a task: routing, placement, resume |
+| `service/launch/pending` | usecase | the start's pending record, its file and its head chips |
 | `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins; the routing reads' prompts |
 | `service/journal` | usecase | the append-only records: stops, misses, presses and applied moves |
 | `service/log` | usecase | jagt's own logs: rolling files, board url, debug and screen reads |
@@ -380,7 +381,8 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `adapter/herdr/events` | adapter | herdr's pushed pane events, followed per session and run as a reconcile |
 | `adapter/herdr/host` | adapter | the herdr session host: its window hooks, tabs, panes and viewer |
 | `adapter/tracker` | adapter | tracker drivers: file and Jira workflows |
-| `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers (`compose/`), processes, build tools, OpenSpec |
+| `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers, processes, build tools, OpenSpec |
+| `adapter/worktree/compose` | adapter | the compose driver's projects, shims and stacks |
 | `surface/agent` | surface | what a session calls into: hooks, prompts, gates, reports |
 | `surface/board` | surface | the board's HTTP: API, projects, interactions, event stream |
 | `surface/board/auth` | surface | the board's login: the `auth` seam's properties, start check, security chains and CSP |
@@ -440,7 +442,6 @@ A partner that cannot move without widening keeps its package whole until its pa
 The board is an app of its own in `board/`, in three layers behind one contract: [`docs/board-architecture.md`](docs/board-architecture.md).
 
 ## The agent system is a ring
-
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
 - **No shared instruction file is named after a vendor**: `AGENTS.md` (`AgentFiles.KNOWLEDGE_FILE`) in each worktree and the root, `CLAUDE.md` a link.
@@ -455,7 +456,6 @@ The coding agent is an adapter; the inner rings know one port — launch a sessi
   the model behind a session is the CLI's own setting; a feature built on a cloud trait (cache, limits, spend) works without it.
 
 ## Assembly validation
-
 At startup, **one report of everything wrong**, never first-failure, because a half-valid assembly boots and then does nothing:
 `port/host/StartupCheck` implementations are collected by `startup/StartupValidation`, which throws `Misconfigured` once with every problem. Some
 live in `startup/`, the rest at the edge, which can name the key that fixes it. The composition half, and what of it exists:

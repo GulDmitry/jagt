@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.launch;
+package dev.jagt.orchestrator.service.launch.pending;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -128,6 +128,7 @@ class PendingStartsTest {
   }
 
   @Test
+  @Tag("scenario:shutdown/a-restart-logs-each-leftover")
   void firstReadLogsEachLeftoverOnceAndNoStartThisProcessBegan(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
     new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())

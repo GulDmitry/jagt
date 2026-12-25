@@ -11,12 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,6 +32,29 @@ public final class StopWritersFitness implements Fitness {
 
   private static final String STOP_DEFINITION = "TaskStop";
 
+  private static final Map<Trigger, Set<String>> EXPECTED_WRITERS =
+      Map.ofEntries(
+          Map.entry(Trigger.STALLED, Set.of("LoopBreaker")),
+          Map.entry(Trigger.SHIPS, Set.of("LoopBreaker")),
+          Map.entry(Trigger.ROUNDS, Set.of("LoopBreaker")),
+          Map.entry(Trigger.PACE, Set.of("LoopBreaker")),
+          Map.entry(Trigger.MISS, Set.of("CaseDoor", "RefusedReplies")),
+          Map.entry(Trigger.CHECKS, Set.of("StepPolicy")),
+          Map.entry(Trigger.SILENT, Set.of("StepPolicy")),
+          Map.entry(Trigger.DEPLOY_UNREAD, Set.of("StepPolicy")),
+          Map.entry(Trigger.INFRA, Set.of("StepPolicy", "InfraRerunEffect")),
+          Map.entry(Trigger.UNCHANGED_FAILURE, Set.of("RepeatedFailure")),
+          Map.entry(Trigger.BASE_RED, Set.of("RepeatedFailure")),
+          Map.entry(Trigger.WAIT, Set.of("ReportEffects")),
+          Map.entry(Trigger.NOT_REPRODUCIBLE, Set.of("ReportEffects")),
+          Map.entry(Trigger.ACCEPTANCE_FAILED, Set.of("CheckerOutcomes")),
+          Map.entry(Trigger.ACCEPTANCE_UNREAD, Set.of("CheckerOutcomes")),
+          Map.entry(Trigger.USAGE_LIMIT, Set.of("RateLimitEnding")),
+          Map.entry(Trigger.FRESH_STARTS, Set.of("FreshStartBudget")),
+          Map.entry(Trigger.PROTECTED_PATH, Set.of("ProtectedHandBack")),
+          Map.entry(Trigger.BUDGET, Set.of("BudgetEffect", "CheckerOutcomes")),
+          Map.entry(Trigger.PAUSE, Set.of("PauseCapability", "TaskStops")));
+
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
     Map<String, String> sources = mainSources(project.root());
@@ -48,25 +69,8 @@ public final class StopWritersFitness implements Fitness {
             .toList());
   }
 
-  private static Set<String> expectedWriters(Trigger trigger) {
-    return switch (trigger) {
-      case STALLED, SHIPS, ROUNDS, PACE -> Set.of("LoopBreaker");
-      case MISS -> Set.of("CaseDoor", "RefusedReplies");
-      case CHECKS, SILENT, DEPLOY_UNREAD -> Set.of("StepPolicy");
-      case INFRA -> Set.of("StepPolicy", "InfraRerunEffect");
-      case UNCHANGED_FAILURE, BASE_RED -> Set.of("RepeatedFailure");
-      case WAIT, NOT_REPRODUCIBLE -> Set.of("ReportEffects");
-      case ACCEPTANCE_FAILED, ACCEPTANCE_UNREAD -> Set.of("CheckerOutcomes");
-      case USAGE_LIMIT -> Set.of("RateLimitEnding");
-      case FRESH_STARTS -> Set.of("FreshStartBudget");
-      case PROTECTED_PATH -> Set.of("ProtectedHandBack");
-      case BUDGET -> Set.of("BudgetEffect", "CheckerOutcomes");
-      case PAUSE -> Set.of("PauseCapability", "TaskStops");
-    };
-  }
-
   private static Stream<String> writers(Trigger trigger, Map<Trigger, Set<String>> built) {
-    Set<String> expected = expectedWriters(trigger);
+    Set<String> expected = EXPECTED_WRITERS.getOrDefault(trigger, Set.of());
     Set<String> found = built.getOrDefault(trigger, Set.of());
     Stream<String> missing =
         expected.stream()
@@ -95,19 +99,22 @@ public final class StopWritersFitness implements Fitness {
   }
 
   private static Map<Trigger, Set<String>> builtBy(Map<String, String> sources) {
-    Map<Trigger, Set<String>> built = new EnumMap<>(Trigger.class);
-    sources.forEach((type, source) -> {
-      Matcher found = BUILDS.matcher(source);
-      while (found.find()) {
-        built.computeIfAbsent(Trigger.valueOf(found.group(1)), _ -> new HashSet<>()).add(type);
-      }
-    });
-    return built;
+    return sources.entrySet().stream()
+        .flatMap(source ->
+            BUILDS
+                .matcher(source.getValue())
+                .results()
+                .map(found -> Map.entry(Trigger.valueOf(found.group(1)), source.getKey())))
+        .collect(
+            Collectors.groupingBy(
+                Map.Entry::getKey,
+                () -> new EnumMap<>(Trigger.class),
+                Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
   }
 
   private static Set<String> endsRead(Map<String, String> sources) {
     return sources.entrySet().stream()
-        .filter(source -> !source.getKey().equals(STOP_DEFINITION))
+        .filter(source -> !STOP_DEFINITION.equals(source.getKey()))
         .flatMap(source -> ENDS.matcher(source.getValue()).results())
         .map(found -> found.group(1))
         .collect(Collectors.toSet());

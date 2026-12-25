@@ -10,7 +10,7 @@ public record TestSessionRelayBuilder() {
   }
 
   public SessionRelay build(
-      StateService state, AgentWindows windows, FreshStarts starts, RelayDelivery delivery) {
-    return new SessionRelay(state, windows, starts, delivery);
+      StateService state, FreshStarts starts, RelayDelivery delivery, ContextAdditions additions) {
+    return new SessionRelay(state, starts, delivery, additions);
   }
 }
