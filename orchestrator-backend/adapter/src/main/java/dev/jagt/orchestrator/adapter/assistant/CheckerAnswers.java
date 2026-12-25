@@ -59,7 +59,11 @@ final class CheckerAnswers {
   static AcceptanceVerdict verdict(String sha, HeadlessReply reply) {
     JsonNode envelope = reply.envelope();
     if (envelope == null) {
-      return AcceptanceVerdict.failed(sha, "the check failed: " + reply.cause());
+      return AcceptanceVerdict.failed(
+          sha,
+          reply.cause().startsWith(AcceptanceVerdict.SPEND_CEILING)
+              ? reply.cause()
+              : "the check failed: " + reply.cause());
     }
     JsonNode answer = envelope.path("structured_output");
     if (!answer.isObject()) {

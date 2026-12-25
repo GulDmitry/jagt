@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -289,6 +291,27 @@ class HeadlessClaudeCheckerReaderTest {
               .orElseThrow();
 
       assertThat(verdict.failure()).startsWith("the check failed");
+    }
+
+    @Tag("scenario:acceptance/a-check-over-its-spend-ceiling-stops-as-a-budget")
+    @Test
+    void endsOverBudgetWhenTheCheckReachedItsSpendCeiling() {
+      runner.answering(
+          new Processes.Result(
+              1,
+              """
+              {"type":"result","subtype":"error_max_budget_usd","is_error":true,\
+              "errors":["Reached maximum budget ($2.55)"],"total_cost_usd":2.56}\
+              """,
+              ""));
+
+      var verdict =
+          reader
+              .read(checkerRun().withWorktree(worktree).withSchema(answerSchema).build())
+              .facts()
+              .orElseThrow();
+
+      assertThat(verdict.ending()).isEqualTo(AcceptanceEnding.OVER_BUDGET);
     }
 
     @Test
