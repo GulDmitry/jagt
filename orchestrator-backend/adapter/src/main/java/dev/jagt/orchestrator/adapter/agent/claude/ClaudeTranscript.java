@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.adapter.agent.ClaudeContext;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -30,7 +31,7 @@ final class ClaudeTranscript implements AgentTranscript {
   }
 
   @Override
-  public boolean humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
+  public Reading<Boolean> humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
     return ClaudeTranscripts.humanExchangeOpen(
         ClaudeTranscripts.projectsDir(context.host()),
         worktree,

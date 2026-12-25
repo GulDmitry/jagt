@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.port.agent.role;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -19,6 +20,7 @@ class AgentTranscriptTest {
 
   @Test
   void holdsNoPromptToBeTheHumansWhereItCannotReadTheRecord() {
-    assertThat(transcript.humanExchangeOpen(Path.of("/wt"), Set.of())).isFalse();
+    assertThat(transcript.humanExchangeOpen(Path.of("/wt"), Set.of()))
+        .isEqualTo(new Reading.Gone<>());
   }
 }

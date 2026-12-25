@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.agent.log.ConversationTail;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -385,7 +388,7 @@ class ClaudeTranscriptsTest {
       assertThat(
               ClaudeTranscripts.humanExchangeOpen(
                   root, Path.of("/wt/ABC-1-proj"), Set.of("Re-read the file.")))
-          .isTrue();
+          .isEqualTo(new Reading.Read<>(true));
     }
 
     @Test
@@ -400,7 +403,7 @@ class ClaudeTranscriptsTest {
           """);
 
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isFalse();
+          .isEqualTo(new Reading.Read<>(false));
     }
 
     @Test
@@ -415,7 +418,7 @@ class ClaudeTranscriptsTest {
           """);
 
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isFalse();
+          .isEqualTo(new Reading.Read<>(false));
     }
 
     @Test
@@ -430,7 +433,7 @@ class ClaudeTranscriptsTest {
           """);
 
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isTrue();
+          .isEqualTo(new Reading.Read<>(true));
     }
 
     @Test
@@ -444,7 +447,7 @@ class ClaudeTranscriptsTest {
           """);
 
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isTrue();
+          .isEqualTo(new Reading.Read<>(true));
     }
 
     @Test
@@ -461,22 +464,24 @@ class ClaudeTranscriptsTest {
       assertThat(
               ClaudeTranscripts.humanExchangeOpen(
                   root, Path.of("/wt/ABC-1-proj"), Set.of("Re-read the file.")))
-          .isFalse();
+          .isEqualTo(new Reading.Read<>(false));
     }
 
     @Test
+    @Tag("scenario:principles/a-session-with-no-record")
     void readsNoHumanPromptWhereTheSessionKeptNoRecord(@TempDir Path root) {
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isFalse();
+          .isEqualTo(new Reading.Gone<>());
     }
 
     @Test
+    @Tag("scenario:principles/a-session-record-that-cannot-be-read")
     void readsNoHumanPromptFromRecordItCannotRead(@TempDir Path root) throws Exception {
       Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
       Files.createDirectory(logs.resolve("s.jsonl"));
 
       assertThat(ClaudeTranscripts.humanExchangeOpen(root, Path.of("/wt/ABC-1-proj"), Set.of()))
-          .isFalse();
+          .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     }
   }
 }

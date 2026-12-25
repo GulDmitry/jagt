@@ -22,6 +22,7 @@ technical.maintainability.modularity.FactGenerationsFitness
 technical.maintainability.modularity.FlowDoorsFitness
 technical.maintainability.modularity.HostPortGatesFitness
 technical.maintainability.modularity.ObservationsFitness
+technical.maintainability.modularity.PortReadsFitness
 technical.maintainability.modularity.PackageCeilingFitness
 technical.maintainability.modularity.PackageExceptionsFitness
 technical.maintainability.modularity.ProgressOwnerFitness

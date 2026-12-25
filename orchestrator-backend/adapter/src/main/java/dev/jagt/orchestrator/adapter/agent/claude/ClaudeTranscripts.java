@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -152,12 +154,12 @@ final class ClaudeTranscripts {
     }
   }
 
-  /** A record that cannot be read answers no: a human is never assumed from a failed read. */
-  static boolean humanExchangeOpen(
+  /** A record that cannot be read answers unreadable: a human is never assumed from it. */
+  static Reading<Boolean> humanExchangeOpen(
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
     Optional<Path> newest = newestLog(projectsDir, sessionDirectory);
     if (newest.isEmpty()) {
-      return false;
+      return new Reading.Gone<>();
     }
     try (Stream<String> lines = Files.lines(newest.get())) {
       boolean open = false;
@@ -170,14 +172,14 @@ final class ClaudeTranscripts {
           open = false;
         }
       }
-      return open;
+      return new Reading.Read<>(open);
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("session record unreadable")
           .addKeyValue("path", newest.get())
           .addKeyValue("cause", unreadable.toString())
           .log();
-      return false;
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 

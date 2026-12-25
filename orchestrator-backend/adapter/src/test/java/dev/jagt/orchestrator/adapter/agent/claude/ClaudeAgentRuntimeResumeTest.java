@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 import static dev.jagt.orchestrator.adapter.agent.claude.TestClaudeRuntimeBuilder.claudeRuntime;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -125,7 +126,7 @@ class ClaudeAgentRuntimeResumeTest {
     var runtime = claudeRuntime().build(new FakeClock());
 
     assertThat(runtime.transcript().humanExchangeOpen(worktree, Set.of("Re-read the file.")))
-        .isTrue();
+        .isEqualTo(new Reading.Read<>(true));
   }
 
   @Test
@@ -142,6 +143,6 @@ class ClaudeAgentRuntimeResumeTest {
     var runtime = claudeRuntime().build(new FakeClock());
 
     assertThat(runtime.transcript().humanExchangeOpen(worktree, Set.of("Re-read the file.")))
-        .isFalse();
+        .isEqualTo(new Reading.Read<>(false));
   }
 }
