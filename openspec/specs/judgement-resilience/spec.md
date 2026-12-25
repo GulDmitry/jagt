@@ -137,3 +137,29 @@ A refused read is asked again once naming the component, then fails naming it; a
 a lift or a session report is, every other kind goes to the human with no model call. A new `StopKind` SHALL fail the build until its row is written.
 #### Scenario: A stop of a kind the table does not name
 - **WHEN** ABC-42 stops on checks it cannot read **THEN** no model is called and the stop stays yours
+
+### Requirement: A brief rule names the eval case that exercises it
+A rule line is a line of a role's `brief.md.dist` or `cases.md.dist` with `must`, `never`, `always` or `only`.
+A `covers:` fragment of a case under `roles/<role>/eval` SHALL name each rule line, and each fragment SHALL name a rule line of its role.
+`brief-rule-has-eval-case` counts both breaks.
+
+#### Scenario: A rule line has no case
+- **WHEN** a rule line of a brief is named by no `covers:` fragment of its role's cases
+- **THEN** `brief-rule-has-eval-case` counts it, a ratchet that only falls
+
+#### Scenario: A fragment names no rule
+- **WHEN** a case's `covers:` fragment is a substring of no rule line of its role after whitespace is folded
+- **THEN** `brief-rule-has-eval-case` counts the fragment
+
+### Requirement: A brief a human edited is flagged as not covered by the evals
+Each read of the board's state SHALL compare every `roles/<id>/brief.md` with its shipped `brief.md.dist`;
+a brief with no shipped copy is not compared.
+Where one differs, the head SHALL carry one `NOTE` chip, `brief-edited`, its hover naming each differing file and saying no shipped eval covers it.
+The chip replaces nothing: no card stops and no job refuses. It ends on the read that finds the files equal.
+#### Scenario: An edited brief is flagged
+- **WHEN** `roles/master/brief.md` differs from `roles/master/brief.md.dist`
+- **THEN** the head shows one plain chip `brief edited, no evals`, its hover naming `roles/master/brief.md`
+- **AND** no card stops and no job refuses
+#### Scenario: A brief equal to the shipped one
+- **WHEN** the human sets `roles/master/brief.md` equal to its shipped copy, or deletes it
+- **THEN** the next read shows no such chip

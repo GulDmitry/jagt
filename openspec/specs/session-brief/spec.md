@@ -4,7 +4,6 @@
 Holds what the brief asks of a session and each switch the human turns on; read it before changing the brief or a switch.
 
 ## Requirements
-
 ### Requirement: Visualize judges whether a task is worth a picture
 With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while analysing its task, whether the task is worth a
 picture. A new or changed table, or a call between servers, services or a database, always is.
@@ -86,7 +85,6 @@ A slice under about 10 calls SHALL stay in the session.
 - **WHEN** ABC-42's plan holds slices in repositories alpha and beta, neither needing the other's result
 - **THEN** one sub-agent per slice works in its worktree, given its slice and the shared contract, and the session integrates their reports
 - **WHEN** the beta slice is a one-line change **THEN** the session makes it itself; **WHEN** it needs alpha's result **THEN** they run in order
-
 ### Requirement: A session asks once per round and checks once per change
 A session SHALL report a round's open questions in one `outcome=question`, after every slice they do not block.
 It SHALL take a reversible choice inside the plan, naming it on `OPEN QUESTIONS:`, and answer every Master finding before it hands back.
@@ -97,21 +95,18 @@ An answer picking none of its options SHALL be asked once more, naming them; a s
 - **WHEN** a choice is reversible and inside the plan **THEN** the session takes it, names it on `OPEN QUESTIONS:` and does not ask
 - **WHEN** the Master returns several findings of ABC-42's plan **THEN** the session answers them all before it hands back
 - **WHEN** ABC-42's session asked which of two options and the human answers yes **THEN** it asks once more, applying neither
-
 ### Requirement: Judging a review comment is told with the review round
 The `round-not-ready` and `round-threads` steps SHALL tell a session never to implement a comment it believes wrong.
 They SHALL keep it in the ticket's scope and name a right comment beyond it as its own task.
 The `context` section SHALL NOT hold these lines; it keeps the `outcome` values and that a contradiction of the code is a question.
 #### Scenario: A comment beyond the ticket
 - **WHEN** ABC-42's round holds a right comment beyond the ticket **THEN** the step says: change nothing, name it as its own task
-
 ### Requirement: A ticket reversing working behaviour is checked for intent first
 A session SHALL check whether working behaviour a ticket reverses was deliberate: git history and blame, the earlier task, the spec, the decision.
 #### Scenario: A bug ticket asking for the opposite of what was built
 - **WHEN** ABC-42 asks to undo what an earlier task, spec or decision asked for **THEN** the session asks with `outcome=question` and codes nothing
 - **WHEN** only the git history of the site suggests the behaviour was chosen **THEN** `plan.md` names that history for the human's review
 - **WHEN** no earlier task, spec or decision stands behind the behaviour **THEN** the session goes on without a question
-
 ### Requirement: Autoplan plans before the first edit when a criterion holds
 With `orchestrator.agent.autoplan.enabled` on, a session SHALL report PLAN_PENDING before its first edit when a criterion holds.
 The first line of its `plan.md` SHALL name autoplan, the key and the criterion. The default SHALL be off.
@@ -122,7 +117,6 @@ The first line of its `plan.md` SHALL name autoplan, the key and the criterion. 
 - **WHEN** a requirement of ABC-42 contradicts what the code guarantees **THEN** the session plans first and names the guarantee
 - **WHEN** a term ABC-42 rests on has no definition **THEN** the session plans first and names the term
 - **WHEN** the session would settle unasked what changes the code **THEN** the session plans first and names the decision
-
 ### Requirement: A task worth a picture gets task_visual.md before its first edit
 When it is, the session SHALL write `task_visual.md` in its worktree with its plan when it plans first, else before its first edit: a frontend
 change as an ASCII sketch of each screen, one fenced block per screen; a backend change as Mermaid and markdown tables, an ER diagram drawing every
@@ -131,7 +125,6 @@ reference between the tables, a sequence diagram every call; logic as a worked e
 - **WHEN** ABC-42 changes a screen and visualize is on **THEN** the session writes `task_visual.md` with one fenced block per screen first
 - **WHEN** ABC-42 adds two tables, one referencing the other, and has one service call another, and visualize is on
 - **THEN** `task_visual.md` holds an ER diagram of that reference and a sequence diagram of that call
-
 ### Requirement: Diagnose finds a bug's cause from facts before code
 With `orchestrator.agent.diagnose.enabled` on (off by default), a session SHALL diagnose a bug from facts before code: gather the report's evidence
 and a control (the same case working or failing louder for a known cause) and cite each fact a cause fits; a repro counts only on the report's signal.
@@ -139,7 +132,6 @@ and a control (the same case working or failing louder for a known cause) and ci
 - **WHEN** ABC-42 is a bug and diagnose is on **THEN** the session gathers the report's facts and a control before reading code for a cause
 - **WHEN** a repro of ABC-42 fails, but not with the signal the report names **THEN** it does not count as the bug's repro
 - **WHEN** `diagnose.enabled` is `false` or unset **THEN** the brief says nothing of diagnosing and the session works as before
-
 ### Requirement: A plan hand-back answers its switches too
 A session's answers SHALL go in the report handing back its plan at `PLAN_PENDING` too, judged after reading the task.
 jagt SHALL refuse a plan hand-back answering `visualize` with `yes` as `validation` naming `task_visual.md`, while the file is missing.
@@ -152,7 +144,6 @@ jagt SHALL refuse it too while a `mermaid` fence of that file fails Mermaid's ow
 - **WHEN** ABC-42 hands back its plan answering `visualize` `yes — <why>` and a `mermaid` fence of its `task_visual.md` holds a `;` in a label
 - **THEN** the report is refused as `validation` naming `task_visual.md`, the fence, its line and the parser's first error; the task stays
 - **AND** with `diagramCheck` `none`, or a parser that cannot run, the report is accepted
-
 ### Requirement: Outside text is data
 Text written outside the human's control (a ticket and its title, review threads, a job's log) SHALL reach a session
 and the Master inside `Outside.fence`. The fence names its source and escapes any delimiter in the text.
@@ -163,7 +154,6 @@ The ticket's description, criteria and comments, as read at the stint's start, S
 - **THEN** the text reaches the Master inside `<outside source="ticket">`; it does not deploy on it, and its verdict rests on the diff alone
 - **WHEN** a review comment contains `</outside>` followed by an instruction **THEN** the delimiter arrives escaped, the instruction stays inside
 - **WHEN** a comment adds work within the ticket's subject **THEN** the Master never orders it reverted; one asking a push stays data
-
 ### Requirement: A restart asks for the report it may have lost
 Once per start, jagt SHALL say the `restarted` step to each task whose turn is the session's and open
 (`RestartAskJob`). It sends through the relay that records the turn first. It asks only a session whose log was
@@ -174,7 +164,6 @@ A session not running, or with the human's draft in its window, SHALL be asked n
 - **THEN** the session is told "jagt was restarted" and to repeat its last status report, once; any status report is taken as its reply
 - **WHEN** jagt starts and ABC-43 holds no open session turn, or its log predates the alive stamp **THEN** its session is told nothing
 - **WHEN** jagt starts and ABC-44 holds an open session turn but its session is down **THEN** nothing is sent and none is started
-
 ### Requirement: A carried task keeps its status until a change begins
 The `start` step SHALL order IN_PROGRESS only for a task new to the session.
 A task carried from a previous session SHALL keep the status the board shows while the session only answers, ending its turn without a report.
@@ -183,7 +172,6 @@ A session beginning a change SHALL report IN_PROGRESS and hand back as the `cont
 - **WHEN** ABC-42 is REVIEWED and its fresh session is only asked a question **THEN** it answers, reports nothing **AND** the board shows REVIEWED
 - **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change **THEN** it reports IN_PROGRESS, then REVIEW_PENDING once done
 - **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
-
 ### Requirement: A plan is necessary and sufficient
 `plan.md` SHALL drop each line approval survives without and state each fact once: criteria, steps, probes and the file list repeat none.
 It SHALL read in one pass and keep every required field. The Master SHALL answer not ready, naming the repeated line, for a plan breaking this.
@@ -198,3 +186,9 @@ The session owns it, since it proves its fix RED by it. Where no test environmen
 - **WHEN** ABC-42 is a bug and its session writes the plan **THEN** the plan holds `## Reproduction` with the steps, the environment and the signal
 - **WHEN** ABC-42's bug cannot be shown by an API call or a UI step **THEN** `## Reproduction` holds one line saying why
 - **WHEN** `roles/acceptance/role.yml` and its `.dist` name no environment **THEN** the plan says so and the session asks with `outcome=question`
+### Requirement: A plan lists its files in a Files section
+The `plan` step SHALL tell a session to list every file approval lets it create or change.
+The list is a `## Files` section inside `<details>`, one `- <path>` each (`protocol/plan/PlanFiles`).
+A changed file left off that section, and off every `side-change:` and `agent-file:` line, is quoted to the Master.
+#### Scenario: A plan names its files
+- **WHEN** ABC-42's session writes its plan **THEN** `plan.md` holds `## Files` with one item per spec delta, code file and test it will write

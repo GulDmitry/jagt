@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class BriefRuleCasesFitnessTest {
 
   @Test
+  @Tag("scenario:judgement-resilience/a-rule-line-has-no-case")
   void namesRuleLineNoCaseCovers() {
     List<String> lines = List.of("A plan must name its place.", "Plain text.");
 
@@ -26,6 +28,7 @@ class BriefRuleCasesFitnessTest {
   }
 
   @Test
+  @Tag("scenario:judgement-resilience/a-fragment-names-no-rule")
   void namesFragmentMatchingNoRuleLineOfTheRole() {
     List<List<String>> texts = List.of(List.of("A plan must name its place.", "Quiet text."));
 

@@ -1,10 +1,7 @@
 # protocol Specification
-
 ## Purpose
 Holds every message crossing into jagt and its validation at the door; read it before changing a message, a schema or a tool.
-
 ## Requirements
-
 ### Requirement: The protocol lives in core
 `protocol/` in `core/` SHALL hold the wire record, its rules and the types the rest of jagt works in. It speaks the centre's vocabulary; the centre
 does not know it (`RingsFitness`). What a message cannot carry is not the protocol's: a worktree claim is measured where the worktree is
@@ -48,10 +45,9 @@ Validation SHALL report every violation at once, each naming the field and what 
 #### Scenario: Several wrong fields
 - **WHEN** a required field is missing and another is out of its enum **THEN** one refusal names both
 ### Requirement: The shape and the tool are declared once
-`protocol/Schema` SHALL render what a caller is given out of the fields a message declares. An enum comes from
-whatever enumerates it (`ReportLandings.reportable`), never a list beside it. The report tool's `status` and `outcome` choices SHALL be
-the replies the caller's open step takes (`AllowedReplies`), narrowed from the declared choices (`Schema.narrowing`), never widened;
-a caller with no open step, or the Master, gets them all.
+`protocol/Schema` SHALL render what a caller is given out of the fields a message declares. An enum comes from whatever enumerates it
+(`ReportLandings.reportable`), never a list beside it. The report tool's `status` and `outcome` choices SHALL be the replies the caller's open step
+takes (`AllowedReplies`), narrowed from declared choices (`Schema.narrowing`), never widened; a caller with no open step or the Master gets them all.
 #### Scenario: A status is added
 - **WHEN** a session may report a new status **THEN** the schema offers it with no other edit
 #### Scenario: The open step takes few replies
@@ -108,8 +104,7 @@ Off by default, a tracker stage SHALL open or close a task with no human action 
 refuse patterns over a ticket's text and an allow-list of attachment types. A match SHALL refuse the take before any session reads it,
 with a typed reason, the ticket untouched.
 #### Scenario: Start and landed stages
-- **WHEN** an item reaches the start stage, then the landed stage
-- **THEN** its task opens itself, then closes itself, its work having left the worktree
+- **WHEN** an item reaches the start stage, then the landed stage **THEN** its task opens itself, then closes, its work having left the worktree
 - **WHEN** its text matches `refusePatterns` or an attachment type is not allowed **THEN** no task opens; you are told once, the ticket untouched
 ### Requirement: An MCP caller is a task or the Master, never assumed
 A call whose `X-Working-Directory` lies in a task's worktree SHALL be that task's. Else it SHALL present the
@@ -133,8 +128,7 @@ record the request on the task (`Work.repoRequest`) until a repository is added 
 - **WHEN** a task in `alpha` reports `outcome=question` with `needsProject: schemaRegistry`
 - **THEN** the request is recorded on the task and the question reaches the board
 #### Scenario: An unknown or held key
-- **WHEN** `needsProject` names a project `jagt.yml` lacks, or one the task holds
-- **THEN** it is refused naming the keys there are, and nothing is recorded
+- **WHEN** `needsProject` names a project `jagt.yml` lacks or one the task holds **THEN** it is refused naming the keys there are; nothing is recorded
 #### Scenario: Outside a question
 - **WHEN** `needsProject` comes with any other outcome **THEN** it is refused as a violation of `outcome`
 ### Requirement: A request says why
@@ -178,9 +172,8 @@ refused the same way. A `ship` SHALL be refused naming the check while the task'
 - **WHEN** a tool is declared without a message class and its schema **THEN** it does not compile
 ### Requirement: A hand-back carries a report template
 `projects.<p>.reportTemplate` SHALL name, in order, the sections a hand-back of the task's primary project carries; empty by default.
-`update_agent_status` SHALL take `reportSections`, section name to text. A REVIEW_PENDING report missing a named section, or giving it empty,
-SHALL be refused as `validation` naming each. The ship instruction SHALL name the sections in order for the request's description,
-then the line `Review verdict: <verdict>`.
+`update_agent_status` SHALL take `reportSections`, section name to text. A REVIEW_PENDING report missing or emptying a named section SHALL be refused
+as `validation` naming each. The ship instruction SHALL name the sections in order for the request description, then `Review verdict: <verdict>`.
 #### Scenario: A section missing
 - **WHEN** `reportTemplate` is `[Behaviour, Risks]` and `reportSections` holds `Behaviour` only **THEN** it is refused as `validation` naming `Risks`
 #### Scenario: Every section given
@@ -198,3 +191,10 @@ the flow path, fixtures and steps, or what was tried, stay in `task_notes.md`. B
 #### Scenario: A project that does not reproduce
 - **WHEN** no project of the task has `reproduce` on and its session reports `reproduced` **THEN** it is refused as a violation of `outcome`
 - **WHEN** a session reports `not_reproducible` with no message, or `reproduced` from `REVIEW_PENDING` **THEN** it is refused, naming the field
+### Requirement: A plan may list its files
+`plan.md` MAY hold a `## Files` section of `- <path>` items, each a file the approved plan lets the session create or change.
+An item MAY end ` — <why>` (`protocol/plan/PlanFiles`). A path ending in `/` names a folder and all under it. No section line SHALL be a violation.
+#### Scenario: A plan lists its files
+- **WHEN** `plan.md` holds `## Files` with `- src/Status.java — the new field` and `- docs/` **THEN** `src/Status.java` and all `docs/` are listed
+#### Scenario: A plan with no files section
+- **WHEN** `plan.md` holds no `## Files` section **THEN** the plan lists no files, and the report is accepted as before

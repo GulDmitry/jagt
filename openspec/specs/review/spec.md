@@ -4,7 +4,6 @@
 Holds how a review round is relayed, answered and drafted, and a request taken over; read it before changing a round.
 
 ## Requirements
-
 ### Requirement: The brief routes each thread
 `RoundBrief.of` SHALL route each thread: fix, change nothing and say why — beyond the ticket is a task of its own —
 or ask via `outcome=question`. It SHALL send a question to REVIEW_PENDING, never CI_POLLING.
@@ -17,7 +16,6 @@ or ask via `outcome=question`. It SHALL send a question to REVIEW_PENDING, never
 - **THEN** the agent asks, before the code picks a side: NEEDS INPUT on the board
 #### Scenario: Already handled
 - **WHEN** a comment was already handled **THEN** the agent says so; nothing highlighted, no ship advised
-
 ### Requirement: The outcome is a field
 `update_agent_status` SHALL take `outcome` (`question` | `no_changes` | `progress`) and `reviewRequestUrl`, the brief ending
 all three at REVIEW_PENDING. What a report means SHALL be the task's `task/turn/AgentReport`, never a marker read out of its
@@ -30,13 +28,11 @@ Over uncommitted work `no_changes` SHALL become a round with a diff (`WorktreeCh
 - **WHEN** an approval arrives **THEN** you are tapped, the one time: it is yours to deploy
 - **WHEN** the agent says it changed nothing but files changed, or a commit its target lacks
 - **THEN** not believed: the round has a diff, ship stays legal
-
 ### Requirement: The command driver reads note ids from its notesCommand
 The `command` code-host driver SHALL read a request's unresolved note ids from `notesCommand`, `{request}` replaced, one a line; unset, none.
 #### Scenario: The command host lists the notes
 - **WHEN** `codeHost: command` has a `notesCommand` printing two ids and the next poll prints the same
 - **THEN** the round is the same and is relayed once
-
 ### Requirement: Pipeline status is one of jagt's five words
 `Checks.pipelineStatus` SHALL hold a driver's word for the pipeline
 ([deploy-check](../deploy-check/spec.md#requirement-a-driver-tells-its-hosts-words-in-jagts-five)); `flow/deploy/Pipeline` parses it.
@@ -46,7 +42,6 @@ SHALL stop the task, its evidence the reads' words for why; a listing counts ane
 - **WHEN** no checks dot shows while the host shows a failed run **THEN** nobody read one yet; `none` means the host listed none
 - **WHEN** a third poll running cannot list ABC-42's pipelines, `list_pipelines: 403 Forbidden`
 - **THEN** jagt stops it, and the hover says `3 reads running could not list the checks: list_pipelines: 403 Forbidden`
-
 ### Requirement: A red round goes back to the session
 The sweep SHALL relay a red round's failing job lines to its session as `<checks>`, a clue. Read twice they MUST read the same, or every
 poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). A red the host calls infrastructure is not relayed:
@@ -60,7 +55,6 @@ A round read taken before the head moved MUST relay, mark and move nothing.
 #### Scenario: A red read taken before a push
 - **WHEN** a round read ABC-42's checks red, then the session pushed, and the read lands after the push
 - **THEN** it is dropped: nothing is relayed, the status stays, the task does not stop, and the next read of the new head decides
-
 ### Requirement: The reply shape is prescribed once
 The round brief (`RoundBrief.of`), relayed every round, SHALL prescribe one block per thread: its link, one author-kind line
 (`person`, `bot` or `reviewer`, given by jagt from the note's author), the quoted newest note, `FIXED | NO CHANGE | QUESTION`,
@@ -72,7 +66,6 @@ Before a ship, and before the Master finds one due, an `unknown` line SHALL be r
 #### Scenario: Replies too long
 - **WHEN** replies run long
 - **THEN** the agent broke its brief; a re-`sweep` re-briefs
-
 ### Requirement: The replies report reads the file
 `replies [task]` (`command/ReviewRepliesReport`) SHALL print each block off the file as it stands, unrecognised-shape
 block included, not the badge. Its only button SHALL be the Drafted review tab, not the card
@@ -89,7 +82,6 @@ or it has no reply; an unread host leaves it.
 - **WHEN** a block says `NO CHANGE` and has no reply text **THEN** it is no pending draft
 - **WHEN** a thread is unresolved, with a follow-up under the block's note or jagt's own newest note, and its block has a reply
 - **THEN** that block stays a pending draft
-
 ### Requirement: One sweep per task
 `ReviewSweepService` SHALL guard one review sweep per task at a time, ticks queueing in `Jobs`.
 A sweep SHALL read every open request a task holds, a merged one never again.
@@ -107,7 +99,6 @@ A repository git cannot answer for SHALL make the sweep unreadable, naming it an
 - **THEN** the sweep says `no request in api — ship again` and reads no request
 - **WHEN** git cannot say whether `api` holds a change
 - **THEN** the sweep is unreadable, names `api` and the cause, and the next sweep asks git again
-
 ### Requirement: Resume takes over a request
 `resume <url>` SHALL make the request's source branch the task and its target the base, leaving conflicts for the session.
 #### Scenario: A request taken over, or refused
@@ -119,13 +110,11 @@ A repository git cannot answer for SHALL make the sweep unreadable, naming it an
 - **THEN** refused as unread, never missing, naming what stopped the read on one line
 - **WHEN** the host answers there is no such request
 - **THEN** refused in those words: the one case "does not exist" is said
-
 ### Requirement: A GitHub approval counts where no review is required
 A GitHub request with no review required SHALL count as approved once someone approves.
 #### Scenario: Approved, not required
 - **WHEN** someone approves where no review is required
 - **THEN** approved
-
 ### Requirement: A round is its host ids
 A round SHALL be `RoundIds`, an observation `CodeHost.roundIds` reads from the host driver, never from the model or the
 brief's wording: the id of each open thread with its newest note, the head commit, the failing job ids and its coverage.
@@ -142,14 +131,12 @@ answered SHALL NOT relay again unless the task reported `PLAN_PENDING` since. A 
 #### Scenario: A round relayed after a hand-back
 - **WHEN** a round is relayed after a hand-back to a session alive and idle within its cache lifetime
 - **THEN** it is typed into that session, no fresh start; gone, past its context limit or cache lifetime, a fresh session starts
-
 ### Requirement: Threads and checks are judged on their own
 Threads and checks SHALL be two tracks, each judged on its own. While the last report asks the
 human, a sweep SHALL hold the checks and every thread it carried; a thread with a new newest note is relayed alone.
 #### Scenario: A new note over a question about the checks
 - **WHEN** ABC-42's session asked about a failing job and a reviewer then adds a note to a thread
 - **THEN** that thread is relayed without the checks, and the question stands
-
 ### Requirement: An unchanged request is not read again by a poll
 `ReviewRound` SHALL keep each request's last read, a failed one included, with the host's fingerprint (`CodeHost.requestFingerprint`) and note ids.
 An auto-review poll finding both unchanged SHALL keep that verdict unpaid; anything else SHALL read as before.
@@ -158,7 +145,6 @@ An auto-review poll finding both unchanged SHALL keep that verdict unpaid; anyth
 - **THEN** no model is asked
 - **WHEN** the fingerprint or a note changed, the host gives none, or you `sweep` ABC-42
 - **THEN** the request is read again
-
 ### Requirement: A round with nothing new says so on its verb
 A `sweep` reading the round unchanged or still waiting SHALL answer work not done. The board SHALL draw that verb's
 button with a dashed muted edge, its hover saying so. The mark ends when the task's status moves or the verb pressed again.
@@ -167,7 +153,6 @@ button with a dashed muted edge, its hover saying so. The mark ends when the tas
 - **THEN** the button wears the dashed edge and the toast says so
 - **WHEN** ABC-42's status changes, or the human presses Check review again
 - **THEN** the dashed edge is gone
-
 ### Requirement: A plan's question is asked once over the same inputs
 The Master SHALL read a plan again only once the plan, its quoted texts or the git distrust moved since its read asked a question.
 #### Scenario: A plan read over a changed git config
@@ -176,13 +161,11 @@ The Master SHALL read a plan again only once the plan, its quoted texts or the g
 - **THEN** the Master neither reads it again nor asks you again
 - **WHEN** you then press `trust`, or type to the session
 - **THEN** the plan is read again
-
 ### Requirement: A hand-back with nothing to ship is NO_CHANGES
 A REVIEW_PENDING hand-back with no outcome, no repository holding work and no request open SHALL be NO_CHANGES, whatever the session said.
 Ship is not legal.
 #### Scenario: Nothing to ship
 - **WHEN** ABC-42 is handed back with no outcome, no work held and no request open **THEN** NO_CHANGES: ship is illegal, the act is `close the task`
-
 ### Requirement: An unread round id is read again
 A round with any id unread SHALL refuse the sweep as unreadable, naming the cause; the next sweep SHALL read it again.
 No digest or failing line stands in for an id. A red round whose failing job the host does not name SHALL be unread.
@@ -198,3 +181,17 @@ The head commit SHALL key every round. The third unread read in a row SHALL ask 
 - **WHEN** a replayed run ships and ABC-42's request is swept **THEN** its round is read: no open thread, one head, nobody asked
 #### Scenario: Unread three times running
 - **WHEN** ABC-42's round is unread on a third sweep in a row **THEN** one question names the cause and its fix; a readable round ends the run
+### Requirement: A round quotes the changed files its plan leaves unsaid
+The Master's round read SHALL quote each changed file the plan's `## Files` section does not list and no `side-change:` line of `task_notes.md` names.
+The quote stands beside the diff and before it. An `agent-file:` line makes the agent file count as named (`service/master/PlanScope`).
+It quotes at most 30 and counts the rest. A plan with no `## Files` section is quoted as `plan lists no files`. Where every changed file is listed or
+named, or git cannot name the changed files, nothing is quoted.
+#### Scenario: A changed file the plan does not list
+- **WHEN** ABC-42's plan lists `src/Status.java` and its diff changes `src/Status.java` and `src/Other.java`
+- **THEN** each role's round quotes `src/Other.java` in `<plan_scope>`, never `src/Status.java`
+#### Scenario: A file the notes own up to
+- **WHEN** `task_notes.md` holds `side-change: src/Price.java — first() no longer throws` and the diff changes `src/Price.java`
+- **THEN** `src/Price.java` is not quoted
+- **WHEN** it holds an `agent-file:` line and the diff changes the repository's agent file **THEN** that file is not quoted
+#### Scenario: A plan that lists no files
+- **WHEN** ABC-42's plan holds no `## Files` section and its diff changes a file **THEN** the round quotes `plan lists no files`
