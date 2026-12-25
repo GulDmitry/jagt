@@ -21,7 +21,7 @@ public record MasterCase(
     return !Objects.equals(answer, Answer.NONE);
   }
 
-  public record Expect(@Nullable ReviewKind verdict, List<String> names) {}
+  public record Expect(@Nullable ReviewKind verdict, List<String> names, CallExpectation calls) {}
 
   public record Answer(String question, List<String> said, List<String> refused) {
 
