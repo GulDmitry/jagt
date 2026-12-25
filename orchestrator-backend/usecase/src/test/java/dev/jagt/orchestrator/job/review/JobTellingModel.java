@@ -7,6 +7,9 @@ import java.util.List;
 
 final class JobTellingModel {
 
+  private static final String REMINDER = "(still waiting)";
+  private static final long HOUR_MILLIS = 3_600_000;
+
   private final JobFakesModel fakes;
   private final List<JobToldModel> sent = new ArrayList<>();
   private final List<JobSaidModel> said = new ArrayList<>();
@@ -23,13 +26,25 @@ final class JobTellingModel {
     messages
         .subList(delivered, messages.size())
         .forEach(message ->
-            sent.add(new JobToldModel(String.valueOf(message.taskId()), message.point(), version)));
+            sent.add(
+                new JobToldModel(
+                    String.valueOf(message.taskId()),
+                    message.point(),
+                    version,
+                    message.title().endsWith(REMINDER)
+                        ? fakes.getClock().millis() / HOUR_MILLIS
+                        : JobToldModel.FIRST_TELLING)));
     delivered = messages.size();
     List<String> asked = fakes.getAssistants().reviewed();
     asked.subList(reviewed, asked.size()).stream()
         .distinct()
         .forEach(worktree ->
-            sent.add(new JobToldModel("ABC-" + worktree.substring(2), "master-review", version)));
+            sent.add(
+                new JobToldModel(
+                    "ABC-" + worktree.substring(2),
+                    "master-review",
+                    version,
+                    JobToldModel.FIRST_TELLING)));
     reviewed = asked.size();
     List<FakeWindowInput.Typed> lines = fakes.getInput().typed();
     lines

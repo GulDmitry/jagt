@@ -71,6 +71,34 @@ class JobsTellOnceProperties {
     }
   }
 
+  @Example
+  void aWaitStillYoursIsRemindedOnceEachHourAndNeverTwiceInOne() {
+    try (JobWorldModel world =
+        new JobWorldModel(
+            new JobStartModel(TaskStatus.NEW, 0, TaskStatus.NEW),
+            sweepKind,
+            sweeps,
+            ruling,
+            commands)) {
+      world.run(
+          List.of(
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.ASK,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.MINUTE,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.DAY,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.DAY,
+              JobStepModel.YOUR_MOVE));
+
+      assertThat(world.sent()).extracting(JobToldModel::point).containsOnly("your-move");
+      assertThat(world.sent()).extracting(JobToldModel::reminderHour).doesNotHaveDuplicates();
+      assertThat(world.sent()).hasSize(3);
+    }
+  }
+
   @Property
   void eachPointIsToldOncePerChangeOfItsFacts(
       @ForAll("starts") JobStartModel start, @ForAll("scripts") List<JobStepModel> script) {
