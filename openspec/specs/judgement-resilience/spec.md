@@ -129,6 +129,9 @@ A refused read is asked again once naming the component, then fails naming it; a
 #### Scenario: A line states an outcome with no field
 - **WHEN** a line of the brief or the cases says must, never, always or only and names no field or press id in backticks
 - **THEN** `master-rules-are-fields` counts it, a ratchet that only falls
+#### Scenario: A role line states an outcome with no field of its reply
+- **WHEN** a line of another role's brief or cases says must, never, always or only and names no component or value of that role's reply
+- **THEN** `role-rules-are-fields` counts it, a ratchet that only falls
 #### Scenario: A component has no rule
 - **WHEN** a component of `Judgement` has no `JudgementRule` **THEN** `JudgementRuleTest` fails naming it
 

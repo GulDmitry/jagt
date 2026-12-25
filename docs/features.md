@@ -96,8 +96,7 @@
 - **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
 - **Plan and brief versions** — A plan lists its files; a done task names its briefs; the head flags an edit. [spec](../openspec/specs/refine/spec.md)
-- **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
-  Key: `projects.<p>.protectedPaths`, empty by default.
+- **Protected paths** — A session never edits a path in `projects.<p>.protectedPaths` (empty by default); a hand-back changing one stops the task.
   [spec](../openspec/specs/guards/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
 
 ## Platform · [spec](../openspec/specs/platform/spec.md) · [supervisor](../openspec/specs/supervisor/spec.md)
@@ -160,7 +159,8 @@
 - **Spec change and fold** — A hand-back is refused until the task's spec change validates; a ship folds it into the specs in its commit.
   [hand-back](../openspec/specs/spec-changes/spec.md#requirement-a-hand-back-carries-a-valid-change) ·
   [ship](../openspec/specs/spec-changes/spec.md#requirement-a-ship-folds-the-change-into-the-specs)
-- **Engineering gates** — Each gate: [spec](../openspec/specs/engineering/spec.md), [practices](practices.md), [stand](features/stand-engines.md).
+- **Engineering gates** — Each gate: [spec](../openspec/specs/engineering/spec.md), [practices](practices.md), [stand](features/stand-engines.md),
+  [test gates](../openspec/specs/test-gates/spec.md), [board-test isolation](../openspec/specs/board-test/spec.md).
 - **Targeted tests derived from the build** — `testsFor` lists no path kind: modules, source sets and the tests a path reaches come from the
   build files and the tests' own literals. [spec](../openspec/specs/test-selection/spec.md)
 - **Fitness functions in one file** — `fitness.yml` declares each in a reserved tree and each module's exposed packages; task `fitness` runs all,
@@ -172,7 +172,7 @@
   [spec](../openspec/specs/release-artifacts/spec.md#requirement-one-line-installs-jagt-per-user)
 - **Upgrade** — `upgrade` switches to a newer kept release and restarts on it under the launcher. [spec](../openspec/specs/board-verbs/spec.md)
 - **One configuration file** — Options live in `jagt.yml`, a role's own in `roles/<id>/role.yml`; a misspelt key refuses the start.
-  [spec](../openspec/specs/startup/spec.md#requirement-the-configuration-is-checked-as-written)
+  [spec](../openspec/specs/startup/spec.md#requirement-the-configuration-is-checked-as-written) · [keys](../openspec/specs/config-keys/spec.md)
 - **Server image** — Yours adds tools, seed. [spec](../openspec/specs/readiness/spec.md) · [env](../openspec/specs/server-environment/spec.md)
 - **Signed release** — SBOM, SHA-256 and signed provenance for the jar and the image. [spec](../openspec/specs/release-artifacts/spec.md)
 - **One data folder** — State, records, tasks, clones and logs live under `~/.jagt/data`, or the folder `orchestrator.data` names.
