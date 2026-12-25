@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -155,5 +156,21 @@ class SessionBriefTest {
                 OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
 
     assertThat(brief.line(step)).contains(instruction);
+  }
+
+  @Test
+  @Tag("scenario:session-brief/a-plan-names-its-files")
+  void contextStepTellsSessionToListItsFilesInThePlan(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
+    SessionBrief brief =
+        new SessionBrief(
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
+
+    assertThat(brief.line(Step.CONTEXT))
+        .contains("List every file approval lets you create as `## Files`")
+        .contains("a file left off is quoted to");
   }
 }
