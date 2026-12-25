@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
+import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -10,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.IntStream;
+import tools.jackson.databind.json.JsonMapper;
 
 final class SessionSignsModel {
 
@@ -17,6 +20,8 @@ final class SessionSignsModel {
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private static final Generation REPLACED = new Generation(Generation.Kind.SESSION_START, "99");
+
+  private static final JsonMapper MAPPER = new JsonMapper();
 
   private static final long TICK_MILLIS = 1_000L;
 
@@ -39,6 +44,32 @@ final class SessionSignsModel {
       held = REDUCER.turns().signed(held, moment.sign(), moment.at());
     }
     return held.work().session();
+  }
+
+  static Session landedAcrossRestart(List<Moment> moments, int restartAfter) {
+    TaskState held = start();
+    for (int at = 0; at < moments.size(); at++) {
+      if (at == restartAfter) {
+        held = MAPPER.readValue(MAPPER.writeValueAsString(held), TaskState.class);
+      }
+      held = REDUCER.turns().signed(held, moments.get(at).sign(), moments.get(at).at());
+    }
+    return held.work().session();
+  }
+
+  static boolean dropsBesideLife(List<List<SessionSign>> groups) {
+    return IntStream.range(0, groups.size())
+        .anyMatch(at ->
+            dropsBesideLife(Liveness.phase(landed(ties(groups.subList(0, at)))), groups.get(at)));
+  }
+
+  private static boolean dropsBesideLife(SessionPhase before, List<SessionSign> group) {
+    boolean alive =
+        group.stream()
+            .anyMatch(
+                sign -> sign instanceof SessionSign.Called || sign instanceof SessionSign.ToolUsed);
+    boolean dropped = group.stream().anyMatch(sign -> before.after(sign.getClass()).isEmpty());
+    return alive && dropped;
   }
 
   static List<Moment> spaced(List<SessionSign> signs) {
