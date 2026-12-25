@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.config.source;
+package dev.jagt.orchestrator.startup.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,17 +14,18 @@ class LocalConfigCheckTest {
 
   @TempDir private Path dir;
 
+  @Tag("scenario:config-keys/a-renamed-key-in-the-local-file")
   @Test
   void namesTheNewKeyWhenTheFileWritesRenamedKeys() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(
-        file, "orchestrator:\n  viewer:\n    tmuxSession: jagt\n  kittyFontSize: 12\n");
+        file, "orchestrator:\n  viewer:\n    tmuxSession: jagt\n  sessionHost: herdr\n");
 
     List<String> stale = LocalConfigCheck.stale(file);
 
     assertThat(stale)
         .containsExactlyInAnyOrder(
-            "orchestrator.kittyFontSize is now orchestrator.kitty.fontSize",
+            "orchestrator.sessionHost is now orchestrator.multiplexer",
             "orchestrator.viewer.tmuxSession is now orchestrator.viewer.session");
   }
 
@@ -65,10 +67,30 @@ class LocalConfigCheckTest {
   @Test
   void namesNothingWhenTheFileWritesCurrentKeysOnly() throws IOException {
     Path file = dir.resolve("jagt.yml");
-    Files.writeString(
-        file, "orchestrator:\n  viewer:\n    session: jagt\n  kitty:\n    fontSize: 12\n");
+    Files.writeString(file, "orchestrator:\n  viewer:\n    session: jagt\n  multiplexer: herdr\n");
 
     assertThat(LocalConfigCheck.stale(file)).isEmpty();
+  }
+
+  @Tag("scenario:config-keys/a-misspelt-key-in-the-local-file")
+  @Test
+  void namesTheNearestKeyWhenTheFileWritesMisspeltKey() throws IOException {
+    Path file = dir.resolve("jagt.yml");
+    Files.writeString(file, "orchestrator:\n  projects:\n    demo:\n      basebranch: main\n");
+
+    assertThat(LocalConfigCheck.stale(file))
+        .containsExactly(
+            "orchestrator.projects.demo.basebranch is unknown: no setting reads it."
+                + " Did you mean orchestrator.projects.demo.baseBranch?");
+  }
+
+  @Test
+  void namesNoNearestKeyWhenTheFileWritesKeyFarFromEveryKnownKey() throws IOException {
+    Path file = dir.resolve("jagt.yml");
+    Files.writeString(file, "orchestrator:\n  zzzzzzzz: 1\n");
+
+    assertThat(LocalConfigCheck.stale(file))
+        .containsExactly("orchestrator.zzzzzzzz is unknown: no setting reads it.");
   }
 
   @Test

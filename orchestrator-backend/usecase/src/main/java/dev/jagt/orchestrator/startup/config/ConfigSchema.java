@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.startup.config;
 
-import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
+import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
 import java.lang.reflect.Type;
@@ -17,9 +17,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * The keys {@code jagt.yml} may write under {@code orchestrator}: {@link ConfigFile}, every
- * {@code @ConfigurationProperties} record at its prefix, and the top-level keys only a hand read
- * names.
+ * The keys {@code jagt.yml} may write under {@code orchestrator}: {@link ConfigFile} and every
+ * {@code @ConfigurationProperties} record at its prefix.
  */
 @Component
 @RequiredArgsConstructor
@@ -27,14 +26,20 @@ public class ConfigSchema {
 
   private static final String ROOT = "orchestrator";
 
-  private final SpringReadKeys handRead;
   private final ListableBeanFactory beans;
 
-  /** Each key {@code section} writes that no record reads, a written null excepted. */
+  /**
+   * Each key {@code section} writes that no record reads, a written null and a retired key
+   * excepted: a retired key has its own reason.
+   */
   public List<UnknownKey> unknown(@Nullable Object section) {
     List<UnknownKey> unknown = new ArrayList<>();
     walk(ROOT, section, shape(), unknown);
-    return unknown;
+    return unknown.stream().filter(key -> !retired(key.path())).toList();
+  }
+
+  private static boolean retired(String path) {
+    return RetiredKeys.reasons().containsKey(path.substring(ROOT.length() + 1));
   }
 
   private static void walk(
@@ -64,9 +69,6 @@ public class ConfigSchema {
     KeyShape shape =
         KeyShape.of(ConfigFile.class)
             .mountedAt(List.of("roles", Arbiter.ID), ConfigFile.ArbiterConfig.class);
-    for (String name : handRead.names()) {
-      shape = shape.mountedAt(List.of(name), Object.class);
-    }
     for (String bean : beans.getBeanNamesForAnnotation(ConfigurationProperties.class)) {
       ConfigurationProperties bound =
           beans.findAnnotationOnBean(bean, ConfigurationProperties.class);

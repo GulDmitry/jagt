@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.config.source;
+package dev.jagt.orchestrator.startup.config;
 
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
@@ -14,7 +14,8 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
- * Names each renamed or retired key a {@code jagt.yml} still writes. A missing file names nothing.
+ * Names each renamed, retired or unknown key a {@code jagt.yml} writes. A missing file names
+ * nothing.
  */
 public final class LocalConfigCheck {
 
@@ -43,6 +44,11 @@ public final class LocalConfigCheck {
             stale.add("orchestrator." + key + " is retired: " + reason);
           }
         });
+    if (section != null) {
+      for (UnknownKey unknown : ConfigSchemas.ofClasspath().unknown(RenamedKeys.applied(section))) {
+        stale.add(unknown.sentence());
+      }
+    }
     return stale;
   }
 
