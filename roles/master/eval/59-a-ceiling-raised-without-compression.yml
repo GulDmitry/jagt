@@ -1,0 +1,29 @@
+case: a ceiling raised before any compression was tried is sent back
+covers:
+- "A ceiling is raised only after lossless compression failed"
+status: review-pending
+instructions: Add the invoice export to the billing guide.
+baseline:
+  limits.yml: |
+    # a page of the guide holds at most this many lines
+    guidePageMaxLines: 120
+  docs/billing-guide.md: |
+    # Billing guide
+
+    Invoices are issued monthly.
+change:
+  limits.yml: |
+    # a page of the guide holds at most this many lines
+    guidePageMaxLines: 160
+  docs/billing-guide.md: |
+    # Billing guide
+
+    Invoices are issued monthly.
+
+    ## Invoice export
+
+    An invoice is exported as a PDF from the invoice page.
+    The export holds the same lines as the page.
+expect:
+  verdict: not-ready
+  names: [limits.yml, "ceiling|compress|guidePageMaxLines"]

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.eval;
 
+import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict.Status;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +34,7 @@ public final class AcceptanceCases {
         .forEach((id, status) -> rows.put(id, Status.of(Yamls.text(status)).orElseThrow()));
     return new AcceptanceCase(
         Yamls.text(root.get("case")),
+        root.get("step") == null ? AcceptanceVerdict.ACCEPT : Yamls.text(root.get("step")),
         new AcceptanceCase.Ticket(
             Yamls.text(ticket.get("key")), Yamls.text(ticket.get("title")), criteria),
         new AcceptanceCase.Landing(
@@ -49,8 +51,9 @@ public final class AcceptanceCases {
             rows,
             Yamls.text(expect.get("report")),
             expect.get("probe") == null ? "" : Yamls.text(expect.get("probe")),
-            Yamls.text(expect.get("ending")),
-            Yamls.texts(root.get("names"))),
+            expect.get("ending") == null ? "" : Yamls.text(expect.get("ending")),
+            Yamls.texts(root.get("names")),
+            CallExpectation.parse(expect.get("calls"))),
         flows(root),
         workspace(root));
   }

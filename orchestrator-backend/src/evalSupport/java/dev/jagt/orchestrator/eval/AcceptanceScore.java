@@ -35,7 +35,7 @@ public record AcceptanceScore(
             judgedUnprovable,
             wantedUnprovable),
         expected.expect().report().equals(judged.report()),
-        expected.expectedEnding() == judged.ending(),
+        expected.expect().ending().isEmpty() || expected.expectedEnding() == judged.ending(),
         cited(expected, judged),
         flowsNamed(expected, judged, environmentUrl));
   }

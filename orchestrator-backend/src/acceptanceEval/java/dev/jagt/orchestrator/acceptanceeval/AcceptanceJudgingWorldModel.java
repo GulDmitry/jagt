@@ -94,11 +94,7 @@ final class AcceptanceJudgingWorldModel {
                     + Objects.requireNonNull(deployed.decline()).evidence(),
                 deployed.decline().why())
             : prompts.accept(
-                deployed.ticket().key(),
-                worktree.toString(),
-                sha,
-                acceptance,
-                AcceptanceVerdict.ACCEPT);
+                deployed.ticket().key(), worktree.toString(), sha, acceptance, deployed.step());
     CheckerReader.Run told =
         new CheckerReader.Run(
             run.shared(),

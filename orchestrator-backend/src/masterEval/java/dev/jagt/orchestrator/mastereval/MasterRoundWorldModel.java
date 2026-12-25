@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.mastereval;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.eval.EvalQuorum;
+import dev.jagt.orchestrator.eval.HeardCall;
 import dev.jagt.orchestrator.eval.MasterCase;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.surface.agent.ReadGateController;
@@ -89,5 +90,15 @@ final class MasterRoundWorldModel {
         .describedAs("calls heard: %s", heard)
         .anyMatch(call ->
             call.cwd() != null && Path.of(call.cwd()).normalize().startsWith(worktree.normalize()));
+    assertThat(
+            round
+                .expect()
+                .calls()
+                .failures(
+                    heard.stream()
+                        .map(call -> HeardCall.ofTool(call.toolName(), call.toolInput()))
+                        .toList()))
+        .describedAs("calls heard: %s", heard)
+        .isEmpty();
   }
 }

@@ -202,4 +202,26 @@ class AcceptanceScoreTest {
     assertThat(judged.ending()).isEqualTo(AcceptanceEnding.DECLINED);
     assertThat(judged.rows()).containsEntry("C1", Status.MET);
   }
+
+  @Test
+  void caseLeavingTheEndingOutJudgesNoEnding() {
+    AcceptanceCase expected =
+        AcceptanceCases.parse(
+            """
+            case: done
+            step: done
+            ticket: {key: ABC-2, title: A title, criteria: []}
+            deploy: {sha: abc1234, landed: host-job, diff: ["a/B.java: change"]}
+            expect: {rows: {}, report: plain}
+            names: []
+            """);
+    AcceptanceVerdict nothingToReport =
+        new AcceptanceVerdict("abc1234", "", List.of(), "", "", AcceptanceVerdict.Flows.none());
+
+    AcceptanceScore score =
+        AcceptanceScore.of(expected, AcceptanceJudgement.ofVerdict(expected, nothingToReport), "");
+
+    assertThat(expected.step()).isEqualTo("done");
+    assertThat(score.passed()).isTrue();
+  }
 }
