@@ -23,20 +23,17 @@ class TaskChartProperties {
 
   private static final TaskChart CHART = new TaskChart(Composition.builtIn());
   private static final ChartEdgeScannerModel SCANNER = new ChartEdgeScannerModel(CHART);
+  private static final ChartExplorerModel.Walk WALK = new ChartExplorerModel(CHART).walk();
 
   @Example
   void everyEdgeTheChartDrawsIsFiredByTheMovesTheChartKnows() {
-    Set<String> fired = new ChartExplorerModel(CHART).fired();
-
-    assertThat(fired)
+    assertThat(WALK.fired())
         .containsExactlyInAnyOrderElementsOf(new ChartDrawnEdgesModel(CHART).declared());
   }
 
   @Example
   void everyKindOfMoveHasClassInEveryStateTheChartCanReach() {
-    Set<String> unclassified = new ChartExplorerModel(CHART).walk().unclassified();
-
-    assertThat(unclassified).isEmpty();
+    assertThat(WALK.unclassified()).isEmpty();
   }
 
   @Example
