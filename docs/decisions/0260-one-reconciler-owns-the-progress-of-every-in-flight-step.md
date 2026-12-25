@@ -43,7 +43,7 @@ Accepted 2026-11-26.
   its end, or the head naming a lost reach, and no hold on the session outlasts B ticks; JGraphT (test scope) finds the cycles.
 - **A fixed defect becomes a case**, RED with the fix reverted, named by its `Case:` trailer: a fault move in the model or a simulation schedule.
 - **Migration**: `ReconcileJob` is born running LAND alone, then takes RETRY, RESTART and STOP one step kind at a time behind
-  `ProgressOwnerFitness`: no class but `ReconcileJob` decides; the count ratchets to 0.
+  `ProgressOwnerFitness`: no class but `ReconcileJob` decides; the count ratchets to 0; row `stop-has-writer-and-end`.
 
 ## Reopens when
 

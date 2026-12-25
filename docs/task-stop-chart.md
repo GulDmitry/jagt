@@ -6,7 +6,6 @@ stateDiagram-v2
         state "NONE" as stop_NONE
         state "LIFT" as stop_LIFT
         state "HOST_READ" as stop_HOST_READ
-        state "SESSION_ALIVE" as stop_SESSION_ALIVE
         state "SESSION_REPORT" as stop_SESSION_REPORT
         state "DEPLOY_READ" as stop_DEPLOY_READ
         state "INPUT_READ" as stop_INPUT_READ
@@ -23,10 +22,6 @@ stateDiagram-v2
         stop_HOST_READ --> stop_NONE : lift
         stop_HOST_READ --> stop_NONE : HOST_READ ends it
         stop_HOST_READ --> stop_NONE : a new request voids it
-        stop_NONE --> stop_SESSION_ALIVE : stop ending on SESSION_ALIVE
-        stop_SESSION_ALIVE --> stop_NONE : lift
-        stop_SESSION_ALIVE --> stop_NONE : SESSION_ALIVE ends it
-        stop_SESSION_ALIVE --> stop_NONE : a new request voids it
         stop_NONE --> stop_SESSION_REPORT : stop ending on SESSION_REPORT
         stop_SESSION_REPORT --> stop_NONE : lift
         stop_SESSION_REPORT --> stop_NONE : SESSION_REPORT ends it
@@ -49,7 +44,6 @@ stateDiagram-v2
         stop_NONE --> stop_NONE : triaged
         stop_LIFT --> stop_LIFT : triaged
         stop_HOST_READ --> stop_HOST_READ : triaged
-        stop_SESSION_ALIVE --> stop_SESSION_ALIVE : triaged
         stop_SESSION_REPORT --> stop_SESSION_REPORT : triaged
         stop_DEPLOY_READ --> stop_DEPLOY_READ : triaged
         stop_INPUT_READ --> stop_INPUT_READ : triaged

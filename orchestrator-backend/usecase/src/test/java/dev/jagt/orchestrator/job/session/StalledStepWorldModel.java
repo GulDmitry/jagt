@@ -57,6 +57,6 @@ public final class StalledStepWorldModel {
             new FlowRules(new TaskChart(Composition.builtIn())));
     endings =
         new StopEndings(state, Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC));
-    stops.stop("ABC-42", TaskStop.Trigger.UNDELIVERED, "the step could not be told to the session");
+    stops.stop("ABC-42", TaskStop.Trigger.SILENT, "the step could not be told to the session");
   }
 }
