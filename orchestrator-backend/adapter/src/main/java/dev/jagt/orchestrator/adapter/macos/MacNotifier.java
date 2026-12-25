@@ -1,15 +1,16 @@
 package dev.jagt.orchestrator.adapter.macos;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.channel.NotifierCommands;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -39,14 +40,12 @@ public class MacNotifier implements UserNotifier {
   private final ProcessRunner processRunner;
   private final @Nullable String terminalNotifier;
 
-  public MacNotifier(
-      OsaScript osaScript,
-      ProcessRunner processRunner,
-      @Value("${orchestrator.terminal-notifier-command:terminal-notifier}")
-          String notifierCommand) {
+  public MacNotifier(OsaScript osaScript, ProcessRunner processRunner, NotifierCommands commands) {
     this.osaScript = osaScript;
     this.processRunner = processRunner;
-    String resolved = Executables.resolve(notifierCommand);
+    String resolved =
+        Executables.resolve(
+            Objects.requireNonNullElse(commands.terminalNotifierCommand(), "terminal-notifier"));
     terminalNotifier = Executables.unresolved(resolved) ? null : resolved;
   }
 

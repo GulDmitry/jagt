@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.release;
 
+import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
 import java.io.IOException;
 import java.net.URI;
@@ -8,9 +9,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,7 @@ class GithubReleaseFeed implements ReleaseFeed {
 
   private static final Duration LOOKUP = Duration.ofSeconds(30);
   private static final Duration DOWNLOAD = Duration.ofMinutes(10);
+  private static final String RELEASES = "https://github.com/GulDmitry/jagt/releases";
   private static final int FOUND = 200;
   private static final int REDIRECT_CLASS = 3;
 
@@ -34,11 +36,11 @@ class GithubReleaseFeed implements ReleaseFeed {
   GithubReleaseFeed(
       HttpClient lookup,
       @Qualifier("redirectingHttpClient") HttpClient download,
-      @Value("${orchestrator.release-feed.url:https://github.com/GulDmitry/jagt/releases}")
-          String url) {
+      ReleaseFeedProperties feed) {
     this.lookup = lookup;
     this.download = download;
-    this.base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    String url = Objects.requireNonNullElse(feed.url(), RELEASES);
+    base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
   }
 
   @Override

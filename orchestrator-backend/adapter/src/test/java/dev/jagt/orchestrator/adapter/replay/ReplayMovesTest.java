@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.replay;
 
+import static dev.jagt.orchestrator.adapter.agent.TestMcpEndpointBuilder.mcpEndpoint;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,7 +35,7 @@ class ReplayMovesTest {
       throws Exception {
     ReplayMoves moves =
         new ReplayMoves(
-            new McpEndpoint("http://127.0.0.1:1/mcp"),
+            mcpEndpoint().withUrl("http://127.0.0.1:1/mcp").build(),
             mock(Processes.class),
             HttpClient.newHttpClient());
 
@@ -62,7 +63,9 @@ class ReplayMovesTest {
     try {
       ReplayMoves moves =
           new ReplayMoves(
-              new McpEndpoint("http://127.0.0.1:" + server.getAddress().getPort() + "/mcp"),
+              mcpEndpoint()
+                  .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/mcp")
+                  .build(),
               mock(Processes.class),
               HttpClient.newHttpClient());
 
@@ -103,7 +106,7 @@ class ReplayMovesTest {
   void replayInterruptedMidCallStaysInterruptedAndStopsTheReplay(@TempDir Path worktree) {
     ReplayMoves moves =
         new ReplayMoves(
-            new McpEndpoint("http://127.0.0.1:1/mcp"),
+            mcpEndpoint().withUrl("http://127.0.0.1:1/mcp").build(),
             mock(Processes.class),
             HttpClient.newHttpClient());
     Thread.currentThread().interrupt();
@@ -128,7 +131,9 @@ class ReplayMovesTest {
         .thenReturn(new Processes.Result(0, "", ""));
     ReplayMoves moves =
         new ReplayMoves(
-            new McpEndpoint("http://127.0.0.1:1/mcp"), processes, HttpClient.newHttpClient());
+            mcpEndpoint().withUrl("http://127.0.0.1:1/mcp").build(),
+            processes,
+            HttpClient.newHttpClient());
 
     moves.make(
         worktree,

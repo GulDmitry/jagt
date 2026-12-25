@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.adapter.replay;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -8,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,7 +34,7 @@ class RecordingTest {
       throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
 
     boolean before = recording.diverged();
     recording.diverge("ABC-1", "ship", "the turn never opened");
@@ -44,7 +47,7 @@ class RecordingTest {
   void logsOnlyTheFirstDivergenceBecauseLaterOneFollowsFromIt(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     try (FakeLogCapture log = new FakeLogCapture(Recording.class)) {
       recording.diverge("ABC-1", "ship", "first cause");
       recording.diverge("ABC-1", "deploy", "second cause");
@@ -59,7 +62,7 @@ class RecordingTest {
   void saysOnlyOnceThatTheReplayDrainedHoweverOftenItIsToldSo(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     try (FakeLogCapture log = new FakeLogCapture(Recording.class)) {
       recording.drain();
       List<String> afterFirst =
@@ -76,7 +79,7 @@ class RecordingTest {
   void neverSaysTheReplayDrainedOnceItDiverged(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     recording.diverge("ABC-1", "ship", "the turn never opened");
     try (FakeLogCapture log = new FakeLogCapture(Recording.class)) {
       recording.drain();
@@ -84,5 +87,12 @@ class RecordingTest {
       assertThat(log.events()).isEmpty();
       assertThat(recording.drained()).isFalse();
     }
+  }
+
+  @Tag("scenario:config-keys/a-replay-without-a-recording-is-refused")
+  @Test
+  void refusesToStartWhenNoRecordingIsNamed() {
+    assertThatThrownBy(() -> new Recording(new Recording.Source(null)))
+        .isInstanceOf(IllegalStateException.class);
   }
 }

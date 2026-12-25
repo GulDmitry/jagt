@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.host;
 
+import static dev.jagt.orchestrator.job.host.TestReleaseFeedPropertiesBuilder.releaseFeed;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -7,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
@@ -21,6 +23,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,7 +50,12 @@ class AutoUpgradeTest {
 
   @Test
   void switchesAndExitsForTheLauncherWhenNoSessionRuns() {
-    new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, true).attempt();
+    new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(true).build())
+        .attempt();
 
     verify(releases).switchTo(KEPT.root(), "0.25.0");
     verify(exit).afterAnswer(75);
@@ -61,7 +69,12 @@ class AutoUpgradeTest {
             new Generation(Generation.Kind.SESSION_START, "0"),
             new SessionSign.WorkStarted());
 
-    new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, true).attempt();
+    new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(true).build())
+        .attempt();
 
     verify(releases, never()).switchTo(KEPT.root(), "0.25.0");
     verify(exit, never()).afterAnswer(75);
@@ -69,7 +82,25 @@ class AutoUpgradeTest {
 
   @Test
   void neverSwitchesWhenTheKeyIsOff() {
-    new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, false).attempt();
+    new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(false).build())
+        .attempt();
+
+    verify(releases, never()).switchTo(KEPT.root(), "0.25.0");
+  }
+
+  @Tag("scenario:config-keys/an-unset-release-feed-names-the-project-releases-and-upgrades-nothing")
+  @Test
+  void neverSwitchesWhenTheKeyIsUnset() {
+    new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            new ReleaseFeedProperties(null, null, null))
+        .attempt();
 
     verify(releases, never()).switchTo(KEPT.root(), "0.25.0");
   }
@@ -78,7 +109,12 @@ class AutoUpgradeTest {
   void neverSwitchesWhenTheLauncherDidNotStartJagt() {
     when(host.env("JAGT_LAUNCHER")).thenReturn(Optional.empty());
 
-    new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, true).attempt();
+    new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(true).build())
+        .attempt();
 
     verify(releases, never()).switchTo(KEPT.root(), "0.25.0");
     verify(exit, never()).afterAnswer(75);
@@ -89,7 +125,11 @@ class AutoUpgradeTest {
     when(releases.switchTo(KEPT.root(), "0.25.0"))
         .thenReturn(new Releases.Refused(Releases.Refusal.MISMATCH));
     AutoUpgrade autoUpgrade =
-        new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, true);
+        new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(true).build());
 
     autoUpgrade.attempt();
     autoUpgrade.attempt();
@@ -105,7 +145,11 @@ class AutoUpgradeTest {
         .thenReturn(new Releases.Refused(Releases.Refusal.NO_CHECKSUM));
     when(releases.switchTo(next.root(), "0.26.0")).thenReturn(new Releases.Switched("0.26.0"));
     AutoUpgrade autoUpgrade =
-        new AutoUpgrade(releases, new ReleaseSwitch(releases, host, exit), state, true);
+        new AutoUpgrade(
+            releases,
+            new ReleaseSwitch(releases, host, exit),
+            state,
+            releaseFeed().withAutoUpgrade(true).build());
     autoUpgrade.attempt();
     when(releases.kept()).thenReturn(Optional.of(next));
 

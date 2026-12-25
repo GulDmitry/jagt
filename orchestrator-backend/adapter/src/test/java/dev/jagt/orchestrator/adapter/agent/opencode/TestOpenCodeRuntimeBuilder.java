@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.opencode;
 
-import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
+import static dev.jagt.orchestrator.adapter.agent.TestMcpEndpointBuilder.mcpEndpoint;
+
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
@@ -17,7 +18,7 @@ public record TestOpenCodeRuntimeBuilder(OpenCodeProperties properties, String m
   Driver build(SessionBrief brief) {
     return new Driver(
         new OpenCodeLaunch(brief, properties),
-        new OpenCodeProvisioning(properties, new McpEndpoint(mcpUrl)));
+        new OpenCodeProvisioning(properties, mcpEndpoint().withUrl(mcpUrl).build()));
   }
 
   record Driver(AgentLaunch launch, AgentProvisioning provisioning) {}

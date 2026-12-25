@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.channel.NotifierCommands;
 import dev.jagt.orchestrator.port.host.Processes;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,10 @@ class MacNotifierTest {
         .thenReturn(new Processes.Result(3, "", "Could not request notification permission"));
     OsaScript osaScript = mock(OsaScript.class);
 
-    new MacNotifier(osaScript, processRunner, "/opt/homebrew/bin/terminal-notifier")
+    new MacNotifier(
+            osaScript,
+            processRunner,
+            new NotifierCommands(null, "/opt/homebrew/bin/terminal-notifier"))
         .notify("jagt · ABC-42", "needs input", null);
 
     verify(osaScript).run("display notification \"needs input\" with title \"jagt · ABC-42\"");
@@ -62,7 +66,10 @@ class MacNotifierTest {
     when(processRunner.run(any(), any(), anyList())).thenReturn(new Processes.Result(0, "", ""));
     OsaScript osaScript = mock(OsaScript.class);
 
-    new MacNotifier(osaScript, processRunner, "/opt/homebrew/bin/terminal-notifier")
+    new MacNotifier(
+            osaScript,
+            processRunner,
+            new NotifierCommands(null, "/opt/homebrew/bin/terminal-notifier"))
         .notify("jagt · ABC-42", "needs input", null);
 
     verifyNoInteractions(osaScript);
@@ -72,7 +79,8 @@ class MacNotifierTest {
   void speaksThroughOsaScriptEvenWhenTheCallerHadNeitherTitleNorBody() {
     OsaScript osaScript = mock(OsaScript.class);
 
-    new MacNotifier(osaScript, mock(ProcessRunner.class), "").notify(null, null, null);
+    new MacNotifier(osaScript, mock(ProcessRunner.class), new NotifierCommands(null, ""))
+        .notify(null, null, null);
 
     verify(osaScript).run("display notification \"\" with title \"jagt\"");
   }
@@ -81,7 +89,7 @@ class MacNotifierTest {
   void spawnsNothingWhenTheHumanEmptiedTheTerminalNotifierSetting() {
     ProcessRunner processRunner = mock(ProcessRunner.class);
 
-    new MacNotifier(mock(OsaScript.class), processRunner, "")
+    new MacNotifier(mock(OsaScript.class), processRunner, new NotifierCommands(null, ""))
         .notify("jagt · ABC-42", "needs input", null);
 
     verifyNoInteractions(processRunner);

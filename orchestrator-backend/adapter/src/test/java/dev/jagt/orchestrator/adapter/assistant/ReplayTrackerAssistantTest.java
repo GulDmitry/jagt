@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
@@ -25,7 +26,7 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"exists":true,"key":"ABC-1","title":"Fix the widget"}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
@@ -36,7 +37,7 @@ class ReplayTrackerAssistantTest {
   void replayHasNoTicketWhereTheRunNeverReadOneAndDiverges(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     ReplayTrackerAssistant assistant = new ReplayTrackerAssistant(new RecordedReads(recording));
 
     Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
@@ -55,7 +56,7 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"failure":"tracker unreachable"}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
@@ -69,7 +70,7 @@ class ReplayTrackerAssistantTest {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<Boolean> answer = assistant.write("ABC-1", new TrackerWrite("Done", "note"));
 
@@ -85,7 +86,7 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_TEXT","ref":"ABC-1","answer":{"text":"  Greet World.  "}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
@@ -101,7 +102,7 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_TEXT","ref":"ABC-1","answer":{"text":"   "}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
@@ -117,7 +118,7 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"INTAKE","ref":"assignee = me","answer":{"keys":["ABC-1"," ABC-2 ",""]}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
     Answer<List<String>> answer = assistant.findCandidates("another query");
 

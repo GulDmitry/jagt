@@ -1,16 +1,19 @@
 package dev.jagt.orchestrator.adapter.release;
 
+import static dev.jagt.orchestrator.adapter.release.TestGithubReleaseFeedBuilder.githubReleaseFeed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
+import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,13 +22,22 @@ class GithubReleaseFeedTest {
   @Test
   void namesItsDriverAndTheHostOfItsUrl() {
     GithubReleaseFeed feed =
-        new GithubReleaseFeed(
-            HttpClient.newHttpClient(),
-            HttpClient.newHttpClient(),
-            "https://git.example.invalid/org/app/releases/");
+        githubReleaseFeed().withUrl("https://git.example.invalid/org/app/releases/").build();
 
     assertThat(feed.driver()).isEqualTo("github");
     assertThat(feed.host()).isEqualTo("git.example.invalid");
+  }
+
+  @Tag("scenario:config-keys/an-unset-release-feed-names-the-project-releases-and-upgrades-nothing")
+  @Test
+  void readsTheReleasesOfTheProjectWhenNoUrlIsWritten() {
+    GithubReleaseFeed feed =
+        new GithubReleaseFeed(
+            HttpClient.newHttpClient(),
+            HttpClient.newHttpClient(),
+            new ReleaseFeedProperties(null, null, null));
+
+    assertThat(feed.host()).isEqualTo("github.com");
   }
 
   @Test
@@ -42,10 +54,9 @@ class GithubReleaseFeedTest {
     server.start();
     try {
       GithubReleaseFeed feed =
-          new GithubReleaseFeed(
-              HttpClient.newHttpClient(),
-              HttpClient.newHttpClient(),
-              "http://127.0.0.1:" + server.getAddress().getPort() + "/releases/");
+          githubReleaseFeed()
+              .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases/")
+              .build();
 
       assertThat(feed.latest()).contains("0.25.0");
     } finally {
@@ -66,10 +77,9 @@ class GithubReleaseFeedTest {
     server.start();
     try {
       GithubReleaseFeed feed =
-          new GithubReleaseFeed(
-              HttpClient.newHttpClient(),
-              HttpClient.newHttpClient(),
-              "http://127.0.0.1:" + server.getAddress().getPort() + "/releases");
+          githubReleaseFeed()
+              .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases")
+              .build();
 
       assertThat(feed.latest()).isEmpty();
     } finally {
@@ -112,10 +122,10 @@ class GithubReleaseFeedTest {
     server.start();
     try {
       GithubReleaseFeed feed =
-          new GithubReleaseFeed(
-              HttpClient.newHttpClient(),
-              HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build(),
-              "http://127.0.0.1:" + server.getAddress().getPort() + "/releases");
+          githubReleaseFeed()
+              .withDownloadRedirects(HttpClient.Redirect.NORMAL)
+              .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases")
+              .build();
 
       feed.jar("0.25.0", dir.resolve("a.jar"));
       feed.checksums("0.25.0", dir.resolve("a.sha256"));
@@ -140,10 +150,9 @@ class GithubReleaseFeedTest {
     server.start();
     try {
       GithubReleaseFeed feed =
-          new GithubReleaseFeed(
-              HttpClient.newHttpClient(),
-              HttpClient.newHttpClient(),
-              "http://127.0.0.1:" + server.getAddress().getPort() + "/releases");
+          githubReleaseFeed()
+              .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases")
+              .build();
 
       assertThatThrownBy(() -> feed.jar("0.25.0", dir.resolve("a.jar")))
           .isInstanceOf(IOException.class);

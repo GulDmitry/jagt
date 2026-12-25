@@ -1,13 +1,12 @@
 package dev.jagt.orchestrator.adapter.release;
 
+import static dev.jagt.orchestrator.adapter.release.TestGithubReleaseFeedBuilder.githubReleaseFeed;
+
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
 import java.net.http.HttpClient;
 import org.junit.jupiter.api.AfterEach;
 
 class GithubReleaseFeedLiveContractTest extends GithubReleaseFeedContractTest {
-
-  private static final HttpClient FOLLOWING =
-      HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
 
   private final FakeReleasesPage published = FakeReleasesPage.publishing(VERSION, JAR, SUMS);
   private final FakeReleasesPage empty = FakeReleasesPage.empty();
@@ -21,16 +20,25 @@ class GithubReleaseFeedLiveContractTest extends GithubReleaseFeedContractTest {
 
   @Override
   ReleaseFeed publishing() {
-    return new GithubReleaseFeed(HttpClient.newHttpClient(), FOLLOWING, published.url());
+    return githubReleaseFeed()
+        .withDownloadRedirects(HttpClient.Redirect.NORMAL)
+        .withUrl(published.url())
+        .build();
   }
 
   @Override
   ReleaseFeed publishingNothing() {
-    return new GithubReleaseFeed(HttpClient.newHttpClient(), FOLLOWING, empty.url());
+    return githubReleaseFeed()
+        .withDownloadRedirects(HttpClient.Redirect.NORMAL)
+        .withUrl(empty.url())
+        .build();
   }
 
   @Override
   ReleaseFeed unreachable() {
-    return new GithubReleaseFeed(HttpClient.newHttpClient(), FOLLOWING, gone.url());
+    return githubReleaseFeed()
+        .withDownloadRedirects(HttpClient.Redirect.NORMAL)
+        .withUrl(gone.url())
+        .build();
   }
 }

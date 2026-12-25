@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.codex;
 
-import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
+import static dev.jagt.orchestrator.adapter.agent.TestMcpEndpointBuilder.mcpEndpoint;
+
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.port.agent.role.AgentFiles;
@@ -19,7 +20,7 @@ public record TestCodexRuntimeBuilder(String mcpUrl) {
   Driver build(SessionBrief brief) {
     return new Driver(
         new CodexLaunch(brief, CodexProperties.defaults()),
-        new CodexProvisioning(new McpEndpoint(mcpUrl)),
+        new CodexProvisioning(mcpEndpoint().withUrl(mcpUrl).build()),
         new CodexTranscript(),
         new SharedKnowledgeFiles());
   }

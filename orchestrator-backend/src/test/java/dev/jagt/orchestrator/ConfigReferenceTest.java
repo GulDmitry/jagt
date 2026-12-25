@@ -74,6 +74,28 @@ class ConfigReferenceTest {
     assertThat(schemaKeys).allSatisfy(key -> assertThat(schema.unknown(Map.of(key, 1))).isEmpty());
   }
 
+  @Tag("scenario:config-keys/a-key-a-class-reads-by-hand-and-no-record-holds")
+  @Test
+  void everyTopLevelKeyMainClassesNameIsHeldByOneRecord() {
+    ConfigSchema schema = ConfigSchemas.ofClasspath();
+    Pattern named =
+        Pattern.compile(
+            "(?<![\\w.-])orchestrator\\.([a-z][a-z-]*)"
+                + "|prefix\\s*=\\s*\"orchestrator\",\\s*name\\s*=\\s*\"([a-z][a-z-]*)\"");
+
+    Stream<String> read =
+        ROOTS.stream()
+            .flatMap(SourceRoots::javaFilesUnder)
+            .flatMap(path -> named.matcher(SourceRoots.read(path)).results())
+            .map(match -> match.group(1) == null ? match.group(2) : match.group(1))
+            .map(key ->
+                Pattern.compile("-([a-z])")
+                    .matcher(key)
+                    .replaceAll(letter -> letter.group(1).toUpperCase(Locale.ROOT)));
+
+    assertThat(read.distinct().filter(key -> !schema.unknown(Map.of(key, 1)).isEmpty())).isEmpty();
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"../jagt.desktop.yml.dist", "../jagt.server.yml.dist"})
   void startCheckRefusesNoKeyOfTheShippedConfigurationFiles(String file) throws IOException {
