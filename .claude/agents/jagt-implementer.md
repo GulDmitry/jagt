@@ -39,6 +39,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    rewrites your whole context. A run the shell tool's ten-minute cap cannot hold is left to the launching session, named in your report.
    Every Gradle and lint run is `-q` or read through `free-log`. Past 150K context, commit what is green as `WIP:` and
    report the next step instead of going on: a fresh agent continues from it, as `docs/agent-work.md` "Long runs" says.
+   A check counting rule lines is met by a case or a field, never by rewording the rule: a brief's must, never, always
+   and only stay as written, or the row stays a ratchet at its true count.
    A defect class that can recur becomes a row of `fitness.yml` or a `Fitness` class, prose only where neither can say it;
    `./gradlew fitness -Pfitness.block=<dimension>[.<characteristic>[.<subcharacteristic>]]` runs one block of the rules.
 6. Judge every `pitestDiff` survivor on your diff: kill it or say why.
