@@ -49,7 +49,7 @@ class ConfigCheckKeysTest {
                 "orchestrator.agent.visualize.diagramCheck is 'graal': it is mermaid or none."));
   }
 
-  @Tag("scenario:startup/a-renamed-key")
+  @Tag("scenario:config-keys/a-renamed-key")
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
@@ -74,7 +74,7 @@ class ConfigCheckKeysTest {
         });
   }
 
-  @Tag("scenario:startup/a-retired-key-is-named-once")
+  @Tag("scenario:config-keys/a-retired-key-is-named-once")
   @ParameterizedTest
   @MethodSource
   void namesKeyNothingReadsAnyMoreSoAnOldConfigDoesNotGoOnPromisingIt(String key, String expected)

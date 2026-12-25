@@ -62,7 +62,7 @@ class ConfigReferenceTest {
         .isEmpty();
   }
 
-  @Tag("scenario:startup/a-key-a-class-reads-by-hand-and-the-list-lacks")
+  @Tag("scenario:config-keys/a-key-a-class-reads-by-hand-and-the-list-lacks")
   @Test
   void everyTopLevelKeyOfTheGeneratedSchemaIsKnownToTheStartCheck() {
     DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
