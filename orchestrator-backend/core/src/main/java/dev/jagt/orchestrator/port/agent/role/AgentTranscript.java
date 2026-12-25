@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.agent.role;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -28,9 +29,12 @@ public interface AgentTranscript {
     return Optional.empty();
   }
 
-  /** Whether the session's newest prompt is the human's and its answer has not ended. */
-  default boolean humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
-    return false;
+  /**
+   * Whether the session's newest prompt is the human's and its answer has not ended; unreadable
+   * where the record failed to read, gone where the session kept none.
+   */
+  default Reading<Boolean> humanExchangeOpen(Path worktree, Set<String> typedByJagt) {
+    return new Reading.Gone<>();
   }
 
   /** Whether {@link #humanSaid} can answer at all. */
