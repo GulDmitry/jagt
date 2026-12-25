@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -29,7 +30,8 @@ class GitLabPipelinesTest {
       "[{\"id\":11,\"name\":\"build\",\"failure_reason\":\"script_failure\"}]";
 
   private final Processes processes = mock(Processes.class);
-  private final PipelineDriver pipelines = new GitLabCli(processes, new ReachLedger()).pipelines();
+  private final PipelineDriver pipelines =
+      new GitLabCli(processes, new ReachLedger(), FakeHost.machine()).pipelines();
   private final HostSettings host = hostSettings().withRepository(Path.of("/repo")).build();
 
   @Test

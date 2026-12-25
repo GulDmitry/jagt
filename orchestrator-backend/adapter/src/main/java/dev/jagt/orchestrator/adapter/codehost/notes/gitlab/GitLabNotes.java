@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.net.URLEncoder;
@@ -33,8 +34,8 @@ public class GitLabNotes implements NotesDriver {
   private final HostCli cli;
   private final GitLabNotePosts posts;
 
-  public GitLabNotes(Processes processes, Reach reach) {
-    cli = GitLabCli.cli(processes, reach);
+  public GitLabNotes(Processes processes, Reach reach, HostMachine host) {
+    cli = GitLabCli.cli(processes, reach, host);
     posts = new GitLabNotePosts(cli);
   }
 

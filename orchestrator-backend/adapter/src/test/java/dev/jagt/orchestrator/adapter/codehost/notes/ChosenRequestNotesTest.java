@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Duration;
 import java.util.List;
@@ -42,7 +43,7 @@ class ChosenRequestNotesTest {
   private final ChosenRequestNotes notes =
       new ChosenRequestNotes(
           configService,
-          List.of(new GitLabNotes(processes, new ReachLedger())),
+          List.of(new GitLabNotes(processes, new ReachLedger(), FakeHost.machine())),
           new UnlistedBots(configService));
 
   @BeforeEach

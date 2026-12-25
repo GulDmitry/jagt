@@ -13,21 +13,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
 import dev.jagt.orchestrator.port.codehost.review.NoteDraft;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
-import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -36,7 +34,8 @@ class GitLabNotesTest {
   private static final String REQUEST = "https://git.corp.invalid/acme/shop/-/merge_requests/7";
 
   private final Processes processes = mock(Processes.class);
-  private final GitLabNotes gitlab = new GitLabNotes(processes, new ReachLedger());
+  private final GitLabNotes gitlab =
+      new GitLabNotes(processes, new ReachLedger(), FakeHost.machine());
   private final HostSettings host = hostSettings().build();
 
   @Test
@@ -44,7 +43,7 @@ class GitLabNotesTest {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(1, "", "glab: 429 Retry later (rate limit)"));
 
-    Answer<List<RequestNote>> answer = gitlab.notes(host, REQUEST);
+    var answer = gitlab.notes(host, REQUEST);
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).contains("rate limit");
@@ -55,8 +54,7 @@ class GitLabNotesTest {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(1, "", "glab: 401 Unauthorized"));
 
-    Answer<List<ReviewRequest>> answer =
-        gitlab.awaitingReview(host, "git@git.corp.invalid:acme/shop.git");
+    var answer = gitlab.awaitingReview(host, "git@git.corp.invalid:acme/shop.git");
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.reach()).isPresent();
@@ -67,7 +65,7 @@ class GitLabNotesTest {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(1, "", "dial tcp 10.0.0.1:443: connection refused"));
 
-    Answer<RequestChange> answer = gitlab.change(host, REQUEST);
+    var answer = gitlab.change(host, REQUEST);
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.reach()).isPresent();
@@ -86,8 +84,7 @@ class GitLabNotesTest {
                     + "\"title\":\"Mine\",\"author\":{\"username\":\"jagt-bot\"},\"sha\":\"def\"}]",
                 ""));
 
-    Answer<List<ReviewRequest>> answer =
-        gitlab.awaitingReview(host, "git@git.corp.invalid:acme/shop.git");
+    var answer = gitlab.awaitingReview(host, "git@git.corp.invalid:acme/shop.git");
 
     assertThat(answer.facts().get()).extracting(ReviewRequest::author).containsExactly("ada");
   }
@@ -110,7 +107,7 @@ class GitLabNotesTest {
                 """,
                 ""));
 
-    Answer<List<RequestNote>> answer = gitlab.notes(host, REQUEST);
+    var answer = gitlab.notes(host, REQUEST);
 
     assertThat(answer.facts().get())
         .extracting(RequestNote::id, RequestNote::kind, RequestNote::resolution)
@@ -126,8 +123,7 @@ class GitLabNotesTest {
             new Processes.Result(0, "[{\"id\":\"d1\",\"notes\":[{\"id\":31}]}]", ""),
             new Processes.Result(0, "{\"id\":77}", ""));
 
-    Answer<String> answer =
-        gitlab.post(host, REQUEST, new NoteDraft("Done", "31", NoteAnchor.NONE));
+    var answer = gitlab.post(host, REQUEST, new NoteDraft("Done", "31", NoteAnchor.NONE));
 
     assertThat(answer.facts()).contains("77");
   }
@@ -137,8 +133,7 @@ class GitLabNotesTest {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "[{\"id\":\"d1\",\"notes\":[{\"id\":31}]}]", ""));
 
-    Answer<String> answer =
-        gitlab.post(host, REQUEST, new NoteDraft("Done", "99", NoteAnchor.NONE));
+    var answer = gitlab.post(host, REQUEST, new NoteDraft("Done", "99", NoteAnchor.NONE));
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).isEqualTo("no note 99 on the request");
@@ -154,7 +149,7 @@ class GitLabNotesTest {
                     + "{\"name\":\"tada\"}]",
                 ""));
 
-    Answer<Map<String, Reaction>> answer = gitlab.reactions(host, REQUEST, List.of("31"));
+    var answer = gitlab.reactions(host, REQUEST, List.of("31"));
 
     assertThat(answer.facts().get()).containsEntry("31", new Reaction(1, 2));
   }
@@ -168,7 +163,7 @@ class GitLabNotesTest {
     when(processes.run(isNull(), any(Duration.class), anyMap(), anyString(), anyList()))
         .thenReturn(new Processes.Result(0, "{\"id\":\"d9\",\"notes\":[{\"id\":88}]}", ""));
 
-    Answer<String> answer =
+    var answer =
         gitlab.post(
             host,
             REQUEST,
@@ -193,7 +188,7 @@ class GitLabNotesTest {
                 0, "{\"title\":\"t\",\"sha\":\"0123abc\",\"state\":\"closed\"}", ""),
             new Processes.Result(0, "{\"changes\":[]}", ""));
 
-    Answer<RequestChange> answer = gitlab.change(host, REQUEST);
+    var answer = gitlab.change(host, REQUEST);
 
     assertThat(answer.facts().get().state()).isEqualTo(RequestState.CLOSED);
   }

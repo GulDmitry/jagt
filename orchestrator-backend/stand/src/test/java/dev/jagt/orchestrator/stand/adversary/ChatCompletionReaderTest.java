@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.stand.StandFailure;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -95,14 +96,16 @@ class ChatCompletionReaderTest {
 
   @Test
   void takesTheKeyFromTheEnvironmentVariableItNames() {
-    assertThat(ChatCompletionReader.named("http://e", "m", "PATH").key())
+    assertThat(ChatCompletionReader.named(new SystemHost(), "http://e", "m", "PATH").key())
         .isEqualTo(System.getenv("PATH"));
   }
 
   @Test
   void holdsNoKeyWhenNoVariableIsNamedOrTheNamedOneIsUnset() {
-    assertThat(ChatCompletionReader.named("http://e", "m", "").key()).isEmpty();
-    assertThat(ChatCompletionReader.named("http://e", "m", "JAGT_NO_SUCH_VARIABLE").key())
+    assertThat(ChatCompletionReader.named(new SystemHost(), "http://e", "m", "").key()).isEmpty();
+    assertThat(
+            ChatCompletionReader.named(new SystemHost(), "http://e", "m", "JAGT_NO_SUCH_VARIABLE")
+                .key())
         .isEmpty();
   }
 }

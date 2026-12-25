@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.values;
 
-import dev.jagt.orchestrator.config.source.ProcessInputs;
+import dev.jagt.orchestrator.adapter.host.ProcessInputs;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;

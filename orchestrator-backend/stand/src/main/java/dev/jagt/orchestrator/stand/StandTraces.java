@@ -36,7 +36,7 @@ public final class StandTraces {
 
   public static StandTraces ofTheHuman(Path base) {
     HostMachine host = new SystemHost();
-    String configured = System.getenv("CLAUDE_CONFIG_DIR");
+    String configured = host.env("CLAUDE_CONFIG_DIR").orElse(null);
     Path claudeDir =
         configured == null || configured.isBlank()
             ? host.home().resolve(".claude")

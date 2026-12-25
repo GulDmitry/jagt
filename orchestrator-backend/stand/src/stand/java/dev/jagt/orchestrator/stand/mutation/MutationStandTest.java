@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.mutation;
 
+import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.stand.Script;
 import dev.jagt.orchestrator.stand.StandMode;
 import dev.jagt.orchestrator.stand.StandOutcome;
@@ -36,7 +37,7 @@ class MutationStandTest {
           name + " seed " + seed + "\nholds: " + mutation.holds());
       Files.writeString(stand.site().root().resolve("ticket-seed.md"), SEED_TICKET);
       MutationPlan.Applied applied =
-          new MutationPlan(LocalRewrite.fromEnvironment(stand.site().root()))
+          new MutationPlan(LocalRewrite.fromEnvironment(new SystemHost(), stand.site().root()))
               .apply(mutation, SEED_TICKET);
       Files.writeString(stand.site().root().resolve("ticket.md"), applied.ticket());
       stand

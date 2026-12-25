@@ -11,12 +11,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
 import dev.jagt.orchestrator.port.codehost.review.NoteDraft;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
-import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
@@ -24,9 +22,9 @@ import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,7 +34,8 @@ class GitHubNotesTest {
   private static final String REQUEST = "https://ghe.corp.invalid/acme/shop/pull/7";
 
   private final Processes processes = mock(Processes.class);
-  private final GitHubNotes github = new GitHubNotes(processes, new ReachLedger());
+  private final GitHubNotes github =
+      new GitHubNotes(processes, new ReachLedger(), FakeHost.machine());
   private final HostSettings host = hostSettings().build();
 
   @Nested
@@ -48,7 +47,7 @@ class GitHubNotesTest {
               new Processes.Result(
                   1, "", "gh: API rate limit exceeded for user ID 42. If you reach out to GitHub"));
 
-      Answer<List<RequestNote>> answer = github.notes(host, REQUEST);
+      var answer = github.notes(host, REQUEST);
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).contains("rate limit exceeded");
@@ -61,8 +60,7 @@ class GitHubNotesTest {
               new Processes.Result(
                   4, "", "To get started with GitHub CLI, please run:  gh auth login"));
 
-      Answer<List<ReviewRequest>> answer =
-          github.awaitingReview(host, "git@ghe.corp.invalid:acme/shop.git");
+      var answer = github.awaitingReview(host, "git@ghe.corp.invalid:acme/shop.git");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.reach()).isPresent();
@@ -75,7 +73,7 @@ class GitHubNotesTest {
               new Processes.Result(
                   1, "", "error connecting: dial tcp: lookup ghe.corp.invalid: no such host"));
 
-      Answer<List<RequestNote>> answer = github.notes(host, REQUEST);
+      var answer = github.notes(host, REQUEST);
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.reach()).isPresent();
@@ -103,7 +101,7 @@ class GitHubNotesTest {
                   """,
                   ""));
 
-      Answer<List<RequestNote>> answer = github.notes(host, REQUEST);
+      var answer = github.notes(host, REQUEST);
 
       assertThat(answer.facts().get())
           .extracting(RequestNote::id, RequestNote::kind, RequestNote::resolution)
@@ -130,7 +128,7 @@ class GitHubNotesTest {
                       + "\"reviewThreads\":{\"nodes\":[]}}}}}",
                   ""));
 
-      Answer<List<RequestNote>> answer = github.notes(listed, REQUEST);
+      var answer = github.notes(listed, REQUEST);
 
       assertThat(answer.facts().get())
           .extracting(RequestNote::kind)
@@ -145,8 +143,7 @@ class GitHubNotesTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "{\"id\":99}", ""));
 
-      Answer<String> answer =
-          github.post(host, REQUEST, new NoteDraft("Done", "21", NoteAnchor.NONE));
+      var answer = github.post(host, REQUEST, new NoteDraft("Done", "21", NoteAnchor.NONE));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -160,8 +157,7 @@ class GitHubNotesTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "{\"id\":99}", ""));
 
-      Answer<String> answer =
-          github.post(host, REQUEST, new NoteDraft("Done", "", NoteAnchor.NONE));
+      var answer = github.post(host, REQUEST, new NoteDraft("Done", "", NoteAnchor.NONE));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -186,7 +182,7 @@ class GitHubNotesTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "{\"id\":99}", ""));
 
-      Answer<String> answer =
+      var answer =
           github.post(
               host,
               REQUEST,
@@ -217,7 +213,7 @@ class GitHubNotesTest {
                       + "{\"content\":\"heart\"}]",
                   ""));
 
-      Answer<Map<String, Reaction>> answer = github.reactions(host, REQUEST, List.of("21"));
+      var answer = github.reactions(host, REQUEST, List.of("21"));
 
       assertThat(answer.facts().get()).containsEntry("21", new Reaction(2, 1));
     }
@@ -227,7 +223,7 @@ class GitHubNotesTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(1, "", "gh: API rate limit exceeded"));
 
-      Answer<Map<String, Reaction>> answer = github.reactions(host, REQUEST, List.of("21", "22"));
+      var answer = github.reactions(host, REQUEST, List.of("21", "22"));
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).contains("rate limit exceeded");
@@ -238,7 +234,7 @@ class GitHubNotesTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "[{\"content\":\"+1\"}]", ""));
 
-      Answer<Map<String, Reaction>> answer = github.reactions(host, REQUEST, List.of("issue-11"));
+      var answer = github.reactions(host, REQUEST, List.of("issue-11"));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -260,8 +256,7 @@ class GitHubNotesTest {
                       + "\"author\":{\"login\":\"ada\"},\"headRefOid\":\"0123abc\"}]",
                   ""));
 
-      Answer<List<ReviewRequest>> answer =
-          github.awaitingReview(host, "git@ghe.corp.invalid:acme/shop.git");
+      var answer = github.awaitingReview(host, "git@ghe.corp.invalid:acme/shop.git");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -286,7 +281,7 @@ class GitHubNotesTest {
                   ""),
               new Processes.Result(0, "diff", ""));
 
-      Answer<RequestChange> answer = github.change(host, REQUEST);
+      var answer = github.change(host, REQUEST);
 
       assertThat(answer.facts().get().state()).isEqualTo(RequestState.MERGED);
     }
