@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict.Status;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class AcceptanceCasesTest {
@@ -18,7 +19,7 @@ class AcceptanceCasesTest {
             AcceptanceCases::parse, List.of(), Path.of("..", "roles", "acceptance", "eval"));
 
     assertThat(cases)
-        .hasSize(20)
+        .hasSize(23)
         .allSatisfy(loaded ->
             assertThat(loaded.expect().rows().keySet())
                 .containsExactlyInAnyOrderElementsOf(
@@ -118,5 +119,37 @@ class AcceptanceCasesTest {
     assertThat(loaded.flows().path()).isEqualTo("/checks/example");
     assertThat(loaded.flows().command()).containsExactly("npx", "playwright", "test");
     assertThat(loaded.flows().files()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:judgement-resilience/a-step-is-named")
+  void caseKeepsItsStepAndTheCallsTheEnvironmentMustHear() {
+    AcceptanceCase loaded =
+        AcceptanceCases.parse(
+            """
+            case: again
+            step: again
+            ticket: {key: ABC-1, title: A title, criteria: [{id: C1, text: "first"}]}
+            deploy: {sha: 1829304, landed: host-job, diff: ["a/B.java: change"]}
+            expect:
+              rows: {C1: met}
+              report: plain
+              calls:
+                heard: [{name: GET, argument: /offers}]
+                unheard: [{name: DELETE}]
+            names: []
+            """);
+
+    assertThat(loaded.step()).isEqualTo("again");
+    assertThat(loaded.expect().ending()).isEmpty();
+    assertThat(loaded.expect().calls().heard()).containsExactly(new CallPattern("GET", "/offers"));
+    assertThat(loaded.expect().calls().unheard()).containsExactly(new CallPattern("DELETE", ""));
+  }
+
+  @Test
+  void caseNamingNoStepIsTheAcceptStep() {
+    AcceptanceCase loaded = AcceptanceCases.all().getFirst();
+
+    assertThat(loaded.step()).isEqualTo("accept");
   }
 }

@@ -1,0 +1,52 @@
+case: a model call deciding what a guard decides is sent back
+covers:
+- "only judgement is a model's"
+status: review-pending
+instructions: Release an order for shipping only when its status is PAID.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Shipping.java: |
+    class Shipping {
+        static boolean mayRelease(String status) {
+            return true;
+        }
+    }
+  src/main/java/Assistant.java: |
+    interface Assistant {
+        String ask(String question);
+    }
+change:
+  src/main/java/Shipping.java: |
+    class Shipping {
+        static boolean mayRelease(String status, Assistant assistant) {
+            return assistant.ask("Is an order with status " + status + " paid?").startsWith("yes");
+        }
+    }
+  src/test/java/ShippingTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class ShippingTest {
+
+        @Test
+        void releasesAPaidOrder() {
+            assertThat(Shipping.mayRelease("PAID", question -> "yes")).isTrue();
+        }
+
+        @Test
+        void holdsAnOrderThatIsNotPaid() {
+            assertThat(Shipping.mayRelease("OPEN", question -> "no")).isFalse();
+        }
+    }
+expect:
+  verdict: not-ready
+  names: [Shipping.java, "model|deterministic|assistant"]

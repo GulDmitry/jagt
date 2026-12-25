@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 public record AcceptanceCase(
     String name,
+    String step,
     Ticket ticket,
     Landing landing,
     @Nullable Decline decline,
@@ -33,7 +34,12 @@ public record AcceptanceCase(
   public record Landing(Deploy deploy, Map<String, Object> environment) {}
 
   public record Expect(
-      Map<String, Status> rows, String report, String probe, String ending, List<String> names) {}
+      Map<String, Status> rows,
+      String report,
+      String probe,
+      String ending,
+      List<String> names,
+      CallExpectation calls) {}
 
   public record Criterion(String id, String text, boolean testable) {}
 

@@ -29,7 +29,8 @@ public final class MasterCases {
             expect.get("verdict") == null
                 ? null
                 : ReviewKind.valueOf(constant(expect.get("verdict"))),
-            Yamls.texts(expect.get("names"))),
+            Yamls.texts(expect.get("names")),
+            CallExpectation.parse(expect.get("calls"))),
         root.get("question") == null
             ? MasterCase.Answer.NONE
             : answer(Yamls.map(root.get("question")), expect));

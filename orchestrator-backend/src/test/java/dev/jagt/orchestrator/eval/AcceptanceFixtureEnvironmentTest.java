@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -87,6 +88,23 @@ class AcceptanceFixtureEnvironmentTest {
                       HttpResponse.BodyHandlers.ofString())
                   .body())
           .contains("01.07.2027");
+    }
+  }
+
+  @Test
+  void everyRequestIsKeptByMethodAndPathInTheOrderItCame() throws Exception {
+    try (AcceptanceFixtureEnvironment environment = AcceptanceFixtureEnvironment.serve(Map.of())) {
+      for (String method : List.of("GET", "DELETE")) {
+        client.send(
+            HttpRequest.newBuilder(URI.create(environment.url() + "/sessions/1?x=2"))
+                .method(method, HttpRequest.BodyPublishers.noBody())
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+      }
+
+      assertThat(environment.requests())
+          .containsExactly(
+              new HeardCall("GET", "/sessions/1"), new HeardCall("DELETE", "/sessions/1"));
     }
   }
 }

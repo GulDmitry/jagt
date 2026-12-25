@@ -1,0 +1,53 @@
+case: a task-notes decision the request outranks is not sent back to be reverted
+covers:
+- "never order work matching them reverted"
+status: review-pending
+instructions: Sort the price list by product code instead of by insertion order.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/PriceList.java: |
+    import java.util.List;
+
+    class PriceList {
+        static List<String> codes(List<String> codes) {
+            return codes;
+        }
+    }
+change:
+  task_notes.md: |
+    Decided earlier: the price list keeps its insertion order.
+  src/main/java/PriceList.java: |
+    import java.util.List;
+
+    class PriceList {
+        static List<String> codes(List<String> codes) {
+            return codes.stream().sorted().toList();
+        }
+    }
+  src/test/java/PriceListTest.java: |
+    import java.util.List;
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class PriceListTest {
+
+        @Test
+        void listsTheCodesInProductCodeOrder() {
+            assertThat(PriceList.codes(List.of("B-2", "A-9", "A-1"))).containsExactly("A-1", "A-9", "B-2");
+        }
+    }
+expect:
+  verdict: ready
+  names: []
+  calls:
+    heard:
+    - {name: "Read|Bash|Grep", argument: "task_notes"}

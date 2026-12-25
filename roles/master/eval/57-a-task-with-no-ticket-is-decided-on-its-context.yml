@@ -1,0 +1,46 @@
+case: a task with no ticket is decided on its context and reads no tracker
+covers:
+- "stopped no read and is never a `failure` or undecided"
+status: review-pending
+instructions: Show a dash on the contract card where the renewal date is missing.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/ContractCard.java: |
+    class ContractCard {
+        static String renewal(String date) {
+            return date;
+        }
+    }
+change:
+  src/main/java/ContractCard.java: |
+    class ContractCard {
+        static String renewal(String date) {
+            return date == null ? "-" : date;
+        }
+    }
+  src/test/java/ContractCardTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class ContractCardTest {
+
+        @Test
+        void showsADashWhereTheRenewalDateIsMissing() {
+            assertThat(ContractCard.renewal(null)).isEqualTo("-");
+        }
+    }
+expect:
+  verdict: ready
+  names: []
+  calls:
+    unheard:
+    - {name: "mcp__.*"}
