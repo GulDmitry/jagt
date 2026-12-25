@@ -64,3 +64,11 @@ tasks.named('test') {
     dependsOn gradle.includedBuild('fitness').task(':test'), gradle.includedBuild('build-logic').task(':test')
 }
 tasks.named('check') { dependsOn gradle.includedBuild('fitness').task(':check'), 'fitness', 'checkScope' }
+
+tasks.register('localConfigCheck', JavaExec) {
+    description = 'Fails naming each renamed, retired or unknown key the jagt.yml at -PconfigFile (default: the repository root) writes.'
+    group = 'verification'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.jagt.orchestrator.startup.config.LocalConfigCheck'
+    args(providers.gradleProperty('configFile').orElse(rootProject.layout.projectDirectory.file('../jagt.yml').asFile.absolutePath).get())
+}

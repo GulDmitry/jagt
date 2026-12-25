@@ -25,13 +25,14 @@ Proposed 2026-12-25 for register row P5, awaiting the owner's acceptance.
 
 ## Decision
 
-- **The record set is the schema**: `ConfigSchema` reads `ConfigFile`, each `@ConfigurationProperties` record at its prefix and the
-  hand-read names of `spring-read-keys.txt` into one `KeyShape` tree, by record components.
+- **The record set is the schema**: `ConfigSchema` reads `ConfigFile` and each `@ConfigurationProperties` record at its prefix into one
+  `KeyShape` tree, by record components. A key only the environment reads (`@ConditionalOnProperty`, a placeholder, a `@Value`) is declared
+  on a record too; its default stays at the reader, the record holds the name and the type.
 - **An unknown key under `orchestrator` is a start problem**, naming the key, the file and the nearest known key
   (edit distance within a third of its length). A retired key keeps its own reason and is not named twice;
   a renamed key still notes until its drop release.
-- **`spring-read-keys.txt` holds only keys no record holds**; row `config-key-read-by-hand` ratchets it down.
-  `ConfigReferenceTest` fails a top-level key of the generated schema the start check does not know.
+- **No list of hand-read keys exists**: `ConfigReferenceTest` fails a top-level key of the generated schema the start check does not know.
+- **`LocalConfigCheck` asks the same `ConfigSchema`**, built from the records on the class path (`ConfigSchemas.ofClasspath`).
 - **The start check is the one gate** (0285): Spring's `ignoreUnknownFields = false` is not added beside it.
 
 ## Rejected
@@ -39,9 +40,10 @@ Proposed 2026-12-25 for register row P5, awaiting the owner's acceptance.
 - Spring's `ignoreUnknownFields = false`: it binds per prefix at context refresh and fails one bean at a time, so the start does not report every
   problem at once; it never sees `ConfigFile` (Jackson) nor a hand read, and names no nearest key.
 - `spring-boot-configuration-processor` metadata: it lists bound records only, not `ConfigFile`, and omits a map's value keys.
-- A string-distance library for the nearest key: commons-text brings commons-lang3 for one 20-line function.
+- A string-distance library for the nearest key: commons-text is on the `pitest` class path only, and its `LevenshteinDistance` counts a swap of
+  two letters as two edits, so `mdoe` would miss `mode`.
 - Kebab-case spellings below a bound record: `jagt.yml` is camelCase, `docs/configuration/` names each key so.
 
 ## Reopen when
 
-- A reader is added that takes a key none of the three sources name, or a record held by a hand-read name needs a nested check.
+- A reader is added that takes a key neither `ConfigFile` nor a record names, or a key only the environment reads needs a nested check.
