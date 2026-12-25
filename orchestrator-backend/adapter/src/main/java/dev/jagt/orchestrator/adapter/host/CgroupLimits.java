@@ -24,8 +24,22 @@ final class CgroupLimits {
   Limits limits() {
     return new Limits(
         read("memory.max").flatMap(CgroupLimits::number),
-        read("memory.current").flatMap(CgroupLimits::number),
+        read("memory.current").flatMap(CgroupLimits::number).map(this::withoutReclaimable),
         processors());
+  }
+
+  /** The kernel gives inactive page cache back under pressure, so it is no memory in use. */
+  private long withoutReclaimable(long current) {
+    long cache = read("memory.stat").flatMap(CgroupLimits::inactiveFile).orElse(0L);
+    return Math.max(0, current - cache);
+  }
+
+  private static Optional<Long> inactiveFile(String stat) {
+    return stat.lines()
+        .map(line -> line.split("\\s+"))
+        .filter(words -> words.length == 2 && "inactive_file".equals(words[0]))
+        .findFirst()
+        .flatMap(words -> number(words[1]));
   }
 
   /** The quota over its period: {@code 200000 100000} grants two processors. */

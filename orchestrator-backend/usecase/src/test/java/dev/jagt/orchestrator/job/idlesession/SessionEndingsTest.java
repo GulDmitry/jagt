@@ -21,9 +21,12 @@ import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
@@ -56,6 +59,27 @@ class SessionEndingsTest {
     assertThat(Liveness.phase(after)).isEqualTo(SessionPhase.GONE);
     assertThat(after.halt()).extracting(Session.Halt::cause).isEqualTo(Liveness.IDLE_ENDED);
     assertThat(Silence.silent(state.task("ABC-42").orElseThrow())).isFalse();
+  }
+
+  @Test
+  @Tag("scenario:runtime/a-session-ends-works-on-or-is-relayed")
+  void reapsTheWorktreeOfEveryRepositoryWhereTheTaskHoldsSeveral() {
+    StateService state = stateService().withRoot(root).build();
+    TaskState task =
+        TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEW_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
+            .build();
+    state.putTask("ABC-42", task);
+    IdleSessions idle = mock(IdleSessions.class);
+    WorktreeRemoval removal = mock(WorktreeRemoval.class);
+    when(idle.endable("ABC-42", task)).thenReturn(true);
+
+    new SessionEndings(
+            idle, new SessionLedger(state, new FakeClock()), removal, mock(AgentSessions.class))
+        .endIfIdle("ABC-42", task);
+
+    verify(removal).reap(Path.of("/wt-api"));
+    verify(removal).reap(Path.of("/wt-web"));
   }
 
   @Test

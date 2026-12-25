@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.launch;
 
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -55,21 +57,22 @@ public class PendingStarts {
         : "start-" + UUID.randomUUID().toString().substring(0, 8);
   }
 
+  /** Throws where the record cannot be read: a write over it would lose the starts it holds. */
   public synchronized void begin(String key, LaunchRequest request, Placement placement) {
-    List<PendingStart> kept = new ArrayList<>(read());
+    List<PendingStart> kept = new ArrayList<>(readToWrite());
     kept.removeIf(entry -> entry.key().equals(key));
-    kept.add(new PendingStart(key, request, clock.millis(), placement, null));
+    kept.add(new PendingStart(key, request, clock.millis(), placement, null, null));
     running.add(key);
     write(kept);
   }
 
   /**
    * Holds back a start that has not begun, for {@code reason}; a start already waiting keeps its
-   * first time.
+   * first time. Throws where the record cannot be read.
    */
   public synchronized void waits(
       String key, LaunchRequest request, Placement placement, String reason) {
-    List<PendingStart> kept = new ArrayList<>(read());
+    List<PendingStart> kept = new ArrayList<>(readToWrite());
     long since =
         kept.stream()
             .filter(entry -> entry.key().equals(key))
@@ -77,14 +80,40 @@ public class PendingStarts {
             .map(PendingStart::startedAt)
             .orElse(clock.millis());
     kept.removeIf(entry -> entry.key().equals(key));
-    kept.add(new PendingStart(key, request, since, placement, reason));
+    kept.add(new PendingStart(key, request, since, placement, reason, null));
     write(kept);
+  }
+
+  /** Keeps a held start that ran late and came to nothing, as an interrupted one naming why. */
+  public synchronized void failed(PendingStart start, String cause) {
+    changeUnlessUnread(
+        start.key(),
+        kept -> {
+          kept.removeIf(entry -> entry.key().equals(start.key()));
+          kept.add(start.failed(cause));
+          return true;
+        });
   }
 
   public synchronized void end(String key) {
     running.remove(key);
-    List<PendingStart> kept = new ArrayList<>(read());
-    if (kept.removeIf(entry -> entry.key().equals(key))) {
+    changeUnlessUnread(key, kept -> kept.removeIf(entry -> entry.key().equals(key)));
+  }
+
+  private void changeUnlessUnread(String key, Predicate<List<PendingStart>> change) {
+    List<PendingStart> kept;
+    try {
+      kept = new ArrayList<>(readToWrite());
+    } catch (IllegalStateException unread) {
+      log.atWarn()
+          .setMessage("pending starts not written")
+          .addKeyValue("key", key)
+          .addKeyValue("cause", Causes.of(unread))
+          .addKeyValue("effect", "the file stays as it is")
+          .log();
+      return;
+    }
+    if (change.test(kept)) {
       write(kept);
     }
   }
@@ -110,24 +139,37 @@ public class PendingStarts {
   }
 
   private List<PendingStart> read() {
-    Path file = markers.pendingStarts();
-    if (!Files.exists(file)) {
-      reported = true;
-      return List.of();
-    }
     try {
-      List<PendingStart> entries = mapper.readValue(Files.readString(file), ENTRIES);
-      reportOnce(entries);
-      return entries;
+      return load();
     } catch (IOException | JacksonException unread) {
       log.atWarn()
           .setMessage("pending starts unread")
-          .addKeyValue("file", file)
+          .addKeyValue("file", markers.pendingStarts())
           .addKeyValue("cause", unread.toString())
           .addKeyValue("effect", "no interrupted start is listed")
           .log();
       return List.of();
     }
+  }
+
+  private List<PendingStart> readToWrite() {
+    try {
+      return load();
+    } catch (IOException | JacksonException unread) {
+      throw new IllegalStateException(
+          "Cannot read " + markers.pendingStarts() + ", so it is not written over", unread);
+    }
+  }
+
+  private List<PendingStart> load() throws IOException {
+    Path file = markers.pendingStarts();
+    if (!Files.exists(file)) {
+      reported = true;
+      return List.of();
+    }
+    List<PendingStart> entries = mapper.readValue(Files.readString(file), ENTRIES);
+    reportOnce(entries);
+    return entries;
   }
 
   private void reportOnce(List<PendingStart> entries) {
