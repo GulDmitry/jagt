@@ -6,15 +6,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 final class ChartMoveUniverseModel {
-
-  private static final int PRODUCT_LIMIT = 120;
 
   private static final Map<Class<?>, List<Object>> SCALARS =
       Map.ofEntries(
@@ -113,23 +110,10 @@ final class ChartMoveUniverseModel {
   }
 
   private static List<@Nullable Object[]> rows(List<List<Object>> values) {
-    long product = values.stream().mapToLong(List::size).reduce(1, (a, b) -> a * b);
     List<@Nullable Object[]> rows = new ArrayList<>();
-    if (product <= PRODUCT_LIMIT) {
-      rows.add(new Object[0]);
-      for (List<Object> column : values) {
-        rows = widened(rows, column);
-      }
-      return rows;
-    }
-    @Nullable Object[] base = values.stream().map(ChartMoveUniverseModel::preferred).toArray();
-    rows.add(base);
-    for (int at = 0; at < base.length; at++) {
-      for (Object value : values.get(at)) {
-        @Nullable Object[] varied = base.clone();
-        varied[at] = value;
-        rows.add(varied);
-      }
+    rows.add(new Object[0]);
+    for (List<Object> column : values) {
+      rows = widened(rows, column);
     }
     return rows;
   }
@@ -145,10 +129,6 @@ final class ChartMoveUniverseModel {
                   return longer;
                 }))
         .toList();
-  }
-
-  private static @Nullable Object preferred(List<Object> values) {
-    return values.stream().filter(Objects::nonNull).findFirst().orElse(null);
   }
 
   private static Optional<Object> construct(
