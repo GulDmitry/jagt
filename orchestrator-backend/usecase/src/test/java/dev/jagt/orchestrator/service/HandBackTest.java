@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
+import dev.jagt.orchestrator.service.plan.StackOrder;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -32,7 +33,11 @@ class HandBackTest {
   @TempDir private Path root;
 
   private final HandBack planner =
-      new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));
+      new HandBack(
+          mock(WorktreeChanges.class),
+          mock(Rounds.class),
+          mock(ConfigService.class),
+          mock(StackOrder.class));
 
   @ParameterizedTest
   @CsvSource({
@@ -50,7 +55,9 @@ class HandBackTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ArbiterConfig(mode, null, null, List.of(mine), null)));
-    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
 
     assertThat(handBack.arbiterReads(status)).isEqualTo(expected);
   }
@@ -212,7 +219,9 @@ class HandBackTest {
                         TestProjectConfigBuilder.projectConfig()
                             .withRequiredChecks(List.of("e2e"))
                             .build())));
-    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
 
     boolean owed =
         handBack.verificationOwed(
@@ -228,7 +237,9 @@ class HandBackTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withProjects(Map.of("proj", TestProjectConfigBuilder.projectConfig().build())));
-    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
 
     boolean owed =
         handBack.verificationOwed(
@@ -249,7 +260,9 @@ class HandBackTest {
               .withRoot(root)
               .withYaml("orchestrator:\n  projects: {}\n")
               .build(mock(AgentTranscript.class));
-      handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+      handBack =
+          new HandBack(
+              mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
     }
 
     @Test

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,6 +26,14 @@ public class SystemHost implements HostMachine {
   @Override
   public Path home() {
     return Path.of(System.getProperty("user.home"));
+  }
+
+  @Override
+  public List<Path> toolStateDirs() {
+    Path home = home();
+    return Stream.of(".gradle", ".m2", ".npm", ".cache", ".kube", ".docker")
+        .map(home::resolve)
+        .toList();
   }
 
   @Override

@@ -36,6 +36,26 @@ public final class FakeWorktreeContainers implements WorktreeContainers {
   }
 
   @Override
+  public Optional<String> startCommand() {
+    return Optional.empty();
+  }
+
+  @Override
+  public boolean starts(List<String> words) {
+    return false;
+  }
+
+  @Override
+  public boolean enters(List<String> words) {
+    return false;
+  }
+
+  @Override
+  public boolean runtimeDown(String output) {
+    return false;
+  }
+
+  @Override
   public void stop(Path worktree) {}
 
   @Override

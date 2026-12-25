@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.protocol.plan.PlanCriteria;
 import dev.jagt.orchestrator.protocol.plan.PlanParts;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.protocol.plan.PlanRepositories;
+import dev.jagt.orchestrator.service.plan.StackOrder;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.change.HeldWork;
@@ -33,6 +34,7 @@ public class HandBack {
   private final WorktreeChanges worktreeChanges;
   private final Rounds rounds;
   private final ConfigService configService;
+  private final StackOrder stackOrder;
 
   public boolean anyUncommitted(TaskState task) {
     return new HeldWork(worktreeChanges).uncommitted(task);
@@ -89,12 +91,13 @@ public class HandBack {
         .toList();
   }
 
-  private static PlanProbes.Read planRead(String plan, List<String> projects) {
+  private PlanProbes.Read planRead(String plan, List<String> projects) {
     PlanProbes.Read probes = PlanProbes.of(plan);
     List<String> taskRepos = projects.isEmpty() ? PlanRepositories.changedIn(plan) : projects;
     List<Violation> violations =
         Stream.of(
                 probes.violations(),
+                stackOrder.violationsIn(probes.probes()),
                 PlanCriteria.violationsIn(plan),
                 PlanRepositories.violationsIn(plan, projects),
                 PlanParts.violationsIn(plan, taskRepos),

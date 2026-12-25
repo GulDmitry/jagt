@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.service.plan.TestStackOrderBuilder.stackOrder;
+
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
@@ -62,7 +64,8 @@ public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
                     new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
                     _ -> null,
                     new Checkers(new TaskChart(Composition.builtIn()))),
-                configService),
+                configService,
+                stackOrder().build()),
             new FlowRules(new TaskChart(Composition.builtIn()))),
         clock,
         new WindowStates(configService, windows));

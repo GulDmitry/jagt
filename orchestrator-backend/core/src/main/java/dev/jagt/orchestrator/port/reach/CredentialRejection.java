@@ -32,7 +32,7 @@ public final class CredentialRejection {
           "could not resolve",
           "could not get resource",
           "failed to fetch",
-          "npm err",
+          "get http",
           "received status code");
   private static final String RATE_LIMITED = "rate limit";
 

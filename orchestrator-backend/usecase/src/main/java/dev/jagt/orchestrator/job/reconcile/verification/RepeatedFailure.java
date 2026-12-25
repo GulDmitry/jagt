@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile.verification;
 
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.port.reach.CredentialRejection;
+import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
@@ -30,19 +31,21 @@ public class RepeatedFailure {
   private final Verification verification;
   private final TaskStops stops;
   private final StandingClaims claims;
+  private final WorktreeContainers containers;
 
   public void stop(String taskId, TaskState task) {
     List<String> base =
         verification.failingOutsideTheDiff(
             task, task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT));
     Optional<EnvironmentFault> environment =
-        EnvironmentFault.in(task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT));
+        EnvironmentFault.in(
+            task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT), containers);
     if (base.isEmpty() && environment.isPresent()) {
       if (!task.standing().report().asks()) {
         claims.ask(
             taskId,
             AgentReport.QUESTION,
-            environment.get().question(standing(task)) + failedOutput(task));
+            environment.get().question(standing(task), containers) + failedOutput(task));
       }
       return;
     }
@@ -83,24 +86,22 @@ public class RepeatedFailure {
   enum EnvironmentFault {
     DATABASE_STATE(
         "the database is not in the state the tests need",
-        "reset or migrate the database the verify command uses, then lift",
+        "reset or migrate the database the verify command uses",
         "(?i)(detected failed migration|contains a failed migration|migration checksum mismatch"
             + "|database \"?\\w+\"? already exists|relation \"[^\"]+\" already exists"
             + "|table '[^']+' already exists)"),
     STACK_DOWN(
         "a service the verify command needs is not running",
-        "start the stack the verify command needs (for example `docker compose up -d --wait`),"
-            + " then lift",
-        "(?i)(cannot connect to the docker daemon|connection refused|communications link failure"
-            + "|could not connect to server)"),
+        "start the stack the verify command needs",
+        "(?i)(connection refused|communications link failure|could not connect to server)"),
     CI_VARIABLE(
         "a variable the verify command reads is not set",
-        "set the variable named in the output in the environment of jagt, then lift",
+        "set the variable named in the output in the environment of jagt",
         "(?i)(could not resolve placeholder|environment variable \\S+ (?:is )?(?:not set|missing"
             + "|required)|\\b\\w+ (?:environment )?variable is (?:not set|missing|required))"),
     REGISTRY(
         "the package registry refused the credential",
-        "renew the registry credential the build reads, then lift",
+        "renew the registry credential the build reads",
         "(?!)");
 
     private final String cause;
@@ -117,20 +118,31 @@ public class RepeatedFailure {
      * The fault the output names; EMPTY where it names none. The registry refusal is read by the
      * seam's own rule, so its pattern never matches.
      */
-    static Optional<EnvironmentFault> in(String output) {
+    static Optional<EnvironmentFault> in(String output, WorktreeContainers containers) {
       if (CredentialRejection.inBuildLog(output)) {
         return Optional.of(REGISTRY);
+      }
+      if (containers.runtimeDown(output)) {
+        return Optional.of(STACK_DOWN);
       }
       return Arrays.stream(values()).filter(fault -> fault.sign.matcher(output).find()).findFirst();
     }
 
-    String question(String standing) {
+    String question(String standing, WorktreeContainers containers) {
+      String example =
+          this == STACK_DOWN
+              ? containers
+                  .startCommand()
+                  .map(command -> " (for example `" + command + "`)")
+                  .orElse("")
+              : "";
       return standing
           + " failed twice on the same tree, and the output says "
           + cause
           + ". Fix: "
           + fix
-          + ".";
+          + example
+          + ", then lift.";
     }
   }
 }
