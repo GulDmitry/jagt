@@ -62,3 +62,4 @@ technical.maintainability.modularity.StopWritersFitness
 technical.maintainability.modularity.TableOwnersFitness
 technical.maintainability.testability.ScenarioTagsFitness
 technical.maintainability.testability.UnpinnedScenariosFitness
+technical.maintainability.testability.SpecNamesEveryMemberFitness
