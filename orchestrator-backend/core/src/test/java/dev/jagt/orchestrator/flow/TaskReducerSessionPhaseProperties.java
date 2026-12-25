@@ -4,70 +4,45 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStateBuilder;
-import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
-import java.util.stream.IntStream;
-import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
+import org.junit.jupiter.api.Tag;
 
 class TaskReducerSessionPhaseProperties {
 
-  private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
-
-  private static final Generation REPLACED = new Generation(Generation.Kind.SESSION_START, "99");
-
   @Property
   void phaseIsFunctionOfTheSignsWhereverSignsOfReplacedSessionLand(
-      @ForAll("signs") List<SessionSign> signs, @ForAll("signs") List<SessionSign> replaced) {
-    TaskState start =
-        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-            .ticket(tb -> tb.alias("ABC-42"))
-            .build();
+      @ForAll("sequences") List<SessionSign> signs,
+      @ForAll("sequences") List<SessionSign> replaced) {
+    List<SessionSignsModel.Moment> moments = SessionSignsModel.spaced(signs);
 
-    var turns = REDUCER.turns();
-    TaskState clean =
-        IntStream.range(0, signs.size())
-            .boxed()
-            .reduce(
-                start,
-                (held, at) -> turns.signed(held, signs.get(at), 1_000L * (at + 1)),
-                (_, right) -> right);
-    TaskState noisy =
-        IntStream.range(0, signs.size())
-            .boxed()
-            .reduce(
-                start,
-                (held, at) ->
-                    turns.signed(
-                        turns.signed(
-                            held, REPLACED, replaced.get(at % replaced.size()), 1_000L * (at + 1)),
-                        signs.get(at),
-                        1_000L * (at + 1)),
-                (_, right) -> right);
+    var clean = SessionSignsModel.landed(moments);
+    var noisy = SessionSignsModel.landedAmid(moments, replaced);
 
-    assertThat(noisy.work().session()).isEqualTo(clean.work().session());
-    assertThat(Liveness.phase(noisy.work().session()))
-        .isEqualTo(Liveness.phase(clean.work().session()));
+    assertThat(noisy).isEqualTo(clean);
+    assertThat(Liveness.phase(noisy)).isEqualTo(Liveness.phase(clean));
+  }
+
+  @Property
+  @Tag("scenario:session-host/signs-of-one-instant-arrive-in-any-order")
+  void phaseIsFunctionOfTheSignsWhateverOrderSignsOfOneInstantLand(
+      @ForAll("tieGroups") List<List<SessionSign>> groups, @ForAll long seed) {
+    var arrived = SessionSignsModel.landed(SessionSignsModel.ties(groups));
+    var reordered = SessionSignsModel.landed(SessionSignsModel.tiesReordered(groups, seed));
+
+    assertThat(Liveness.phase(reordered)).isEqualTo(Liveness.phase(arrived));
   }
 
   @Provide
-  Arbitrary<List<SessionSign>> signs() {
-    return Arbitraries.<SessionSign>of(
-            new SessionSign.WorkStarted(),
-            new SessionSign.Called(),
-            new SessionSign.ToolUsed(),
-            new SessionSign.TurnEnded(null),
-            new SessionSign.TurnFailed("overloaded"),
-            new SessionSign.Ended("exit"),
-            new SessionSign.Restarted(null))
-        .list()
-        .ofMinSize(1)
-        .ofMaxSize(8);
+  Arbitrary<List<SessionSign>> sequences() {
+    return SessionSignsArbitraries.sequences();
+  }
+
+  @Provide
+  Arbitrary<List<List<SessionSign>>> tieGroups() {
+    return SessionSignsArbitraries.tieGroups();
   }
 }

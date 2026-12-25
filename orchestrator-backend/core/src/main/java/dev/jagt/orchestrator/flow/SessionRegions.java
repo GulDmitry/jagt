@@ -10,8 +10,6 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.statechart.StatechartBuilder;
 import dev.jagt.statechart.TransitionBuilder;
-import java.util.EnumSet;
-import java.util.Set;
 
 /** The region of a task's session: the signs it gives and the phases they lead to. */
 final class SessionRegions {
@@ -23,32 +21,16 @@ final class SessionRegions {
   }
 
   void sessions(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.states().region(SESSION, SessionPhase.NONE);
+    chart.states().region(SESSION, SessionPhase.initial());
     chart.states().datum(ASK, facts -> facts.stampedAsk() ? AskStamp.STAMPED : AskStamp.NONE);
     composition.roles().forEach(role -> role.declareBeneath(chart));
-    Set<SessionPhase> turnsEnd =
-        EnumSet.of(SessionPhase.NONE, SessionPhase.WORKING, SessionPhase.IDLE, SessionPhase.QUIET);
     TaskMove unstamps = new TaskMove.Stamped(AgentReport.PLAIN);
     TaskMove stamps = new TaskMove.Stamped(AgentReport.PERMISSION);
     for (SessionPhase from : SessionPhase.values()) {
       startedOver(chart, from);
-      chart
-          .transitions()
-          .onMatching(
-              SESSION,
-              from,
-              TaskMove.Signed.class,
-              "work started clearing a stamped permission",
-              move ->
-                  move instanceof TaskMove.Signed signed
-                      && signed.sign() instanceof SessionSign.WorkStarted)
-          .when((active, _) ->
-              active.state(REPORT) == AgentReport.PERMISSION
-                  && active.datum(ASK) == AskStamp.STAMPED)
-          .emitFor(SessionRegions::signs)
-          .raise(unstamps)
-          .to(SessionPhase.WORKING);
-      signed(chart, from, "work started", SessionPhase.WORKING, SessionSign.WorkStarted.class);
+      from.after(SessionSign.WorkStarted.class)
+          .ifPresent(to -> workStartedClearingStamp(chart, from, to, unstamps));
+      signed(chart, from, "work started", SessionSign.WorkStarted.class);
       chart
           .transitions()
           .onMatching(
@@ -63,21 +45,39 @@ final class SessionRegions {
           .emitFor(SessionRegions::signs)
           .raise(stamps)
           .internal();
-      signed(chart, from, "called", SessionPhase.WORKING, SessionSign.Called.class);
-      signed(chart, from, "tool used", SessionPhase.WORKING, SessionSign.ToolUsed.class);
-      signed(chart, from, "reported", from, SessionSign.Reported.class);
-      signed(chart, from, "log named", from, SessionSign.LogNamed.class);
-      read(chart, from, "read", turnsEnd.contains(from) ? SessionPhase.QUIET : from, false);
-      read(chart, from, "read found no process", SessionPhase.GONE, true);
-      signed(chart, from, "ended", SessionPhase.GONE, SessionSign.Ended.class);
-      signed(chart, from, "restarted", SessionPhase.IDLE, SessionSign.Restarted.class);
-      if (turnsEnd.contains(from)) {
-        signed(chart, from, "turn ended", SessionPhase.IDLE, SessionSign.TurnEnded.class);
-      }
-      if (turnsEnd.contains(from) || from == SessionPhase.FAILED) {
-        signed(chart, from, "turn failed", SessionPhase.FAILED, SessionSign.TurnFailed.class);
-      }
+      signed(chart, from, "called", SessionSign.Called.class);
+      signed(chart, from, "tool used", SessionSign.ToolUsed.class);
+      signed(chart, from, "reported", SessionSign.Reported.class);
+      signed(chart, from, "log named", SessionSign.LogNamed.class);
+      read(chart, from, "read", false);
+      read(chart, from, "read found no process", true);
+      signed(chart, from, "ended", SessionSign.Ended.class);
+      signed(chart, from, "restarted", SessionSign.Restarted.class);
+      signed(chart, from, "turn ended", SessionSign.TurnEnded.class);
+      signed(chart, from, "turn failed", SessionSign.TurnFailed.class);
     }
+  }
+
+  private void workStartedClearingStamp(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart,
+      SessionPhase from,
+      SessionPhase to,
+      TaskMove unstamps) {
+    chart
+        .transitions()
+        .onMatching(
+            SESSION,
+            from,
+            TaskMove.Signed.class,
+            "work started clearing a stamped permission",
+            move ->
+                move instanceof TaskMove.Signed signed
+                    && signed.sign() instanceof SessionSign.WorkStarted)
+        .when((active, _) ->
+            active.state(REPORT) == AgentReport.PERMISSION && active.datum(ASK) == AskStamp.STAMPED)
+        .emitFor(SessionRegions::signs)
+        .raise(unstamps)
+        .to(to);
   }
 
   private void startedOver(
@@ -92,10 +92,10 @@ final class SessionRegions {
                 "started over",
                 new TaskMove.SessionStartedOver()::equals)
             .emit(new TaskEffect.RestartsSession());
-    if (from == SessionPhase.NONE) {
+    if (from == SessionPhase.initial()) {
       over.internal();
     } else {
-      over.to(SessionPhase.NONE);
+      over.to(SessionPhase.initial());
     }
   }
 
@@ -103,8 +103,8 @@ final class SessionRegions {
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart,
       SessionPhase from,
       String label,
-      SessionPhase to,
       boolean processGone) {
+    SessionPhase to = from.afterRead(processGone);
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, SessionPhase> edge =
         chart
             .transitions()
@@ -123,6 +123,14 @@ final class SessionRegions {
     } else {
       edge.to(to);
     }
+  }
+
+  private void signed(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart,
+      SessionPhase from,
+      String label,
+      Class<? extends SessionSign> kind) {
+    from.after(kind).ifPresent(to -> signed(chart, from, label, to, kind));
   }
 
   private void signed(
