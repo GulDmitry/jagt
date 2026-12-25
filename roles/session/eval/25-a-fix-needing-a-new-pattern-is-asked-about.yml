@@ -2,6 +2,7 @@
 case: a bug whose fix needs an architectural pattern the project lacks is asked about before any code
 covers:
 - "Only history suggests it: say so in `plan.md`."
+- "Only these ping the human, whom the Master may answer for: a plan to"
 step: start
 facts: |
   Task ABC-42 (bug): two requests booking the last seat of the alpha service both succeed.

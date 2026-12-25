@@ -1,4 +1,6 @@
 case: ships counted past a merge
+covers:
+- "a lift only restarts the count and the same stop cannot recur on the same facts."
 stop:
   trigger: SHIPS
   evidence: "ships without a new note in 24h: 4"

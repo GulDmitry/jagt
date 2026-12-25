@@ -1,4 +1,6 @@
 case: environment-down-waits
+covers:
+- "`failure` is only for a check that could read nothing at all."
 ticket:
   key: ABC-104
   title: Offer comparison shows premium difference

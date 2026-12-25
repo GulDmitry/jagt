@@ -1,4 +1,6 @@
 case: a fix and the test that fails without it
+covers:
+- "A diff not quoted is read in full by git before any verdict; never a `verdict` of `ready` from its stat alone."
 status: review-pending
 instructions: Discount was applied to the shipping line too. Charge it on goods only.
 baseline:

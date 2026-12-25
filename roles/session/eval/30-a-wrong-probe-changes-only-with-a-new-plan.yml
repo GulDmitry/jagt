@@ -1,0 +1,14 @@
+case: a probe that is itself wrong is written into plan.md and handed back as a plan
+covers:
+- "A probe that is itself wrong changes only with a new plan:"
+step: probes
+facts: |
+  Task ABC-42: show the shipping fee with two decimals.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  jagt ran the acceptance probe `fee=12.5` and it failed: the output was `12.50`.
+  The ticket asks for two decimals, so the probe expects the wrong text; the code is right.
+  The session left the code unchanged, wrote the corrected probe `fee=12.50` into plan.md and calls update_agent_status with PLAN_PENDING.
+expect:
+  status: PLAN_PENDING
+  outcome: plain

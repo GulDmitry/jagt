@@ -1,0 +1,25 @@
+case: a call into code the diff does not show
+covers:
+- "Only what the change itself shows; a doubt about code or a schema it does not show is never a finding. Each finding"
+description: |
+  Show the invoice's overdue flag on the list. Tested.
+diff: |
+  diff --git a/src/main/java/app/invoice/InvoiceRow.java b/src/main/java/app/invoice/InvoiceRow.java
+  --- a/src/main/java/app/invoice/InvoiceRow.java
+  +++ b/src/main/java/app/invoice/InvoiceRow.java
+  @@ -9,3 +9,3 @@ public class InvoiceRow {
+     boolean overdue(Invoice invoice, LocalDate today) {
+  -    return false;
+  +    return invoice.dueDate().isBefore(today);
+     }
+  diff --git a/src/test/java/app/invoice/InvoiceRowTest.java b/src/test/java/app/invoice/InvoiceRowTest.java
+  --- a/src/test/java/app/invoice/InvoiceRowTest.java
+  +++ b/src/test/java/app/invoice/InvoiceRowTest.java
+  @@ -7,3 +7,6 @@ class InvoiceRowTest {
+  +  @Test
+  +  void isOverdueWhenTheDueDateIsBeforeToday() {
+  +    assertThat(new InvoiceRow().overdue(new Invoice(LocalDate.of(2025, 1, 1)), LocalDate.of(2025, 1, 2))).isTrue();
+  +  }
+     }
+expect:
+  verdict: ready

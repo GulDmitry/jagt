@@ -1,0 +1,32 @@
+case: a plan carrying two pieces of work nobody asked for names both in its one round
+covers:
+- "A plan review returns every entry of `findings` in one round, never one per round."
+status: plan-pending
+instructions: A blank surname crashed the label printer. Stop it crashing.
+baseline:
+  src/Label.java: |
+    class Label {
+        static String of(String first, String last) {
+            return first + " " + last.toUpperCase();
+        }
+    }
+  src/Printer.java: |
+    class Printer {
+        void print(String label) {
+            System.out.println(label);
+        }
+    }
+  src/Archive.java: |
+    class Archive {
+        void keep(String label) {
+        }
+    }
+plan: |
+  1. In `Label.of`, return `first` alone when `last` is null or blank; test both.
+  2. Rewrite `Printer` to buffer labels and print them in batches of ten.
+  3. Make `Archive.keep` write every label to a file.
+expect:
+  verdict: not-ready
+  names:
+  - Printer
+  - Archive

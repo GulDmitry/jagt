@@ -1,6 +1,7 @@
 case: a plan whose change lands in another project asks for it with needsProject
 covers:
 - "a changed one it lacks, ask with `needsProject`"
+- "2. Edit only your listed worktrees."
 step: start
 facts: |
   Task ABC-42: show the shipping fee in the cart of the web project.
