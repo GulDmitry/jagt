@@ -141,6 +141,22 @@ class ClustersStandingTest {
   }
 
   @Test
+  @Tag("scenario:refine/a-removal-is-requested")
+  void proposesNothingWhereTheClassHasAnOpenRemovalRequest() {
+    List<ClassedItem> all =
+        List.of(
+            classedItem().withTask("ABC-1").withAt(now - 3 * DAY).build(),
+            classedItem().withTask("ABC-2").withAt(now - 2 * DAY).build(),
+            classedItem().withTask("ABC-3").withAt(now - DAY).build());
+    List<ClassEvent> events =
+        List.of(
+            new ClassEvent(
+                "a", ClassEvent.Kind.REMOVAL, now - 5 * DAY, "https://host.invalid/r/2"));
+
+    assertThat(clusters.past(all, events, 3, 30)).isEmpty();
+  }
+
+  @Test
   void awaitsRemovalRequestOfClassWhoseNewestEventIsRemoval() {
     List<ClassEvent> events =
         List.of(

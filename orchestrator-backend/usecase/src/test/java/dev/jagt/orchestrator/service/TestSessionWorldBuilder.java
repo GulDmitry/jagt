@@ -21,13 +21,14 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.function.UnaryOperator;
 import lombok.With;
 
 @With
-public record TestSessionWorldBuilder(Path root) {
+public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> windowsAs) {
 
   public static TestSessionWorldBuilder sessionWorld() {
-    return new TestSessionWorldBuilder(Path.of("/state"));
+    return new TestSessionWorldBuilder(Path.of("/state"), UnaryOperator.identity());
   }
 
   public Wired build(StateService state, SessionHostModel host) throws IOException {
@@ -35,13 +36,15 @@ public record TestSessionWorldBuilder(Path root) {
     CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
     ConfigService config = configService().withRoot(root).build(host.roles().transcript());
     AgentWindows windows =
-        agentWindows()
-            .build(
-                config,
-                state,
-                host.tasks(),
-                host.screen(),
-                sessionLaunch().build(config, state, host.runtime(), new FakeRungProvisioning()));
+        windowsAs.apply(
+            agentWindows()
+                .build(
+                    config,
+                    state,
+                    host.tasks(),
+                    host.screen(),
+                    sessionLaunch()
+                        .build(config, state, host.runtime(), new FakeRungProvisioning())));
     DraftReads drafts = draftReads().build(config, host.screen(), host.input(), state, roles);
     SessionActivity activity = sessionActivity().build(config, state, roles, windows, drafts);
     FreshStarts starts =
@@ -63,7 +66,8 @@ public record TestSessionWorldBuilder(Path root) {
         nudges,
         sessionScreens().build(state, host.screen(), roles, windows),
         starts,
-        activity);
+        activity,
+        windows);
   }
 
   public record Wired(
@@ -73,5 +77,6 @@ public record TestSessionWorldBuilder(Path root) {
       SessionNudges nudges,
       SessionScreens screens,
       FreshStarts freshStarts,
-      SessionActivity activity) {}
+      SessionActivity activity,
+      AgentWindows windows) {}
 }

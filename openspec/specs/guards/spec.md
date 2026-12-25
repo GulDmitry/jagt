@@ -195,3 +195,11 @@ The agent CLI's driver writes the three into its own sandbox settings (`ClaudeSe
 `no-shared-kill.sh` SHALL refuse a Gradle `--stop` or a `pkill` of java or gradle behind `timeout`, `env`, `VAR=`, `gradle-slot`, `nice` or `sh -c`.
 #### Scenario: A stop behind a wrapper
 - **WHEN** the line is `timeout 60 ./gradlew --stop` or `~/bin/gradle-slot pkill java` **THEN** refused; `~/bin/gradle-slot ./gradlew build` passes
+
+### Requirement: A protected change stops the task once
+A hand-back showing the protected change a task last stopped on, the same path in the same tree, SHALL owe no second stop.
+A change of path or tree, and a path no one could read, SHALL stop it again.
+#### Scenario: A protected change stops the task once
+- **WHEN** a hand-back changes `ci/lint.yml`, the task is stopped and lifted, and the next hand-back shows the same change **THEN** no stop is owed
+- **WHEN** the next hand-back changes the tree again or another protected path **THEN** it stops as `PROTECTED_PATH`
+- **WHEN** the changed paths are unread **THEN** it stops each time
