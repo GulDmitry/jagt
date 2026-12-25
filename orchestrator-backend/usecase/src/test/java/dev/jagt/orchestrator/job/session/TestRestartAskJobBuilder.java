@@ -27,7 +27,8 @@ public record TestRestartAskJobBuilder(Path root) {
         activity,
         presence,
         relay,
-        new AliveStamp(orchestratorPaths().withRoot(root).build().markerPaths(), clock),
+        new AliveStamp(
+            new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths()), clock),
         faults);
   }
 }

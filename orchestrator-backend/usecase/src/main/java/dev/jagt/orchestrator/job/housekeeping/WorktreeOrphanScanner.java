@@ -6,15 +6,12 @@ import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.git.Orphan;
 import dev.jagt.orchestrator.service.git.OrphanScan;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.util.FileSystemUtils;
 
 /**
  * WARNS about worktree directories no task owns: an orphan can hold uncommitted work AND copies of
@@ -26,6 +23,7 @@ import org.springframework.util.FileSystemUtils;
 @Slf4j
 public class WorktreeOrphanScanner implements BackgroundJob {
   private final OrphanScan orphanScan;
+  private final HuskSweep husks;
   private final Notifications notifications;
 
   @Override
@@ -49,7 +47,7 @@ public class WorktreeOrphanScanner implements BackgroundJob {
    */
   @Override
   public void run() {
-    List<Orphan> left = orphanScan.scan().stream().filter(orphan -> !sweep(orphan)).toList();
+    List<Orphan> left = orphanScan.scan().stream().filter(orphan -> !husks.sweep(orphan)).toList();
     if (left.isEmpty()) {
       return;
     }
@@ -68,28 +66,5 @@ public class WorktreeOrphanScanner implements BackgroundJob {
             secrets > 0
                 ? secrets + " copied secret file(s) left on disk — `worktrees` lists them"
                 : "left over from a crashed or abandoned task — `worktrees` lists them"));
-  }
-
-  /**
-   * Deletes a husk: no checkout and no copied secret. A worktree is removed by a forced {@code git
-   * worktree remove}, so whatever lies there later was written by a process still running in it.
-   */
-  private boolean sweep(Orphan orphan) {
-    if (orphan.secretFiles() > 0 || Files.exists(orphan.path().resolve(".git"))) {
-      return false;
-    }
-    try {
-      FileSystemUtils.deleteRecursively(orphan.path());
-      log.atInfo().setMessage("worktree husk deleted").addKeyValue("path", orphan.path()).log();
-      return true;
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("worktree husk delete failed")
-          .addKeyValue("path", orphan.path())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "reported as an orphan instead")
-          .log();
-      return false;
-    }
   }
 }

@@ -88,7 +88,7 @@ An item is kept before its cursor moves; a ledger that cannot be written keeps t
 - **AND** a subject naming `security` or `data` gives the item that kind, any other the kind `other`
 
 #### Scenario: The ledger cannot be kept
-- **WHEN** an item cannot be appended to its class's file **THEN** one WARN names the cause and the run ends
+- **WHEN** an item cannot be appended to its class's file **THEN** the run ends with the job's failure naming the cause
 - **AND** no cursor moves, so the items are read again next tick
 
 ### Requirement: A class past the threshold is a cluster with a home

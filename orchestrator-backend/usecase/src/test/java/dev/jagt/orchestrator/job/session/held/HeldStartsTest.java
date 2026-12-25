@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.session;
+package dev.jagt.orchestrator.job.session.held;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +30,8 @@ class HeldStartsTest {
   private final StartGate gate = mock(StartGate.class);
   private final TaskLauncher launcher = mock(TaskLauncher.class);
   private final FakeJobFaults faults = new FakeJobFaults();
-  private final HeldStarts held = new HeldStarts(starts, gate, launcher, faults);
+  private final HeldStarts held =
+      new HeldStarts(starts, gate, new HeldStartResume(launcher, starts, faults));
   private final PendingStart oldest =
       new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, "waits", null);
   private final PendingStart newest =

@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
 import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
-import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import java.time.Duration;
@@ -17,7 +16,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -27,7 +25,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class MasterReviewJob implements BackgroundJob {
 
   private final StateService stateService;
@@ -101,11 +98,7 @@ public class MasterReviewJob implements BackgroundJob {
 
   private void act(
       String taskId, TaskState task, MasterVerdict written, ConfigFile.ArbiterConfig config) {
-    try {
-      verdicts.act(taskId, task, written, config);
-    } catch (TaskMovedOn _) {
-      log.atDebug().setMessage("verdict skipped").addKeyValue("task", taskId).log();
-    }
+    verdicts.act(taskId, task, written, config);
   }
 
   /**

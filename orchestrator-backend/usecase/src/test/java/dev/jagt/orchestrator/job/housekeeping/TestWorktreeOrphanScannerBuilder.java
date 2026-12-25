@@ -34,6 +34,7 @@ public record TestWorktreeOrphanScannerBuilder(Path repo, List<String> copyGlobs
       StateService state,
       OrchestratorPaths paths,
       Notifications notifications) {
-    return new WorktreeOrphanScanner(new OrphanScan(config, state, paths), notifications);
+    return new WorktreeOrphanScanner(
+        new OrphanScan(config, state, paths), new HuskSweep(), notifications);
   }
 }

@@ -67,8 +67,14 @@ A job failing with one cause run after run logs ERROR once, DEBUG after, and ERR
 - **WHEN** a job fails with the same cause on every tick for over an hour
 - **THEN** the log holds its first ERROR and a repeat ERROR carrying the runs since
 #### Scenario: A job handles a failure itself
-- **WHEN** a job catches a failure or reads a failed answer, reporting it through `JobFaults.faulted(cause)`
+- **WHEN** a job reads a failed answer, or isolates one item's failure through `JobFaults.isolated`, and the run goes on
 - **THEN** the head's jobs chip and `jobs` name that job with its run's first cause, until its next run begins
+#### Scenario: A task moved on while a job read it
+- **WHEN** a job meets a task removed or moved on since it read it
+- **THEN** the run ends with one INFO line `job dropped`, no ERROR, no failure; the next run reads the task as it is
+#### Scenario: A job cannot write its own file
+- **WHEN** a job's stamp file cannot be written
+- **THEN** the run fails with that cause, once ERROR by the runner, and the job shows failed until a run writes it
 ### Requirement: A restart keeps the run before
 `logback-spring.xml` SHALL drop Boot's rolling appender; `surface/ui/log/LogFileRoll` SHALL roll the file into `.1` before it opens
 and keep the `.1` it replaces as a dated archive for 14 days.

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
 import dev.jagt.orchestrator.adapter.assistant.reach.ClaudeMcpReach;
 import dev.jagt.orchestrator.adapter.assistant.reach.LocalModelReach;
 import dev.jagt.orchestrator.adapter.assistant.reach.McpConfigReach;
+import dev.jagt.orchestrator.adapter.assistant.reach.ServedModels;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.LocalModelProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
@@ -40,8 +41,7 @@ final class FaultAssistantReachModel {
             new OpenCodeProperties("", DEAD_ENDPOINT, "qwen", Map.of(), ""),
             LocalModelProperties.off(),
             reach,
-            HttpClient.newHttpClient(),
-            new MockEnvironment()),
+            new ServedModels(HttpClient.newHttpClient(), new MockEnvironment())),
         mcp);
   }
 }

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.refine;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -77,11 +77,11 @@ class RefineJobTest {
 
   @Test
   @Tag("scenario:refine/the-ledger-cannot-be-kept")
-  void endsTheRunWithoutFailingWhereTheLedgerCannotBeKept() {
+  void endsTheRunWithTheLedgersFailureWhereTheLedgerCannotBeKept() {
     when(settings.load()).thenReturn(Settings.defaults(true));
     when(run.collect(any(), any()))
         .thenThrow(new ClassLedgerFailed(Path.of("classes"), new RuntimeException("full")));
 
-    assertThatCode(job::run).doesNotThrowAnyException();
+    assertThatThrownBy(job::run).isInstanceOf(ClassLedgerFailed.class);
   }
 }

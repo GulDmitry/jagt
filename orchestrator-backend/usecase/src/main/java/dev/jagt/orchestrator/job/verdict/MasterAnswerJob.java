@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
@@ -134,10 +133,6 @@ public class MasterAnswerJob implements BackgroundJob {
         .log();
     String question = Objects.requireNonNull(task.standing().message());
     Optional<String> read = answers.standing(task);
-    try {
-      asker.ask(new MasterAsker.Ask(taskId, task, question, config, stuck, read));
-    } catch (TaskMovedOn _) {
-      log.atDebug().setMessage("answer skipped").addKeyValue("task", taskId).log();
-    }
+    asker.ask(new MasterAsker.Ask(taskId, task, question, config, stuck, read));
   }
 }
