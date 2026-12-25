@@ -1,17 +1,21 @@
 package dev.jagt.orchestrator.command.stats;
 
+import static dev.jagt.orchestrator.command.master.TestMovedByTaskBuilder.doneAfterMoveTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop.Trigger;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class DeliveryRendererTest {
@@ -72,5 +76,44 @@ class DeliveryRendererTest {
         .contains("approved at first review: unknown")
         .contains("attempts reaching merge: unknown")
         .contains("stops by reason: none");
+  }
+
+  @Test
+  @Tag("scenario:refine/stats-groups-master-verdicts-by-version")
+  void countsEachVersionsVerdictsApartAndUnstampedRowsUnderTheirOwnName() {
+    FinishedTask.Stamp first = new FinishedTask.Stamp(Map.of("master", "aaaaaaaaaaaa"), "opus");
+    FinishedTask.Stamp second = new FinishedTask.Stamp(Map.of("master", "bbbbbbbbbbbb"), null);
+    TaskState deployed = doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build();
+    TaskState reverted = doneAfterMoveTo(TaskStatus.REVERTED, ActionOrigin.BOARD).build();
+    when(finished.all())
+        .thenReturn(
+            List.of(
+                FinishedTask.of("ABC-1", deployed, 1L, "ready").withStamp(first),
+                FinishedTask.of("ABC-2", reverted, 1L, "ready").withStamp(first),
+                FinishedTask.of("ABC-3", deployed, 1L, "not ready").withStamp(second),
+                FinishedTask.of("ABC-4", deployed, 1L, "ready")));
+
+    assertThat(renderer.render())
+        .contains(
+            "master brief aaaaaaaaaaaa, model opus: 2 judged, 2 passed, 1 passed then reverted,"
+                + " 0 failed then deployed")
+        .contains(
+            "master brief bbbbbbbbbbbb, model inherited: 1 judged, 0 passed, 0 passed then"
+                + " reverted, 1 failed then deployed")
+        .contains("unstamped: 1 judged, 1 passed, 0 passed then reverted, 0 failed then deployed");
+  }
+
+  @Test
+  @Tag("scenario:refine/stats-groups-master-verdicts-by-version")
+  void listsNoVersionWhereNoFinishedTaskWasJudged() {
+    when(finished.all())
+        .thenReturn(
+            List.of(
+                FinishedTask.of(
+                    "ABC-1",
+                    doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build(),
+                    1L)));
+
+    assertThat(renderer.render()).doesNotContain("by version");
   }
 }

@@ -32,14 +32,20 @@ public record FinishedTask(
     @JsonUnwrapped Course course,
     // The session logs the agent spend was read from; the copies under the archive where it keeps
     // them.
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> transcripts) {
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> transcripts,
+    @JsonUnwrapped Stamp stamp) {
 
   public FinishedTask {
     transcripts = transcripts == null ? List.of() : List.copyOf(transcripts);
+    stamp = stamp == null ? Stamp.none() : stamp;
   }
 
   public FinishedTask withTranscripts(List<String> archived) {
-    return new FinishedTask(identity, finishedAt, spend, course, archived);
+    return new FinishedTask(identity, finishedAt, spend, course, archived, stamp);
+  }
+
+  public FinishedTask withStamp(Stamp stamped) {
+    return new FinishedTask(identity, finishedAt, spend, course, transcripts, stamped);
   }
 
   public static FinishedTask of(String id, TaskState task, long finishedAt) {
@@ -73,7 +79,8 @@ public record FinishedTask(
             masterVerdict,
             task.work().session().rung(),
             task.standing().stopTally()),
-        List.copyOf(task.gate().agentSpendOrNone().marks().keySet()));
+        List.copyOf(task.gate().agentSpendOrNone().marks().keySet()),
+        Stamp.none());
   }
 
   private static @Nullable TokenUsage countedOrNull(TokenUsage usage) {
@@ -213,6 +220,41 @@ public record FinishedTask(
       stops = stops == null ? Map.of() : Map.copyOf(stops);
       refusals = refusals == null ? Map.of() : Map.copyOf(refusals);
       waits = waits == null ? List.of() : List.copyOf(waits);
+    }
+  }
+
+  /**
+   * The versions a task ran under when `done` retired it: the digest of each role's brief in force,
+   * by role id, and the Master's model, null where it inherits the CLI's. A row written before
+   * stamps reads as none.
+   */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Stamp(Map<String, String> briefs, @Nullable String masterModel) {
+
+    public Stamp {
+      briefs = briefs == null ? Map.of() : Map.copyOf(briefs);
+    }
+
+    public static Stamp none() {
+      return new Stamp(Map.of(), null);
+    }
+
+    /** The digest of a role's brief, blank where none was stamped. */
+    public String brief(String role) {
+      return briefs.getOrDefault(role, "");
+    }
+
+    /** What the Master judged under, as one phrase; `unstamped` for a row with no stamp. */
+    @JsonIgnore
+    public String judgedUnder() {
+      if (briefs.isEmpty() && masterModel == null) {
+        return "unstamped";
+      }
+      return "master brief %s, model %s"
+          .formatted(
+              brief("master").isEmpty() ? "unknown" : brief("master"),
+              masterModel == null ? "inherited" : masterModel);
     }
   }
 }

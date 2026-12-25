@@ -20,6 +20,7 @@ public class DoneCapability implements TaskCapability {
   private final FinishedTasks finished;
   private final FinishedArtifacts artifacts;
   private final ArchivedTaskFolder folders;
+  private final BriefStamps stamps;
 
   @Override
   public TaskAction action() {
@@ -29,7 +30,7 @@ public class DoneCapability implements TaskCapability {
   @Override
   public Outcome run(String taskId) {
     // Before retirement: it drops the state entry, and the record is built from it.
-    Optional<FinishedTask> composed = finished.compose(taskId);
+    Optional<FinishedTask> composed = finished.compose(taskId).map(stamps::stamp);
     Optional<Kept> kept = composed.flatMap(artifacts::keep);
     composed.ifPresent(record -> finished.append(kept.map(Kept::record).orElse(record)));
     Optional<Path> snapshot = kept.map(Kept::snapshot);

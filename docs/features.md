@@ -97,6 +97,7 @@
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
 - **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
+- **Version stamp** — A finished task names its briefs' digests and the Master's model. [spec](../openspec/specs/refine/spec.md)
 - **Protected paths** — A session never edits a path in its project's `protectedPaths`; a hand-back that changed one stops the task.
   Key: `projects.<p>.protectedPaths`, empty by default.
   [spec](../openspec/specs/guards/spec.md#requirement-a-projects-protected-paths-are-refused-to-its-sessions)
