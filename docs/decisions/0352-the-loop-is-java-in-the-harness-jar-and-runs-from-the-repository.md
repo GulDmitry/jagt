@@ -18,14 +18,14 @@ Accepted 2026-12-25, decided by the owner.
 
 ## Decision
 
-- **The loop is Java in the harness jar**, package `harness.loop.run`: ports for processes, time and the terminal, fakes in the tests.
+- **The loop is Java in the harness jar**, package `harness.loop.run`: ports for processes, time and the terminal (the clock is built once, in `LoopPorts`), fakes in the tests.
   It calls the verdict classes directly, never through a subprocess.
 - **A launcher in the repository execs a per-loop snapshot of the built jar**: a build never changes a running loop; nothing is copied home.
 - **One loop serves several projects by a profile**, a properties file; relative paths are relative to `root`, which is relative
   to the profile's folder. Keys: `root`, `state` (default: a git-ignored folder in the project), `budget` (a command that exits
   with the budget codes, a script or a jar verb; `{jar}` is the snapshot), `cli` (the agent CLI's driver, `claude` today),
   `prompt` (the files holding the prompt sections), `scripts` (the files whose jar verbs the snapshot must serve; a missing verb
-  refuses the start); optional commands `watchdog` (run beside the sessions), `gate` (run at the end on commits not yet gated), `stop`.
+  refuses the start); optional commands `watchdog` (run beside the sessions), `gate` (run at the end on commits not yet gated), `stop`, `close` (closes a Done task).
 - **The profile is two files**: a tracked base holding no machine path (a test pins it) and a git-ignored overlay beside it,
   `<name>.local.properties`, for machine values. The overlay's keys override the base's; the loader reads both.
   The launcher takes `--profile <file>` for another project's profile; this project's profile is the default.
