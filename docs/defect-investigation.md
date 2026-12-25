@@ -15,6 +15,10 @@ analysis before its fix, and the guard refuses a start without the line.
 A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <name>`) and
 `Principle:` (a decision, a `P<n>` of its register, or `new <proposal>`, which the owner decides first).
 Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
+Every started feature, enhancement or bug also holds `Failures` in its description, before its code
+([0351](decisions/0351-a-task-writes-its-failure-cases-before-its-code.md)).
+The walk reads the `Defect-family` share of the batch: over 20 % it names the top hotspot and its register proposal, and wave 1
+holds no feature or enhancement but the structural task ([0350](decisions/0350-a-defect-share-over-a-fifth-puts-the-structural-task-first.md)).
 Guards refuse a task started, and a fix committed without `Class`, `Uncaught` or `Prevents`.
 A task that needs a new pattern, decision or term is not built: it stops, and the owner decides first.
 A user's task session holds the same as lines of its `plan.md`: the spec requirement, and for a bug the module, the kind and whether the fix
@@ -26,6 +30,7 @@ stays in today's architecture, from the project's own specs and docs where it ha
 | `Kind` | the [`ARCHITECTURE.md`](../ARCHITECTURE.md#the-kinds) kind and sphere the task sits in |
 | `Holds` | `today's architecture (<the existing mechanism it extends>)`; nothing else lets the task be built |
 | `Terms` | the [glossary](rules/glossary.md) terms its text names, or `none`; never a new one |
+| `Failures` | feature, enhancement, bug: `WHEN <case> THEN <outcome> (openspec/specs/<capability>/spec.md#<Requirement>)`, one or more joined by `;`, written before the code |
 | `Broken` | `spec gap: <requirement>` or `against spec: <requirement>`: the [spec](../openspec/specs/README.md) requirement the new rule belongs under, or the one the code broke |
 | `Written` | the introducing sha |
 | `Uncaught` | the missing layer, then why: `<layer> — <why>`, the layer one of the six below |
@@ -50,6 +55,7 @@ Spec: <openspec/specs/<capability>/spec.md#<Requirement title> | docs/decisions/
 Kind: <kind>, <sphere>
 Holds: today's architecture (<the existing mechanism it extends>)
 Terms: <glossary terms | none>
+Failures: <WHEN <case> THEN <outcome> (openspec/specs/<capability>/spec.md#<Requirement>); ...>
 Broken: <spec gap | against spec>: openspec/specs/<capability>/spec.md#<Requirement title>
 Written: <sha>
 Uncaught: <layer> — <why>
