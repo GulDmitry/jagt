@@ -779,6 +779,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       jobs.runNow("breakable");
       page.waitForCondition(() -> !jobs.summary(getBreakable().nowMillis()).failing().isEmpty());
+      page.waitForCondition(() ->
+          Objects.requireNonNull(jobs.summary(getBreakable().nowMillis()).nextRunAt())
+              > getBreakable().nowMillis());
       long now = getBreakable().nowMillis();
       long nextRunAt = Objects.requireNonNull(jobs.summary(now).nextRunAt());
       getPages().setClockTime(nextRunAt - Duration.ofMinutes(11).toMillis());
