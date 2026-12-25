@@ -10,8 +10,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.TaskLauncher;
-import dev.jagt.orchestrator.service.launch.PendingStarts;
 import dev.jagt.orchestrator.service.launch.StartGate;
+import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;

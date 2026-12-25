@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,6 +17,7 @@ class StartEnvironmentTest {
   @TempDir private Path dir;
 
   @Test
+  @Tag("scenario:runtime/a-command-runs-in-a-worktree")
   void childSeesItsWorkingDirectoryAsPwd() throws IOException {
     ProcessBuilder builder =
         StartEnvironment.defaults().withWorkingDir(dir).builder(List.of("printenv", "PWD"));
@@ -57,6 +59,7 @@ class StartEnvironmentTest {
   }
 
   @Test
+  @Tag("scenario:runtime/a-start-drops-and-adds-variables")
   void childSeesTheVariableTheStartAddsAfterDroppingItsName() throws IOException {
     ProcessBuilder builder =
         StartEnvironment.defaults()

@@ -163,7 +163,9 @@ class VerifyJobTest {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     Probe rejected =
         Probe.specified(Probe.Kind.COMMAND, List.of("npm", "ci"), 0)
-            .probed(false, "exit 1\nnpm error 403 Forbidden");
+            .probed(
+                false,
+                "exit 1\nnpm error 403 Forbidden - GET https://registry.example.invalid/pkg");
     when(verification.failures(any(), any())).thenReturn(List.of());
     when(verification.probed(eq("ABC-1"), any(), any())).thenReturn(List.of(rejected));
 

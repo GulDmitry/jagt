@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.service.TestAgentSessionsBuilder.agentSessio
 import static dev.jagt.orchestrator.service.TestAgentWindowsBuilder.agentWindows;
 import static dev.jagt.orchestrator.service.TestCarriedBlockBuilder.carriedBlock;
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
+import static dev.jagt.orchestrator.service.TestContextAdditionsBuilder.contextAdditions;
 import static dev.jagt.orchestrator.service.TestDraftReadsBuilder.draftReads;
 import static dev.jagt.orchestrator.service.TestFreshStartsBuilder.freshStarts;
 import static dev.jagt.orchestrator.service.TestRelayDeliveryBuilder.relayDelivery;
@@ -55,13 +56,9 @@ public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> win
     FreshStarts starts =
         freshStarts().build(windows, drafts, state, roles, carried, config, new FakeClock());
     SessionNudges nudges = sessionNudges().build(state, windows, activity, drafts, starts);
+    RelayDelivery delivery = relayDelivery().build(windows, activity, drafts, starts, nudges);
     SessionRelay relay =
-        sessionRelay()
-            .build(
-                state,
-                windows,
-                starts,
-                relayDelivery().build(windows, activity, drafts, starts, nudges));
+        sessionRelay().build(state, starts, delivery, contextAdditions().build(windows, delivery));
     SessionKeyboard keyboard =
         sessionKeyboard().build(host.input(), host.runtime(), roles, windows, drafts);
     return new Wired(
