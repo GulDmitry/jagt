@@ -20,6 +20,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
 3. Before touching a test file, load the unit-testing skill your setup provides, if any; before a comment, the commenting skill.
 4. As AGENTS.md says in "Read before you plan or change" and "Tests": a behaviour change carries its spec delta, a fixed bug
    its regression test and every trailer `FixedBugCommits` asks for ([`defect-investigation`](../../docs/defect-investigation.md)).
+   You land outside `ship`, so no `SpecFold` archives your change: `openspec archive <change> --yes` in the same commit,
+   and the specs it grows stay inside their page budgets.
 5. The inner loop is `./gradlew -q testsFor --paths=<a,b>` from `orchestrator-backend` on the files you changed, paths relative to the repository root (no `--paths`: the branch):
    run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red; the same call
    prints the exit and the red's summary (`grep -m30 -E 'error:|FAILED|Exception|expected' <log>`), and you fix every
