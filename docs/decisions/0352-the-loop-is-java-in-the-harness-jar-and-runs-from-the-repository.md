@@ -18,9 +18,8 @@ Accepted 2026-12-25, decided by the owner.
 
 ## Decision
 
-- **The loop is Java in the harness jar**, package `harness.loop.run`: ports for processes, time and the terminal,
-  fakes in the tests; the clock is built once, in `LoopPorts`.
-  It calls the verdict classes directly, never through a subprocess.
+- **The loop is Java in the harness jar**, package `harness.loop.run`: ports for processes, time and the terminal, fakes in
+  the tests, the clock built once in `LoopPorts`; it calls the verdict classes directly, never through a subprocess.
 - **A launcher in the repository execs a per-loop snapshot of the built jar**: a build never changes a running loop; nothing is copied home.
 - **jagt's own loop is configured by a profile**, a properties file in `harness/profiles`; relative paths are relative to `root`,
   which is relative to the profile's folder. Keys: `root`, `state` (default: a git-ignored folder in the project), `budget` (a command that exits
@@ -43,8 +42,7 @@ Accepted 2026-12-25, decided by the owner.
 ## Rejected
 
 - A fix per defect in the script: the next trap breaks the one before, and no gate sees it.
-- A supervisor in shell: the same signal defects.
-- A restart by `exec` inside one JVM: `kill -9` ends the JVM that would restart itself.
+- A supervisor in shell (the same signal defects), or a restart by `exec` inside one JVM (`kill -9` ends it too).
 
 ## Reopen when
 
