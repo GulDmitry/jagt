@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.journal.PressLog.Interaction;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +26,7 @@ class PressLogTest {
 
   @TempDir private Path dir;
 
+  @Tag("scenario:config-keys/an-unset-interaction-log-still-records")
   @Test
   void writesOneLinePerPress() throws IOException {
     Path file = dir.resolve("records/interactions.jsonl");
@@ -36,7 +39,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, null, null, null));
 
     presses.record(
         List.of(
@@ -65,7 +68,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     presses.record(List.of(new Interaction(NOW, "action:deploy", "APPROVED")), NOW);
 
@@ -93,7 +96,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     assertThatThrownBy(() ->
             presses.record(
@@ -116,7 +119,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     assertThatThrownBy(
             () -> presses.record(Collections.nCopies(51, new Interaction(NOW, "flag", null)), NOW))
@@ -134,7 +137,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     presses.record(Collections.nCopies(50, new Interaction(NOW, "flag", null)), NOW);
 
@@ -152,7 +155,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     presses.record(List.of(new Interaction(NOW - 24L * 60 * 60 * 1000, "flag", null)), NOW);
 
@@ -171,7 +174,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            false);
+            new RunProperties(null, false, null, null));
 
     presses.record(List.of(new Interaction(NOW, "action:ship", null)), NOW);
 
@@ -189,7 +192,7 @@ class PressLogTest {
                         .withData(dir.toString()),
                     FakeHost.machine())
                 .recordPaths(),
-            true);
+            new RunProperties(null, true, null, null));
 
     assertThatThrownBy(() ->
             presses.record(java.util.Arrays.asList(new Interaction(NOW, "flag", null), null), NOW))

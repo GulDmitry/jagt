@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -20,7 +21,10 @@ class StartupValidationTest {
   @Test
   void startsWhenEveryPartAnswersThatItIsThere() {
     assertThatCode(
-            new StartupValidation(List.of(List::of, List::of), new FakeReach(), true)
+            new StartupValidation(
+                    List.of(List::of, List::of),
+                    new FakeReach(),
+                    new LaunchProperties(null, null, true, null))
                 ::refuseToRunWithoutWhatItNeeds)
         .doesNotThrowAnyException();
   }
@@ -36,7 +40,7 @@ class StartupValidationTest {
                         new Problem("orchestrator.projects", "config.json defines no projects"),
                         new Problem("orchestrator.kitty-command", "kitty is not on PATH"))),
             new FakeReach(),
-            true);
+            new LaunchProperties(null, null, true, null));
 
     assertThatThrownBy(validation::refuseToRunWithoutWhatItNeeds)
         .isInstanceOf(Misconfigured.class)
@@ -54,7 +58,7 @@ class StartupValidationTest {
               throw new PortFailure("no such directory");
             }),
             new FakeReach(),
-            true);
+            new LaunchProperties(null, null, true, null));
 
     assertThatThrownBy(validation::refuseToRunWithoutWhatItNeeds)
         .isInstanceOf(Misconfigured.class)
@@ -68,7 +72,7 @@ class StartupValidationTest {
         new StartupValidation(
             List.of(() -> List.of(new Problem("orchestrator.tmux.command", "tmux is not on PATH"))),
             new FakeReach(),
-            false);
+            new LaunchProperties(null, null, false, null));
 
     assertThatCode(validation::refuseToRunWithoutWhatItNeeds).doesNotThrowAnyException();
   }
@@ -91,7 +95,7 @@ class StartupValidationTest {
                   }
                 }),
             new FakeReach(),
-            false);
+            new LaunchProperties(null, null, false, null));
 
     assertThatThrownBy(validation::refuseToRunWithoutWhatItNeeds).isInstanceOf(Misconfigured.class);
   }
@@ -103,7 +107,8 @@ class StartupValidationTest {
     when(check.marks()).thenReturn(List.of(lost));
     ReachLedger reach = new ReachLedger();
 
-    new StartupValidation(List.of(check), reach, true).refuseToRunWithoutWhatItNeeds();
+    new StartupValidation(List.of(check), reach, new LaunchProperties(null, null, true, null))
+        .refuseToRunWithoutWhatItNeeds();
 
     assertThat(reach.standing()).containsExactly(lost);
   }
@@ -115,7 +120,8 @@ class StartupValidationTest {
     when(check.marks()).thenReturn(List.of(lost)).thenReturn(List.of());
     ReachLedger reach = new ReachLedger();
 
-    new StartupValidation(List.of(check), reach, true).refuseToRunWithoutWhatItNeeds();
+    new StartupValidation(List.of(check), reach, new LaunchProperties(null, null, true, null))
+        .refuseToRunWithoutWhatItNeeds();
 
     assertThat(reach.standing()).isEmpty();
   }

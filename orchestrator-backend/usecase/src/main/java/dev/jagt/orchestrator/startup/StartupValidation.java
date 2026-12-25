@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.startup;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -8,7 +9,6 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -26,14 +26,13 @@ public class StartupValidation {
   private final List<StartupCheck> checks;
   private final Reach reach;
 
-  @Value("${orchestrator.startup-checks:true}")
-  private final boolean machineChecked;
+  private final LaunchProperties launch;
 
   @EventListener(ApplicationStartedEvent.class)
   public void refuseToRunWithoutWhatItNeeds() {
     List<Problem> problems =
         checks.stream()
-            .filter(check -> machineChecked || !check.machine())
+            .filter(check -> !Boolean.FALSE.equals(launch.startupChecks()) || !check.machine())
             .flatMap(check -> problemsOf(check).stream())
             .toList();
     if (!problems.isEmpty()) {

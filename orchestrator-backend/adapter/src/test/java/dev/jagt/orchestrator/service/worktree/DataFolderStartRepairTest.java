@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -54,7 +55,7 @@ class DataFolderStartRepairTest {
                 .withData(root.resolve("vault").toString()),
             FakeHost.machine());
 
-    new DataFolderStart(paths, runner, "").prepare();
+    new DataFolderStart(paths, runner, new LaunchProperties(null, null, null, null)).prepare();
 
     assertThat(root.resolve("vault/projects/demo/.git")).isDirectory();
     assertThat(runner.run(worktree, TIMEOUT, List.of("git", "status")).exitCode()).isZero();

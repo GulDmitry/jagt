@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.SeamChoices;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -8,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,13 +24,10 @@ public class PlatformCheck implements StartupCheck {
   private final String osName;
   private final String terminal;
 
-  public PlatformCheck(
-      OrchestratorProperties properties,
-      HostMachine host,
-      @Value("${orchestrator.terminal:kitty}") String terminal) {
+  public PlatformCheck(OrchestratorProperties properties, HostMachine host, SeamChoices seams) {
     this.properties = properties;
     this.osName = host.osName();
-    this.terminal = terminal;
+    terminal = seams.terminal() == null ? "kitty" : seams.terminal();
   }
 
   @Override

@@ -73,3 +73,6 @@ A default stays with the class reading the key.
 #### Scenario: A replay without a recording is refused
 - **WHEN** the agent CLI is `replay` and `replay.file` is unset
 - **THEN** the backend refuses to start, naming `orchestrator.replay.file`
+#### Scenario: An unset interaction log still records
+- **WHEN** `interactionLog` is unset and the board reports a press
+- **THEN** the press is written to the interaction log
