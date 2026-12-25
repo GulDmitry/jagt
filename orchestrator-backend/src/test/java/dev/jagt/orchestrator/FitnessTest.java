@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
@@ -133,5 +134,99 @@ class FitnessTest {
     assertThat(report.failure())
         .hasValueSatisfying(
             failure -> assertThat(failure).contains("timing-in-tests", "WaitsTest.java"));
+  }
+
+  @Test
+  @Tag("scenario:engineering/a-jqwik-property-takes-the-jqwik-tag")
+  void propertyTaggedWithJupiterTagFailsNamingItsFile(@TempDir Path root) throws IOException {
+    String row =
+        Files.readAllLines(Path.of("../fitness.yml")).stream()
+            .filter(line -> line.contains("jupiter-tag-on-jqwik-test:"))
+            .findFirst()
+            .orElseThrow()
+            .strip();
+    Path source = root.resolve("backend/src/test/java/p/CardProperties.java");
+    Files.createDirectories(source.getParent());
+    Files.writeString(
+        source,
+        """
+        import net.jqwik.api.Property;
+        import org.junit.jupiter.api.Tag;
+        class CardProperties {
+          @%s
+          @Tag("slow")
+          void growsNever() {}
+        }
+        """
+            .formatted("Property"));
+    Path config = root.resolve("fitness.yml");
+    Files.writeString(
+        config,
+        """
+        schema: 1
+        project: { root: backend, basePackage: p, sourceSets: all }
+        technical: { maintainability: { testability: { %s } } }
+        """
+            .formatted(row));
+
+    var loaded = Evaluation.load(config);
+    var tagRow = loaded.config().functions().getFirst();
+    var report = new Report(tagRow, loaded.measure(tagRow));
+
+    assertThat(report.failure())
+        .hasValueSatisfying(failure ->
+            assertThat(failure).contains("jupiter-tag-on-jqwik-test", "CardProperties.java"));
+  }
+
+  @Test
+  @Tag("scenario:engineering/a-jqwik-property-takes-the-jqwik-tag")
+  void jqwikTagOnPropertyAndJupiterTagOnTestPass(@TempDir Path root) throws IOException {
+    String row =
+        Files.readAllLines(Path.of("../fitness.yml")).stream()
+            .filter(line -> line.contains("jupiter-tag-on-jqwik-test:"))
+            .findFirst()
+            .orElseThrow()
+            .strip();
+    Path property = root.resolve("backend/src/test/java/p/CardProperties.java");
+    Path unit = root.resolve("backend/src/test/java/p/CardTest.java");
+    Files.createDirectories(property.getParent());
+    Files.writeString(
+        property,
+        """
+        import net.jqwik.api.Property;
+        import net.jqwik.api.Tag;
+        class CardProperties {
+          @%s
+          @Tag("slow")
+          void growsNever() {}
+        }
+        """
+            .formatted("Property"));
+    Files.writeString(
+        unit,
+        """
+        import org.junit.jupiter.api.Tag;
+        import org.junit.jupiter.api.Test;
+        class CardTest {
+          @Test
+          @Tag("slow")
+          void grows() {}
+        }
+        """);
+    Path config = root.resolve("fitness.yml");
+    Files.writeString(
+        config,
+        """
+        schema: 1
+        project: { root: backend, basePackage: p, sourceSets: all }
+        technical: { maintainability: { testability: { %s } } }
+        """
+            .formatted(row));
+
+    var loaded = Evaluation.load(config);
+    var tagRow = loaded.config().functions().getFirst();
+    var report = new Report(tagRow, loaded.measure(tagRow));
+
+    assertThat(report.failure()).isEmpty();
   }
 }
