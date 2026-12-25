@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -271,7 +272,8 @@ class FinishedTaskTest {
               new FinishedTask.Spend(0, null, null, null),
               new FinishedTask.Course(
                   List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
-              List.of());
+              List.of(),
+              FinishedTask.Stamp.none());
 
       assertThat(task.tookMillis()).isZero();
     }
@@ -388,14 +390,14 @@ class FinishedTaskTest {
     @Test
     void readsTheCostAsLowerBoundWhenTheOwnReadsHadAnUnpricedCall() {
       var task =
-          new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
-              9L,
-              new FinishedTask.Spend(
-                  0, 1.0, TokenUsage.ofUnpricedCall(10, 0, 10), TokenUsage.ofCall(10, 0, 10, 1.0)),
-              new FinishedTask.Course(
-                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
-              List.of());
+          TestFinishedTaskBuilder.finishedTask()
+              .withSpend(
+                  new FinishedTask.Spend(
+                      0,
+                      1.0,
+                      TokenUsage.ofUnpricedCall(10, 0, 10),
+                      TokenUsage.ofCall(10, 0, 10, 1.0)))
+              .build();
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
     }
@@ -403,14 +405,14 @@ class FinishedTaskTest {
     @Test
     void readsTheCostAsLowerBoundWhenTheAgentSessionHadAnUnpricedCall() {
       var task =
-          new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
-              9L,
-              new FinishedTask.Spend(
-                  0, 1.0, TokenUsage.ofCall(10, 0, 10, 1.0), TokenUsage.ofUnpricedCall(10, 0, 10)),
-              new FinishedTask.Course(
-                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
-              List.of());
+          TestFinishedTaskBuilder.finishedTask()
+              .withSpend(
+                  new FinishedTask.Spend(
+                      0,
+                      1.0,
+                      TokenUsage.ofCall(10, 0, 10, 1.0),
+                      TokenUsage.ofUnpricedCall(10, 0, 10)))
+              .build();
 
       assertThat(task.spend().costIsLowerBound()).isTrue();
     }
@@ -418,14 +420,11 @@ class FinishedTaskTest {
     @Test
     void readsTheCostAsCompleteWhenEveryCallWasPriced() {
       var task =
-          new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
-              9L,
-              new FinishedTask.Spend(
-                  0, 1.0, TokenUsage.ofCall(10, 0, 10, 0.5), TokenUsage.ofCall(10, 0, 10, 0.5)),
-              new FinishedTask.Course(
-                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
-              List.of());
+          TestFinishedTaskBuilder.finishedTask()
+              .withSpend(
+                  new FinishedTask.Spend(
+                      0, 1.0, TokenUsage.ofCall(10, 0, 10, 0.5), TokenUsage.ofCall(10, 0, 10, 0.5)))
+              .build();
 
       assertThat(task.spend().costIsLowerBound()).isFalse();
     }
@@ -433,13 +432,10 @@ class FinishedTaskTest {
     @Test
     void readsNoCostAsNoBoundWhateverTheUnpricedCalls() {
       var task =
-          new FinishedTask(
-              new FinishedTask.Identity("ABC-1", null, null, List.of(), null, null),
-              9L,
-              new FinishedTask.Spend(0, null, TokenUsage.ofUnpricedCall(10, 0, 10), null),
-              new FinishedTask.Course(
-                  List.of(), 0, null, Map.of(), List.of(), null, null, Map.of()),
-              List.of());
+          TestFinishedTaskBuilder.finishedTask()
+              .withSpend(
+                  new FinishedTask.Spend(0, null, TokenUsage.ofUnpricedCall(10, 0, 10), null))
+              .build();
 
       assertThat(task.spend().costIsLowerBound()).isFalse();
     }
@@ -492,6 +488,43 @@ class FinishedTaskTest {
 
       assertThat(task.identity().type()).isNull();
       assertThat(task.course().startRung()).isNull();
+    }
+
+    @Test
+    @Tag("scenario:refine/a-finished-task-names-its-briefs")
+    void writesTheBriefDigestsAndTheMasterModelIntoTheRowAndReadsThemBack() {
+      FinishedTask stamped =
+          TestFinishedTaskBuilder.finishedTask()
+              .build()
+              .withStamp(new FinishedTask.Stamp(Map.of("master", "3f2a9c1b0d4e"), "opus"));
+      JsonMapper mapper = new JsonMapper();
+
+      String row = mapper.writeValueAsString(stamped);
+      FinishedTask read = mapper.readValue(row, FinishedTask.class);
+
+      assertThat(row)
+          .contains("\"briefs\":{\"master\":\"3f2a9c1b0d4e\"}", "\"masterModel\":\"opus\"");
+      assertThat(read.stamp()).isEqualTo(stamped.stamp());
+    }
+
+    @Test
+    @Tag("scenario:refine/a-finished-task-names-its-briefs")
+    void readsAnOldRowWithoutStampAsUnstamped() {
+      String oldRow =
+          "{\"id\":\"ABC-1\",\"projects\":[\"sc\"],\"finishedAt\":9,\"tokens\":0,"
+              + "\"history\":[],\"rounds\":0}";
+
+      FinishedTask task = new JsonMapper().readValue(oldRow, FinishedTask.class);
+
+      assertThat(task.stamp().judgedUnder()).isEqualTo("unstamped");
+    }
+
+    @Test
+    @Tag("scenario:refine/a-finished-task-names-its-briefs")
+    void namesTheMasterBriefAndModelItJudgedUnder() {
+      FinishedTask.Stamp inherited = new FinishedTask.Stamp(Map.of("master", "3f2a9c1b0d4e"), null);
+
+      assertThat(inherited.judgedUnder()).isEqualTo("master brief 3f2a9c1b0d4e, model inherited");
     }
   }
 }

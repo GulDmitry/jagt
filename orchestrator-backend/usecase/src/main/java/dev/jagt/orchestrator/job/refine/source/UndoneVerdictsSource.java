@@ -37,9 +37,18 @@ class UndoneVerdictsSource implements RefineSource {
   }
 
   private static Optional<String> subject(FinishedTask task) {
+    return said(task).map(verdict -> verdict + version(task));
+  }
+
+  private static Optional<String> said(FinishedTask task) {
     if (task.passedThenReverted()) {
       return Optional.of("passed then reverted");
     }
     return task.failedThenDeployed() ? Optional.of("failed then deployed") : Optional.empty();
+  }
+
+  private static String version(FinishedTask task) {
+    String digest = task.stamp().brief("master");
+    return digest.isEmpty() ? "" : " (master brief " + digest + ")";
   }
 }

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -61,5 +62,22 @@ class UndoneVerdictsSourceTest {
                     "ready")));
 
     assertThat(source.since(10)).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:refine/a-disagreement-names-the-brief-it-ran-under")
+  void namesTheMasterBriefTheVerdictWasGivenUnderWhereTheRowIsStamped() {
+    FinishedTask stamped =
+        FinishedTask.of(
+                "ABC-1",
+                doneAfterMoveTo(TaskStatus.REVERTED, ActionOrigin.BOARD).build(),
+                10L,
+                "ready")
+            .withStamp(new FinishedTask.Stamp(Map.of("master", "3f2a9c1b0d4e"), null));
+    when(finished.all()).thenReturn(List.of(stamped));
+
+    assertThat(source.since(0))
+        .extracting(RefineItem::subject)
+        .containsExactly("passed then reverted (master brief 3f2a9c1b0d4e)");
   }
 }

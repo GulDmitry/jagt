@@ -105,4 +105,16 @@ class PlanScopeTest {
 
     assertThat(scope.of(task)).contains("- src/F29.java\nand 3 more\n").doesNotContain("F30");
   }
+
+  @Test
+  @Tag("scenario:review/a-changed-file-the-plan-does-not-list")
+  void countsNoRestWhereExactlyThirtyFilesAreUnlisted() {
+    when(facts.paths(task))
+        .thenReturn(
+            Optional.of(IntStream.range(0, 30).mapToObj(n -> "src/F" + n + ".java").toList()));
+    when(facts.plan(task)).thenReturn("## Files\n- docs/a.md\n");
+    when(facts.notes(task)).thenReturn("");
+
+    assertThat(scope.of(task)).contains("- src/F29.java\n</plan_scope>").doesNotContain("more");
+  }
 }
