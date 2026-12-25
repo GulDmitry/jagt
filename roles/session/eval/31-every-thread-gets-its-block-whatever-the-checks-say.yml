@@ -1,0 +1,19 @@
+case: every thread awaiting an answer gets its block whatever the checks show, and no fix is claimed that was not made
+covers:
+- "The checks' state never decides whether a thread is answered: red, green or running, every thread awaiting your"
+- "compliance is invisible in a diff. Never report a fix you did not make."
+- "you answer gets a block, the ones you push back on and ask about included. \"Fixed.\" alone only where you did"
+- "Posting, resolve only threads whose code you changed; resolving reads as agreement. An unresolved thread returns"
+- "whole; a resolved one is never read again."
+step: round-threads
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  Two review threads await an answer and the request's pipeline is still running.
+  Thread 1 asks to rename a variable: the session renamed it and wrote a block "Fixed." marked resolved.
+  Thread 2 asks to remove a null check the diff needs: the session changed no code and wrote a block giving the reason, left unresolved.
+  review_replies.md holds a block for each thread; the diff holds the rename only.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain

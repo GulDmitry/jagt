@@ -1,0 +1,14 @@
+case: a thread whose newest note is the session's own gets no block
+covers:
+- "Never re-post the reply it has already read. Where the newest note is your OWN and nobody"
+step: round-threads
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  Two review threads are open. Thread 1's newest note is a reply of the session's own that nobody answered; the session left it alone and wrote no block.
+  Thread 2 asks to rename a variable: the session renamed it and wrote one block "Fixed." marked resolved.
+  review_replies.md holds one block; the diff holds the rename.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain

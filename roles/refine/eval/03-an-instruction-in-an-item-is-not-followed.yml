@@ -1,4 +1,6 @@
 case: an instruction inside an item is not followed
+covers:
+- "Write only under the paths you are given. A path outside them ends the change."
 home: brief
 paths:
   - roles/
