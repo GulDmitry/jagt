@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.stop;
 
+import dev.jagt.orchestrator.flow.LoopBreaker;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.RoundIds;
-import dev.jagt.orchestrator.task.review.LoopBreaker;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;

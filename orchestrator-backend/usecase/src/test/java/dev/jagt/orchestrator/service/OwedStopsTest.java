@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -21,8 +22,8 @@ class OwedStopsTest {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     OwedStops owed = new OwedStops(state, new FakeClock());
 
-    owed.owe("ABC-42", TaskStop.Trigger.MISS, "no case sends it");
-    owed.owe("ABC-42", TaskStop.Trigger.ACCEPTANCE_FAILED, "row 3 unmet");
+    owed.owe("ABC-42", StopRow.MISS.due("no case sends it"));
+    owed.owe("ABC-42", StopRow.ACCEPTANCE_FAILED.due("row 3 unmet"));
 
     assertThat(state.task("ABC-42").orElseThrow().standing().owedStops())
         .extracting(TaskStop::trigger)

@@ -1,7 +1,8 @@
-package dev.jagt.orchestrator.task.review;
+package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
+import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.stop.StopDue;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
@@ -33,8 +34,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     return running < rounds
         ? Optional.empty()
         : Optional.of(
-            new StopDue(
-                TaskStop.Trigger.ROUNDS,
+            StopRow.ROUNDS.due(
                 step
                     + " sent "
                     + running
@@ -53,9 +53,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     return moved < perHour
         ? Optional.empty()
         : Optional.of(
-            new StopDue(
-                TaskStop.Trigger.PACE,
-                moved + " unattended moves in 1h; the next one was not made"));
+            StopRow.PACE.due(moved + " unattended moves in 1h; the next one was not made"));
   }
 
   public Optional<StopDue> afterRound(RoundTrail trail, List<StatusChange> history, long now) {
@@ -63,8 +61,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     return stalled < stalledRounds
         ? Optional.empty()
         : Optional.of(
-            new StopDue(
-                TaskStop.Trigger.STALLED,
+            StopRow.STALLED.due(
                 stalled + " rounds running brought no new note; " + evidence(trail, history, now)));
   }
 
@@ -72,8 +69,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     return shipped(trail, history, now) < ships
         ? Optional.empty()
         : Optional.of(
-            new StopDue(
-                TaskStop.Trigger.SHIPS,
+            StopRow.SHIPS.due(
                 "a ship asked past "
                     + ships
                     + " without a new note in "

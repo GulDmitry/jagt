@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.role.MasterPhase;
+import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
 import java.util.Optional;
@@ -9,13 +10,45 @@ import java.util.Optional;
  * One step's row: how long a beat may stay silent, the retries, then the restarts a missed beat
  * earns before its named stop, and the reads a red result is given before it lands. A step with no
  * stop waits on a missed beat; its ending is a stop, or a move handing the task on. A stop of any
- * trigger is built here and nowhere else.
+ * trigger is built here and nowhere else; the stops no step in flight ends on are {@link StopRow}s.
  */
 public record StepPolicy(
     ProgressStep step, Duration deadline, int retries, int restarts, int redReads) {
 
+  /**
+   * The stops no beat of a step ends on: a loop guard, a usage limit, a stop a rule owes the task.
+   * A row is named as its trigger, and no class but this one names that trigger to build a stop.
+   */
+  public enum StopRow {
+    STALLED,
+    SHIPS,
+    ROUNDS,
+    PACE,
+    USAGE_LIMIT,
+    MISS,
+    ACCEPTANCE_UNREAD,
+    ACCEPTANCE_FAILED,
+    BUDGET,
+    FRESH_STARTS,
+    WAIT,
+    NOT_REPRODUCIBLE,
+    PROTECTED_PATH;
+
+    public TaskStop.Trigger trigger() {
+      return TaskStop.Trigger.valueOf(name());
+    }
+
+    public StopDue due(String evidence) {
+      return new StopDue(trigger(), evidence);
+    }
+  }
+
   public static TaskStop stop(TaskStop.Trigger trigger, long at, String evidence) {
     return new TaskStop(trigger, at, evidence);
+  }
+
+  public static TaskStop stop(StopDue due, long at) {
+    return stop(due.trigger(), at, due.evidence());
   }
 
   static StepPolicy of(ProgressStep step, Budgets budgets) {

@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.job.reconcile.usage;
 
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Clock;
@@ -29,7 +29,7 @@ public class BudgetEffect {
     properties
         .perTask()
         .breach(spent.total(), spent.costUsd(), tookSoFar(task.standing().history()))
-        .ifPresent(evidence -> stops.stop(taskId, TaskStop.Trigger.BUDGET, evidence));
+        .ifPresent(evidence -> stops.stop(taskId, StopRow.BUDGET.due(evidence)));
   }
 
   private Duration tookSoFar(List<StatusChange> history) {

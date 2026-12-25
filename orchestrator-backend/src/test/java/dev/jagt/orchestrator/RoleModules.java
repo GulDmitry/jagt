@@ -79,7 +79,7 @@ public final class RoleModules {
               "task.turn.ActionOrigin",
               "task.turn.Step",
               "task.usage.AssistantCallKind",
-              "task.review.LoopBreaker",
+              "flow.LoopBreaker",
               "service.OriginContext",
               "config.role.CaseBook",
               "startup.role.CaseCheck",

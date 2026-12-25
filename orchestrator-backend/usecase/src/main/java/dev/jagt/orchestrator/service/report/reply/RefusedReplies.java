@@ -2,12 +2,12 @@ package dev.jagt.orchestrator.service.report.reply;
 
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.config.role.brief.SessionCases;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.TurnDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Map;
@@ -61,8 +61,7 @@ public class RefusedReplies {
         .owed()
         .owe(
             taskId,
-            TaskStop.Trigger.MISS,
-            "no case of " + turn.step() + " takes " + got + ", only " + expected);
+            StopRow.MISS.due("no case of " + turn.step() + " takes " + got + ", only " + expected));
   }
 
   private static int refusalsIn(Turn turn) {

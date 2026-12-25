@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
 import java.time.Duration;
@@ -87,8 +87,8 @@ class FreshStartBudget {
         .log();
     owed.owe(
         taskId,
-        TaskStop.Trigger.FRESH_STARTS,
-        count + " sessions started fresh for the context limit, the cap is " + cap);
+        StopRow.FRESH_STARTS.due(
+            count + " sessions started fresh for the context limit, the cap is " + cap));
     return Verdict.CAPPED;
   }
 }
