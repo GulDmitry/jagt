@@ -33,7 +33,7 @@ Accepted 2026-12-23. Proposal 9 of the whole-project review (JAGT-850), register
   - property `phase-is-a-function-of-signs` under the model checker: one sequence of signs gives one phase under
     any interleaving of stale signs, and across a restart.
   - row `phase-literals-outside-liveness`: a scan of `SessionPhase.<VALUE>` in main outside `flow/session`, a
-    ratchet at today's count falling to 0; a reader asks a predicate of `Liveness`.
+    ratchet at 0 since 2026-12-25; the chart's edges come from `SessionPhase.after`.
   - row `liveness-readers`: a main class outside `flow/session` and the drivers that reads a screen, a transcript
     or a window and names a phase; a ratchet at today's count falling to 0.
 - The session region of the chart and its signs keep their stored form; no `state.json` field moves.
