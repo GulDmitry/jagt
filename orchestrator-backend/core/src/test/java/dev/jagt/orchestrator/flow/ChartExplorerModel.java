@@ -31,10 +31,6 @@ final class ChartExplorerModel {
     this.surroundings = new ChartSurroundingsModel(chart);
   }
 
-  Set<String> fired() {
-    return walk().fired();
-  }
-
   Walk walk() {
     return walkFrom(starts(), _ -> true);
   }

@@ -28,25 +28,23 @@ class ReconcilerProperties {
 
   private static final Set<TaskStatus> P4 = EnumSet.of(TaskStatus.VERIFYING, TaskStatus.SHIPPING);
 
+  private static final ReconcilerModel MODEL = new ReconcilerModel(CHART, ACTS);
+  private static final ReconcilerRunModel RUN = MODEL.explore();
+
   @Example
   void everyStateOfTwoReposKeepsSafetyAndTheFaultTableAndReachesItsGoal() {
-    ReconcilerModel model = new ReconcilerModel(CHART, ACTS);
-    ReconcilerRunModel run = model.explore();
-
     assertSoftly(soft -> {
-      soft.assertThat(run.violations()).isEmpty();
-      soft.assertThat(model.stalls(run, P4)).isEmpty();
-      soft.assertThat(run.offTable()).isEmpty();
-      soft.assertThat(run.states()).isEqualTo(11_728);
+      soft.assertThat(RUN.violations()).isEmpty();
+      soft.assertThat(MODEL.stalls(RUN, P4)).isEmpty();
+      soft.assertThat(RUN.offTable()).isEmpty();
+      soft.assertThat(RUN.states()).isEqualTo(11_728);
       soft.assertThat(ReconcilerBoundsModel.bound()).isEqualTo(13);
     });
   }
 
   @Example
   void deployRedTwiceIsConflictAndNoReachedWorldStopsUnreadOnRedDeploy() {
-    ReconcilerRunModel run = new ReconcilerModel(CHART, ACTS).explore();
-
-    Set<ReconcilerWorldModel> reached = run.reached().keySet();
+    Set<ReconcilerWorldModel> reached = RUN.reached().keySet();
     Predicate<ReconcilerWorldModel> deployedAfterRed =
         world ->
             world.status() == TaskStatus.DEPLOYED
