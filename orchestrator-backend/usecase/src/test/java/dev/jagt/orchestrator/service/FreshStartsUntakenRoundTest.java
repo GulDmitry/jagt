@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.ShipReadiness;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
+import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.session.OfferedModels;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
 import dev.jagt.orchestrator.task.TaskStateBuilder;

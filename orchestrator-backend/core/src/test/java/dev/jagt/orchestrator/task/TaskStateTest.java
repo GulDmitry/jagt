@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.task;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.instruction.Instruction;
+import dev.jagt.orchestrator.task.instruction.Instruction.Placement;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -69,6 +71,21 @@ class TaskStateTest {
     assertThat(read.gate().probes()).hasSize(1);
     assertThat(read.gate().refusals()).containsEntry(RefusalKind.GIT_STATE, 1);
     assertThat(read.standing().history()).hasSize(1);
+  }
+
+  @Test
+  void readsBackTheInstructionsTheSessionStillOwes() {
+    JsonMapper mapper = new JsonMapper();
+    TaskState written =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .build()
+            .withInstructions(i -> i.added("Build the export.", Placement.STANDING, 1_000));
+
+    TaskState read = mapper.readValue(mapper.writeValueAsString(written), TaskState.class);
+
+    assertThat(read.instructions().standing())
+        .extracting(Instruction::text)
+        .containsExactly("Build the export.");
   }
 
   @Test

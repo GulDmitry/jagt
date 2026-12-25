@@ -98,6 +98,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | guards | `orchestrator-backend/guard/src/main/java/dev/jagt/orchestrator/guard/write/*` |
 | infra-wait | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/*` |
 | infra-wait | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/stop/*` |
+| instruction-ledger | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/instruction/*` |
+| instruction-ledger | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/relay/*` |
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/role/*` |
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/session/*` |
 | judgement-resilience | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/read/*` |
@@ -149,6 +151,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | review | `orchestrator-backend/fitness/gradle-plugin/src/main/java/fitness/gradle/bind/*` |
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/*` |
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/review/*` |
+| review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/round/*` |
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/change/*` |
 | review-actors | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/review/*` |
 | review-actors | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |

@@ -3,10 +3,12 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.instruction.Instruction.Placement;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.GitTrust;
@@ -38,7 +40,7 @@ public class TaskProvisioning {
   private final ConfigService configService;
   private final StateService stateService;
   private final NewTaskWorktrees worktrees;
-  private final AgentSessions agentSessions;
+  private final InstructedStarts starts;
   private final Clock clock;
 
   /** The git remote a project's branches are shared through. */
@@ -167,19 +169,29 @@ public class TaskProvisioning {
             .gate(gate -> gate.gitTrust(trust))
             .build();
     TaskReducer reducer = stateService.reducer();
+    String opening = Blank.toNull(request.instructions());
+    TaskState instructed =
+        opening == null
+            ? born
+            : reducer
+                .books()
+                .instructions()
+                .added(born, opening, Placement.STANDING, clock.millis());
     stateService.putTask(
         request.taskId(),
         reducer
             .gates()
             .planAsked(
-                plansFirst(request, config, born) ? reducer.gates().autoplanned(born) : born,
+                plansFirst(request, config, born)
+                    ? reducer.gates().autoplanned(instructed)
+                    : instructed,
                 AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
 
   private String started(
       String taskId, String alias, Path folder, LaunchMode launch, String created, String result) {
     try {
-      agentSessions.startAgent(taskId, alias, folder, launch);
+      starts.start(taskId, alias, folder, launch);
     } catch (IllegalStateException
         | IllegalArgumentException
         | UncheckedIOException

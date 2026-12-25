@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.surface.mcp.ToolHandler;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;

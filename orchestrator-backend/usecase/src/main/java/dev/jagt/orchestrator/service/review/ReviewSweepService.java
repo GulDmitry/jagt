@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.service.RoundOutcome;
-import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.round.RoundOutcome;
+import dev.jagt.orchestrator.service.round.RoundReading;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;

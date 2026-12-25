@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -30,7 +31,8 @@ class TaskProvisioningApprovedDesignTest {
   void setUp() {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
     provisioning =
-        new TaskProvisioning(config, state, worktrees, mock(AgentSessions.class), new FakeClock());
+        new TaskProvisioning(
+            config, state, worktrees, mock(InstructedStarts.class), new FakeClock());
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()

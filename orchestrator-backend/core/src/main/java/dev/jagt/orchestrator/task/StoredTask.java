@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.task;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.StoredChecks;
+import dev.jagt.orchestrator.task.instruction.Instruction;
+import dev.jagt.orchestrator.task.instruction.Instructions;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Round;
@@ -20,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 record StoredTask(
-    @JsonUnwrapped Placement placement,
+    @JsonUnwrapped Plain plain,
     @JsonUnwrapped Standing.Stored standing,
     @JsonUnwrapped Ticket ticket,
     @JsonUnwrapped Round round,
@@ -32,17 +34,20 @@ record StoredTask(
   TaskState read() {
     TaskStop legacyStop = unmigrated.loop() == null ? null : unmigrated.loop().stop();
     return new TaskState(
-        placement.repos() == null ? List.of() : placement.repos(),
+        plain.repos() == null ? List.of() : plain.repos(),
         standing.read(),
         ticket,
         round.migrated(unmigrated.loop() == null ? null : unmigrated.loop().asTrail()),
         checks.read(unmigrated.pipelineUnread()),
         gate,
-        work.read(unmigrated.silentSince(), legacyStop));
+        work.read(unmigrated.silentSince(), legacyStop),
+        plain.instructions() == null
+            ? Instructions.none()
+            : new Instructions(plain.instructions()));
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record Placement(@Nullable List<TaskRepo> repos) {}
+  record Plain(@Nullable List<TaskRepo> repos, @Nullable List<Instruction> instructions) {}
 
   /**
    * What only a file written before the current shape holds, each read once and rewritten where it

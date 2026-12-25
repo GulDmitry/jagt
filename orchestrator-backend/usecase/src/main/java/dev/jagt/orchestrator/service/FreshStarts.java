@@ -1,9 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.service.worktree.FileIo;
+import dev.jagt.orchestrator.service.relay.InstructionWriter;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
@@ -27,7 +26,7 @@ public class FreshStarts {
   private final AgentWindows windows;
   private final HumanInWindow human;
   private final StateService stateService;
-  private final CarriedBlock carried;
+  private final InstructionWriter instructions;
   private final FreshStartBudget budget;
 
   private static final String HUMAN_IN_WINDOW =
@@ -56,7 +55,7 @@ public class FreshStarts {
   }
 
   /** An unanswered question of the agent: a fresh window would close it. */
-  boolean questionOpen(String taskId) {
+  public boolean questionOpen(String taskId) {
     return human.questionOpen(taskId);
   }
 
@@ -152,7 +151,7 @@ public class FreshStarts {
    * False where the budget withholds the start, the instructions staying written, or where the
    * memory has no room for one more session: the start then waits for it.
    */
-  boolean startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
+  public boolean startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
     Optional<String> shortage = budget.shortage(taskId);
     if (shortage.isPresent()) {
       waits(taskId, task.ticket().alias(), cause, at, shortage.get());
@@ -167,12 +166,7 @@ public class FreshStarts {
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("cause", cause)
         .log();
-    Path contextFile =
-        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
-    synchronized (windows.contextLock(taskId)) {
-      FileIo.read(contextFile)
-          .ifPresent(held -> FileIo.write(contextFile, carried.after(held, task)));
-    }
+    instructions.renderCarried(taskId);
     windows.openTab(
         taskId,
         taskId,
@@ -180,6 +174,7 @@ public class FreshStarts {
         Path.of(task.placement().worktreePath()),
         LaunchMode.WORK,
         at);
+    instructions.told(taskId);
     return true;
   }
 

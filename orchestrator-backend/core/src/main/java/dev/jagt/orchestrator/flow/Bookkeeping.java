@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.task.instruction.Instruction;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.plan.Probe;
@@ -73,4 +74,11 @@ public sealed interface Bookkeeping extends TaskMove {
 
   /** When the round was last polled. */
   record PolledAt(long at) implements Bookkeeping {}
+
+  /** An instruction given to the session, written {@code at}. */
+  record InstructionAdded(String text, Instruction.Placement placement, long at)
+      implements Bookkeeping {}
+
+  /** The session was told, {@code at}, to read what was written. */
+  record InstructionsRead(long at) implements Bookkeeping {}
 }

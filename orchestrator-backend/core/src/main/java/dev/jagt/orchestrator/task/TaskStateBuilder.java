@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.task;
 
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.Checks.ChecksBuilder;
+import dev.jagt.orchestrator.task.instruction.Instructions;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.plan.Holds.HoldsBuilder;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -27,6 +28,7 @@ public final class TaskStateBuilder {
   private final ChecksBuilder checks;
   private final HoldsBuilder gate;
   private final WorkBuilder work;
+  private Instructions instructions = Instructions.none();
 
   private TaskStateBuilder(
       List<TaskRepo> repos,
@@ -54,6 +56,7 @@ public final class TaskStateBuilder {
         state.checks().toBuilder(),
         state.gate().toBuilder(),
         state.work().toBuilder());
+    instructions = state.instructions();
   }
 
   public static TaskStateBuilder of(
@@ -112,6 +115,7 @@ public final class TaskStateBuilder {
         round.build(),
         checks.build(),
         gate.build(),
-        work.build());
+        work.build(),
+        instructions);
   }
 }

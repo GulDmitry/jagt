@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.Checks;
+import dev.jagt.orchestrator.task.instruction.Instructions;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -33,10 +34,12 @@ public record TaskState(
     @JsonUnwrapped Round round,
     @JsonUnwrapped Checks checks,
     @JsonUnwrapped Holds gate,
-    @JsonUnwrapped Work work) {
+    @JsonUnwrapped Work work,
+    @JsonUnwrapped Instructions instructions) {
 
   public TaskState {
     repos = repos == null ? List.of() : List.copyOf(repos);
+    instructions = instructions == null ? Instructions.none() : instructions;
   }
 
   /**
@@ -76,49 +79,56 @@ public record TaskState(
     Standing changed = change.apply(standing);
     return changed.equals(standing)
         ? this
-        : new TaskState(repos, changed, ticket, round, checks, gate, work);
+        : new TaskState(repos, changed, ticket, round, checks, gate, work, instructions);
   }
 
   public TaskState withTicket(UnaryOperator<Ticket> change) {
     Ticket changed = change.apply(ticket);
     return changed.equals(ticket)
         ? this
-        : new TaskState(repos, standing, changed, round, checks, gate, work);
+        : new TaskState(repos, standing, changed, round, checks, gate, work, instructions);
   }
 
   public TaskState withRepos(UnaryOperator<Repos> change) {
     List<TaskRepo> changed = change.apply(placement()).all();
     return changed.equals(repos)
         ? this
-        : new TaskState(changed, standing, ticket, round, checks, gate, work);
+        : new TaskState(changed, standing, ticket, round, checks, gate, work, instructions);
   }
 
   public TaskState withRound(UnaryOperator<Round> change) {
     Round changed = change.apply(round);
     return changed.equals(round)
         ? this
-        : new TaskState(repos, standing, ticket, changed, checks, gate, work);
+        : new TaskState(repos, standing, ticket, changed, checks, gate, work, instructions);
   }
 
   public TaskState withChecks(UnaryOperator<Checks> change) {
     Checks changed = change.apply(checks);
     return changed.equals(checks)
         ? this
-        : new TaskState(repos, standing, ticket, round, changed, gate, work);
+        : new TaskState(repos, standing, ticket, round, changed, gate, work, instructions);
   }
 
   public TaskState withGate(UnaryOperator<Holds> change) {
     Holds changed = change.apply(gate);
     return changed.equals(gate)
         ? this
-        : new TaskState(repos, standing, ticket, round, checks, changed, work);
+        : new TaskState(repos, standing, ticket, round, checks, changed, work, instructions);
   }
 
   public TaskState withWork(UnaryOperator<Work> change) {
     Work changed = change.apply(work);
     return changed.equals(work)
         ? this
-        : new TaskState(repos, standing, ticket, round, checks, gate, changed);
+        : new TaskState(repos, standing, ticket, round, checks, gate, changed, instructions);
+  }
+
+  public TaskState withInstructions(UnaryOperator<Instructions> change) {
+    Instructions changed = change.apply(instructions);
+    return changed.equals(instructions)
+        ? this
+        : new TaskState(repos, standing, ticket, round, checks, gate, work, changed);
   }
 
   public TaskState withRequests(UnaryOperator<Requests> change) {
@@ -126,7 +136,14 @@ public record TaskState(
     return changed.repos().all().equals(repos) && changed.round().equals(round)
         ? this
         : new TaskState(
-            changed.repos().all(), standing, ticket, changed.round(), checks, gate, work);
+            changed.repos().all(),
+            standing,
+            ticket,
+            changed.round(),
+            checks,
+            gate,
+            work,
+            instructions);
   }
 
   /** The stop cleared and the trail counting anew from {@code now}. */

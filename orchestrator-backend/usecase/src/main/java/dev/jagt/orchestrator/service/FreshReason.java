@@ -20,7 +20,7 @@ public enum FreshReason {
     this.freshWhenGone = freshWhenGone;
   }
 
-  String cause() {
+  public String cause() {
     return cause;
   }
 

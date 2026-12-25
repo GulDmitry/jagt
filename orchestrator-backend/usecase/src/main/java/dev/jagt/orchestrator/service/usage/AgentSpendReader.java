@@ -52,6 +52,7 @@ public class AgentSpendReader {
                 (reducer, task) ->
                     reducer
                         .books()
+                        .spend()
                         .spendCounted(task, name, from, advance.usage(), advance.mark())));
   }
 }

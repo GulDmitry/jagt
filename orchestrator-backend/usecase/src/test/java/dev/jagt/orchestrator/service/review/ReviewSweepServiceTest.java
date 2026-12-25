@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.service.RoundOutcome;
-import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.round.RoundOutcome;
+import dev.jagt.orchestrator.service.round.RoundReading;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.RoundIds;

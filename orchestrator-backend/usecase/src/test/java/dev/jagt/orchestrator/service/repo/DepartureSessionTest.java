@@ -6,8 +6,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
-import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import org.junit.jupiter.api.Test;
 
 class DepartureSessionTest {
