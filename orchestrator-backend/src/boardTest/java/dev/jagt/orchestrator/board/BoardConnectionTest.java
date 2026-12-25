@@ -86,7 +86,6 @@ class BoardConnectionTest extends BoardPageContext {
 
     @Test
     void pageThatOutlivedRestartKeepsAnOpenFormUntilItCloses(Page page) {
-      page.clock().install();
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       page.locator("#new-task").click();
@@ -105,8 +104,8 @@ class BoardConnectionTest extends BoardPageContext {
         }
       });
 
-      page.clock().runFor(50_500);
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      getPages().runClockFor(50_500);
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
       page.waitForTimeout(500);
 
       org.assertj.core.api.Assertions.assertThat(loads).isEmpty();
@@ -135,7 +134,6 @@ class BoardConnectionTest extends BoardPageContext {
 
     @Test
     void boardWhosePushConnectionFellSilentSaysItIsStaleAndConnectsAgain(Page page) {
-      page.clock().install();
       page.addInitScript(
           "const listen = EventSource.prototype.addEventListener;"
               + " EventSource.prototype.addEventListener = function (name, handler, options) {"
@@ -146,24 +144,23 @@ class BoardConnectionTest extends BoardPageContext {
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("html")).hasAttribute("data-beaten", "yes");
 
-      page.clock().runFor(50_500);
+      getPages().runClockFor(50_500);
       assertThat(page.locator("#offline")).isVisible();
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
 
       assertThat(page.locator("#offline")).isHidden();
     }
 
     @Test
     void boardWhosePushConnectionNeverAnswersConnectsAgain(Page page) {
-      page.clock().install();
       page.route("**/api/events", _ -> {});
       page.waitForRequest(
           "**/api/events", () -> page.navigate("http://localhost:" + getPort() + "/"));
-      page.clock().runFor(50_500);
+      getPages().runClockFor(50_500);
       assertThat(page.locator("#offline")).isVisible();
       page.unroute("**/api/events");
 
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
 
       assertThat(page.locator("#offline")).isHidden();
     }

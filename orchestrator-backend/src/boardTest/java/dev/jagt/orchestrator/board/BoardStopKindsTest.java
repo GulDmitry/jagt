@@ -43,17 +43,15 @@ class BoardStopKindsTest extends BoardPageContext {
 
   @Test
   void jagtStoppedCardAsksToLiftTheStopWithTheStopMarkAndItsRing() {
+    TaskStop stop =
+        new TaskStop(
+            TaskStop.Trigger.SHIPS, 1_700_000_000_000L, "a ship asked past 3 without a new note");
     getState()
         .putTask(
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.CI_POLLING)
                 .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
-                .work(wb ->
-                    wb.stop(
-                        new TaskStop(
-                            TaskStop.Trigger.SHIPS,
-                            1_700_000_000_000L,
-                            "a ship asked past 3 without a new note")))
+                .work(wb -> wb.stop(stop).master(Master.defaults().withAskedStop(stop.key())))
                 .build());
 
     openLiveBoard();

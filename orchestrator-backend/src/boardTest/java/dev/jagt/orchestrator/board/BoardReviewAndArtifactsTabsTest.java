@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.master.Master;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -208,7 +209,12 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
   void clickingTheMarkOfOneTaskWaitingForItsPlanOpensThePlanInTheArtifactsTab() throws Exception {
     Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-8-alpha"));
     Files.writeString(worktree.resolve("plan.md"), "# The plan\n");
-    getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.PLAN_PENDING).build());
+    getState()
+        .putTask(
+            "ABC-8",
+            alphaTask("ABC-8", TaskStatus.PLAN_PENDING)
+                .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                .build());
     getState().putTask("ABC-9", alphaTask("ABC-9", TaskStatus.REVIEWED).build());
     openBoard();
 
