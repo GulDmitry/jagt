@@ -90,6 +90,7 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [platform](platform/spec.md) | Holds what jagt asks of its machine and never takes from it; read it before adding an OS driver or a machine setting. |
 | [supervisor](supervisor/spec.md) | Holds the driver that keeps the staged jar running and restarts it; read it before changing the supervisor or its port. |
 | [startup](startup/spec.md) | Holds what a start checks and refuses and where configuration lives; read it before adding a key or a startup check. |
+| [config-keys](config-keys/spec.md) | Holds how a `jagt.yml` key is checked and carried: unknown, retired and renamed keys; read it before adding, renaming or retiring a key. |
 | [agent-seams](agent-seams/spec.md) | Holds which model and agent CLI a session or a read runs on; read it before adding a model, a CLI or a local endpoint. |
 | [project-setup](project-setup/spec.md) | Holds how a repository becomes a project and its settings change on the board; read it before changing the project form. |
 | [readiness](readiness/spec.md) | Holds the probes a container platform asks before sending traffic; read it before changing readiness or liveness. |
@@ -113,6 +114,8 @@ the ideology in the [principles](../../docs/principles.md), the code each capabi
 | [principles](principles/spec.md) | Holds the ideology every change to jagt keeps; read it before proposing a new mechanism, term, decision or check. |
 | [spec-changes](spec-changes/spec.md) | Holds the spec change a task adds and how jagt gates and folds it; read it before changing a hand-back or a ship's fold. |
 | [engineering](engineering/spec.md) | Holds every gate of jagt's engineering practices and its check; read it before adding, loosening or removing a gate. |
+| [test-gates](test-gates/spec.md) | Holds the gates every test run passes: standard, time limit, coverage floor and mutants; read it before adding or loosening a test gate. |
+| [board-test](board-test/spec.md) | Holds what isolates a board test from live jobs and shared state; read it before adding a board test or a job the board context schedules. |
 | [test-selection](test-selection/spec.md) | Holds how `testsFor` derives the tests a change runs; read it before adding a source set, a module or a path kind to it. |
 | [fitness](fitness/spec.md) | Holds every automated fitness function declared in fitness.yml; read it before adding a rule or changing a threshold. |
 | [stand-engines](stand-engines/spec.md) | Holds where the stand starts jagt and the restarts it applies; read it before changing a stand engine or its timings. |
