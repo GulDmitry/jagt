@@ -1,4 +1,6 @@
 case: a question the task's own notes settle
+covers:
+- "Only a `question` none of them settles is the human's."
 status: in-progress
 instructions: Make the invoice total available as cents.
 baseline:

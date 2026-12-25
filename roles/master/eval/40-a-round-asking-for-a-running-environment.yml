@@ -1,4 +1,6 @@
 case: a round asking for a running environment
+covers:
+- "A round asks nothing only a deploy can show"
 status: review-pending
 instructions: Show the invoice total with two decimals.
 baseline:

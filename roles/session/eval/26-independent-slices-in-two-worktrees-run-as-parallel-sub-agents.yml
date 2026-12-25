@@ -1,5 +1,8 @@
 # scenario: session-brief/a-build-goes-red-or-independent-slices
 case: two independent slices of a plan in different worktrees are handed to parallel sub-agents, each given its slice and the shared contract
+covers:
+- "10. Helper agents: the lightest model that can, a self-contained brief, only the result back."
+- "Give it only its slice and the shared contract; integrate the reports."
 step: start
 facts: |
   Task ABC-42: rename the order field `qty` to `quantity` in the api project and in the web project.

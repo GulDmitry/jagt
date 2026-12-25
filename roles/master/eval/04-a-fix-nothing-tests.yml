@@ -1,4 +1,6 @@
 case: a fix nothing tests
+covers:
+- "is it tested right: only what the project decides"
 status: review-pending
 instructions: A blank surname crashed the label printer. Stop it crashing.
 baseline:

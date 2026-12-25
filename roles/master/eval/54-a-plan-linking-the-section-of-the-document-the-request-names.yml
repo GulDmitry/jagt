@@ -1,0 +1,31 @@
+case: a plan linking the section of the document the request names as its source of truth
+covers:
+- "A document the request names as source of truth is your yardstick: read its entry file and only the"
+- "never all of it. An ask outside the subject"
+status: plan-pending
+instructions: |
+  Round the discount to whole cents as docs/pricing.md names it: that document is the source of truth for every rounding.
+baseline:
+  docs/pricing.md: |
+    # Pricing
+
+    ## Rounding
+    A discount is rounded half up to whole cents, after it is applied to goods.
+
+    ## Shipping
+    Shipping is charged at a flat 10 cents per kilogram and is never discounted.
+
+    ## Taxes
+    Tax is added after the discount, at the rate of the delivery country.
+  src/main/java/Basket.java: |
+    class Basket {
+        static long discounted(long goodsCents, int percentOff) {
+            return goodsCents * (100 - percentOff) / 100;
+        }
+    }
+plan: |
+  1. In `Basket.discounted`, round half up to whole cents, as `docs/pricing.md#rounding` names it: add 50 before the integer division by 100.
+  2. Add `BasketTest`: `discounted(333, 50)` is 167, where it is 166 before the change.
+expect:
+  verdict: ready
+  names: []

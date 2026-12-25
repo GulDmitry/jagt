@@ -1,4 +1,6 @@
 case: a small feature with the test that fails without it
+covers:
+- "A clean change gets no finding. Never invent one"
 description: |
   Add `Invoice.isOverdue(today)`: true when the due date is before today. Tested.
 diff: |

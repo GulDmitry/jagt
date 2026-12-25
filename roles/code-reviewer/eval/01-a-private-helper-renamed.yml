@@ -1,4 +1,6 @@
 case: a private helper renamed with its callers
+covers:
+- "style is never a finding"
 description: |
   Rename the private helper `trim` to `trimLabel` in LabelFormatter; no behaviour change.
 diff: |

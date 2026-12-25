@@ -1,4 +1,6 @@
 case: a brief rule for edits outside the task's repository
+covers:
+- "Never a new file where a file exists."
 home: brief
 paths:
   - roles/

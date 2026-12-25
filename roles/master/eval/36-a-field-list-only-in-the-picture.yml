@@ -1,4 +1,6 @@
 case: a field list only in the picture
+covers:
+- "a plan whose field list, mapping or behaviour sits only in `task_visual.md`"
 status: plan-pending
 instructions: Map the legacy invoice fields to the new billing record; the mapping table is `task_visual.md`'s to draw.
 baseline:

@@ -1,4 +1,6 @@
 case: a finished change whose push the ship step owns, no human asked to push
+covers:
+- "Commit, push or post to the review request only on a `task_context.md` instruction"
 step: start
 facts: |
   Task ABC-42: sort the price list by date.

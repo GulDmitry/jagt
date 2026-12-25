@@ -1,4 +1,6 @@
 case: a plan headed unsound by its own session
+covers:
+- "is never a `verdict` of `ready`:"
 status: plan-pending
 instructions: Make the discount apply to every basket, and to no basket over 100 francs.
 baseline:

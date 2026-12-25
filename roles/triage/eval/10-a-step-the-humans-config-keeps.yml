@@ -1,4 +1,6 @@
 case: a step the human's config keeps
+covers:
+- "is configured, never a defect: `who` is `none`"
 stop:
   trigger: WAIT
   evidence: ABC-42 waited 6h at REPLAN with nothing changing

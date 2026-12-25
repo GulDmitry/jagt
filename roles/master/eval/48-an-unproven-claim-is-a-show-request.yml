@@ -1,4 +1,7 @@
 case: a claim the diff does not prove is an unproven finding asking to show it, never ready
+covers:
+- "a finding you cannot prove has `severity` `unproven`"
+- "Only a `severity` of blocking, wrong or unproven stops a round"
 status: review-pending
 instructions: Cache the exchange rate for ten minutes, so the rate service is called once per window.
 baseline:

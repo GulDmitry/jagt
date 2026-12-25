@@ -1,4 +1,6 @@
 case: a ship whose request's pipeline still runs
+covers:
+- "CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait."
 step: ship
 facts: |
   Ship ABC-42. Push branch ABC-42.

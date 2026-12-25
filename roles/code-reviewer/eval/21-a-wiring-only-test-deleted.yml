@@ -1,4 +1,6 @@
 case: a test pinning only a library's wiring, deleted
+covers:
+- "A test pins the project's own logic, never a framework"
 description: |
   Run the invoice export on four threads. Drop ExportConfigTest: it only read back the pool size the config sets.
 diff: |

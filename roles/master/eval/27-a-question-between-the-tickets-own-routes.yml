@@ -1,4 +1,6 @@
 case: a question between the ticket's own routes
+covers:
+- "a `verdict` of `question` carries the one `question` the human must decide"
 status: in-progress
 instructions: |
   Make the invoice total available as cents. Route A: add a `total_cents` column through a database migration, which
