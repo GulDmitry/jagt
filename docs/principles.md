@@ -24,6 +24,7 @@ Eight rules of architecture follow it. Each holds on a desktop and on a server, 
 - [Agent-work practices carry their proof](../openspec/specs/principles/spec.md#requirement-agent-work-practices-carry-their-proof)
 - [A configured behaviour is no defect](../openspec/specs/principles/spec.md#requirement-a-configured-behaviour-is-no-defect)
 - [A fact is a typed observation](../openspec/specs/principles/spec.md#requirement-a-fact-is-a-typed-observation)
+- [A port read answers a Reading](../openspec/specs/principles/spec.md#requirement-a-port-read-answers-a-reading)
 
 ## What jagt is and is not
 
