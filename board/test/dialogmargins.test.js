@@ -20,3 +20,24 @@ test("styleBookDrawsTheSettingsDialog whenTheChromeSectionIsWritten", () => {
 
   assert.match(chrome, /id="settings-dialog"/u);
 });
+
+test("styleBookDrawsTheProjectDialog whenTheChromeSectionIsWritten", () => {
+  const chrome = readFileSync(
+    new URL("../styleguide/chromeSection.js", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(chrome, /id="project-dialog"/u);
+});
+
+test("legendDrawsTheWithheldVerbInsideActions whenTheRowIsWritten", () => {
+  const legend = readFileSync(
+    new URL("../ui/legend/card.js", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    legend,
+    /make\("span", "actions", "", make\("button", "withheld"/u,
+  );
+});

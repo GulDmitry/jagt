@@ -82,7 +82,7 @@ const markRows = () => [
   row(
     "withheld",
     span("status", "approved ⊘"),
-    make("button", "withheld", "Ship"),
+    make("span", "actions", "", make("button", "withheld", "Ship")),
   ),
   row("overflow", overflowMark()),
   row(

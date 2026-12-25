@@ -94,5 +94,5 @@ A library is a vendored file the jar serves as published, pinned by `BoardAssets
 - One verb wears one design wherever it is drawn: its class is `verbClass` on a card, `quickClass` on a row. <!-- check: everyVerbWearsOneDesign* -->
 - A file imports five modules at most and holds no mutable module state (`eslint.config.js`). <!-- check: import-x/max-dependencies -->
 - Each holds: every `app.css` class is used and described, every component is drawn (`board/test/stylebook.test.js`);
-  every class is shown in both themes, bar the header, dialog and login ones still owed a frame, and one verb wears
+  every class is shown in both themes, the dialog forms (the new-task, settings and project ones) included, and one verb wears
   one design (`BoardStyleguideTest`). <!-- check: everyClassIsUsed*, everyComponentIsDrawn*, everyStyledClass* -->
