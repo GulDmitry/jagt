@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import lombok.RequiredArgsConstructor;
@@ -101,7 +102,8 @@ class HeadlessReplies {
   }
 
   private static HeadlessReply overBudget(JsonNode envelope, TokenUsage usage, String label) {
-    String cause = "spend ceiling reached: " + envelope.path("errors").path(0).asString("");
+    String cause =
+        AcceptanceVerdict.SPEND_CEILING + ": " + envelope.path("errors").path(0).asString("");
     log.atError()
         .setMessage("assistant call over budget")
         .addKeyValue("ref", label)

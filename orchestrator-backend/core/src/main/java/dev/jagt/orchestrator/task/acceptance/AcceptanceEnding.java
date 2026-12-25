@@ -16,6 +16,7 @@ public enum AcceptanceEnding {
   ESCALATED("disputes again"),
   DROPPED("dropped"),
   FAILED("failed"),
+  OVER_BUDGET("over budget"),
   GONE("gone");
 
   /** The word a human reads in the log for this ending. */
