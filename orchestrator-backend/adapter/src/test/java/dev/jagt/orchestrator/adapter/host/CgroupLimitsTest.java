@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +35,23 @@ class CgroupLimitsTest {
     Files.writeString(root.resolve("memory.current"), "1073741824\n");
 
     assertThat(new CgroupLimits(root).limits().memoryUsedBytes()).contains(1_073_741_824L);
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void countsNoInactivePageCacheAsMemoryInUse(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("memory.current"), "1073741824\n");
+    Files.writeString(root.resolve("memory.stat"), "anon 100\ninactive_file 268435456\nfile 9\n");
+
+    assertThat(new CgroupLimits(root).limits().memoryUsedBytes()).contains(805_306_368L);
+  }
+
+  @Test
+  void countsNoMemoryBelowZeroWhereTheCacheExceedsTheUse(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("memory.current"), "100\n");
+    Files.writeString(root.resolve("memory.stat"), "inactive_file 4096\n");
+
+    assertThat(new CgroupLimits(root).limits().memoryUsedBytes()).contains(0L);
   }
 
   @ParameterizedTest

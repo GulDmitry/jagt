@@ -4,9 +4,11 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +34,10 @@ public class FreshStarts {
   private static final String HUMAN_IN_WINDOW =
       "the human has unsent input or an open exchange in the agent's window";
 
+  private static final String RESTARTED = "the server restarted while the start waited for memory";
+
   private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
+  private final Set<String> readAfterStart = ConcurrentHashMap.newKeySet();
 
   /** What a request to start a fresh session came to. */
   enum Start {
@@ -82,6 +87,7 @@ public class FreshStarts {
   public void startWaitingWhenFree(String taskId) {
     FreshWait wait = freshWaits.get(taskId);
     if (wait == null) {
+      startAgainAfterRestart(taskId);
       return;
     }
     Optional<TaskState> task = stateService.task(taskId);
@@ -110,6 +116,28 @@ public class FreshStarts {
           .log();
       startFresh(taskId, task.get(), wait.cause(), wait.at());
     }
+  }
+
+  /**
+   * A wait ends with the process but its mark stays stored: the first read of a task in this
+   * process starts the session that mark held back, a raised tier lost.
+   */
+  private void startAgainAfterRestart(String taskId) {
+    if (!readAfterStart.add(taskId)) {
+      return;
+    }
+    stateService
+        .task(taskId)
+        .filter(task -> task.work().turnOrNone().mark(Turn.START_WAITS) != null)
+        .ifPresent(task -> {
+          log.atInfo()
+              .setMessage("fresh start proceeds")
+              .addKeyValue("task", taskId)
+              .addKeyValue("alias", task.ticket().alias())
+              .addKeyValue("cause", "the server restarted while the start waited")
+              .log();
+          startFresh(taskId, task, RESTARTED, null);
+        });
   }
 
   private Optional<Boolean> humanHoldsRead(String session, String taskId) {

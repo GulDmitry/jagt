@@ -1,6 +1,9 @@
 package dev.jagt.orchestrator.job.session;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -9,9 +12,11 @@ import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.PendingStarts;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
+import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -24,16 +29,29 @@ class HeldStartsTest {
   private final TaskLauncher launcher = mock(TaskLauncher.class);
   private final HeldStarts held = new HeldStarts(starts, gate, launcher);
   private final PendingStart oldest =
-      new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, "waits");
+      new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, "waits", null);
   private final PendingStart newest =
-      new PendingStart("ABC-43", LaunchRequest.of("ABC-43"), 1L, Placement.PLACED, "waits");
+      new PendingStart("ABC-43", LaunchRequest.of("ABC-43"), 1L, Placement.PLACED, "waits", null);
 
   @Test
   void runsTheOldestWaitingStartOnceTheMemoryHasRoom() {
     when(starts.waiting()).thenReturn(List.of(oldest, newest));
     when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42")).thenReturn(Launched.created("ABC-42", "started"));
 
-    held.runWhenRoom();
+    held.run();
+
+    verify(launcher).resumeStart("ABC-42");
+    verify(starts, never()).failed(any(), anyString());
+  }
+
+  @Test
+  void runsTheWaitingStartOnceRoomFreesAlthoughNoTaskIsLeftOnTheBoard() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42")).thenReturn(Launched.created("ABC-42", "started"));
+
+    held.runOn(Map.of());
 
     verify(launcher).resumeStart("ABC-42");
   }
@@ -43,7 +61,7 @@ class HeldStartsTest {
     when(starts.waiting()).thenReturn(List.of(oldest));
     when(gate.shortage()).thenReturn(Optional.of("waits for memory"));
 
-    held.runWhenRoom();
+    held.run();
 
     verifyNoInteractions(launcher);
   }
@@ -53,8 +71,45 @@ class HeldStartsTest {
     when(starts.waiting()).thenReturn(List.of());
     when(gate.shortage()).thenReturn(Optional.empty());
 
-    held.runWhenRoom();
+    held.run();
 
     verifyNoInteractions(launcher);
+  }
+
+  @Test
+  @Tag("scenario:shutdown/a-held-start-comes-to-nothing")
+  void keepsTheHeldStartTheLateRunRefusedAsInterruptedNamingTheRefusal() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42"))
+        .thenReturn(Launched.refused("error: unknown project shop"));
+
+    held.run();
+
+    verify(starts).failed(oldest, "error: unknown project shop");
+  }
+
+  @Test
+  @Tag("scenario:shutdown/a-held-start-comes-to-nothing")
+  void keepsTheHeldStartTheLateRunFailedAsInterruptedNamingTheCause() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42")).thenThrow(new IllegalArgumentException("unknown project"));
+
+    held.run();
+
+    verify(starts).failed(oldest, "unknown project");
+  }
+
+  @Test
+  void keepsNothingWhereTheLateRunHeldTheStartBackAgain() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42"))
+        .thenReturn(Launched.refused(Launched.Reason.WAITING, "waits for memory"));
+
+    held.run();
+
+    verify(starts, never()).failed(any(), anyString());
   }
 }

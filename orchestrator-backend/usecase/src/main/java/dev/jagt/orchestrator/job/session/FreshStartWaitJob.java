@@ -13,8 +13,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * A fresh session held back for the human's unsent input or open exchange starts once they are seen
- * gone twice running, and a start held for want of memory runs once one more session fits. Each
- * part's window is told which brief is its own, and a part past the context limit starts over.
+ * gone twice running. Each part's window is told which brief is its own, and a part past the
+ * context limit starts over.
  */
 @Service
 @RequiredArgsConstructor
@@ -23,7 +23,6 @@ public class FreshStartWaitJob implements TaskJob {
   private final FreshStarts freshStarts;
   private final PartPointing pointing;
   private final PartRestarts restarts;
-  private final HeldStarts held;
 
   @Override
   public String id() {
@@ -55,7 +54,6 @@ public class FreshStartWaitJob implements TaskJob {
   @Override
   public void run(String taskId, TaskState task) {
     freshStarts.startWaitingWhenFree(taskId);
-    held.runWhenRoom();
     if (!task.gate().parts().isEmpty()) {
       pointing.point(taskId);
       restarts.restartPastLimit(taskId, task);

@@ -24,7 +24,7 @@ class ResumeCommandTest {
   private final TaskLauncher launcher = mock(TaskLauncher.class);
   private final PendingStarts starts = mock(PendingStarts.class);
   private final PendingStart saved =
-      new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, null);
+      new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, null, null);
   private final ResumeCommand command = new ResumeCommand(launcher, starts);
 
   @Nested

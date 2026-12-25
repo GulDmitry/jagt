@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -38,7 +39,13 @@ class AgentWindowsGroupTest {
                 state,
                 host.tasks(),
                 host.screen(),
-                sessionLaunch().build(config, state, host.runtime(), new FakeRungProvisioning()));
+                sessionLaunch()
+                    .build(
+                        config,
+                        state,
+                        host.runtime(),
+                        new FakeRungProvisioning(),
+                        new FakeClock()));
   }
 
   @Test

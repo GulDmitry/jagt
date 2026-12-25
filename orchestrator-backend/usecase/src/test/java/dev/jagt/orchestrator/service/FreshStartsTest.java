@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +33,7 @@ class FreshStartsTest {
 
   @TempDir private Path root;
 
+  private StateService state;
   private SessionRelay relay;
   private FreshStarts freshStarts;
   private final SessionHostModel host = SessionHostModel.claude();
@@ -42,7 +45,7 @@ class FreshStartsTest {
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {
-    StateService state = stateService().withRoot(root).build();
+    state = stateService().withRoot(root).build();
     var wired = sessionWorld().withRoot(root).build(state, host);
     relay = wired.relay();
     freshStarts = wired.freshStarts();
@@ -158,6 +161,34 @@ class FreshStartsTest {
 
     verify(host.tasks())
         .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void startsTheSessionTheMemoryWaitHeldBackBeforeTheServerRestarted() {
+    humanTyping.set(false);
+    state.reduce(
+        "ABC-1",
+        (reducer, task) ->
+            reducer.books().marked(task, Turn.START_WAITS, "waits for memory: 2048 MB"));
+
+    freshStarts.startWaitingWhenFree("ABC-1");
+
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+    assertThat(state.task("ABC-1").orElseThrow().work().turnOrNone().mark(Turn.START_WAITS))
+        .isNull();
+  }
+
+  @Test
+  @Tag("scenario:server-environment/a-start-waits-for-memory")
+  void startsNothingForTheTaskWhereNoMemoryWaitIsStored() {
+    humanTyping.set(false);
+
+    freshStarts.startWaitingWhenFree("ABC-1");
+
+    verify(host.tasks(), never())
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
   }
 
   @Test

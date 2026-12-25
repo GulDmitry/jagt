@@ -20,6 +20,6 @@ public record TestFreshStartBudgetBuilder() {
         clock,
         owedStops().build(state, clock),
         state,
-        new StartGate(_ -> null, config, FakeHost.machine()));
+        new StartGate(_ -> null, config, FakeHost.machine(), clock));
   }
 }

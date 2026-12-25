@@ -29,7 +29,7 @@ class PendingStartChips implements HeaderChips {
                 starts.interrupted().stream()
                     .sorted(Comparator.comparingLong(PendingStart::startedAt))
                     .toList(),
-                start -> start.key() + ": " + instructions(start)),
+                PendingStartChips::interruptedLine),
             chip(
                 "start-waiting",
                 Kind.NOTE,
@@ -51,6 +51,11 @@ class PendingStartChips implements HeaderChips {
 
   private boolean hasTask(String key) {
     return state.tasks().keySet().stream().anyMatch(key::equalsIgnoreCase);
+  }
+
+  private static String interruptedLine(PendingStart start) {
+    String why = start.failedWith() == null ? "" : "failed, " + start.failedWith() + ": ";
+    return start.key() + ": " + why + instructions(start);
   }
 
   private static String instructions(PendingStart start) {

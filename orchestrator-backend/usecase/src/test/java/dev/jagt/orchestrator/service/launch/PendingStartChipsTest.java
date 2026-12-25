@@ -48,6 +48,27 @@ class PendingStartChipsTest {
   }
 
   @Test
+  @Tag("scenario:shutdown/a-held-start-comes-to-nothing")
+  void aHeldStartTheLateRunFailedNamesItsCauseBesideItsInstructions(@TempDir Path root) {
+    var paths = orchestratorPaths().withRoot(root).build();
+    var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
+    starts.waits(
+        "ABC-42",
+        LaunchRequest.of("ABC-42").withNotes("tighten the parser"),
+        Placement.PLACED,
+        "waits for memory");
+    starts.failed(starts.waiting().getFirst(), "unknown project shop");
+    when(state.tasks()).thenReturn(Map.of());
+
+    var chips = new PendingStartChips(starts, state).chips();
+
+    assertThat(chips).hasSize(1);
+    assertThat(chips.getFirst().key()).isEqualTo("start-interrupted");
+    assertThat(chips.getFirst().detail())
+        .isEqualTo("ABC-42: failed, unknown project shop: ABC-42 tighten the parser");
+  }
+
+  @Test
   @Tag("scenario:board-verbs/a-start-held-for-memory")
   void aStartHeldForMemoryIsOneNoteNamingItsReasonAndNotAnInterruptedStart(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();

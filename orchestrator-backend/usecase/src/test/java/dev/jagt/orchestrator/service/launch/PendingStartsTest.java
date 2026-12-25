@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.launch;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.PendingStart;
@@ -11,6 +12,7 @@ import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.assertj.core.groups.Tuple;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -79,6 +81,37 @@ class PendingStartsTest {
     var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
 
     assertThat(starts.interrupted()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:shutdown/a-record-that-cannot-be-read")
+  void anUnreadableFileIsNeverWrittenOverByAnEndedOrBegunStart(@TempDir Path root)
+      throws Exception {
+    var paths = orchestratorPaths().withRoot(root).build();
+    Files.writeString(paths.markerPaths().pendingStarts(), "{not json");
+    var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
+
+    assertThatThrownBy(() -> starts.begin("ABC-43", LaunchRequest.of("ABC-43"), Placement.PLACED))
+        .isInstanceOf(IllegalStateException.class);
+    starts.end("ABC-42");
+
+    assertThat(Files.readString(paths.markerPaths().pendingStarts())).isEqualTo("{not json");
+  }
+
+  @Test
+  @Tag("scenario:shutdown/a-held-start-comes-to-nothing")
+  void aHeldStartTheLateRunFailedStaysAsAnInterruptedOneNamingWhy(@TempDir Path root) {
+    var paths = orchestratorPaths().withRoot(root).build();
+    var starts = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
+    starts.waits("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED, "waits for memory");
+    PendingStart held = starts.waiting().getFirst();
+
+    starts.failed(held, "unknown project shop");
+
+    assertThat(starts.waiting()).isEmpty();
+    assertThat(starts.interrupted())
+        .extracting(PendingStart::key, PendingStart::failedWith)
+        .containsExactly(Tuple.tuple("ABC-42", "unknown project shop"));
   }
 
   @Test
