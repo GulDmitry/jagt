@@ -5,18 +5,18 @@ import java.nio.file.Path;
 
 final class Reached {
 
-  private final Repo repo;
   private final Layout layout;
   private final Selection selection;
   private final Reaches reaches;
   private final TestTasks testTasks;
+  private final TestsNaming naming;
 
-  Reached(Repo repo, Layout layout, Selection selection, Index index) {
-    this.repo = repo;
+  Reached(Layout layout, Selection selection, Index index) {
     this.layout = layout;
     this.selection = selection;
     this.reaches = index.reaches();
     testTasks = index.testTasks();
+    naming = index.naming();
   }
 
   void take(String path) {
@@ -32,7 +32,7 @@ final class Reached {
               selection.tasks()::add, () -> selection.batch().add(at.module() + ":" + at.set()));
     } else if (type.endsWith("Fitness")) {
       selection.tests().add(Selection.FITNESS_TEST);
-    } else if (repo.holds(file, text -> text.contains("import net.jqwik."))) {
+    } else if (naming.isProperty(file)) {
       selection.properties().add(at.module() + ":" + type);
     } else {
       selection.tests().add(at.module() + ":" + type);

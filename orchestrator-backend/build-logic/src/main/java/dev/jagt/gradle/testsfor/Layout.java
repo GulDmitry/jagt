@@ -14,6 +14,10 @@ record Layout(String backend, Modules modules) {
     return modules.units();
   }
 
+  boolean hasPropertyTask(String module) {
+    return modules.withPropertyTask().contains(module);
+  }
+
   List<String> dependents(String module) {
     return modules.dependents(module);
   }

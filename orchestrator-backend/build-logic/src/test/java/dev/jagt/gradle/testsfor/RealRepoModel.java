@@ -84,9 +84,13 @@ final class RealRepoModel {
         continue;
       }
       String text = read(TOP.resolve(file));
-      boolean property = text.contains("import net.jqwik.");
-      if (test.group(2).endsWith("Test") || property) {
-        suites.add(new Suite(file, unitOf(test.group(1)), test.group(2), text, property));
+      String unit = unitOf(test.group(1));
+      Path buildFile =
+          (unit.equals(Layout.ROOT) ? BACKEND : BACKEND.resolve(unit)).resolve("build.gradle");
+      boolean jqwik = text.contains("import net.jqwik.");
+      boolean property = jqwik && read(buildFile).contains("id 'jagt.property-tests'");
+      if (test.group(2).endsWith("Test") || jqwik) {
+        suites.add(new Suite(file, unit, test.group(2), text, property));
       }
     }
     return suites;

@@ -23,7 +23,8 @@ final class TestsNaming {
   }
 
   boolean isProperty(String file) {
-    return repo.holds(file, text -> text.contains("import net.jqwik."));
+    return layout.locate(file).filter(at -> layout.hasPropertyTask(at.module())).isPresent()
+        && repo.holds(file, text -> text.contains("import net.jqwik."));
   }
 
   private List<String> find(String module, String typeRegex) {
