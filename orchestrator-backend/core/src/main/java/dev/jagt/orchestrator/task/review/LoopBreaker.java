@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.task.review;
 
+import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -25,16 +26,15 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
    * A round of {@code step} sent {@code rounds} times running, each answering the one report,
    * within 24h since the lift is the last.
    */
-  public Optional<TaskStop> beforeRound(String step, Turn turn, RoundTrail trail, long now) {
+  public Optional<StopDue> beforeRound(String step, Turn turn, RoundTrail trail, long now) {
     long from = Math.max(trail.since(), now - ROUND_WINDOW.toMillis());
     long running =
         turn.step().equals(step) ? turn.run().stream().filter(at -> at > from).count() : 0;
     return running < rounds
         ? Optional.empty()
         : Optional.of(
-            new TaskStop(
+            new StopDue(
                 TaskStop.Trigger.ROUNDS,
-                now,
                 step
                     + " sent "
                     + running
@@ -44,7 +44,7 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
   }
 
   /** The {@code perHour}th move made unasked within the hour since the lift is the last. */
-  public Optional<TaskStop> beforeMove(List<StatusChange> history, RoundTrail trail, long now) {
+  public Optional<StopDue> beforeMove(List<StatusChange> history, RoundTrail trail, long now) {
     long from = Math.max(trail.since(), now - MOVE_WINDOW.toMillis());
     long moved =
         history.stream()
@@ -53,30 +53,27 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
     return moved < perHour
         ? Optional.empty()
         : Optional.of(
-            new TaskStop(
+            new StopDue(
                 TaskStop.Trigger.PACE,
-                now,
                 moved + " unattended moves in 1h; the next one was not made"));
   }
 
-  public Optional<TaskStop> afterRound(RoundTrail trail, List<StatusChange> history, long now) {
+  public Optional<StopDue> afterRound(RoundTrail trail, List<StatusChange> history, long now) {
     int stalled = stalled(trail.rounds());
     return stalled < stalledRounds
         ? Optional.empty()
         : Optional.of(
-            new TaskStop(
+            new StopDue(
                 TaskStop.Trigger.STALLED,
-                now,
                 stalled + " rounds running brought no new note; " + evidence(trail, history, now)));
   }
 
-  public Optional<TaskStop> beforeShip(RoundTrail trail, List<StatusChange> history, long now) {
+  public Optional<StopDue> beforeShip(RoundTrail trail, List<StatusChange> history, long now) {
     return shipped(trail, history, now) < ships
         ? Optional.empty()
         : Optional.of(
-            new TaskStop(
+            new StopDue(
                 TaskStop.Trigger.SHIPS,
-                now,
                 "a ship asked past "
                     + ships
                     + " without a new note in "

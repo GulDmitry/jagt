@@ -64,7 +64,7 @@ class StopWritersFitnessTest {
         """
         class LoopBreaker {
           Object stalled() {
-            return new TaskStop(TaskStop.Trigger.STALLED, now, "same");
+            return new StopDue(TaskStop.Trigger.STALLED, "same");
           }
         }
         """);
@@ -77,6 +77,48 @@ class StopWritersFitnessTest {
     assertThat(items)
         .noneMatch(item -> item.startsWith("STALLED:"))
         .contains("SHIPS: its row names LoopBreaker, which does not build it");
+  }
+
+  @Test
+  @Tag("scenario:infra-wait/a-stop-with-no-writer")
+  void namesClassBuildingTaskStopOutsideStepPolicy(@TempDir Path backend) throws IOException {
+    Path usecase = Files.createDirectories(backend.resolve("usecase/src/main/java/job"));
+    Files.writeString(
+        usecase.resolve("Eager.java"),
+        """
+        class Eager {
+          Object stalled() {
+            return new TaskStop(TaskStop.Trigger.STALLED, now, "same");
+          }
+        }
+        """);
+
+    List<String> items =
+        new StopWritersFitness()
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .items();
+
+    assertThat(items).contains("Eager builds a TaskStop outside StepPolicy");
+  }
+
+  @Test
+  @Tag("scenario:infra-wait/a-stop-with-no-writer")
+  void namesNoClassBuildingTaskStopInStepPolicyOrTheRecordItself(@TempDir Path backend)
+      throws IOException {
+    Path flow = Files.createDirectories(backend.resolve("core/src/main/java/flow"));
+    Files.writeString(
+        flow.resolve("StepPolicy.java"),
+        "class StepPolicy { Object stop() { return new TaskStop(trigger, at, evidence); } }");
+    Files.writeString(
+        flow.resolve("TaskStop.java"),
+        "record TaskStop() { TaskStop with() { return new TaskStop(trigger, at, evidence); } }");
+
+    List<String> items =
+        new StopWritersFitness()
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .items();
+
+    assertThat(items).noneMatch(item -> item.contains("builds a TaskStop"));
   }
 
   @Test

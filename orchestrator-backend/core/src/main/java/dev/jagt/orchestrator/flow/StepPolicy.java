@@ -8,9 +8,15 @@ import java.util.Optional;
 /**
  * One step's row: how long a beat may stay silent, the retries, then the restarts a missed beat
  * earns before its named stop, and the reads a red result is given before it lands. A step with no
- * stop waits on a missed beat; its ending is a stop, or a move handing the task on.
+ * stop waits on a missed beat; its ending is a stop, or a move handing the task on. A stop of any
+ * trigger is built here and nowhere else.
  */
-record StepPolicy(ProgressStep step, Duration deadline, int retries, int restarts, int redReads) {
+public record StepPolicy(
+    ProgressStep step, Duration deadline, int retries, int restarts, int redReads) {
+
+  public static TaskStop stop(TaskStop.Trigger trigger, long at, String evidence) {
+    return new TaskStop(trigger, at, evidence);
+  }
 
   static StepPolicy of(ProgressStep step, Budgets budgets) {
     Duration deadline = budgets.deadline(step);
@@ -44,6 +50,6 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
   }
 
   private Optional<Decision> stopped(TaskStop.Trigger trigger, long now) {
-    return Optional.of(new Decision.Stop(step, new TaskStop(trigger, now, trigger.reason())));
+    return Optional.of(new Decision.Stop(step, stop(trigger, now, trigger.reason())));
   }
 }

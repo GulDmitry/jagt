@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
@@ -8,6 +9,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.LoopBreaker;
+import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Standing;
 import java.time.Clock;
@@ -40,8 +42,7 @@ public class TaskStops {
   public Optional<TaskStop> stop(String taskId, TaskStop.Trigger trigger, String evidence) {
     String bounded =
         evidence.length() <= MAX_EVIDENCE ? evidence : evidence.substring(0, MAX_EVIDENCE) + CUT;
-    return trip(
-        taskId, task -> task, _ -> Optional.of(new TaskStop(trigger, clock.millis(), bounded)));
+    return trip(taskId, task -> task, _ -> Optional.of(new StopDue(trigger, bounded)));
   }
 
   /** A pause the human ordered in words, held to the same offer as their press. */
@@ -119,7 +120,7 @@ public class TaskStops {
   Optional<TaskStop> trip(
       String taskId,
       UnaryOperator<TaskState> record,
-      Function<TaskState, Optional<TaskStop>> check) {
+      Function<TaskState, Optional<StopDue>> check) {
     AtomicReference<@Nullable TaskStop> standing = new AtomicReference<>();
     AtomicReference<@Nullable TaskStop> tripped = new AtomicReference<>();
     AtomicReference<@Nullable TaskState> stoppedTask = new AtomicReference<>();
@@ -138,7 +139,7 @@ public class TaskStops {
       TaskReducer reducer,
       TaskState task,
       UnaryOperator<TaskState> record,
-      Function<TaskState, Optional<TaskStop>> check,
+      Function<TaskState, Optional<StopDue>> check,
       AtomicReference<@Nullable TaskStop> standing,
       AtomicReference<@Nullable TaskStop> tripped,
       AtomicReference<@Nullable TaskState> stoppedTask) {
@@ -147,9 +148,10 @@ public class TaskStops {
       return task.withStanding(Standing::withoutOwedStops);
     }
     TaskState recorded = record.apply(task);
-    Optional<TaskStop> stop = check.apply(recorded);
-    TaskState after =
-        stop.map(s -> reducer.standing().stop(recorded, s, clock.millis())).orElse(recorded);
+    long now = clock.millis();
+    Optional<TaskStop> stop =
+        check.apply(recorded).map(due -> StepPolicy.stop(due.trigger(), now, due.evidence()));
+    TaskState after = stop.map(s -> reducer.standing().stop(recorded, s, now)).orElse(recorded);
     stop.ifPresent(tripped::set);
     stop.ifPresent(_ -> stoppedTask.set(after));
     stop.ifPresent(standing::set);

@@ -25,12 +25,16 @@ public final class StopWritersFitness implements Fitness {
 
   private static final Pattern BUILDS =
       Pattern.compile(
-          "(?:new TaskStop\\(|\\bstop\\(|\\bowe\\(|\\bstopped\\()\\s*"
+          "(?:new StopDue\\(|\\bstop\\(|\\bowe\\(|\\bstopped\\()\\s*"
               + "(?:[\\w.]+(?:\\(\\))?\\s*,\\s*)?(?:TaskStop\\.)?Trigger\\.([A-Z_]+)");
+
+  private static final Pattern NEW_STOP = Pattern.compile("\\bnew TaskStop\\(");
 
   private static final Pattern ENDS = Pattern.compile("\\bEnds\\.([A-Z_]+)");
 
   private static final String STOP_DEFINITION = "TaskStop";
+
+  private static final String STOP_GATE = "StepPolicy";
 
   private static final Map<Trigger, Set<String>> EXPECTED_WRITERS =
       Map.ofEntries(
@@ -64,9 +68,18 @@ public final class StopWritersFitness implements Fitness {
         Stream.of(
                 Arrays.stream(Trigger.values()).flatMap(trigger -> writers(trigger, built)),
                 Arrays.stream(Trigger.Ends.values()).flatMap(ends -> endings(ends, read)),
-                Arrays.stream(StopReason.values()).flatMap(StopWritersFitness::reasons))
+                Arrays.stream(StopReason.values()).flatMap(StopWritersFitness::reasons),
+                constructors(sources))
             .flatMap(violations -> violations)
             .toList());
+  }
+
+  private static Stream<String> constructors(Map<String, String> sources) {
+    return sources.entrySet().stream()
+        .filter(source -> !STOP_DEFINITION.equals(source.getKey()))
+        .filter(source -> !STOP_GATE.equals(source.getKey()))
+        .filter(source -> NEW_STOP.matcher(source.getValue()).find())
+        .map(source -> source.getKey() + " builds a TaskStop outside " + STOP_GATE);
   }
 
   private static Stream<String> writers(Trigger trigger, Map<Trigger, Set<String>> built) {

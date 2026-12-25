@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -171,10 +172,11 @@ class TaskStopsTest {
     @Test
     void answersTripWithTheStopItWroteAndLaterWithTheOneStanding() {
       state.putTask("ABC-42", polling);
+      StopDue due = new StopDue(TaskStop.Trigger.CHECKS, "3 reads could not list the checks");
       TaskStop first =
-          new TaskStop(TaskStop.Trigger.CHECKS, 5, "3 reads could not list the checks");
+          new TaskStop(TaskStop.Trigger.CHECKS, 100_000_000, "3 reads could not list the checks");
 
-      Optional<TaskStop> tripped = stops.trip("ABC-42", task -> task, _ -> Optional.of(first));
+      Optional<TaskStop> tripped = stops.trip("ABC-42", task -> task, _ -> Optional.of(due));
       Optional<TaskStop> standing = stops.trip("ABC-42", task -> task, _ -> Optional.empty());
 
       assertThat(tripped).contains(first);
