@@ -117,7 +117,7 @@ class FileTrackerAssistantTest {
   class DelegateQueries {
     @Test
     void asksTheDelegateAboutKeyTheFileDoesNotHold() throws IOException {
-      Answer<TicketFacts> other = Answer.unavailable();
+      Billed<TicketFacts> other = Billed.unreadable();
       when(elsewhere.readTicket("QQQ-1", List.of())).thenReturn(other);
 
       assertThat(assistant.readTicket("QQQ-1")).isSameAs(other);
@@ -125,7 +125,7 @@ class FileTrackerAssistantTest {
 
     @Test
     void asksTheDelegateAboutUrlWithoutOpeningTheFile() {
-      Answer<TicketFacts> other = Answer.unavailable();
+      Billed<TicketFacts> other = Billed.unreadable();
       when(elsewhere.readTicket("https://tracker/ABC-42", List.of())).thenReturn(other);
 
       assertThat(assistant.readTicket("https://tracker/ABC-42")).isSameAs(other);

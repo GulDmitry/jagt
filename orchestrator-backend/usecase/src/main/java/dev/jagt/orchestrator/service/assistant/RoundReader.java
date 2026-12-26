@@ -24,6 +24,7 @@ public class RoundReader {
     return PaidRead.untilWithoutViolations(
             RetryPolicy.ROUND_READ,
             "round",
+            Answer.unavailable(),
             corrections -> assistants.reviewer().review(round.correcting(corrections)),
             judged -> RoundRead.violations(round.kind(), judged))
         .map(judged -> RoundRead.closed(round.kind(), judged));

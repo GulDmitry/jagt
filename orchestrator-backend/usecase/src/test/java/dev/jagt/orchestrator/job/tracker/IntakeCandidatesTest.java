@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
@@ -21,7 +20,6 @@ import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -82,13 +80,12 @@ class IntakeCandidatesTest {
         .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
     when(tickets.read("ABC-42"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey("ABC-42")
-                        .withTitle("Widget layout is off")
-                        .withUrl("https://tracker/ABC-42")),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey("ABC-42")
+                    .withTitle("Widget layout is off")
+                    .withUrl("https://tracker/ABC-42"),
                 TokenUsage.NONE));
 
     assertThat(candidates.waiting(Set.of())).contains(List.of());
@@ -109,7 +106,7 @@ class IntakeCandidatesTest {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
         .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
-    when(tickets.read("ABC-42")).thenReturn(new Answer<>(Optional.of(item), TokenUsage.NONE));
+    when(tickets.read("ABC-42")).thenReturn(Billed.read(item, TokenUsage.NONE));
     when(workflow.startsWork(item)).thenReturn(true);
 
     assertThat(candidates.waiting(Set.of()))
@@ -123,7 +120,7 @@ class IntakeCandidatesTest {
         .thenReturn(
             Billed.read(
                 List.of("ABC-1", "ABC-2", "ABC-3", "ABC-4", "ABC-5", "ABC-6"), TokenUsage.NONE));
-    when(tickets.read(anyString())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
+    when(tickets.read(anyString())).thenReturn(Billed.unreadable());
 
     candidates.waiting(Set.of());
 

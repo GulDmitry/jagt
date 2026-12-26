@@ -12,7 +12,7 @@ import java.util.List;
  */
 public interface TrackerAssistant {
 
-  default Answer<TicketFacts> readTicket(String ticketRef) {
+  default Billed<TicketFacts> readTicket(String ticketRef) {
     return readTicket(ticketRef, List.of());
   }
 
@@ -20,7 +20,7 @@ public interface TrackerAssistant {
    * The same read, told what was wrong with the last answer. Asking the identical question again is
    * how a retry gets the identical answer, so every correction the caller found rides with it.
    */
-  Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections);
+  Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections);
 
   /**
    * The item's summary, description, acceptance criteria and comments, verbatim, with the tracker's

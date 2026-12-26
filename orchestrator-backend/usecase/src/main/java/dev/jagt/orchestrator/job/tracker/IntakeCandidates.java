@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.reach.CredentialRejection;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -87,7 +86,7 @@ public class IntakeCandidates {
   }
 
   private Optional<Ready> eligible(String key) {
-    Answer<TicketFacts> read = tickets.read(key);
+    Billed<TicketFacts> read = tickets.read(key);
     settle(read.facts().isPresent(), CredentialRejection.in(read.failure()), read.failure());
     Optional<TicketFacts> facts = read.facts().filter(TicketFacts::usable);
     if (facts.isEmpty()) {

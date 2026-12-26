@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.KeyedTracker;
 import dev.jagt.orchestrator.service.NoTracker;
 import dev.jagt.orchestrator.service.TaskProvisioning;
@@ -14,10 +13,10 @@ import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,14 +44,13 @@ class ResumeRegistrationTest {
     void storesTheRequestsTitleBareAndItsTargetAsTheTasksBase() {
       when(tickets.read("PROJ-1"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      TicketFacts.defaults()
-                          .withExists(true)
-                          .withKey("PROJ-1")
-                          .withTitle("Excel export")
-                          .withTrackerProject("PROJ")
-                          .withUrl("https://tracker/PROJ-1")),
+              Billed.read(
+                  TicketFacts.defaults()
+                      .withExists(true)
+                      .withKey("PROJ-1")
+                      .withTitle("Excel export")
+                      .withTrackerProject("PROJ")
+                      .withUrl("https://tracker/PROJ-1"),
                   TokenUsage.NONE));
 
       registration.register(
@@ -69,14 +67,13 @@ class ResumeRegistrationTest {
     void titlesTheCardFromTheTicketWhenTheRequestIsNamedAfterNothingButItsKey() {
       when(tickets.read("ABC-42"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      TicketFacts.defaults()
-                          .withExists(true)
-                          .withKey("ABC-42")
-                          .withTitle("Excel export drops the last row")
-                          .withTrackerProject("ABC")
-                          .withUrl("https://tracker/ABC-42")),
+              Billed.read(
+                  TicketFacts.defaults()
+                      .withExists(true)
+                      .withKey("ABC-42")
+                      .withTitle("Excel export drops the last row")
+                      .withTrackerProject("ABC")
+                      .withUrl("https://tracker/ABC-42"),
                   TokenUsage.NONE));
 
       registration.register("ABC-42", "proj", "https://host/mr/450", "ABC-42", "release/2");
@@ -92,14 +89,13 @@ class ResumeRegistrationTest {
     void linksTheCardToTheTicketWhereTheRequestTitledItself() {
       when(tickets.read("ABC-42"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      TicketFacts.defaults()
-                          .withExists(true)
-                          .withKey("ABC-42")
-                          .withTitle("Excel export is broken")
-                          .withTrackerProject("ABC")
-                          .withUrl("https://tracker/ABC-42")),
+              Billed.read(
+                  TicketFacts.defaults()
+                      .withExists(true)
+                      .withKey("ABC-42")
+                      .withTitle("Excel export is broken")
+                      .withTrackerProject("ABC")
+                      .withUrl("https://tracker/ABC-42"),
                   TokenUsage.NONE));
 
       registration.register(
@@ -121,14 +117,13 @@ class ResumeRegistrationTest {
       TokenUsage spent = TokenUsage.ofCall(9_000, 0, 80, 0.02);
       when(tickets.read("ABC-42"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      TicketFacts.defaults()
-                          .withExists(true)
-                          .withKey("ABC-42")
-                          .withTitle("Excel export drops the last row")
-                          .withTrackerProject("ABC")
-                          .withUrl("https://tracker/ABC-42")),
+              Billed.read(
+                  TicketFacts.defaults()
+                      .withExists(true)
+                      .withKey("ABC-42")
+                      .withTitle("Excel export drops the last row")
+                      .withTrackerProject("ABC")
+                      .withUrl("https://tracker/ABC-42"),
                   spent));
 
       registration.register("ABC-42", "proj", "https://host/mr/452", "ABC-42", "release/2");
@@ -149,7 +144,7 @@ class ResumeRegistrationTest {
 
     @Test
     void refusesRequestWhoseTicketTheTrackerNeverAnswersAbout() {
-      when(tickets.read("ABC-42")).thenReturn(Answer.unavailable());
+      when(tickets.read("ABC-42")).thenReturn(Billed.unreadable());
 
       String result =
           registration
@@ -169,14 +164,13 @@ class ResumeRegistrationTest {
     void refusesToOpenCardWhenTheTrackerAnswersAboutAnotherItem() {
       when(tickets.read("ABC-42"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      TicketFacts.defaults()
-                          .withExists(true)
-                          .withKey("ABC-43")
-                          .withTitle("Invoice totals are wrong")
-                          .withTrackerProject("ABC")
-                          .withUrl("https://tracker/ABC-43")),
+              Billed.read(
+                  TicketFacts.defaults()
+                      .withExists(true)
+                      .withKey("ABC-43")
+                      .withTitle("Invoice totals are wrong")
+                      .withTrackerProject("ABC")
+                      .withUrl("https://tracker/ABC-43"),
                   TokenUsage.NONE));
 
       String result =

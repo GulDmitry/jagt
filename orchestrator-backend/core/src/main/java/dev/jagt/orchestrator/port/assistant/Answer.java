@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.assistant;
 
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.task.observe.PaidAnswer;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.Optional;
 import java.util.function.Function;
@@ -13,7 +14,8 @@ import java.util.function.Function;
  * counts the calls it refused. {@code reach} is set where the failure is jagt's own lost reach.
  */
 public record Answer<T>(
-    Optional<T> facts, TokenUsage usage, String failure, int refusals, Optional<ReachLost> reach) {
+    Optional<T> facts, TokenUsage usage, String failure, int refusals, Optional<ReachLost> reach)
+    implements PaidAnswer<T, Answer<T>> {
 
   public Answer(Optional<T> facts, TokenUsage usage, String failure, boolean refused) {
     this(facts, usage, failure, refused ? 1 : 0, Optional.empty());
@@ -27,8 +29,9 @@ public record Answer<T>(
     this(facts, usage, "");
   }
 
-  public boolean refused() {
-    return refusals > 0;
+  @Override
+  public Answer<T> spent(TokenUsage total, int refused) {
+    return new Answer<>(facts, total, failure, refused, reach);
   }
 
   public static <T> Answer<T> failed(TokenUsage usage, String failure) {

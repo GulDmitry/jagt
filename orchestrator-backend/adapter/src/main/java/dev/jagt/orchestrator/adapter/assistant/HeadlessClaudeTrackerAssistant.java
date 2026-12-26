@@ -32,9 +32,9 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
   private final HeadlessClaudeTrackerWrites writes;
 
   @Override
-  public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
+  public Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
     if (ticketRef == null || ticketRef.isBlank()) {
-      return Answer.unavailable();
+      return Billed.unreadable();
     }
     String prompt =
         "<role>You read one work item from whichever tracker holds it.</role>\n"
@@ -55,13 +55,14 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
-    return claude
-        .read(
-            prompt + correcting(corrections),
-            TicketRead.SCHEMA.json(),
-            ticketRef,
-            AssistantCallKind.TICKET_READ)
-        .map(HeadlessClaudeTrackerAssistant::ticket);
+    return TrackerReads.billed(
+        claude
+            .read(
+                prompt + correcting(corrections),
+                TicketRead.SCHEMA.json(),
+                ticketRef,
+                AssistantCallKind.TICKET_READ)
+            .map(HeadlessClaudeTrackerAssistant::ticket));
   }
 
   @Override

@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -132,14 +133,13 @@ public final class ReviewWorldModel {
   void theTrackerKnowsTheTicket(Assistants assistants) {
     when(assistants.tracker().readTicket(eq(TASK), any()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey(TASK)
-                        .withTitle(TITLE)
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker.example.com/" + TASK)),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey(TASK)
+                    .withTitle(TITLE)
+                    .withTrackerProject("ABC")
+                    .withUrl("https://tracker.example.com/" + TASK),
                 TokenUsage.NONE));
   }
 }

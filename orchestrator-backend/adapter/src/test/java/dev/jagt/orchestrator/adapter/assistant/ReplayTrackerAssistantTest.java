@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
@@ -30,7 +31,7 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
     assertThat(answer.facts().orElseThrow().title()).isEqualTo("Fix the widget");
   }
@@ -42,9 +43,9 @@ class ReplayTrackerAssistantTest {
     Recording recording = recording().withFile(file).build();
     ReplayTrackerAssistant assistant = new ReplayTrackerAssistant(new RecordedReads(recording));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(recording.diverged()).isTrue();
   }
 
@@ -60,9 +61,9 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(answer.failure()).isEqualTo("tracker unreachable");
   }
 

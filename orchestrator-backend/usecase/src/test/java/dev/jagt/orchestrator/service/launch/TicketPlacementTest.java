@@ -10,12 +10,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,8 +40,7 @@ class TicketPlacementTest {
               .withTitle("Widget layout is off")
               .withUrl("https://tracker/ABC-42");
 
-      var outcome =
-          placement.place("ABC-42", new Answer<>(Optional.of(item), TokenUsage.NONE), null);
+      var outcome = placement.place("ABC-42", Billed.read(item, TokenUsage.NONE), null);
 
       assertThat(outcome)
           .isEqualTo(
@@ -59,8 +59,7 @@ class TicketPlacementTest {
               .withTitle("Widget layout is off")
               .withUrl("https://tracker/ABC-42");
 
-      var outcome =
-          placement.place("ABC-42", new Answer<>(Optional.of(item), TokenUsage.NONE), null);
+      var outcome = placement.place("ABC-42", Billed.read(item, TokenUsage.NONE), null);
 
       assertThat(outcome).isEqualTo(new TicketPlacement.Placed(item, List.of("group-a")));
     }
@@ -75,8 +74,7 @@ class TicketPlacementTest {
               .withUrl("https://tracker/ABC-42");
 
       var outcome =
-          placement.place(
-              "ABC-42", new Answer<>(Optional.of(item), TokenUsage.NONE), List.of("web", "api"));
+          placement.place("ABC-42", Billed.read(item, TokenUsage.NONE), List.of("web", "api"));
 
       assertThat(outcome).isEqualTo(new TicketPlacement.Placed(item, List.of("web", "api")));
       verify(routing, never()).projectFor(any());
@@ -105,7 +103,7 @@ class TicketPlacementTest {
               .withTitle("Widget layout is off")
               .withUrl("https://tracker/ABC-42");
 
-      var outcome = placement.unplaced("ABC-42", new Answer<>(Optional.of(item), TokenUsage.NONE));
+      var outcome = placement.unplaced("ABC-42", Billed.read(item, TokenUsage.NONE));
 
       assertThat(outcome).isEqualTo(new TicketPlacement.Placed(item, List.of()));
       verifyNoInteractions(routing);
@@ -119,8 +117,7 @@ class TicketPlacementTest {
       var outcome =
           placement.place(
               "ABC-42",
-              new Answer<>(
-                  Optional.of(TicketFacts.defaults()), TokenUsage.ofCall(38_000, 0, 60, 0.41)),
+              Billed.read(TicketFacts.defaults(), TokenUsage.ofCall(38_000, 0, 60, 0.41)),
               null);
 
       assertThat(outcome)
@@ -131,7 +128,7 @@ class TicketPlacementTest {
 
     @Test
     void saysTheReadFailedInsteadOfCallingTheTicketMissing() {
-      var outcome = placement.place("ABC-42", Answer.unavailable(), null);
+      var outcome = placement.place("ABC-42", Billed.unreadable(), null);
 
       assertThat(outcome)
           .isEqualTo(
@@ -143,7 +140,13 @@ class TicketPlacementTest {
     void carriesTheReadsOwnSentenceWhenItSaysWhatStoppedIt() {
       var outcome =
           placement.place(
-              "ABC-42", Answer.failed(TokenUsage.NONE, "Atlassian MCP needs authentication"), null);
+              "ABC-42",
+              new Billed<>(
+                  new Reading.Unreadable<>(Observation.Cause.FAILED),
+                  TokenUsage.NONE,
+                  "Atlassian MCP needs authentication",
+                  0),
+              null);
 
       assertThat(outcome)
           .isEqualTo(
@@ -164,8 +167,7 @@ class TicketPlacementTest {
               .withTrackerProject("ABC")
               .withUrl("https://tracker/ABC-99");
 
-      var outcome =
-          placement.place("ABC-42", new Answer<>(Optional.of(other), TokenUsage.NONE), null);
+      var outcome = placement.place("ABC-42", Billed.read(other, TokenUsage.NONE), null);
 
       assertThat(((TicketPlacement.Refused) outcome).message())
           .contains("asked for ABC-42 and got ABC-99 back", "no task created");
@@ -176,7 +178,7 @@ class TicketPlacementTest {
       var outcome =
           placement.place(
               "ABC-42",
-              new Answer<>(Optional.of(TicketFacts.defaults().withExists(true)), TokenUsage.NONE),
+              Billed.read(TicketFacts.defaults().withExists(true), TokenUsage.NONE),
               null);
 
       assertThat(outcome)
@@ -205,7 +207,7 @@ class TicketPlacementTest {
               .withKey("ABC-42")
               .withTitle("Widget layout is off")
               .withUrl("https://tracker/ABC-42");
-      Answer<TicketFacts> read = new Answer<>(Optional.of(item), TokenUsage.NONE);
+      Billed<TicketFacts> read = Billed.read(item, TokenUsage.NONE);
       when(tickets.read("ABC-42")).thenReturn(read);
 
       assertThat(placement.read("ABC-42")).isSameAs(read);

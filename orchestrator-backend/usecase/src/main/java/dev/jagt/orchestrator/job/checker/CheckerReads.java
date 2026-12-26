@@ -32,6 +32,7 @@ public class CheckerReads {
           PaidRead.untilWithoutViolations(
                   RetryPolicy.ROUND_READ,
                   run.role(),
+                  Answer.unavailable(),
                   corrections -> reader.read(run.correcting(corrections)),
                   RowStatusRead::violations)
               .map(RowStatusRead::closed)

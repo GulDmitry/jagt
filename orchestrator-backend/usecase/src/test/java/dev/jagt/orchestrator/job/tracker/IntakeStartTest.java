@@ -12,15 +12,14 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.ProjectRouting;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class IntakeStartTest {
@@ -41,9 +40,7 @@ class IntakeStartTest {
 
     assertThat(outcome).isEqualTo(JobOutcome.ran());
     verify(launcher)
-        .launch(
-            LaunchRequest.of("ABC-42").withProject("api"),
-            new Answer<>(Optional.of(item), TokenUsage.NONE));
+        .launch(LaunchRequest.of("ABC-42").withProject("api"), Billed.read(item, TokenUsage.NONE));
   }
 
   @Test

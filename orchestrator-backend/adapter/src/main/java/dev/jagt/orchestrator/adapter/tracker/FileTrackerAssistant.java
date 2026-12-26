@@ -39,7 +39,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
   private final FileTrackerWrites writes;
 
   @Override
-  public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
+  public Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
     if (!isKey(ticketRef)) {
       return elsewhere.readTicket(ticketRef, corrections);
     }
@@ -49,7 +49,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
             MarkdownItems.find(items, ticketRef)
                 .map(item -> fact(item, file))
                 .orElseGet(() -> elsewhere.readTicket(ticketRef, corrections)))
-        .orElseGet(Answer::unavailable);
+        .orElseGet(Billed::unreadable);
   }
 
   @Override
@@ -93,7 +93,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
     return Path.of(configured == null ? "" : configured).toAbsolutePath().normalize();
   }
 
-  private static Answer<TicketFacts> fact(Item item, Path file) {
+  private static Billed<TicketFacts> fact(Item item, Path file) {
     TicketFacts facts =
         TicketFacts.defaults()
             .withExists(true)
@@ -101,7 +101,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
             .withTitle(item.title())
             .withTrackerStatus(item.status())
             .withUrl("file://" + file + "#" + item.key());
-    return new Answer<>(Optional.of(facts), TokenUsage.NONE);
+    return Billed.read(facts, TokenUsage.NONE);
   }
 
   private static Optional<List<Item>> items(Path file) {

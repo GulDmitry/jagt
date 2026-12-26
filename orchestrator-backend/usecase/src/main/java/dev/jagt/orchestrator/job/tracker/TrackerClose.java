@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.Optional;
@@ -33,7 +33,7 @@ public class TrackerClose {
   }
 
   public boolean closes(String taskId, TaskState task) {
-    Answer<TicketFacts> read = tickets.read(taskId);
+    Billed<TicketFacts> read = tickets.read(taskId);
     tickets.charge(taskId, read.usage());
     Optional<TicketFacts> facts = read.facts().filter(TicketFacts::usable);
     if (facts.isEmpty() || facts.get().trackerStatus().isBlank()) {

@@ -23,7 +23,7 @@ final class FakeAssistantDefaults implements BeforeEachCallback {
     }
     when(assistants.codeHost().readReview(any())).thenReturn(Answer.unavailable());
     when(assistants.codeHost().readMergeRequest(any())).thenReturn(Answer.unavailable());
-    when(assistants.tracker().readTicket(any(), any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicket(any(), any())).thenReturn(Billed.unreadable());
     when(assistants.tracker().readTicketText(any())).thenReturn(Billed.unreadable());
     when(assistants.tracker().findCandidates(any())).thenReturn(Billed.unreadable());
     when(assistants.routing().routeProject(any(), any())).thenReturn(Answer.unavailable());

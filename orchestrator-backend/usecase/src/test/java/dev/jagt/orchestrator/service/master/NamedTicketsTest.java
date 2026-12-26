@@ -7,12 +7,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class NamedTicketsTest {
@@ -33,7 +32,7 @@ class NamedTicketsTest {
             List.of(),
             "https://t/ABC-7",
             new TicketFacts.Tracked("Done", "", ""));
-    when(tickets.read("ABC-7")).thenReturn(new Answer<>(Optional.of(done), TokenUsage.NONE));
+    when(tickets.read("ABC-7")).thenReturn(Billed.read(done, TokenUsage.NONE));
     when(workflow.closesWork(done)).thenReturn(true);
 
     List<NamedTickets.Fact> facts = named.of("ABC-1", "Is ABC-7 closed?");
@@ -44,7 +43,7 @@ class NamedTicketsTest {
   @Test
   void marksTicketUnreadWhereTheTrackerCouldNotBeReached() {
     when(workflow.isItemKey("ABC-7")).thenReturn(true);
-    when(tickets.read("ABC-7")).thenReturn(Answer.failed(TokenUsage.NONE, "down"));
+    when(tickets.read("ABC-7")).thenReturn(Billed.unreadable());
 
     List<NamedTickets.Fact> facts = named.of("ABC-1", "Is ABC-7 closed?");
 
@@ -54,8 +53,7 @@ class NamedTicketsTest {
   @Test
   void dropsWordTheTrackerSaysIsNoItem() {
     when(workflow.isItemKey("UTF-8")).thenReturn(true);
-    when(tickets.read("UTF-8"))
-        .thenReturn(new Answer<>(Optional.of(TicketFacts.defaults()), TokenUsage.NONE));
+    when(tickets.read("UTF-8")).thenReturn(Billed.read(TicketFacts.defaults(), TokenUsage.NONE));
 
     List<NamedTickets.Fact> facts = named.of("ABC-1", "keep UTF-8?");
 
@@ -65,7 +63,7 @@ class NamedTicketsTest {
   @Test
   void chargesTheReadToTheTaskThatAsked() {
     when(workflow.isItemKey("ABC-7")).thenReturn(true);
-    when(tickets.read("ABC-7")).thenReturn(Answer.failed(TokenUsage.NONE, "down"));
+    when(tickets.read("ABC-7")).thenReturn(Billed.unreadable());
 
     named.of("ABC-1", "Is ABC-7 closed?");
 
@@ -92,68 +90,63 @@ class NamedTicketsTest {
     when(workflow.isItemKey("ABC-7")).thenReturn(true);
     when(tickets.read("ABC-2"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new TicketFacts(
-                        true,
-                        "ABC-2",
-                        "title",
-                        "ABC",
-                        List.of(),
-                        "https://t/ABC-2",
-                        new TicketFacts.Tracked("Open", "", ""))),
+            Billed.read(
+                new TicketFacts(
+                    true,
+                    "ABC-2",
+                    "title",
+                    "ABC",
+                    List.of(),
+                    "https://t/ABC-2",
+                    new TicketFacts.Tracked("Open", "", "")),
                 TokenUsage.NONE));
     when(tickets.read("ABC-3"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new TicketFacts(
-                        true,
-                        "ABC-3",
-                        "title",
-                        "ABC",
-                        List.of(),
-                        "https://t/ABC-3",
-                        new TicketFacts.Tracked("Open", "", ""))),
+            Billed.read(
+                new TicketFacts(
+                    true,
+                    "ABC-3",
+                    "title",
+                    "ABC",
+                    List.of(),
+                    "https://t/ABC-3",
+                    new TicketFacts.Tracked("Open", "", "")),
                 TokenUsage.NONE));
     when(tickets.read("ABC-4"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new TicketFacts(
-                        true,
-                        "ABC-4",
-                        "title",
-                        "ABC",
-                        List.of(),
-                        "https://t/ABC-4",
-                        new TicketFacts.Tracked("Open", "", ""))),
+            Billed.read(
+                new TicketFacts(
+                    true,
+                    "ABC-4",
+                    "title",
+                    "ABC",
+                    List.of(),
+                    "https://t/ABC-4",
+                    new TicketFacts.Tracked("Open", "", "")),
                 TokenUsage.NONE));
     when(tickets.read("ABC-5"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new TicketFacts(
-                        true,
-                        "ABC-5",
-                        "title",
-                        "ABC",
-                        List.of(),
-                        "https://t/ABC-5",
-                        new TicketFacts.Tracked("Open", "", ""))),
+            Billed.read(
+                new TicketFacts(
+                    true,
+                    "ABC-5",
+                    "title",
+                    "ABC",
+                    List.of(),
+                    "https://t/ABC-5",
+                    new TicketFacts.Tracked("Open", "", "")),
                 TokenUsage.NONE));
     when(tickets.read("ABC-6"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new TicketFacts(
-                        true,
-                        "ABC-6",
-                        "title",
-                        "ABC",
-                        List.of(),
-                        "https://t/ABC-6",
-                        new TicketFacts.Tracked("Open", "", ""))),
+            Billed.read(
+                new TicketFacts(
+                    true,
+                    "ABC-6",
+                    "title",
+                    "ABC",
+                    List.of(),
+                    "https://t/ABC-6",
+                    new TicketFacts.Tracked("Open", "", "")),
                 TokenUsage.NONE));
 
     List<NamedTickets.Fact> facts = named.of("ABC-1", "ABC-2 ABC-3 ABC-4 ABC-5 ABC-6 ABC-7");
