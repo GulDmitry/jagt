@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Premise;
 import dev.jagt.orchestrator.service.master.MasterStopAnswer;
-import dev.jagt.orchestrator.service.master.PanelRole;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
@@ -30,8 +29,6 @@ public final class MasterRulesFitness implements Fitness {
       Pattern.compile("\\b(must|never|always|only)\\b", Pattern.CASE_INSENSITIVE);
   private static final Pattern BACKTICKED = Pattern.compile("`([^`]+)`");
   private static final Pattern ANSWER_TEMPLATE = Pattern.compile("([a-z]+): <[^>]+>");
-  private static final String TABLE_ROW = "| ";
-  private static final String TABLE_KEY = "role";
   private static final String MOVE = "move: ";
   private static final String CASES = "cases.md.dist";
   private static final List<String> TEXTS = List.of("brief.md.dist", CASES);
@@ -79,22 +76,18 @@ public final class MasterRulesFitness implements Fitness {
 
   private static String nameOf(String token) {
     Matcher answer = ANSWER_TEMPLATE.matcher(token);
-    if (answer.matches()) {
-      return answer.group(1);
-    }
-    return token.startsWith(TABLE_ROW) ? TABLE_KEY : token;
+    return answer.matches() ? answer.group(1) : token;
   }
 
   private static Set<String> fieldsOfTheReply() {
     Set<String> names = new HashSet<>();
-    Stream.of(Judgement.class, Finding.class, Premise.class, PanelRole.class)
+    Stream.of(Judgement.class, Finding.class, Premise.class)
         .flatMap(reply -> Stream.of(reply.getRecordComponents()))
         .map(RecordComponent::getName)
         .forEach(names::add);
     Stream.of(MasterStopAnswer.Kind.values())
         .map(kind -> kind.name().toLowerCase(Locale.ROOT))
         .forEach(names::add);
-    names.add(TABLE_KEY);
     return names;
   }
 

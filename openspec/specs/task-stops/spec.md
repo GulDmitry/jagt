@@ -57,7 +57,7 @@ Only your lift ends `FRESH_STARTS` and `PROTECTED_PATH`; a read ends `ACCEPTANCE
 ### Requirement: In act the Master decides a stop for a suspected loop
 In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the
 Master once (`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it;
-Any other line or none leaves it yours; a stop a read ends ends on it.
+`human: <why>` leaves it yours; an unclear first line is asked again once, then left yours; a stop a read ends ends on it.
 #### Scenario: A looping task goes on
 - **WHEN** ABC-42 stops on ROUNDS in `act` and the Master answers `lift: each round answered a new report`
 - **THEN** the stop is lifted as the Master's and its count starts anew
@@ -65,7 +65,7 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 - **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
 - **THEN** the stop is lifted and the session is told the instruction as an answer
 #### Scenario: The stop stays yours
-- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable, or the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED
+- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable twice, or the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED
 - **THEN** the card keeps `lift the stop` and the Master is not asked about that stop again
 #### Scenario: One lift between yours
 - **WHEN** the Master lifted ABC-42's stop and the task stops again before your lift or deploy
