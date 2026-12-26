@@ -1,4 +1,4 @@
-# 0377 — A Master's reaction to a standing verdict is one pure function
+# 0378 — A Master's reaction to a standing verdict is one pure function
 
 [← decisions](README.md) · spec: [`master`](../../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you) · on
 [0262](0262-the-model-check-finds-cycles-with-jgrapht.md),
