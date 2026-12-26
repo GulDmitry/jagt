@@ -16,7 +16,6 @@ import dev.jagt.orchestrator.job.codereview.signals.TestReviewSignalsJobBuilder;
 import dev.jagt.orchestrator.job.codereview.signals.TestSignalRecorderBuilder;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import dev.jagt.orchestrator.testing.FakeRequestNotes;
 import java.util.List;
 import java.util.stream.Stream;
@@ -45,8 +44,7 @@ final class FaultReviewJobsModel {
                 ledger,
                 subjects,
                 new FakeRequestNotes(),
-                TestSignalRecorderBuilder.signalRecorder().build(stats, panel, resolutions),
-                new FakeJobFaults());
+                TestSignalRecorderBuilder.signalRecorder().build(stats, panel, resolutions));
     return List.of(
         new BotAnswerJob(settings, subjects, botAnswers, config),
         new CodeReviewJob(settings, subjects, round, config, preShip),

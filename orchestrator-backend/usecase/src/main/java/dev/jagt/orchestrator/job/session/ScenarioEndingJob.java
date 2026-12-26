@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.scenario.ScenarioWindows;
 import java.time.Duration;
@@ -30,7 +31,8 @@ public class ScenarioEndingJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     windows.watch();
+    return JobOutcome.ran();
   }
 }

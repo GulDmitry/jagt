@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.custom;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.CustomJobConfig;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -34,7 +35,8 @@ public record CustomJob(
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     runs.run(id(), prompt, config.toolsOrNone());
+    return JobOutcome.ran();
   }
 }

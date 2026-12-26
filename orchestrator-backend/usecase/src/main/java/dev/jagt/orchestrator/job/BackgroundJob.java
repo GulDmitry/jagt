@@ -7,10 +7,10 @@ import java.util.Map;
 public interface BackgroundJob extends ScheduledJob {
 
   /** A run never overlaps itself, but every job shares one pool. */
-  void run();
+  JobOutcome run();
 
   @Override
-  default void runOn(Map<String, TaskState> tasks) {
-    run();
+  default JobOutcome runOn(Map<String, TaskState> tasks) {
+    return run();
   }
 }

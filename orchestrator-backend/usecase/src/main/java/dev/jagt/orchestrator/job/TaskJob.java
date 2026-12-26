@@ -16,12 +16,13 @@ public interface TaskJob extends ScheduledJob {
    * order.
    */
   @Override
-  default void runOn(Map<String, TaskState> tasks) {
+  default JobOutcome runOn(Map<String, TaskState> tasks) {
     Watch watch = watch();
     tasks.forEach((taskId, task) -> {
       if (watch.admits(task)) {
         run(taskId, task);
       }
     });
+    return JobOutcome.ran();
   }
 }

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.StateService;
@@ -68,10 +69,11 @@ public class YourMoveJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     Map<String, TaskState> tasks = stateService.tasks();
     seen.keySet().retainAll(tasks.keySet());
     tasks.forEach(this::watch);
+    return JobOutcome.ran();
   }
 
   private void watch(String taskId, TaskState task) {

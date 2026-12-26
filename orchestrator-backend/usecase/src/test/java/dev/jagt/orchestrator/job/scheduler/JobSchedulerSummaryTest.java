@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.scheduler;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.util.List;
@@ -47,7 +48,7 @@ class JobSchedulerSummaryTest {
     assertThat(world.jobs().summary(1_000).failing())
         .containsExactly("poll-reviews: java.lang.IllegalStateException: host unreachable");
 
-    doNothing().when(world.job()).run();
+    doReturn(JobOutcome.ran()).when(world.job()).run();
     world.work().getValue().run();
 
     assertThat(world.jobs().summary(1_000).failing()).isEmpty();
@@ -60,9 +61,9 @@ class JobSchedulerSummaryTest {
     doAnswer(
             _ -> {
               book.faulted("no tmux server");
-              return null;
+              return JobOutcome.ran();
             })
-        .doNothing()
+        .doReturn(JobOutcome.ran())
         .when(world.job())
         .run();
     booking.start();
@@ -85,7 +86,7 @@ class JobSchedulerSummaryTest {
             _ -> {
               book.faulted("glab exited 1: 403");
               book.faulted("glab exited 1: 500");
-              return null;
+              return JobOutcome.ran();
             })
         .when(world.job())
         .run();

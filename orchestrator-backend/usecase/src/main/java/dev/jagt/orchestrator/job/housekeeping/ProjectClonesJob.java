@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.housekeeping;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -64,13 +65,13 @@ public class ProjectClonesJob implements BackgroundJob {
   }
 
   @Override
-  public synchronized void run() {
+  public synchronized JobOutcome run() {
     Map<String, ProjectConfig> missing = new LinkedHashMap<>(configService.load().projects());
     missing
         .values()
         .removeIf(project -> !project.hasUrl() || Files.exists(Path.of(project.path())));
     if (missing.isEmpty()) {
-      return;
+      return JobOutcome.skipped("no project folder is missing");
     }
     cloning = true;
     try {
@@ -79,6 +80,7 @@ public class ProjectClonesJob implements BackgroundJob {
     } finally {
       cloning = false;
     }
+    return JobOutcome.ran();
   }
 
   private void clone(String key, String url, Path folder) {

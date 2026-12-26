@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.usage;
 
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
@@ -53,7 +54,7 @@ public class UsageLimitsJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     limits
         .refresh(clock.instant())
         .ifPresent(reading -> {
@@ -62,5 +63,6 @@ public class UsageLimitsJob implements BackgroundJob {
             alerts.after(snapshot).forEach(notifications::send);
           }
         });
+    return JobOutcome.ran();
   }
 }

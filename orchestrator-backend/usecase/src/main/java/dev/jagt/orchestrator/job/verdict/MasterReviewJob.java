@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.verdict;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -55,10 +56,10 @@ public class MasterReviewJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     ConfigFile.ArbiterConfig config = configService.load().arbiter();
     if (!config.running()) {
-      return;
+      return JobOutcome.skipped("the Master is not running");
     }
     Map<String, Optional<MasterVerdict>> read = new HashMap<>();
     stateService.tasks().forEach((taskId, task) -> settleAndAct(taskId, task, read, config));
@@ -78,6 +79,7 @@ public class MasterReviewJob implements BackgroundJob {
         .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()
         .ifPresent(entry -> ask(entry.getKey(), entry.getValue(), config));
+    return JobOutcome.ran();
   }
 
   private void settleAndAct(

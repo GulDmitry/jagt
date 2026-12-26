@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -61,14 +62,14 @@ public class DeployConflictJob implements TaskJob {
   }
 
   @Override
-  public void runOn(Map<String, TaskState> tasks) {
+  public JobOutcome runOn(Map<String, TaskState> tasks) {
     hostReadAt
         .keySet()
         .removeIf(taskId ->
             !Optional.ofNullable(tasks.get(taskId))
                 .map(task -> StageStatuses.deployConflicted(task.standing().status()))
                 .orElse(false));
-    TaskJob.super.runOn(tasks);
+    return TaskJob.super.runOn(tasks);
   }
 
   @Override

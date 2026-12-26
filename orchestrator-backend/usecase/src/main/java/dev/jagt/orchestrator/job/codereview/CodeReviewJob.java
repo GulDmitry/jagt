@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
@@ -44,13 +45,14 @@ public class CodeReviewJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     Settings read = settings.load();
     if (!read.enabled()) {
-      return;
+      return JobOutcome.skipped("the code reviewer is off");
     }
     String model = configService.load().role(CodeReviewSettings.ROLE).modelOrInherited();
     preShip.run(model, read);
     subjects.list().subjects().forEach(subject -> round.run(subject, read, model));
+    return JobOutcome.ran();
   }
 }

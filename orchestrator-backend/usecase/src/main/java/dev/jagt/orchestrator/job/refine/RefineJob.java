@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.refine;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -35,10 +36,10 @@ public class RefineJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     Settings read = settings.load();
     if (!read.enabled()) {
-      return;
+      return JobOutcome.skipped("the refine role is off");
     }
     boolean due = run.due(read);
     int collected = run.collect(read, proposals::record).size();
@@ -49,5 +50,6 @@ public class RefineJob implements BackgroundJob {
     log.atInfo().setMessage("refine requests opened").addKeyValue("value", opened).log();
     int removed = due ? proposer.removeFixes(read, proposals.removals(read)) : 0;
     log.atInfo().setMessage("refine removals opened").addKeyValue("value", removed).log();
+    return JobOutcome.ran();
   }
 }

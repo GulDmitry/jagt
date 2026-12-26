@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import java.time.Clock;
 import java.time.Duration;
@@ -50,7 +51,7 @@ public class AliveStamp implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     long previous = file.read();
     long now = clock.millis();
     try {
@@ -58,6 +59,7 @@ public class AliveStamp implements BackgroundJob {
     } finally {
       file.stamp(clock.instant());
     }
+    return JobOutcome.ran();
   }
 
   private void noteDowntime(long previous, long now) {

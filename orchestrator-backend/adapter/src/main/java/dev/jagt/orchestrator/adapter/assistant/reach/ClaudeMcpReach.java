@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.time.Clock;
@@ -38,7 +39,7 @@ public class ClaudeMcpReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     if (reach.standing().stream()
         .anyMatch(lost -> ClaudeMcpHealthProbe.DRIVER.equals(lost.driver()))) {
       health.verdictNow();
@@ -47,5 +48,6 @@ public class ClaudeMcpReach implements BackgroundJob {
       health.verdict();
       watchedAt = clock.instant();
     }
+    return JobOutcome.ran();
   }
 }

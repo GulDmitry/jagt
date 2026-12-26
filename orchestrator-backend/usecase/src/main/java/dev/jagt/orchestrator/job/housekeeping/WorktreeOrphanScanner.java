@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.housekeeping;
 
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.git.Orphan;
@@ -46,10 +47,10 @@ public class WorktreeOrphanScanner implements BackgroundJob {
    * One WARN per leftover directory, plus a single desktop ping for whoever never opens the log.
    */
   @Override
-  public void run() {
+  public JobOutcome run() {
     List<Orphan> left = orphanScan.scan().stream().filter(orphan -> !husks.sweep(orphan)).toList();
     if (left.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     int secrets = left.stream().mapToInt(Orphan::secretFiles).sum();
     left.forEach(orphan ->
@@ -66,5 +67,6 @@ public class WorktreeOrphanScanner implements BackgroundJob {
             secrets > 0
                 ? secrets + " copied secret file(s) left on disk — `worktrees` lists them"
                 : "left over from a crashed or abandoned task — `worktrees` lists them"));
+    return JobOutcome.ran();
   }
 }

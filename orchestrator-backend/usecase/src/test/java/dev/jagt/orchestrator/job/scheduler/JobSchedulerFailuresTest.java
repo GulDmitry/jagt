@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
@@ -144,7 +145,10 @@ class JobSchedulerFailuresTest {
 
   @Test
   void reportsFailingJobRecoveredOnItsFirstRunThatDoesNotThrow() {
-    doThrow(new IllegalStateException("no tmux server")).doNothing().when(world.job()).run();
+    doThrow(new IllegalStateException("no tmux server"))
+        .doReturn(JobOutcome.ran())
+        .when(world.job())
+        .run();
     world.start(world.jobs());
     try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       world.runWork(2);

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.flows;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.config.role.RoleOptions.Flows;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.role.RoleKits;
@@ -39,8 +40,9 @@ public class RoleFolderReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     kits.all().forEach(kit -> run(kit.settings()));
+    return JobOutcome.ran();
   }
 
   private void run(RoleSettings settings) {

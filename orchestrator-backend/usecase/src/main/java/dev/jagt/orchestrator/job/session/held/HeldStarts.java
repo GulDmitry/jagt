@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session.held;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.PendingStart;
@@ -43,11 +44,15 @@ public class HeldStarts implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     List<PendingStart> waiting = starts.waiting();
-    if (waiting.isEmpty() || gate.shortage().isPresent()) {
-      return;
+    if (waiting.isEmpty()) {
+      return JobOutcome.ran();
+    }
+    if (gate.shortage().isPresent()) {
+      return JobOutcome.skipped("a start waits on memory");
     }
     resume.resume(waiting.getFirst());
+    return JobOutcome.ran();
   }
 }
