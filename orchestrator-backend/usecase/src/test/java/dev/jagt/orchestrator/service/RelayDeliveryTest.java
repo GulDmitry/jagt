@@ -20,10 +20,10 @@ import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -176,7 +176,8 @@ class RelayDeliveryTest {
       state.putTask(
           "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
       host.agentRunning("jagt", "ABC-1");
-      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(context));
+      when(host.roles().transcript().lastContextTokens(root))
+          .thenReturn(new Reading.Read<>(context));
       when(host.input().nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
 
       String answer = relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");

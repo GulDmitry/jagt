@@ -19,13 +19,13 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -229,7 +229,8 @@ class SessionRelayTest {
     void startsFreshSessionPastItsContextLimit() {
       state.putTask("ABC-1", reviewPending);
       host.agentRunning("jagt", "ABC-1");
-      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(150_001));
+      when(host.roles().transcript().lastContextTokens(root))
+          .thenReturn(new Reading.Read<>(150_001L));
       when(host.input().nudgeTaskWindow(anyString(), anyString(), anyString())).thenReturn(true);
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");

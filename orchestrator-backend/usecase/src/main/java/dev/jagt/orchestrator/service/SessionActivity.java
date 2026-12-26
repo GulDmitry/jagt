@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
@@ -35,12 +36,9 @@ public class SessionActivity {
   private boolean contextPassed(TaskState task) {
     int limit = configService.load().agent().contextLimitOrDefault();
     return limit > 0
-        && roles
-                .of(task)
-                .transcript()
-                .lastContextTokens(Path.of(task.placement().worktreePath()))
-                .orElse(0)
-            > limit;
+        && roles.of(task).transcript().lastContextTokens(Path.of(task.placement().worktreePath()))
+            instanceof Reading.Read<Long>(Long tokens)
+        && tokens > limit;
   }
 
   /**
@@ -53,8 +51,11 @@ public class SessionActivity {
     }
     int limit = configService.load().agent().contextLimitOrDefault();
     return promptingLog
-        .filter(
-            log -> limit > 0 && roles.of(task).transcript().contextTokensOf(log).orElse(0) > limit)
+        .filter(log ->
+            limit > 0
+                && roles.of(task).transcript().contextTokensOf(log)
+                    instanceof Reading.Read<Long>(Long tokens)
+                && tokens > limit)
         .map(_ -> FreshReason.CONTEXT_LIMIT);
   }
 

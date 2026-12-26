@@ -9,15 +9,15 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 
 class SessionRolesTest {
 
-  private final AgentTranscript claudeTranscript = _ -> OptionalLong.of(1);
-  private final AgentTranscript codexTranscript = _ -> OptionalLong.of(2);
+  private final AgentTranscript claudeTranscript = _ -> new Reading.Read<>(1L);
+  private final AgentTranscript codexTranscript = _ -> new Reading.Read<>(2L);
   private final SessionRoles roles =
       sessionRoles()
           .withTranscript(claudeTranscript)

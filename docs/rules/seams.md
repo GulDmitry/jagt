@@ -43,7 +43,7 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
 - Claude's fallback is `CLAUDE.local.md`, the one name a repository does not version; **every other runtime refuses**, and the
   bootstrap prompt names **no** file.
 - **A port answers what it achieved, never a value the caller must interpret**: `TerminalDriver.reveal` →
-  `Revealed`, `AgentRuntime.lastSessionActivity` → `OptionalLong`, `SubscriptionUsage.read` → read, no
+  `Revealed`, `AgentTranscript.lastSessionActivity` → `Reading`, `SubscriptionUsage.read` → read, no
   subscription, unreadable — never a boolean plus a comment or a magic value.
 - **A CLI's login is read per usage call, never kept or refreshed**
   ([0033](../decisions/0033-jagt-reads-the-clis-own-login-for-usage-and-keeps-none.md)).

@@ -9,8 +9,8 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.CliDrivers;
 import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
-import java.util.OptionalLong;
 
 /** The roles of a running CLI that does nothing, unless a test replaces one, and its drivers. */
 public record TestSessionRolesBuilder(AgentRoles running, List<CliDriver> drivers) {
@@ -22,7 +22,7 @@ public record TestSessionRolesBuilder(AgentRoles running, List<CliDriver> driver
             _ -> {},
             worktree -> worktree.resolve("AGENTS.md"),
             new AgentScreen() {},
-            _ -> OptionalLong.empty()),
+            _ -> new Reading.Gone<>()),
         List.of());
   }
 

@@ -17,11 +17,11 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -58,7 +58,7 @@ class SessionProbeTest {
       Path stale = Files.writeString(root.resolve("earlier.jsonl"), "{}");
       Files.setLastModifiedTime(stale, FileTime.fromMillis(9_000_000L));
       AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.lastSessionActivity(any())).thenReturn(OptionalLong.of(9_990_000L));
+      when(runtime.lastSessionActivity(any())).thenReturn(new Reading.Read<>(9_990_000L));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))

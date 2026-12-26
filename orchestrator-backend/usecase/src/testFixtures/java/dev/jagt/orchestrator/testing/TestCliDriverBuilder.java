@@ -10,8 +10,8 @@ import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.Optional;
-import java.util.OptionalLong;
 
 /** A driver of one CLI whose every role does nothing, unless a test replaces it. */
 public record TestCliDriverBuilder(
@@ -31,7 +31,7 @@ public record TestCliDriverBuilder(
         _ -> {},
         worktree -> worktree.resolve("AGENTS.md"),
         new AgentScreen() {},
-        _ -> OptionalLong.empty(),
+        _ -> new Reading.Gone<>(),
         (_, from, _) -> SessionLog.Spent.nothing(from),
         Optional.empty());
   }

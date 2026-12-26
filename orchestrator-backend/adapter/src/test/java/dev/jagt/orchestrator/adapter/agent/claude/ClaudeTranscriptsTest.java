@@ -32,9 +32,9 @@ class ClaudeTranscriptsTest {
           Files.writeString(logs.resolve("current.jsonl"), "{\"entrypoint\":\"cli\"}"),
           FileTime.fromMillis(1_700_000_600_000L));
 
-      long at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
+      Reading<Long> at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(at).isEqualTo(1_700_000_600_000L);
+      assertThat(at).isEqualTo(new Reading.Read<>(1_700_000_600_000L));
     }
 
     @Test
@@ -56,16 +56,16 @@ class ClaudeTranscriptsTest {
               """),
           FileTime.fromMillis(1_700_000_600_000L));
 
-      long at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
+      Reading<Long> at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(at).isEqualTo(1_700_000_000_000L);
+      assertThat(at).isEqualTo(new Reading.Read<>(1_700_000_000_000L));
     }
 
     @Test
     void answersNothingWhereNoLogsForThatDirectoryExist(@TempDir Path root) {
-      long at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
+      Reading<Long> at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(at).isZero();
+      assertThat(at).isEqualTo(new Reading.Read<>(0L));
     }
 
     @Test
@@ -95,9 +95,9 @@ class ClaudeTranscriptsTest {
           Files.writeString(logs.resolve("notes.txt"), "{\"entrypoint\":\"cli\"}"),
           FileTime.fromMillis(1_700_000_600_000L));
 
-      long at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
+      Reading<Long> at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(at).isEqualTo(1_700_000_000_000L);
+      assertThat(at).isEqualTo(new Reading.Read<>(1_700_000_000_000L));
     }
 
     @Test
@@ -122,9 +122,9 @@ class ClaudeTranscriptsTest {
           Files.createDirectories(logs.resolve("unreadable.jsonl")),
           FileTime.fromMillis(1_700_000_600_000L));
 
-      long at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
+      Reading<Long> at = ClaudeTranscripts.lastEntryMillis(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(at).isZero();
+      assertThat(at).isEqualTo(new Reading.Read<>(0L));
     }
 
     @Test
