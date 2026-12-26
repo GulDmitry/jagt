@@ -1,19 +1,21 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.flow.Move;
-import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.master.MasterReaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Heard;
+import dev.jagt.orchestrator.service.master.MasterReaction.Holder;
+import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Stage;
+import dev.jagt.orchestrator.service.master.MasterReaction.Standing;
+import dev.jagt.orchestrator.service.master.MasterReaction.Withheld;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.master.MasterRight;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
 import java.util.Objects;
@@ -60,81 +62,72 @@ public class MasterAnswerJob implements BackgroundJob {
   @Override
   public JobOutcome run() {
     ConfigFile.ArbiterConfig config = configService.load().arbiter();
-    if (!config.may(MasterRight.ANSWER)) {
+    if (!MasterReaction.answers(config)) {
       return JobOutcome.skipped("the Master does not answer");
     }
-    Arbiter.Profile profile = config.profile();
     return stateService.tasks().entrySet().stream()
-        .filter(entry -> answers(entry.getValue(), profile, config))
+        .filter(entry -> !(reaction(entry.getValue(), config, 0) instanceof Reaction.Wait))
         .findFirst()
         .map(entry -> answer(entry.getKey(), entry.getValue(), config))
         .orElseGet(JobOutcome::ran);
   }
 
-  /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
-  private boolean answers(
-      TaskState task, Arbiter.Profile profile, ConfigFile.ArbiterConfig config) {
-    return Move.asking(task.standing().status(), task.standing().report())
-        && !planReviewAnswers(task, config)
-        && turns.next(task, profile) == Turn.Holder.Fixed.ARBITER
-        && !task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task));
-  }
-
-  /** The plan review reads the plan and its question; leaving it unanswered here hands it over. */
-  private static boolean planReviewAnswers(TaskState task, ConfigFile.ArbiterConfig config) {
-    return StageStatuses.holdsPlan(task.standing().status()) && humans(task, config).isEmpty();
-  }
-
-  /** What no prose answer settles: a right only the human grants, a repository jagt attaches. */
-  private static Optional<String> humans(TaskState task, ConfigFile.ArbiterConfig config) {
-    if (task.standing().report() == AgentReport.PERMISSION) {
-      return Optional.of("a permission only the human grants");
-    }
-    if (task.standing().message() == null) {
-      return Optional.of("a question with no text");
-    }
-    if (task.work().asksForRepository()) {
-      return Optional.of("a repository jagt attaches");
-    }
-    if (task.gate().planGate().closed() && !config.mayAnswerBeforeThePlan(task)) {
-      return Optional.of("a question the human keeps while the plan gate is closed");
-    }
-    return Optional.empty();
+  private Reaction reaction(TaskState task, ConfigFile.ArbiterConfig config, int answersGiven) {
+    boolean waitsOnTheMaster =
+        Move.asking(task.standing().status(), task.standing().report())
+            && turns.next(task, config.profile()) == Turn.Holder.Fixed.ARBITER;
+    return MasterReaction.react(
+        Heard.ASKED,
+        Stage.of(task),
+        Holder.of(task, config),
+        new Standing(
+            task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task)),
+            waitsOnTheMaster,
+            false,
+            Withheld.of(task, config),
+            answersGiven));
   }
 
   private JobOutcome answer(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
-    Optional<String> humans = humans(task, config);
-    if (humans.isPresent()) {
-      log.atInfo()
-          .setMessage("master answer withheld")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", humans.get())
-          .addKeyValue("effect", "no answer is written here")
-          .log();
-      asker.unanswered(taskId);
-      return JobOutcome.ran();
-    }
     int given = answers.answersOverThisTree(task);
-    if (given >= MasterDecisions.RUNAWAY) {
-      log.atWarn()
-          .setMessage("master answer runaway")
-          .addKeyValue("task", taskId)
-          .addKeyValue("answers", given)
-          .addKeyValue("cause", "answers over a tree nothing changed in")
-          .addKeyValue("effect", "the question waits for the human")
-          .log();
-      asker.unanswered(taskId);
-      return JobOutcome.ran();
+    return switch (reaction(task, config, given)) {
+      case Reaction.LeaveToHuman left -> {
+        withheld(taskId, left, given);
+        asker.unanswered(taskId);
+        yield JobOutcome.ran();
+      }
+      case Reaction.Ask ask -> {
+        log.atInfo()
+            .setMessage("master answers")
+            .addKeyValue("task", taskId)
+            .addKeyValue("alias", task.ticket().alias())
+            .log();
+        String question = Objects.requireNonNull(task.standing().message());
+        Optional<String> read = answers.standing(task);
+        yield asker.ask(new MasterAsker.Ask(taskId, task, question, config, ask.stuck(), read));
+      }
+      case Reaction.Wait _, Reaction.Press _, Reaction.Return _ -> JobOutcome.ran();
+      case null -> throw new IllegalStateException("no reaction to the question");
+    };
+  }
+
+  private void withheld(String taskId, Reaction.LeaveToHuman left, int given) {
+    switch (left.cause()) {
+      case RUNAWAY ->
+          log.atWarn()
+              .setMessage("master answer runaway")
+              .addKeyValue("task", taskId)
+              .addKeyValue("answers", given)
+              .addKeyValue("cause", left.reason())
+              .addKeyValue("effect", "the question waits for the human")
+              .log();
+      case WITHHELD, UNREAD_ROUND, SHIP_KEPT, PLAN_KEPT ->
+          log.atInfo()
+              .setMessage("master answer withheld")
+              .addKeyValue("task", taskId)
+              .addKeyValue("cause", left.reason())
+              .addKeyValue("effect", "no answer is written here")
+              .log();
     }
-    // Answers nothing acted on change the approach, in the same session.
-    boolean stuck = given >= MasterDecisions.ANSWERS_PER_TREE;
-    log.atInfo()
-        .setMessage("master answers")
-        .addKeyValue("task", taskId)
-        .addKeyValue("alias", task.ticket().alias())
-        .log();
-    String question = Objects.requireNonNull(task.standing().message());
-    Optional<String> read = answers.standing(task);
-    return asker.ask(new MasterAsker.Ask(taskId, task, question, config, stuck, read));
   }
 }

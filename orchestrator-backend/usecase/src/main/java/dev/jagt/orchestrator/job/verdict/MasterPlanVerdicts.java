@@ -5,6 +5,8 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.master.MasterReaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.plan.PlanApproval;
@@ -38,20 +40,20 @@ class MasterPlanVerdicts {
 
   Acted holds(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    return OriginContext.as(
-        ActionOrigin.MASTER,
-        () ->
-            decisions.settled(task, verdict.round())
-                ? Acted.unmoved()
-                : decided(taskId, task, verdict, config));
+    return OriginContext.as(ActionOrigin.MASTER, () -> decided(taskId, task, verdict, config));
   }
 
   private Acted decided(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    if (config.mayApprovePlan(task) && !task.gate().planGate().keptForTheHuman()) {
-      return go(taskId, task, verdict);
-    }
-    return Acted.unmoved().and(leave(taskId, task, verdict));
+    Reaction reaction =
+        MasterReaction.react(
+            task, verdict.kind(), config, decisions.settled(task, verdict.round()));
+    return switch (reaction) {
+      case Reaction.Press _ -> go(taskId, task, verdict);
+      case Reaction.LeaveToHuman _ -> Acted.unmoved().and(leave(taskId, task, verdict));
+      case Reaction.Wait _, Reaction.Return _, Reaction.Ask _ -> Acted.unmoved();
+      case null -> throw new IllegalStateException("no reaction to the verdict");
+    };
   }
 
   private Writing leave(String taskId, TaskState task, MasterVerdict verdict) {

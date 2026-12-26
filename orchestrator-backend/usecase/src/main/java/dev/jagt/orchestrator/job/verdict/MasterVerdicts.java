@@ -1,19 +1,20 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
-import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.FindingIdentity;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.master.MasterReaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Stage;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -55,15 +56,36 @@ public class MasterVerdicts {
 
   private Acted judged(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    boolean plan = StageStatuses.holdsPlan(task.standing().status());
-    return switch (verdict.kind()) {
-      case NOT_READY -> returned(taskId, task, verdict, plan);
-      case QUESTION ->
+    Reaction reaction =
+        MasterReaction.react(
+            task, verdict.kind(), config, decisions.settled(task, verdict.round()));
+    return switch (reaction) {
+      case Reaction.Wait _ -> Acted.unmoved();
+      case Reaction.Return back -> returned(taskId, task, verdict, back.stage() == Stage.PLAN);
+      case Reaction.Ask _ ->
           ask(taskId, task, verdict.question())
               ? Acted.moved().and(decisions.returned(task, verdict.round(), List.of()))
               : Acted.unmoved();
-      case UNREAD -> unread(taskId, task, verdict);
-      case READY -> ready(taskId, task, verdict, config);
+      case Reaction.LeaveToHuman left -> left(taskId, task, verdict, left);
+      case Reaction.Press press -> pressed(taskId, task, verdict, press);
+      case null -> throw new IllegalStateException("no reaction to the verdict");
+    };
+  }
+
+  private Acted left(
+      String taskId, TaskState task, MasterVerdict verdict, Reaction.LeaveToHuman left) {
+    return switch (left.cause()) {
+      case UNREAD_ROUND -> unread(taskId, task, verdict);
+      case SHIP_KEPT -> Acted.unmoved().and(decisions.returned(task, verdict.round(), List.of()));
+      case PLAN_KEPT, WITHHELD, RUNAWAY -> Acted.unmoved();
+    };
+  }
+
+  private Acted pressed(
+      String taskId, TaskState task, MasterVerdict verdict, Reaction.Press press) {
+    return switch (press.verb()) {
+      case SHIP -> ready(taskId, task, verdict);
+      case APPROVE_PLAN -> Acted.unmoved();
     };
   }
 
@@ -72,9 +94,6 @@ public class MasterVerdicts {
    * PLAN_PENDING} with its approval the human's.
    */
   private Acted unread(String taskId, TaskState task, MasterVerdict verdict) {
-    if (decisions.settled(task, verdict.round())) {
-      return Acted.unmoved();
-    }
     Writing settled = decisions.returned(task, verdict.round(), List.of());
     log.atWarn()
         .setMessage("master read failed")
@@ -86,12 +105,8 @@ public class MasterVerdicts {
     return Acted.unmoved().and(settled);
   }
 
-  private Acted ready(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  private Acted ready(String taskId, TaskState task, MasterVerdict verdict) {
     Writing settled = decisions.returned(task, verdict.round(), List.of());
-    if (!config.may(MasterRight.SHIP)) {
-      return Acted.unmoved().and(settled);
-    }
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
       return Acted.moved().and(settled).and(decisions.shipped(task));

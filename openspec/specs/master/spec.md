@@ -52,6 +52,13 @@ deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspe
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted **THEN** it ships or holds as P1 to P5 and B1 of [review-actors](../review-actors/spec.md) say, by no rule of its own
+#### Scenario: A verdict stands over ticks
+- **WHEN** a verdict stands **THEN** `MasterReaction.react` alone decides what the Master does about it
+  ([0378](../../../docs/decisions/0378-a-masters-reaction-to-a-standing-verdict-is-one-pure-function.md)), the jobs only execute it
+- **WHEN** a verdict is read again on a later tick **THEN** the Master acts on it at most once per round
+- **AND** a ready round's ship is tried again until it ships
+- **WHEN** you keep a gate, the plan gate or `mine: [ship]` **THEN** no reaction of the Master presses it
+- **WHEN** a verdict is unread **THEN** the Master moves no status and leaves the round to you
 ### Requirement: The human keeps what mine and humanPaths name
 `roles.master.mine` SHALL name the steps (`task/master/MasterRight`) and verbs the human keeps, any `TaskAction` or `GlobalCommand` id. `humanPaths`
 keeps a task's ship and deploy where it changes a path they name (`HumanPaths`). The Master SHALL press every other verb through `press_task` and
