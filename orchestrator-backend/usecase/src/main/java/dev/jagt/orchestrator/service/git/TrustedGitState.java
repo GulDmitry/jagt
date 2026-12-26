@@ -2,9 +2,12 @@ package dev.jagt.orchestrator.service.git;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.GitDistrust;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
@@ -103,19 +106,36 @@ public class TrustedGitState implements GitDistrust {
    */
   public Optional<String> distrust(String taskId) {
     try {
-      return distrusted(taskId);
+      return distrustOrRefuse(taskId);
     } catch (Refusal unreadable) {
       return Optional.of(Objects.requireNonNull(unreadable.getMessage()));
     }
   }
 
   /**
-   * Why git must not run for the task yet, empty where it obeys what was trusted; a refusal is
-   * thrown where the state cannot be read. A task with nothing recorded trusts what it finds; a
-   * change found stays on the task until {@link #trust} adopts it.
+   * Why git must not run for the task yet, gone where it obeys what was trusted, unreadable where
+   * the state cannot be read. A task with nothing recorded trusts what it finds; a change found
+   * stays on the task until {@link #trust} adopts it.
    */
   @Override
-  public Optional<String> distrusted(String taskId) {
+  public Reading<String> distrusted(String taskId) {
+    try {
+      return distrustOrRefuse(taskId)
+          .<Reading<String>>map(Reading.Read::new)
+          .orElseGet(Reading.Gone::new);
+    } catch (Refusal unreadable) {
+      log.atWarn()
+          .setMessage("git state unread")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", Causes.of(unreadable))
+          .addKeyValue("effect", "the press is refused, the task is not parked")
+          .setCause(unreadable)
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
+    }
+  }
+
+  private Optional<String> distrustOrRefuse(String taskId) {
     TaskState task = stateService.task(taskId).orElse(null);
     if (task == null) {
       return Optional.empty();

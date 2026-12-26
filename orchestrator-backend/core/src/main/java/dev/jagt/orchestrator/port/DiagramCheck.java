@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.port;
 
-import java.util.Optional;
+import dev.jagt.orchestrator.task.observe.Reading;
 
 /** Whether a diagram's text parses. */
 @FunctionalInterface
@@ -9,8 +9,8 @@ public interface DiagramCheck {
   /**
    * Parses the text of one fenced diagram, without its fence lines.
    *
-   * @return the parser's first error line, or empty when the text parses
-   * @throws PortFailure where the parser could not run, so neither answer holds
+   * @return {@code Read} holding the parser's first error line, {@code Gone} when the text parses,
+   *     {@code Unreadable} where the parser could not run
    */
-  Optional<String> firstError(String fence);
+  Reading<String> firstError(String fence);
 }

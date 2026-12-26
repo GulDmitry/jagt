@@ -12,6 +12,8 @@ import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.ArrayList;
@@ -46,7 +48,7 @@ class FlowEnginePressTest {
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.REVERT)
-            .withTrust(_ -> Optional.of("core.fsmonitor in /r/.git/config added"))
+            .withTrust(_ -> new Reading.Read<>("core.fsmonitor in /r/.git/config added"))
             .build(tasks, agents);
 
     assertThatThrownBy(() -> engine.run("ABC-42", TaskAction.REVERT))
@@ -70,14 +72,12 @@ class FlowEnginePressTest {
     when(tasks.task("ABC-42")).thenReturn(Optional.of(inProgress));
     FlowEngine engine =
         press(ran)
-            .withTrust(id -> {
-              throw Refusal.byState("git state of " + id + " could not be read: boom");
-            })
+            .withTrust(_ -> new Reading.Unreadable<>(Observation.Cause.FAILED))
             .build(tasks, agents);
 
     assertThatThrownBy(() -> engine.run("ABC-42", TaskAction.SHIP))
         .isInstanceOf(Refusal.class)
-        .hasMessage("git state of ABC-42 could not be read: boom");
+        .hasMessage("git state of ABC-42 could not be read: unreadable, failed");
     assertThat(ran).isEmpty();
   }
 
@@ -90,7 +90,7 @@ class FlowEnginePressTest {
             .withAction(TaskAction.FOCUS)
             .withTrust(_ -> {
               reads.add("git");
-              return Optional.empty();
+              return new Reading.Gone<>();
             })
             .withMerged(_ -> {
               reads.add("merged");
@@ -111,7 +111,7 @@ class FlowEnginePressTest {
         press(ran)
             .withTrust(_ -> {
               reads.add("git");
-              return Optional.of("core.fsmonitor in /r/.git/config added");
+              return new Reading.Read<>("core.fsmonitor in /r/.git/config added");
             })
             .build(tasks, agents);
 

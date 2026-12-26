@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.report;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeReach;
-import java.util.Optional;
 
 public record TestPictureProblemsBuilder() {
 
@@ -10,6 +10,6 @@ public record TestPictureProblemsBuilder() {
   }
 
   public PictureProblems build() {
-    return new PictureProblems(_ -> Optional.empty(), new FakeReach());
+    return new PictureProblems(_ -> new Reading.Gone<>(), new FakeReach());
   }
 }

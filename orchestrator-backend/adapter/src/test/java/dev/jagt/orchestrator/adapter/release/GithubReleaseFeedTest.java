@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -58,14 +60,14 @@ class GithubReleaseFeedTest {
               .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases/")
               .build();
 
-      assertThat(feed.latest()).contains("0.25.0");
+      assertThat(feed.latest()).isEqualTo(new Reading.Read<>("0.25.0"));
     } finally {
       server.stop(0);
     }
   }
 
   @Test
-  void namesNoVersionWhenLatestDoesNotRedirect() throws Exception {
+  void namesNoVersionWhenLatestIsNotFound() throws Exception {
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.createContext(
@@ -81,7 +83,31 @@ class GithubReleaseFeedTest {
               .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases")
               .build();
 
-      assertThat(feed.latest()).isEmpty();
+      assertThat(feed.latest()).isEqualTo(new Reading.Gone<>());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Tag("scenario:principles/a-release-feed-that-errs")
+  @Test
+  void isUnreadableWhenLatestFailsOnTheServer() throws Exception {
+    HttpServer server =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext(
+        "/releases/latest",
+        exchange -> {
+          exchange.sendResponseHeaders(503, -1);
+          exchange.close();
+        });
+    server.start();
+    try {
+      GithubReleaseFeed feed =
+          githubReleaseFeed()
+              .withUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/releases")
+              .build();
+
+      assertThat(feed.latest()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     } finally {
       server.stop(0);
     }

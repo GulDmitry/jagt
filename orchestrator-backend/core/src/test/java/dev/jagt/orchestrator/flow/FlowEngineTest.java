@@ -496,9 +496,6 @@ class FlowEngineTest {
   @Nested
   class Landing {
 
-    private final TaskState shipping =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build();
-
     @Test
     void stampsWhatLandingLeftBehindBeforeItRefusesTheHalfDoneRevert() {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
@@ -578,49 +575,6 @@ class FlowEngineTest {
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.REVERTED);
-    }
-
-    @Test
-    void shipsStuckTaskAgainOnlyWhenItsAgentIsGoneAsTheProbeAnswersAtTheMomentOfTheRun() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenReturn(true);
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine().build(stateService, sessions, neverRunShip);
-
-      assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
-          .asInstanceOf(type(Refusal.class))
-          .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
-    }
-
-    @Test
-    void shipsStuckTaskAgainWhenTheProbeSaysItsAgentIsGone() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenReturn(false);
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine()
-              .build(
-                  stateService,
-                  sessions,
-                  new Capabilities(
-                      List.of(new FixedCapability(TaskAction.SHIP, Outcome.ok("shipped again"))),
-                      List.of()));
-
-      assertThat(engine.run("ABC-1", TaskAction.SHIP)).isEqualTo("shipped again");
-    }
-
-    @Test
-    void refusesToShipStuckTaskWhoseSessionWindowCouldNotBeRead() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenThrow(new AgentPresence.Unread("tmux timed out"));
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine().build(stateService, sessions, neverRunShip);
-
-      assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
-          .asInstanceOf(type(Refusal.class))
-          .satisfies(refusal -> assertThat(refusal.getMessage()).contains("window was not read"));
     }
   }
 

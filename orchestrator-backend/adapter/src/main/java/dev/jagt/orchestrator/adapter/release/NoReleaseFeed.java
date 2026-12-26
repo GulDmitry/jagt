@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.release;
 
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -22,8 +22,8 @@ class NoReleaseFeed implements ReleaseFeed {
   }
 
   @Override
-  public Optional<String> latest() {
-    return Optional.empty();
+  public Reading<String> latest() {
+    return new Reading.Gone<>();
   }
 
   @Override

@@ -13,6 +13,8 @@ import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadGate;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +41,7 @@ class ReadOnlyToolsTest {
     @Test
     void allowsOnlyTheReadShapedToolsOfEveryServerTheHumanLists() {
       McpHealth mcp = mock(McpHealth.class);
-      when(mcp.servers()).thenReturn(Optional.of(List.of("plugin:acme:tracker")));
+      when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("plugin:acme:tracker")));
 
       List<String> allowed =
           new ReadOnlyTools(
@@ -52,6 +54,20 @@ class ReadOnlyToolsTest {
               "mcp__plugin_acme_tracker",
               "mcp__plugin_acme_tracker__*",
               "mcp__plugin_acme_tracker__query*");
+    }
+
+    @Test
+    void allowsNoServerReadWhenTheCliCouldNotListItsServers() {
+      McpHealth mcp = mock(McpHealth.class);
+      when(mcp.servers()).thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+      var named =
+          AssistantProperties.empty().withAllowedTools(List.of("mcp__acme_jira__get_issue"));
+
+      List<String> allowed =
+          new ReadOnlyTools(mcp, named, new ReadScopes(), mock(HookEndpoint.class))
+              .allowed(AssistantCallKind.MR_READ);
+
+      assertThat(allowed).containsExactly("mcp__acme_jira__get_issue");
     }
 
     @ParameterizedTest
@@ -96,7 +112,7 @@ class ReadOnlyToolsTest {
     @Test
     void widensTheReadsWithTheHumansOwnListWhenOneIsNamed() {
       McpHealth mcp = mock(McpHealth.class);
-      when(mcp.servers()).thenReturn(Optional.of(List.of("gitlab")));
+      when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("gitlab")));
       var named =
           AssistantProperties.empty().withAllowedTools(List.of("mcp__acme_jira__add_comment"));
 
@@ -110,7 +126,7 @@ class ReadOnlyToolsTest {
     @Test
     void allowsNoServerReadToCustomJobWhateverTheHumanAllowedElsewhere() {
       McpHealth mcp = mock(McpHealth.class);
-      when(mcp.servers()).thenReturn(Optional.of(List.of("gitlab")));
+      when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("gitlab")));
       var named = AssistantProperties.empty().withAllowedTools(List.of("mcp__acme_jira"));
 
       List<String> allowed =
@@ -122,11 +138,12 @@ class ReadOnlyToolsTest {
 
     @Test
     void grantsBareServerTheHumanNamesOnlyItsReads() {
+      McpHealth mcp = mock(McpHealth.class);
+      when(mcp.servers()).thenReturn(new Reading.Read<>(List.of()));
       var named = AssistantProperties.empty().withAllowedTools(List.of("mcp__your-jira-mcp"));
 
       List<String> allowed =
-          new ReadOnlyTools(
-                  mock(McpHealth.class), named, new ReadScopes(), mock(HookEndpoint.class))
+          new ReadOnlyTools(mcp, named, new ReadScopes(), mock(HookEndpoint.class))
               .allowed(AssistantCallKind.TICKET_READ);
 
       assertThat(allowed)

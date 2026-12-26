@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,7 +36,7 @@ class RestartAskJobTest {
   void asksRunningSessionHoldingAnOpenTurnToRepeatItsReport() throws IOException {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     world.getTurns().opened("ABC-42", "round-not-ready", "digest", TaskStatus.REVIEW_PENDING);
-    when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
+    when(world.getPresence().agentLive("ABC-42")).thenReturn(new Reading.Read<>(true));
     when(world.getActivity().loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(true);
     world.restart();
 
@@ -56,7 +57,7 @@ class RestartAskJobTest {
         .getState()
         .putTask("ABC-43", TaskStateBuilder.of("proj", "/wt2", TaskStatus.IN_PROGRESS).build());
     world.getTurns().opened("ABC-43", "start", "digest", TaskStatus.IN_PROGRESS);
-    when(world.getPresence().agentLive(anyString())).thenReturn(true);
+    when(world.getPresence().agentLive(anyString())).thenReturn(new Reading.Read<>(true));
     when(world.getActivity().loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);
     world.restart();
     doThrow(new PortFailure("No session"))

@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeAgentPresence;
 import java.util.List;
@@ -57,7 +58,7 @@ final class FaultEngineModel {
         new FactSources(
             new FakeAgentPresence(),
             _ -> false,
-            _ -> Optional.empty(),
+            _ -> new Reading.Gone<>(),
             _ -> false,
             () -> ActionOrigin.BOARD,
             _ -> Optional.empty(),

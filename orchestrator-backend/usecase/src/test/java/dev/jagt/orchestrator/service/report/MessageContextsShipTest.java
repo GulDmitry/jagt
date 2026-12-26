@@ -13,10 +13,10 @@ import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ShipConfig;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class MessageContextsShipTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.empty(), new FakeReach()),
+            new PictureProblems(_ -> new Reading.Gone<>(), new FakeReach()),
             new ShipModes(configService));
   }
 

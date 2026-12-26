@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.source.CurrentOrigin;
 import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.GitDistrust;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,7 +29,7 @@ public record TestPressEngineBuilder(
 
   public static TestPressEngineBuilder press(List<String> ran) {
     return new TestPressEngineBuilder(
-        TaskAction.SHIP, _ -> Optional.empty(), _ -> false, () -> ActionOrigin.BOARD, ran);
+        TaskAction.SHIP, _ -> new Reading.Gone<>(), _ -> false, () -> ActionOrigin.BOARD, ran);
   }
 
   public FlowEngine build(ReducingStore tasks, AgentPresence agents) {

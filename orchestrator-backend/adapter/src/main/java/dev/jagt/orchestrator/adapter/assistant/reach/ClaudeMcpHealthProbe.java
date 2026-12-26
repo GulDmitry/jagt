@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -152,10 +154,15 @@ class ClaudeMcpHealthProbe implements McpHealth {
    * Every server the human's own configuration lists, by name; empty where the CLI could not say.
    */
   @Override
-  public synchronized Optional<List<String>> servers() {
+  public synchronized Reading<List<String>> servers() {
     return listed()
-        .map(all ->
-            all.stream().map(ListedServer::name).filter(name -> !settings.disables(name)).toList());
+        .<Reading<List<String>>>map(all ->
+            new Reading.Read<>(
+                all.stream()
+                    .map(ListedServer::name)
+                    .filter(name -> !settings.disables(name))
+                    .toList()))
+        .orElseGet(() -> new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   private Optional<List<ListedServer>> listed() {

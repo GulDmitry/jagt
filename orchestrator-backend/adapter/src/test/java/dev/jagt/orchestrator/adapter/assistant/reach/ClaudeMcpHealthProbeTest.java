@@ -23,6 +23,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -417,7 +418,7 @@ class ClaudeMcpHealthProbeTest {
       probe.verdict();
       var servers = probe.servers();
 
-      assertThat(servers).contains(List.of("acme gitlab"));
+      assertThat(servers).isEqualTo(new Reading.Read<>(List.of("acme gitlab")));
       verify(runner, times(1)).run(any(Path.class), any(Duration.class), any());
     }
 
@@ -463,7 +464,21 @@ class ClaudeMcpHealthProbeTest {
               .build(runner, mock(RequiredMcpServers.class), mock(Reach.class))
               .servers();
 
-      assertThat(servers).contains(List.of("context7", "acme tracker"));
+      assertThat(servers).isEqualTo(new Reading.Read<>(List.of("context7", "acme tracker")));
+    }
+
+    @Test
+    void isUnreadableWhenTheCliFailsToListItsServers() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(new Processes.Result(1, "", "boom"));
+
+      var servers =
+          claudeMcpProbe()
+              .build(runner, mock(RequiredMcpServers.class), mock(Reach.class))
+              .servers();
+
+      assertThat(servers).isInstanceOf(Reading.Unreadable.class);
     }
 
     @Test
@@ -485,7 +500,7 @@ class ClaudeMcpHealthProbeTest {
               .build(runner, mock(RequiredMcpServers.class), mock(Reach.class))
               .servers();
 
-      assertThat(servers).contains(List.of("context7"));
+      assertThat(servers).isEqualTo(new Reading.Read<>(List.of("context7")));
     }
   }
 }

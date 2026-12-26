@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -23,12 +25,12 @@ abstract class GithubReleaseFeedContractTest {
 
   @Test
   void namesTheVersionPublished() throws Exception {
-    assertThat(publishing().latest()).contains(VERSION);
+    assertThat(publishing().latest()).isEqualTo(new Reading.Read<>(VERSION));
   }
 
   @Test
   void namesNoVersionWhenNothingIsPublished() throws Exception {
-    assertThat(publishingNothing().latest()).isEmpty();
+    assertThat(publishingNothing().latest()).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -52,7 +54,8 @@ abstract class GithubReleaseFeedContractTest {
   }
 
   @Test
-  void failsToNameTheLatestWhenTheFeedCannotBeReached() {
-    assertThatThrownBy(() -> unreachable().latest()).isInstanceOf(IOException.class);
+  void isUnreadableWhenTheFeedCannotBeReached() {
+    assertThat(unreachable().latest())
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.UNREACHED));
   }
 }

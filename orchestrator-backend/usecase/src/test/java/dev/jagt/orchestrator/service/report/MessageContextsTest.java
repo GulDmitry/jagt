@@ -14,13 +14,13 @@ import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class MessageContextsTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.empty(), new FakeReach()),
+            new PictureProblems(_ -> new Reading.Gone<>(), new FakeReach()),
             new ShipModes(configService));
   }
 
@@ -143,7 +143,7 @@ class MessageContextsTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()),
+            new PictureProblems(_ -> new Reading.Read<>("Parse error"), new FakeReach()),
             new ShipModes(configService));
 
     assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).isEmpty();
@@ -159,7 +159,7 @@ class MessageContextsTest {
         new MessageContexts(
             state,
             configService,
-            new PictureProblems(_ -> Optional.of("Parse error"), new FakeReach()),
+            new PictureProblems(_ -> new Reading.Read<>("Parse error"), new FakeReach()),
             new ShipModes(configService));
 
     assertThat(failing.sessionContextFor("ABC-1").visualProblem().get()).contains("Parse error");

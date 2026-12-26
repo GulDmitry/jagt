@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -66,11 +67,7 @@ public class RestartAskJob implements TaskJob {
   }
 
   private boolean running(String taskId) {
-    try {
-      return presence.agentLive(taskId);
-    } catch (AgentPresence.Unread _) {
-      return false;
-    }
+    return presence.agentLive(taskId) instanceof Reading.Read<Boolean>(Boolean live) && live;
   }
 
   private JobOutcome ask(String taskId, SessionStanding read) {
