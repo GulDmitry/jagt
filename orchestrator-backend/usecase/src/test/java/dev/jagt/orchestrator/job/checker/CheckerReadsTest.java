@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.job.checker.workspace.CheckerWorkspace;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
@@ -98,7 +99,7 @@ class CheckerReadsTest {
     CheckerFlows flows = mock(CheckerFlows.class);
     when(flows.run(read, Path.of("/wt"), read.flows())).thenReturn(withFlows);
 
-    Answer<AcceptanceVerdict> answer =
+    CheckedVerdict checked =
         new CheckerReads(
                 reader,
                 taskTurns().build(state, new FakeClock()),
@@ -106,11 +107,12 @@ class CheckerReadsTest {
                 mock(CheckerWorkspace.class))
             .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
-    assertThat(answer.facts()).contains(withFlows);
+    assertThat(checked.answer().facts()).contains(withFlows);
   }
 
   @Test
-  void theWorkspaceIsOfferedOnceTheReadAnswered(@TempDir Path root) {
+  void theWorkspaceIsOfferedOnceTheReadAnsweredAndTheCauseItFailedWithIsReturned(
+      @TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", DEPLOYED);
     AcceptanceVerdict read = AcceptanceVerdict.failed("proj@0123", "");
@@ -119,10 +121,13 @@ class CheckerReadsTest {
     CheckerFlows flows = mock(CheckerFlows.class);
     when(flows.run(any(), any(), any())).thenReturn(read);
     CheckerWorkspace workspace = mock(CheckerWorkspace.class);
+    when(workspace.offer("ABC-42")).thenReturn(Optional.of("host down"));
 
-    new CheckerReads(reader, taskTurns().build(state, new FakeClock()), flows, workspace)
-        .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
+    CheckedVerdict checked =
+        new CheckerReads(reader, taskTurns().build(state, new FakeClock()), flows, workspace)
+            .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
+    assertThat(checked.workspaceFailure()).isEqualTo("host down");
     verify(workspace).offer("ABC-42");
   }
 
@@ -164,7 +169,8 @@ class CheckerReadsTest {
                 mock(TaskTurns.class),
                 mock(CheckerFlows.class),
                 mock(CheckerWorkspace.class))
-            .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
+            .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN)
+            .answer();
 
     assertThat(answer.failure()).isEqualTo("claude exited 1");
   }

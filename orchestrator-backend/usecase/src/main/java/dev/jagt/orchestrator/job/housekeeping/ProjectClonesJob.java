@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.job.housekeeping;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -17,10 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationStartedEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,7 +32,6 @@ public class ProjectClonesJob implements BackgroundJob {
   private final ConfigService configService;
   private final ProjectCloner cloner;
   private final Reach reach;
-  private final JobFaults faults;
 
   private volatile boolean cloning;
 
@@ -54,12 +48,6 @@ public class ProjectClonesJob implements BackgroundJob {
   @Override
   public Duration every() {
     return Duration.ofMinutes(1);
-  }
-
-  @EventListener(ApplicationStartedEvent.class)
-  @Order(Ordered.HIGHEST_PRECEDENCE)
-  public void cloneAtStart() {
-    faults.isolated("project clones", "the next run asks again", this::run);
   }
 
   public boolean cloning() {

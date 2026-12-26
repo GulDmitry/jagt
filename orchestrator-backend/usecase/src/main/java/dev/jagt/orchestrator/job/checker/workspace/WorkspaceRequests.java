@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
@@ -35,10 +34,12 @@ public class WorkspaceRequests {
   private final Layout layout;
   private final RepositoryReads repositoryReads;
   private final CodeHost host;
-  private final JobFaults faults;
 
-  /** Never throws: a request that cannot be made is logged and tried again by the next call. */
-  public void propose(String role, Path folder, String taskId) {
+  /**
+   * Never throws: a request that cannot be made is logged and tried again by the next call; its
+   * cause is returned, empty where it was made or none was due.
+   */
+  public Optional<String> propose(String role, Path folder, String taskId) {
     String branch = PREFIX + role;
     try {
       Optional<Map.Entry<String, ProjectConfig>> owner = owner(folder);
@@ -47,10 +48,10 @@ public class WorkspaceRequests {
       } else if (owner.get().getValue().gitRemote().local()) {
         skipped(role, "the project has remote none");
       } else {
-        open(role, branch, owner.get(), folder, taskId);
+        return open(role, branch, owner.get(), folder, taskId);
       }
+      return Optional.empty();
     } catch (PortFailure | UncheckedIOException failed) {
-      faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("workspace request failed")
           .addKeyValue("role", role)
@@ -59,10 +60,11 @@ public class WorkspaceRequests {
           .addKeyValue("effect", "next check retries")
           .setCause(failed)
           .log();
+      return Optional.of(Causes.of(failed));
     }
   }
 
-  private void open(
+  private Optional<String> open(
       String role,
       String branch,
       Map.Entry<String, ProjectConfig> owner,
@@ -73,8 +75,7 @@ public class WorkspaceRequests {
     String remoteUrl = repositoryReads.remoteUrl(Path.of(project.path()));
     Reading<String> current = host.openRequestOf(owner.getKey(), remoteUrl, branch);
     if (current instanceof Reading.Refused || current instanceof Reading.Unreadable) {
-      failed(role, branch, current.words());
-      return;
+      return failed(role, branch, current.words());
     }
     boolean fromBranch = !(current instanceof Reading.Read<String> read) || !read.value().isBlank();
     if (!repositoryReads.publishFolder(
@@ -85,7 +86,7 @@ public class WorkspaceRequests {
         task,
         layout.roleBranchWorktree(owner.getKey(), branch),
         fromBranch)) {
-      return;
+      return Optional.empty();
     }
     Answer<String> answer =
         host.openRequest(
@@ -103,15 +104,16 @@ public class WorkspaceRequests {
           .addKeyValue("branch", branch)
           .addKeyValue("url", answer.facts().get())
           .log();
-    } else if (answer.failure().isBlank()) {
-      skipped(role, "the host opens no request");
-    } else {
-      failed(role, branch, answer.failure());
+      return Optional.empty();
     }
+    if (answer.failure().isBlank()) {
+      skipped(role, "the host opens no request");
+      return Optional.empty();
+    }
+    return failed(role, branch, answer.failure());
   }
 
-  private void failed(String role, String branch, String cause) {
-    faults.faulted(cause);
+  private Optional<String> failed(String role, String branch, String cause) {
     log.atWarn()
         .setMessage("workspace request failed")
         .addKeyValue("role", role)
@@ -119,6 +121,7 @@ public class WorkspaceRequests {
         .addKeyValue("cause", cause)
         .addKeyValue("effect", "next check retries")
         .log();
+    return Optional.of(cause);
   }
 
   private Optional<Map.Entry<String, ProjectConfig>> owner(Path folder) {

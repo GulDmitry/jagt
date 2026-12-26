@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.job.TestAcceptanceVerdictBuilder.acceptanceV
 import static dev.jagt.orchestrator.job.TestAskedDeployBuilder.askedDeploy;
 import static dev.jagt.orchestrator.job.checker.TestAnswerBuilder.answer;
 import static dev.jagt.orchestrator.job.checker.TestTaskReducerBuilder.taskReducer;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,6 +14,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
@@ -62,9 +65,21 @@ class CheckerCheckJobTest {
   }
 
   @Test
+  void faultsWithTheCauseTheWorkspaceRequestCouldNotBeMadeWith() {
+    when(world.reader().check(any(), any(), any(), any()))
+        .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), "host down"));
+    acceptanceEnvironment().build(world.root());
+
+    JobOutcome outcome = world.run(askedDeploy().build());
+
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("host down"));
+  }
+
+  @Test
   void sendsRowNotMetBackToTheSession() {
     var notMet = acceptanceVerdict().notMet("list is sorted", "GET /list unsorted").build();
-    when(world.reader().check(any(), any(), any(), any())).thenReturn(answer().of(notMet));
+    when(world.reader().check(any(), any(), any(), any()))
+        .thenReturn(new CheckedVerdict(answer().of(notMet), ""));
     acceptanceEnvironment().build(world.root());
     TaskState task = askedDeploy().build();
 

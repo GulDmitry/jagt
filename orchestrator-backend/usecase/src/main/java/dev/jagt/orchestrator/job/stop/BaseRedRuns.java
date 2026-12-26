@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.stop;
 
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.stop.StopEndings;
@@ -38,7 +37,8 @@ class BaseRedRuns {
       return false;
     }
     try {
-      executor.execute(faults.carry(() -> run(taskId, task)));
+      executor.execute(
+          faults.carry("base recheck of " + taskId, "the stop stands", () -> run(taskId, task)));
       return true;
     } catch (RejectedExecutionException rejected) {
       inFlight.remove(taskId);
@@ -66,15 +66,6 @@ class BaseRedRuns {
                     .addKeyValue("ref", "verify command")
                     .log());
       }
-    } catch (PortFailure failed) {
-      faults.faulted(Causes.of(failed));
-      log.atWarn()
-          .setMessage("base recheck failed")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", Causes.of(failed))
-          .addKeyValue("effect", "the stop stands")
-          .setCause(failed)
-          .log();
     } finally {
       inFlight.remove(taskId);
     }

@@ -25,13 +25,13 @@ class LaterGreenRead implements ConflictRead {
   }
 
   @Override
-  public boolean read(String taskId, TaskState task) {
+  public Result read(String taskId, TaskState task) {
     if (!pipelines.redConflictDisproved(task)) {
-      return false;
+      return Result.unchanged();
     }
     String branches = DeployFacts.deployBranches(task, configService.load().projects());
     reports.deployRedDisproved(
         taskId, Generation.of(Generation.Kind.DEPLOY_COMMIT, task), "deployed to " + branches);
-    return true;
+    return Result.of(true);
   }
 }

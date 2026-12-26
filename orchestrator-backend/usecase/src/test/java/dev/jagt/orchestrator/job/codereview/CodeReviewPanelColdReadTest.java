@@ -18,7 +18,6 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -68,7 +67,7 @@ class CodeReviewPanelColdReadTest {
     new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
+            new ReviewReads(new RoundReader(assistants)),
             new PreShipCoverage(stateService().withRoot(root).build()),
             ledger)
         .review(other, change, root, "", new Settings(true, true, 5000, 1.0, true));
@@ -98,7 +97,7 @@ class CodeReviewPanelColdReadTest {
     new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
+            new ReviewReads(new RoundReader(assistants)),
             new PreShipCoverage(stateService().withRoot(root).build()),
             ledger)
         .review(other, RequestChange.defaults(), root, "", Settings.defaults());

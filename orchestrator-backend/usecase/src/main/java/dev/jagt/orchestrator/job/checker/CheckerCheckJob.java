@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.task.TaskState;
@@ -89,13 +90,16 @@ public class CheckerCheckJob implements TaskJob {
         CheckerPhase.of(task, settings.role().id()) == CheckerPhase.READING
             ? steps.againStep()
             : steps.checkStep();
-    Answer<AcceptanceVerdict> answer =
+    CheckedVerdict checked =
         reads.check(taskId, step, digest, prompts.accept(taskId, worktree, sha, acceptance, step));
+    Answer<AcceptanceVerdict> answer = checked.answer();
     AcceptanceVerdict verdict =
         answer.facts().orElse(AcceptanceVerdict.failed(sha, answer.failure()));
     records.put(
         taskId, digest, sha, outcomes.apply(taskId, task, verdict), verdict.flows().environment());
-    return JobOutcome.of(answer);
+    return checked.workspaceFailure().isBlank()
+        ? JobOutcome.of(answer)
+        : JobOutcome.faulted(checked.workspaceFailure());
   }
 
   /**

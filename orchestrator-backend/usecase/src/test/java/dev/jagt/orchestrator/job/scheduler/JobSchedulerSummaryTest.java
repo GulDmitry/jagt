@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.util.List;
@@ -60,7 +61,12 @@ class JobSchedulerSummaryTest {
     JobScheduler booking = world.scheduling(new FakeClock(), book, world.job());
     doAnswer(
             _ -> {
-              book.faulted("no tmux server");
+              book.isolated(
+                  "poll",
+                  "skipped",
+                  () -> {
+                    throw new PortFailure("no tmux server");
+                  });
               return JobOutcome.ran();
             })
         .doReturn(JobOutcome.ran())
@@ -82,10 +88,18 @@ class JobSchedulerSummaryTest {
   void summaryNamesJobThatBookedFailedAnswerWithTheFirstCauseOfItsRun() {
     JobFaultBook book = new JobFaultBook();
     JobScheduler booking = world.scheduling(new FakeClock(), book, world.job());
+    Runnable forbidden =
+        () -> {
+          throw new PortFailure("glab exited 1: 403");
+        };
+    Runnable broken =
+        () -> {
+          throw new PortFailure("glab exited 1: 500");
+        };
     doAnswer(
             _ -> {
-              book.faulted("glab exited 1: 403");
-              book.faulted("glab exited 1: 500");
+              book.isolated("poll", "skipped", forbidden);
+              book.isolated("poll", "skipped", broken);
               return JobOutcome.ran();
             })
         .when(world.job())

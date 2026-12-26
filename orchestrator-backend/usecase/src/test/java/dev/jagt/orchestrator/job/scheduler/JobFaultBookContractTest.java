@@ -17,18 +17,20 @@ abstract class JobFaultBookContractTest {
   abstract Optional<String> causeOfRun(Runnable run);
 
   @Test
-  void faultHandledDuringTheRunIsItsCause() {
-    Optional<String> cause = causeOfRun(() -> faults().faulted("disk full"));
-
-    assertThat(cause).contains("disk full");
-  }
-
-  @Test
   void firstFaultOfTheRunStays() {
+    Runnable diskFull =
+        () -> {
+          throw new PortFailure("disk full");
+        };
+    Runnable timeout =
+        () -> {
+          throw new PortFailure("timeout");
+        };
+
     Optional<String> cause =
         causeOfRun(() -> {
-          faults().faulted("disk full");
-          faults().faulted("timeout");
+          faults().isolated("ABC-42", "skipped", diskFull);
+          faults().isolated("ABC-43", "skipped", timeout);
         });
 
     assertThat(cause).contains("disk full");
@@ -62,7 +64,16 @@ abstract class JobFaultBookContractTest {
 
   @Test
   void carriedWorkBooksItsFaultAgainstTheRun() {
-    Optional<String> cause = causeOfRun(() -> faults().carry(() -> faults().faulted("late")).run());
+    Optional<String> cause =
+        causeOfRun(() ->
+            faults()
+                .carry(
+                    "sweep of ABC-42",
+                    "skipped",
+                    () -> {
+                      throw new PortFailure("late");
+                    })
+                .run());
 
     assertThat(cause).contains("late");
   }

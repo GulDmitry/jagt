@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
@@ -41,9 +42,9 @@ public class CodeReviewRound {
   private final SubjectCheckout checkout;
   private final NotePoster poster;
 
-  public void run(Subject subject, Settings settings, String model) {
+  public JobOutcome run(Subject subject, Settings settings, String model) {
     if (subject.own() || !settings.postOthers()) {
-      return;
+      return JobOutcome.ran();
     }
     RequestLedger request = ledger.request(subject.url());
     if (request.spentUp(settings.maxCostUsd())) {
@@ -52,18 +53,17 @@ public class CodeReviewRound {
           .addKeyValue("request", subject.url())
           .addKeyValue("limit", settings.maxCostUsd())
           .log();
-      return;
+      return JobOutcome.ran();
     }
     Answer<RequestChange> read = notes.change(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
-      panel.unread(read);
       log.atWarn()
           .setMessage("code review change unread")
           .addKeyValue("request", subject.url())
           .addKeyValue("cause", read.failure())
           .addKeyValue("effect", "the request is read again on the next tick")
           .log();
-      return;
+      return ReviewReads.unread(read);
     }
     RequestChange change = read.facts().get();
     if (change.state() != RequestState.OPEN) {
@@ -72,10 +72,10 @@ public class CodeReviewRound {
           .addKeyValue("request", subject.url())
           .addKeyValue("state", change.state())
           .log();
-      return;
+      return JobOutcome.ran();
     }
     if (settled(request, change)) {
-      return;
+      return JobOutcome.ran();
     }
     if (change.diff().lines().count() > settings.maxDiffLines()) {
       log.atInfo()
@@ -84,9 +84,9 @@ public class CodeReviewRound {
           .addKeyValue("limit", settings.maxDiffLines())
           .log();
       panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.SKIPPED)));
-      return;
+      return JobOutcome.ran();
     }
-    judge(subject, change, settings, model);
+    return judge(subject, change, settings, model);
   }
 
   private static boolean settled(RequestLedger request, RequestChange change) {
@@ -108,10 +108,10 @@ public class CodeReviewRound {
     return BASE_REVIEWS + (int) (changed / LINES_PER_REVIEW);
   }
 
-  private void judge(Subject subject, RequestChange change, Settings settings, String model) {
+  private JobOutcome judge(Subject subject, RequestChange change, Settings settings, String model) {
     Optional<SubjectCheckout.Open> opened = checkout.open(subject, change.headSha());
     if (opened.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     try (SubjectCheckout.Open open = opened.get()) {
       Judgement judged = panel.review(subject, change, open.path(), model, settings);
@@ -123,11 +123,12 @@ public class CodeReviewRound {
             .addKeyValue("effect", "the head stays unreviewed until it changes")
             .log();
         panel.record(subject, List.of(new LedgerEntry.Failed(change.headSha(), judged.failure())));
-        return;
+        return ReviewReads.outcomeOf(judged);
       }
       if (post(subject, change, judged.findings())) {
         panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.REVIEWED)));
       }
+      return JobOutcome.ran();
     }
   }
 

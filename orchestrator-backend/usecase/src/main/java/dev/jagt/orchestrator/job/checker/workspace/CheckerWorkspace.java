@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.checker.workspace;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.service.role.RoleSettings;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -15,10 +16,12 @@ public class CheckerWorkspace {
   private final RoleSettings settings;
   private final WorkspaceRequests requests;
 
-  public void offer(String taskId) {
+  /** The cause the request could not be made with; empty where none was needed or it was made. */
+  public Optional<String> offer(String taskId) {
     RoleOptions options = settings.load();
-    if (options.workspaceMergeRequest()) {
-      options.workspacePath().ifPresent(folder -> requests.propose(role.id(), folder, taskId));
+    if (!options.workspaceMergeRequest()) {
+      return Optional.empty();
     }
+    return options.workspacePath().flatMap(folder -> requests.propose(role.id(), folder, taskId));
   }
 }

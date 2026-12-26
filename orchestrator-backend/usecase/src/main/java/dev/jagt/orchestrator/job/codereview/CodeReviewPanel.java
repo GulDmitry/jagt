@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
@@ -72,11 +71,6 @@ public class CodeReviewPanel {
     return subject.own() ? coverage.unseen(subject.taskId(), judged) : judged;
   }
 
-  /** A read that failed is its job's failure. */
-  public void unread(Answer<?> read) {
-    reads.unread(read);
-  }
-
   /** The first finding's issue is the answer to the newest note of {@code thread}. */
   public Judgement answer(Subject subject, List<RequestNote> thread, Path checkout, String model) {
     StringBuilder notes = new StringBuilder();
@@ -104,7 +98,7 @@ public class CodeReviewPanel {
 
   private Judgement judged(Subject subject, String prompt, Path checkout, String model) {
     if (brief().isBlank()) {
-      return reads.reported(Judgement.failed("the code reviewer's brief is unreadable"));
+      return Judgement.failed("the code reviewer's brief is unreadable");
     }
     RoundReviewer.Round round =
         new RoundReviewer.Round(
@@ -115,7 +109,7 @@ public class CodeReviewPanel {
             RoundReviewer.Round.Reader.CHECKER,
             AssistantCallKind.REVIEW_SWEEP);
     if (subject.own()) {
-      return reads.reported(charged.review(subject.taskId(), round));
+      return charged.review(subject.taskId(), round);
     }
     ReviewReads.Charged read = reads.read(round);
     record(subject, List.of(read.spent()));

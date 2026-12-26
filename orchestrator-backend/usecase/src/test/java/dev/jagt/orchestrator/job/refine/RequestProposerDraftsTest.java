@@ -9,11 +9,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
+import dev.jagt.orchestrator.job.refine.RequestProposer.OpenedRequests;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.ClassedItem;
 import dev.jagt.orchestrator.job.refine.proposal.Cluster;
 import dev.jagt.orchestrator.job.refine.proposal.Proposal;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -50,8 +50,7 @@ class RequestProposerDraftsTest {
             drafts,
             requests,
             new ClassLedger(new JsonMapper(), new Layout(data, null)),
-            new FakeClock(),
-            mock(JobFaults.class));
+            new FakeClock());
   }
 
   @Test
@@ -60,10 +59,10 @@ class RequestProposerDraftsTest {
     when(drafts.of(any(), any()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "the change is red on the base too"));
 
-    int opened =
+    OpenedRequests opened =
         proposer.propose(named, List.of(new Proposal(cluster, "check", List.of("fitness.yml"))));
 
-    assertThat(opened).isZero();
+    assertThat(opened).isEqualTo(OpenedRequests.none());
     verify(requests, never()).open(any(), any(), any());
   }
 }

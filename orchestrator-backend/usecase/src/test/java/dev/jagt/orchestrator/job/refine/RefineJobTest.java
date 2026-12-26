@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.refine;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -7,7 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
+import dev.jagt.orchestrator.job.refine.RequestProposer.OpenedRequests;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedgerFailed;
 import dev.jagt.orchestrator.job.refine.proposal.Removal;
 import java.nio.file.Path;
@@ -41,10 +44,27 @@ class RefineJobTest {
     when(run.due(on)).thenReturn(true);
     when(run.collect(any(), any())).thenReturn(List.of());
     when(proposals.due(on)).thenReturn(List.of());
+    when(proposer.propose(on, List.of())).thenReturn(OpenedRequests.none());
+    when(proposer.removeFixes(any(), any())).thenReturn(OpenedRequests.none());
 
     job.run();
 
     verify(proposer).propose(on, List.of());
+  }
+
+  @Test
+  @Tag("scenario:refine-requests/a-request-cannot-be-opened")
+  void faultsWithTheCauseOfRequestThatCannotBeOpened() {
+    Settings on = Settings.defaults(true);
+    when(settings.load()).thenReturn(on);
+    when(run.due(on)).thenReturn(true);
+    when(run.collect(any(), any())).thenReturn(List.of());
+    when(proposer.propose(any(), any())).thenReturn(OpenedRequests.failed("push refused"));
+    when(proposer.removeFixes(any(), any())).thenReturn(OpenedRequests.none());
+
+    JobOutcome outcome = job.run();
+
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("push refused"));
   }
 
   @Test
@@ -56,6 +76,8 @@ class RefineJobTest {
     when(run.due(on)).thenReturn(true);
     when(run.collect(any(), any())).thenReturn(List.of());
     when(proposals.removals(on)).thenReturn(List.of(removal));
+    when(proposer.propose(any(), any())).thenReturn(OpenedRequests.none());
+    when(proposer.removeFixes(any(), any())).thenReturn(OpenedRequests.none());
 
     job.run();
 

@@ -52,6 +52,6 @@ final class FaultRefineModel {
         new RefineProposals(
             new ItemClasses(), new ClassLedger(mapper, layout), new Clusters(clock)),
         mock(RequestSettling.class),
-        mock(RequestProposer.class));
+        mock(RequestProposer.class, _ -> new RequestProposer.OpenedRequests(0, "")));
   }
 }

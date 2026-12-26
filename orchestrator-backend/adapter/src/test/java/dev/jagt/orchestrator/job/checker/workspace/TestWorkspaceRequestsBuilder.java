@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -46,16 +45,11 @@ public record TestWorkspaceRequestsBuilder() {
   }
 
   public WorkspaceRequests build(
-      ConfigService config,
-      OrchestratorPaths paths,
-      Processes runner,
-      CodeHost host,
-      JobFaults faults) {
+      ConfigService config, OrchestratorPaths paths, Processes runner, CodeHost host) {
     return new WorkspaceRequests(
         config,
         paths.layout(),
         GitServicesModel.reads(GitServicesModel.commands(runner), runner),
-        host,
-        faults);
+        host);
   }
 }

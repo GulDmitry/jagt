@@ -47,9 +47,10 @@ public class BotAnswerJob implements BackgroundJob {
       return JobOutcome.skipped("the code reviewer is off");
     }
     String model = configService.load().role(CodeReviewSettings.ROLE).modelOrInherited();
-    subjects.list().subjects().stream()
-        .filter(subject -> !subject.own() && read.postOthers())
-        .forEach(subject -> answers.answer(subject, read, model));
-    return JobOutcome.ran();
+    return JobOutcome.settled(
+        subjects.list().subjects().stream()
+            .filter(subject -> !subject.own() && read.postOthers())
+            .map(subject -> answers.answer(subject, read, model))
+            .toList());
   }
 }

@@ -7,6 +7,8 @@ import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -51,8 +53,9 @@ public class CodeReviewJob implements BackgroundJob {
       return JobOutcome.skipped("the code reviewer is off");
     }
     String model = configService.load().role(CodeReviewSettings.ROLE).modelOrInherited();
-    preShip.run(model, read);
-    subjects.list().subjects().forEach(subject -> round.run(subject, read, model));
-    return JobOutcome.ran();
+    List<JobOutcome> outcomes = new ArrayList<>();
+    outcomes.add(preShip.run(model, read));
+    subjects.list().subjects().forEach(subject -> outcomes.add(round.run(subject, read, model)));
+    return JobOutcome.settled(outcomes);
   }
 }

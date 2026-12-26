@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -16,6 +17,7 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -57,6 +59,17 @@ class CheckerWorkspaceTest {
     workspace.offer("ABC-42");
 
     verify(requests).propose("acceptance", folder.toAbsolutePath().resolve("ws"), "ABC-42");
+  }
+
+  @Test
+  void theCauseTheRequestCouldNotBeMadeWithIsReturned() throws Exception {
+    Files.writeString(folder.resolve("role.yml"), "workspace:\n  path: ws\n  mergeRequest: true\n");
+    when(requests.propose("acceptance", folder.toAbsolutePath().resolve("ws"), "ABC-42"))
+        .thenReturn(Optional.of("host down"));
+
+    Optional<String> failure = workspace.offer("ABC-42");
+
+    assertThat(failure).contains("host down");
   }
 
   @ParameterizedTest

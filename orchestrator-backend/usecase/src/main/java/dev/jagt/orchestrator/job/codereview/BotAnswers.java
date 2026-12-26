@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
@@ -43,28 +44,29 @@ public class BotAnswers {
   private final SubjectCheckout checkout;
   private final NotePoster poster;
 
-  public void answer(Subject subject, CodeReviewSettings.Settings settings, String model) {
+  public JobOutcome answer(Subject subject, CodeReviewSettings.Settings settings, String model) {
     RequestLedger request = ledger.request(subject.url());
     if (request.spentUp(settings.maxCostUsd())) {
-      return;
+      return JobOutcome.ran();
     }
     Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
-      panel.unread(read);
-      return;
+      return ReviewReads.unread(read);
     }
     Map<String, List<RequestNote>> threads = new LinkedHashMap<>();
     read.facts()
         .get()
         .forEach(note -> threads.computeIfAbsent(note.thread(), _ -> new ArrayList<>()).add(note));
+    List<JobOutcome> outcomes = new ArrayList<>();
     threads.forEach((thread, inThread) -> {
       if (due(request, thread, inThread)) {
         if (!request.drafted(thread)) {
           panel.record(subject, List.of(new LedgerEntry.Drafted(thread, AuthorKind.BOT)));
         }
-        reply(subject, thread, inThread, model);
+        outcomes.add(reply(subject, thread, inThread, model));
       }
     });
+    return JobOutcome.settled(outcomes);
   }
 
   private static boolean due(RequestLedger request, String thread, List<RequestNote> inThread) {
@@ -74,15 +76,15 @@ public class BotAnswers {
         && request.answers(thread) < PER_THREAD;
   }
 
-  private void reply(Subject subject, String thread, List<RequestNote> inThread, String model) {
+  private JobOutcome reply(
+      Subject subject, String thread, List<RequestNote> inThread, String model) {
     Answer<RequestChange> change = notes.change(subject.project(), subject.url());
     if (change.facts().isEmpty()) {
-      panel.unread(change);
-      return;
+      return ReviewReads.unread(change);
     }
     Optional<SubjectCheckout.Open> opened = checkout.open(subject, change.facts().get().headSha());
     if (opened.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     try (SubjectCheckout.Open open = opened.get()) {
       Judgement judged = panel.answer(subject, inThread, open.path(), model);
@@ -94,7 +96,7 @@ public class BotAnswers {
             .addKeyValue("cause", judged.failure().isBlank() ? "no answer" : judged.failure())
             .addKeyValue("effect", "the note is answered on the next read")
             .log();
-        return;
+        return ReviewReads.outcomeOf(judged);
       }
       RequestNote newest = inThread.getLast();
       String key = Digests.of(subject.url(), "answer", newest.id());
@@ -109,6 +111,7 @@ public class BotAnswers {
                   newest.id(),
                   NoteAnchor.NONE));
       panel.record(subject, posting.entries());
+      return JobOutcome.ran();
     }
   }
 }

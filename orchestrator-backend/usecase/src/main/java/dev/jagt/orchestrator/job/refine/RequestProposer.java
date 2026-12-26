@@ -7,7 +7,6 @@ import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Proposal;
 import dev.jagt.orchestrator.job.refine.proposal.Removal;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.Causes;
@@ -36,40 +35,40 @@ public class RequestProposer {
   private final ProposalRequests requests;
   private final ClassLedger ledger;
   private final Clock clock;
-  private final JobFaults faults;
 
-  /** The number of requests opened. */
-  int propose(Settings settings, List<Proposal> due) {
+  /** The requests opened, and the first failure of one that was not. */
+  OpenedRequests propose(Settings settings, List<Proposal> due) {
     if (settings.project().isBlank()) {
-      return 0;
+      return OpenedRequests.none();
     }
-    int opened = 0;
+    OpenedRequests opened = OpenedRequests.none();
     for (Proposal proposal : due) {
-      opened += propose(settings, proposal);
+      opened = opened.plus(propose(settings, proposal));
     }
     return opened;
   }
 
-  private int propose(Settings settings, Proposal proposal) {
+  private OpenedRequests propose(Settings settings, Proposal proposal) {
     String key = proposal.cluster().key();
     return open(settings, key, PREFIX + key, Kind.PROPOSED, () -> drafts.of(settings, proposal));
   }
 
-  /** The number of requests opened, each proposing the removal of an accepted fix. */
-  int removeFixes(Settings settings, List<Removal> due) {
+  /** The requests opened, each proposing the removal of an accepted fix, and the first failure. */
+  OpenedRequests removeFixes(Settings settings, List<Removal> due) {
     List<String> folders = settings.homes().getOrDefault(ProposalDrafts.ARCHITECTURE, List.of());
     if (settings.project().isBlank() || folders.isEmpty()) {
-      return 0;
+      return OpenedRequests.none();
     }
-    int opened = 0;
+    OpenedRequests opened = OpenedRequests.none();
     for (Removal removal : due) {
-      opened +=
-          open(
-              settings,
-              removal.key(),
-              PREFIX + "remove-" + removal.key(),
-              Kind.REMOVAL,
-              () -> removal(settings, removal, folders.getFirst()));
+      opened =
+          opened.plus(
+              open(
+                  settings,
+                  removal.key(),
+                  PREFIX + "remove-" + removal.key(),
+                  Kind.REMOVAL,
+                  () -> removal(settings, removal, folders.getFirst())));
     }
     return opened;
   }
@@ -79,30 +78,27 @@ public class RequestProposer {
         Optional.of(drafts.removal(removal, folder, settings.unmatchedDays())), TokenUsage.NONE);
   }
 
-  private int open(
+  private OpenedRequests open(
       Settings settings, String key, String branch, Kind kind, Supplier<Answer<Draft>> drafted) {
     Answer<String> answer;
     try {
       Answer<Draft> draft = drafted.get();
       if (draft.facts().isEmpty()) {
         unproven(key, draft.failure());
-        return 0;
+        return OpenedRequests.none();
       }
       answer = requests.open(settings.project(), branch, draft.facts().get());
     } catch (PortFailure | UncheckedIOException thrown) {
-      faults.faulted(Causes.of(thrown));
-      log.atWarn()
-          .setMessage("refine request failed")
+      log.atDebug()
+          .setMessage("refine request threw")
           .addKeyValue("key", key)
-          .addKeyValue("cause", Causes.of(thrown))
-          .addKeyValue("effect", "the class stays watching and the next tick tries again")
           .setCause(thrown)
           .log();
-      return 0;
+      answer = Answer.failed(TokenUsage.NONE, Causes.of(thrown));
     }
     if (answer.facts().isEmpty() || answer.facts().get().isBlank()) {
-      failed(key, answer.failure().isBlank() ? "the host opens no request" : answer.failure());
-      return 0;
+      return failed(
+          key, answer.failure().isBlank() ? "the host opens no request" : answer.failure());
     }
     ledger.record(new ClassEvent(key, kind, clock.millis(), answer.facts().get()));
     log.atInfo()
@@ -110,7 +106,7 @@ public class RequestProposer {
         .addKeyValue("key", key)
         .addKeyValue("url", answer.facts().get())
         .log();
-    return 1;
+    return OpenedRequests.one();
   }
 
   private void unproven(String key, String cause) {
@@ -122,13 +118,36 @@ public class RequestProposer {
         .log();
   }
 
-  private void failed(String key, String cause) {
-    faults.faulted(cause);
+  private OpenedRequests failed(String key, String cause) {
     log.atWarn()
         .setMessage("refine request failed")
         .addKeyValue("key", key)
         .addKeyValue("cause", cause)
         .addKeyValue("effect", "the class stays watching and the next tick tries again")
         .log();
+    return OpenedRequests.failed(cause);
+  }
+
+  /**
+   * How many requests a proposal pass opened, and the first cause a request failed with; blank
+   * where none did.
+   */
+  public record OpenedRequests(int count, String failure) {
+
+    static OpenedRequests none() {
+      return new OpenedRequests(0, "");
+    }
+
+    static OpenedRequests one() {
+      return new OpenedRequests(1, "");
+    }
+
+    static OpenedRequests failed(String cause) {
+      return new OpenedRequests(0, cause);
+    }
+
+    OpenedRequests plus(OpenedRequests other) {
+      return new OpenedRequests(count + other.count, failure.isBlank() ? other.failure : failure);
+    }
   }
 }

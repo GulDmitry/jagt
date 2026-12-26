@@ -23,7 +23,8 @@ Accepted 2026-12-26, finishing register row P16 (0356).
 - **A job books nothing**: it builds no ERROR line and no `faulted` booking; the runner books a `Faulted` until the next run that returns `Ran`.
 - **One gate** (0285): row `job-run-returns-outcome` (`JobRunOutcomeFitness`) counts, in a `BackgroundJob`, a `run` that returns `void`,
   a catch with no `throw`, an own ERROR line and an own `faulted(` booking, max 0; it replaces `job-run-no-catch`.
-- **`job-catches-report` stays** while the helpers under `job/` still book through `JobFaults.faulted`; they return their failure to the job next.
+- **`job-catches-report` stays** while the helpers under `job/` still book through `JobFaults.faulted`;
+  [0372](0372-an-async-item-is-carried-and-faulted-is-dropped.md) retires it.
 
 ## Rejected
 

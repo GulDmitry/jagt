@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.deploy.RedCause;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
@@ -169,10 +170,11 @@ class DeployPipelinesRetryTest {
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", task);
 
-    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.WAITING);
+    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.UNOPENED);
     assertThat(reading.said())
         .isEqualTo(
             "shop 01234567: pipeline red on the code, its deploy worktree not opened: the path"
                 + " holds another checkout");
+    assertThat(reading.outcome()).isEqualTo(JobOutcome.faulted(reading.said()));
   }
 }

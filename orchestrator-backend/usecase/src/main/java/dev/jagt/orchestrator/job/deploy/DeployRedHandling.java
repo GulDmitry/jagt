@@ -41,8 +41,12 @@ class DeployRedHandling {
     }
     Optional<String> unopened = fixes.open(task, taskId, project);
     if (unopened.isPresent()) {
-      return Reading.waiting(
-          at + "red on the code, its deploy worktree not opened: " + unopened.get());
+      return new Reading(
+          Kind.UNOPENED,
+          at + "red on the code, its deploy worktree not opened: " + unopened.get(),
+          project,
+          url,
+          List.of());
     }
     String failed = verdict.failed().isEmpty() ? "" : ", failed " + verdict.failed();
     return new Reading(

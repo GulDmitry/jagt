@@ -40,10 +40,10 @@ class StagedFixReadTest {
         .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("act")));
     when(conflicts.waiting("ABC-42", task)).thenReturn(Optional.of(conflict));
 
-    boolean changed = new StagedFixRead(config, conflicts, handOff).read("ABC-42", task);
+    ConflictRead.Result result = new StagedFixRead(config, conflicts, handOff).read("ABC-42", task);
 
     verify(handOff).handle("ABC-42", conflict);
-    assertThat(changed).isTrue();
+    assertThat(result.changed()).isTrue();
   }
 
   @Test
@@ -53,9 +53,9 @@ class StagedFixReadTest {
         .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("act")));
     when(conflicts.waiting("ABC-42", task)).thenReturn(Optional.empty());
 
-    boolean changed = new StagedFixRead(config, conflicts, handOff).read("ABC-42", task);
+    ConflictRead.Result result = new StagedFixRead(config, conflicts, handOff).read("ABC-42", task);
 
-    assertThat(changed).isFalse();
+    assertThat(result.changed()).isFalse();
   }
 
   @Test
@@ -63,11 +63,11 @@ class StagedFixReadTest {
     when(config.load())
         .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("judge")));
 
-    boolean changed =
+    ConflictRead.Result result =
         new StagedFixRead(config, conflicts, handOff)
             .read("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
 
     verifyNoInteractions(conflicts, handOff);
-    assertThat(changed).isFalse();
+    assertThat(result.changed()).isFalse();
   }
 }

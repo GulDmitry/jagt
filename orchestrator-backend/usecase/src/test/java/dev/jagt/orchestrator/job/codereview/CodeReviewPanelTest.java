@@ -20,7 +20,6 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -55,7 +54,7 @@ class CodeReviewPanelTest {
         new CodeReviewPanel(
             charged,
             paths,
-            new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
+            new ReviewReads(new RoundReader(assistants)),
             new PreShipCoverage(stateService().withRoot(root).build()),
             ledger);
     Subject other = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");

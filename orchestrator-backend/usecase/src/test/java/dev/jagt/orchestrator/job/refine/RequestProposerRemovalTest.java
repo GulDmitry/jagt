@@ -10,11 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
+import dev.jagt.orchestrator.job.refine.RequestProposer.OpenedRequests;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Removal;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -45,7 +45,7 @@ class RequestProposerRemovalTest {
   @BeforeEach
   void proposerOverTheLedger() {
     ledger = new ClassLedger(new JsonMapper(), new Layout(data, null));
-    proposer = new RequestProposer(drafts, requests, ledger, clock, mock(JobFaults.class));
+    proposer = new RequestProposer(drafts, requests, ledger, clock);
   }
 
   @Test
@@ -61,9 +61,9 @@ class RequestProposerRemovalTest {
             .withHomes(Map.of("architecture", List.of("docs/decisions/")))
             .build();
 
-    int opened = proposer.removeFixes(homed, List.of(FIX));
+    OpenedRequests opened = proposer.removeFixes(homed, List.of(FIX));
 
-    assertThat(opened).isEqualTo(1);
+    assertThat(opened).isEqualTo(OpenedRequests.one());
     assertThat(ledger.events())
         .containsExactly(new ClassEvent("stops-ci-loop", Kind.REMOVAL, clock.millis(), REQUEST));
   }
@@ -71,9 +71,10 @@ class RequestProposerRemovalTest {
   @Test
   @Tag("scenario:refine-requests/a-removal-has-no-home")
   void opensNoRemovalRequestWhereHomesHoldNoArchitectureRow() {
-    int opened = proposer.removeFixes(refineSettings().withProject("proj").build(), List.of(FIX));
+    OpenedRequests opened =
+        proposer.removeFixes(refineSettings().withProject("proj").build(), List.of(FIX));
 
-    assertThat(opened).isZero();
+    assertThat(opened).isEqualTo(OpenedRequests.none());
     verify(requests, never()).open(any(), any(), any());
   }
 }

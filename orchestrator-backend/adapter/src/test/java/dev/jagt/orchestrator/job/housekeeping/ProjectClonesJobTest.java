@@ -17,7 +17,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -38,9 +37,8 @@ class ProjectClonesJobTest {
   private final ProcessRunner runner = new ProcessRunner();
   private final ConfigService config = mock(ConfigService.class);
   private final ReachLedger reach = new ReachLedger();
-  private final FakeJobFaults faults = new FakeJobFaults();
   private final ProjectClonesJob job =
-      new ProjectClonesJob(config, new ProjectCloner(runner), reach, faults);
+      new ProjectClonesJob(config, new ProjectCloner(runner), reach);
   private Path origin;
 
   @BeforeEach
@@ -121,15 +119,6 @@ class ProjectClonesJobTest {
   }
 
   @Test
-  void isolatesTheFailureOfTheConfigurationItCannotReadAtStart() {
-    when(config.load()).thenThrow(new ConfigSource.Unreadable("jagt.yml unreadable", null));
-
-    job.cloneAtStart();
-
-    assertThat(faults.causes()).containsExactly("jagt.yml unreadable");
-  }
-
-  @Test
   void clearsTheMarkWhenTheNextRunClones() {
     Path folder = dir.resolve("projects/api");
     Path later = dir.resolve("later.git");
@@ -149,8 +138,7 @@ class ProjectClonesJobTest {
   @Test
   void reportsCloningWhileOneProjectIsClonedAndNotBeforeNorAfter() {
     Processes processes = mock(Processes.class);
-    ProjectClonesJob watched =
-        new ProjectClonesJob(config, new ProjectCloner(processes), reach, faults);
+    ProjectClonesJob watched = new ProjectClonesJob(config, new ProjectCloner(processes), reach);
     AtomicBoolean duringTheClone = new AtomicBoolean();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenAnswer(_ -> {
@@ -175,8 +163,7 @@ class ProjectClonesJobTest {
   @Test
   void reportsNotCloningWhereNoProjectIsMissing() throws Exception {
     Processes processes = mock(Processes.class);
-    ProjectClonesJob watched =
-        new ProjectClonesJob(config, new ProjectCloner(processes), reach, faults);
+    ProjectClonesJob watched = new ProjectClonesJob(config, new ProjectCloner(processes), reach);
     AtomicBoolean duringTheRun = new AtomicBoolean(true);
     when(config.load())
         .thenAnswer(_ -> {
