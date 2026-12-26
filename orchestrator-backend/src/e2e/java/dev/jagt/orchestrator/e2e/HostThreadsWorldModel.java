@@ -4,12 +4,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,7 +18,7 @@ final class HostThreadsWorldModel {
 
   static void theHostReads(
       CodeHost codeHost, String request, List<String> threads, List<String> failingJobs) {
-    doReturn(new Answer<>(Optional.of(OpenThreads.of(List.of(), threads, "")), TokenUsage.NONE))
+    doReturn(new Reading.Read<>(OpenThreads.of(List.of(), threads, "")))
         .when(codeHost)
         .openThreads(any(), eq(request));
     doReturn(

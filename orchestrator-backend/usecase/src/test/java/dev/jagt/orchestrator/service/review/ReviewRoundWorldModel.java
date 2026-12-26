@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -33,8 +34,7 @@ record ReviewRoundWorldModel(
                     new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
             TokenUsage.NONE);
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(quietRound);
-    when(host.openThreads("proj", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE));
+    when(host.openThreads("proj", "http://mr/1")).thenReturn(new Reading.Read<>(OpenThreads.NONE));
     return new ReviewRoundWorldModel(
         reader, host, ledger, new ReviewRound(reader, host, ledger), quietRound);
   }

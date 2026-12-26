@@ -25,8 +25,8 @@ public class FakeCodeHost extends FakeHostPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<String> openRequestOf(String project, String remoteUrl, String branch) {
-    return said(open.getOrDefault(new Branch(remoteUrl, branch), ""));
+  public Reading<String> openRequestOf(String project, String remoteUrl, String branch) {
+    return new Reading.Read<>(open.getOrDefault(new Branch(remoteUrl, branch), ""));
   }
 
   @Override
@@ -47,8 +47,8 @@ public class FakeCodeHost extends FakeHostPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<OpenThreads> openThreads(String project, String requestUrl) {
-    return said(OpenThreads.NONE);
+  public Reading<OpenThreads> openThreads(String project, String requestUrl) {
+    return new Reading.Read<>(OpenThreads.NONE);
   }
 
   @Override
@@ -62,8 +62,8 @@ public class FakeCodeHost extends FakeHostPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<String> requestFingerprint(String project, String requestUrl) {
-    return Answer.unavailable();
+  public Reading<String> requestFingerprint(String project, String requestUrl) {
+    return new Reading.Gone<>();
   }
 
   @Override

@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
-import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
@@ -60,24 +59,24 @@ public class ChosenCodeHost extends ChosenPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<String> openRequestOf(String project, String remoteUrl, String branch) {
-    return ask(project, (driver, host) -> driver.requests().openRequestOf(host, remoteUrl, branch));
+  public Reading<String> openRequestOf(String project, String remoteUrl, String branch) {
+    return read(
+        project, (driver, host) -> driver.requests().openRequestOf(host, remoteUrl, branch));
   }
 
   @Override
-  public Answer<OpenThreads> openThreads(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().openThreads(host, requestUrl));
+  public Reading<OpenThreads> openThreads(String project, String requestUrl) {
+    return read(project, (driver, host) -> driver.requests().openThreads(host, requestUrl));
   }
 
   @Override
   public Reading<List<String>> resolvedNotes(String project, String requestUrl) {
-    return HostAnswers.reading(
-        ask(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl)));
+    return read(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl));
   }
 
   @Override
-  public Answer<String> requestFingerprint(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().requestFingerprint(host, requestUrl));
+  public Reading<String> requestFingerprint(String project, String requestUrl) {
+    return read(project, (driver, host) -> driver.requests().requestFingerprint(host, requestUrl));
   }
 
   @Override

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.GitServicesModel;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -38,6 +39,10 @@ public record TestWorkspaceRequestsBuilder() {
 
   public Answer<String> opened() {
     return new Answer<>(Optional.of("https://host.test/repo/-/merge_requests/7"), TokenUsage.NONE);
+  }
+
+  public Reading<String> openedRead() {
+    return new Reading.Read<>("https://host.test/repo/-/merge_requests/7");
   }
 
   public WorkspaceRequests build(

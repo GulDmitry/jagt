@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,12 +24,15 @@ final class DeployHoldings {
    * The pipeline that stands for {@code landed}'s commit: its own, unless that one is red and a
    * later green one holds the commit.
    */
-  Answer<CommitPipeline> standing(Deployment.Target landed, String remoteUrl) {
-    Answer<CommitPipeline> own =
+  Reading<CommitPipeline> standing(Deployment.Target landed, String remoteUrl) {
+    Reading<CommitPipeline> own =
         codeHost.onCommit(landed.project(), remoteUrl, Objects.requireNonNull(landed.tip()));
     boolean red =
-        own.facts().filter(read -> Pipeline.of(read.status()) == Pipeline.RED).isPresent();
-    return red && laterGreen(landed, remoteUrl) ? own.map(_ -> CommitPipeline.succeeded()) : own;
+        own instanceof Reading.Read<CommitPipeline> read
+            && Pipeline.of(read.value().status()) == Pipeline.RED;
+    return red && laterGreen(landed, remoteUrl)
+        ? new Reading.Read<>(CommitPipeline.succeeded())
+        : own;
   }
 
   /**
@@ -49,14 +52,13 @@ final class DeployHoldings {
   }
 
   private boolean laterGreen(Deployment.Target landed, String remoteUrl) {
-    return codeHost
-        .onBranchSince(
-            landed.project(),
-            remoteUrl,
-            landed.deployBranch(),
-            Objects.requireNonNull(landed.tip()))
-        .facts()
-        .filter(read -> read.hosted() && Pipeline.of(read.status()) == Pipeline.GREEN)
-        .isPresent();
+    return codeHost.onBranchSince(
+                landed.project(),
+                remoteUrl,
+                landed.deployBranch(),
+                Objects.requireNonNull(landed.tip()))
+            instanceof Reading.Read<CommitPipeline> read
+        && read.value().hosted()
+        && Pipeline.of(read.value().status()) == Pipeline.GREEN;
   }
 }

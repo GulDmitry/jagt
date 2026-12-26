@@ -12,7 +12,6 @@ import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
@@ -21,9 +20,9 @@ import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,10 +50,8 @@ class RedCausesTest {
       when(reads.applies("ABC-42")).thenReturn(true);
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-                  TokenUsage.NONE));
+              new Reading.Read<>(
+                  List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))));
     }
 
     @Test
@@ -102,12 +99,10 @@ class RedCausesTest {
       when(reads.applies("ABC-42")).thenReturn(true);
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(
-                          new FailedJob("1", "build", "runner_system_failure", true),
-                          new FailedJob("2", "unit-tests", "script_failure", false))),
-                  TokenUsage.NONE));
+              new Reading.Read<>(
+                  List.of(
+                      new FailedJob("1", "build", "runner_system_failure", true),
+                      new FailedJob("2", "unit-tests", "script_failure", false))));
 
       RedCauses.Verdict verdict =
           causes.judge(
@@ -128,7 +123,7 @@ class RedCausesTest {
     @Test
     void handsRunToTheSessionWhenItsFailedJobsCannotBeRead() {
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
-          .thenReturn(Answer.failed(TokenUsage.NONE, "glab not logged in to host.invalid"));
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
       RedCauses.Verdict verdict =
           causes.judge(
@@ -172,10 +167,8 @@ class RedCausesTest {
     void handsDeployPipelineToTheSessionWhenFailedJobFailedItsScript() {
       when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(new FailedJob("2", "static-analysis", "script_failure", false))),
-                  TokenUsage.NONE));
+              new Reading.Read<>(
+                  List.of(new FailedJob("2", "static-analysis", "script_failure", false))));
 
       RedCauses.Verdict verdict =
           causes.judgeDeploy(new TaskProject("ABC-42", "shop"), "https://host.invalid/p/9");
@@ -292,10 +285,8 @@ class RedCausesTest {
     void waitsOutDeployPipelineWhoseEveryFailedJobDiedOnInfrastructure() {
       when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-                  TokenUsage.NONE));
+              new Reading.Read<>(
+                  List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))));
       when(retries.arm(
               new TaskProject("ABC-42", "shop"),
               "https://host.invalid/p/9",
@@ -323,12 +314,10 @@ class RedCausesTest {
     void namesEachFailedJobOfDeployPipelineWithItsReason() {
       when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(
-                          new FailedJob("2", "verifyBuild", "script_failure", false),
-                          new FailedJob("3", "lint", "", false))),
-                  TokenUsage.NONE));
+              new Reading.Read<>(
+                  List.of(
+                      new FailedJob("2", "verifyBuild", "script_failure", false),
+                      new FailedJob("3", "lint", "", false))));
 
       RedCauses.Verdict verdict =
           causes.judgeDeploy(new TaskProject("ABC-42", "shop"), "https://host.invalid/p/9");

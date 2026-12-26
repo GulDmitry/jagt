@@ -12,14 +12,17 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class ReviewRoundTest {
 
@@ -46,19 +49,20 @@ class ReviewRoundTest {
                   new ReviewFacts.Discussion(
                       List.of("rename x"), List.of(), List.of("101219"), 0))),
           TokenUsage.NONE);
-  private final Answer<String> openAtEight =
-      new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
-  private final Answer<OpenThreads> noNotes =
-      new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE);
+  private final Reading<String> openAtEight =
+      new Reading.Read<>("OPEN 2026-11-09T08:00:00Z abc123");
+  private final Reading<OpenThreads> noNotes = new Reading.Read<>(OpenThreads.NONE);
+
+  static Stream<Reading<String>> fingerprintsGivingNothingToCompare() {
+    return Stream.of(new Reading.Gone<>(), new Reading.Read<>(""));
+  }
 
   @Test
   void readsTheSameRoundTwiceWhereTheModelWroteOtherNoteIdsButTheHostGivesTheSame() {
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(renamedFirst).thenReturn(renamedSecond);
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(host.openThreads("proj", "http://mr/1"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(OpenThreads.of(List.of("301"), List.of(), "")));
 
     ReviewFacts first = round.read(task, "http://mr/1").facts().orElseThrow();
     ReviewFacts second = round.read(task, "http://mr/1").facts().orElseThrow();
@@ -70,9 +74,9 @@ class ReviewRoundTest {
   @Test
   void carriesNoNoteIdWhereTheHostCouldNotBeAsked() {
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(renamedFirst);
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(host.openThreads("proj", "http://mr/1"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "gh exited 1"));
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
     ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 
@@ -90,7 +94,7 @@ class ReviewRoundTest {
                         new ReviewFacts.Pipeline("", "", ""),
                         new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
                 TokenUsage.NONE));
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
 
     round.read(task, "http://mr/1");
 
@@ -123,7 +127,7 @@ class ReviewRoundTest {
   void readsTheRequestAgainWhenPollFindsItsFingerprintChanged() {
     when(host.requestFingerprint("proj", "http://mr/1"))
         .thenReturn(openAtEight)
-        .thenReturn(new Answer<>(Optional.of("OPEN 2026-11-09T08:30:00Z abc123"), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>("OPEN 2026-11-09T08:30:00Z abc123"));
 
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
@@ -136,9 +140,7 @@ class ReviewRoundTest {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
     when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(noNotes)
-        .thenReturn(
-            new Answer<>(
-                Optional.of(OpenThreads.of(List.of("301"), List.of(), "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(OpenThreads.of(List.of("301"), List.of(), "")));
 
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
@@ -147,10 +149,9 @@ class ReviewRoundTest {
   }
 
   @ParameterizedTest
-  @NullAndEmptySource
-  void readsTheRequestOnEveryPollWhereTheHostGivesNoFingerprint(String fingerprint) {
-    when(host.requestFingerprint("proj", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.ofNullable(fingerprint), TokenUsage.NONE));
+  @MethodSource("fingerprintsGivingNothingToCompare")
+  void readsTheRequestOnEveryPollWhereTheHostGivesNoFingerprint(Reading<String> fingerprint) {
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(fingerprint);
 
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));

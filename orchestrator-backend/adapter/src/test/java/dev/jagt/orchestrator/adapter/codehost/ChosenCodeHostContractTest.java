@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
@@ -27,12 +28,14 @@ abstract class ChosenCodeHostContractTest {
 
   @Test
   void openRequestOfAnswersTheAddressOfTheRequestOpenFromTheBranch() {
-    assertThat(host().openRequestOf(PROJECT, REMOTE, OPEN_BRANCH).facts()).contains(OPEN_URL);
+    assertThat(host().openRequestOf(PROJECT, REMOTE, OPEN_BRANCH))
+        .isEqualTo(new Reading.Read<>(OPEN_URL));
   }
 
   @Test
   void openRequestOfAnswersNothingForTheBranchWithNoOpenRequest() {
-    assertThat(host().openRequestOf(PROJECT, REMOTE, FREE_BRANCH).facts()).contains("");
+    assertThat(host().openRequestOf(PROJECT, REMOTE, FREE_BRANCH))
+        .isEqualTo(new Reading.Read<>(""));
   }
 
   @Test
@@ -49,11 +52,17 @@ abstract class ChosenCodeHostContractTest {
 
   @Test
   void openThreadsOfTheRequestWithNoThreadsHoldNoneAwaitingAnAnswer() {
-    assertThat(host().openThreads(PROJECT, OPEN_URL).facts())
-        .hasValueSatisfying(threads -> {
-          assertThat(threads.total()).isZero();
-          assertThat(threads.newestNotes()).isEmpty();
-        });
+    assertThat(host().openThreads(PROJECT, OPEN_URL))
+        .isInstanceOfSatisfying(
+            Reading.Read.class,
+            read ->
+                assertThat(read.value())
+                    .isInstanceOfSatisfying(
+                        OpenThreads.class,
+                        threads -> {
+                          assertThat(threads.total()).isZero();
+                          assertThat(threads.newestNotes()).isEmpty();
+                        }));
   }
 
   @Test

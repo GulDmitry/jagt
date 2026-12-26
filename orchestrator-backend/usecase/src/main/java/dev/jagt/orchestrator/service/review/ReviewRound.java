@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -49,12 +50,12 @@ public class ReviewRound {
     String taskId = taskProject.taskId();
     String project = taskProject.project();
     Optional<String> fingerprint = fingerprint(project, reviewRequestUrl);
-    Optional<Answer<OpenThreads>> notesFirst =
+    Optional<Reading<OpenThreads>> notesFirst =
         fingerprint.map(_ -> codeHost.openThreads(project, reviewRequestUrl));
     Optional<String> mark =
         fingerprint.flatMap(read ->
             notesFirst
-                .flatMap(Answer::facts)
+                .flatMap(ReviewRound::opened)
                 .map(open -> read + "\n" + String.join(" ", open.newestNotes())));
     Optional<LastRead> kept = kept(reviewRequestUrl, mark);
     if (kept.isPresent()) {
@@ -76,16 +77,16 @@ public class ReviewRound {
     if (read.isEmpty() || !read.get().request().exists()) {
       return answer;
     }
-    Answer<OpenThreads> notes =
+    Reading<OpenThreads> notes =
         notesFirst.orElseGet(() -> codeHost.openThreads(project, reviewRequestUrl));
-    if (notes.facts().isEmpty()) {
+    if (!(notes instanceof Reading.Read)) {
       log.atWarn()
           .setMessage("note ids not read")
           .addKeyValue("ref", reviewRequestUrl)
-          .addKeyValue("cause", notes.failure())
+          .addKeyValue("cause", notes.words())
           .log();
     }
-    ReviewFacts facts = withThreads(read.get(), notes.facts().orElse(OpenThreads.NONE));
+    ReviewFacts facts = withThreads(read.get(), opened(notes).orElse(OpenThreads.NONE));
     mark.ifPresent(
         said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
     return new Answer<>(
@@ -142,16 +143,20 @@ public class ReviewRound {
   }
 
   private Optional<String> fingerprint(String project, String reviewRequestUrl) {
-    Answer<String> read = codeHost.requestFingerprint(project, reviewRequestUrl);
-    if (read.facts().isEmpty() && !read.failure().isBlank()) {
+    Reading<String> read = codeHost.requestFingerprint(project, reviewRequestUrl);
+    if (!(read instanceof Reading.Read || read instanceof Reading.Gone)) {
       log.atWarn()
           .setMessage("request fingerprint not read")
           .addKeyValue("ref", reviewRequestUrl)
-          .addKeyValue("cause", read.failure())
+          .addKeyValue("cause", read.words())
           .addKeyValue("effect", "the request is read by the model")
           .log();
     }
-    return read.facts().filter(said -> !said.isBlank());
+    return opened(read).filter(said -> !said.isBlank());
+  }
+
+  private static <T> Optional<T> opened(Reading<T> reading) {
+    return reading instanceof Reading.Read<T> read ? Optional.of(read.value()) : Optional.empty();
   }
 
   private record LastRead(String mark, Optional<ReviewFacts> facts, String failure) {}

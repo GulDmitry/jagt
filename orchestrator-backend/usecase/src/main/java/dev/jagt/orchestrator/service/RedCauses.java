@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
 import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
@@ -12,6 +11,7 @@ import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.observe.JobName;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -66,13 +66,10 @@ public class RedCauses {
     if (url.isBlank()) {
       return List.of();
     }
-    Answer<List<FailedJob>> failed = codeHost.failedJobs(round.task().project(), url);
-    return failed.facts().stream()
-        .flatMap(List::stream)
-        .map(FailedJob::name)
-        .sorted()
-        .map(JobName::new)
-        .toList();
+    return codeHost.failedJobs(round.task().project(), url)
+            instanceof Reading.Read<List<FailedJob>> failed
+        ? failed.value().stream().map(FailedJob::name).sorted().map(JobName::new).toList()
+        : List.of();
   }
 
   /**
@@ -92,27 +89,27 @@ public class RedCauses {
     if (!properties.waits()) {
       return Verdict.CODE;
     }
-    Answer<List<FailedJob>> failed = codeHost.failedJobs(taskProject.project(), pipelineUrl);
-    if (failed.facts().isEmpty()) {
+    Reading<List<FailedJob>> failed = codeHost.failedJobs(taskProject.project(), pipelineUrl);
+    if (!(failed instanceof Reading.Read<List<FailedJob>> read)) {
       log.atWarn()
           .setMessage("failed jobs unreadable")
           .addKeyValue("task", taskId)
-          .addKeyValue("cause", failed.failure())
+          .addKeyValue("cause", failed.words())
           .log();
       return Verdict.CODE;
     }
-    if (RedCause.of(failed.facts().get()) == RedCause.CODE) {
+    if (RedCause.of(read.value()) == RedCause.CODE) {
       retries.clearAll(taskId);
       return new Verdict(
           RedCause.CODE,
           false,
           "",
-          failed.facts().get().stream()
+          read.value().stream()
               .map(job ->
                   job.reason().isEmpty() ? job.name() : job.name() + " (" + job.reason() + ")")
               .collect(Collectors.joining(", ")));
     }
-    return waitOut(taskProject, pipelineUrl, failed.facts().get());
+    return waitOut(taskProject, pipelineUrl, read.value());
   }
 
   private Verdict waitOut(TaskProject taskProject, String pipelineUrl, List<FailedJob> failed) {

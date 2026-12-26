@@ -4,6 +4,8 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.codehost.HostPipelines;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.HashMap;
 import java.util.List;
@@ -24,10 +26,10 @@ public class FakeHostPipelines implements HostPipelines {
   }
 
   @Override
-  public Answer<List<FailedJob>> failedJobs(String project, String pipelineUrl) {
+  public Reading<List<FailedJob>> failedJobs(String project, String pipelineUrl) {
     return failedOfRun.containsKey(pipelineUrl)
-        ? said(failedOfRun.get(pipelineUrl))
-        : Answer.failed(TokenUsage.NONE, "no pipeline at " + pipelineUrl);
+        ? new Reading.Read<>(failedOfRun.get(pipelineUrl))
+        : new Reading.Unreadable<>(Observation.Cause.FAILED);
   }
 
   @Override
@@ -38,14 +40,14 @@ public class FakeHostPipelines implements HostPipelines {
   }
 
   @Override
-  public Answer<CommitPipeline> onCommit(String project, String remoteUrl, String sha) {
-    return said(ranOnCommit.getOrDefault(sha, NONE));
+  public Reading<CommitPipeline> onCommit(String project, String remoteUrl, String sha) {
+    return new Reading.Read<>(ranOnCommit.getOrDefault(sha, NONE));
   }
 
   @Override
-  public Answer<CommitPipeline> onBranchSince(
+  public Reading<CommitPipeline> onBranchSince(
       String project, String remoteUrl, String branch, String sha) {
-    return said(NONE);
+    return new Reading.Read<>(NONE);
   }
 
   static <T> Answer<T> said(T facts) {

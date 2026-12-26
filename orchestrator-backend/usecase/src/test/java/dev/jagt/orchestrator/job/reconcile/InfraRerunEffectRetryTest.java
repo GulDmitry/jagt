@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -37,7 +38,7 @@ class InfraRerunEffectRetryTest {
   @ParameterizedTest
   @MethodSource("hostAnswersLeavingNothingToResend")
   void armedRetryIsClearedAndNotSentWhereNothingIsLeftToResend(
-      String pipelineStatus, Answer<List<FailedJob>> failedJobs) {
+      String pipelineStatus, Reading<List<FailedJob>> failedJobs) {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", armedTask().withPipelineStatus(pipelineStatus).build());
     CodeHost host = mock(CodeHost.class);
@@ -60,21 +61,18 @@ class InfraRerunEffectRetryTest {
     return Stream.of(
         Arguments.of(
             "passed",
-            new Answer<>(
-                Optional.of(
-                    List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-                TokenUsage.NONE)),
+            new Reading.Read<>(
+                List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true)))),
         Arguments.of(
             "failed",
-            new Answer<>(
-                Optional.of(List.of(new FailedJob("1", "unit-tests", "script_failure", false))),
-                TokenUsage.NONE)));
+            new Reading.Read<>(
+                List.of(new FailedJob("1", "unit-tests", "script_failure", false)))));
   }
 
   @ParameterizedTest
   @MethodSource("sendOutcomes")
   void rerunSentIsRecordedAndRerunRefusedStopsTheTask(
-      Answer<List<FailedJob>> failedJobs,
+      Reading<List<FailedJob>> failedJobs,
       Answer<String> sendAnswer,
       boolean recordedSent,
       boolean stopped) {
@@ -101,10 +99,9 @@ class InfraRerunEffectRetryTest {
   }
 
   static Stream<Arguments> sendOutcomes() {
-    Answer<List<FailedJob>> infraJobs =
-        new Answer<>(
-            Optional.of(List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-            TokenUsage.NONE);
+    Reading<List<FailedJob>> infraJobs =
+        new Reading.Read<>(
+            List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true)));
     return Stream.of(
         Arguments.of(infraJobs, new Answer<>(Optional.of("pending"), TokenUsage.NONE), true, false),
         Arguments.of(

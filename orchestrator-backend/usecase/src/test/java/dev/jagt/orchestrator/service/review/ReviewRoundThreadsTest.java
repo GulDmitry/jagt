@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -37,19 +38,17 @@ class ReviewRoundThreadsTest {
                         new ReviewFacts.Pipeline("success", "", ""),
                         new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
                 TokenUsage.NONE));
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
   }
 
   @Test
   void carriesTheHostsOldestThreadsWithTheirTextAndTotalWhereTheModelReadNone() {
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new OpenThreads(
-                        List.of("301"), List.of("http://mr/1#note_1\nrev: fix this"), 173, "bot")),
-                TokenUsage.NONE));
+            new Reading.Read<>(
+                new OpenThreads(
+                    List.of("301"), List.of("http://mr/1#note_1\nrev: fix this"), 173, "bot")));
 
     ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 
@@ -61,17 +60,12 @@ class ReviewRoundThreadsTest {
 
   @Test
   void movesTheHostsThreadTheAgentAnsweredLastToTheOnesAwaitingTheReviewer() {
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(host.openThreads("proj", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new OpenThreads(
-                        List.of(),
-                        List.of("http://mr/1#note_1\nrev: why?\nbot: because"),
-                        1,
-                        "bot")),
-                TokenUsage.NONE));
+            new Reading.Read<>(
+                new OpenThreads(
+                    List.of(), List.of("http://mr/1#note_1\nrev: why?\nbot: because"), 1, "bot")));
 
     ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
 

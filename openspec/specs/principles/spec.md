@@ -195,3 +195,6 @@ which only falls.
 #### Scenario: A code host read the host refused
 - **WHEN** the host rejects the CLI's credential while jagt reads the resolved notes of a request
 - **THEN** the code host answers `Refused` naming the CLI, and no note counts as resolved
+#### Scenario: A code host jagt could not reach
+- **WHEN** the host does not answer a pipeline read
+- **THEN** the read is `Unreadable` with `UNREACHED`, no stop counts it, and one that reached the host is `FAILED`

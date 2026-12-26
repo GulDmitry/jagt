@@ -37,7 +37,7 @@ class HostAnswersTest {
             new ReachLost("gh", "git.example.invalid", List.of(), "gh cannot reach the host"));
 
     assertThat(HostAnswers.reading(answer))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.UNREACHED));
   }
 
   @Test
