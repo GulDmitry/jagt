@@ -122,7 +122,8 @@ class PanelReviewTest {
     void doesNotReadAgainRoundWhoseReadyVerdictStillStands() {
       when(briefs.master(eq("ABC-1"), any()))
           .thenReturn(Optional.of("| QA | is it tested right |"));
-      when(sources.fingerprints().carried("ABC-1", reviewPending, "")).thenReturn(true);
+      when(sources.fingerprints().carried("ABC-1", reviewPending, ""))
+          .thenReturn(Optional.of(new Writing.Written()));
 
       Writing written = panel.review("ABC-1", reviewPending, act);
 

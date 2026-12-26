@@ -49,8 +49,9 @@ public class PanelReview {
       return new Writing.Unwritten("the Master brief could not be read");
     }
     String inputs = sources.fingerprints().inputs(taskId, task).orElse("");
-    if (sources.fingerprints().carried(taskId, task, inputs)) {
-      return new Writing.Written();
+    Optional<Writing> carried = sources.fingerprints().carried(taskId, task, inputs);
+    if (carried.isPresent()) {
+      return carried.get();
     }
     Optional<String> diffRead = sources.quotes().ownDiff(task);
     log.atInfo()

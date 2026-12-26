@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -253,16 +254,16 @@ class MasterReviewTest {
       state.putTask("a1", taskInRound5);
       reviews.write("a1", taskInRound5, new StoredReview(3, "abc123", "", "", List.of()), "");
 
-      boolean restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
+      Optional<Writing> restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
 
-      assertThat(restamped).isTrue();
+      assertThat(restamped).containsInstanceOf(Writing.Written.class);
       assertThat(MasterPhase.of(state.task("a1").orElseThrow())).isEqualTo(MasterPhase.READ);
     }
 
     @Test
     void saysNothingWasRestampedWhereNoVerdictExists() {
 
-      assertThat(stateless.restamp("a1", task)).isFalse();
+      assertThat(stateless.restamp("a1", task)).isEmpty();
     }
 
     @Test
@@ -314,6 +315,19 @@ class MasterReviewTest {
       reviews.settle("a1", state.task("a1").orElseThrow());
 
       assertThat(MasterPhase.of(state.task("a1").orElseThrow())).isEqualTo(MasterPhase.STANDS_IN);
+    }
+
+    @Test
+    void settleAnswersGoneWhereTheTaskLeftTheStateBeforeItsSealWasCleared() throws Exception {
+      state.putTask("a1", taskInRound5);
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
+      TaskState sealed = state.task("a1").orElseThrow();
+      Files.delete(worktree.resolve(".jagt").resolve(MasterReview.STORED));
+      state.removeTask("a1");
+
+      Writing settled = reviews.settle("a1", sealed);
+
+      assertThat(settled).isEqualTo(new Writing.Gone("task a1"));
     }
 
     @Test

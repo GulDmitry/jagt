@@ -80,28 +80,26 @@ public class MasterReview {
   }
 
   /**
-   * Makes the stored verdict answer the hand-back in front; false where there was none or it stayed
-   * as it was.
+   * Makes the stored verdict answer the hand-back in front; empty where there was none, else how it
+   * was stored again.
    */
-  public boolean restamp(String taskId, TaskState task) {
+  public Optional<Writing> restamp(String taskId, TaskState task) {
     return stored(task)
-        .map(review ->
-            seal.store(taskId, task, review.withRound(task.work().turnOrNone().id()))
-                instanceof Writing.Written)
-        .orElse(false);
+        .map(review -> seal.store(taskId, task, review.withRound(task.work().turnOrNone().id())));
   }
 
   /**
    * Tells the master region what the verdict file says now: the round it answers, or that it is
    * gone or not jagt's, or not a verdict this build can read. A file that could not be read says
-   * nothing, so the seal stands.
+   * nothing, so the seal stands. The answer is how the region was told.
    */
-  public void settle(String taskId, TaskState task) {
+  public Writing settle(String taskId, TaskState task) {
     Path file = ReviewSeal.storedFile(task);
     if (file == null || !Files.isRegularFile(file)) {
-      seal.clearSeal(taskId, task);
-      return;
+      return seal.clearSeal(taskId, task);
     }
-    JagtJson.bytes(file).ifPresent(bytes -> seal.reconcile(taskId, task, file, bytes));
+    return JagtJson.bytes(file)
+        .map(bytes -> seal.reconcile(taskId, task, file, bytes))
+        .orElseGet(Writing.Written::new);
   }
 }

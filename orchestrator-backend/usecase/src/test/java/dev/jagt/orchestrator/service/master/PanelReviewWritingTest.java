@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -77,5 +78,17 @@ class PanelReviewWritingTest {
     Writing written = panel.review("ABC-1", reviewPending, act);
 
     assertThat(written).isEqualTo(new Writing.Unwritten("disk full"));
+  }
+
+  @Test
+  @Tag("scenario:master/a-verdict-that-could-not-be-stamped-again")
+  void answersTheFailureAndAsksNoRoleWhereTheStandingVerdictCouldNotBeStamped() {
+    when(sources.fingerprints().carried("ABC-1", reviewPending, ""))
+        .thenReturn(Optional.of(new Writing.Unwritten("disk full")));
+
+    Writing written = panel.review("ABC-1", reviewPending, act);
+
+    assertThat(written).isEqualTo(new Writing.Unwritten("disk full"));
+    verifyNoInteractions(reviews);
   }
 }

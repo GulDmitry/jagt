@@ -104,13 +104,16 @@ public class MasterReviewJob implements BackgroundJob {
     if (!StandInStatuses.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
       return JobOutcome.ran();
     }
-    reviews.settle(taskId, task);
+    JobOutcome settled = JobOutcome.of(reviews.settle(taskId, task));
     Optional<MasterVerdict> verdict = reviews.of(task);
     read.put(taskId, verdict);
-    return verdict
-        .filter(written -> written.answers(task))
-        .map(written -> verdicts.act(taskId, task, written, config).outcome())
-        .orElseGet(JobOutcome::ran);
+    return JobOutcome.settled(
+        List.of(
+            settled,
+            verdict
+                .filter(written -> written.answers(task))
+                .map(written -> verdicts.act(taskId, task, written, config).outcome())
+                .orElseGet(JobOutcome::ran)));
   }
 
   /**
