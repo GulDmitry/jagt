@@ -74,4 +74,21 @@ class StartEnvironmentTest {
       assertThat(seen).isEqualTo("/added");
     }
   }
+
+  @Test
+  @Tag("scenario:runtime/a-command-runs-in-a-worktree")
+  void childSeesItsPwdTmpdirAndComposeProject() throws IOException {
+    ProcessBuilder builder =
+        StartEnvironment.defaults()
+            .withWorkingDir(dir)
+            .with(Map.of("TMPDIR", "/jagt-tmp", "COMPOSE_PROJECT_NAME", "abc-42"))
+            .builder(List.of("sh", "-c", "echo \"$PWD $TMPDIR $COMPOSE_PROJECT_NAME\""));
+
+    try (ChildProcesses children = new ChildProcesses()) {
+      String seen =
+          new String(children.spawn(builder).getInputStream().readAllBytes(), UTF_8).strip();
+
+      assertThat(seen).isEqualTo(dir.toAbsolutePath() + " /jagt-tmp abc-42");
+    }
+  }
 }
