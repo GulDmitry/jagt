@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -59,7 +58,7 @@ class FreshStartsTest {
           }
           return window.get();
         });
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
     when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
         .thenAnswer(_ -> new Reading.Read<>(ownTurnOpen.get()));

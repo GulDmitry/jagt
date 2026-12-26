@@ -65,7 +65,9 @@ public final class PortReadsFitness implements Fitness {
           "CommandAssistant",
           "CheckerReader",
           "WindowInput",
-          "TaskWindows");
+          "TaskWindows",
+          "HostMachine",
+          "EnvironmentProbe");
 
   private static final Set<String> NOT_A_READ =
       Set.of(

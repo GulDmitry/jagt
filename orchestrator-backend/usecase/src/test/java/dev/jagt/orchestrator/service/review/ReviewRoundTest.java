@@ -12,13 +12,13 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,23 +31,19 @@ class ReviewRoundTest {
   private final CodeHost host = world.host();
   private final ReviewRound round = world.round();
   private final TaskProject task = new TaskProject("ABC-1", "proj");
-  private final Answer<ReviewFacts> renamedFirst =
-      new Answer<>(
-          Optional.of(
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 7),
-                  new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(
-                      List.of("rename x"), List.of(), List.of("101187"), 0))),
+  private final Billed<ReviewFacts> renamedFirst =
+      Billed.read(
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 7),
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of("101187"), 0)),
           TokenUsage.NONE);
-  private final Answer<ReviewFacts> renamedSecond =
-      new Answer<>(
-          Optional.of(
-              new ReviewFacts(
-                  new ReviewFacts.Request(true, false, false, false, 7),
-                  new ReviewFacts.Pipeline("success", "", ""),
-                  new ReviewFacts.Discussion(
-                      List.of("rename x"), List.of(), List.of("101219"), 0))),
+  private final Billed<ReviewFacts> renamedSecond =
+      Billed.read(
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 7),
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(List.of("rename x"), List.of(), List.of("101219"), 0)),
           TokenUsage.NONE);
   private final Reading<String> openAtEight =
       new Reading.Read<>("OPEN 2026-11-09T08:00:00Z abc123");
@@ -87,12 +83,11 @@ class ReviewRoundTest {
   void asksTheHostForNoNotesOfRequestTheModelFoundMissing() {
     when(reader.read("ABC-1", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(false, false, false, false, 0),
-                        new ReviewFacts.Pipeline("", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(false, false, false, false, 0),
+                    new ReviewFacts.Pipeline("", "", ""),
+                    new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
                 TokenUsage.NONE));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
 
@@ -105,12 +100,11 @@ class ReviewRoundTest {
   void keepsTheLastVerdictAndPaysForNoReadWhenPollFindsTheRequestUnchanged() {
     when(reader.read("ABC-1", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(true, true, false, false, 7),
-                        new ReviewFacts.Pipeline("success", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(true, true, false, false, 7),
+                    new ReviewFacts.Pipeline("success", "", ""),
+                    new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
                 new TokenUsage(1, 900, 0, 40, 0.06)));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 

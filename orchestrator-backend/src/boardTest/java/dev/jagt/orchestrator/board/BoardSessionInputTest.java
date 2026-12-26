@@ -16,8 +16,8 @@ import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -31,7 +31,7 @@ class BoardSessionInputTest extends BoardPageContext {
   @Test
   void blankLineAtTheSessionTabIsNeverSaidWhileTheNextLineIs() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     when(getTyping().say("ABC-1", "go")).thenReturn("Said to the agent.");
     openBoard();
 
@@ -48,7 +48,8 @@ class BoardSessionInputTest extends BoardPageContext {
   void keyButtonOnTheSessionTabPressesThatKeyInTheSession() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     WindowStream.WindowView view = mock(WindowStream.WindowView.class);
-    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any())).thenReturn(Optional.of(view));
+    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
+        .thenReturn(new Reading.Read<>(view));
     when(getTyping().press("ABC-1", WindowInput.Key.ENTER)).thenReturn("Pressed Enter.");
     openBoard();
     getPage().locator("#pane .tabs button[data-tab=session]").click();

@@ -68,7 +68,11 @@ class PaidReadTest {
             _ -> {
               asked.incrementAndGet();
               return new Answer<>(
-                  Optional.empty(), TokenUsage.NONE, "jagt refuses mcp__acme__tool", true);
+                  Optional.empty(),
+                  TokenUsage.NONE,
+                  "jagt refuses mcp__acme__tool",
+                  1,
+                  Optional.empty());
             },
             _ -> List.of(),
             _ -> true);

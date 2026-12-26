@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.adapter.tmux.host;
 
 import dev.jagt.orchestrator.adapter.process.CommandsInFlight;
+import dev.jagt.orchestrator.adapter.process.WindowReads;
 import dev.jagt.orchestrator.adapter.terminal.ExitedWindow;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +35,11 @@ public class TmuxWindowScreen implements WindowScreen {
   }
 
   @Override
-  public Optional<String> screenOf(String session, String taskId) {
+  public Reading<String> screenOf(String session, String taskId) {
+    return WindowReads.of("screenOf", () -> screen(session, taskId));
+  }
+
+  private Optional<String> screen(String session, String taskId) {
     synchronized (sessions.lock()) {
       var windowId = sessions.find(session, taskId);
       if (windowId.isEmpty()) {
@@ -51,7 +57,11 @@ public class TmuxWindowScreen implements WindowScreen {
   }
 
   @Override
-  public Optional<String> exitTail(String session, String taskId) {
+  public Reading<String> exitTail(String session, String taskId) {
+    return WindowReads.of("exitTail", () -> printedOnExit(session, taskId));
+  }
+
+  private Optional<String> printedOnExit(String session, String taskId) {
     synchronized (sessions.lock()) {
       var window = sessions.findWindow(session, taskId);
       if (window.isEmpty() || agentRunning(window.get())) {
@@ -81,13 +91,17 @@ public class TmuxWindowScreen implements WindowScreen {
   }
 
   @Override
-  public Optional<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
-    synchronized (sessions.lock()) {
-      return sessions
-          .findWindow(session, taskId)
-          .flatMap(window ->
-              CommandsInFlight.under(List.of(Long.parseLong(window.panePid())), sinceMillis));
-    }
+  public Reading<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
+    return WindowReads.of(
+        "agentCommand",
+        () -> {
+          synchronized (sessions.lock()) {
+            return sessions
+                .findWindow(session, taskId)
+                .flatMap(window ->
+                    CommandsInFlight.under(List.of(Long.parseLong(window.panePid())), sinceMillis));
+          }
+        });
   }
 
   private boolean agentRunning(TmuxReads.Window window) {

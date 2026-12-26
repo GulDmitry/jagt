@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,7 +81,7 @@ class SessionActivityTest {
   @Test
   void saysTheHumanIsComposingWhereTheTaskWindowHoldsDraft() {
     when(windows.session("ABC-1")).thenReturn("jagt");
-    when(drafts.composing("jagt", "ABC-1")).thenReturn(true);
+    when(drafts.draftScreen("jagt", "ABC-1")).thenReturn(Optional.of("> half a line"));
 
     assertThat(activity.composing("ABC-1")).isTrue();
   }
@@ -88,7 +89,7 @@ class SessionActivityTest {
   @Test
   void saysTheHumanIsNotComposingWhereTheTaskWindowHoldsNoDraft() {
     when(windows.session("ABC-1")).thenReturn("jagt");
-    when(drafts.composing("jagt", "ABC-1")).thenReturn(false);
+    when(drafts.draftScreen("jagt", "ABC-1")).thenReturn(Optional.empty());
 
     assertThat(activity.composing("ABC-1")).isFalse();
   }

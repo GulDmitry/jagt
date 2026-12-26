@@ -61,9 +61,9 @@ public class RelayDelivery {
     if (!windows.running(session, taskId)) {
       return Optional.empty();
     }
-    Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(shown -> drafts.screenOf(taskId).holdsDraft(shown)).isPresent()) {
-      return Optional.of(behindDraft(screen.get(), session, taskId, task));
+    Optional<String> draft = drafts.draftScreen(session, taskId);
+    if (draft.isPresent()) {
+      return Optional.of(behindDraft(draft.get(), session, taskId, task));
     }
     if (!drafts.nudged(session, taskId)) {
       return Optional.empty();

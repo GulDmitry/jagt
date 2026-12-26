@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
@@ -20,6 +19,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -56,7 +56,7 @@ class RequestClosedReadTest {
           .build()
           .deploys()
           .deployStepped(opened, new DeployStep.Conflicted("beta", Deployment.Cause.MERGE), 1_100);
-  private final Answer<ReviewFacts> requestClosed = requestAnswer().build();
+  private final Billed<ReviewFacts> requestClosed = requestAnswer().build();
   private StateService state;
   private RequestClosedRead read;
 

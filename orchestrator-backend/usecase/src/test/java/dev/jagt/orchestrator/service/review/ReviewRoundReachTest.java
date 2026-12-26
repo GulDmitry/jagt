@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.service.review;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachHold;
@@ -11,6 +10,8 @@ import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -30,9 +31,10 @@ class ReviewRoundReachTest {
       TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
           .repos(List.of(new TaskRepo("proj", "/wt", "https://mr/team/app.git", null)))
           .build();
-  private final Answer<ReviewFacts> rejected =
-      Answer.failed(TokenUsage.NONE, "HTTP 401 Unauthorized");
-  private final Answer<ReviewFacts> quietRound = world.quietRound();
+  private final Billed<ReviewFacts> rejected =
+      new Billed<>(
+          new Reading.Refused<>("review read"), TokenUsage.NONE, "HTTP 401 Unauthorized", 0);
+  private final Billed<ReviewFacts> quietRound = world.quietRound();
 
   @Test
   void holdsTheTaskOnTheReachOnTheFirstReadRefusedForItsCredential() {
@@ -48,7 +50,12 @@ class ReviewRoundReachTest {
   void holdsNothingWhereTheReadFailedForAnotherCause() {
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(reader.read("ABC-1", "http://mr/1"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "timed out"));
+        .thenReturn(
+            new Billed<>(
+                new Reading.Unreadable<>(Observation.Cause.FAILED),
+                TokenUsage.NONE,
+                "timed out",
+                0));
 
     round.read(taskProject, "http://mr/1");
 

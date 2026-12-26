@@ -13,6 +13,8 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -37,7 +39,12 @@ class ReviewRoundFailedReadTest {
   @Test
   void keepsTheFailedReadAndPaysForNoReadWhenPollFindsTheRequestUnchanged() {
     when(reader.read("ABC-1", "http://mr/1"))
-        .thenReturn(Answer.failed(new TokenUsage(40, 900, 0, 40, 6.0), "lists 23 of 173"));
+        .thenReturn(
+            new Billed<>(
+                new Reading.Unreadable<>(Observation.Cause.FAILED),
+                new TokenUsage(40, 900, 0, 40, 6.0),
+                "lists 23 of 173",
+                0));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(openAtEight);
 
     Answer<ReviewFacts> first =

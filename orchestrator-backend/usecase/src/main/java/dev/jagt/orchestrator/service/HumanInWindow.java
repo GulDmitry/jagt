@@ -32,7 +32,7 @@ class HumanInWindow {
   }
 
   private boolean atWindow(String session, String taskId) {
-    return drafts.composing(session, taskId)
+    return drafts.draftScreen(session, taskId).isPresent()
         || drafts.promptOpen(session, taskId)
         || turnOpen(taskId);
   }

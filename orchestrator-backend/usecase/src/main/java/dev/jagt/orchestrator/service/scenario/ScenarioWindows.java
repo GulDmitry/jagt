@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -94,10 +95,8 @@ public class ScenarioWindows {
   }
 
   private Optional<String> tail(String session, String name) {
-    try {
-      return screens.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
-    } catch (IllegalStateException _) {
-      return Optional.empty();
-    }
+    return screens.exitTail(session, name) instanceof Reading.Read<String>(String printed)
+        ? Optional.ofNullable(OneLine.clipped(printed)).filter(t -> !t.isBlank())
+        : Optional.empty();
   }
 }

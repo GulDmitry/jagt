@@ -59,11 +59,7 @@ public class SessionKeyboard {
 
   boolean interrupted(String id) {
     String session = windows.session(id);
-    if (!windows.running(session, id)
-        || !drafts
-            .shown(session, id)
-            .filter(shown -> drafts.screenOf(id).working(shown))
-            .isPresent()) {
+    if (!windows.running(session, id) || !drafts.working(session, id)) {
       return false;
     }
     return windowInput.pressTaskWindow(session, id, WindowInput.Key.ESCAPE);

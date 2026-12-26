@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.MergeRequestRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.protocol.read.ReviewRead;
@@ -33,41 +32,35 @@ public class ReviewReader {
   private final RetryPolicy policy;
 
   /** The review round for {@code reviewRequestUrl}; any paid read is charged to {@code taskId}. */
-  public Answer<ReviewFacts> read(String taskId, String reviewRequestUrl) {
+  public Billed<ReviewFacts> read(String taskId, String reviewRequestUrl) {
     var answer =
         PaidRead.untilWithoutViolations(
             policy,
             reviewRequestUrl,
-            Billed.unreadable(),
+            Billed.<ReviewFacts>unreadable(),
             _ -> assistants.codeHost().readReview(reviewRequestUrl),
             ReviewRead::violations);
     // Charged even when the read came back empty: every call was paid for either way.
     usage.chargeTask(taskId, answer.usage());
-    return new Answer<>(
-        paidRead(answer.facts(), facts -> facts.request().exists(), reviewRequestUrl),
-        answer.usage(),
-        answer.failure(),
-        answer.refused());
+    askedWhyNotFound(answer.facts(), facts -> facts.request().exists(), reviewRequestUrl);
+    return answer;
   }
 
   /**
    * The branches and title of an open request. The cost is RETURNED rather than charged: the source
    * branch this read produces IS the task, so there is nothing to attribute it to yet.
    */
-  public Answer<MergeRequestFacts> readRequest(String reviewRequestUrl) {
+  public Billed<MergeRequestFacts> readRequest(String reviewRequestUrl) {
     var answer =
         PaidRead.untilUsable(
             policy,
             reviewRequestUrl,
-            Billed.unreadable(),
+            Billed.<MergeRequestFacts>unreadable(),
             _ -> assistants.codeHost().readMergeRequest(reviewRequestUrl),
             MergeRequestRead::violations,
             facts -> MergeRequestRead.violations(facts).isEmpty());
-    return new Answer<>(
-        paidRead(answer.facts(), MergeRequestFacts::exists, reviewRequestUrl),
-        answer.usage(),
-        answer.failure(),
-        answer.refused());
+    askedWhyNotFound(answer.facts(), MergeRequestFacts::exists, reviewRequestUrl);
+    return answer;
   }
 
   public void charge(String taskId, TokenUsage usage) {
@@ -78,7 +71,7 @@ public class ReviewReader {
    * A paid read answering "no such request" is either the truth or a read with no tool to read it
    * with, so the CLI is asked which of its MCP servers are down.
    */
-  private <T> Optional<T> paidRead(Optional<T> facts, Predicate<T> exists, String url) {
+  private <T> void askedWhyNotFound(Optional<T> facts, Predicate<T> exists, String url) {
     if (facts.isPresent() && !exists.test(facts.get())) {
       McpVerdict verdict = mcp.verdict();
       log.atWarn()
@@ -89,7 +82,6 @@ public class ReviewReader {
           .addKeyValue("servers", String.join(", ", verdict.servers()))
           .log();
     }
-    return facts;
   }
 
   private static String mcpWord(McpVerdict verdict) {

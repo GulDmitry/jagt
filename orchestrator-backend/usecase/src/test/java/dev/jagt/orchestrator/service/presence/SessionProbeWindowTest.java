@@ -13,8 +13,9 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,7 @@ class SessionProbeWindowTest {
   void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
     SessionScreens sessions = mock(SessionScreens.class);
     when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-    when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
+    when(sessions.exitTail("ABC-1")).thenReturn(new Reading.Read<>("Error: bad config"));
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .standing(sb -> sb.lastActiveAt(9_900_000L))
@@ -52,11 +53,8 @@ class SessionProbeWindowTest {
   }
 
   static Stream<Arguments> windowsWithNoWords() {
-    Answer<Optional<String>> printsNothing = _ -> Optional.empty();
-    Answer<Optional<String>> cannotCapture =
-        _ -> {
-          throw new IllegalStateException("no capture");
-        };
+    Answer<Reading<String>> printsNothing = _ -> new Reading.Gone<>();
+    Answer<Reading<String>> cannotCapture = _ -> new Reading.Unreadable<>(Observation.Cause.FAILED);
     return Stream.of(
         argumentSet(
             "missing window, nothing printed",
@@ -75,7 +73,7 @@ class SessionProbeWindowTest {
   void readsWindowHoldingNoAgentWithNoWords(
       WindowScreen.WindowState process,
       Session.Window.State expected,
-      Answer<Optional<String>> exitTail) {
+      Answer<Reading<String>> exitTail) {
     SessionScreens sessions = mock(SessionScreens.class);
     when(sessions.windowState("ABC-1")).thenReturn(process);
     when(sessions.exitTail("ABC-1")).thenAnswer(exitTail);

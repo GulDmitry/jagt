@@ -7,12 +7,14 @@ import static org.mockito.Mockito.mock;
 import dev.jagt.orchestrator.adapter.FakeSink;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class HerdrWindowStreamTest {
@@ -35,17 +37,18 @@ class HerdrWindowStreamTest {
     herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "hello");
     FakeSink sink = new FakeSink();
 
-    Optional<WindowStream.WindowView> view = stream.open("jagt", "ABC-1", 80, 24, sink);
+    var view = (Reading.Read<WindowStream.WindowView>) stream.open("jagt", "ABC-1", 80, 24, sink);
 
     assertThat(sink.next()).endsWith("hello");
-    view.orElseThrow().close();
+    view.value().close();
   }
 
   @Test
   void redrawsTheScreenOnceItChanges() throws Exception {
     herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "first");
     FakeSink sink = new FakeSink();
-    try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
+    var opened = (Reading.Read<WindowStream.WindowView>) stream.open("jagt", "ABC-1", 80, 24, sink);
+    try (var _ = opened.value()) {
       sink.next();
       herdr.getLayout().showing("ABC-1", "second");
 
@@ -56,7 +59,10 @@ class HerdrWindowStreamTest {
   @Test
   void typesIntoTheWindowAsHumansDo() throws Exception {
     herdr.getLayout().withTab("ABC-1", true);
-    try (var view = stream.open("jagt", "ABC-1", 80, 24, new FakeSink()).orElseThrow()) {
+    var opened =
+        (Reading.Read<WindowStream.WindowView>)
+            stream.open("jagt", "ABC-1", 80, 24, new FakeSink());
+    try (var view = opened.value()) {
 
       view.type("ls");
     }
@@ -81,7 +87,8 @@ class HerdrWindowStreamTest {
     herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "one\ntwo");
     FakeSink sink = new FakeSink();
 
-    try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
+    var opened = (Reading.Read<WindowStream.WindowView>) stream.open("jagt", "ABC-1", 80, 24, sink);
+    try (var _ = opened.value()) {
 
       assertThat(sink.next()).endsWith("one\r\ntwo");
     }
@@ -117,6 +124,16 @@ class HerdrWindowStreamTest {
   void opensNoViewOfWindowsTheSessionDoesNotHold() {
     herdr.getLayout().withTab("ABC-2", true);
 
-    assertThat(stream.open("jagt", "ABC-1", 80, 24, new FakeSink())).isEmpty();
+    assertThat(stream.open("jagt", "ABC-1", 80, 24, new FakeSink()))
+        .isEqualTo(new Reading.Gone<>());
+  }
+
+  @Test
+  @Tag("scenario:session-stream/a-window-cannot-be-read")
+  void opensNoViewWhereTheSessionCannotBeListed() {
+    herdr.refusing("workspace.list", "internal_error");
+
+    assertThat(stream.open("jagt", "ABC-1", 80, 24, new FakeSink()))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 }

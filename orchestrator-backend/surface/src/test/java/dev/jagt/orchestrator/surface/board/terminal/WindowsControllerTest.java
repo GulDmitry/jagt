@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import dev.jagt.orchestrator.surface.board.task.TaskRefs;
 import dev.jagt.orchestrator.surface.board.task.TypedLineController;
-import java.util.Optional;
+import dev.jagt.orchestrator.task.observe.Reading;
 import org.junit.jupiter.api.Test;
 
 class WindowsControllerTest {
@@ -19,14 +19,14 @@ class WindowsControllerTest {
 
   @Test
   void showsTheScreenOfAnOpenWindow() {
-    when(windows.screen("login")).thenReturn(Optional.of("$ prompt"));
+    when(windows.screen("login")).thenReturn(new Reading.Read<>("$ prompt"));
 
     assertThat(api.screen("login")).isEqualTo(new SessionScreenController.Screen(true, "$ prompt"));
   }
 
   @Test
   void showsNoScreenForTheWindowThatIsClosed() {
-    when(windows.screen("login")).thenReturn(Optional.empty());
+    when(windows.screen("login")).thenReturn(new Reading.Gone<>());
 
     assertThat(api.screen("login")).isEqualTo(new SessionScreenController.Screen(false, ""));
   }

@@ -11,15 +11,15 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class SessionProbeCommandTest {
   void carriesTheCommandTheAgentRunsSinceItsLastSignWithTheHangCeiling() {
     ConfigService config = mock(ConfigService.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(running.agentCommand("ABC-1", 9_000_000L)).thenReturn(Optional.of(make));
+    when(running.agentCommand("ABC-1", 9_000_000L)).thenReturn(new Reading.Read<>(make));
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .standing(sb -> sb.lastActiveAt(9_000_000L))
@@ -63,7 +63,8 @@ class SessionProbeCommandTest {
 
   @Test
   void readsNoCommandWhereTheProcessTreeCannotBeRead() {
-    when(running.agentCommand(anyString(), anyLong())).thenThrow(new WindowsUnreadable("no ps"));
+    when(running.agentCommand(anyString(), anyLong()))
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()

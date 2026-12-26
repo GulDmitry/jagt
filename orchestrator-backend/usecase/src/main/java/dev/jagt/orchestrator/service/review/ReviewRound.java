@@ -4,13 +4,13 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
-import dev.jagt.orchestrator.port.reach.CredentialRejection;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
@@ -67,15 +67,15 @@ public class ReviewRound {
       return new Answer<>(kept.get().facts(), TokenUsage.NONE, kept.get().failure());
     }
     lastReads.remove(reviewRequestUrl);
-    Answer<ReviewFacts> answer = reader.read(taskId, reviewRequestUrl);
+    Billed<ReviewFacts> answer = reader.read(taskId, reviewRequestUrl);
     settleReach(project, reviewRequestUrl, answer);
     Optional<ReviewFacts> read = answer.facts();
-    if (read.isEmpty() && !answer.refused() && answer.reach().isEmpty()) {
+    if (read.isEmpty() && !answer.refused()) {
       mark.ifPresent(
           said -> lastReads.put(reviewRequestUrl, new LastRead(said, read, answer.failure())));
     }
     if (read.isEmpty() || !read.get().request().exists()) {
-      return answer;
+      return answered(read, answer);
     }
     Reading<OpenThreads> notes =
         notesFirst.orElseGet(() -> codeHost.openThreads(project, reviewRequestUrl));
@@ -89,8 +89,12 @@ public class ReviewRound {
     ReviewFacts facts = withThreads(read.get(), opened(notes).orElse(OpenThreads.NONE));
     mark.ifPresent(
         said -> lastReads.put(reviewRequestUrl, new LastRead(said, Optional.of(facts), "")));
-    return new Answer<>(
-        Optional.of(facts), answer.usage(), answer.failure(), answer.refusals(), answer.reach());
+    return answered(Optional.of(facts), answer);
+  }
+
+  private static Answer<ReviewFacts> answered(
+      Optional<ReviewFacts> facts, Billed<ReviewFacts> paid) {
+    return new Answer<>(facts, paid.usage(), paid.failure(), paid.refusals(), Optional.empty());
   }
 
   /**
@@ -116,14 +120,14 @@ public class ReviewRound {
         .answeredBy(open.signedInAs());
   }
 
-  private void settleReach(String project, String reviewRequestUrl, Answer<ReviewFacts> answer) {
+  private void settleReach(String project, String reviewRequestUrl, Billed<ReviewFacts> answer) {
     String host = URI.create(reviewRequestUrl).getHost();
     if (host == null) {
       return;
     }
-    if (answer.facts().isPresent()) {
+    if (answer.reading() instanceof Reading.Read<ReviewFacts>) {
       reach.reached(project, REACH_DRIVER, host);
-    } else if (CredentialRejection.in(answer.failure())) {
+    } else if (answer.reading() instanceof Reading.Refused<ReviewFacts>) {
       reach.lost(
           new ReachLost(
                   REACH_DRIVER,

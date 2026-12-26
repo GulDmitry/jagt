@@ -1,19 +1,19 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
-import java.util.Optional;
 
 public final class FakeWindowScreen implements WindowScreen {
 
-  private Optional<Session.Command> command = Optional.empty();
+  private Reading<Session.Command> command = new Reading.Gone<>();
 
   public void running(Session.Command running) {
-    command = Optional.of(running);
+    command = new Reading.Read<>(running);
   }
 
   @Override
-  public Optional<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
+  public Reading<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
     return command;
   }
 
@@ -23,13 +23,13 @@ public final class FakeWindowScreen implements WindowScreen {
   }
 
   @Override
-  public Optional<String> screenOf(String session, String taskId) {
-    return Optional.of("");
+  public Reading<String> screenOf(String session, String taskId) {
+    return new Reading.Read<>("");
   }
 
   @Override
-  public Optional<String> exitTail(String session, String taskId) {
-    return Optional.empty();
+  public Reading<String> exitTail(String session, String taskId) {
+    return new Reading.Gone<>();
   }
 
   @Override

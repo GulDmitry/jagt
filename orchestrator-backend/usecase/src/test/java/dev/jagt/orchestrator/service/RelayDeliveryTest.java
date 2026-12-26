@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -94,9 +93,9 @@ class RelayDeliveryTest {
           """;
       host.agentRunning("jagt", "ABC-1");
       when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("❯ "))
-          .thenReturn(Optional.of(left))
-          .thenReturn(Optional.of("❯ "));
+          .thenReturn(new Reading.Read<>("❯ "))
+          .thenReturn(new Reading.Read<>(left))
+          .thenReturn(new Reading.Read<>("❯ "));
       when(host.roles().screen().draft(left))
           .thenReturn(Optional.of("task_context.md changed — re-read it now and follow the"));
       when(host.input()
@@ -119,8 +118,8 @@ class RelayDeliveryTest {
       String left = "❯ task_context.md changed — re-read it now and follow the new instructions.";
       host.agentRunning("jagt", "ABC-1");
       when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("❯ "))
-          .thenReturn(Optional.of(left));
+          .thenReturn(new Reading.Read<>("❯ "))
+          .thenReturn(new Reading.Read<>(left));
       when(host.roles().screen().draft(left))
           .thenReturn(
               Optional.of(
@@ -140,11 +139,11 @@ class RelayDeliveryTest {
       String left = "❯ " + AgentWindows.NUDGE;
       host.agentRunning("jagt", "ABC-1");
       when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("❯ "))
-          .thenReturn(Optional.of(left))
-          .thenReturn(Optional.of(left))
-          .thenReturn(Optional.of(left))
-          .thenReturn(Optional.of("❯ "));
+          .thenReturn(new Reading.Read<>("❯ "))
+          .thenReturn(new Reading.Read<>(left))
+          .thenReturn(new Reading.Read<>(left))
+          .thenReturn(new Reading.Read<>(left))
+          .thenReturn(new Reading.Read<>("❯ "));
       when(host.roles().screen().draft(left)).thenReturn(Optional.of(AgentWindows.NUDGE));
       when(host.input().nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE)).thenReturn(true);
       when(host.input().submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
@@ -268,107 +267,6 @@ class RelayDeliveryTest {
           .contains("fresh session was started");
       verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
-    }
-  }
-
-  @Nested
-  class WhenTheHumanIsTyping {
-
-    @Test
-    void typesNoNudgeIntoDraftTheHumanIsComposing() {
-      state.putTask("ABC-1", inProgress);
-      host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("> where is the merge re"));
-      when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
-
-      String answer = relay.writeTaskContext("ABC-1", "new instructions");
-
-      assertThat(answer).contains("the human is typing in the agent's window");
-      verify(host.input(), after(1500).never())
-          .nudgeTaskWindow(anyString(), anyString(), anyString());
-    }
-
-    @Test
-    void sendsItsOwnUnsentNudgeInsteadOfWaitingForIt() {
-      state.putTask("ABC-1", inProgress);
-      host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> nudge"));
-      when(host.roles().screen().holdsDraft("> nudge")).thenReturn(true);
-      when(host.roles().screen().draft("> nudge")).thenReturn(Optional.of(AgentWindows.NUDGE));
-      when(host.input().submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
-
-      String answer = relay.writeTaskContext("ABC-1", "new instructions");
-
-      assertThat(answer).doesNotContain("the human is typing");
-      verify(host.input()).submitTaskWindow("jagt", "ABC-1");
-    }
-
-    @Test
-    void nudgesOnceTheHumanHasSentTheirDraft() {
-      state.putTask("ABC-1", inProgress);
-      host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("> where is the merge re"))
-          .thenReturn(Optional.of("> "));
-      when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
-
-      relay.writeTaskContext("ABC-1", "new instructions");
-
-      verify(host.input(), timeout(5000)).nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE);
-    }
-
-    @Test
-    void nudgesAtOnceWhereTheScreenCannotBeReadSinceNoDraftIsKnown() {
-      state.putTask("ABC-1", inProgress);
-      host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenThrow(new IllegalStateException("capture-pane failed"));
-      when(host.input().nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE)).thenReturn(true);
-
-      String answer = relay.writeTaskContext("ABC-1", "new instructions");
-
-      assertThat(answer).contains("the agent was nudged");
-    }
-
-    @Test
-    void nudgesNothingOnceTheWindowIsGoneWhileTheHumanWasTyping() {
-      state.putTask("ABC-1", inProgress);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(
-              WindowScreen.WindowState.AGENT_RUNNING,
-              WindowScreen.WindowState.AGENT_RUNNING,
-              WindowScreen.WindowState.MISSING);
-      when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("> where is the merge re"))
-          .thenReturn(Optional.of("> "));
-      when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
-
-      relay.writeTaskContext("ABC-1", "new instructions");
-
-      verify(host.input(), after(2500).never())
-          .nudgeTaskWindow(anyString(), anyString(), anyString());
-    }
-
-    @Test
-    void pressesEnterAgainOnTheNudgeTypedOnceTheHumanSentTheirDraftAndItStayedUnsent() {
-      state.putTask("ABC-1", inProgress);
-      String draft = "> where is the merge re";
-      String left = "❯ " + AgentWindows.NUDGE;
-      host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of(draft))
-          .thenReturn(Optional.of("> "))
-          .thenReturn(Optional.of(left))
-          .thenReturn(Optional.of("> "));
-      when(host.roles().screen().holdsDraft(draft)).thenReturn(true);
-      when(host.roles().screen().draft(left)).thenReturn(Optional.of(AgentWindows.NUDGE));
-      when(host.input().nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE)).thenReturn(true);
-      when(host.input().submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
-
-      relay.writeTaskContext("ABC-1", "new instructions");
-
-      verify(host.input(), timeout(5000)).submitTaskWindow("jagt", "ABC-1");
     }
   }
 }

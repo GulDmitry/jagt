@@ -11,11 +11,11 @@ import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,7 +33,7 @@ class BoardMessageLineTest extends BoardPageContext {
   @ValueSource(strings = {"overview", "artifacts", "diff"})
   void theMessageLineUnderAnyTabTellsThatTasksSessionAndClears(String tab) {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     when(getTyping().say("ABC-1", "use the fake clock")).thenReturn("Said to the agent.");
     openBoard();
 
@@ -50,7 +50,8 @@ class BoardMessageLineTest extends BoardPageContext {
   @Tag("scenario:board-workspace/a-row-shows-what-its-agent-does")
   void theWorkingRowEndsItsSecondLineInTheSessionsLastScreenLineWithTheLineWholeInTheHover() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling\n> running tests\n\n"));
+    when(getScreens().screen("ABC-1"))
+        .thenReturn(new Reading.Read<>("compiling\n> running tests\n\n"));
     openBoard();
 
     assertThat(getPage().locator("#tasks .row-facts .row-activity")).hasText("> running tests");
@@ -67,7 +68,7 @@ class BoardMessageLineTest extends BoardPageContext {
             alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
                 .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
                 .build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("> running tests"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("> running tests"));
     openBoard();
 
     assertThat(getPage().locator("#tasks .row-activity")).hasCount(0);
@@ -77,7 +78,7 @@ class BoardMessageLineTest extends BoardPageContext {
   void theWorkingSessionsLastNonBlankLinePeeksAboveTheMessageLine() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getScreens().screen("ABC-1"))
-        .thenReturn(Optional.of("compiling\n> running tests\n\n  \n"));
+        .thenReturn(new Reading.Read<>("compiling\n> running tests\n\n  \n"));
     openBoard();
 
     assertThat(getPage().locator("#pane .dock .peek")).hasText("> running tests");
@@ -86,10 +87,10 @@ class BoardMessageLineTest extends BoardPageContext {
   @Test
   void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds(Page page) {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     page.navigate("http://localhost:" + getPort() + "/");
     assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("tests green"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("tests green"));
 
     getPages().runClockFor(5_000);
 
@@ -99,7 +100,7 @@ class BoardMessageLineTest extends BoardPageContext {
   @Test
   void theMessageLineIsDisabledAndSaysWhyWhenNoWindowHoldsTheSession() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.empty());
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Gone<>());
     openBoard();
 
     assertThat(getPage().locator("#pane .dock .say input")).isDisabled();
@@ -116,7 +117,7 @@ class BoardMessageLineTest extends BoardPageContext {
             "ABC-1",
             unansweredQuestion(alphaTask("ABC-1", TaskStatus.IN_PROGRESS), "which retry budget")
                 .build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("waiting"));
 
     openBoard();
 
@@ -135,7 +136,7 @@ class BoardMessageLineTest extends BoardPageContext {
             "ABC-1",
             unansweredQuestion(alphaTask("ABC-1", TaskStatus.IN_PROGRESS), "which retry budget")
                 .build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("waiting"));
     openBoard();
 
     assertThat(getPage().locator("#pane .options button")).hasCount(2);
@@ -157,7 +158,7 @@ class BoardMessageLineTest extends BoardPageContext {
             alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
                 .standing(sb -> sb.message(question).report(AgentReport.QUESTION))
                 .build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("waiting"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("waiting"));
 
     openBoard();
 
@@ -168,7 +169,7 @@ class BoardMessageLineTest extends BoardPageContext {
   @Test
   void theSessionTabHasOneMessageLineOnly() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     openBoard();
 
     getPage().locator("#pane .tabs button[data-tab=session]").click();

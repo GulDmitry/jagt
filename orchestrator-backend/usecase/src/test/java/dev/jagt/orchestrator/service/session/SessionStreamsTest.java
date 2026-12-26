@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
-import java.util.Optional;
+import dev.jagt.orchestrator.task.observe.Reading;
 import org.junit.jupiter.api.Test;
 
 class SessionStreamsTest {
@@ -22,24 +22,24 @@ class SessionStreamsTest {
   @Test
   void viewsTasksWindowInTheSessionHoldingIt() {
     when(sessions.windowOf("a1")).thenReturn(new SessionWindow("jagt-abc-1", "ABC-1"));
-    when(stream.open("jagt-abc-1", "ABC-1", 120, 40, sink)).thenReturn(Optional.of(view));
+    when(stream.open("jagt-abc-1", "ABC-1", 120, 40, sink)).thenReturn(new Reading.Read<>(view));
 
-    assertThat(streams.ofTask("a1", 120, 40, sink)).contains(view);
+    assertThat(streams.ofTask("a1", 120, 40, sink)).isEqualTo(new Reading.Read<>(view));
   }
 
   @Test
   void viewsWindowJagtOpensInTheSessionItIsIn() {
     when(opened.windowOf("login")).thenReturn(new SessionWindow("jagt", "login"));
-    when(stream.open("jagt", "login", 80, 24, sink)).thenReturn(Optional.of(view));
+    when(stream.open("jagt", "login", 80, 24, sink)).thenReturn(new Reading.Read<>(view));
 
-    assertThat(streams.ofWindow("login", 80, 24, sink)).contains(view);
+    assertThat(streams.ofWindow("login", 80, 24, sink)).isEqualTo(new Reading.Read<>(view));
   }
 
   @Test
   void viewsNothingWhereTheHostHoldsNoSuchWindow() {
     when(sessions.windowOf("ABC-1")).thenReturn(new SessionWindow("jagt", "ABC-1"));
-    when(stream.open("jagt", "ABC-1", 80, 24, sink)).thenReturn(Optional.empty());
+    when(stream.open("jagt", "ABC-1", 80, 24, sink)).thenReturn(new Reading.Gone<>());
 
-    assertThat(streams.ofTask("ABC-1", 80, 24, sink)).isEmpty();
+    assertThat(streams.ofTask("ABC-1", 80, 24, sink)).isEqualTo(new Reading.Gone<>());
   }
 }

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.port.terminal;
 
-import java.util.Optional;
+import dev.jagt.orchestrator.task.observe.Reading;
 
 /**
  * A live view of one window of a session host: what it prints as it prints it, and a way to type
@@ -12,8 +12,11 @@ import java.util.Optional;
 @FunctionalInterface
 public interface WindowStream {
 
-  /** The view of the named window sized {@code columns} by {@code rows}; empty when it is gone. */
-  Optional<WindowView> open(String session, String window, int columns, int rows, OutputSink sink);
+  /**
+   * The view of the named window sized {@code columns} by {@code rows}: {@code Gone} when no window
+   * holds the name, {@code Unreadable} when the window is there and cannot be opened.
+   */
+  Reading<WindowView> open(String session, String window, int columns, int rows, OutputSink sink);
 
   /** Where a view's output arrives. Called from the stream's own thread, never concurrently. */
   interface OutputSink {

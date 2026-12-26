@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class SessionTypingUnsentLineTest {
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     host.agentRunning("jagt", "ABC-1");
     when(host.input().nudgeTaskWindow("jagt", "ABC-1", "use the cache")).thenReturn(true);
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> use the cache"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("> use the cache"));
     when(host.roles().screen().draft("> use the cache")).thenReturn(Optional.of("use the cache"));
   }
 

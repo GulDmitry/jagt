@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.adapter.tmux;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.adapter.FakeSink;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class TmuxWindowStreamTest {
@@ -25,7 +27,7 @@ class TmuxWindowStreamTest {
   void opensNoViewOfWindowTheSessionDoesNotHold() throws Exception {
     var view = stream.open("jagt", "ABC-2", 120, 40, new FakeSink());
 
-    assertThat(view).isEmpty();
+    assertThat(view).isEqualTo(new Reading.Gone<>());
     assertThat(processes.issuedContaining("-C", "attach")).isEmpty();
   }
 
@@ -45,17 +47,19 @@ class TmuxWindowStreamTest {
 
     var view = stream.open("jagt", "ABC-1", 120, 40, new FakeSink());
 
-    assertThat(view).isPresent();
+    assertThat(view).isInstanceOf(Reading.Read.class);
     assertThat(processes.issuedContaining("resize-window", "@1", "120", "40")).hasSize(1);
     assertThat(processes.issuedContaining("-C", "attach", "-t", "=jagt")).hasSize(1);
   }
 
   @Test
-  void putsTheSizeBackWhenTheControlClientCannotBeOpened() {
+  @Tag("scenario:session-stream/a-window-cannot-be-read")
+  void putsTheSizeBackAndAnswersUnreadableWhenTheControlClientCannotBeOpened() {
     client.print("%begin 1 1 0\n%end 1 1 0\n%begin 1 2 1\nno window\n%error 1 2 1\n");
 
-    assertThatThrownBy(() -> stream.open("jagt", "ABC-1", 120, 40, new FakeSink()))
-        .isInstanceOf(IllegalStateException.class);
+    var view = stream.open("jagt", "ABC-1", 120, 40, new FakeSink());
+
+    assertThat(view).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(processes.issuedContaining("resize-window", "@1", "100", "30")).hasSize(1);
   }
 }

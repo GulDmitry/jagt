@@ -91,7 +91,7 @@ class SessionRelayColdPromptTest {
     state.putTask(
         "ABC-1", reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
     host.agentRunning("jagt", "ABC-1");
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
     when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
         .thenReturn(new Reading.Read<>(true));
@@ -110,7 +110,7 @@ class SessionRelayColdPromptTest {
         "ABC-1",
         reviewPending.withWork(work -> work.withSession(Session.defaults().withMovedAt(5_000))));
     host.agentRunning("jagt", "ABC-1");
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
 
     boolean started =
