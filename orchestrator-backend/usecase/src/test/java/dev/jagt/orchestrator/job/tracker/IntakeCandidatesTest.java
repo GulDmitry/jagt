@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -36,7 +37,7 @@ class IntakeCandidatesTest {
   @Test
   void answersNothingAtAllWhenTheSearchNeverReachedTheTracker() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
-    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Billed.unreadable());
 
     assertThat(candidates.waiting(Set.of())).isEmpty();
   }
@@ -44,7 +45,7 @@ class IntakeCandidatesTest {
   @Test
   void warnsRatherThanErrsWhenPollNeverReachedTheTracker() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
-    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Billed.unreadable());
     try (FakeLogCapture log = new FakeLogCapture(IntakeCandidates.class)) {
       candidates.waiting(Set.of());
 
@@ -56,7 +57,7 @@ class IntakeCandidatesTest {
   void buysNoReadForAnItemJagtAlreadyHolds() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
 
     candidates.waiting(Set.of("ABC-42"));
 
@@ -67,7 +68,7 @@ class IntakeCandidatesTest {
   void buysNoReadForSomethingTheSearchAnsweredThatIsNotAnIssueKey() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("I could not find any")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("I could not find any"), TokenUsage.NONE));
 
     candidates.waiting(Set.of());
 
@@ -78,7 +79,7 @@ class IntakeCandidatesTest {
   void asksTheWorkflowNothingAboutAnItemWhoseStageNobodyCouldRead() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
     when(tickets.read("ABC-42"))
         .thenReturn(
             new Answer<>(
@@ -107,7 +108,7 @@ class IntakeCandidatesTest {
             .withAssignee("jdoe");
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
     when(tickets.read("ABC-42")).thenReturn(new Answer<>(Optional.of(item), TokenUsage.NONE));
     when(workflow.startsWork(item)).thenReturn(true);
 
@@ -120,9 +121,8 @@ class IntakeCandidatesTest {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(List.of("ABC-1", "ABC-2", "ABC-3", "ABC-4", "ABC-5", "ABC-6")),
-                TokenUsage.NONE));
+            Billed.read(
+                List.of("ABC-1", "ABC-2", "ABC-3", "ABC-4", "ABC-5", "ABC-6"), TokenUsage.NONE));
     when(tickets.read(anyString())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
 
     candidates.waiting(Set.of());

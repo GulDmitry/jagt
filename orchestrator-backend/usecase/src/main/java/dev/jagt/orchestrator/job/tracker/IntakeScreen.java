@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TicketScreen;
@@ -35,7 +35,7 @@ public class IntakeScreen {
     if (screen.isEmpty()) {
       return false;
     }
-    Answer<TicketCopy> read = assistants.tracker().readTicketText(item.key());
+    Billed<TicketCopy> read = assistants.tracker().readTicketText(item.key());
     if (read.facts().isEmpty()) {
       log.atWarn()
           .setMessage("intake screen unread")

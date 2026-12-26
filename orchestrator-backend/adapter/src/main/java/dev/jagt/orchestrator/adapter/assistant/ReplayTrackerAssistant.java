@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
+import dev.jagt.orchestrator.adapter.tracker.TrackerReads;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -31,19 +33,15 @@ public class ReplayTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<TicketCopy> readTicketText(String ticketRef) {
-    Answer<TicketCopy> read =
-        answer(AssistantCallKind.TICKET_TEXT, ticketRef).map(HeadlessClaudeTrackerAssistant::copy);
-    return new Answer<>(
-        read.facts().filter(copy -> !copy.text().isEmpty()),
-        read.usage(),
-        read.failure(),
-        read.refused());
+  public Billed<TicketCopy> readTicketText(String ticketRef) {
+    return TrackerReads.copied(
+        answer(AssistantCallKind.TICKET_TEXT, ticketRef).map(HeadlessClaudeTrackerAssistant::copy));
   }
 
   @Override
-  public Answer<List<String>> findCandidates(String query) {
-    return answer(AssistantCallKind.INTAKE, query).map(HeadlessClaudeTrackerAssistant::keys);
+  public Billed<List<String>> findCandidates(String query) {
+    return TrackerReads.billed(
+        answer(AssistantCallKind.INTAKE, query).map(HeadlessClaudeTrackerAssistant::keys));
   }
 
   @Override

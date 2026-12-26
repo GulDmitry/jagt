@@ -15,6 +15,9 @@ import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +38,9 @@ class IntakeCandidatesReachTest {
     when(workflow.id()).thenReturn("jira");
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "HTTP 401 Unauthorized"));
+        .thenReturn(
+            new Billed<>(
+                new Reading.Refused<>("tracker"), TokenUsage.NONE, "HTTP 401 Unauthorized", 0));
 
     Optional<List<IntakeCandidates.Ready>> found = candidates.waiting(Set.of());
 
@@ -51,7 +56,12 @@ class IntakeCandidatesReachTest {
     when(workflow.id()).thenReturn("jira");
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "timed out"));
+        .thenReturn(
+            new Billed<>(
+                new Reading.Unreadable<>(Observation.Cause.FAILED),
+                TokenUsage.NONE,
+                "timed out",
+                0));
 
     candidates.waiting(Set.of());
 
@@ -63,7 +73,7 @@ class IntakeCandidatesReachTest {
     when(workflow.id()).thenReturn("jira");
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of(), TokenUsage.NONE));
 
     candidates.waiting(Set.of());
 
@@ -76,7 +86,7 @@ class IntakeCandidatesReachTest {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(workflow.isItemKey("ABC-42")).thenReturn(true);
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
     when(tickets.read("ABC-42")).thenReturn(Answer.failed(TokenUsage.NONE, "token expired"));
 
     candidates.waiting(Set.of());

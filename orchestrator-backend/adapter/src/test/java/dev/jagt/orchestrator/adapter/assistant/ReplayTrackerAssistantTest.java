@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -88,7 +90,7 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
+    Billed<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
     assertThat(answer.facts().map(TicketCopy::text)).contains("Greet World.");
   }
@@ -104,9 +106,9 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketCopy> answer = assistant.readTicketText("ABC-1");
+    Billed<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -120,7 +122,7 @@ class ReplayTrackerAssistantTest {
     ReplayTrackerAssistant assistant =
         new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<List<String>> answer = assistant.findCandidates("another query");
+    Billed<List<String>> answer = assistant.findCandidates("another query");
 
     assertThat(answer.facts().orElseThrow()).containsExactly("ABC-1", "ABC-2");
   }
