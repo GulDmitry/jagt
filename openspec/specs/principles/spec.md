@@ -192,3 +192,6 @@ which only falls.
 #### Scenario: A port read answers untyped
 - **WHEN** a port method outside the listed non-reads returns an `Optional`, a boolean or a collection
 - **THEN** `port-reads-typed` counts it, and the count only falls
+#### Scenario: A code host read the host refused
+- **WHEN** the host rejects the CLI's credential while jagt reads the resolved notes of a request
+- **THEN** the code host answers `Refused` naming the CLI, and no note counts as resolved

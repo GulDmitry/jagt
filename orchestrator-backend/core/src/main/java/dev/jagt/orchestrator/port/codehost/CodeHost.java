@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.codehost;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -51,9 +52,10 @@ public interface CodeHost extends HostPipelines {
    * The host's id of every note, the first and the newest included, of each thread of the request
    * at {@code requestUrl} that the host reports resolved. A thread the host does not report
    * resolved, whoever wrote last, has none listed; an empty list is also what a host that reads no
-   * threads answers.
+   * threads answers. A read the host refused for its credential is {@code Refused}, one that failed
+   * {@code Unreadable}, a host that gives none {@code Gone}.
    */
-  Answer<List<String>> resolvedNotes(String project, String requestUrl);
+  Reading<List<String>> resolvedNotes(String project, String requestUrl);
 
   /**
    * What the host shows of the request at {@code requestUrl} without a model: its state, head

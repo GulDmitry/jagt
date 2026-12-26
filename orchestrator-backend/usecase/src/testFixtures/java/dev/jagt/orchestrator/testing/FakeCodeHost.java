@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.HashMap;
@@ -51,8 +52,8 @@ public class FakeCodeHost extends FakeHostPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<List<String>> resolvedNotes(String project, String requestUrl) {
-    return said(List.of());
+  public Reading<List<String>> resolvedNotes(String project, String requestUrl) {
+    return new Reading.Read<>(List.of());
   }
 
   @Override
