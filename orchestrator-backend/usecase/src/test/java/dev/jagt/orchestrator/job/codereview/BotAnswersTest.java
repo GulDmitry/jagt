@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import static dev.jagt.orchestrator.job.codereview.TestBotNotesBuilder.botNotes;
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -15,16 +16,15 @@ import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -62,17 +62,10 @@ class BotAnswersTest {
   void threadWhoseNewestNoteIsTheReviewersOwnGetsNothingPosted() {
     when(notes.notes("shop", subject.url()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults()
-                            .withId("5")
-                            .withThread("T1")
-                            .withKind(AuthorKind.BOT),
-                        RequestNote.defaults()
-                            .withId("6")
-                            .withThread("T1")
-                            .withKind(AuthorKind.ACTOR))),
+            Billed.read(
+                List.of(
+                    RequestNote.defaults().withId("5").withThread("T1").withKind(AuthorKind.BOT),
+                    RequestNote.defaults().withId("6").withThread("T1").withKind(AuthorKind.ACTOR)),
                 TokenUsage.NONE));
     when(ledger.request(subject.url())).thenReturn(nothing);
 
@@ -93,8 +86,7 @@ class BotAnswersTest {
                 Collections.nCopies(
                     alreadyDrafted, new LedgerEntry.Drafted("T1", AuthorKind.BOT))));
     when(notes.notes("shop", subject.url())).thenReturn(botNotes().build());
-    when(notes.change("shop", subject.url()))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "the host refused"));
+    when(notes.change("shop", subject.url())).thenReturn(unread().build());
 
     answers.answer(subject, CodeReviewSettings.Settings.defaults(), "");
 
@@ -104,7 +96,7 @@ class BotAnswersTest {
 
   @Test
   void changeReadThatFailedFaultsTheJobWithTheHostsCause() {
-    Answer<RequestChange> failed = Answer.failed(TokenUsage.NONE, "the host refused");
+    Billed<RequestChange> failed = unread().build();
     when(notes.notes("shop", subject.url())).thenReturn(botNotes().build());
     when(notes.change("shop", subject.url())).thenReturn(failed);
     when(ledger.request(subject.url())).thenReturn(nothing);
@@ -116,7 +108,7 @@ class BotAnswersTest {
 
   @Test
   void noteReadThatFailedFaultsTheJobWithTheHostsCause() {
-    Answer<List<RequestNote>> failed = Answer.failed(TokenUsage.NONE, "the host refused");
+    Billed<List<RequestNote>> failed = unread().build();
     when(notes.notes("shop", subject.url())).thenReturn(failed);
     when(ledger.request(subject.url())).thenReturn(nothing);
 

@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
@@ -17,6 +16,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,7 +49,7 @@ public class BotAnswers {
     if (request.spentUp(settings.maxCostUsd())) {
       return JobOutcome.ran();
     }
-    Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
+    Billed<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
       return ReviewReads.unread(read);
     }
@@ -78,7 +78,7 @@ public class BotAnswers {
 
   private JobOutcome reply(
       Subject subject, String thread, List<RequestNote> inThread, String model) {
-    Answer<RequestChange> change = notes.change(subject.project(), subject.url());
+    Billed<RequestChange> change = notes.change(subject.project(), subject.url());
     if (change.facts().isEmpty()) {
       return ReviewReads.unread(change);
     }

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.codehost.notes;
 
 import dev.jagt.orchestrator.adapter.codehost.CodeHostChoice;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.NoteDraft;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
@@ -10,6 +11,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
@@ -28,20 +30,21 @@ public class ChosenRequestNotes implements RequestNotes {
   private final UnlistedBots unlisted;
 
   @Override
-  public Answer<List<ReviewRequest>> awaitingReview(String project, String remoteUrl) {
-    return ask(project, (driver, host) -> driver.awaitingReview(host, remoteUrl));
+  public Billed<List<ReviewRequest>> awaitingReview(String project, String remoteUrl) {
+    return HostAnswers.noted(
+        ask(project, (driver, host) -> driver.awaitingReview(host, remoteUrl)));
   }
 
   @Override
-  public Answer<RequestChange> change(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.change(host, requestUrl));
+  public Billed<RequestChange> change(String project, String requestUrl) {
+    return HostAnswers.noted(ask(project, (driver, host) -> driver.change(host, requestUrl)));
   }
 
   @Override
-  public Answer<List<RequestNote>> notes(String project, String requestUrl) {
+  public Billed<List<RequestNote>> notes(String project, String requestUrl) {
     Answer<List<RequestNote>> read = ask(project, (driver, host) -> driver.notes(host, requestUrl));
     read.facts().ifPresent(notes -> unlisted.warn(project, notes));
-    return read;
+    return HostAnswers.noted(read);
   }
 
   @Override
@@ -50,9 +53,10 @@ public class ChosenRequestNotes implements RequestNotes {
   }
 
   @Override
-  public Answer<Map<String, Reaction>> reactions(
+  public Billed<Map<String, Reaction>> reactions(
       String project, String requestUrl, List<String> noteIds) {
-    return ask(project, (driver, host) -> driver.reactions(host, requestUrl, noteIds));
+    return HostAnswers.noted(
+        ask(project, (driver, host) -> driver.reactions(host, requestUrl, noteIds)));
   }
 
   private <T> Answer<T> ask(

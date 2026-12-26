@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ public class ReviewSubjects {
     if (remote == null || remote.isBlank()) {
       return;
     }
-    Answer<List<ReviewRequest>> awaiting = notes.awaitingReview(project, remote);
+    Billed<List<ReviewRequest>> awaiting = notes.awaitingReview(project, remote);
     if (awaiting.facts().isEmpty()) {
       failed.add(project);
       return;

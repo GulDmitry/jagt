@@ -5,15 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -85,11 +84,11 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
       throws IOException, InterruptedException {
     FlowHarness flow = world.getFlow();
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+        .thenReturn(Billed.read(round, TokenUsage.NONE));
     flow.agent().act("sweep");
     flow.agent().agentReports("IN_PROGRESS", "retrying the pipeline", "");
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(new Answer<>(Optional.of(retried), TokenUsage.NONE));
+        .thenReturn(Billed.read(retried, TokenUsage.NONE));
     flow.agent().act("sweep");
 
     flow.awaits().awaitRun("reconcile");

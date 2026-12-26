@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReplyBlocks;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.io.IOException;
@@ -135,7 +136,7 @@ class ReplyPosts {
     if (project == null || request == null || request.isBlank()) {
       return Optional.empty();
     }
-    Answer<List<RequestNote>> read = notes.notes(project, request);
+    Billed<List<RequestNote>> read = notes.notes(project, request);
     if (read.facts().isEmpty()) {
       return Optional.of(Answer.failed(read.usage(), read.failure()));
     }

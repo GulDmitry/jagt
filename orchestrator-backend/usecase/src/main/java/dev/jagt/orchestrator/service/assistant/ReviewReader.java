@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.protocol.read.ReviewRead;
 import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -37,7 +38,7 @@ public class ReviewReader {
         PaidRead.untilWithoutViolations(
             policy,
             reviewRequestUrl,
-            Answer.unavailable(),
+            Billed.unreadable(),
             _ -> assistants.codeHost().readReview(reviewRequestUrl),
             ReviewRead::violations);
     // Charged even when the read came back empty: every call was paid for either way.
@@ -58,7 +59,7 @@ public class ReviewReader {
         PaidRead.untilUsable(
             policy,
             reviewRequestUrl,
-            Answer.unavailable(),
+            Billed.unreadable(),
             _ -> assistants.codeHost().readMergeRequest(reviewRequestUrl),
             MergeRequestRead::violations,
             facts -> MergeRequestRead.violations(facts).isEmpty());

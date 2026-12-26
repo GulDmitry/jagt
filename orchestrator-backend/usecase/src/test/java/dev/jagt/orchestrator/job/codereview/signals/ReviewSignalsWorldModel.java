@@ -8,14 +8,13 @@ import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 record ReviewSignalsWorldModel(
@@ -26,7 +25,7 @@ record ReviewSignalsWorldModel(
     final ReviewSubjects subjects = mock(ReviewSubjects.class);
     final RequestNotes notes = mock(RequestNotes.class);
     when(notes.change(anyString(), anyString()))
-        .thenReturn(new Answer<>(Optional.of(RequestChange.defaults()), TokenUsage.NONE));
+        .thenReturn(Billed.read(RequestChange.defaults(), TokenUsage.NONE));
     return new ReviewSignalsWorldModel(
         ledger, subjects, notes, new ReviewSignalsJob(ledger, subjects, notes, recorder));
   }
@@ -42,12 +41,12 @@ record ReviewSignalsWorldModel(
         .withBody("AI <!-- jagt-review:k1 -->");
   }
 
-  Answer<List<RequestNote>> noNotes() {
-    return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+  Billed<List<RequestNote>> noNotes() {
+    return Billed.read(List.of(), TokenUsage.NONE);
   }
 
-  Answer<List<RequestNote>> onlyOurs() {
-    return new Answer<>(Optional.of(List.of(ours())), TokenUsage.NONE);
+  Billed<List<RequestNote>> onlyOurs() {
+    return Billed.read(List.of(ours()), TokenUsage.NONE);
   }
 
   void ledgerHolds(RequestLedger... held) {
@@ -62,7 +61,7 @@ record ReviewSignalsWorldModel(
     when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(listed), Set.of()));
   }
 
-  void notesAre(String url, Answer<List<RequestNote>> answer) {
+  void notesAre(String url, Billed<List<RequestNote>> answer) {
     when(notes.notes("shop", url)).thenReturn(answer);
   }
 }

@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -49,9 +51,9 @@ abstract class ChosenRequestNotesContractTest {
 
   @Test
   void changeFailsForTheRequestTheHostDoesNotHold() {
-    Answer<RequestChange> change = notes().change(PROJECT, UNKNOWN_REQUEST);
+    Billed<RequestChange> change = notes().change(PROJECT, UNKNOWN_REQUEST);
 
-    assertThat(change.facts()).isEmpty();
+    assertThat(change.reading()).isInstanceOf(Reading.Unreadable.class);
     assertThat(change.failure()).isNotBlank();
   }
 
@@ -67,9 +69,9 @@ abstract class ChosenRequestNotesContractTest {
 
   @Test
   void notesFailsForTheRequestTheHostDoesNotHold() {
-    Answer<List<RequestNote>> read = notes().notes(PROJECT, UNKNOWN_REQUEST);
+    Billed<List<RequestNote>> read = notes().notes(PROJECT, UNKNOWN_REQUEST);
 
-    assertThat(read.facts()).isEmpty();
+    assertThat(read.reading()).isInstanceOf(Reading.Unreadable.class);
     assertThat(read.failure()).isNotBlank();
   }
 
@@ -83,9 +85,9 @@ abstract class ChosenRequestNotesContractTest {
 
   @Test
   void reactionsAnswerNothingForHostThatCannotSayNeverZero() {
-    Answer<?> reactions = notes().reactions(PROJECT, REQUEST, List.of("n1"));
+    Billed<?> reactions = notes().reactions(PROJECT, REQUEST, List.of("n1"));
 
-    assertThat(reactions.facts()).isEmpty();
+    assertThat(reactions.reading()).isInstanceOf(Reading.Gone.class);
     assertThat(reactions.failure()).isBlank();
   }
 }

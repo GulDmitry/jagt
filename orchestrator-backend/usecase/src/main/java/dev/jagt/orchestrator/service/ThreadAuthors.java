@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.round.RoundSource;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,7 +100,7 @@ public class ThreadAuthors {
                     .toList())
             .orElse(List.of());
     for (String project : projects) {
-      Answer<List<RequestNote>> read = notes.notes(project, requestUrl);
+      Billed<List<RequestNote>> read = notes.notes(project, requestUrl);
       if (read.facts().isPresent()) {
         return read.facts();
       }

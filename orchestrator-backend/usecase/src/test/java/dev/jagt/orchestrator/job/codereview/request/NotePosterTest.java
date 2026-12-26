@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -32,16 +33,15 @@ class NotePosterTest {
   private final RequestNotes notes = mock(RequestNotes.class);
   private final ReviewLedger ledger = mock(ReviewLedger.class);
   private final NotePoster poster = new NotePoster(notes, ledger);
-  private final Answer<RequestChange> atFirstHead =
-      new Answer<>(Optional.of(RequestChange.defaults().withHeadSha("h1")), TokenUsage.NONE);
+  private final Billed<RequestChange> atFirstHead =
+      Billed.read(RequestChange.defaults().withHeadSha("h1"), TokenUsage.NONE);
   private final Subject subject = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");
 
   @BeforeEach
   void hostHoldsNoNoteAtTheFirstHead() {
     when(ledger.request(subject.url())).thenReturn(RequestLedger.of(subject.url(), "shop", ""));
     when(notes.change("shop", subject.url())).thenReturn(atFirstHead);
-    when(notes.notes("shop", subject.url()))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(notes.notes("shop", subject.url())).thenReturn(Billed.read(List.of(), TokenUsage.NONE));
     when(notes.post(any(), any(), any()))
         .thenReturn(new Answer<>(Optional.of("9"), TokenUsage.NONE));
   }
@@ -66,8 +66,8 @@ class NotePosterTest {
   void noteWhoseKeyTheHostAlreadyHoldsIsNotPostedAgain() {
     when(notes.notes("shop", subject.url()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(List.of(RequestNote.defaults().withBody("x <!-- jagt-review:k1 -->"))),
+            Billed.read(
+                List.of(RequestNote.defaults().withBody("x <!-- jagt-review:k1 -->")),
                 TokenUsage.NONE));
 
     NotePoster.Posting posting =
@@ -86,9 +86,8 @@ class NotePosterTest {
       String head, RequestState state) {
     when(notes.change("shop", subject.url()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(RequestChange.defaults().withHeadSha(head).withState(state)),
-                TokenUsage.NONE));
+            Billed.read(
+                RequestChange.defaults().withHeadSha(head).withState(state), TokenUsage.NONE));
 
     NotePoster.Posting posting =
         poster.post(
@@ -144,13 +143,12 @@ class NotePosterTest {
       Resolution thread, NotePoster.Outcome expected) {
     when(notes.notes("shop", subject.url()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults()
-                            .withKind(AuthorKind.ACTOR)
-                            .withResolution(thread)
-                            .withBody("x <!-- jagt-thread:t1 -->"))),
+            Billed.read(
+                List.of(
+                    RequestNote.defaults()
+                        .withKind(AuthorKind.ACTOR)
+                        .withResolution(thread)
+                        .withBody("x <!-- jagt-thread:t1 -->")),
                 TokenUsage.NONE));
 
     NotePoster.Posting posting =

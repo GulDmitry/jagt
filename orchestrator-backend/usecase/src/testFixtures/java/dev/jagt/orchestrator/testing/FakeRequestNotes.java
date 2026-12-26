@@ -7,6 +7,9 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.HashMap;
 import java.util.List;
@@ -33,37 +36,41 @@ public class FakeRequestNotes implements RequestNotes {
   }
 
   @Override
-  public Answer<List<ReviewRequest>> awaitingReview(String project, String remoteUrl) {
-    return said(awaiting.getOrDefault(remoteUrl, List.of()));
+  public Billed<List<ReviewRequest>> awaitingReview(String project, String remoteUrl) {
+    return Billed.read(awaiting.getOrDefault(remoteUrl, List.of()), TokenUsage.NONE);
   }
 
   @Override
-  public Answer<RequestChange> change(String project, String requestUrl) {
-    return changes.containsKey(requestUrl) ? said(changes.get(requestUrl)) : none(requestUrl);
+  public Billed<RequestChange> change(String project, String requestUrl) {
+    return changes.containsKey(requestUrl)
+        ? Billed.read(changes.get(requestUrl), TokenUsage.NONE)
+        : none(requestUrl);
   }
 
   @Override
-  public Answer<List<RequestNote>> notes(String project, String requestUrl) {
-    return notes.containsKey(requestUrl) ? said(notes.get(requestUrl)) : none(requestUrl);
+  public Billed<List<RequestNote>> notes(String project, String requestUrl) {
+    return notes.containsKey(requestUrl)
+        ? Billed.read(notes.get(requestUrl), TokenUsage.NONE)
+        : none(requestUrl);
   }
 
   @Override
   public Answer<String> post(String project, String requestUrl, NoteDraft draft) {
     posted++;
-    return said("note-" + posted);
+    return new Answer<>(Optional.of("note-" + posted), TokenUsage.NONE);
   }
 
   @Override
-  public Answer<Map<String, Reaction>> reactions(
+  public Billed<Map<String, Reaction>> reactions(
       String project, String requestUrl, List<String> noteIds) {
-    return Answer.unavailable();
+    return new Billed<>(new Reading.Gone<>(), TokenUsage.NONE, "", 0);
   }
 
-  private static <T> Answer<T> said(T facts) {
-    return new Answer<>(Optional.of(facts), TokenUsage.NONE);
-  }
-
-  private static <T> Answer<T> none(String requestUrl) {
-    return Answer.failed(TokenUsage.NONE, "no request at " + requestUrl);
+  private static <T> Billed<T> none(String requestUrl) {
+    return new Billed<>(
+        new Reading.Unreadable<>(Observation.Cause.FAILED),
+        TokenUsage.NONE,
+        "no request at " + requestUrl,
+        0);
   }
 }

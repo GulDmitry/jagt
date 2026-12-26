@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -42,11 +43,11 @@ public class NotePoster {
     if (ledger.request(subject.url()).posted(note.key())) {
       return Posting.of(Outcome.DUPLICATE);
     }
-    Answer<RequestChange> change = notes.change(subject.project(), subject.url());
+    Billed<RequestChange> change = notes.change(subject.project(), subject.url());
     if (!openAt(change, note.head())) {
       return Posting.of(Outcome.DROPPED);
     }
-    Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
+    Billed<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
       return Posting.of(Outcome.FAILED);
     }
@@ -76,7 +77,7 @@ public class NotePoster {
     return outcomeOf(subject, note, posted, onRequest);
   }
 
-  private static boolean openAt(Answer<RequestChange> change, String head) {
+  private static boolean openAt(Billed<RequestChange> change, String head) {
     return change.facts().isPresent()
         && change.facts().get().headSha().equals(head)
         && change.facts().get().state() == RequestState.OPEN;

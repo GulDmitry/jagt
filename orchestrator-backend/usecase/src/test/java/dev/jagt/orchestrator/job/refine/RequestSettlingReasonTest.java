@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.refine;
 
 import static dev.jagt.orchestrator.job.refine.TestRefineSettingsBuilder.refineSettings;
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -10,18 +11,17 @@ import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Clusters;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -50,9 +50,7 @@ class RequestSettlingReasonTest {
     ledger.record(new ClassEvent("a", Kind.PROPOSED, 1, REQUEST));
     when(notes.change("proj", REQUEST))
         .thenReturn(
-            new Answer<>(
-                Optional.of(RequestChange.defaults().withState(RequestState.CLOSED)),
-                TokenUsage.NONE));
+            Billed.read(RequestChange.defaults().withState(RequestState.CLOSED), TokenUsage.NONE));
   }
 
   static List<Arguments> notesAndReason() {
@@ -73,8 +71,7 @@ class RequestSettlingReasonTest {
   @MethodSource("notesAndReason")
   @Tag("scenario:refine-requests/a-request-is-closed-unmerged")
   void keepsThePersonsNewestNoteAsTheReasonOfRejection(List<RequestNote> written, String reason) {
-    when(notes.notes("proj", REQUEST))
-        .thenReturn(new Answer<>(Optional.of(written), TokenUsage.NONE));
+    when(notes.notes("proj", REQUEST)).thenReturn(Billed.read(written, TokenUsage.NONE));
 
     settling.settle(settings);
 
@@ -85,7 +82,7 @@ class RequestSettlingReasonTest {
   @Test
   @Tag("scenario:refine-requests/the-notes-cannot-be-read")
   void recordsNothingWhereTheNotesOfClosedRequestCannotBeRead() {
-    when(notes.notes("proj", REQUEST)).thenReturn(Answer.failed(TokenUsage.NONE, "offline"));
+    when(notes.notes("proj", REQUEST)).thenReturn(unread().withFailure("offline").build());
 
     int settled = settling.settle(settings);
 

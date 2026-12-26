@@ -10,15 +10,16 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ReviewReaderTest {
@@ -37,12 +38,11 @@ class ReviewReaderTest {
   void answersTheRoundWithWhatTheReadCameBackWith() {
     when(assistants.codeHost().readReview("https://other.example.com/g/p/-/merge_requests/7"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(true, false, false, false, 0),
-                        new ReviewFacts.Pipeline("running", "", ""),
-                        quiet)),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(true, false, false, false, 0),
+                    new ReviewFacts.Pipeline("running", "", ""),
+                    quiet),
                 TokenUsage.NONE));
 
     var facts = paid.read("ABC-1", "https://other.example.com/g/p/-/merge_requests/7");
@@ -58,7 +58,7 @@ class ReviewReaderTest {
   @Test
   void paysForOneCallOnlyWhereTheReadCameBackWithNothing() {
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
-        .thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
+        .thenReturn(Billed.unreadable());
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
 
@@ -70,12 +70,11 @@ class ReviewReaderTest {
     when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(false, false, false, false, 0),
-                        new ReviewFacts.Pipeline("unknown", "", ""),
-                        quiet)),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(false, false, false, false, 0),
+                    new ReviewFacts.Pipeline("unknown", "", ""),
+                    quiet),
                 TokenUsage.NONE));
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
@@ -86,7 +85,12 @@ class ReviewReaderTest {
   @Test
   void chargesTheCallItPaidForEvenWhereTheReadCameBackEmpty() {
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
-        .thenReturn(new Answer<>(Optional.empty(), TokenUsage.ofCall(10, 0, 1, 0.5)));
+        .thenReturn(
+            new Billed<>(
+                new Reading.Unreadable<>(Observation.Cause.FAILED),
+                TokenUsage.ofCall(10, 0, 1, 0.5),
+                "",
+                0));
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
 
@@ -97,8 +101,7 @@ class ReviewReaderTest {
   void answersAnOpenRequestWithWhatTheReadCameBackWith() {
     when(assistants.codeHost().readMergeRequest("https://other.example.com/g/p/-/merge_requests/7"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new MergeRequestFacts(true, "ABC-1", "main", "t")), TokenUsage.NONE));
+            Billed.read(new MergeRequestFacts(true, "ABC-1", "main", "t"), TokenUsage.NONE));
 
     var read = paid.readRequest("https://other.example.com/g/p/-/merge_requests/7");
 
@@ -109,8 +112,7 @@ class ReviewReaderTest {
   void asksWhichMcpServersAreDownWhenPaidReadDeniesTheRequest() {
     when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
     when(assistants.codeHost().readMergeRequest("https://other.example.com/g/p/-/merge_requests/7"))
-        .thenReturn(
-            new Answer<>(Optional.of(new MergeRequestFacts(false, "", "", "")), TokenUsage.NONE));
+        .thenReturn(Billed.read(new MergeRequestFacts(false, "", "", ""), TokenUsage.NONE));
 
     paid.readRequest("https://other.example.com/g/p/-/merge_requests/7");
 
@@ -121,9 +123,8 @@ class ReviewReaderTest {
   void doesNotProbeTheMcpServersForRequestItReadFine() {
     when(assistants.codeHost().readMergeRequest("https://other.example.com/g/p/-/merge_requests/7"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new MergeRequestFacts(true, "ABC-42", "main", "Excel export")),
-                TokenUsage.NONE));
+            Billed.read(
+                new MergeRequestFacts(true, "ABC-42", "main", "Excel export"), TokenUsage.NONE));
 
     paid.readRequest("https://other.example.com/g/p/-/merge_requests/7");
 
@@ -134,12 +135,11 @@ class ReviewReaderTest {
   void asksAgainForRoundWhoseFailureLinesBelongToRunThatDidNotFail() {
     when(assistants.codeHost().readReview("https://host/g/p/-/merge_requests/7"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(true, false, false, false, 0),
-                        new ReviewFacts.Pipeline("success", "lint failed", ""),
-                        quiet)),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(true, false, false, false, 0),
+                    new ReviewFacts.Pipeline("success", "lint failed", ""),
+                    quiet),
                 TokenUsage.NONE));
 
     retrying.read("ABC-1", "https://host/g/p/-/merge_requests/7");
@@ -150,9 +150,7 @@ class ReviewReaderTest {
   @Test
   void asksAgainForAnOpenRequestThatNamesNoSourceBranch() {
     when(assistants.codeHost().readMergeRequest("https://host/g/p/-/merge_requests/7"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(new MergeRequestFacts(true, "", "main", "t")), TokenUsage.NONE));
+        .thenReturn(Billed.read(new MergeRequestFacts(true, "", "main", "t"), TokenUsage.NONE));
 
     retrying.readRequest("https://host/g/p/-/merge_requests/7");
 

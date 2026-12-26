@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
+import dev.jagt.orchestrator.task.observe.PaidAnswer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +28,7 @@ public class ReviewReads {
         new LedgerEntry.Spent(read.usage().costUsd()));
   }
 
-  static JobOutcome unread(Answer<?> read) {
+  static JobOutcome unread(PaidAnswer<?, ?> read) {
     return JobOutcome.faulted(read.failure().isBlank() ? "the request was unread" : read.failure());
   }
 

@@ -52,14 +52,10 @@ class PortReadsFitnessTest {
 
   @Test
   @Tag("scenario:principles/a-port-read-answers-untyped")
-  void countsPortReadAnsweringAnswerButNoWriteOfTheSamePort() {
+  void countsNoWriteOfPortWhoseReadsAreTyped() {
     var ports = new ClassFileImporter().importClasses(RequestNotes.class);
 
-    assertThat(PortReadsFitness.failures(ports))
-        .contains(
-            "dev.jagt.orchestrator.port.codehost.review.RequestNotes"
-                + ".notes(java.lang.String, java.lang.String)")
-        .noneMatch(failure -> failure.contains(".post("));
+    assertThat(PortReadsFitness.failures(ports)).isEmpty();
   }
 
   @Test
