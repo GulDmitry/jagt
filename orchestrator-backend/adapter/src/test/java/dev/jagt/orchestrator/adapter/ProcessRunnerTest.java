@@ -259,7 +259,7 @@ class ProcessRunnerTest {
     @Test
     void tellsTheCallerItWasStoppedWithJagtWhenInterruptedWhileJagtCloses() {
       try (var runner = new ProcessRunner()) {
-        runner.closes();
+        runner.lifecycle().closes();
         Thread.currentThread().interrupt();
 
         Throwable ended =
@@ -383,8 +383,8 @@ class ProcessRunnerTest {
     @Test
     void runsCommandsAgainWhenPausedContextStartsItAfterStopping() {
       try (var runner = new ProcessRunner()) {
-        runner.stop();
-        runner.start();
+        runner.lifecycle().stop();
+        runner.lifecycle().start();
 
         String printed =
             runner.run(null, Duration.ofSeconds(5), List.of("sh", "-c", "printf ok")).stdout();
@@ -396,7 +396,7 @@ class ProcessRunnerTest {
     @Test
     void stopsWithoutWaitingTheCommandThatStartsAfterJagtHasStopped() {
       try (var runner = new ProcessRunner()) {
-        runner.stop();
+        runner.lifecycle().stop();
 
         Throwable answered =
             catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("sleep", "30")));
@@ -409,7 +409,7 @@ class ProcessRunnerTest {
     void stopsAfterTheSessionEndingsWhichStillRunCommandsThroughIt() {
       try (var runner = new ProcessRunner()) {
 
-        assertThat(runner.getPhase())
+        assertThat(runner.lifecycle().getPhase())
             .isBetween(SmartLifecycle.DEFAULT_PHASE - 8192, SmartLifecycle.DEFAULT_PHASE - 3073);
       }
     }
@@ -417,19 +417,19 @@ class ProcessRunnerTest {
     @Test
     void isRunningUntilItIsStopped() {
       try (var runner = new ProcessRunner()) {
-        boolean before = runner.isRunning();
+        boolean before = runner.lifecycle().isRunning();
 
-        runner.stop();
+        runner.lifecycle().stop();
 
         assertThat(before).isTrue();
-        assertThat(runner.isRunning()).isFalse();
+        assertThat(runner.lifecycle().isRunning()).isFalse();
       }
     }
 
     @Test
     void tellsTheCallerCommandEndingWhileJagtClosesWasStoppedWithItRatherThanAnswered() {
       try (var runner = new ProcessRunner()) {
-        runner.closes();
+        runner.lifecycle().closes();
 
         Throwable answered =
             catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("true")));

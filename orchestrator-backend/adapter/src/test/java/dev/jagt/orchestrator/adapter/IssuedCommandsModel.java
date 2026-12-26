@@ -48,7 +48,7 @@ public class IssuedCommandsModel {
     return held.stream().anyMatch(FakeHeldProcess::isAlive);
   }
 
-  protected final Process launchHeld(List<String> command) {
+  public final Process runDetached(@Nullable Path workingDir, List<String> command) {
     remember(command);
     FakeHeldProcess launched = new FakeHeldProcess();
     held.add(launched);

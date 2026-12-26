@@ -18,6 +18,7 @@ A copy SHALL use the tmux server `jagt-<name>` and never migrate an older state 
 ### Requirement: One live instance works on a repository
 A project named by path SHALL carry one lock file, `jagt-instance.lock`, in the folder its checkouts share, holding the
 instance and the process. A second live instance on that repository SHALL be refused, and a dead holder's lock reclaimed.
+Governs: `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/RunningProcesses.java`
 
 #### Scenario: Two instances on one repository
 - **WHEN** an instance holds a repository's lock with a live process and another starts on that repository

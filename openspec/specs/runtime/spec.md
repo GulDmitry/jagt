@@ -185,7 +185,7 @@ below the pending instruction.
 `StartEnvironment` SHALL build every child process jagt starts: its directory and the same directory as its PWD, and the variables it
 drops and adds. No other main class SHALL build a process or read or write its environment; jagt's own
 environment SHALL be read through `HostMachine` (`env-read-owner`, `env-write-owner`, `process-builder-owner`).
-A cgroup read and a process-table read SHALL stay in `adapter/host` (`env-built-once`, a ratchet that only falls).
+A cgroup read and a process-table read (`Processes.process`) SHALL stay in `adapter/host` (`env-built-once`, a ratchet that only falls).
 #### Scenario: A command runs in a worktree
 - **WHEN** a command runs in ABC-42's worktree
 - **THEN** the child's working directory and its PWD are that worktree

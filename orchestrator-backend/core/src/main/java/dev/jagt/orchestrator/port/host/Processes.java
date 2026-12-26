@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.host;
 
 import dev.jagt.orchestrator.port.PortFailure;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -49,6 +50,12 @@ public interface Processes {
    * command itself, so {@code destroy()} still reaches it.
    */
   Process runDetached(@Nullable Path workingDir, List<String> command);
+
+  /** The process of that id; gone where none runs. */
+  Reading<Running> process(long pid);
+
+  /** A process the machine runs. */
+  record Running(long pid) {}
 
   record Result(int exitCode, String stdout, String stderr) {
 
