@@ -14,18 +14,18 @@ import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabCli;
 import dev.jagt.orchestrator.adapter.codehost.command.CommandPipeline;
 import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
-import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,8 +37,8 @@ class ChosenCodeHostTest {
 
   private final ConfigService configService = mock(ConfigService.class);
   private final Processes processes = mock(Processes.class);
-  private final ReachLedger reach = new ReachLedger();
   private final ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+  private final ReachLedger reach = new ReachLedger();
   private final ChosenCodeHost host =
       new ChosenCodeHost(
           configService,
@@ -83,9 +83,9 @@ class ChosenCodeHostTest {
     when(processes.run(any(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "success", ""));
 
-    var answer = host.onCommit("shop", REMOTE, "0123abc");
+    var reading = host.onCommit("shop", REMOTE, "0123abc");
 
-    assertThat(answer.facts()).contains(new CommitPipeline("success", "0123abc"));
+    assertThat(reading).isEqualTo(new Reading.Read<>(new CommitPipeline("success", "0123abc")));
   }
 
   @Test
@@ -95,22 +95,22 @@ class ChosenCodeHostTest {
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("none").build())));
 
-    var answer = host.onCommit("shop", REMOTE, "0123abc");
+    var reading = host.onCommit("shop", REMOTE, "0123abc");
 
-    assertThat(answer.facts().orElseThrow().hosted()).isFalse();
+    assertThat(reading).isEqualTo(new Reading.Read<>(CommitPipeline.unhosted()));
     verifyNoInteractions(processes);
   }
 
   @Test
-  void kindNoDriverAnswersForIsUnreadNamingTheKey() {
+  void kindNoDriverAnswersForIsUnreadAsFailed() {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("bitbucket").build())));
 
-    var answer = host.onCommit("shop", REMOTE, "0123abc");
+    var reading = host.onCommit("shop", REMOTE, "0123abc");
 
-    assertThat(answer.failure()).startsWith("orchestrator.projects.shop.codeHost: 'bitbucket'");
+    assertThat(reading).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   @Test
@@ -118,9 +118,9 @@ class ChosenCodeHostTest {
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("shop", shopProject().build())));
 
-    var answer = host.onCommit("shop", "", "0123abc");
+    var reading = host.onCommit("shop", "", "0123abc");
 
-    assertThat(answer.facts().orElseThrow().hosted()).isFalse();
+    assertThat(reading).isEqualTo(new Reading.Read<>(CommitPipeline.unhosted()));
   }
 
   @Test
@@ -158,92 +158,9 @@ class ChosenCodeHostTest {
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("none").build())));
 
-    var answer =
+    var reading =
         host.openThreads("shop", "https://git.example.invalid/shop/web/-/merge_requests/7");
 
-    assertThat(answer.facts().orElseThrow().total()).isZero();
-  }
-
-  @Nested
-  class ShopOnGitlab {
-
-    @BeforeEach
-    void chooseGitlab() {
-      when(configService.load())
-          .thenReturn(
-              ConfigFile.defaults()
-                  .withProjects(Map.of("shop", shopProject().withKind("gitlab").build())));
-      when(processes.run(any(), any(Duration.class), anyList()))
-          .thenReturn(new Processes.Result(0, "[]", ""));
-    }
-
-    @Test
-    void branchIsReadThroughTheDriverTheKeyChooses() {
-      var answer = host.onBranchSince("shop", REMOTE, "dev", "0123abc");
-
-      verify(processes).run(any(), any(Duration.class), command.capture());
-      assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
-      assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-      "https://git.example.invalid/shop/web.git",
-      "https://github.corp.invalid/shop/web.git"
-    })
-    void commitIsReadThroughGlabWhateverTheHostIsNamedWhereTheKeyChoosesIt(String remote) {
-      host.onCommit("shop", remote, "0123abc");
-
-      verify(processes).run(any(), any(Duration.class), command.capture());
-      assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
-    }
-
-    @Test
-    void requestIsOpenedThroughTheDriverTheKeyChooses() {
-      when(processes.run(any(), any(Duration.class), anyList()))
-          .thenReturn(
-              new Processes.Result(
-                  0,
-                  "[{\"web_url\":\"https://git.example.invalid/shop/web/-/merge_requests/7\"}]",
-                  ""));
-
-      var answer = host.openRequest("shop", REMOTE, new RequestDraft("b", "main", "t", "d"));
-
-      verify(processes).run(any(), any(Duration.class), command.capture());
-      assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
-      assertThat(answer.facts())
-          .contains("https://git.example.invalid/shop/web/-/merge_requests/7");
-    }
-
-    @Test
-    void openRequestIsLookedUpThroughTheDriverTheKeyChooses() {
-      when(processes.run(any(), any(Duration.class), anyList()))
-          .thenReturn(
-              new Processes.Result(
-                  0,
-                  "[{\"web_url\":\"https://git.example.invalid/shop/web/-/merge_requests/7\"}]",
-                  ""));
-
-      var answer = host.openRequestOf("shop", REMOTE, "b");
-
-      verify(processes).run(any(), any(Duration.class), command.capture());
-      assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
-      assertThat(answer.facts())
-          .contains("https://git.example.invalid/shop/web/-/merge_requests/7");
-    }
-
-    @Test
-    void requestIsClosedThroughTheDriverTheKeyChooses() {
-      when(processes.run(any(), any(Duration.class), anyList()))
-          .thenReturn(new Processes.Result(0, "", "Closed"));
-
-      var answer =
-          host.closeRequest(
-              "shop", REMOTE, "https://git.example.invalid/shop/web/-/merge_requests/7");
-
-      verify(processes).run(any(), any(Duration.class), command.capture());
-      assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
-      assertThat(answer.facts()).isPresent();
-    }
+    assertThat(reading).isEqualTo(new Reading.Read<>(OpenThreads.NONE));
   }
 }

@@ -15,7 +15,8 @@ public interface Observation {
   enum Cause {
     FAILED,
     CAPPED,
-    UNPARSED
+    UNPARSED,
+    UNREACHED
   }
 
   record Unread(Cause cause) implements Observation {

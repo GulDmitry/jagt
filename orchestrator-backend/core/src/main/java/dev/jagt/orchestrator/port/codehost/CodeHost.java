@@ -34,10 +34,10 @@ public interface CodeHost extends HostPipelines {
   Answer<String> openRequest(String project, String remoteUrl, RequestDraft draft);
 
   /**
-   * The address of the open request from {@code branch}, an empty string where none is open; an
-   * empty answer where the host cannot say, its failure where it failed.
+   * The address of the open request from {@code branch}, an empty string where none is open; {@code
+   * Gone} where the host cannot say, {@code Unreadable} or {@code Refused} where the read failed.
    */
-  Answer<String> openRequestOf(String project, String remoteUrl, String branch);
+  Reading<String> openRequestOf(String project, String remoteUrl, String branch);
 
   /**
    * The unresolved threads of the request at {@code requestUrl} as the host reads them: the id of
@@ -46,7 +46,7 @@ public interface CodeHost extends HostPipelines {
    * {@code OpenThreads.MAX_LISTED} of them with their total. None unresolved, or a host that reads
    * no threads, is {@code OpenThreads.NONE}.
    */
-  Answer<OpenThreads> openThreads(String project, String requestUrl);
+  Reading<OpenThreads> openThreads(String project, String requestUrl);
 
   /**
    * The host's id of every note, the first and the newest included, of each thread of the request
@@ -62,7 +62,7 @@ public interface CodeHost extends HostPipelines {
    * commit, checks and reviews, equal between two reads only where none of them changed. Empty
    * facts where the host gives none.
    */
-  Answer<String> requestFingerprint(String project, String requestUrl);
+  Reading<String> requestFingerprint(String project, String requestUrl);
 
   /**
    * The round of the request at {@code requestUrl} as the host names it: open threads with their

@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -70,12 +71,12 @@ public class WorkspaceRequests {
     ProjectConfig project = owner.getValue();
     String task = "Acceptance " + role + " workspace after " + taskId;
     String remoteUrl = repositoryReads.remoteUrl(Path.of(project.path()));
-    Answer<String> current = host.openRequestOf(owner.getKey(), remoteUrl, branch);
-    if (!current.failure().isBlank()) {
-      failed(role, branch, current.failure());
+    Reading<String> current = host.openRequestOf(owner.getKey(), remoteUrl, branch);
+    if (current instanceof Reading.Refused || current instanceof Reading.Unreadable) {
+      failed(role, branch, current.words());
       return;
     }
-    boolean fromBranch = current.facts().map(url -> !url.isBlank()).orElse(true);
+    boolean fromBranch = !(current instanceof Reading.Read<String> read) || !read.value().isBlank();
     if (!repositoryReads.publishFolder(
         owner.getKey(),
         project,

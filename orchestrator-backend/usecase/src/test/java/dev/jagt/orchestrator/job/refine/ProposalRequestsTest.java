@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
@@ -47,8 +48,7 @@ class ProposalRequestsTest {
             reads,
             host);
     when(reads.remoteUrl(Path.of("/repo"))).thenReturn("git@host.invalid:g/r.git");
-    when(host.openRequestOf(eq("p"), any(), eq(BRANCH)))
-        .thenReturn(new Answer<>(Optional.of(""), TokenUsage.NONE));
+    when(host.openRequestOf(eq("p"), any(), eq(BRANCH))).thenReturn(new Reading.Read<>(""));
     when(host.openRequest(eq("p"), any(), any()))
         .thenReturn(new Answer<>(Optional.of(URL), TokenUsage.NONE));
   }
@@ -69,8 +69,7 @@ class ProposalRequestsTest {
   @Test
   @Tag("scenario:refine-requests/a-request-is-already-open")
   void continuesTheOpenBranchWhereRequestIsOpen() {
-    when(host.openRequestOf(eq("p"), any(), eq(BRANCH)))
-        .thenReturn(new Answer<>(Optional.of(URL), TokenUsage.NONE));
+    when(host.openRequestOf(eq("p"), any(), eq(BRANCH))).thenReturn(new Reading.Read<>(URL));
     when(reads.publishFiles(any(), any(), any(), any(), any(), any())).thenReturn(false);
 
     Answer<String> answer = requests.open("p", BRANCH, draft);

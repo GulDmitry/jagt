@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.codehost.HostPipelines;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -22,30 +24,32 @@ abstract class ChosenPipelinesContractTest {
 
   @Test
   void onCommitAnswersTheWorstRunOfTheCommit() {
-    assertThat(host().onCommit(PROJECT, REMOTE, RED_SHA).facts())
-        .contains(new CommitPipeline("failed", RUN_URL));
+    assertThat(host().onCommit(PROJECT, REMOTE, RED_SHA))
+        .isEqualTo(new Reading.Read<>(new CommitPipeline("failed", RUN_URL)));
   }
 
   @Test
   void onCommitAnswersNoneForTheCommitThatRanNothing() {
-    assertThat(host().onCommit(PROJECT, REMOTE, QUIET_SHA).facts())
-        .contains(new CommitPipeline("none", ""));
+    assertThat(host().onCommit(PROJECT, REMOTE, QUIET_SHA))
+        .isEqualTo(new Reading.Read<>(new CommitPipeline("none", "")));
   }
 
   @Test
   void onBranchSinceAnswersNoneWhereNoRunFollowedTheCommit() {
-    assertThat(host().onBranchSince(PROJECT, REMOTE, "main", QUIET_SHA).facts())
-        .contains(new CommitPipeline("none", ""));
+    assertThat(host().onBranchSince(PROJECT, REMOTE, "main", QUIET_SHA))
+        .isEqualTo(new Reading.Read<>(new CommitPipeline("none", "")));
   }
 
   @Test
   void failedJobsListsTheJobsThatFailedInTheRun() {
-    assertThat(host().failedJobs(PROJECT, RUN_URL).facts()).contains(List.of(BUILD_FAILED));
+    assertThat(host().failedJobs(PROJECT, RUN_URL))
+        .isEqualTo(new Reading.Read<>(List.of(BUILD_FAILED)));
   }
 
   @Test
   void failedJobsFailsForTheRunTheHostDoesNotKnow() {
-    assertThat(host().failedJobs(PROJECT, UNKNOWN_RUN_URL).facts()).isEmpty();
+    assertThat(host().failedJobs(PROJECT, UNKNOWN_RUN_URL))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   @Test

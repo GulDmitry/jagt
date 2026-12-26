@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
@@ -60,13 +62,21 @@ public class InfraRerunEffect implements StepEffect {
       retries.clearArmed(taskId);
       return;
     }
-    Answer<List<FailedJob>> failed = codeHost.failedJobs(armed.project(), armed.pipelineUrl());
-    if (failed.reach().isPresent()) {
-      return;
+    switch (codeHost.failedJobs(armed.project(), armed.pipelineUrl())) {
+      case Reading.Read<List<FailedJob>> read -> rerunRead(taskId, armed, read.value());
+      case Reading.Refused<List<FailedJob>> refused -> {}
+      case Reading.Unreadable<List<FailedJob>> unreadable
+          when unreadable.cause() == Observation.Cause.UNREACHED -> {}
+      case Reading.Unreadable<List<FailedJob>> unreadable ->
+          stops.stop(taskId, TaskStop.Trigger.INFRA, unreadable.words());
+      case null -> throw new IllegalStateException("failed jobs read");
+      case Reading.Gone<List<FailedJob>> gone ->
+          stops.stop(taskId, TaskStop.Trigger.INFRA, gone.words());
     }
-    if (failed.facts().isEmpty()) {
-      stops.stop(taskId, TaskStop.Trigger.INFRA, failed.failure());
-    } else if (RedCause.of(failed.facts().get()) == RedCause.INFRASTRUCTURE) {
+  }
+
+  private void rerunRead(String taskId, InfraRetry armed, List<FailedJob> failed) {
+    if (RedCause.of(failed) == RedCause.INFRASTRUCTURE) {
       send(taskId, armed);
     } else {
       retries.clearArmed(taskId);

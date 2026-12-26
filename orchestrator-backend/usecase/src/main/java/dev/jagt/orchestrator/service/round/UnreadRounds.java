@@ -70,6 +70,8 @@ public class UnreadRounds {
       case CAPPED ->
           "the host holds more discussion pages than one read takes. Fix: resolve or close"
               + " threads on the request.";
+      case UNREACHED ->
+          "jagt could not reach the host. Fix: check the code-host CLI sign-in and the network.";
       case FAILED -> "the host read failed. Fix: check the code-host CLI sign-in and the network.";
     };
   }

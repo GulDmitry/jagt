@@ -66,6 +66,16 @@ class UnreadRoundsTest {
   }
 
   @Test
+  void asksToCheckTheNetworkWhereTheHostWasNeverReached() {
+    unread.unread("ABC-42", "http://mr/1", Cause.UNREACHED);
+    unread.unread("ABC-42", "http://mr/1", Cause.UNREACHED);
+    unread.unread("ABC-42", "http://mr/1", Cause.UNREACHED);
+
+    assertThat(state.task("ABC-42").orElseThrow().standing().message())
+        .contains("could not reach the host");
+  }
+
+  @Test
   void asksOnlyOnceWhileTheReadsStayUnread() {
     unread.unread("ABC-42", "http://mr/1", Cause.FAILED);
     unread.unread("ABC-42", "http://mr/1", Cause.FAILED);

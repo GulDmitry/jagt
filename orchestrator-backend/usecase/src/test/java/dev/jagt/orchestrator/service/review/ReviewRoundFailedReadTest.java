@@ -13,10 +13,10 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,13 +26,12 @@ class ReviewRoundFailedReadTest {
   private final CodeHost host = mock(CodeHost.class);
   private final ReviewRound round = new ReviewRound(reader, host, new ReachLedger());
   private final TaskProject task = new TaskProject("ABC-1", "proj");
-  private final Answer<String> openAtEight =
-      new Answer<>(Optional.of("OPEN 2026-11-09T08:00:00Z abc123"), TokenUsage.NONE);
+  private final Reading<String> openAtEight =
+      new Reading.Read<>("OPEN 2026-11-09T08:00:00Z abc123");
 
   @BeforeEach
   void hostHoldsNoNotes() {
-    when(host.openThreads("proj", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE));
+    when(host.openThreads("proj", "http://mr/1")).thenReturn(new Reading.Read<>(OpenThreads.NONE));
   }
 
   @Test

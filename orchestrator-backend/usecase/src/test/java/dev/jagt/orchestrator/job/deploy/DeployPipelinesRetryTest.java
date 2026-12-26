@@ -6,14 +6,13 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -52,11 +51,11 @@ class DeployPipelinesRetryTest {
     state = stateService().withRoot(root).build();
     deploys = deployPipelines().build(pipelines, causes, fixes, state, CLOCK);
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", URL)), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("failed", URL)));
     Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))
         .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, ""));
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("none", "")));
   }
 
   static Stream<Arguments> redCommitsStandingOnLaterGreenPipeline() {
@@ -141,11 +140,9 @@ class DeployPipelinesRetryTest {
     state.putTask("ABC-42", deployedTask().withTargets(List.of(target)).build());
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new CommitPipeline(
-                        "success", "https://git.example.invalid/shop/web/-/pipelines/9")),
-                TokenUsage.NONE));
+            new Reading.Read<>(
+                new CommitPipeline(
+                    "success", "https://git.example.invalid/shop/web/-/pipelines/9")));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 

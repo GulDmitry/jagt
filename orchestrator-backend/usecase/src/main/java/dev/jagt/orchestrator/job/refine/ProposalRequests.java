@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
@@ -45,11 +46,11 @@ public class ProposalRequests {
   private Answer<String> publish(
       String projectKey, ProjectConfig project, String branch, Draft draft) {
     String remoteUrl = reads.remoteUrl(Path.of(project.path()));
-    Answer<String> current = host.openRequestOf(projectKey, remoteUrl, branch);
-    if (!current.failure().isBlank()) {
-      return current;
+    Reading<String> current = host.openRequestOf(projectKey, remoteUrl, branch);
+    if (current instanceof Reading.Refused || current instanceof Reading.Unreadable) {
+      return failed("the open request is unread: " + current.words());
     }
-    boolean open = current.facts().map(url -> !url.isBlank()).orElse(false);
+    boolean open = current instanceof Reading.Read<String> read && !read.value().isBlank();
     boolean carries =
         reads.publishFiles(
             projectKey,

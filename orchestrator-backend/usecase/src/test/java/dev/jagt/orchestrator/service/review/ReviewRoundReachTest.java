@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -35,7 +36,7 @@ class ReviewRoundReachTest {
 
   @Test
   void holdsTheTaskOnTheReachOnTheFirstReadRefusedForItsCredential() {
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(rejected);
 
     round.read(taskProject, "http://mr/1");
@@ -45,7 +46,7 @@ class ReviewRoundReachTest {
 
   @Test
   void holdsNothingWhereTheReadFailedForAnotherCause() {
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(reader.read("ABC-1", "http://mr/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "timed out"));
 
@@ -56,7 +57,7 @@ class ReviewRoundReachTest {
 
   @Test
   void releasesTheTaskOnTheNextReadThatSucceeds() {
-    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(Answer.unavailable());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
     when(reader.read("ABC-1", "http://mr/1")).thenReturn(rejected).thenReturn(quietRound);
 
     round.read(taskProject, "http://mr/1");

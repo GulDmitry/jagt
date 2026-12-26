@@ -35,7 +35,7 @@ public final class WorkspaceWorldModel {
     requests = workspaceRequests().build(config, workspacePaths().build(dir), runner, host, faults);
     when(host.openRequest(eq("repo"), any(), any())).thenReturn(workspaceRequests().opened());
     when(host.openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenReturn(workspaceRequests().opened());
+        .thenReturn(workspaceRequests().openedRead());
   }
 
   public Processes runner() {

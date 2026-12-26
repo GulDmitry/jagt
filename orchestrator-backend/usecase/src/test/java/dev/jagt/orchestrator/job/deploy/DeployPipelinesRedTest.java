@@ -3,17 +3,16 @@ package dev.jagt.orchestrator.job.deploy;
 import static dev.jagt.orchestrator.job.TestDeployedTaskBuilder.deployedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,7 +46,7 @@ class DeployPipelinesRedTest {
     void redPipelineConflictIsDisprovedOnlyByGreenPipelineOnTheDeployBranchSinceItsCommit(
         String status, boolean disproved) {
       Mockito.when(world.pipelines().onBranchSince("shop", REMOTE, "dev", SHA))
-          .thenReturn(new Answer<>(Optional.of(new CommitPipeline(status, "")), TokenUsage.NONE));
+          .thenReturn(new Reading.Read<>(new CommitPipeline(status, "")));
 
       assertThat(world.deploys().redConflictDisproved(redConflict)).isEqualTo(disproved);
     }
@@ -55,10 +54,9 @@ class DeployPipelinesRedTest {
     @Test
     void redPipelineConflictInTwoRepositoriesStandsWhileOneOfThemIsStillRed() {
       Mockito.when(world.pipelines().onBranchSince("shop", REMOTE, "dev", SHA))
-          .thenReturn(
-              new Answer<>(Optional.of(new CommitPipeline("success", "")), TokenUsage.NONE));
+          .thenReturn(new Reading.Read<>(new CommitPipeline("success", "")));
       Mockito.when(world.pipelines().onBranchSince("api", REMOTE, "dev", SHA))
-          .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", "")), TokenUsage.NONE));
+          .thenReturn(new Reading.Read<>(new CommitPipeline("failed", "")));
       TaskState inTwo =
           deployedTask()
               .withRepos(
@@ -83,7 +81,7 @@ class DeployPipelinesRedTest {
     @Test
     void redPipelineConflictStandsWhereTheDeployBranchCannotBeRead() {
       Mockito.when(world.pipelines().onBranchSince("shop", REMOTE, "dev", SHA))
-          .thenReturn(Answer.failed(TokenUsage.NONE, "HTTP 500"));
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
       assertThat(world.deploys().redConflictDisproved(redConflict)).isFalse();
     }

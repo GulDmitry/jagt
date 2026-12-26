@@ -40,7 +40,7 @@ public final class HostAnswers {
       ReachLost lost = answer.reach().get();
       return CredentialRejection.in(lost.said())
           ? new Reading.Refused<>(lost.driver())
-          : new Reading.Unreadable<>(Observation.Cause.FAILED);
+          : new Reading.Unreadable<>(Observation.Cause.UNREACHED);
     }
     return answer.failure().isBlank()
         ? new Reading.Gone<>()

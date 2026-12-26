@@ -25,7 +25,7 @@ A pipeline the host says failed with every failed job on infrastructure (`runner
 
 #### Scenario: The re-run is refused
 - **WHEN** the host or the CLI refuses to re-run jobs already read as infrastructure, or cannot list them at the retry
-- **THEN** the task stops as `INFRA` at once, the evidence being the CLI's or the host's own words
+- **THEN** the task stops as `INFRA` at once, the evidence being the refusal's words or `unreadable, failed`; the log holds the host's
 - **AND** the stop ends on a read, as below
 
 #### Scenario: The request is unlinked
