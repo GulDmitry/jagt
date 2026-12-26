@@ -15,6 +15,8 @@ import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,7 +25,8 @@ class MasterReviewRestampTest {
   @TempDir private Path worktree;
 
   @Test
-  void restampsNothingWhereTheVerdictCouldNotBeStoredAgain() {
+  @Tag("scenario:master/a-verdict-that-could-not-be-stamped-again")
+  void answersTheFailureWhereTheVerdictCouldNotBeStoredAgain() {
     StateService state = stateService().withRoot(worktree).build();
     ReviewSeal seal = spy(new ReviewSeal(state));
     MasterReview reviews = new MasterReview(seal);
@@ -36,8 +39,8 @@ class MasterReviewRestampTest {
     reviews.write("a1", task, new StoredReview(3, "abc123", "", "", List.of()), "");
     doReturn(new Writing.Unwritten("disk full")).when(seal).store(any(), any(), any());
 
-    boolean restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
+    Optional<Writing> restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
 
-    assertThat(restamped).isFalse();
+    assertThat(restamped).contains(new Writing.Unwritten("disk full"));
   }
 }

@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -169,9 +170,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isTrue();
+      assertThat(carried).isPresent();
       task = state.task("a1").orElseThrow();
       assertThat(MasterPhase.of(task)).isEqualTo(MasterPhase.READ);
     }
@@ -183,9 +184,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("def456"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
       assertThat(MasterPhase.of(task)).isEqualTo(MasterPhase.STANDS_IN);
     }
 
@@ -196,9 +197,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @Test
@@ -213,10 +214,10 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2", "drop v1")));
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @Test
@@ -231,10 +232,10 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.notes(any())).thenReturn("disputed: the guard is right");
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @ParameterizedTest
@@ -261,10 +262,10 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ticket("ABC-1")).thenReturn(Optional.ofNullable(ticketNow));
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isEqualTo(expected);
+      assertThat(carried.isPresent()).isEqualTo(expected);
     }
   }
 
@@ -301,9 +302,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isTrue();
+      assertThat(carried).isPresent();
       task = state.task("a1").orElseThrow();
       assertThat(reviews.of(task).orElseThrow().kind()).isEqualTo(ReviewKind.NOT_READY);
     }
@@ -320,9 +321,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
   }
 }
