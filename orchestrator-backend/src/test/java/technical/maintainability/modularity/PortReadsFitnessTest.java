@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.assistant.CommandAssistant;
+import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,25 @@ class PortReadsFitnessTest {
                 + ".sessionLogOf(java.nio.file.Path)")
         .doesNotContain(
             "dev.jagt.orchestrator.port.agent.role.AgentTranscript.readsWhatTheHumanTyped()");
+  }
+
+  @Test
+  @Tag("scenario:principles/a-port-read-answers-untyped")
+  void countsPortReadAnsweringAnswerButNoWriteOfTheSamePort() {
+    var ports = new ClassFileImporter().importClasses(RequestNotes.class);
+
+    assertThat(PortReadsFitness.failures(ports))
+        .contains(
+            "dev.jagt.orchestrator.port.codehost.review.RequestNotes"
+                + ".notes(java.lang.String, java.lang.String)")
+        .noneMatch(failure -> failure.contains(".post("));
+  }
+
+  @Test
+  void countsNoModelJudgementAnsweringAnswer() {
+    var ports = new ClassFileImporter().importClasses(CommandAssistant.class);
+
+    assertThat(PortReadsFitness.failures(ports)).isEmpty();
   }
 
   @Test

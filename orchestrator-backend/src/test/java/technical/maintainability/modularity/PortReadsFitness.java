@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import dev.jagt.orchestrator.MainClasses;
+import dev.jagt.orchestrator.port.assistant.Answer;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
@@ -30,6 +31,8 @@ public final class PortReadsFitness implements Fitness {
           OptionalDouble.class.getName());
 
   private static final Set<Class<?>> CONTAINERS = Set.of(Collection.class, Map.class);
+
+  private static final Set<String> UNTYPED_CARRIERS = Set.of(Answer.class.getName());
 
   private static final Set<String> NO_READ_PORTS =
       Set.of(
@@ -58,6 +61,9 @@ public final class PortReadsFitness implements Fitness {
           "Reach",
           "RequiredMcpServers",
           "RoundReviewer",
+          "RoutingAssistant",
+          "CommandAssistant",
+          "CheckerReader",
           "WindowInput",
           "TaskWindows");
 
@@ -65,7 +71,13 @@ public final class PortReadsFitness implements Fitness {
       Set.of(
           "AgentTranscript.cacheExpires",
           "AgentTranscript.pastCacheLifetime",
-          "AgentTranscript.readsWhatTheHumanTyped");
+          "AgentTranscript.readsWhatTheHumanTyped",
+          "CodeHost.closeRequest",
+          "CodeHost.labelRequest",
+          "CodeHost.openRequest",
+          "HostPipelines.retryFailed",
+          "RequestNotes.post",
+          "TrackerAssistant.write");
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
@@ -92,6 +104,7 @@ public final class PortReadsFitness implements Fitness {
   private static boolean answersUntyped(JavaMethod method) {
     JavaClass answer = method.getRawReturnType();
     return UNTYPED_ANSWERS.contains(answer.getName())
+        || UNTYPED_CARRIERS.contains(answer.getName())
         || CONTAINERS.stream().anyMatch(answer::isAssignableTo);
   }
 }
