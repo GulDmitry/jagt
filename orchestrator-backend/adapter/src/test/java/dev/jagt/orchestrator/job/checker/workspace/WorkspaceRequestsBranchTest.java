@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -122,13 +123,13 @@ class WorkspaceRequestsBranchTest {
   }
 
   @Test
-  void requestLookupThatThrowsIsReportedAsItsJobsFailure() {
+  void requestLookupThatThrowsIsReturnedAsTheFailure() {
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
         .thenThrow(new PortFailure("host down"));
 
-    world.propose("ABC-42");
+    Optional<String> failure = world.propose("ABC-42");
 
-    assertThat(world.faults().causes()).containsExactly("host down");
+    assertThat(failure).contains("host down");
   }
 
   @Test
@@ -136,10 +137,10 @@ class WorkspaceRequestsBranchTest {
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
         .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
-    world.propose("ABC-42");
+    Optional<String> failure = world.propose("ABC-42");
 
     assertThat(world.git("ls-remote", "origin", BRANCH).stdout()).isBlank();
     verify(world.host(), never()).openRequest(eq("repo"), any(), any());
-    assertThat(world.faults().causes()).containsExactly("unreadable, failed");
+    assertThat(failure).contains("unreadable, failed");
   }
 }

@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
@@ -30,7 +29,6 @@ class RequestClosedRead implements ConflictRead {
   private final ReviewReader reviewReader;
   private final MergedRequests mergedRequests;
   private final StateService stateService;
-  private final JobFaults faults;
 
   @Override
   public ConflictEnding ending() {
@@ -38,11 +36,11 @@ class RequestClosedRead implements ConflictRead {
   }
 
   @Override
-  public boolean read(String taskId, TaskState task) {
+  public Result read(String taskId, TaskState task) {
     return conflictedRepo(task)
         .filter(repo -> !toldGone(task, repo))
         .map(repo -> readRequest(taskId, repo))
-        .orElse(false);
+        .orElseGet(Result::unchanged);
   }
 
   private static boolean toldGone(TaskState task, TaskRepo repo) {
@@ -66,7 +64,7 @@ class RequestClosedRead implements ConflictRead {
         taskId, (reducer, task) -> reducer.gates().told(task, ToldOnce.Kind.REQUEST_GONE, request));
   }
 
-  private boolean readRequest(String taskId, TaskRepo repo) {
+  private Result readRequest(String taskId, TaskRepo repo) {
     try {
       boolean closed =
           reviewReader
@@ -77,7 +75,7 @@ class RequestClosedRead implements ConflictRead {
       if (closed && !mergedRequests.hostSaidClosed(taskId, repo)) {
         reportGone(taskId, Objects.requireNonNull(repo.mrUrl()));
       }
-      return closed;
+      return Result.of(closed);
     } catch (AssistantUnavailable open) {
       log.atDebug()
           .setMessage("request of the conflicted repository not read")
@@ -85,9 +83,8 @@ class RequestClosedRead implements ConflictRead {
           .addKeyValue("cause", open.lastCause())
           .addKeyValue("effect", "read again in a minute")
           .log();
-      return false;
+      return Result.unchanged();
     } catch (PortFailure failed) {
-      faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("request of the conflicted repository not read")
           .addKeyValue("task", taskId)
@@ -95,7 +92,7 @@ class RequestClosedRead implements ConflictRead {
           .addKeyValue("cause", failed.toString())
           .addKeyValue("effect", "read again in a minute")
           .log();
-      return false;
+      return Result.failed(Causes.of(failed));
     }
   }
 }

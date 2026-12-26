@@ -24,11 +24,6 @@ public final class FakeJobFaults implements JobFaults {
   }
 
   @Override
-  public void faulted(String cause) {
-    causes.add(cause);
-  }
-
-  @Override
   public void isolated(String subject, String effect, Runnable work) {
     try {
       work.run();
@@ -38,7 +33,7 @@ public final class FakeJobFaults implements JobFaults {
   }
 
   @Override
-  public Runnable carry(Runnable work) {
-    return work;
+  public Runnable carry(String subject, String effect, Runnable work) {
+    return () -> isolated(subject, effect, work);
   }
 }

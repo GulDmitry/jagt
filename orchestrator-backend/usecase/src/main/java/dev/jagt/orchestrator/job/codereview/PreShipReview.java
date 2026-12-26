@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
@@ -16,6 +17,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,18 +44,22 @@ public class PreShipReview {
   private final PreShipCoverage coverage;
   private final RoundRelay relay;
 
-  public void run(String model, Settings settings) {
-    stateService.tasks().forEach((taskId, task) -> run(taskId, task, model, settings));
+  public JobOutcome run(String model, Settings settings) {
+    List<JobOutcome> outcomes = new ArrayList<>();
+    stateService
+        .tasks()
+        .forEach((taskId, task) -> outcomes.add(run(taskId, task, model, settings)));
+    return JobOutcome.settled(outcomes);
   }
 
-  private void run(String taskId, TaskState task, String model, Settings settings) {
+  private JobOutcome run(String taskId, TaskState task, String model, Settings settings) {
     if (!PreShipRead.due(task)) {
-      return;
+      return JobOutcome.ran();
     }
     String tree = changes.reviewKey(task);
     RequestLedger held = panel.held(taskId);
     if (held.read(tree) || held.failed(tree)) {
-      return;
+      return JobOutcome.ran();
     }
     DiffRead read = changes.diffRead(task);
     if (!read.failure().isBlank()) {
@@ -63,15 +69,24 @@ public class PreShipReview {
           .addKeyValue("cause", read.failure())
           .addKeyValue("effect", "no review is launched; the tree is read again on the next tick")
           .log();
-      return;
+      return JobOutcome.ran();
     }
     String diff = read.text();
-    panel.record(
-        taskId,
-        task,
+    List<LedgerEntry> entries =
         diff.isBlank()
             ? List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.SKIPPED))
-            : read(taskId, tree, diff, task, model, settings));
+            : read(taskId, tree, diff, task, model, settings);
+    panel.record(taskId, task, entries);
+    return failed(entries);
+  }
+
+  private static JobOutcome failed(List<LedgerEntry> entries) {
+    return entries.stream()
+        .filter(LedgerEntry.Failed.class::isInstance)
+        .map(LedgerEntry.Failed.class::cast)
+        .findFirst()
+        .map(entry -> JobOutcome.faulted(entry.cause()))
+        .orElseGet(JobOutcome::ran);
   }
 
   private List<LedgerEntry> read(

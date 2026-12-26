@@ -1,12 +1,14 @@
 package dev.jagt.orchestrator.job.codereview;
 
 import static dev.jagt.orchestrator.job.codereview.TestBotNotesBuilder.botNotes;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
@@ -101,26 +103,26 @@ class BotAnswersTest {
   }
 
   @Test
-  void changeReadThatFailedIsHandedToThePanelAsTheJobsFailure() {
+  void changeReadThatFailedFaultsTheJobWithTheHostsCause() {
     Answer<RequestChange> failed = Answer.failed(TokenUsage.NONE, "the host refused");
     when(notes.notes("shop", subject.url())).thenReturn(botNotes().build());
     when(notes.change("shop", subject.url())).thenReturn(failed);
     when(ledger.request(subject.url())).thenReturn(nothing);
 
-    answers.answer(subject, CodeReviewSettings.Settings.defaults(), "");
+    JobOutcome outcome = answers.answer(subject, CodeReviewSettings.Settings.defaults(), "");
 
-    verify(panel).unread(failed);
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("the host refused"));
   }
 
   @Test
-  void noteReadThatFailedIsHandedToThePanelAsTheJobsFailure() {
+  void noteReadThatFailedFaultsTheJobWithTheHostsCause() {
     Answer<List<RequestNote>> failed = Answer.failed(TokenUsage.NONE, "the host refused");
     when(notes.notes("shop", subject.url())).thenReturn(failed);
     when(ledger.request(subject.url())).thenReturn(nothing);
 
-    answers.answer(subject, CodeReviewSettings.Settings.defaults(), "");
+    JobOutcome outcome = answers.answer(subject, CodeReviewSettings.Settings.defaults(), "");
 
-    verify(panel).unread(failed);
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("the host refused"));
   }
 
   @Test

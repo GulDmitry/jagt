@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.task.TaskState;
@@ -30,15 +32,15 @@ public final class CheckerCheckWorldModel {
     paths = orchestratorPaths().withRoot(root).build();
     when(config.load()).thenReturn(checkerCheckJob().config());
     when(reader.check(any(), any(), any(), any()))
-        .thenReturn(answer().of(acceptanceVerdict().build()));
+        .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), ""));
   }
 
-  public void run(TaskState task) {
-    run(Path.of("../../roles/acceptance/role.yml.dist"), task);
+  public JobOutcome run(TaskState task) {
+    return run(Path.of("../../roles/acceptance/role.yml.dist"), task);
   }
 
-  public void run(Path roleFile, TaskState task) {
-    checkerCheckJob()
+  public JobOutcome run(Path roleFile, TaskState task) {
+    return checkerCheckJob()
         .withRoleFile(roleFile)
         .build(config, paths, reader, outcomes, tickets, new FakeClock())
         .run("ABC-42", task);

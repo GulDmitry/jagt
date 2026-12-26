@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import org.junit.jupiter.api.Test;
 
 class JobFaultBookTest {
@@ -12,7 +13,12 @@ class JobFaultBookTest {
   void booksNothingOnThreadNoJobRunsOn() {
     JobFaultBook.Booking booking = new JobFaultBook.Booking();
 
-    book.faulted("host down");
+    book.isolated(
+        "ABC-42",
+        "skipped",
+        () -> {
+          throw new PortFailure("host down");
+        });
 
     assertThat(booking.cause()).isNull();
   }
@@ -20,12 +26,20 @@ class JobFaultBookTest {
   @Test
   void booksTheFirstCauseOfTheRunAndKeepsIt() {
     JobFaultBook.Booking booking = new JobFaultBook.Booking();
+    Runnable hostDown =
+        () -> {
+          throw new PortFailure("host down");
+        };
+    Runnable diskFull =
+        () -> {
+          throw new PortFailure("disk full");
+        };
 
     book.during(
         booking,
         () -> {
-          book.faulted("host down");
-          book.faulted("disk full");
+          book.isolated("ABC-42", "skipped", hostDown);
+          book.isolated("ABC-43", "skipped", diskFull);
         });
 
     assertThat(booking.cause()).isEqualTo("host down");
@@ -40,7 +54,12 @@ class JobFaultBookTest {
         outer,
         () -> {
           book.during(inner, () -> {});
-          book.faulted("host down");
+          book.isolated(
+              "ABC-42",
+              "skipped",
+              () -> {
+                throw new PortFailure("host down");
+              });
         });
 
     assertThat(outer.cause()).isEqualTo("host down");
@@ -52,7 +71,12 @@ class JobFaultBookTest {
     JobFaultBook.Booking booking = new JobFaultBook.Booking();
     book.during(booking, () -> {});
 
-    book.faulted("host down");
+    book.isolated(
+        "ABC-42",
+        "skipped",
+        () -> {
+          throw new PortFailure("host down");
+        });
 
     assertThat(booking.cause()).isNull();
   }
@@ -61,7 +85,16 @@ class JobFaultBookTest {
   void booksCarriedWorkAgainstTheRunThatCarriedItEvenOnceTheRunEnded() {
     JobFaultBook.Booking booking = new JobFaultBook.Booking();
     Runnable[] carried = new Runnable[1];
-    book.during(booking, () -> carried[0] = book.carry(() -> book.faulted("sweep failed")));
+    book.during(
+        booking,
+        () ->
+            carried[0] =
+                book.carry(
+                    "sweep of ABC-42",
+                    "the next tick asks again",
+                    () -> {
+                      throw new PortFailure("sweep failed");
+                    }));
 
     carried[0].run();
 

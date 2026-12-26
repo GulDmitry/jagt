@@ -25,7 +25,7 @@ Proposed 2026-12-25 for register row P16, awaiting the owner's acceptance.
   `ServedModels`, `ProjectCloner`, `HuskSweep`, `HeldStartResume`).
 - **Row `job-run-no-catch`** counted a catch with no `throw`, max 0;
   [0369](0369-a-job-run-returns-its-outcome.md) replaces it with `job-run-returns-outcome`.
-- **Row `job-catches-report` stays**: it still holds the broad catches of the helpers under `job/`.
+- **Row `job-catches-report` stays** until [0372](0372-an-async-item-is-carried-and-faulted-is-dropped.md) retires it.
 
 ## Rejected
 

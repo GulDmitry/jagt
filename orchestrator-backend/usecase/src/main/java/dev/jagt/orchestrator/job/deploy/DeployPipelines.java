@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
@@ -184,6 +185,7 @@ public class DeployPipelines {
     WAITING,
     UNREACHED,
     UNREAD,
+    UNOPENED,
     RED
   }
 
@@ -193,6 +195,11 @@ public class DeployPipelines {
    * listed no pipeline in time.
    */
   public record Reading(Kind kind, String said, String project, String url, List<String> bare) {
+
+    /** A red whose deploy worktree could not be opened faults the run; any other read is a run. */
+    JobOutcome outcome() {
+      return kind == Kind.UNOPENED ? JobOutcome.faulted(said) : JobOutcome.ran();
+    }
 
     static Reading green() {
       return new Reading(Kind.GREEN, "", "", "", List.of());

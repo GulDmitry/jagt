@@ -19,10 +19,10 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.job.checker.CheckerOutcomes;
 import dev.jagt.orchestrator.job.checker.CheckerReads;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,7 +42,7 @@ class CheckerJobsTest {
   @ValueSource(
       strings = {"[audit, audit-again, audit-decline]", "[audit, audit-decline]", "[audit]"})
   void everyInstalledCheckerRunsItsOwnJobsBesideAcceptance(String readSteps, @TempDir Path root)
-      throws IOException {
+      throws Exception {
     Files.createDirectories(root.resolve("roles/acceptance"));
     Files.copy(
         Path.of("../../roles/acceptance/role.yml.dist"),
@@ -71,7 +71,7 @@ class CheckerJobsTest {
 
   @Test
   void theSecondCheckersCheckReadsItsOwnStepAndEndsInItsOwnOutcomesAtDeploy(@TempDir Path root)
-      throws IOException {
+      throws Exception {
     Files.createDirectories(root.resolve("roles/audit"));
     Files.copy(
         Path.of("src/test/resources/checker-fixture/roles/audit/role.yml"),
@@ -83,7 +83,7 @@ class CheckerJobsTest {
     CheckerReads reads = readers.reads(auditKit);
     CheckerOutcomes outcomes = acts.outcomes(auditKit);
     when(reads.check(any(), any(), any(), any()))
-        .thenReturn(answer().of(acceptanceVerdict().build()));
+        .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), ""));
     when(outcomes.apply(any(), any(), any())).thenReturn(AcceptanceEnding.PASSED);
     TaskJob audit =
         checkerJobs()

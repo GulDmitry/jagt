@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,11 +56,7 @@ class CodeReviewPanelOwnTest {
 
     Judgement judged =
         new CodeReviewPanel(
-                charged,
-                paths,
-                new ReviewReads(new RoundReader(assistants), new FakeJobFaults()),
-                coverage,
-                ledger)
+                charged, paths, new ReviewReads(new RoundReader(assistants)), coverage, ledger)
             .review(own, RequestChange.defaults(), root, "", Settings.defaults());
 
     assertThat(judged.findings()).containsExactly(gap);

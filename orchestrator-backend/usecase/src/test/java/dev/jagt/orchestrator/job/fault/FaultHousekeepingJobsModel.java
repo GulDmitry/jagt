@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.OrphanScan;
 import dev.jagt.orchestrator.testing.FakeCommands;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import java.util.stream.Stream;
 import org.mockito.Mockito;
@@ -25,8 +24,7 @@ final class FaultHousekeepingJobsModel {
   List<BackgroundJob> build(ConfigService config, Reach reach) {
     return List.of(
         new WorktreeOrphanScanner(orphanScan, new HuskSweep(), notifications),
-        new ProjectClonesJob(
-            config, new ProjectCloner(new FakeCommands()), reach, new FakeJobFaults()));
+        new ProjectClonesJob(config, new ProjectCloner(new FakeCommands()), reach));
   }
 
   void close() {

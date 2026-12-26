@@ -76,17 +76,21 @@ public class DeployConflictJob implements TaskJob {
   public JobOutcome run(String taskId, TaskState task) {
     boolean hostDue = hostDue(taskId);
     TaskState seen = task;
+    String failure = "";
     for (ConflictEnding ending : ConflictEnding.of(task)) {
       boolean due = ending.readsUnder(seen) && (hostDue || !ending.readsTheHost());
-      if (due && readOf(ending).read(taskId, seen)) {
+      ConflictRead.Result read =
+          due ? readOf(ending).read(taskId, seen) : ConflictRead.Result.unchanged();
+      failure = failure.isBlank() ? read.failure() : failure;
+      if (read.changed()) {
         Optional<TaskState> now = stillConflicted(taskId);
         if (now.isEmpty()) {
-          return JobOutcome.ran();
+          return ConflictRead.Result.outcomeOf(failure);
         }
         seen = now.get();
       }
     }
-    return JobOutcome.ran();
+    return ConflictRead.Result.outcomeOf(failure);
   }
 
   private Optional<TaskState> stillConflicted(String taskId) {

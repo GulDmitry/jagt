@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -24,8 +25,9 @@ class DeployReadCounts {
    * The read that ends a stop set because the deploy's pipelines could not be read, run while it
    * stands.
    */
-  void readStopped(String taskId, TaskState task) {
-    if (read(taskId, task).unreadRunning() == 0) {
+  JobOutcome readStopped(String taskId, TaskState task) {
+    Counted counted = read(taskId, task);
+    if (counted.unreadRunning() == 0) {
       doors
           .endings()
           .endOnDeployRead(taskId)
@@ -36,6 +38,7 @@ class DeployReadCounts {
                   .addKeyValue("trigger", stop.trigger())
                   .log());
     }
+    return counted.reading().outcome();
   }
 
   /** The pipelines' reading, its unread reads counted. */
@@ -48,7 +51,7 @@ class DeployReadCounts {
    * A pipeline the host lists after the deploy settled bare is read still: red hands it back, green
    * is the end.
    */
-  void readLate(String taskId, TaskState task) {
+  JobOutcome readLate(String taskId, TaskState task) {
     DeployPipelines.Reading reading = read(taskId, task).reading();
     switch (reading.kind()) {
       case RED ->
@@ -57,6 +60,7 @@ class DeployReadCounts {
       case GREEN -> markBare(taskId, task, reading.bare());
       default -> {}
     }
+    return reading.outcome();
   }
 
   void markBare(String taskId, TaskState task, List<String> bare) {

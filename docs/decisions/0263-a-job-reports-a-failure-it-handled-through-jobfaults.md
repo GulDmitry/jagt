@@ -18,7 +18,8 @@ Accepted 2026-11-27.
 - **Port `JobFaults.faulted(cause)`** books a handled failure against the job running on the calling thread; `carry` hands the booking to another
   thread. `Jobs` reports the first cause of a run until the job's next run begins.
 - **A job reaches it through a component it already holds**, never a new field: `DeployFixWorktrees`, `CheckerReads`, `ReviewReads`.
-- **Row `job-catches-report`** (`JobCatchFitness`, `job/` main code) counts a broad catch with neither `faulted(` nor a `throw`, max 0.
+- **Row `job-catches-report`** (`JobCatchFitness`, `job/` main code) counts a broad catch with neither `faulted(` nor a `throw`, max 0;
+  [0372](0372-an-async-item-is-carried-and-faulted-is-dropped.md) retires it and `faulted`.
 - **Row `ports`** rises from 58 to 59 for this port.
 
 ## Rejected

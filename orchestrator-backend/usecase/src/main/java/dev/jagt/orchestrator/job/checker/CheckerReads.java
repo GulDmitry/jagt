@@ -24,8 +24,7 @@ public class CheckerReads {
   private final CheckerFlows flows;
   private final CheckerWorkspace workspace;
 
-  public Answer<AcceptanceVerdict> check(
-      String taskId, String step, String digest, CheckerReader.Run run) {
+  public CheckedVerdict check(String taskId, String step, String digest, CheckerReader.Run run) {
     turns.opened(taskId, step, digest, TaskStatus.DEPLOYED);
     try {
       Answer<AcceptanceVerdict> answer =
@@ -37,10 +36,8 @@ public class CheckerReads {
                   RowStatusRead::violations)
               .map(RowStatusRead::closed)
               .map(verdict -> flows.run(verdict, run.worktree(), verdict.flows()));
-      if (answer.facts().isPresent()) {
-        workspace.offer(taskId);
-      }
-      return answer;
+      return new CheckedVerdict(
+          answer, answer.facts().isPresent() ? workspace.offer(taskId).orElse("") : "");
     } finally {
       turns.closed(taskId, run.role(), step, digest);
     }
@@ -55,4 +52,10 @@ public class CheckerReads {
       turns.closed(taskId, run.role(), step, digest);
     }
   }
+
+  /**
+   * An acceptance read's answer, and the cause the workspace of a read that answered could not be
+   * offered with; blank where it could.
+   */
+  public record CheckedVerdict(Answer<AcceptanceVerdict> answer, String workspaceFailure) {}
 }

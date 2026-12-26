@@ -20,7 +20,8 @@ Accepted 2026-12-26, second slice of register row P16 (0356, 0369).
   for the runner logs the cause once.
 - **A read answering nothing with a failure is `JobOutcome.of(answer)`**: one mapping for every job.
 - **A catch returning `JobOutcome.faulted` is not silent** for `silent-catches` (0250): the failure leaves the catch as a value.
-- **`JobFaults.faulted` stays** until the helpers still booking through it return theirs; `job-catches-report` retires with the last.
+- **`JobFaults.faulted` stays** until the helpers still booking through it return theirs;
+  [0372](0372-an-async-item-is-carried-and-faulted-is-dropped.md) drops it.
 - **`JobOutcome.gone` returns** with its first caller, never before (`members-called-from-main`).
 
 ## Rejected

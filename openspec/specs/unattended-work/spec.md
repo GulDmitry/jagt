@@ -64,7 +64,7 @@ a throw booked against that job. A job failing with one cause run after run logs
 #### Scenario: A job fails every minute
 - **WHEN** a job fails alike every tick for an hour **THEN** the log holds the first ERROR and a repeat ERROR with the runs since
 #### Scenario: A job handles a failure itself
-- **WHEN** a job reads a failed answer and returns `Faulted`, or isolates one item's failure through `JobFaults.isolated`, and the run goes on
+- **WHEN** a job returns `Faulted` for a failure it read or a helper returned, or isolates an item's through `JobFaults.isolated` or `carry`
 - **THEN** the head's jobs chip and `jobs` name that job with its first cause until a run returns `Ran`; the runner logs it WARN once, DEBUG on repeat
 - **WHEN** a job has nothing to start and returns `Skipped` **THEN** the runner logs DEBUG only and the job shows clean
 - **WHEN** a run returns no outcome **THEN** the runner counts it `Faulted`, cause `the run returned no outcome`

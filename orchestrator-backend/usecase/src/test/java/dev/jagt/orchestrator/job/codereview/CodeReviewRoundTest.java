@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
@@ -160,14 +161,13 @@ class CodeReviewRoundTest {
         new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {});
 
     @Test
-    void changeReadThatFailedIsHandedToThePanelAsTheJobsFailure() {
+    void changeReadThatFailedFaultsTheJobWithTheHostsCause() {
       when(ledger.request(other.url())).thenReturn(nothing);
-      var failed = changeAnswer().failed();
-      when(notes.change("shop", other.url())).thenReturn(failed);
+      when(notes.change("shop", other.url())).thenReturn(changeAnswer().failed());
 
-      round.run(other, new Settings(true, true, 5000, 2.55, false), "");
+      JobOutcome outcome = round.run(other, new Settings(true, true, 5000, 2.55, false), "");
 
-      verify(panel).unread(failed);
+      assertThat(outcome).isEqualTo(JobOutcome.faulted("the host refused"));
     }
 
     @Test

@@ -27,12 +27,12 @@ class StagedFixRead implements ConflictRead {
   }
 
   @Override
-  public boolean read(String taskId, TaskState task) {
+  public Result read(String taskId, TaskState task) {
     if (!configService.load().arbiter().acts()) {
-      return false;
+      return Result.unchanged();
     }
     Optional<DeployConflicts.WaitingConflict> waiting = conflicts.waiting(taskId, task);
     waiting.ifPresent(conflict -> handOff.handle(taskId, conflict));
-    return waiting.isPresent();
+    return Result.of(waiting.isPresent());
   }
 }

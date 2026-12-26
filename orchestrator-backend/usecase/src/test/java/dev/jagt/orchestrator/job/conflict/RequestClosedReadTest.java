@@ -23,7 +23,6 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,13 +58,12 @@ class RequestClosedReadTest {
           .deployStepped(opened, new DeployStep.Conflicted("beta", Deployment.Cause.MERGE), 1_100);
   private final Answer<ReviewFacts> requestClosed = requestAnswer().build();
   private StateService state;
-  private final FakeJobFaults faults = new FakeJobFaults();
   private RequestClosedRead read;
 
   @BeforeEach
   void readOverStateOnDisk() {
     state = stateService().withRoot(root).build();
-    read = new RequestClosedRead(reader, merged, state, faults);
+    read = new RequestClosedRead(reader, merged, state);
   }
 
   @Test
@@ -125,28 +123,26 @@ class RequestClosedReadTest {
         .thenReturn(requestAnswer().withClosed(closed).build());
     when(merged.hostSaidClosed("ABC-42", beta)).thenReturn(true);
 
-    boolean said = read.read("ABC-42", betaMerge);
+    ConflictRead.Result said = read.read("ABC-42", betaMerge);
 
-    assertThat(said).isEqualTo(changed);
+    assertThat(said.changed()).isEqualTo(changed);
   }
 
   @Test
-  void saysNothingChangedWhereTheRequestCouldNotBeRead() {
+  void saysNothingChangedAndNamesTheCauseWhereTheRequestCouldNotBeRead() {
     when(reader.read("ABC-42", "http://mr/beta")).thenThrow(new PortFailure("down"));
 
-    boolean said = read.read("ABC-42", betaMerge);
+    ConflictRead.Result said = read.read("ABC-42", betaMerge);
 
-    assertThat(said).isFalse();
-    assertThat(faults.causes()).containsExactly("down");
+    assertThat(said).isEqualTo(ConflictRead.Result.failed("down"));
   }
 
   @Test
-  void booksNoFailureWhereTheAssistantBreakerIsOpen() {
+  void namesNoFailureWhereTheAssistantBreakerIsOpen() {
     when(reader.read("ABC-42", "http://mr/beta")).thenThrow(new AssistantUnavailable("529"));
 
-    boolean said = read.read("ABC-42", betaMerge);
+    ConflictRead.Result said = read.read("ABC-42", betaMerge);
 
-    assertThat(said).isFalse();
-    assertThat(faults.causes()).isEmpty();
+    assertThat(said).isEqualTo(ConflictRead.Result.unchanged());
   }
 }

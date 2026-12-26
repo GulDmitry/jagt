@@ -28,11 +28,11 @@ class LaterGreenReadTest {
     TaskState conflicted = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(pipelines.redConflictDisproved(conflicted)).thenReturn(false);
 
-    boolean changed =
+    ConflictRead.Result result =
         new LaterGreenRead(mock(ConfigService.class), pipelines, reports)
             .read("ABC-42", conflicted);
 
-    assertThat(changed).isFalse();
+    assertThat(result.changed()).isFalse();
     verifyNoInteractions(reports);
   }
 
@@ -49,9 +49,10 @@ class LaterGreenReadTest {
     TaskState conflicted = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(pipelines.redConflictDisproved(conflicted)).thenReturn(true);
 
-    boolean changed = new LaterGreenRead(config, pipelines, reports).read("ABC-42", conflicted);
+    ConflictRead.Result result =
+        new LaterGreenRead(config, pipelines, reports).read("ABC-42", conflicted);
 
-    assertThat(changed).isTrue();
+    assertThat(result.changed()).isTrue();
     verify(reports)
         .deployRedDisproved(
             "ABC-42", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "deployed to dev");

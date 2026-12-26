@@ -1,9 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
-import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.SweepFetches;
@@ -54,7 +52,11 @@ class AutoReviewPolls {
         .addKeyValue("alias", alias)
         .log();
     try {
-      executor.execute(faults.carry(() -> pollNow(taskId, round, fetches, finished)));
+      executor.execute(
+          faults.carry(
+              "auto-review sweep of " + taskId,
+              "the next tick asks again",
+              () -> pollNow(taskId, round, fetches, finished)));
       return true;
     } catch (RejectedExecutionException e) {
       // Caught NARROWLY: an exception from the sweep landing here would leave lastPolledAt
@@ -97,13 +99,6 @@ class AutoReviewPolls {
           .addKeyValue("task", taskId)
           .addKeyValue("cause", open.lastCause())
           .addKeyValue("effect", "the next tick asks again")
-          .log();
-    } catch (PortFailure e) {
-      faults.faulted(Causes.of(e));
-      log.atWarn()
-          .setMessage("auto-review sweep failed")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", e.toString())
           .log();
     } finally {
       try {

@@ -80,28 +80,28 @@ public class DeployCheckJob implements TaskJob {
   @Override
   public JobOutcome run(String taskId, TaskState task) {
     if (task.work().stopped()) {
-      reads.readStopped(taskId, task);
-      return JobOutcome.ran();
+      return reads.readStopped(taskId, task);
     }
-    landings.landed(taskId, task).ifPresent(landed -> check(taskId, task, landed));
-    return JobOutcome.ran();
+    return landings
+        .landed(taskId, task)
+        .map(landed -> check(taskId, task, landed))
+        .orElseGet(JobOutcome::ran);
   }
 
-  private void check(String taskId, TaskState task, String landed) {
+  private JobOutcome check(String taskId, TaskState task, String landed) {
     if (!asked(task, Turn.digestOf(landed))) {
-      settle(taskId, task, landed);
-      return;
+      return settle(taskId, task, landed);
     }
     if (!DeployReadCounts.bareOf(task).isEmpty()) {
-      reads.readLate(taskId, task);
-      return;
+      return reads.readLate(taskId, task);
     }
     if (Objects.requireNonNull(task.work().deployment()).undecided()) {
       reports.deployGreen(taskId, DeployReadCounts.readAt(task));
     }
+    return JobOutcome.ran();
   }
 
-  private void settle(String taskId, TaskState task, String landed) {
+  private JobOutcome settle(String taskId, TaskState task, String landed) {
     DeployPipelines.Reading reading = reads.read(taskId, task).reading();
     Generation at = DeployReadCounts.readAt(task);
     String stamp = "deployed to " + landings.deployBranches(task);
@@ -119,6 +119,7 @@ public class DeployCheckJob implements TaskJob {
       default ->
           reports.deployLine(taskId, at, stamp + " — waiting on its pipeline: " + reading.said());
     }
+    return reading.outcome();
   }
 
   private boolean relayed(String taskId, String landed) {

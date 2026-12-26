@@ -9,13 +9,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.refine.RequestProposer.OpenedRequests;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.ClassedItem;
 import dev.jagt.orchestrator.job.refine.proposal.Cluster;
 import dev.jagt.orchestrator.job.refine.proposal.Proposal;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Layout;
@@ -39,7 +39,6 @@ class RequestProposerTest {
 
   private final ProposalRequests requests = mock(ProposalRequests.class);
   private final ProposalDrafts drafts = mock(ProposalDrafts.class);
-  private final JobFaults faults = mock(JobFaults.class);
   private final FakeClock clock = new FakeClock();
   private final RefineSettings.Settings named = refineSettings().withProject("proj").build();
   private final Cluster cluster =
@@ -57,7 +56,7 @@ class RequestProposerTest {
   @BeforeEach
   void proposerOverTheLedger() {
     ledger = new ClassLedger(new JsonMapper(), new Layout(data, null));
-    proposer = new RequestProposer(drafts, requests, ledger, clock, faults);
+    proposer = new RequestProposer(drafts, requests, ledger, clock);
     when(drafts.of(any(), any()))
         .thenReturn(
             new Answer<>(
@@ -73,9 +72,9 @@ class RequestProposerTest {
     when(requests.open(eq("proj"), eq("jagt/refine-stops-ci-loop"), any()))
         .thenReturn(new Answer<>(Optional.of(REQUEST), TokenUsage.NONE));
 
-    int opened = proposer.propose(named, List.of(architecture));
+    OpenedRequests opened = proposer.propose(named, List.of(architecture));
 
-    assertThat(opened).isEqualTo(1);
+    assertThat(opened).isEqualTo(OpenedRequests.one());
     assertThat(ledger.events())
         .containsExactly(new ClassEvent("stops-ci-loop", Kind.PROPOSED, clock.millis(), REQUEST));
   }
@@ -86,11 +85,10 @@ class RequestProposerTest {
     when(requests.open(any(), any(), any()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "push refused"));
 
-    int opened = proposer.propose(named, List.of(architecture));
+    OpenedRequests opened = proposer.propose(named, List.of(architecture));
 
-    assertThat(opened).isZero();
+    assertThat(opened).isEqualTo(OpenedRequests.failed("push refused"));
     assertThat(ledger.events()).isEmpty();
-    verify(faults).faulted("push refused");
   }
 
   @Test
@@ -98,11 +96,11 @@ class RequestProposerTest {
   void recordsNothingWhereGitFailsWhileTheDraftIsPushed() {
     when(requests.open(any(), any(), any())).thenThrow(new PortFailure("git push failed"));
 
-    int opened = proposer.propose(named, List.of(architecture));
+    OpenedRequests opened = proposer.propose(named, List.of(architecture));
 
-    assertThat(opened).isZero();
+    assertThat(opened.count()).isZero();
+    assertThat(opened.failure()).contains("git push failed");
     assertThat(ledger.events()).isEmpty();
-    verify(faults).faulted(any());
   }
 
   @Test

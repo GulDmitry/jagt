@@ -32,8 +32,7 @@ public class JobFaultBook implements JobFaults {
     }
   }
 
-  @Override
-  public void faulted(String cause) {
+  private void book(String cause) {
     Booking booking = running.get();
     if (booking != null) {
       booking.book(cause);
@@ -46,7 +45,7 @@ public class JobFaultBook implements JobFaults {
       work.run();
     } catch (PortFailure failed) {
       String cause = Causes.of(failed);
-      faulted(cause);
+      book(cause);
       log.atWarn()
           .setMessage("job item failed")
           .addKeyValue("ref", subject)
@@ -65,9 +64,10 @@ public class JobFaultBook implements JobFaults {
   }
 
   @Override
-  public Runnable carry(Runnable work) {
+  public Runnable carry(String subject, String effect, Runnable work) {
     Booking booking = running.get();
-    return booking == null ? work : () -> during(booking, work);
+    Runnable isolated = () -> isolated(subject, effect, work);
+    return booking == null ? isolated : () -> during(booking, isolated);
   }
 
   /** The first handled failure of one run, and what it said of itself. */
