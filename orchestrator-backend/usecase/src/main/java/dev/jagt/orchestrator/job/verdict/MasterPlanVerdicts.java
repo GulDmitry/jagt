@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.plan.PlanApproval;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
@@ -35,24 +36,26 @@ class MasterPlanVerdicts {
   private final MasterDecisions decisions;
   private final PlanApproval approval;
 
-  boolean holds(
+  Acted holds(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     return OriginContext.as(
         ActionOrigin.MASTER,
-        () -> !decisions.settled(task, verdict.round()) && decided(taskId, task, verdict, config));
+        () ->
+            decisions.settled(task, verdict.round())
+                ? Acted.unmoved()
+                : decided(taskId, task, verdict, config));
   }
 
-  private boolean decided(
+  private Acted decided(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     if (config.mayApprovePlan(task) && !task.gate().planGate().keptForTheHuman()) {
       return go(taskId, task, verdict);
     }
-    leave(taskId, task, verdict);
-    return false;
+    return Acted.unmoved().and(leave(taskId, task, verdict));
   }
 
-  private void leave(String taskId, TaskState task, MasterVerdict verdict) {
-    decisions.returned(task, verdict.round(), List.of());
+  private Writing leave(String taskId, TaskState task, MasterVerdict verdict) {
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     log.atInfo()
         .setMessage("master leaves the plan")
         .addKeyValue("task", taskId)
@@ -60,17 +63,17 @@ class MasterPlanVerdicts {
         .addKeyValue("cause", "the plan's approval is the human's")
         .addKeyValue("effect", "the plan waits for the human")
         .log();
+    return settled;
   }
 
-  private boolean go(String taskId, TaskState task, MasterVerdict verdict) {
+  private Acted go(String taskId, TaskState task, MasterVerdict verdict) {
     TaskState standing = advised(taskId, task, verdict);
     StepRelay.Claim claim =
         claims.reporting(taskId, standing, AgentReport.PLAIN, "master: the plan holds");
     try {
       if (!approval.approve(
           taskId, "The Master read plan.md against the ticket, standing in for the human", claim)) {
-        decisions.returned(task, verdict.round(), List.of());
-        return false;
+        return Acted.unmoved().and(decisions.returned(task, verdict.round(), List.of()));
       }
     } catch (Unplaceable unplaceable) {
       return revise(taskId, task, standing, verdict, unplaceable.revision());
@@ -81,34 +84,33 @@ class MasterPlanVerdicts {
           .addKeyValue("cause", "plan not headed verdict: sound on an outside-opened task")
           .addKeyValue("effect", "the plan waits for the human")
           .log();
-      decisions.returned(task, verdict.round(), List.of());
-      return false;
+      return Acted.unmoved().and(decisions.returned(task, verdict.round(), List.of()));
     }
-    decisions.returned(task, verdict.round(), List.of());
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     log.atInfo()
         .setMessage("master approves the plan")
         .addKeyValue("task", taskId)
         .addKeyValue("alias", task.ticket().alias())
         .log();
-    return true;
+    return Acted.moved().and(settled);
   }
 
   /** jagt.yml is the human's, so a plan naming what it lacks goes back to its author. */
-  private boolean revise(
+  private Acted revise(
       String taskId, TaskState task, TaskState standing, MasterVerdict verdict, String revision) {
     StepRelay.Claim claim =
         claims.reporting(taskId, standing, AgentReport.PLAIN, "reviewer: not ready; relayed");
     if (!relay.relay(
         taskId, MasterMove.PLAN_NOT_READY.step(), revision, StepRelay.Delivery.ROUND, claim)) {
-      return false;
+      return Acted.unmoved();
     }
-    decisions.returned(task, verdict.round(), List.of());
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     log.atInfo()
         .setMessage("master returns an unplaceable plan")
         .addKeyValue("task", taskId)
         .addKeyValue("alias", task.ticket().alias())
         .log();
-    return true;
+    return Acted.moved().and(settled);
   }
 
   /**

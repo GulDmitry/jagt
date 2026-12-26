@@ -65,7 +65,7 @@ class MasterVerdictsShipChecksTest {
     state.putTask("ABC-1", shipped);
     when(ship.ship("ABC-1", shipped)).thenReturn(ShipResult.HOLDS_EVERYTHING);
 
-    boolean moved = verdicts.act("ABC-1", shipped, ready, acting);
+    boolean moved = verdicts.act("ABC-1", shipped, ready, acting).didMove();
 
     assertThat(moved).isTrue();
     verify(statusReports)

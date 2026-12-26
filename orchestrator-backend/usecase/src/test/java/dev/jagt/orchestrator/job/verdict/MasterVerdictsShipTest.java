@@ -64,7 +64,7 @@ class MasterVerdictsShipTest {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(ShipResult.SHIPPED);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting).didMove();
 
     assertThat(moved).isTrue();
     verify(ship).ship("ABC-1", reviewPending);
@@ -77,7 +77,7 @@ class MasterVerdictsShipTest {
     state.putTask("ABC-1", reviewPending);
     var kept = new ConfigFile.ArbiterConfig("act", null, null, List.of("ship"), null);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, kept);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, kept).didMove();
 
     assertThat(moved).isFalse();
     verify(ship, never()).ship(anyString(), any());
@@ -87,7 +87,7 @@ class MasterVerdictsShipTest {
   void leavesReadyRoundForTheHumanWhileTheReviewerOnlyJudges() throws Exception {
     state.putTask("ABC-1", reviewPending);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, judging);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, judging).didMove();
 
     assertThat(moved).isFalse();
     verify(ship, never()).ship(anyString(), any());
@@ -98,7 +98,7 @@ class MasterVerdictsShipTest {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(ShipResult.DRAFTS_HELD);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting).didMove();
 
     assertThat(moved).isFalse();
   }
@@ -108,7 +108,7 @@ class MasterVerdictsShipTest {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(ShipResult.HOLDS_EVERYTHING);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting).didMove();
 
     assertThat(moved).isFalse();
     verifyNoInteractions(statusReports);
@@ -122,7 +122,7 @@ class MasterVerdictsShipTest {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(cause);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting).didMove();
 
     assertThat(moved).isFalse();
     verifyNoInteractions(statusReports);

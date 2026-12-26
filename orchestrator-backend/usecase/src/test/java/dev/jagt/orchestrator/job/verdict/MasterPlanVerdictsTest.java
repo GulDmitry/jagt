@@ -81,11 +81,11 @@ class MasterPlanVerdictsTest {
         "## approve-plan\n\nmove: approve-plan\nat: APPROVED\nby: master\nApproves.\n");
     state.putTask("ABC-1", plainPlan);
 
-    boolean first = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
-    boolean second = verdicts.holds("ABC-1", state.task("ABC-1").orElseThrow(), planHolds, acting);
+    Acted first = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
+    Acted second = verdicts.holds("ABC-1", state.task("ABC-1").orElseThrow(), planHolds, acting);
 
-    assertThat(first).isFalse();
-    assertThat(second).isFalse();
+    assertThat(first.didMove()).isFalse();
+    assertThat(second.didMove()).isFalse();
     assertThat(Files.readAllLines(root.resolve("records/misses.jsonl"))).hasSize(1);
   }
 }

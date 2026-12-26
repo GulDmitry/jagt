@@ -16,8 +16,8 @@ public class MasterRuling {
   private final MasterVerdicts verdicts;
   private final MasterPlanVerdicts plans;
 
-  /** Whether the verdict moved anything. */
-  public boolean act(
+  /** Whether the verdict moved anything, and how the records it kept were written. */
+  public Acted act(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     boolean ready = verdict.kind() == ReviewKind.READY;
     if (ready && StageStatuses.holdsPlan(task.standing().status())) {

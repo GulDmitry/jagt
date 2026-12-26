@@ -68,7 +68,7 @@ class MasterAnswersDecidedTest {
             ArgumentMatchers.eq(acting)))
         .thenReturn(MasterAnswerPress.Result.PRESSED);
 
-    boolean decided =
+    Acted decided =
         answers.decided(
             "ABC-1",
             reviewPending,
@@ -77,7 +77,7 @@ class MasterAnswersDecidedTest {
             Optional.of("tree"),
             acting);
 
-    assertThat(decided).isTrue();
+    assertThat(decided.didMove()).isTrue();
     verify(sessions, never()).writeTaskContext(eq("ABC-1"), anyString());
     verify(sessions, never()).relayUnder(eq("ABC-1"), anyString());
     verify(decisions).record(eq(reviewPending), contains("pressed ship"));
@@ -95,7 +95,7 @@ class MasterAnswersDecidedTest {
             ArgumentMatchers.eq(acting)))
         .thenReturn(MasterAnswerPress.Result.WORDS);
 
-    boolean decided =
+    Acted decided =
         answers.decided(
             "ABC-1",
             reviewPending,
@@ -104,7 +104,7 @@ class MasterAnswersDecidedTest {
             Optional.of("tree"),
             acting);
 
-    assertThat(decided).isTrue();
+    assertThat(decided.didMove()).isTrue();
     verify(sessions).writeTaskContext(eq("ABC-1"), contains("ship it"));
   }
 
@@ -119,7 +119,7 @@ class MasterAnswersDecidedTest {
             ArgumentMatchers.eq(acting)))
         .thenReturn(MasterAnswerPress.Result.REFUSED);
 
-    boolean decided =
+    Acted decided =
         answers.decided(
             "ABC-1",
             reviewPending,
@@ -128,7 +128,7 @@ class MasterAnswersDecidedTest {
             Optional.of("tree"),
             acting);
 
-    assertThat(decided).isFalse();
+    assertThat(decided.didMove()).isFalse();
     verify(sessions, never()).writeTaskContext(eq("ABC-1"), anyString());
   }
 

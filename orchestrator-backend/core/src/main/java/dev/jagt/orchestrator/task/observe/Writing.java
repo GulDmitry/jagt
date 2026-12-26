@@ -6,6 +6,12 @@ package dev.jagt.orchestrator.task.observe;
  */
 public sealed interface Writing {
 
+  /** The worse of two writes in a run: a failed one, else a gone one, else a landed one. */
+  default Writing and(Writing next) {
+    boolean nextFailed = next instanceof Unwritten;
+    return this instanceof Written || (this instanceof Gone && nextFailed) ? next : this;
+  }
+
   record Written() implements Writing {}
 
   record Unwritten(String cause) implements Writing {}

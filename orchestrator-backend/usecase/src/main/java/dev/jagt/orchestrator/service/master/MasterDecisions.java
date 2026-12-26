@@ -57,14 +57,10 @@ public class MasterDecisions {
     return DecisionRounds.seen(DecisionRounds.earlier(DecisionRounds.read(task), round), findings);
   }
 
-  /**
-   * Records the round; a round acted on again is counted once. Answers what {@link #repeated} does.
-   */
-  public synchronized Set<FindingIdentity> returned(
-      TaskState task, long round, List<RoleFinding> findings) {
+  /** Records the round; a round acted on again is counted once. */
+  public synchronized Writing returned(TaskState task, long round, List<RoleFinding> findings) {
     SettledRounds before = DecisionRounds.read(task);
     List<SettledRound> earlier = DecisionRounds.earlier(before, round);
-    Set<FindingIdentity> repeated = DecisionRounds.seen(earlier, findings);
     List<SettledRound> now =
         DecisionRounds.last(
             Stream.concat(
@@ -77,8 +73,7 @@ public class MasterDecisions {
                                 .map(RoleFinding::identity)
                                 .toList())))
                 .toList());
-    DecisionRounds.write(task, before.withRounds(now));
-    return repeated;
+    return DecisionRounds.write(task, before.withRounds(now));
   }
 
   /** Whether {@link #returned} recorded this round: a verdict acted on is not pressed again. */
@@ -86,18 +81,19 @@ public class MasterDecisions {
     return DecisionRounds.read(task).rounds().stream().anyMatch(then -> then.round() == round);
   }
 
-  public synchronized void answered(TaskState task) {
-    changes
+  public synchronized Writing answered(TaskState task) {
+    return changes
         .state(task)
-        .ifPresent(tree -> {
+        .map(tree -> {
           SettledRounds before = DecisionRounds.read(task);
-          DecisionRounds.write(
+          return DecisionRounds.write(
               task,
               before.withAnswers(
                   DecisionRounds.last(
                       Stream.concat(before.answers().stream(), Stream.of(asked(tree, task)))
                           .toList())));
-        });
+        })
+        .orElseGet(Writing.Written::new);
   }
 
   /**
@@ -126,21 +122,20 @@ public class MasterDecisions {
     return question < 0 ? answer : answer.substring(0, question);
   }
 
-  /** The arbiter re-reads a standing verdict every tick; only a new cause answers true. */
-  public synchronized boolean notDue(TaskState task, String cause) {
+  /** The arbiter re-reads a standing verdict every tick; only a new cause answers its write. */
+  public synchronized Optional<Writing> notDue(TaskState task, String cause) {
     SettledRounds before = DecisionRounds.read(task);
     if (before.notDue().equals(cause)) {
-      return false;
+      return Optional.empty();
     }
-    DecisionRounds.write(task, before.withNotDue(cause));
-    return true;
+    return Optional.of(DecisionRounds.write(task, before.withNotDue(cause)));
   }
 
-  public synchronized void shipped(TaskState task) {
+  public synchronized Writing shipped(TaskState task) {
     SettledRounds before = DecisionRounds.read(task);
-    if (!before.notDue().isEmpty()) {
-      DecisionRounds.write(task, before.withNotDue(""));
-    }
+    return before.notDue().isEmpty()
+        ? new Writing.Written()
+        : DecisionRounds.write(task, before.withNotDue(""));
   }
 
   public Writing record(TaskState task, String decided) {

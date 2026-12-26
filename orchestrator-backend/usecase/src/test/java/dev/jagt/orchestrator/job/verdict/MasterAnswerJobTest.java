@@ -45,6 +45,8 @@ class MasterAnswerJobTest {
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
     job = masterAnswerJob().build(state, panel, answers);
+    when(answers.decided(anyString(), any(), anyString(), any(), any(), any()))
+        .thenReturn(Acted.moved());
   }
 
   @Test

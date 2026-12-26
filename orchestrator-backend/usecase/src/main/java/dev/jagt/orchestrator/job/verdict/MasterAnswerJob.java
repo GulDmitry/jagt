@@ -64,11 +64,11 @@ public class MasterAnswerJob implements BackgroundJob {
       return JobOutcome.skipped("the Master does not answer");
     }
     Arbiter.Profile profile = config.profile();
-    stateService.tasks().entrySet().stream()
+    return stateService.tasks().entrySet().stream()
         .filter(entry -> answers(entry.getValue(), profile, config))
         .findFirst()
-        .ifPresent(entry -> answer(entry.getKey(), entry.getValue(), config));
-    return JobOutcome.ran();
+        .map(entry -> answer(entry.getKey(), entry.getValue(), config))
+        .orElseGet(JobOutcome::ran);
   }
 
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
@@ -102,7 +102,7 @@ public class MasterAnswerJob implements BackgroundJob {
     return Optional.empty();
   }
 
-  private void answer(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  private JobOutcome answer(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
     Optional<String> humans = humans(task, config);
     if (humans.isPresent()) {
       log.atInfo()
@@ -112,7 +112,7 @@ public class MasterAnswerJob implements BackgroundJob {
           .addKeyValue("effect", "no answer is written here")
           .log();
       asker.unanswered(taskId);
-      return;
+      return JobOutcome.ran();
     }
     int given = answers.answersOverThisTree(task);
     if (given >= MasterDecisions.RUNAWAY) {
@@ -124,7 +124,7 @@ public class MasterAnswerJob implements BackgroundJob {
           .addKeyValue("effect", "the question waits for the human")
           .log();
       asker.unanswered(taskId);
-      return;
+      return JobOutcome.ran();
     }
     // Answers nothing acted on change the approach, in the same session.
     boolean stuck = given >= MasterDecisions.ANSWERS_PER_TREE;
@@ -135,6 +135,6 @@ public class MasterAnswerJob implements BackgroundJob {
         .log();
     String question = Objects.requireNonNull(task.standing().message());
     Optional<String> read = answers.standing(task);
-    asker.ask(new MasterAsker.Ask(taskId, task, question, config, stuck, read));
+    return asker.ask(new MasterAsker.Ask(taskId, task, question, config, stuck, read));
   }
 }

@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
-import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,21 +37,6 @@ public class PanelReview {
         yielded
             ? "the " + role.unless() + " role reads it"
             : "no changed path matches " + String.join(", ", role.applies()));
-  }
-
-  private static String roundFor(
-      String shared,
-      String scope,
-      String taskId,
-      TaskState task,
-      QuotedRound read,
-      PanelRole role) {
-    QuotedRound own = RoleDiffs.scoped(read, role);
-    return shared
-        + "\n\n"
-        + scope
-        + MasterPrompts.quote(taskId, task, own)
-        + (own.equals(read) ? "" : RoleDiffs.SCOPED);
   }
 
   /**
@@ -98,19 +82,8 @@ public class PanelReview {
     if (read.isEmpty()) {
       roles.forEach(_ -> judgements.add(Judgement.failed(HUMAN_UNREAD)));
     } else {
-      // Rules and format after the quote was tried 2026-10-18: same verdicts, $2.05 against $2.02
-      // on the master eval.
       List<RoundReviewer.Round> rounds =
-          roles.stream()
-              .map(role ->
-                  new RoundReviewer.Round(
-                      roundFor(shared, scope, taskId, task, read.get(), role),
-                      MasterPrompts.prompt(role),
-                      RoundSources.worktrees(task),
-                      role.modelOr(config.modelOrInherited()),
-                      RoundReviewer.Round.Reader.DECIDER,
-                      AssistantCallKind.MASTER_REVIEW))
-              .toList();
+          PanelRounds.of(shared, scope, taskId, task, read.get(), roles, config.modelOrInherited());
       try {
         judgements.addAll(RoleReads.ask(reviews, taskId, rounds));
       } catch (InterruptedException _) {
@@ -121,19 +94,18 @@ public class PanelReview {
     List<RoleRead> reads = MasterVerdictFile.reads(roles, judgements);
     boolean allRead = judgements.stream().allMatch(judgement -> judgement.failure().isBlank());
     StoredReview review = StoredReview.of(task, allRead ? diffRead.orElse("") : "", inputs, reads);
-    if (allRead) {
-      sources.reviewed().reviewed(task, heads);
-    }
-    return stored.write(
-        taskId,
-        task,
-        review,
-        MasterVerdictFile.of(
+    Writing reviewed = allRead ? sources.reviewed().reviewed(task, heads) : new Writing.Written();
+    return reviewed.and(
+        stored.write(
             taskId,
-            reads,
-            named.stream()
-                .filter(role -> !roles.contains(role))
-                .map(role -> skipped(role, yields.yields(role.unless(), task)))
-                .toList()));
+            task,
+            review,
+            MasterVerdictFile.of(
+                taskId,
+                reads,
+                named.stream()
+                    .filter(role -> !roles.contains(role))
+                    .map(role -> skipped(role, yields.yields(role.unless(), task)))
+                    .toList())));
   }
 }

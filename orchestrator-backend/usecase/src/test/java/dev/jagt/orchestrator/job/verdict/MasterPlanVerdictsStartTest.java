@@ -92,9 +92,9 @@ class MasterPlanVerdictsStartTest {
   void startsNothingOnPlanTheSessionWasAlreadyToldHolds() throws Exception {
     state.putTask("ABC-1", plainPlan);
 
-    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, actingNoKeepList);
+    Acted moved = verdicts.holds("ABC-1", plainPlan, planHolds, actingNoKeepList);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.PLAN_PENDING);
   }
@@ -104,9 +104,9 @@ class MasterPlanVerdictsStartTest {
     Files.delete(root.resolve("roles/master/cases.md.dist"));
     state.putTask("ABC-1", plainPlan);
 
-    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
+    Acted moved = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.PLAN_PENDING);
   }
@@ -115,7 +115,7 @@ class MasterPlanVerdictsStartTest {
   void movesNothingOfPlanThatIsGoneFromTheState() throws Exception {
     TaskState task = aliasedTask("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
 
-    boolean moved =
+    Acted moved =
         verdicts.holds(
             "ABC-1",
             task,
@@ -131,6 +131,6 @@ class MasterPlanVerdictsStartTest {
                 ""),
             actingNoKeepList);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
   }
 }

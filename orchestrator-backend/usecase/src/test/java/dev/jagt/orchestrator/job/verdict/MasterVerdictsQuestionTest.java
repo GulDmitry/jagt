@@ -55,7 +55,7 @@ class MasterVerdictsQuestionTest {
   void putsTheReviewersQuestionToTheHumanThroughTheSessionThatWaitsOnTheAnswer() throws Exception {
     state.putTask("ABC-1", reviewPending);
 
-    boolean moved =
+    Acted moved =
         verdicts.act(
             "ABC-1",
             reviewPending,
@@ -68,7 +68,7 @@ class MasterVerdictsQuestionTest {
                 ""),
             acting);
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.IN_PROGRESS, taskState -> taskState.standing().status())
         .returns(AgentReport.QUESTION, taskState -> taskState.standing().report())
@@ -91,7 +91,7 @@ class MasterVerdictsQuestionTest {
                 StepRelay.Delivery.CONTEXT,
                 SessionStanding.of(reviewPending)));
 
-    boolean moved =
+    Acted moved =
         verdicts.act(
             "ABC-1",
             state.task("ABC-1").orElseThrow(),
@@ -104,7 +104,7 @@ class MasterVerdictsQuestionTest {
                 ""),
             acting);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEW_PENDING);
   }

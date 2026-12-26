@@ -1,15 +1,18 @@
 package dev.jagt.orchestrator.job.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.verdict.Acted;
 import dev.jagt.orchestrator.job.verdict.MasterRuling;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,6 +35,8 @@ class JobsTellOnceProperties {
   @BeforeTry
   void sweepsAnswerTheKindTheScriptSet() {
     when(sweeps.sweep(anyString())).thenAnswer(_ -> new SweepResult(sweepKind.kind(), ""));
+    when(ruling.act(anyString(), any(), any(), any()))
+        .thenReturn(new Acted(false, new Writing.Written()));
   }
 
   @Example

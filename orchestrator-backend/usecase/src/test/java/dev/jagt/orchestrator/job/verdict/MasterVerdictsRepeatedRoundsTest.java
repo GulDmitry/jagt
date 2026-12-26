@@ -115,7 +115,9 @@ class MasterVerdictsRepeatedRoundsTest {
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 3));
 
     boolean moved =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting);
+        verdicts
+            .act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting)
+            .didMove();
 
     assertThat(moved).isFalse();
     assertThat(state.task("ABC-1").orElseThrow())
@@ -173,7 +175,9 @@ class MasterVerdictsRepeatedRoundsTest {
                 .withStanding(s -> s.withLastChangeWhy(fourth)));
 
     boolean actual =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting);
+        verdicts
+            .act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting)
+            .didMove();
 
     assertThat(actual).isEqualTo(moved);
     assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isEqualTo(stopped);

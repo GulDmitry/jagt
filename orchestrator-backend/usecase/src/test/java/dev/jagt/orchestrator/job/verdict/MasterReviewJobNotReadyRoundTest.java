@@ -64,6 +64,8 @@ class MasterReviewJobNotReadyRoundTest {
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
     TaskState written = state.task("ABC-1").orElseThrow();
+    when(verdicts.act(eq("ABC-1"), eq(written), any(MasterVerdict.class), eq(master)))
+        .thenReturn(Acted.moved());
 
     job.run();
 

@@ -57,8 +57,9 @@ class MasterAnswerJobUnusableAnswerTest {
             "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship"))))
         .thenReturn(ship);
     when(answers.decided(eq("ABC-1"), any(), anyString(), eq(deploy), any(), any()))
-        .thenReturn(false);
-    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any())).thenReturn(true);
+        .thenReturn(Acted.unmoved());
+    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any()))
+        .thenReturn(Acted.moved());
     when(answers.notAllowed(asking, deploy, arbiter)).thenReturn(Optional.of(List.of("ship")));
 
     job.run();
@@ -77,7 +78,8 @@ class MasterAnswerJobUnusableAnswerTest {
     when(panel.answerAgain(
             "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship"))))
         .thenReturn(deploy);
-    when(answers.decided(anyString(), any(), anyString(), any(), any(), any())).thenReturn(false);
+    when(answers.decided(anyString(), any(), anyString(), any(), any(), any()))
+        .thenReturn(Acted.unmoved());
     when(answers.notAllowed(any(), any(), any())).thenReturn(Optional.of(List.of("ship")));
 
     job.run();
@@ -98,7 +100,8 @@ class MasterAnswerJobUnusableAnswerTest {
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelDecision("keep v2", "", Press.NONE));
-    when(answers.decided(anyString(), any(), anyString(), any(), any(), any())).thenReturn(false);
+    when(answers.decided(anyString(), any(), anyString(), any(), any(), any()))
+        .thenReturn(Acted.unmoved());
     job.run();
     job.run();
 
