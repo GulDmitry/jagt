@@ -10,18 +10,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig.Screen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TicketScreen.Kind;
 import dev.jagt.orchestrator.task.ticket.TicketScreen.Refusal;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -60,9 +59,7 @@ class IntakeScreenTest {
                         .withScreen(new Screen(List.of(pattern), List.of(allowed)))
                         .build()));
     when(assistants.tracker().readTicketText("ABC-42"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy(text, "", List.of(attachment))), TokenUsage.NONE));
+        .thenReturn(Billed.read(new TicketCopy(text, "", List.of(attachment)), TokenUsage.NONE));
 
     boolean held = screen.holdsBack(item);
 
@@ -81,9 +78,8 @@ class IntakeScreenTest {
                         .build()));
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("Widget layout is off", "", List.of("png"))),
-                TokenUsage.NONE));
+            Billed.read(
+                new TicketCopy("Widget layout is off", "", List.of("png")), TokenUsage.NONE));
 
     boolean held = screen.holdsBack(item);
 
@@ -98,7 +94,7 @@ class IntakeScreenTest {
             ConfigFile.defaults()
                 .withTracker(
                     trackerConfig().withScreen(new Screen(List.of("iban"), List.of())).build()));
-    when(assistants.tracker().readTicketText("ABC-42")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicketText("ABC-42")).thenReturn(Billed.unreadable());
 
     boolean held = screen.holdsBack(item);
 

@@ -3,12 +3,14 @@ package dev.jagt.orchestrator.adapter.assistant;
 import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.DATA_RULE;
 import static dev.jagt.orchestrator.service.assistant.prompt.ReadRules.FAILURE;
 
+import dev.jagt.orchestrator.adapter.tracker.TrackerReads;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.TicketSearch;
 import dev.jagt.orchestrator.protocol.read.TicketText;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -63,9 +65,9 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<TicketCopy> readTicketText(String ticketRef) {
+  public Billed<TicketCopy> readTicketText(String ticketRef) {
     if (ticketRef == null || ticketRef.isBlank()) {
-      return Answer.unavailable();
+      return Billed.unreadable();
     }
     String prompt =
         "<role>You copy one work item out of whichever tracker holds it.</role>\n"
@@ -84,21 +86,16 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
-    Answer<TicketCopy> read =
+    return TrackerReads.copied(
         claude
             .read(prompt, TicketText.SCHEMA.json(), ticketRef, AssistantCallKind.TICKET_TEXT)
-            .map(HeadlessClaudeTrackerAssistant::copy);
-    return new Answer<>(
-        read.facts().filter(copy -> !copy.text().isEmpty()),
-        read.usage(),
-        read.failure(),
-        read.refused());
+            .map(HeadlessClaudeTrackerAssistant::copy));
   }
 
   @Override
-  public Answer<List<String>> findCandidates(String query) {
+  public Billed<List<String>> findCandidates(String query) {
     if (query == null || query.isBlank()) {
-      return Answer.unavailable();
+      return Billed.unreadable();
     }
     String prompt =
         "<role>You list work items from whichever tracker holds them.</role>\n"
@@ -112,9 +109,10 @@ public class HeadlessClaudeTrackerAssistant implements TrackerAssistant {
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
-    return claude
-        .read(prompt, TicketSearch.SCHEMA.json(), query, AssistantCallKind.INTAKE)
-        .map(HeadlessClaudeTrackerAssistant::keys);
+    return TrackerReads.billed(
+        claude
+            .read(prompt, TicketSearch.SCHEMA.json(), query, AssistantCallKind.INTAKE)
+            .map(HeadlessClaudeTrackerAssistant::keys));
   }
 
   @Override

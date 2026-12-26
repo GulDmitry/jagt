@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -52,24 +53,23 @@ public class FileTrackerAssistant implements TrackerAssistant {
   }
 
   @Override
-  public Answer<TicketCopy> readTicketText(String ticketRef) {
+  public Billed<TicketCopy> readTicketText(String ticketRef) {
     if (!isKey(ticketRef)) {
       return elsewhere.readTicketText(ticketRef);
     }
     return items(file())
         .map(items ->
             MarkdownItems.find(items, ticketRef)
-                .map(item -> new Answer<>(Optional.of(copy(item)), TokenUsage.NONE))
+                .map(item -> Billed.read(copy(item), TokenUsage.NONE))
                 .orElseGet(() -> elsewhere.readTicketText(ticketRef)))
-        .orElseGet(Answer::unavailable);
+        .orElseGet(Billed::unreadable);
   }
 
   @Override
-  public Answer<List<String>> findCandidates(String query) {
+  public Billed<List<String>> findCandidates(String query) {
     return items(file())
-        .map(items ->
-            new Answer<>(Optional.of(items.stream().map(Item::key).toList()), TokenUsage.NONE))
-        .orElseGet(Answer::unavailable);
+        .map(items -> Billed.read(items.stream().map(Item::key).toList(), TokenUsage.NONE))
+        .orElseGet(Billed::unreadable);
   }
 
   @Override

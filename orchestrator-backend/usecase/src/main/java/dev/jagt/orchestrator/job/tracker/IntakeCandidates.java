@@ -9,6 +9,8 @@ import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
@@ -47,8 +49,11 @@ public class IntakeCandidates {
    * Empty where nobody got to ask; an empty list means the tracker answered and nothing is waiting.
    */
   public Optional<List<Ready>> waiting(Set<String> held) {
-    Answer<List<String>> found = assistants.tracker().findCandidates(workflow.candidateQuery());
-    settle(found);
+    Billed<List<String>> found = assistants.tracker().findCandidates(workflow.candidateQuery());
+    settle(
+        found.facts().isPresent(),
+        found.reading() instanceof Reading.Refused<List<String>>,
+        found.failure());
     if (found.facts().isEmpty()) {
       log.atWarn()
           .setMessage("intake search unreadable")
@@ -83,7 +88,7 @@ public class IntakeCandidates {
 
   private Optional<Ready> eligible(String key) {
     Answer<TicketFacts> read = tickets.read(key);
-    settle(read);
+    settle(read.facts().isPresent(), CredentialRejection.in(read.failure()), read.failure());
     Optional<TicketFacts> facts = read.facts().filter(TicketFacts::usable);
     if (facts.isEmpty()) {
       log.atWarn()
@@ -112,16 +117,16 @@ public class IntakeCandidates {
         : Optional.empty();
   }
 
-  private void settle(Answer<?> answer) {
-    if (answer.facts().isPresent()) {
+  private void settle(boolean read, boolean refused, String failure) {
+    if (read) {
       reach.reached(DRIVER, workflow.id());
-    } else if (CredentialRejection.in(answer.failure())) {
+    } else if (refused) {
       reach.lost(
           new ReachLost(
                   DRIVER,
                   workflow.id(),
                   List.of(),
-                  Objects.requireNonNullElse(OneLine.clipped(answer.failure()), ""))
+                  Objects.requireNonNullElse(OneLine.clipped(failure), ""))
               .withNeed(ReachNeed.OPTIONAL));
     }
   }

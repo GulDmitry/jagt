@@ -11,6 +11,9 @@ import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -19,7 +22,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -133,7 +135,7 @@ class FileTrackerAssistantTest {
     @Test
     void asksTheDelegateForTheTextOfKeyTheFileDoesNotHold() throws IOException {
       when(elsewhere.readTicketText("QQQ-1"))
-          .thenReturn(new Answer<>(Optional.of(new TicketCopy("elsewhere", "")), TokenUsage.NONE));
+          .thenReturn(Billed.read(new TicketCopy("elsewhere", ""), TokenUsage.NONE));
 
       assistant.readTicketText("QQQ-1");
 
@@ -183,9 +185,11 @@ class FileTrackerAssistantTest {
                   .withTracker(
                       TrackerConfig.defaults().withFile(dir.resolve("nothing.md").toString())));
 
-      assertThat(assistant.findCandidates("").facts()).isEmpty();
+      Reading<?> unreadable = new Reading.Unreadable<>(Observation.Cause.FAILED);
+
+      assertThat(assistant.findCandidates("").reading()).isEqualTo(unreadable);
       assertThat(assistant.readTicket("ABC-42").facts()).isEmpty();
-      assertThat(assistant.readTicketText("ABC-42").facts()).isEmpty();
+      assertThat(assistant.readTicketText("ABC-42").reading()).isEqualTo(unreadable);
     }
 
     @Test

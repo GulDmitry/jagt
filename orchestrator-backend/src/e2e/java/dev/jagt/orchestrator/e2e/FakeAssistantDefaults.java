@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.observe.Billed;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -23,8 +24,8 @@ final class FakeAssistantDefaults implements BeforeEachCallback {
     when(assistants.codeHost().readReview(any())).thenReturn(Answer.unavailable());
     when(assistants.codeHost().readMergeRequest(any())).thenReturn(Answer.unavailable());
     when(assistants.tracker().readTicket(any(), any())).thenReturn(Answer.unavailable());
-    when(assistants.tracker().readTicketText(any())).thenReturn(Answer.unavailable());
-    when(assistants.tracker().findCandidates(any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicketText(any())).thenReturn(Billed.unreadable());
+    when(assistants.tracker().findCandidates(any())).thenReturn(Billed.unreadable());
     when(assistants.routing().routeProject(any(), any())).thenReturn(Answer.unavailable());
     when(assistants.routing().staleRule(any(), any(), any())).thenReturn(Answer.unavailable());
     when(assistants.routing().sameRules(any(), any())).thenReturn(Answer.unavailable());

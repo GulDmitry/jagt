@@ -7,12 +7,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,7 +28,7 @@ class TicketTextsTest {
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
     TokenUsage spent = TokenUsage.ofCall(9_000, 0, 80, 0.02);
     when(assistants.tracker().readTicketText("ABC-42"))
-        .thenReturn(new Answer<>(Optional.of(new TicketCopy("Widget layout is off", "")), spent));
+        .thenReturn(Billed.read(new TicketCopy("Widget layout is off", ""), spent));
 
     texts.read("ABC-42", "ABC-42", 1_000L);
 
@@ -50,7 +49,7 @@ class TicketTextsTest {
   void saysWhetherFailedReadWasMadeAtOrAfterMoment() {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
-    when(assistants.tracker().readTicketText("ABC-42")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicketText("ABC-42")).thenReturn(Billed.unreadable());
 
     texts.read("ABC-42", "ABC-42", 1_000L);
 
@@ -62,8 +61,7 @@ class TicketTextsTest {
   void keepsReadTextAfterRestartInsideStint() {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
     when(assistants.tracker().readTicketText("ABC-42"))
-        .thenReturn(
-            new Answer<>(Optional.of(new TicketCopy("Widget layout is off", "")), TokenUsage.NONE));
+        .thenReturn(Billed.read(new TicketCopy("Widget layout is off", ""), TokenUsage.NONE));
     new TicketTexts(assistants, usage, kept).read("ABC-42", "ABC-42", 1_000L);
 
     TicketTexts restarted =
@@ -80,13 +78,11 @@ class TicketTextsTest {
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("Widget layout is off", "c1,c2,2026-12-01")),
-                TokenUsage.NONE))
+            Billed.read(
+                new TicketCopy("Widget layout is off", "c1,c2,2026-12-01"), TokenUsage.NONE))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("The widget layout is wrong", "c1,c2,2026-12-01")),
-                TokenUsage.NONE));
+            Billed.read(
+                new TicketCopy("The widget layout is wrong", "c1,c2,2026-12-01"), TokenUsage.NONE));
     texts.read("ABC-42", "ABC-42", 1_000L);
 
     texts.read("ABC-42", "ABC-42", 2_000L);
@@ -101,13 +97,10 @@ class TicketTextsTest {
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
     when(assistants.tracker().readTicketText("ABC-42"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("Widget layout is off", "c1,2026-12-01")),
-                TokenUsage.NONE))
+            Billed.read(new TicketCopy("Widget layout is off", "c1,2026-12-01"), TokenUsage.NONE))
         .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("Only the header is off", "c1,c2,2026-12-01")),
-                TokenUsage.NONE));
+            Billed.read(
+                new TicketCopy("Only the header is off", "c1,c2,2026-12-01"), TokenUsage.NONE));
     texts.read("ABC-42", "ABC-42", 1_000L);
 
     texts.read("ABC-42", "ABC-42", 2_000L);
@@ -120,11 +113,8 @@ class TicketTextsTest {
     KeptTicketTexts kept = new KeptTicketTexts(orchestratorPaths().withRoot(root).build());
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
     when(assistants.tracker().readTicketText("ABC-42"))
-        .thenReturn(
-            new Answer<>(Optional.of(new TicketCopy("Widget layout is off", "")), TokenUsage.NONE))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(new TicketCopy("Only the header is off", "")), TokenUsage.NONE));
+        .thenReturn(Billed.read(new TicketCopy("Widget layout is off", ""), TokenUsage.NONE))
+        .thenReturn(Billed.read(new TicketCopy("Only the header is off", ""), TokenUsage.NONE));
     texts.read("ABC-42", "ABC-42", 1_000L);
 
     texts.read("ABC-42", "ABC-42", 2_000L);
@@ -138,8 +128,7 @@ class TicketTextsTest {
     java.nio.file.Files.writeString(root.resolve("tasks"), "in the way");
     TicketTexts texts = new TicketTexts(assistants, usage, kept);
     when(assistants.tracker().readTicketText("ABC-42"))
-        .thenReturn(
-            new Answer<>(Optional.of(new TicketCopy("Widget layout is off", "")), TokenUsage.NONE));
+        .thenReturn(Billed.read(new TicketCopy("Widget layout is off", ""), TokenUsage.NONE));
 
     texts.read("ABC-42", "ABC-42", 1_000L);
 

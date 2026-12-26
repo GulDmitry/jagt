@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.assistant;
 
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
@@ -25,14 +26,14 @@ public interface TrackerAssistant {
    * The item's summary, description, acceptance criteria and comments, verbatim, with the tracker's
    * own marks of its last change.
    */
-  Answer<TicketCopy> readTicketText(String ticketRef);
+  Billed<TicketCopy> readTicketText(String ticketRef);
 
   /**
    * Lists the keys of the work items matching {@code query}, phrased by the tracker's own workflow.
-   * An empty LIST means the tracker answered and nothing matched; an empty {@code Optional} means
-   * nobody got to ask.
+   * An empty LIST means the tracker answered and nothing matched; an unreadable answer means nobody
+   * got to ask.
    */
-  Answer<List<String>> findCandidates(String query);
+  Billed<List<String>> findCandidates(String query);
 
   /**
    * Applies {@code write} to the item through the tracker's own tools. Facts {@code true} mean it
