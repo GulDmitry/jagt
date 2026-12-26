@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 public final class SilentCatchFitness implements Fitness {
 
   private static final Pattern CATCH = Pattern.compile("\\bcatch \\(");
-  private static final Pattern REPORTS = Pattern.compile("\\blog\\.|\\bthrow\\b");
+  private static final Pattern REPORTS =
+      Pattern.compile("\\blog\\.|\\bthrow\\b|\\bJobOutcome\\.faulted\\(");
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {

@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.checker;
 
 import dev.jagt.orchestrator.job.checker.workspace.CheckerWorkspace;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
@@ -24,7 +23,6 @@ public class CheckerReads {
   private final TaskTurns turns;
   private final CheckerFlows flows;
   private final CheckerWorkspace workspace;
-  private final JobFaults faults;
 
   public Answer<AcceptanceVerdict> check(
       String taskId, String step, String digest, CheckerReader.Run run) {
@@ -41,7 +39,7 @@ public class CheckerReads {
       if (answer.facts().isPresent()) {
         workspace.offer(taskId);
       }
-      return reported(answer);
+      return answer;
     } finally {
       turns.closed(taskId, run.role(), step, digest);
     }
@@ -51,16 +49,9 @@ public class CheckerReads {
       String taskId, String step, String digest, CheckerReader.Run run) {
     turns.opened(taskId, step, digest, TaskStatus.DEPLOYED);
     try {
-      return reported(reader.reconsider(run));
+      return reader.reconsider(run);
     } finally {
       turns.closed(taskId, run.role(), step, digest);
     }
-  }
-
-  private <T> Answer<T> reported(Answer<T> answer) {
-    if (answer.facts().isEmpty() && !answer.failure().isBlank()) {
-      faults.faulted(answer.failure());
-    }
-    return answer;
   }
 }

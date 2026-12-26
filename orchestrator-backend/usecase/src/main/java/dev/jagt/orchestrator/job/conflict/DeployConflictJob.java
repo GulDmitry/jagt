@@ -73,7 +73,7 @@ public class DeployConflictJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     boolean hostDue = hostDue(taskId);
     TaskState seen = task;
     for (ConflictEnding ending : ConflictEnding.of(task)) {
@@ -81,11 +81,12 @@ public class DeployConflictJob implements TaskJob {
       if (due && readOf(ending).read(taskId, seen)) {
         Optional<TaskState> now = stillConflicted(taskId);
         if (now.isEmpty()) {
-          return;
+          return JobOutcome.ran();
         }
         seen = now.get();
       }
     }
+    return JobOutcome.ran();
   }
 
   private Optional<TaskState> stillConflicted(String taskId) {

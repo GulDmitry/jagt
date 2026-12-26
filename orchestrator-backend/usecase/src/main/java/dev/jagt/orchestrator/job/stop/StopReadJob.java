@@ -2,14 +2,13 @@ package dev.jagt.orchestrator.job.stop;
 
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,12 +16,10 @@ import org.springframework.stereotype.Service;
  * is well.
  */
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class StopReadJob implements TaskJob {
 
   private final StopReads reads;
-  private final JobFaults faults;
 
   @Override
   public String id() {
@@ -51,21 +48,12 @@ public class StopReadJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
-    probe(taskId);
-  }
-
-  private void probe(String taskId) {
+  public JobOutcome run(String taskId, TaskState task) {
     try {
       reads.probe(taskId);
+      return JobOutcome.ran();
     } catch (PortFailure e) {
-      faults.faulted(Causes.of(e));
-      log.atWarn()
-          .setMessage("stop read failed")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", Causes.of(e))
-          .addKeyValue("effect", "read again in 5 minutes")
-          .log();
+      return JobOutcome.faulted(Causes.of(e));
     }
   }
 }

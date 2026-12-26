@@ -62,8 +62,7 @@ final class JobWiringModel {
             .build(state, base.config(), sweeps, Runnable::run, clock, new FakeJobFaults()),
         yourMoveJob().build(state, notifications, git.changes(), base.config(), clock),
         pointWatch().withRoot(root).build(state, notifications, base.config()),
-        new RestartAskJob(
-            sessions.activity(), new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
+        new RestartAskJob(sessions.activity(), new FakeAgentPresence(), relay, alive),
         alive,
         master,
         new ConflictWatchModel(

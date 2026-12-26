@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.config.source.ConfigSource;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -39,7 +40,7 @@ class ProjectClonesJobTest {
   private final ReachLedger reach = new ReachLedger();
   private final FakeJobFaults faults = new FakeJobFaults();
   private final ProjectClonesJob job =
-      new ProjectClonesJob(config, new ProjectCloner(runner, faults), reach, faults);
+      new ProjectClonesJob(config, new ProjectCloner(runner), reach, faults);
   private Path origin;
 
   @BeforeEach
@@ -65,11 +66,11 @@ class ProjectClonesJobTest {
         clonedProject().withUrl(origin.toString()).withPath(folder.toString()).build();
     when(config.load()).thenReturn(ConfigFile.defaults().withProjects(Map.of("api", api)));
 
-    job.run();
+    JobOutcome outcome = job.run();
 
     assertThat(folder.resolve("f.txt")).hasContent("base");
     assertThat(reach.standing()).isEmpty();
-    assertThat(faults.causes()).isEmpty();
+    assertThat(outcome).isEqualTo(JobOutcome.ran());
   }
 
   @Test
@@ -99,7 +100,7 @@ class ProjectClonesJobTest {
     both.put("good", clonedProject().withUrl(origin.toString()).withPath(good.toString()).build());
     when(config.load()).thenReturn(ConfigFile.defaults().withProjects(both));
 
-    job.run();
+    JobOutcome outcome = job.run();
 
     assertThat(reach.standing())
         .singleElement()
@@ -109,7 +110,7 @@ class ProjectClonesJobTest {
         });
     assertThat(bad).doesNotExist();
     assertThat(good.resolve("f.txt")).exists();
-    assertThat(faults.causes()).containsExactly(reach.standing().getFirst().said());
+    assertThat(outcome).isEqualTo(JobOutcome.faulted(reach.standing().getFirst().said()));
   }
 
   @Test
@@ -149,7 +150,7 @@ class ProjectClonesJobTest {
   void reportsCloningWhileOneProjectIsClonedAndNotBeforeNorAfter() {
     Processes processes = mock(Processes.class);
     ProjectClonesJob watched =
-        new ProjectClonesJob(config, new ProjectCloner(processes, faults), reach, faults);
+        new ProjectClonesJob(config, new ProjectCloner(processes), reach, faults);
     AtomicBoolean duringTheClone = new AtomicBoolean();
     when(processes.run(any(), any(), anyMap(), anyList()))
         .thenAnswer(_ -> {
@@ -175,7 +176,7 @@ class ProjectClonesJobTest {
   void reportsNotCloningWhereNoProjectIsMissing() throws Exception {
     Processes processes = mock(Processes.class);
     ProjectClonesJob watched =
-        new ProjectClonesJob(config, new ProjectCloner(processes, faults), reach, faults);
+        new ProjectClonesJob(config, new ProjectCloner(processes), reach, faults);
     AtomicBoolean duringTheRun = new AtomicBoolean(true);
     when(config.load())
         .thenAnswer(_ -> {

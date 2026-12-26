@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -66,7 +67,7 @@ class RestartAskJobTest {
             "jagt was restarted.",
             SessionStanding.of(world.getState().task("ABC-42").orElseThrow()));
 
-    world.getJob().runOn(world.getState().tasks());
+    JobOutcome outcome = world.getJob().runOn(world.getState().tasks());
 
     verify(world.getRelay())
         .say(
@@ -74,7 +75,7 @@ class RestartAskJobTest {
             Step.RESTARTED,
             "jagt was restarted.",
             SessionStanding.of(world.getState().task("ABC-43").orElseThrow()));
-    assertThat(world.getFaults().causes()).containsExactly("No session");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("No session"));
   }
 
   @Test

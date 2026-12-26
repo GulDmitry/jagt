@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -95,37 +96,37 @@ class CustomJobTest {
 
   @Test
   @Tag("scenario:unattended-work/the-answer-does-not-fit")
-  void booksTheFailureTheAnswerNamedAndShowsNoSummary() {
+  void returnsTheFailureTheAnswerNamedAndShowsNoSummary() {
     when(routing.ownJob("sweep", "Sweep the tracker.", List.of("mcp__acme_jira")))
         .thenReturn(Answer.failed(TokenUsage.NONE, "acme-jira tool denied"));
 
-    job.run();
+    JobOutcome outcome = job.run();
 
-    assertThat(faults.causes()).containsExactly("acme-jira tool denied");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("acme-jira tool denied"));
     assertThat(faults.summaries()).isEmpty();
   }
 
   @Test
   @Tag("scenario:unattended-work/the-answer-does-not-fit")
-  void booksTheMissingFitWhenTheCallGaveNoAnswerAndNamedNothing() {
+  void returnsTheMissingFitWhenTheCallGaveNoAnswerAndNamedNothing() {
     when(routing.ownJob("sweep", "Sweep the tracker.", List.of("mcp__acme_jira")))
         .thenReturn(Answer.unavailable());
 
-    job.run();
+    JobOutcome outcome = job.run();
 
-    assertThat(faults.causes())
-        .containsExactly("the call gave no answer that fits {summary, notify}");
+    assertThat(outcome)
+        .isEqualTo(JobOutcome.faulted("the call gave no answer that fits {summary, notify}"));
   }
 
   @Test
   @Tag("scenario:unattended-work/the-answer-does-not-fit")
-  void booksTheFailureWhenTheAnswerHoldsNoSummary() {
+  void returnsTheFailureWhenTheAnswerHoldsNoSummary() {
     when(routing.ownJob("sweep", "Sweep the tracker.", List.of("mcp__acme_jira")))
         .thenReturn(new Answer<>(Optional.of(new JobReport("  ", true)), TokenUsage.NONE));
 
-    job.run();
+    JobOutcome outcome = job.run();
 
-    assertThat(faults.causes()).containsExactly("the answer has no summary");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("the answer has no summary"));
     assertThat(faults.summaries()).isEmpty();
   }
 

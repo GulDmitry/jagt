@@ -26,10 +26,7 @@ final class FaultHousekeepingJobsModel {
     return List.of(
         new WorktreeOrphanScanner(orphanScan, new HuskSweep(), notifications),
         new ProjectClonesJob(
-            config,
-            new ProjectCloner(new FakeCommands(), new FakeJobFaults()),
-            reach,
-            new FakeJobFaults()));
+            config, new ProjectCloner(new FakeCommands()), reach, new FakeJobFaults()));
   }
 
   void close() {

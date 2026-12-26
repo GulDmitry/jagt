@@ -56,8 +56,9 @@ public class IntakeJob implements BackgroundJob {
       if (screen.holdsBack(ready.item())) {
         continue;
       }
-      if (!OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready))) {
-        return JobOutcome.ran();
+      JobOutcome started = OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready));
+      if (!(started instanceof JobOutcome.Ran)) {
+        return started;
       }
     }
     return JobOutcome.ran();

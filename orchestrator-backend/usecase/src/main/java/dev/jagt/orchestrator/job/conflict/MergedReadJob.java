@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.conflict;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.task.TaskState;
@@ -49,10 +50,11 @@ public class MergedReadJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (foundByGit(task)) {
       merged.refresh(taskId);
     }
+    return JobOutcome.ran();
   }
 
   private static boolean foundByGit(TaskState task) {

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.session.held;
 
-import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
@@ -20,14 +20,14 @@ public class HeldStartResume {
 
   private final TaskLauncher launcher;
   private final PendingStarts starts;
-  private final JobFaults faults;
 
-  void resume(PendingStart start) {
+  JobOutcome resume(PendingStart start) {
     try {
       Launched launched = launcher.resumeStart(start.key());
       if (!launched.created() && launched.reason() != Launched.Reason.WAITING) {
         keep(start, launched.message());
       }
+      return JobOutcome.ran();
     } catch (IllegalArgumentException | IllegalStateException failed) {
       String cause = Causes.of(failed);
       log.atWarn()
@@ -36,8 +36,8 @@ public class HeldStartResume {
           .addKeyValue("cause", cause)
           .addKeyValue("effect", KEPT)
           .log();
-      faults.faulted(cause);
       starts.failed(start, cause);
+      return JobOutcome.faulted(cause);
     }
   }
 

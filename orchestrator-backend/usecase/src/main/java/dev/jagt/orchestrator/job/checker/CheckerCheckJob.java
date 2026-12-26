@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.CheckerPhase;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -61,22 +62,22 @@ public class CheckerCheckJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     RoleOptions acceptance = settings.load();
     Optional<Deployment> open = openFor(task, acceptance);
     if (open.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     String digest = Objects.requireNonNull(open.get().askedDigest());
     if (records.settled(taskId, digest)) {
-      return;
+      return JobOutcome.ran();
     }
     Optional<String> missing = prompts.missingInput(taskId, task);
     if (missing.isPresent()) {
       if (!task.work().stopped()) {
         outcomes.unread(taskId, missing.get());
       }
-      return;
+      return JobOutcome.ran();
     }
     if (task.work().stopped()) {
       outcomes.inputsRead(taskId);
@@ -94,6 +95,7 @@ public class CheckerCheckJob implements TaskJob {
         answer.facts().orElse(AcceptanceVerdict.failed(sha, answer.failure()));
     records.put(
         taskId, digest, sha, outcomes.apply(taskId, task, verdict), verdict.flows().environment());
+    return JobOutcome.of(answer);
   }
 
   /**

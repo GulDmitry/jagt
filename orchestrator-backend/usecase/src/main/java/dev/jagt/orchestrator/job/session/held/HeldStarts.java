@@ -52,7 +52,6 @@ public class HeldStarts implements BackgroundJob {
     if (gate.shortage().isPresent()) {
       return JobOutcome.skipped("a start waits on memory");
     }
-    resume.resume(waiting.getFirst());
-    return JobOutcome.ran();
+    return resume.resume(waiting.getFirst());
   }
 }

@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
@@ -77,12 +78,13 @@ public class DeployCheckJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (task.work().stopped()) {
       reads.readStopped(taskId, task);
-      return;
+      return JobOutcome.ran();
     }
     landings.landed(taskId, task).ifPresent(landed -> check(taskId, task, landed));
+    return JobOutcome.ran();
   }
 
   private void check(String taskId, TaskState task, String landed) {

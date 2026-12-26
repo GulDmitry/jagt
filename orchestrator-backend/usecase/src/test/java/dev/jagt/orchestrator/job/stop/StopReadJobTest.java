@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -18,7 +19,6 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeHost;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +60,7 @@ class StopReadJobTest {
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
 
-    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
+    new StopReadJob(reads).runOn(state.tasks());
 
     verify(reads).probe("ABC-42");
   }
@@ -73,7 +73,7 @@ class StopReadJobTest {
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
 
-    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
+    new StopReadJob(reads).runOn(state.tasks());
 
     verify(reads).probe("ABC-42");
   }
@@ -87,13 +87,13 @@ class StopReadJobTest {
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.PACE, 5, "too many moves")))
             .build());
 
-    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
+    new StopReadJob(reads).runOn(state.tasks());
 
     verify(reads, never()).probe("ABC-42");
   }
 
   @Test
-  void readThatThrewIsReportedAsItsJobsFailure() {
+  void readThatThrewIsReturnedAsItsJobsFault() {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
@@ -101,10 +101,9 @@ class StopReadJobTest {
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
     doThrow(new PortFailure("host unreachable")).when(reads).probe("ABC-42");
-    FakeJobFaults faults = new FakeJobFaults();
 
-    new StopReadJob(reads, faults).runOn(state.tasks());
+    JobOutcome outcome = new StopReadJob(reads).runOn(state.tasks());
 
-    assertThat(faults.causes()).containsExactly("host unreachable");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("host unreachable"));
   }
 }
