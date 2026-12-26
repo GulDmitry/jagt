@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.TaskLaunches;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
@@ -9,6 +8,7 @@ import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.Arrays;
 import java.util.List;
@@ -51,7 +51,7 @@ public class TaskLauncher {
   }
 
   /** {@code read} is the item's facts already read and paid for, as intake reads them. */
-  public Launched launch(LaunchRequest request, Answer<TicketFacts> read) {
+  public Launched launch(LaunchRequest request, Billed<TicketFacts> read) {
     return recorded(
         pending.keyFor(request),
         request,

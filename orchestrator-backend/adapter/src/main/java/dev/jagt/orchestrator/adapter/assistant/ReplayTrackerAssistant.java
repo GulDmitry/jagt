@@ -27,9 +27,10 @@ public class ReplayTrackerAssistant implements TrackerAssistant {
   private final RecordedReads reads;
 
   @Override
-  public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
-    return answer(AssistantCallKind.TICKET_READ, ticketRef)
-        .map(HeadlessClaudeTrackerAssistant::ticket);
+  public Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
+    return TrackerReads.billed(
+        answer(AssistantCallKind.TICKET_READ, ticketRef)
+            .map(HeadlessClaudeTrackerAssistant::ticket));
   }
 
   @Override

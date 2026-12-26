@@ -19,7 +19,8 @@ Proposed 2026-12-26 for register row P15, awaiting the owner's acceptance.
   the read's failure sentence and the count of refused calls.
 - **One adapter-side mapping**, `TrackerReads.billed`: facts `Read`, a credential rejection `Refused`, any other failure or no answer
   `Unreadable(FAILED)`; `TrackerReads.copied` answers `Gone` for an item holding no text.
-- `findCandidates` and `readTicketText` answer `Billed`; `port-reads-typed` falls 30 to 28.
+- `findCandidates`, `readTicketText` and both `readTicket` overloads answer `Billed`; `port-reads-typed` falls 30 to 26.
+- **`PaidAnswer`** (`task/observe`) is what `Answer` and `Billed` share, so `PaidRead` retries and sums the spend over either.
 
 ## Rejected
 

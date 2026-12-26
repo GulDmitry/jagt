@@ -2,11 +2,11 @@ package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.TicketRead;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.assistant.retry.PaidRead;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import lombok.RequiredArgsConstructor;
@@ -32,11 +32,12 @@ public class TicketReader {
    * An exhausted policy answers with no usable facts: the caller's job is then to reach a human,
    * never to guess.
    */
-  public Answer<TicketFacts> read(String ticketRef) {
-    Answer<TicketFacts> answer =
+  public Billed<TicketFacts> read(String ticketRef) {
+    Billed<TicketFacts> answer =
         PaidRead.untilUsable(
             policy,
             ticketRef,
+            Billed.unreadable(),
             corrections -> assistants.tracker().readTicket(ticketRef, corrections),
             facts -> TicketRead.violations(ticketRef, facts),
             TicketFacts::usable);
@@ -52,7 +53,8 @@ public class TicketReader {
           .log();
     }
     if (answer.facts().isEmpty() && answer.failure().isBlank()) {
-      return Answer.failed(answer.usage(), mcpSentence(verdict));
+      return new Billed<>(
+          answer.reading(), answer.usage(), mcpSentence(verdict), answer.refusals());
     }
     return answer;
   }

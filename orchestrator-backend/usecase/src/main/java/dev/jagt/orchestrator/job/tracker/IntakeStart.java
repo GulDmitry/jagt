@@ -3,15 +3,14 @@ package dev.jagt.orchestrator.job.tracker;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.ProjectRouting;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -46,7 +45,7 @@ public class IntakeStart {
       Launched launched =
           launcher.launch(
               LaunchRequest.of(item.key()).withProject(String.join(",", projects)),
-              new Answer<>(Optional.of(item), ready.paid()));
+              Billed.read(item, ready.paid()));
       if (!launched.created()) {
         history.turnAway(item.key(), launched.message());
         return JobOutcome.ran();

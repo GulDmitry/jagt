@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
@@ -87,7 +86,13 @@ class IntakeCandidatesReachTest {
     when(workflow.isItemKey("ABC-42")).thenReturn(true);
     when(assistants.tracker().findCandidates("whatever is ready"))
         .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
-    when(tickets.read("ABC-42")).thenReturn(Answer.failed(TokenUsage.NONE, "token expired"));
+    when(tickets.read("ABC-42"))
+        .thenReturn(
+            new Billed<>(
+                new Reading.Unreadable<>(Observation.Cause.FAILED),
+                TokenUsage.NONE,
+                "token expired",
+                0));
 
     candidates.waiting(Set.of());
 

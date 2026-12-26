@@ -11,14 +11,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -30,15 +29,14 @@ class TicketReaderTest {
 
   @Test
   void answersWithTheReadAndWhatItCost() {
-    Answer<TicketFacts> paid =
-        new Answer<>(
-            Optional.of(
-                TicketFacts.defaults()
-                    .withExists(true)
-                    .withKey("ABC-42")
-                    .withTitle("t")
-                    .withTrackerProject("ABC")
-                    .withUrl("https://elsewhere.example.com/item/9")),
+    Billed<TicketFacts> paid =
+        Billed.read(
+            TicketFacts.defaults()
+                .withExists(true)
+                .withKey("ABC-42")
+                .withTitle("t")
+                .withTrackerProject("ABC")
+                .withUrl("https://elsewhere.example.com/item/9"),
             TokenUsage.ofCall(25_000, 0, 120, 0.05));
     when(assistants.tracker().readTicket(eq("https://elsewhere.example.com/item/9"), any()))
         .thenReturn(paid);
@@ -52,7 +50,7 @@ class TicketReaderTest {
 
   @Test
   void namesTheServerThatIsDownWhenTheReadGaveNoSentenceOfItsOwn() {
-    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Billed.unreadable());
     when(mcp.verdict()).thenReturn(McpVerdict.down(List.of("atlassian (needs authentication)")));
 
     var answer =
@@ -65,7 +63,7 @@ class TicketReaderTest {
 
   @Test
   void saysNoServerWasJudgedWhenNoSeamNamesOne() {
-    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Billed.unreadable());
     when(mcp.verdict()).thenReturn(McpVerdict.noneNamed());
 
     var answer =
@@ -78,7 +76,7 @@ class TicketReaderTest {
 
   @Test
   void saysNoServerIsDownWhenEveryNamedOneIsConnected() {
-    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Billed.unreadable());
     when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
 
     var answer =
@@ -91,7 +89,7 @@ class TicketReaderTest {
 
   @Test
   void saysMcpHealthCouldNotBeEstablishedWhenTheCliDidNotSay() {
-    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Answer.unavailable());
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Billed.unreadable());
     when(mcp.verdict()).thenReturn(McpVerdict.unknown());
 
     var answer =
@@ -112,9 +110,8 @@ class TicketReaderTest {
             .withTrackerProject("ABC")
             .withUrl("https://tracker/ABC-42");
     when(assistants.tracker().readTicket(eq("ABC-42"), any()))
-        .thenReturn(
-            new Answer<>(Optional.of(TicketFacts.defaults()), TokenUsage.ofCall(10, 0, 1, 0.5)))
-        .thenReturn(new Answer<>(Optional.of(read), TokenUsage.ofCall(20, 0, 2, 0.25)));
+        .thenReturn(Billed.read(TicketFacts.defaults(), TokenUsage.ofCall(10, 0, 1, 0.5)))
+        .thenReturn(Billed.read(read, TokenUsage.ofCall(20, 0, 2, 0.25)));
 
     var answer =
         new TicketReader(
@@ -127,7 +124,7 @@ class TicketReaderTest {
 
   @Test
   void givesUpOnTheAttemptLimitAndKeepsWhatTheLastReadSaid() {
-    Answer<TicketFacts> denial = new Answer<>(Optional.of(TicketFacts.defaults()), TokenUsage.NONE);
+    Billed<TicketFacts> denial = Billed.read(TicketFacts.defaults(), TokenUsage.NONE);
     when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(denial);
     when(mcp.verdict()).thenReturn(McpVerdict.noneDown());
 
@@ -144,23 +141,21 @@ class TicketReaderTest {
   void tellsTheNextAttemptWhatWasWrongWithTheLastAnswer() {
     when(assistants.tracker().readTicket(eq("ABC-42"), any()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey("ABC-42")
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker/ABC-42")),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey("ABC-42")
+                    .withTrackerProject("ABC")
+                    .withUrl("https://tracker/ABC-42"),
                 TokenUsage.NONE))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey("ABC-42")
-                        .withTitle("Widget layout is off")
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker/ABC-42")),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey("ABC-42")
+                    .withTitle("Widget layout is off")
+                    .withTrackerProject("ABC")
+                    .withUrl("https://tracker/ABC-42"),
                 TokenUsage.NONE));
     ArgumentCaptor<List<String>> corrections = ArgumentCaptor.captor();
 

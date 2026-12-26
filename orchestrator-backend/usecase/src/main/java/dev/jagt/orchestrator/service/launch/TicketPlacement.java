@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.launch;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -22,7 +22,7 @@ public class TicketPlacement {
   private final ProjectRouting routing;
   private final TrackerWorkflow workflow;
 
-  public Answer<TicketFacts> read(String ref) {
+  public Billed<TicketFacts> read(String ref) {
     return tickets.read(ref);
   }
 
@@ -34,7 +34,7 @@ public class TicketPlacement {
    * The item's own checks, placed in no project: the one a task that plans before it has a
    * repository takes.
    */
-  public Outcome unplaced(String ref, Answer<TicketFacts> read) {
+  public Outcome unplaced(String ref, Billed<TicketFacts> read) {
     // Three different answers: one names a missing item, the others a read that never got there.
     if (read.facts().isEmpty()) {
       String cause = read.failure().isBlank() ? "(cause in the log)" : "— " + read.failure();
@@ -63,7 +63,7 @@ public class TicketPlacement {
   }
 
   /** {@code chosen} is null where no human named a project. */
-  public Outcome place(String ref, Answer<TicketFacts> read, @Nullable List<String> chosen) {
+  public Outcome place(String ref, Billed<TicketFacts> read, @Nullable List<String> chosen) {
     return switch (unplaced(ref, read)) {
       case null -> throw new IllegalArgumentException("unplaced");
       case Refused refused -> refused;
