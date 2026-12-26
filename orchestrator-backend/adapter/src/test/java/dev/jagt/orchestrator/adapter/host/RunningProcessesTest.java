@@ -20,4 +20,16 @@ class RunningProcessesTest {
   void findsNoProcessForAnIdNobodyHolds() {
     assertThat(RunningProcesses.find(999_999_999L)).isEqualTo(new Reading.Gone<>());
   }
+
+  @Test
+  void handsOutTheHandleOfTheProcessThatRuns() {
+    long self = ProcessHandle.current().pid();
+
+    assertThat(RunningProcesses.handle(self).map(ProcessHandle::pid)).hasValue(self);
+  }
+
+  @Test
+  void handsOutNoHandleForAnIdNobodyHolds() {
+    assertThat(RunningProcesses.handle(999_999_999L)).isEmpty();
+  }
 }

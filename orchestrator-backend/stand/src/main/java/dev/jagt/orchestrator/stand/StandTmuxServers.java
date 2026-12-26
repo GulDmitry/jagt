@@ -10,7 +10,7 @@ public final class StandTmuxServers {
   private StandTmuxServers() {}
 
   public static void stopOrphaned(Path base) {
-    ProcessHandle.allProcesses()
+    StandHostReads.allProcesses()
         .filter(process -> orphaned(process.info(), base))
         .forEach(StandShell::stopTree);
   }

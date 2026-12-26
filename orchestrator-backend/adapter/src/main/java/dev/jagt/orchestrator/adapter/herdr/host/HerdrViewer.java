@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr.host;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrHome;
+import dev.jagt.orchestrator.adapter.host.ProcessTable;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
@@ -31,7 +32,7 @@ public class HerdrViewer {
 
   /** A client is a process whose own executable is herdr, never a terminal holding its command. */
   private boolean attached(String session) {
-    var table = processes.run(null, ANSWER_WITHIN, List.of("ps", "-A", "-o", "command="));
+    var table = processes.run(null, ANSWER_WITHIN, ProcessTable.commandLines());
     if (table.exitCode() != 0) {
       throw new PortFailure("ps failed (exit " + table.exitCode() + ")");
     }

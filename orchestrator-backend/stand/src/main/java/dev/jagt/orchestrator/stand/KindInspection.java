@@ -11,7 +11,7 @@ final class KindInspection implements UnitInspection {
       List.of(
           List.of("kubectl", "get", "pod", "-l", "app=jagt", "-o", "yaml"),
           List.of("tmux", "list-sessions"),
-          List.of("ps", "-ef"));
+          StandHostReads.fullListing());
 
   private final Path root;
   private final KindCluster cluster;

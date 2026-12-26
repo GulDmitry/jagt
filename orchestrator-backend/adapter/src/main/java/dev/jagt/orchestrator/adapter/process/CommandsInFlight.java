@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.process;
 
+import dev.jagt.orchestrator.adapter.host.RunningProcesses;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -29,7 +30,7 @@ public final class CommandsInFlight {
     }
     List<Started> started =
         roots.stream()
-            .flatMap(pid -> ProcessHandle.of(pid).stream())
+            .flatMap(pid -> RunningProcesses.handle(pid).stream())
             .flatMap(ProcessHandle::descendants)
             .flatMap(handle ->
                 handle.info().startInstant().stream()
