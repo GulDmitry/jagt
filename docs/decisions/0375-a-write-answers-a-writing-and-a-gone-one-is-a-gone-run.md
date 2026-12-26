@@ -1,4 +1,4 @@
-# 0373 — A write answers a `Writing`, and a gone one is a `Gone` run
+# 0375 — A write answers a `Writing`, and a gone one is a `Gone` run
 
 [← decisions](README.md) · spec: [`unattended-work`](../../openspec/specs/unattended-work/spec.md) · on
 [0372](0372-an-async-item-is-carried-and-faulted-is-dropped.md), [0370](0370-a-task-job-returns-its-outcome-and-a-helper-its-failure.md),

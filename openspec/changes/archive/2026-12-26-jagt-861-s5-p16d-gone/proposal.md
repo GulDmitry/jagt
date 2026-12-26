@@ -1,6 +1,6 @@
 ## Why
 
-A Master write to a worktree `done` removed logged INFO inside a service and answered `false`; the Master job could not return `Gone`, and a plan whose worktree vanished was marked unwritten and left to the human (decisions 0369, 0373).
+A Master write to a worktree `done` removed logged INFO inside a service and answered `false`; the Master job could not return `Gone`, and a plan whose worktree vanished was marked unwritten and left to the human (decisions 0369, 0375).
 
 ## What Changes
 

@@ -6,10 +6,10 @@
 
 ## Status
 
-Proposed 2026-12-25 for register row P21, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P21.
 Exception to `spawn-owner` and `edge-names`.
-Owner approval pending
-Reviewer agreement pending
+Owner approved 2026-12-26
+Reviewer agreed 2026-12-26, the owner as reviewer
 
 ## Context
 

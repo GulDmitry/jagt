@@ -8,7 +8,7 @@
 
 ## Status
 
-Proposed 2026-12-26 for register row P6, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P6.
 
 ## Context
 

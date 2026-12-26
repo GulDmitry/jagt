@@ -29,6 +29,19 @@ class DecisionIndexTest {
   }
 
   @Test
+  void everyDecisionNumberNamesOneRecord() throws Exception {
+    try (Stream<Path> files = Files.list(Path.of("../docs/decisions"))) {
+      assertThat(
+              files
+                  .map(file -> file.getFileName().toString())
+                  .filter(name -> name.matches("\\d{4}-.*\\.md"))
+                  .map(name -> name.substring(0, 4)))
+          .isNotEmpty()
+          .doesNotHaveDuplicates();
+    }
+  }
+
+  @Test
   void anAmendedOrSupersededRecordNamesItsAmenderInItsStatus() throws Exception {
     List<Path> records = DecisionRecords.records();
 
