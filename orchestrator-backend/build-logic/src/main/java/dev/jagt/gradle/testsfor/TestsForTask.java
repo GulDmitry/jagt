@@ -2,9 +2,11 @@ package dev.jagt.gradle.testsfor;
 
 import java.util.Arrays;
 import java.util.List;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
@@ -14,6 +16,9 @@ import org.gradle.api.tasks.options.Option;
 
 @UntrackedTask(because = "reads the working tree and prints a selection")
 public abstract class TestsForTask extends DefaultTask {
+
+  @Inject
+  protected abstract ProviderFactory getProviders();
 
   @Internal
   public abstract DirectoryProperty getBackend();
@@ -29,7 +34,11 @@ public abstract class TestsForTask extends DefaultTask {
 
   @TaskAction
   void print() {
-    TestsFor testsFor = TestsFor.in(getBackend().get().getAsFile().toPath());
+    Timeout timeout = Timeout.on(getProviders().environmentVariable("PATH").getOrElse(""));
+    TestsFor testsFor = TestsFor.in(getBackend().get().getAsFile().toPath(), timeout);
+    if (timeout.missing()) {
+      getLogger().error("tests-for: no timeout or gtimeout on PATH; lines print without a limit");
+    }
     List<String> paths =
         getPaths().isPresent()
             ? testsFor.resolve(Arrays.asList(getPaths().get().split(",")), getBase().get())

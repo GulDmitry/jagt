@@ -136,6 +136,41 @@ class TestsForDerivationTest {
   }
 
   @Test
+  @Tag("scenario:test-selection/the-host-has-only-gtimeout")
+  void prefixesEveryLineKindWithTheResolvedBinary(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("scripts/guards/test/a.bats", "x")
+            .file("orchestrator-backend/stand/gradle.lockfile", "x")
+            .settings()
+            .trackedWith(new Timeout("gtimeout"));
+
+    TestsFor.Plan plan =
+        testsFor.plan(
+            List.of("scripts/guards/test/a.bats", "orchestrator-backend/stand/gradle.lockfile"));
+
+    assertThat(plan.lines())
+        .contains(
+            "gtimeout 600 bats scripts/guards/test/a.bats",
+            "cd orchestrator-backend && gtimeout 600 ./gradlew "
+                + ":stand:compileJava :stand:compileTestJava");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/the-host-has-neither-binary")
+  void printsLinesWithNoPrefixWhenNoBinaryResolves(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("scripts/guards/test/a.bats", "x")
+            .settings()
+            .trackedWith(new Timeout(""));
+
+    TestsFor.Plan plan = testsFor.plan(List.of("scripts/guards/test/a.bats"));
+
+    assertThat(plan.lines()).containsExactly("bats scripts/guards/test/a.bats");
+  }
+
+  @Test
   @Tag("scenario:test-selection/a-source-set-or-a-module-appears")
   void compilesAndTestsTheModuleWhenItsLockfileChanges(@TempDir Path repo) throws Exception {
     TestsFor testsFor =

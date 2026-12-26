@@ -20,20 +20,22 @@ public final class TestsFor {
   private final Layout layout;
   private final SourceSets sourceSets;
   private final Index index;
+  private final Timeout timeout;
 
-  TestsFor(Repo repo, Layout layout) {
+  TestsFor(Repo repo, Layout layout, Timeout timeout) {
     this.repo = repo;
+    this.timeout = timeout;
     this.layout = layout;
     this.sourceSets = new SourceSets(repo, layout);
     index = Index.of(repo, layout);
   }
 
-  public static TestsFor in(Path directory) {
+  public static TestsFor in(Path directory, Timeout timeout) {
     try {
       Repo repo = Repo.around(directory);
       Path inside = repo.top().toRealPath().relativize(directory.toRealPath());
       String backend = inside.toString().replace('\\', '/');
-      return new TestsFor(repo, new Layout(backend, Modules.of(repo, backend)));
+      return new TestsFor(repo, new Layout(backend, Modules.of(repo, backend)), timeout);
     } catch (IOException e) {
       throw new UncheckedIOException("cannot resolve the repository around " + directory, e);
     }
@@ -117,15 +119,26 @@ public final class TestsFor {
         .forEach(
             build ->
                 lines.add(
-                    "cd " + layout.directory() + "/" + build + " && timeout 600 ../gradlew test"));
+                    "cd "
+                        + layout.directory()
+                        + "/"
+                        + build
+                        + " && "
+                        + timeout.limit(600)
+                        + "../gradlew test"));
     selection.roleEvals().forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
-    selection.shellTests().forEach(file -> lines.add("timeout 600 bats " + file));
+    selection.shellTests().forEach(file -> lines.add(timeout.limit(600) + "bats " + file));
     selection.tasks().forEach(task -> addGradle(lines, task.endsWith("Eval") ? 1800 : 900, task));
     selection
         .npmDirectories()
         .forEach(
             directory ->
-                lines.add("cd " + directory + " && timeout 600 sh -c 'npm run lint && npm test'"));
+                lines.add(
+                    "cd "
+                        + directory
+                        + " && "
+                        + timeout.limit(600)
+                        + "sh -c 'npm run lint && npm test'"));
     return lines;
   }
 
@@ -148,9 +161,9 @@ public final class TestsFor {
       lines.add(
           "cd "
               + layout.directory()
-              + " && timeout "
-              + seconds
-              + " ./gradlew "
+              + " && "
+              + timeout.limit(seconds)
+              + "./gradlew "
               + tasks.stripLeading());
     }
   }
