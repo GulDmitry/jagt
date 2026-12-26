@@ -160,9 +160,9 @@ signed out. `github` and `gitlab` name their own CLI's login on the host read.
 
 ### Requirement: A later green pipeline ends a red deploy
 A deploy SHALL stand on every pipeline holding its commit: its own and the newest finished one on its deploy branch containing it.
-A green one SHALL stand for a red own pipeline, on the code or on infrastructure, before any judgement, re-run or retry.
-A conflict held by red pipelines alone ends on it; a merge or revert conflict SHALL never.
-`DeployHoldings` alone reads them (`deploy-pipelines-one-reader`); `ConflictEnding` names every read that ends a conflict.
+A green one SHALL stand for a red own pipeline before any re-run or retry. A conflict held by red pipelines alone ends on it; a merge or
+revert conflict SHALL never. `DeployHoldings` alone reads them, `DeployVerdict.over` alone derives the verdict (`deploy-pipelines-one-reader`,
+`deploy-verdict-one-function`): the worst wins, red, unreadable, pending, green.
 
 #### Scenario: A later pipeline containing the deploy commit is green
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red deploy pipeline and a later finished one on `dev` containing it is green
@@ -176,8 +176,8 @@ A conflict held by red pipelines alone ends on it; a merge or revert conflict SH
 - **THEN** the deploy stands on that green, the red pipeline's jobs are not re-run and no infrastructure retry is counted
 
 #### Scenario: The newest containing pipeline is still red
-- **WHEN** the newest finished pipeline on `dev` containing the deploy commit is red, or the host lists none or cannot be read
-- **THEN** ABC-42 stays `DEPLOY_CONFLICT` and the next read asks again
+- **WHEN** the newest finished pipeline on `dev` containing the deploy commit is red, running, not listed or unreadable
+- **THEN** ABC-42 stays `DEPLOY_CONFLICT`, its verdict red as for a lone red pipeline, and the next read asks again
 
 #### Scenario: A merge conflict
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` for a merge that conflicts and `dev` has a green pipeline
