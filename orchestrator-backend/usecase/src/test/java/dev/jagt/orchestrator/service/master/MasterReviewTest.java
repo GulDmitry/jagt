@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
@@ -157,34 +158,34 @@ class MasterReviewTest {
       assertThat(
               stateless.write(
                   "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
-          .isFalse();
+          .isInstanceOf(Writing.Unwritten.class);
     }
 
     @Test
     void saysTheVerdictWasNotWrittenWhereOnlyTheFileForTheHumanCould() throws Exception {
       Files.writeString(worktree.resolve(".jagt"), "in the way");
 
-      boolean written =
+      Writing written =
           stateless.write(
               "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       assertThat(worktree.resolve(MasterReview.FILE)).content().isEqualTo("VERDICT: ready\n");
     }
 
     @Test
-    void dropsVerdictAsGoneAtInfoWhereDoneRemovedTheWorktree() {
+    void saysGoneAndLogsNothingWhereDoneRemovedTheWorktree() {
       Path removed = worktree.resolve("removed");
       TaskState gone = aliasedTask("proj", removed.toString(), TaskStatus.REVIEW_PENDING).build();
       state.putTask("a1", gone);
       try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
-        boolean written =
+        Writing written =
             reviews.write(
                 "a1", gone, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
 
-        assertThat(written).isFalse();
+        assertThat(written).isEqualTo(new Writing.Gone(removed.toString()));
         assertThat(removed).doesNotExist();
-        assertThat(log.events()).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
+        assertThat(log.events()).isEmpty();
       }
     }
 
@@ -204,7 +205,7 @@ class MasterReviewTest {
       assertThat(
               stateless.write(
                   "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
-          .isTrue();
+          .isInstanceOf(Writing.Written.class);
     }
   }
 

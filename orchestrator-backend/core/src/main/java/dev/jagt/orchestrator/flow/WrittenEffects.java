@@ -8,9 +8,9 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /** One in-place write effect applied onto the task it lands on. */
-final class Writing {
+final class WrittenEffects {
 
-  private Writing() {}
+  private WrittenEffects() {}
 
   static TaskState apply(TaskState task, TaskEffect.Written effect) {
     return switch (effect) {

@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.List;
 import java.util.Optional;
@@ -30,10 +31,10 @@ public class PanelPlan {
    * One read, not one per role: a plan answers a single question, whether it does what the ticket
    * asks.
    */
-  public boolean plan(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing plan(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
     Optional<String> brief = briefs.master(taskId, config);
     if (brief.isEmpty()) {
-      return false;
+      return new Writing.Unwritten("the Master brief could not be read");
     }
     String fingerprint =
         sources

@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +67,7 @@ public class MasterReviewJob implements BackgroundJob {
     boolean questionsAnswered = config.may(MasterRight.ANSWER);
     // Asked LAST: a round holds this thread until every role answered, and verdicts already written
     // go first.
-    stateService.tasks().entrySet().stream()
+    return stateService.tasks().entrySet().stream()
         .filter(entry ->
             reviewable(
                 entry.getValue(),
@@ -78,8 +79,8 @@ public class MasterReviewJob implements BackgroundJob {
         .filter(entry -> !panel.preShipPending(entry.getKey()))
         .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()
-        .ifPresent(entry -> ask(entry.getKey(), entry.getValue(), config));
-    return JobOutcome.ran();
+        .map(entry -> JobOutcome.of(ask(entry.getKey(), entry.getValue(), config)))
+        .orElseGet(JobOutcome::ran);
   }
 
   private void settleAndAct(
@@ -119,11 +120,9 @@ public class MasterReviewJob implements BackgroundJob {
         || !(questionsAnswered && task.standing().report().asks());
   }
 
-  private void ask(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
-    if (StageStatuses.holdsPlan(task.standing().status())) {
-      panel.plan(taskId, task, config);
-    } else {
-      panel.review(taskId, task, config);
-    }
+  private Writing ask(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+    return StageStatuses.holdsPlan(task.standing().status())
+        ? panel.plan(taskId, task, config)
+        : panel.review(taskId, task, config);
   }
 }

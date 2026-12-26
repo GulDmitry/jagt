@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What one run of a job says of itself; the runner alone logs it, picks the level and counts it.
@@ -16,8 +18,22 @@ public sealed interface JobOutcome {
     return new Faulted(cause);
   }
 
+  static JobOutcome gone(String what) {
+    return new Gone(what);
+  }
+
   static JobOutcome skipped(String why) {
     return new Skipped(why);
+  }
+
+  /** A write that failed or answered nothing is a fault; one whose target was removed is gone. */
+  static JobOutcome of(@Nullable Writing write) {
+    return switch (write) {
+      case null -> faulted("the write returned no outcome");
+      case Writing.Written _ -> ran();
+      case Writing.Unwritten unwritten -> faulted(unwritten.cause());
+      case Writing.Gone gone -> gone(gone.what());
+    };
   }
 
   /** A read that answered nothing and said why is a fault; any other answer is a run. */

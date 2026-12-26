@@ -41,6 +41,17 @@ class JobExecutionOutcomeTest {
   }
 
   @Test
+  @Tag("scenario:unattended-work/a-job-handles-a-failure-itself")
+  void aRanRunLeavesTheJobClean() {
+    doReturn(JobOutcome.ran()).when(world.job()).run();
+    world.start(world.jobs());
+
+    world.runWork(1);
+
+    assertThat(world.jobs().summary(1_000).failing()).isEmpty();
+  }
+
+  @Test
   void aFaultedJobIsCleanWhenItsNextRunReturnsRan() {
     doReturn(JobOutcome.faulted("host unreachable"))
         .doReturn(JobOutcome.ran())
@@ -56,7 +67,7 @@ class JobExecutionOutcomeTest {
   @Test
   @Tag("scenario:unattended-work/a-task-moved-on-while-a-job-read-it")
   void aGoneRunIsLoggedAtInfoAndLeavesTheJobClean() {
-    doReturn(new JobOutcome.Gone("ABC-42 folder removed by done")).when(world.job()).run();
+    doReturn(JobOutcome.gone("ABC-42 folder removed by done")).when(world.job()).run();
     world.start(world.jobs());
     try (FakeLogCapture log = new FakeLogCapture(JobExecution.class)) {
       world.runWork(1);

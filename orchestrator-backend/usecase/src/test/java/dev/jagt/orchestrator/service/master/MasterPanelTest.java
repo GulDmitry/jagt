@@ -15,9 +15,11 @@ import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,21 +75,38 @@ class MasterPanelTest {
   void asksPlanReviewOnceMoreWhereTheFirstWroteNoVerdict() {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
-    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(false);
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(new Writing.Unwritten("no verdict"));
 
-    boolean written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+    Writing written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
 
     TaskState after = state.task("ABC-1").orElseThrow();
-    assertThat(written).isFalse();
+    assertThat(written).isEqualTo(new Writing.Unwritten("no verdict"));
     assertThat(after.work().arbiterOrNone().left()).isEmpty();
     assertThat(panel.planAsked("ABC-1", after)).isFalse();
+  }
+
+  @Test
+  @Tag("scenario:unattended-work/a-task-moved-on-while-a-job-read-it")
+  void marksNoPlanReviewUnwrittenWhereDoneRemovedTheWorktree() {
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+    when(planning.plan(eq("ABC-1"), any(), any()))
+        .thenReturn(new Writing.Gone("worktree /removed"));
+    panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    Writing written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+
+    TaskState after = state.task("ABC-1").orElseThrow();
+    assertThat(written).isEqualTo(new Writing.Gone("worktree /removed"));
+    assertThat(after.work().arbiterOrNone().left()).isEmpty();
+    assertThat(after.work().turnOrNone().mark("plan-review-unwritten")).isNull();
   }
 
   @Test
   void leavesPlanToTheHumanWhereTheSecondReviewWroteNoVerdictEither() {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
-    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(false);
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(new Writing.Unwritten("no verdict"));
     panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
 
     panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
@@ -101,11 +120,11 @@ class MasterPanelTest {
   void leavesNothingWhereTheReviewWroteItsVerdict() {
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build());
-    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(true);
+    when(planning.plan(eq("ABC-1"), any(), any())).thenReturn(new Writing.Written());
 
-    boolean written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
+    Writing written = panel.plan("ABC-1", state.task("ABC-1").orElseThrow(), act);
 
-    assertThat(written).isTrue();
+    assertThat(written).isEqualTo(new Writing.Written());
     assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left()).isEmpty();
   }
 }

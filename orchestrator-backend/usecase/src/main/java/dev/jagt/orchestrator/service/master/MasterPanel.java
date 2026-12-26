@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,19 +41,20 @@ public class MasterPanel {
   }
 
   /**
-   * Writes the round's review file; false where the brief could not be read, and nothing was asked.
+   * Writes the round's review file; unwritten where the brief could not be read, and nothing was
+   * asked.
    */
-  public boolean review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
     return reviewing.review(taskId, task, config);
   }
 
   /**
    * One read, not one per role: a plan answers a single question, whether it does what the ticket
-   * asks.
+   * asks. A plan whose worktree is gone is neither retried nor left to the human.
    */
-  public boolean plan(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
-    boolean written = planning.plan(taskId, task, config);
-    if (!written) {
+  public Writing plan(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+    Writing written = planning.plan(taskId, task, config);
+    if (written instanceof Writing.Unwritten) {
       unwritten(taskId, task);
     }
     return written;

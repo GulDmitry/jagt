@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,22 +26,14 @@ final class JagtJson {
     return Path.of(worktree).resolve(".jagt").resolve(name);
   }
 
-  /**
-   * Whether the worktree holding the file was removed, which drops the write and never recreates
-   * it.
-   */
-  static boolean gone(Path file) {
+  /** Present where the worktree holding the file was removed, which drops the write. */
+  static Optional<Writing.Gone> gone(Path file) {
     Path dir = Objects.requireNonNull(file.toAbsolutePath().getParent());
     boolean inRecords = ".jagt".equals(String.valueOf(dir.getFileName()));
-    if (Files.isDirectory(inRecords ? Objects.requireNonNull(dir.getParent()) : dir)) {
-      return false;
-    }
-    log.atInfo()
-        .setMessage("master write dropped")
-        .addKeyValue("file", file)
-        .addKeyValue("cause", "the worktree is gone")
-        .log();
-    return true;
+    Path worktree = inRecords ? Objects.requireNonNull(dir.getParent()) : dir;
+    return Files.isDirectory(worktree)
+        ? Optional.empty()
+        : Optional.of(new Writing.Gone(worktree.toString()));
   }
 
   /** Empty where none was written, or it could not be read. */
@@ -96,26 +89,29 @@ final class JagtJson {
     }
   }
 
-  static boolean write(Path file, Object value) {
-    return serialise(value).map(bytes -> write(file, bytes)).orElse(false);
+  static Writing write(Path file, Object value) {
+    return serialise(value)
+        .map(bytes -> write(file, bytes))
+        .orElseGet(() -> new Writing.Unwritten("the record could not be serialised"));
   }
 
   /** Whole or not at all, so a reader never meets half a record. */
-  static boolean write(Path file, byte[] bytes) {
-    if (gone(file)) {
-      return false;
+  static Writing write(Path file, byte[] bytes) {
+    Optional<Writing.Gone> dropped = gone(file);
+    if (dropped.isPresent()) {
+      return dropped.get();
     }
     try {
       Files.createDirectories(file.getParent());
       AtomicFiles.write(file, bytes);
-      return true;
+      return new Writing.Written();
     } catch (IOException unwritable) {
       log.atWarn()
           .setMessage("record unwritten")
           .addKeyValue("file", file)
           .addKeyValue("cause", unwritable.toString())
           .log();
-      return false;
+      return new Writing.Unwritten(unwritable.toString());
     }
   }
 }
