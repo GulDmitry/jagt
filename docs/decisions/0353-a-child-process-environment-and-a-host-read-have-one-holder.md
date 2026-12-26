@@ -29,7 +29,7 @@ Reviewer agreement pending
   variables. `ChildProcesses` still spawns and reaps.
 - **`HostMachine.env` answers a read by name**; `ProcessInputs` (`adapter/host`) holds the whole environment for the config.
 - **Rows** at 0 over main code, so a test may build its own process: `env-read-owner` (`System.getenv`), `env-write-owner`
-  (`ProcessBuilder.environment`), `process-builder-owner` (`new ProcessBuilder`); `spawn-owner` and `spawn-owner-exec` stay.
+  (`ProcessBuilder.environment`), `process-builder-owner` (`new ProcessBuilder`); `env-built-once` ratchets host reads outside `adapter/host`.
 - **The stand's children use `StartEnvironment` too**, so a stand child now sees its directory as its PWD.
 
 | row | class | why it stays |
