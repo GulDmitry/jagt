@@ -2,8 +2,10 @@ package dev.jagt.orchestrator.startup.instance;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
@@ -34,6 +36,7 @@ public class RepositoryLocks {
 
   private final ConfigService configService;
   private final Instance instance;
+  private final Processes processes;
 
   /** A problem for each repository whose lock another live process holds. */
   List<Problem> problems() {
@@ -106,7 +109,7 @@ public class RepositoryLocks {
   }
 
   private boolean otherAndAlive(Holder holder) {
-    return !holder.isThisProcess() && ProcessHandle.of(holder.pid()).isPresent();
+    return !holder.isThisProcess() && !(processes.process(holder.pid()) instanceof Reading.Gone<?>);
   }
 
   private Optional<Holder> holder(Path lock) {

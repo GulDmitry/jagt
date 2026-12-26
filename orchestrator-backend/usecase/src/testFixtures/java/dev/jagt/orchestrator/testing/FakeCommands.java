@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
@@ -42,6 +43,11 @@ public class FakeCommands implements Processes {
   public Process start(@Nullable Path workingDir, List<String> command) {
     answer(command);
     return new FakeHeldProcess();
+  }
+
+  @Override
+  public Reading<Running> process(long pid) {
+    return new Reading.Gone<>();
   }
 
   @Override

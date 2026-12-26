@@ -3,13 +3,16 @@ package dev.jagt.orchestrator.startup.instance;
 import static dev.jagt.orchestrator.startup.instance.TestShopConfigBuilder.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 class RepositoryLocksTest {
 
   private final ConfigService configService = mock(ConfigService.class);
+  private final Processes host = mock(Processes.class, _ -> new Reading.Gone<>());
 
   @Test
   void writesTheInstanceAndItsProcessIntoTheRepositorysLock(@TempDir Path repository)
@@ -30,7 +34,7 @@ class RepositoryLocksTest {
 
     when(configService.load()).thenReturn(shop(repository).build());
 
-    new RepositoryLocks(configService, Instance.of("t1")).take();
+    new RepositoryLocks(configService, Instance.of("t1"), host).take();
 
     assertThat(Files.readString(repository.resolve(".git/jagt-instance.lock")))
         .isEqualTo("t1 " + ProcessHandle.current().pid() + "\n");
@@ -42,8 +46,9 @@ class RepositoryLocksTest {
     long other = ProcessHandle.current().parent().orElseThrow().pid();
     Path lock = repository.resolve(".git/jagt-instance.lock");
     Files.writeString(lock, "live " + other + "\n");
+    doReturn(new Reading.Read<>(new Processes.Running(other))).when(host).process(other);
     when(configService.load()).thenReturn(shop(repository).build());
-    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"));
+    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"), host);
 
     locks.take();
 
@@ -66,7 +71,7 @@ class RepositoryLocksTest {
     Path lock = repository.resolve(".git/jagt-instance.lock");
     Files.writeString(lock, "live 999999999\n");
     when(configService.load()).thenReturn(shop(repository).build());
-    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"));
+    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"), host);
 
     assertThat(locks.problems()).isEmpty();
     locks.take();
@@ -80,7 +85,7 @@ class RepositoryLocksTest {
     Path lock = repository.resolve(".git/jagt-instance.lock");
     Files.writeString(lock, "garbage");
     when(configService.load()).thenReturn(shop(repository).build());
-    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"));
+    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"), host);
 
     assertThat(locks.problems()).isEmpty();
   }
@@ -89,7 +94,7 @@ class RepositoryLocksTest {
   void isNotHeldAgainstItsOwnProcess(@TempDir Path repository) throws IOException {
     Files.createDirectory(repository.resolve(".git"));
     when(configService.load()).thenReturn(shop(repository).build());
-    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"));
+    RepositoryLocks locks = new RepositoryLocks(configService, Instance.of("t1"), host);
     locks.take();
 
     assertThat(locks.problems()).isEmpty();
@@ -99,7 +104,7 @@ class RepositoryLocksTest {
   void releasesTheLockItHoldsAndNoOtherInstancesLock(@TempDir Path repository) throws IOException {
     Files.createDirectory(repository.resolve(".git"));
     when(configService.load()).thenReturn(shop(repository).build());
-    RepositoryLocks ours = new RepositoryLocks(configService, Instance.of("t1"));
+    RepositoryLocks ours = new RepositoryLocks(configService, Instance.of("t1"), host);
     ours.take();
 
     ours.release();
@@ -112,9 +117,10 @@ class RepositoryLocksTest {
     Files.createDirectory(repository.resolve(".git"));
     Path lock = repository.resolve(".git/jagt-instance.lock");
     Files.writeString(lock, "live 1\n");
+    doReturn(new Reading.Read<>(new Processes.Running(1L))).when(host).process(1L);
     when(configService.load()).thenReturn(shop(repository).build());
 
-    new RepositoryLocks(configService, Instance.of("t1")).release();
+    new RepositoryLocks(configService, Instance.of("t1"), host).release();
 
     assertThat(lock).exists();
   }
@@ -123,12 +129,13 @@ class RepositoryLocksTest {
   void namesHeldRepositoryOnceWhenTwoProjectsShareIt(@TempDir Path repository) throws IOException {
     Files.createDirectory(repository.resolve(".git"));
     Files.writeString(repository.resolve(".git/jagt-instance.lock"), "live 1\n");
+    doReturn(new Reading.Read<>(new Processes.Running(1L))).when(host).process(1L);
     ProjectConfig project = new ProjectConfig(repository.toString(), "main", null, List.of());
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults().withProjects(Map.of("shop", project, "shop-two", project)));
 
-    assertThat(new RepositoryLocks(configService, Instance.of("t1")).problems()).hasSize(1);
+    assertThat(new RepositoryLocks(configService, Instance.of("t1"), host).problems()).hasSize(1);
   }
 
   @Test
@@ -155,7 +162,7 @@ class RepositoryLocksTest {
                             new ProjectConfig.Verify(List.of(), null, List.of()),
                             ProjectConfig.Setup.NONE))));
 
-    new RepositoryLocks(configService, Instance.of("t1")).take();
+    new RepositoryLocks(configService, Instance.of("t1"), host).take();
 
     assertThat(repository.resolve(".git/jagt-instance.lock")).doesNotExist();
   }

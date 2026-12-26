@@ -1,31 +1,37 @@
 package dev.jagt.orchestrator.adapter;
 
+import dev.jagt.orchestrator.adapter.host.RunningProcesses;
 import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.process.CommandExecutions;
 import dev.jagt.orchestrator.adapter.process.DetachedLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
-
-  /** Stops after {@code ShutdownEndings}, whose window kills still run commands through here. */
-  static final int PHASE = DEFAULT_PHASE - 4096;
+public class ProcessRunner implements Processes, AutoCloseable {
 
   private final ChildProcesses children = new ChildProcesses();
   private final AtomicBoolean closing = new AtomicBoolean();
   private final CommandExecutions executions = new CommandExecutions(children, closing);
+
+  @Bean
+  public Lifecycle lifecycle() {
+    return new Lifecycle(children, closing);
+  }
 
   @Override
   public Result run(@Nullable Path workingDir, Duration timeout, List<String> command) {
@@ -67,8 +73,8 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   }
 
   @Override
-  public void start() {
-    children.reopen();
+  public Reading<Running> process(long pid) {
+    return RunningProcesses.find(pid);
   }
 
   /**
@@ -102,33 +108,49 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     }
   }
 
-  /**
-   * The signal stopping jagt reaches its process group first: a command ending from here on was not
-   * judged.
-   */
-  @EventListener(ContextClosedEvent.class)
-  void closes() {
-    closing.set(true);
-  }
-
-  @Override
-  public boolean isRunning() {
-    return !children.isClosed();
-  }
-
-  @Override
-  public int getPhase() {
-    return PHASE;
-  }
-
-  @Override
-  public void stop() {
-    close();
-  }
-
   /** A detached launch outlives jagt by design, so only a command something waits on is stopped. */
   @Override
   public void close() {
     children.close();
+  }
+
+  /** Stops the children with the context and reopens them on a restart. */
+  @RequiredArgsConstructor
+  public static final class Lifecycle implements SmartLifecycle {
+
+    /** Stops after {@code ShutdownEndings}, whose window kills still run commands through here. */
+    static final int PHASE = DEFAULT_PHASE - 4096;
+
+    private final ChildProcesses children;
+    private final AtomicBoolean closing;
+
+    /**
+     * The signal stopping jagt reaches its process group first: a command ending from here on was
+     * not judged.
+     */
+    @EventListener(ContextClosedEvent.class)
+    public void closes() {
+      closing.set(true);
+    }
+
+    @Override
+    public void start() {
+      children.reopen();
+    }
+
+    @Override
+    public boolean isRunning() {
+      return !children.isClosed();
+    }
+
+    @Override
+    public int getPhase() {
+      return PHASE;
+    }
+
+    @Override
+    public void stop() {
+      children.close();
+    }
   }
 }
