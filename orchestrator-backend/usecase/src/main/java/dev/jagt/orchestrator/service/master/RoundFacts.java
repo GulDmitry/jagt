@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
 import java.util.List;
@@ -85,8 +86,11 @@ public class RoundFacts {
   /** Empty where the session's record could not be read. */
   public Optional<List<String>> humanSaid(TaskState task) {
     return roles
-        .of(task)
-        .transcript()
-        .humanSaid(Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
+                .of(task)
+                .transcript()
+                .humanSaid(Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE))
+            instanceof Reading.Read<List<String>>(List<String> said)
+        ? Optional.of(said)
+        : Optional.empty();
   }
 }

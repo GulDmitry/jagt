@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -117,7 +118,7 @@ class RoundFactsTest {
     TaskState task =
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(runtime.humanSaid(worktree, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.of(List.of("keep v2")));
+        .thenReturn(new Reading.Read<>(List.of("keep v2")));
 
     Optional<List<String>> said =
         new RoundFacts(

@@ -11,8 +11,8 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,9 +36,9 @@ class CarriedBlockTest {
             .build();
     when(changes.history(task, 40)).thenReturn("# proj\ncommits:\nabc123 Add export\n");
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.of("human: go on"));
+        .thenReturn(new Reading.Read<>("human: go on"));
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42")))
-        .thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
+        .thenReturn(new Reading.Read<>(Path.of("/logs/old.jsonl")));
 
     String carried = block.after("now handle empty files", task);
 
@@ -73,9 +73,9 @@ class CarriedBlockTest {
             .ticket(tb -> tb.title("Add export"))
             .build();
     when(changes.history(task, 40)).thenReturn("# proj\ncommits:\nabc123 Add export\n");
-    when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());
+    when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(new Reading.Gone<>());
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.empty());
+        .thenReturn(new Reading.Gone<>());
 
     String carried = block.after("the round", task);
 
@@ -108,9 +108,9 @@ class CarriedBlockTest {
                         "a1b2c3d4e5f60718", java.util.List.of(), ROUND)))
             .build();
     when(changes.history(task, 40)).thenReturn("");
-    when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());
+    when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(new Reading.Gone<>());
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.empty());
+        .thenReturn(new Reading.Gone<>());
 
     String carried = block.after(instructions, task);
 

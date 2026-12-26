@@ -14,7 +14,10 @@ class AgentTranscriptTest {
   @Test
   void readsNothingTheHumanTypedWhereTheRuntimeCannot() {
     assertThat(transcript.readsWhatTheHumanTyped()).isFalse();
-    assertThat(transcript.humanSaid(Path.of("/wt"), Set.of())).isEmpty();
+    assertThat(transcript.humanSaid(Path.of("/wt"), Set.of())).isEqualTo(new Reading.Gone<>());
+    assertThat(transcript.sessionLogOf(Path.of("/wt"))).isEqualTo(new Reading.Gone<>());
+    assertThat(transcript.conversationTail(Path.of("/wt"), 10, Set.of()))
+        .isEqualTo(new Reading.Gone<>());
   }
 
   @Test

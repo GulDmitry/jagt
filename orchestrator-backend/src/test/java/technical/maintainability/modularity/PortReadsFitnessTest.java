@@ -44,15 +44,10 @@ class PortReadsFitnessTest {
   }
 
   @Test
-  void countsNoCapabilityFlagOfPortThatReadsOutside() {
+  void countsNoCapabilityFlagOfPortWhoseOutsideReadsAreTyped() {
     var ports = new ClassFileImporter().importClasses(AgentTranscript.class);
 
-    assertThat(PortReadsFitness.failures(ports))
-        .contains(
-            "dev.jagt.orchestrator.port.agent.role.AgentTranscript"
-                + ".sessionLogOf(java.nio.file.Path)")
-        .doesNotContain(
-            "dev.jagt.orchestrator.port.agent.role.AgentTranscript.readsWhatTheHumanTyped()");
+    assertThat(PortReadsFitness.failures(ports)).isEmpty();
   }
 
   @Test

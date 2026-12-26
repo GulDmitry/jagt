@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -144,7 +145,8 @@ class DebugReadsTest {
     when(state.canonicalTaskId("a1")).thenReturn("ABC-1");
     when(state.task("ABC-1")).thenReturn(Optional.of(task));
     AgentTranscript runtime = mock(AgentTranscript.class);
-    when(runtime.conversationTail(Path.of("/wt"), 50, Set.of())).thenReturn(Optional.of("tail"));
+    when(runtime.conversationTail(Path.of("/wt"), 50, Set.of()))
+        .thenReturn(new Reading.Read<>("tail"));
 
     assertThat(
             new DebugReads(

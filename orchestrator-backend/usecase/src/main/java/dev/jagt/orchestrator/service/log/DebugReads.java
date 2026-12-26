@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -59,10 +60,9 @@ public class DebugReads {
     if (worktree == null) {
       return "";
     }
-    return roles
-        .of(task)
-        .transcript()
-        .conversationTail(Path.of(worktree), maxChars, Set.of())
-        .orElse("");
+    return roles.of(task).transcript().conversationTail(Path.of(worktree), maxChars, Set.of())
+            instanceof Reading.Read<String>(String tail)
+        ? tail
+        : "";
   }
 }

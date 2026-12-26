@@ -59,16 +59,23 @@ final class ClaudeTranscripts {
    * The log this session is appending to — the newest in its directory — or empty where it keeps
    * none.
    */
-  static Optional<Path> newestLog(Path projectsDir, Path sessionDirectory) {
+  static Reading<Path> newestLog(Path projectsDir, Path sessionDirectory) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     if (!Files.isDirectory(dir)) {
-      return Optional.empty();
+      return new Reading.Gone<>();
     }
     try (Stream<Path> logs = Files.list(dir)) {
       return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
-          .max(Comparator.comparingLong(FileStamps::modified));
-    } catch (IOException | UncheckedIOException _) {
-      return Optional.empty();
+          .max(Comparator.comparingLong(FileStamps::modified))
+          .<Reading<Path>>map(Reading.Read::new)
+          .orElseGet(Reading.Gone::new);
+    } catch (IOException | UncheckedIOException failed) {
+      log.atWarn()
+          .setMessage("session log search failed")
+          .addKeyValue("path", dir)
+          .addKeyValue("cause", failed.toString())
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
@@ -114,7 +121,7 @@ final class ClaudeTranscripts {
    * human's, and a line typed into the window while they composed arrives glued to their words, so
    * it is cut out rather than dropped.
    */
-  static Optional<List<String>> humanSaid(
+  static Reading<List<String>> humanSaid(
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     try (Stream<Path> logs = Files.list(dir)) {
@@ -144,25 +151,26 @@ final class ClaudeTranscripts {
       if (total > said.size()) {
         kept.addFirst((total - said.size()) + " older of " + total + " prompts folded");
       }
-      return Optional.of(kept);
+      return new Reading.Read<>(kept);
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atError()
           .setMessage("human words unreadable")
           .addKeyValue("dir", dir)
           .addKeyValue("cause", unreadable.toString())
           .log();
-      return Optional.empty();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
   /** A record that cannot be read answers unreadable: a human is never assumed from it. */
   static Reading<Boolean> humanExchangeOpen(
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
-    Optional<Path> newest = newestLog(projectsDir, sessionDirectory);
-    if (newest.isEmpty()) {
-      return new Reading.Gone<>();
-    }
-    try (Stream<String> lines = Files.lines(newest.get())) {
+    return newestLog(projectsDir, sessionDirectory)
+        .then(newest -> exchangeOpenIn(newest, typedByJagt));
+  }
+
+  private static Reading<Boolean> exchangeOpenIn(Path newest, Set<String> typedByJagt) {
+    try (Stream<String> lines = Files.lines(newest)) {
       boolean open = false;
       for (String line : (Iterable<String>) lines::iterator) {
         Optional<String> prompt =
@@ -177,7 +185,7 @@ final class ClaudeTranscripts {
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("session record unreadable")
-          .addKeyValue("path", newest.get())
+          .addKeyValue("path", newest)
           .addKeyValue("cause", unreadable.toString())
           .log();
       return new Reading.Unreadable<>(Observation.Cause.FAILED);
@@ -188,10 +196,10 @@ final class ClaudeTranscripts {
    * The newest conversation's last human prompts and model text, oldest first; the oldest is cut to
    * fit.
    */
-  static Optional<String> tail(
+  static Reading<String> tail(
       Path projectsDir, Path sessionDirectory, int maxChars, Set<String> typedByJagt) {
     return newestLog(projectsDir, sessionDirectory)
-        .flatMap(newest -> ConversationTail.of(newest, maxChars, typedByJagt));
+        .then(newest -> ConversationTail.of(newest, maxChars, typedByJagt));
   }
 
   /**

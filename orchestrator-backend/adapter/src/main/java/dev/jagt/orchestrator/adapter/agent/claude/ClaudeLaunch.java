@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
@@ -81,9 +82,9 @@ final class ClaudeLaunch implements AgentLaunch {
    */
   @Override
   public String reviveCommand(Path worktree) {
-    return transcript.sessionLogOf(worktree).isEmpty()
-        ? launchCommand(worktree, LaunchMode.WORK)
-        : base(worktree) + " --continue " + shellQuote(context.brief().line(Step.REVIVE));
+    return transcript.sessionLogOf(worktree) instanceof Reading.Read<Path>
+        ? base(worktree) + " --continue " + shellQuote(context.brief().line(Step.REVIVE))
+        : launchCommand(worktree, LaunchMode.WORK);
   }
 
   @Override

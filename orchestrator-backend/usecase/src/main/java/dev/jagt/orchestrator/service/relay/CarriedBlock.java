@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.task.TaskFacts;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -42,17 +43,13 @@ public class CarriedBlock {
             .append(changes.history(task, MAX_GIT_LINES))
             .append('\n');
     AgentTranscript runtime = roles.of(task).transcript();
-    runtime
-        .conversationTail(worktree, MAX_CONVO_CHARS, Set.of(AgentWindows.NUDGE))
-        .ifPresent(tail ->
-            carried.append("### Its last words, newest last\n").append(tail).append("\n\n"));
-    runtime
-        .sessionLogOf(worktree)
-        .ifPresent(log ->
-            carried
-                .append("### Whole transcript, to grep as a last resort\n")
-                .append(log)
-                .append('\n'));
+    if (runtime.conversationTail(worktree, MAX_CONVO_CHARS, Set.of(AgentWindows.NUDGE))
+        instanceof Reading.Read<String>(String tail)) {
+      carried.append("### Its last words, newest last\n").append(tail).append("\n\n");
+    }
+    if (runtime.sessionLogOf(worktree) instanceof Reading.Read<Path>(Path log)) {
+      carried.append("### Whole transcript, to grep as a last resort\n").append(log).append('\n');
+    }
     return UntakenRound.in(task, carried.toString());
   }
 }

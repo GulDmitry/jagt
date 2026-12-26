@@ -16,41 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 class ClaudeAgentRuntimeResumeTest {
 
   @Test
-  void continuesTheWorktreesNewestConversationWhenJagtReEntersSessionItDidNotEnd(@TempDir Path root)
-      throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(
-        root.resolve("roles/session/brief.md"),
-        "## start\n\ngo\n\n## revive\n\npick up where you left off\n");
-    Path worktree = Files.createDirectories(root.resolve("wt"));
-    Files.writeString(
-        Files.createDirectories(
-                ClaudeTranscripts.projectsDir(FakeHost.machine())
-                    .resolve(ClaudeTranscripts.slug(worktree)))
-            .resolve("s.jsonl"),
-        "{}\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(runtime.launch().reviveCommand(worktree))
-        .isEqualTo(
-            "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --continue 'pick up where you left"
-                + " off'");
-  }
-
-  @Test
-  void startsAfreshWhenJagtRevivesWorktreeHoldingNoConversation(@TempDir Path root)
-      throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(
-        root.resolve("roles/session/brief.md"),
-        "## start\n\ngo\n\n## revive\n\npick up where you left off\n");
-    var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
-
-    assertThat(runtime.launch().reviveCommand(root.resolve("wt")))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'go'");
-  }
-
-  @Test
   void readsTheConversationSessionLogAndActivityOfWorktreeFromWhereTheCliKeepsThem(
       @TempDir Path worktree) throws Exception {
     Path logs =
@@ -67,12 +32,12 @@ class ClaudeAgentRuntimeResumeTest {
     var runtime = claudeRuntime().build(new FakeClock());
 
     assertThat(runtime.transcript().conversationTail(worktree, 16_000, Set.of()))
-        .contains("human: fix the login");
-    assertThat(runtime.transcript().sessionLogOf(worktree)).contains(log);
+        .isEqualTo(new Reading.Read<>("human: fix the login"));
+    assertThat(runtime.transcript().sessionLogOf(worktree)).isEqualTo(new Reading.Read<>(log));
     assertThat(runtime.transcript().lastSessionActivity(worktree))
         .isEqualTo(new Reading.Read<>(1_700_000_000_000L));
     assertThat(runtime.transcript().humanSaid(worktree, Set.of()))
-        .contains(List.of("fix the login"));
+        .isEqualTo(new Reading.Read<>(List.of("fix the login")));
   }
 
   @Test

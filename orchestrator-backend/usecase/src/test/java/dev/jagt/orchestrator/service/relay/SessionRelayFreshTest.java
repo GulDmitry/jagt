@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
@@ -79,9 +80,9 @@ class SessionRelayFreshTest {
   void freshStartForRoundCarriesTheOldConversation() throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(host.roles().transcript().sessionLogOf(root))
-        .thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
+        .thenReturn(new Reading.Read<>(Path.of("/logs/old.jsonl")));
     when(host.roles().transcript().conversationTail(root, 16_000, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.of("human: it is the second route"));
+        .thenReturn(new Reading.Read<>("human: it is the second route"));
     when(host.changes().history(any(TaskState.class), eq(40))).thenReturn("abc123 Add export");
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
