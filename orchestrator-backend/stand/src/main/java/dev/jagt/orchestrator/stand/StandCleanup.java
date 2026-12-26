@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.adapter.host.RunningProcesses;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,8 @@ public final class StandCleanup {
   public static void main(String[] args) {
     Path base = Path.of(args[0]);
     Path failedDir = Path.of(args[1]);
-    LongPredicate alive = pid -> ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
+    LongPredicate alive =
+        pid -> RunningProcesses.handle(pid).map(ProcessHandle::isAlive).orElse(false);
     StandRoots.Plan plan = StandRoots.plan(base, alive);
     plan.dead().forEach(found -> stop(found, StandShell::run));
     StandTmuxServers.stopOrphaned(base);
@@ -68,7 +70,7 @@ public final class StandCleanup {
 
   private static Optional<ProcessHandle> jagt(StandMarker marker) {
     String port = "--server.port=" + marker.port();
-    return ProcessHandle.of(marker.jagtPid())
+    return RunningProcesses.handle(marker.jagtPid())
         .filter(ProcessHandle::isAlive)
         .filter(handle ->
             handle

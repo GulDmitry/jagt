@@ -163,6 +163,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/*` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/agent/*` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/agent/claude/*` |
+| runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/ProcessTable.java` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/StartEnvironment.java` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/linux/*` |
 | runtime | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/macos/*` |
@@ -200,6 +201,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
 | stand-engines | `examples/kubernetes.yml` |
+| stand-engines | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/StandHostReads.java` |
 | startup | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/ProcessInputs.java` |
 | startup | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/telemetry/*` |
 | startup | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/telemetry/*` |
