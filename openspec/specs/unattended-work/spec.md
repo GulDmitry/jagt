@@ -64,13 +64,13 @@ a throw booked against that job. A job failing with one cause run after run logs
 #### Scenario: A job fails every minute
 - **WHEN** a job fails alike every tick for an hour **THEN** the log holds the first ERROR and a repeat ERROR with the runs since
 #### Scenario: A job handles a failure itself
-- **WHEN** a job returns `Faulted` for a failure it read or a helper returned, or isolates an item's through `JobFaults.isolated` or `carry`
+- **WHEN** a job returns `Faulted` for a failure it read, a helper returned or a write met, or isolates an item's through `isolated` or `carry`
 - **THEN** the head's jobs chip and `jobs` name that job with its first cause until a run returns `Ran`; the runner logs it WARN once, DEBUG on repeat
 - **WHEN** a job has nothing to start and returns `Skipped` **THEN** the runner logs DEBUG only and the job shows clean
 - **WHEN** a run returns no outcome **THEN** the runner counts it `Faulted`, cause `the run returned no outcome`
 - **WHEN** a task job faults on some tasks **THEN** its run answers the first fault, else the first `Gone`
 #### Scenario: A task moved on while a job read it
-- **WHEN** a job meets a task removed or moved on since it read it, and returns `Gone` or throws `TaskMovedOn`
+- **WHEN** a job meets a task or its worktree removed or moved on since it read it, and returns `Gone` or throws `TaskMovedOn`
 - **THEN** the run ends with one INFO line `job dropped`, no ERROR, no failure; the next run reads the task as it is
 #### Scenario: A job cannot write its own file
 - **WHEN** a job's stamp file cannot be written

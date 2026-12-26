@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,9 +83,9 @@ class PanelReviewTest {
     void writesNothingAndAsksNoReviewerWhereTheBriefCouldNotBeRead() {
       when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       verify(reviews, never()).review(any(), any());
     }
 
@@ -94,14 +95,14 @@ class PanelReviewTest {
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isTrue();
+      assertThat(written).isInstanceOf(Writing.Written.class);
       assertThat(worktree.resolve(MasterReview.FILE)).exists();
     }
 
     @Test
-    void saysNothingWasWrittenWhereTheWorktreeCannotTakeTheReviewFile() {
+    void saysTheWorktreeIsGoneWhereDoneRemovedItBeforeTheReviewFileWasWritten() {
       TaskState task =
           TaskStateBuilder.of(
                   "proj", worktree.resolve("gone").toString(), TaskStatus.REVIEW_PENDING)
@@ -110,9 +111,9 @@ class PanelReviewTest {
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.quotes().round("ABC-1", task)).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", task, act);
+      Writing written = panel.review("ABC-1", task, act);
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Gone.class);
     }
 
     @Test
@@ -121,9 +122,9 @@ class PanelReviewTest {
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.fingerprints().carried("ABC-1", reviewPending, "")).thenReturn(true);
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isTrue();
+      assertThat(written).isInstanceOf(Writing.Written.class);
       verify(reviews, never()).review(any(), any());
       assertThat(worktree.resolve(MasterReview.FILE)).doesNotExist();
     }

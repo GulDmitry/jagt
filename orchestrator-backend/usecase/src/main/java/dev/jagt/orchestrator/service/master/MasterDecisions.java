@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
@@ -142,13 +143,15 @@ public class MasterDecisions {
     }
   }
 
-  public void record(TaskState task, String decided) {
+  public Writing record(TaskState task, String decided) {
     Path file = Path.of(task.placement().worktreePath()).resolve(Artifact.DECISIONS.fileName());
-    if (JagtJson.gone(file)) {
-      return;
+    Optional<Writing.Gone> dropped = JagtJson.gone(file);
+    if (dropped.isPresent()) {
+      return dropped.get();
     }
     try {
       AtomicFiles.append(file, decided.strip() + "\n");
+      return new Writing.Written();
     } catch (IOException unwritable) {
       log.atWarn()
           .setMessage("master decision unrecorded")
@@ -156,6 +159,7 @@ public class MasterDecisions {
           .addKeyValue("cause", unwritable.toString())
           .addKeyValue("effect", "the next round may reopen it")
           .log();
+      return new Writing.Unwritten(unwritable.toString());
     }
   }
 

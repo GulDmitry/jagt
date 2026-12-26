@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.text.Blank;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -61,7 +62,7 @@ public class ReviewSeal {
    * The fingerprint is recorded before the file lands, so a reader never meets a verdict without
    * its seal.
    */
-  synchronized boolean store(String taskId, TaskState task, StoredReview review) {
+  synchronized Writing store(String taskId, TaskState task, StoredReview review) {
     return JagtJson.serialise(review)
         .map(bytes -> {
           String fingerprint = JagtJson.fingerprint(bytes);
@@ -73,7 +74,7 @@ public class ReviewSeal {
               JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterReview.STORED),
               bytes);
         })
-        .orElse(false);
+        .orElseGet(() -> new Writing.Unwritten("the review could not be serialised"));
   }
 
   static @Nullable Path storedFile(TaskState task) {

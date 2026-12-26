@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
@@ -142,10 +143,10 @@ class PanelReviewRunTest {
           });
       Thread.currentThread().interrupt();
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
       assertThat(Thread.interrupted()).isTrue();
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       assertThat(worktree.resolve(MasterReview.FILE)).doesNotExist();
     }
   }

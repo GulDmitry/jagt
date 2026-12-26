@@ -5,8 +5,8 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -56,16 +56,17 @@ public class PanelReview {
   }
 
   /**
-   * Writes the round's review file; false where the brief could not be read, and nothing was asked.
+   * Writes the round's review file; unwritten where the brief could not be read, and nothing was
+   * asked.
    */
-  public boolean review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
     Optional<String> masters = briefs.master(taskId, config);
     if (masters.isEmpty()) {
-      return false;
+      return new Writing.Unwritten("the Master brief could not be read");
     }
     String inputs = sources.fingerprints().inputs(taskId, task).orElse("");
     if (sources.fingerprints().carried(taskId, task, inputs)) {
-      return true;
+      return new Writing.Written();
     }
     Optional<String> diffRead = sources.quotes().ownDiff(task);
     log.atInfo()
@@ -76,7 +77,6 @@ public class PanelReview {
         .addKeyValue("fingerprint", sources.fingerprints().fingerprint(task, inputs))
         .log();
     String brief = masters.get();
-    List<Path> worktrees = RoundSources.worktrees(task);
     List<PanelRole> named = RoleTable.roles(brief, briefs.author());
     Optional<List<String>> changed =
         named.stream().allMatch(role -> role.applies().isEmpty())
@@ -106,7 +106,7 @@ public class PanelReview {
                   new RoundReviewer.Round(
                       roundFor(shared, scope, taskId, task, read.get(), role),
                       MasterPrompts.prompt(role),
-                      worktrees,
+                      RoundSources.worktrees(task),
                       role.modelOr(config.modelOrInherited()),
                       RoundReviewer.Round.Reader.DECIDER,
                       AssistantCallKind.MASTER_REVIEW))
@@ -115,7 +115,7 @@ public class PanelReview {
         judgements.addAll(RoleReads.ask(reviews, taskId, rounds));
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
-        return false;
+        return new Writing.Unwritten("the read was interrupted");
       }
     }
     List<RoleRead> reads = MasterVerdictFile.reads(roles, judgements);

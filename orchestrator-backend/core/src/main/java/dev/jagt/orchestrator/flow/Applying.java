@@ -103,7 +103,7 @@ final class Applying {
       case TaskEffect.AttachesRepo attaches -> task.withRepo(attaches.repo());
       case TaskEffect.Places places -> placed(task, places);
       case TaskEffect.LeavesRepo leaves -> task.withRepos(r -> r.withoutRepo(leaves.project()));
-      case TaskEffect.Written written -> Writing.apply(task, written);
+      case TaskEffect.Written written -> WrittenEffects.apply(task, written);
       case TaskEffect.LinksRequests links -> Linking.linked(task, links, now);
       case TaskEffect.MergesRequest merges ->
           task.withRepos(r -> r.withMerged(merges.project(), merges.merged()));

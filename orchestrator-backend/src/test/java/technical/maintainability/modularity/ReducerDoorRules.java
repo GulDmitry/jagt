@@ -22,7 +22,7 @@ final class ReducerDoorRules {
           "dev.jagt.orchestrator.flow.Reduction",
           "dev.jagt.orchestrator.flow.Applying",
           "dev.jagt.orchestrator.flow.Linking",
-          "dev.jagt.orchestrator.flow.Writing",
+          "dev.jagt.orchestrator.flow.WrittenEffects",
           "dev.jagt.orchestrator.flow.Resolving",
           "dev.jagt.orchestrator.flow.StandingMoves",
           "dev.jagt.orchestrator.flow.GateMoves",

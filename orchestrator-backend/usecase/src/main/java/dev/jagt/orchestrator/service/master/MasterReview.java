@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
@@ -53,13 +54,17 @@ public class MasterReview {
   }
 
   /**
-   * False where either file could not be written; the typed record is written last, so it never
-   * runs ahead.
+   * What the first file that could not be written says; the typed record is written last, so it
+   * never runs ahead.
    */
-  public boolean write(String taskId, TaskState task, StoredReview review, String markdown) {
+  public Writing write(String taskId, TaskState task, StoredReview review, String markdown) {
     Path file = ReviewSeal.file(task);
-    if (file == null || JagtJson.gone(file)) {
-      return false;
+    if (file == null) {
+      return new Writing.Unwritten("the task holds no worktree");
+    }
+    Optional<Writing.Gone> dropped = JagtJson.gone(file);
+    if (dropped.isPresent()) {
+      return dropped.get();
     }
     try {
       AtomicFiles.write(file, markdown);
@@ -69,7 +74,7 @@ public class MasterReview {
           .addKeyValue("file", file)
           .addKeyValue("cause", unwritable.toString())
           .log();
-      return false;
+      return new Writing.Unwritten(unwritable.toString());
     }
     return seal.store(taskId, task, review);
   }
@@ -80,7 +85,9 @@ public class MasterReview {
    */
   public boolean restamp(String taskId, TaskState task) {
     return stored(task)
-        .map(review -> seal.store(taskId, task, review.withRound(task.work().turnOrNone().id())))
+        .map(review ->
+            seal.store(taskId, task, review.withRound(task.work().turnOrNone().id()))
+                instanceof Writing.Written)
         .orElse(false);
   }
 
