@@ -16,11 +16,11 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -147,7 +147,8 @@ class SessionTypingTest {
     void relaysLineToFreshSessionWhereTheLastCallPassedTheContextLimit() {
       state.putTask("ABC-1", inProgress);
       host.agentRunning("jagt", "ABC-1");
-      when(host.roles().transcript().lastContextTokens(root)).thenReturn(OptionalLong.of(200_000));
+      when(host.roles().transcript().lastContextTokens(root))
+          .thenReturn(new Reading.Read<>(200_000L));
 
       typing.say("ABC-1", "use the cache");
 

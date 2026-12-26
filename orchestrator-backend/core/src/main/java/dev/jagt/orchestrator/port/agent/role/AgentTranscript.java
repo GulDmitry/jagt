@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 
 /** What the record of a session of this CLI holds. */
@@ -58,22 +57,25 @@ public interface AgentTranscript {
   }
 
   /**
-   * Epoch millis of the last entry in the session's own record; 0 while it holds none, EMPTY where
-   * there is none.
+   * Epoch millis of the last entry in the session's own record, 0 while it holds none; gone where
+   * this runtime dates no activity, unreadable where the record failed to read.
    */
-  OptionalLong lastSessionActivity(Path worktree);
+  Reading<Long> lastSessionActivity(Path worktree);
 
   /**
-   * The tokens of context the session's last model call held; EMPTY where this runtime's record
-   * does not say.
+   * The tokens of context the session's last model call held; gone where this runtime's record does
+   * not say, unreadable where it failed to read.
    */
-  default OptionalLong lastContextTokens(Path worktree) {
-    return OptionalLong.empty();
+  default Reading<Long> lastContextTokens(Path worktree) {
+    return new Reading.Gone<>();
   }
 
-  /** The tokens of context the call last logged to {@code sessionLog} held; EMPTY where unsaid. */
-  default OptionalLong contextTokensOf(Path sessionLog) {
-    return OptionalLong.empty();
+  /**
+   * The tokens of context the call last logged to {@code sessionLog} held; gone where unsaid,
+   * unreadable where the log failed to read.
+   */
+  default Reading<Long> contextTokensOf(Path sessionLog) {
+    return new Reading.Gone<>();
   }
 
   /**

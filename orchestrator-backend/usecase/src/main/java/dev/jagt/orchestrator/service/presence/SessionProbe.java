@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -157,7 +158,10 @@ public class SessionProbe {
     long derived =
         worktree == null || worktree.isBlank()
             ? 0
-            : roles.of(task).transcript().lastSessionActivity(Path.of(worktree)).orElse(0);
+            : roles.of(task).transcript().lastSessionActivity(Path.of(worktree))
+                    instanceof Reading.Read<Long>(Long millis)
+                ? millis
+                : 0;
     return Math.max(derived, named == null ? 0 : FileStamps.modified(Path.of(named)));
   }
 

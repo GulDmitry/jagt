@@ -13,10 +13,10 @@ import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.function.IntFunction;
 
 final class PortSamples {
@@ -36,7 +36,7 @@ final class PortSamples {
           Map.entry(AgentScreen.class, _ -> new AgentScreen() {}),
           Map.entry(
               AgentTranscript.class,
-              variant -> (AgentTranscript) _ -> OptionalLong.of(variant + 1L)),
+              variant -> (AgentTranscript) _ -> new Reading.Read<>(variant + 1L)),
           Map.entry(
               SessionLog.class, _ -> (SessionLog) (_, from, _) -> SessionLog.Spent.nothing(from)),
           Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),

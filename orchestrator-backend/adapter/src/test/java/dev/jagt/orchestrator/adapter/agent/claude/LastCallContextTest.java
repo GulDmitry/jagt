@@ -2,9 +2,10 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,9 +23,9 @@ class LastCallContextTest {
             {"type":"user","message":{"content":"thanks"}}
             """);
 
-    OptionalLong context = LastCallContext.of(log);
+    Reading<Long> context = LastCallContext.of(log);
 
-    assertThat(context).hasValue(150_203);
+    assertThat(context).isEqualTo(new Reading.Read<>(150_203L));
   }
 
   @Test
@@ -37,9 +38,9 @@ class LastCallContextTest {
             {"type":"assistant","isSidechain":true,"message":{"id":"m2","usage":{"input_tokens":1,"cache_read_input_tokens":90000}}}
             """);
 
-    OptionalLong context = LastCallContext.of(log);
+    Reading<Long> context = LastCallContext.of(log);
 
-    assertThat(context).hasValue(4_001);
+    assertThat(context).isEqualTo(new Reading.Read<>(4_001L));
   }
 
   @Test
@@ -51,24 +52,24 @@ class LastCallContextTest {
         "{\"type\":\"user\",\"message\":{\"content\":\"" + "x".repeat(2_000_000) + "\"}}\n";
     Path log = Files.writeString(root.resolve("session.jsonl"), call + filler);
 
-    OptionalLong context = LastCallContext.of(log);
+    Reading<Long> context = LastCallContext.of(log);
 
-    assertThat(context).isEmpty();
+    assertThat(context).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
-  void answersNothingWhereTheLogHoldsNoCall(@TempDir Path root) throws Exception {
+  void answersGoneWhereTheLogHoldsNoCall(@TempDir Path root) throws Exception {
     Path log = Files.writeString(root.resolve("session.jsonl"), "{\"type\":\"user\"}\n");
 
-    OptionalLong context = LastCallContext.of(log);
+    Reading<Long> context = LastCallContext.of(log);
 
-    assertThat(context).isEmpty();
+    assertThat(context).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
-  void answersNothingWhereTheLogIsGone(@TempDir Path root) {
-    OptionalLong context = LastCallContext.of(root.resolve("gone.jsonl"));
+  void answersUnreadableWhereTheLogFailedToRead(@TempDir Path root) {
+    Reading<Long> context = LastCallContext.of(root.resolve("gone.jsonl"));
 
-    assertThat(context).isEmpty();
+    assertThat(context).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 }

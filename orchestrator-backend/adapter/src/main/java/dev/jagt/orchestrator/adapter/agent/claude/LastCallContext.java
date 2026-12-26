@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.OptionalLong;
@@ -18,8 +20,8 @@ final class LastCallContext {
 
   private LastCallContext() {}
 
-  /** Empty where the log is unreadable or its tail holds no call. */
-  static OptionalLong of(Path sessionLog) {
+  /** Unreadable where the log failed to read, gone where its tail holds no call. */
+  static Reading<Long> of(Path sessionLog) {
     String[] lines;
     try {
       lines = ReadBounds.lastLines(sessionLog, TAIL_BYTES).split("\n");
@@ -29,15 +31,15 @@ final class LastCallContext {
           .addKeyValue("file", sessionLog)
           .addKeyValue("cause", e.toString())
           .log();
-      return OptionalLong.empty();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
     for (int at = lines.length - 1; at >= 0; at--) {
       OptionalLong context = contextOf(lines[at]);
       if (context.isPresent()) {
-        return context;
+        return new Reading.Read<>(context.getAsLong());
       }
     }
-    return OptionalLong.empty();
+    return new Reading.Gone<>();
   }
 
   private static OptionalLong contextOf(String line) {

@@ -161,7 +161,7 @@ a fresh session is not judged by the one it replaced.
 - **WHEN** `agent.contextLimit` is `0`
 - **THEN** no prompt is relayed for context size
 #### Scenario: The context is unread
-- **WHEN** the session's context is unread
+- **WHEN** the session's context is unread, or its log failed to read
 - **THEN** the prompt goes to the running session and nothing is relayed
 #### Scenario: The fresh session's first prompt
 - **WHEN** a relay started a fresh session for the context limit and that session's first prompt reaches the prompt gate

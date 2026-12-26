@@ -72,26 +72,27 @@ final class ClaudeTranscripts {
     }
   }
 
-  static long lastEntryMillis(Path projectsDir, Path sessionDirectory) {
+  static Reading<Long> lastEntryMillis(Path projectsDir, Path sessionDirectory) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     // A session that wrote nothing yet, and a name this did not reconstruct, are both simply no
     // sign.
     if (!Files.isDirectory(dir)) {
-      return 0;
+      return new Reading.Read<>(0L);
     }
     try (Stream<Path> logs = Files.list(dir)) {
-      return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
-          .filter(ClaudeTranscripts::interactive)
-          .mapToLong(FileStamps::modified)
-          .max()
-          .orElse(0);
+      return new Reading.Read<>(
+          logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
+              .filter(ClaudeTranscripts::interactive)
+              .mapToLong(FileStamps::modified)
+              .max()
+              .orElse(0));
     } catch (IOException e) {
       log.atWarn()
           .setMessage("session record unreadable")
           .addKeyValue("dir", dir)
           .addKeyValue("cause", e.toString())
           .log();
-      return 0;
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 

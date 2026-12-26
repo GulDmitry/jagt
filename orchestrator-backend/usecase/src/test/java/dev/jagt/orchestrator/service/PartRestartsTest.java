@@ -9,15 +9,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +30,7 @@ class PartRestartsTest {
 
   private final ConfigService config = mock(ConfigService.class, RETURNS_DEEP_STUBS);
   private final SessionRoles roles = mock(SessionRoles.class, RETURNS_DEEP_STUBS);
+  private final AgentTranscript transcript = mock(AgentTranscript.class);
   private final PartFreshStarts budget = mock(PartFreshStarts.class);
   private final PartSessions sessions = mock(PartSessions.class);
   private final FakeClock clock = new FakeClock();
@@ -43,10 +46,10 @@ class PartRestartsTest {
             .build()
             .withGate(g -> g.withParts(List.of(first, second)));
     when(config.load().agent().contextLimitOrDefault()).thenReturn(100_000);
-    when(roles.of(task).transcript().lastContextTokens(WORKTREE))
-        .thenReturn(OptionalLong.of(150_000));
-    when(roles.of(task).transcript().lastSessionActivity(WORKTREE))
-        .thenReturn(OptionalLong.of(clock.millis() - 60_000));
+    when(roles.of(task).transcript()).thenReturn(transcript);
+    when(transcript.lastContextTokens(WORKTREE)).thenReturn(new Reading.Read<>(150_000L));
+    when(transcript.lastSessionActivity(WORKTREE))
+        .thenReturn(new Reading.Read<>(clock.millis() - 60_000));
     when(sessions.live(eq("ABC-42"), any())).thenReturn(true);
     when(sessions.worktreeOf(eq(task), any())).thenReturn(WORKTREE);
     when(budget.admit(eq("ABC-42"), anyString(), eq(CONTEXT)))
@@ -64,8 +67,7 @@ class PartRestartsTest {
 
   @Test
   void leavesTheSessionBeAtOrUnderTheLimit() {
-    when(roles.of(task).transcript().lastContextTokens(WORKTREE))
-        .thenReturn(OptionalLong.of(100_000));
+    when(transcript.lastContextTokens(WORKTREE)).thenReturn(new Reading.Read<>(100_000L));
 
     restarts.restartPastLimit("ABC-42", task);
 
@@ -74,8 +76,47 @@ class PartRestartsTest {
 
   @Test
   void leavesWorkingSessionBeWhereItLoggedOneSecondAgo() {
-    when(roles.of(task).transcript().lastSessionActivity(WORKTREE))
-        .thenReturn(OptionalLong.of(clock.millis() - 1_000));
+    when(transcript.lastSessionActivity(WORKTREE))
+        .thenReturn(new Reading.Read<>(clock.millis() - 1_000));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void leavesTheSessionBeWhereItLoggedExactlyThirtySecondsAgo() {
+    when(transcript.lastSessionActivity(WORKTREE))
+        .thenReturn(new Reading.Read<>(clock.millis() - 30_000));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void leavesTheSessionBeWhereItsRecordFailedToRead() {
+    when(transcript.lastSessionActivity(WORKTREE))
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void leavesTheSessionBeWhereItsContextFailedToRead() {
+    when(transcript.lastContextTokens(WORKTREE))
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+
+    restarts.restartPastLimit("ABC-42", task);
+
+    verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Test
+  void leavesTheSessionBeWhereItsRuntimeDatesNoActivity() {
+    when(transcript.lastSessionActivity(WORKTREE)).thenReturn(new Reading.Gone<>());
 
     restarts.restartPastLimit("ABC-42", task);
 

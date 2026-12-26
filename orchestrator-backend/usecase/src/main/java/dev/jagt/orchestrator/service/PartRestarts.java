@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -45,9 +46,10 @@ public class PartRestarts {
   }
 
   private boolean pastLimitAndIdle(AgentTranscript transcript, Path worktree, int limit) {
-    return transcript.lastContextTokens(worktree).orElse(0) > limit
-        && clock.millis() - transcript.lastSessionActivity(worktree).orElse(clock.millis())
-            > IDLE_MILLIS;
+    return transcript.lastContextTokens(worktree) instanceof Reading.Read<Long>(Long tokens)
+        && tokens > limit
+        && transcript.lastSessionActivity(worktree) instanceof Reading.Read<Long>(Long lastActive)
+        && clock.millis() - lastActive > IDLE_MILLIS;
   }
 
   private void restartOneIn(String taskId, TaskState task, Path worktree) {

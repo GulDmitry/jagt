@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.OptionalLong;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -71,7 +70,7 @@ class ClaudeAgentRuntimeResumeTest {
         .contains("human: fix the login");
     assertThat(runtime.transcript().sessionLogOf(worktree)).contains(log);
     assertThat(runtime.transcript().lastSessionActivity(worktree))
-        .isEqualTo(OptionalLong.of(1_700_000_000_000L));
+        .isEqualTo(new Reading.Read<>(1_700_000_000_000L));
     assertThat(runtime.transcript().humanSaid(worktree, Set.of()))
         .contains(List.of("fix the login"));
   }
@@ -89,7 +88,8 @@ class ClaudeAgentRuntimeResumeTest {
         """);
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.transcript().lastContextTokens(worktree)).isEqualTo(OptionalLong.of(4_002));
+    assertThat(runtime.transcript().lastContextTokens(worktree))
+        .isEqualTo(new Reading.Read<>(4_002L));
   }
 
   @Test
@@ -102,14 +102,22 @@ class ClaudeAgentRuntimeResumeTest {
         """);
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.transcript().contextTokensOf(named)).isEqualTo(OptionalLong.of(503));
+    assertThat(runtime.transcript().contextTokensOf(named)).isEqualTo(new Reading.Read<>(503L));
   }
 
   @Test
   void readsNoContextWhereWorktreeHasNoSessionLog(@TempDir Path worktree) {
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.transcript().lastContextTokens(worktree)).isEqualTo(OptionalLong.empty());
+    assertThat(runtime.transcript().lastContextTokens(worktree)).isEqualTo(new Reading.Gone<>());
+  }
+
+  @Test
+  void datesNoActivityAsZeroWhereWorktreeHasNoSessionDirectory(@TempDir Path worktree) {
+    var runtime = claudeRuntime().build(new FakeClock());
+
+    assertThat(runtime.transcript().lastSessionActivity(worktree))
+        .isEqualTo(new Reading.Read<>(0L));
   }
 
   @Test
