@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.fault;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.task.FinishedTask;
@@ -23,19 +22,22 @@ final class FaultReadAnswersModel {
     this.scene = scene;
   }
 
-  Answer<ReviewFacts> review() {
+  Billed<ReviewFacts> review() {
     if (scene.checks().isBroken(scene.clock().millis())) {
       throw new AssistantUnavailable("the provider failed three times running");
     }
     if (!scene.checks().isReadable()) {
-      return Answer.failed(TokenUsage.NONE, "the host answered 502");
+      return new Billed<>(
+          new Reading.Unreadable<>(Observation.Cause.FAILED),
+          TokenUsage.NONE,
+          "the host answered 502",
+          0);
     }
-    return new Answer<>(
-        Optional.of(
-            new ReviewFacts(
-                new ReviewFacts.Request(true, false, false, false, 0),
-                new ReviewFacts.Pipeline(scene.checks().nextPipeline(), "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
+    return Billed.read(
+        new ReviewFacts(
+            new ReviewFacts.Request(true, false, false, false, 0),
+            new ReviewFacts.Pipeline(scene.checks().nextPipeline(), "", ""),
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
         TokenUsage.NONE);
   }
 

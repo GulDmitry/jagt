@@ -6,17 +6,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,12 +30,11 @@ class ReviewRoundThreadsTest {
   void modelReadsRequestWithNoThreadAndHostHasNoFingerprint() {
     when(reader.read("ABC-1", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new ReviewFacts(
-                        new ReviewFacts.Request(true, false, false, false, 7),
-                        new ReviewFacts.Pipeline("success", "", ""),
-                        new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0))),
+            Billed.read(
+                new ReviewFacts(
+                    new ReviewFacts.Request(true, false, false, false, 7),
+                    new ReviewFacts.Pipeline("success", "", ""),
+                    new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
                 TokenUsage.NONE));
     when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
   }

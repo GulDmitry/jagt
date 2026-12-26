@@ -88,7 +88,7 @@ public class SessionActivity {
 
   /** Whether the human has an unsent draft in the task's window. */
   public boolean composing(String taskId) {
-    return drafts.composing(windows.session(taskId), taskId);
+    return drafts.draftScreen(windows.session(taskId), taskId).isPresent();
   }
 
   /**

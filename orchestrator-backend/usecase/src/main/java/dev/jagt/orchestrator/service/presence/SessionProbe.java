@@ -2,9 +2,7 @@ package dev.jagt.orchestrator.service.presence;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
@@ -92,20 +90,19 @@ public class SessionProbe {
     if (session.workStartedAt() == 0 || session.halt() != null) {
       return null;
     }
-    try {
-      return sessions
-          .agentCommand(taskId, lastSign)
-          .map(command -> new SessionSign.Read.Running(command, hangAfterMillis()))
-          .orElse(null);
-    } catch (PortFailure unread) {
+    Reading<Session.Command> command = sessions.agentCommand(taskId, lastSign);
+    if (command instanceof Reading.Read<Session.Command>(Session.Command running)) {
+      return new SessionSign.Read.Running(running, hangAfterMillis());
+    }
+    if (!(command instanceof Reading.Gone<Session.Command>)) {
       log.atWarn()
           .setMessage("command unread")
           .addKeyValue("task", taskId)
-          .addKeyValue("cause", Causes.of(unread))
+          .addKeyValue("cause", command.words())
           .addKeyValue("effect", "the read carries no command in flight")
           .log();
-      return null;
     }
+    return null;
   }
 
   private long hangAfterMillis() {
@@ -135,16 +132,13 @@ public class SessionProbe {
   }
 
   private ExitTail capturedTail(String taskId) {
-    try {
-      return sessions
-          .exitTail(taskId)
-          .filter(printed -> !printed.isBlank())
-          .<ExitTail>map(
-              printed -> new ExitTail.Printed(Objects.requireNonNull(OneLine.clipped(printed))))
-          .orElseGet(ExitTail.Silent::new);
-    } catch (IllegalStateException unread) {
-      return new ExitTail.Unread(Causes.of(unread));
+    Reading<String> tail = sessions.exitTail(taskId);
+    if (tail instanceof Reading.Read<String>(String printed) && !printed.isBlank()) {
+      return new ExitTail.Printed(Objects.requireNonNull(OneLine.clipped(printed)));
     }
+    boolean nothingPrinted =
+        tail instanceof Reading.Read<String> || tail instanceof Reading.Gone<String>;
+    return nothingPrinted ? new ExitTail.Silent() : new ExitTail.Unread(tail.words());
   }
 
   /**

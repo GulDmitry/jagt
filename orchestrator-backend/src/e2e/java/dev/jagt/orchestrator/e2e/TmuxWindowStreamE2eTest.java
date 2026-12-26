@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.adapter.tmux.TmuxWindowStream;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -54,7 +55,10 @@ class TmuxWindowStreamE2eTest {
     FakePrintedSink printed = new FakePrintedSink();
     String during;
 
-    try (var view = stream.open(SESSION, "ABC-1", 100, 30, printed).orElseThrow()) {
+    var opened =
+        (Reading.Read<WindowStream.WindowView>) stream.open(SESSION, "ABC-1", 100, 30, printed);
+
+    try (var view = opened.value()) {
       view.type("hello\r");
       await()
           .atMost(TEN_SECONDS)
@@ -68,6 +72,7 @@ class TmuxWindowStreamE2eTest {
 
   @Test
   void opensNoViewOfWindowTheSessionDoesNotHold() {
-    assertThat(stream.open(SESSION, "ABC-2", 100, 30, new FakePrintedSink())).isEmpty();
+    assertThat(stream.open(SESSION, "ABC-2", 100, 30, new FakePrintedSink()))
+        .isEqualTo(new Reading.Gone<>());
   }
 }

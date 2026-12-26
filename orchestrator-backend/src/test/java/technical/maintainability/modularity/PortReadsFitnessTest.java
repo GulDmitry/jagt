@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
+import dev.jagt.orchestrator.port.assistant.EnvironmentProbe;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import technical.maintainability.modularity.FlawedPorts.Answer;
 import technical.maintainability.modularity.FlawedPorts.Guessing;
 import technical.maintainability.modularity.FlawedPorts.Typed;
@@ -54,6 +58,14 @@ class PortReadsFitnessTest {
   @Tag("scenario:principles/a-port-read-answers-untyped")
   void countsNoWriteOfPortWhoseReadsAreTyped() {
     var ports = new ClassFileImporter().importClasses(RequestNotes.class);
+
+    assertThat(PortReadsFitness.failures(ports)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(classes = {HostMachine.class, EnvironmentProbe.class})
+  void countsNoPortAnsweringTheMachinesOwnFactOrYesNoProbe(Class<?> port) {
+    var ports = new ClassFileImporter().importClasses(port);
 
     assertThat(PortReadsFitness.failures(ports)).isEmpty();
   }

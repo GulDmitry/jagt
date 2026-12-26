@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.adapter.tmux;
 
+import dev.jagt.orchestrator.adapter.process.WindowReads;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -22,7 +24,12 @@ public class TmuxWindowStream implements WindowStream {
   private final ResizedWindows sizes;
 
   @Override
-  public Optional<WindowView> open(
+  public Reading<WindowView> open(
+      String session, String window, int columns, int rows, OutputSink sink) {
+    return WindowReads.of("open", () -> opened(session, window, columns, rows, sink));
+  }
+
+  private Optional<WindowView> opened(
       String session, String window, int columns, int rows, OutputSink sink) {
     Optional<String> id =
         reads.windows(session).stream()

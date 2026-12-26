@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.surface.board.terminal;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.session.SessionStreams;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Optional;
@@ -58,23 +59,29 @@ public class SessionSocket extends TextWebSocketHandler {
     int columns = queried(query.getFirst("cols"), FALLBACK_COLUMNS);
     int rows = queried(query.getFirst("rows"), FALLBACK_ROWS);
     try {
-      Optional<WindowStream.WindowView> view = open(query, columns, rows, sinkOf(sending));
-      if (view.isPresent()) {
-        socket.getAttributes().put(VIEW, view.get());
-      } else {
+      Reading<WindowStream.WindowView> opened = open(query, columns, rows, new SocketSink(sending));
+      if (opened instanceof Reading.Read<WindowStream.WindowView> read) {
+        socket.getAttributes().put(VIEW, read.value());
+      } else if (opened instanceof Reading.Gone<WindowStream.WindowView>) {
         socket.close(NO_WINDOW);
+      } else {
+        refused(socket, opened.words());
       }
     } catch (IllegalArgumentException | IllegalStateException unavailable) {
-      log.atWarn()
-          .setMessage("session stream refused")
-          .addKeyValue("cause", OneLine.clipped(unavailable.toString()))
-          .addKeyValue("effect", "the Session tab shows no live terminal")
-          .log();
-      socket.close(NO_WINDOW);
+      refused(socket, unavailable.toString());
     }
   }
 
-  private Optional<WindowStream.WindowView> open(
+  private static void refused(WebSocketSession socket, String cause) throws IOException {
+    log.atWarn()
+        .setMessage("session stream refused")
+        .addKeyValue("cause", OneLine.clipped(cause))
+        .addKeyValue("effect", "the Session tab shows no live terminal")
+        .log();
+    socket.close(NO_WINDOW);
+  }
+
+  private Reading<WindowStream.WindowView> open(
       MultiValueMap<String, String> query, int columns, int rows, WindowStream.OutputSink sink) {
     String task = query.getFirst("task");
     return task != null
@@ -84,10 +91,6 @@ public class SessionSocket extends TextWebSocketHandler {
 
   private static String reasonOf(String cause) {
     return cause.substring(0, Math.min(cause.length(), REASON));
-  }
-
-  private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
-    return new SocketSink(sending);
   }
 
   @Override

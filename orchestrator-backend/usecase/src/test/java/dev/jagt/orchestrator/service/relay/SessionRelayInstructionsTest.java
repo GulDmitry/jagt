@@ -12,8 +12,8 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.instruction.Delivery;
 import dev.jagt.orchestrator.task.instruction.Instruction;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -52,7 +52,7 @@ class SessionRelayInstructionsTest {
   @Test
   @Tag("scenario:instruction-ledger/a-session-takes-what-it-was-told-to-read")
   void leavesTheInstructionWrittenWhileTheHumanTypesInTheAgentsWindow() {
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");

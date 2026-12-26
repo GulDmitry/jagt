@@ -27,10 +27,7 @@ public class WindowsController {
 
   @GetMapping("/screen")
   public Screen screen(@RequestParam("name") String name) {
-    return windows
-        .screen(name)
-        .map(shown -> new Screen(true, shown))
-        .orElseGet(() -> new Screen(false, ""));
+    return Screen.of(windows.screen(name));
   }
 
   @PostMapping("/say")

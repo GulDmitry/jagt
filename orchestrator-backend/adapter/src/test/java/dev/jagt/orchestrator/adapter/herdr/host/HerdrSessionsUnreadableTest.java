@@ -7,6 +7,8 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -64,8 +66,8 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", false);
     world.getHerdr().refusing("pane.read", "internal_error");
 
-    assertThatThrownBy(() -> world.getScreen().exitTail("jagt", "ABC-1"))
-        .isInstanceOf(WindowsUnreadable.class);
+    assertThat(world.getScreen().exitTail("jagt", "ABC-1"))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   @Test

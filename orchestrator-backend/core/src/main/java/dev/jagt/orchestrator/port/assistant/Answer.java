@@ -17,12 +17,8 @@ public record Answer<T>(
     Optional<T> facts, TokenUsage usage, String failure, int refusals, Optional<ReachLost> reach)
     implements PaidAnswer<T, Answer<T>> {
 
-  public Answer(Optional<T> facts, TokenUsage usage, String failure, boolean refused) {
-    this(facts, usage, failure, refused ? 1 : 0, Optional.empty());
-  }
-
   public Answer(Optional<T> facts, TokenUsage usage, String failure) {
-    this(facts, usage, failure, false);
+    this(facts, usage, failure, 0, Optional.empty());
   }
 
   public Answer(Optional<T> facts, TokenUsage usage) {

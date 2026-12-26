@@ -13,9 +13,9 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,7 +39,7 @@ class LaunchExitsTest {
   void endsSessionThatExitedBeforeItsFirstReportWithWhatItPrinted() {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(sessions.exitTail("ABC-42"))
-        .thenReturn(Optional.of("Error: Invalid MCP configuration: bad"));
+        .thenReturn(new Reading.Read<>("Error: Invalid MCP configuration: bad"));
 
     exits.runOn(state.tasks());
 
@@ -49,9 +49,9 @@ class LaunchExitsTest {
   @Test
   void signsSessionWaitingAtLaunchOnPromptJagtNeverAnswersAsAskedByItsScreen() {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
-    when(sessions.exitTail("ABC-42")).thenReturn(Optional.empty());
+    when(sessions.exitTail("ABC-42")).thenReturn(new Reading.Gone<>());
     when(sessions.unansweredPrompt("ABC-42"))
-        .thenReturn(Optional.of("waiting on the trust dialog"));
+        .thenReturn(new Reading.Read<>("waiting on the trust dialog"));
 
     exits.runOn(state.tasks());
 
@@ -69,9 +69,9 @@ class LaunchExitsTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
             .standing(sb -> sb.report(AgentReport.PERMISSION))
             .build());
-    when(sessions.exitTail("ABC-42")).thenReturn(Optional.empty());
+    when(sessions.exitTail("ABC-42")).thenReturn(new Reading.Gone<>());
     when(sessions.unansweredPrompt("ABC-42"))
-        .thenReturn(Optional.of("waiting on the trust dialog"));
+        .thenReturn(new Reading.Read<>("waiting on the trust dialog"));
 
     exits.runOn(state.tasks());
 

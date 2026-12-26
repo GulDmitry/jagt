@@ -9,7 +9,9 @@ import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.Objects;
 import java.util.Optional;
@@ -67,11 +69,10 @@ class RequestClosedRead implements ConflictRead {
   private Result readRequest(String taskId, TaskRepo repo) {
     try {
       boolean closed =
-          reviewReader
-              .read(taskId, Objects.requireNonNull(repo.mrUrl()))
-              .facts()
-              .filter(facts -> facts.request().exists() && facts.request().closed())
-              .isPresent();
+          reviewReader.read(taskId, Objects.requireNonNull(repo.mrUrl())).reading()
+                  instanceof Reading.Read<ReviewFacts>(ReviewFacts facts)
+              && facts.request().exists()
+              && facts.request().closed();
       if (closed && !mergedRequests.hostSaidClosed(taskId, repo)) {
         reportGone(taskId, Objects.requireNonNull(repo.mrUrl()));
       }

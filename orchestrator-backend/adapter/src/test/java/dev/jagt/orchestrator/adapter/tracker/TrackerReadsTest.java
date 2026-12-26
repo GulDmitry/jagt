@@ -49,7 +49,7 @@ class TrackerReadsTest {
 
   @Test
   void countsTheCallsTheReadGateRefused() {
-    Answer<String> refused = new Answer<>(Optional.empty(), SPENT, "gate", true);
+    Answer<String> refused = new Answer<>(Optional.empty(), SPENT, "gate", 1, Optional.empty());
 
     assertThat(TrackerReads.billed(refused).refusals()).isEqualTo(1);
   }

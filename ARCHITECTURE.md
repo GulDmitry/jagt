@@ -368,7 +368,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `adapter/linux` | adapter | Linux notifier, kitty driver and keep-awake |
 | `adapter/macos` | adapter | macOS notifier, terminal drivers, keep-awake and supervisor |
 | `adapter/replay` | adapter | a stand recording played back: runtime, sessions, moves, reads |
-| `adapter/process` | adapter | the one owner of child processes: spawn, end each tree, reap; exposed to `stand` |
+| `adapter/process` | adapter | the one owner of child processes: spawn, end each tree, reap, and `WindowReads` answering a window read as a `Reading`; exposed to `stand` |
 | `adapter/instance` | adapter | the `instance start` and `instance stop` commands: one isolated copy by its folder and pid file |
 | `adapter/host` | adapter | the machine jagt runs on: `SystemHost`, the one reader of host properties, and `Executables`; exposed to `stand` |
 | `adapter/release` | adapter | the release feed drivers: GitHub releases, none |

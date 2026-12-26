@@ -25,7 +25,6 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -104,8 +103,8 @@ class SessionRelayTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
       host.agentRunning("jagt", "ABC-1");
       when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenReturn(Optional.of("> where is the merge re"))
-          .thenReturn(Optional.of("> "));
+          .thenReturn(new Reading.Read<>("> where is the merge re"))
+          .thenReturn(new Reading.Read<>("> "));
       when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
       when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(false, true);

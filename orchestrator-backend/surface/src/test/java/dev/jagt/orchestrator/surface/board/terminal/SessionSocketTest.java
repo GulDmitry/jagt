@@ -9,10 +9,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.session.SessionStreams;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.net.URI;
 import java.util.HashMap;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -35,7 +38,7 @@ class SessionSocketTest {
 
   @Test
   void opensTheWindowOfTheTaskAtTheSizeOfTheBrowsersScreen() throws Exception {
-    when(streams.ofTask(eq("ABC-1"), eq(120), eq(40), any())).thenReturn(Optional.of(view));
+    when(streams.ofTask(eq("ABC-1"), eq(120), eq(40), any())).thenReturn(new Reading.Read<>(view));
 
     when(socket.getUri())
         .thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1&cols=120&rows=40"));
@@ -46,7 +49,7 @@ class SessionSocketTest {
 
   @Test
   void opensWindowJagtOpensWhenItIsNamed() throws Exception {
-    when(streams.ofWindow(eq("login"), eq(80), eq(24), any())).thenReturn(Optional.of(view));
+    when(streams.ofWindow(eq("login"), eq(80), eq(24), any())).thenReturn(new Reading.Read<>(view));
 
     when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?name=login"));
     handler.afterConnectionEstablished(socket);
@@ -56,7 +59,7 @@ class SessionSocketTest {
 
   @Test
   void closesWithNoWindowWhereNoWindowHoldsTheSession() throws Exception {
-    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(Optional.empty());
+    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(new Reading.Gone<>());
 
     when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
     handler.afterConnectionEstablished(socket);
@@ -76,37 +79,15 @@ class SessionSocketTest {
   }
 
   @Test
-  void typesWhatDataFrameCarries() throws Exception {
-    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(Optional.of(view));
+  @Tag("scenario:session-stream/a-window-cannot-be-read")
+  void closesWithNoWindowWhereTheWindowCannotBeRead() throws Exception {
+    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any()))
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+
     when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
     handler.afterConnectionEstablished(socket);
 
-    handler.handleMessage(socket, new TextMessage("{\"type\":\"data\",\"data\":\"ls\\r\"}"));
-
-    verify(view).type("ls\r");
-  }
-
-  @Test
-  void resizesTheWindowWithinTheLimits() throws Exception {
-    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(Optional.of(view));
-    when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
-    handler.afterConnectionEstablished(socket);
-
-    handler.handleMessage(
-        socket, new TextMessage("{\"type\":\"resize\",\"cols\":5000,\"rows\":2}"));
-
-    verify(view).resize(1000, 10);
-  }
-
-  @Test
-  void closesTheViewWhenTheConnectionCloses() throws Exception {
-    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(Optional.of(view));
-    when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
-    handler.afterConnectionEstablished(socket);
-
-    handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
-
-    verify(view).close();
+    verify(socket).close(SessionSocket.NO_WINDOW);
   }
 
   @ParameterizedTest
@@ -118,5 +99,38 @@ class SessionSocketTest {
   @Test
   void fallsBackWhereNoSizeWasAsked() {
     assertThat(SessionSocket.queried(null, 80)).isEqualTo(80);
+  }
+
+  @Nested
+  class WhenViewIsOpen {
+
+    @BeforeEach
+    void theSocketHoldsTheViewOfTheTask() throws Exception {
+      when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(new Reading.Read<>(view));
+      when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
+      handler.afterConnectionEstablished(socket);
+    }
+
+    @Test
+    void typesWhatDataFrameCarries() throws Exception {
+      handler.handleMessage(socket, new TextMessage("{\"type\":\"data\",\"data\":\"ls\\r\"}"));
+
+      verify(view).type("ls\r");
+    }
+
+    @Test
+    void resizesTheWindowWithinTheLimits() throws Exception {
+      handler.handleMessage(
+          socket, new TextMessage("{\"type\":\"resize\",\"cols\":5000,\"rows\":2}"));
+
+      verify(view).resize(1000, 10);
+    }
+
+    @Test
+    void closesTheViewWhenTheConnectionCloses() throws Exception {
+      handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+
+      verify(view).close();
+    }
   }
 }

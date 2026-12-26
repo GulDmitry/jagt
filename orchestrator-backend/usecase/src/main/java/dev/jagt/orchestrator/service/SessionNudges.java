@@ -59,7 +59,7 @@ public class SessionNudges {
 
   private void nudgeWhenSent(String session, String taskId, Duration draftPoll) {
     try {
-      while (windows.running(session, taskId) && drafts.composing(session, taskId)) {
+      while (windows.running(session, taskId) && drafts.draftScreen(session, taskId).isPresent()) {
         Thread.sleep(draftPoll);
       }
       stateService
@@ -86,12 +86,7 @@ public class SessionNudges {
     String id = stateService.canonicalTaskId(taskId);
     String session = windows.session(id);
     try {
-      boolean unsent =
-          drafts
-              .shown(session, id)
-              .filter(shown -> !drafts.screenOf(id).working(shown))
-              .filter(shown -> drafts.ownNudge(id, shown))
-              .isPresent();
+      boolean unsent = drafts.unsentNudge(session, id);
       if (unsent && activity.cold(id)) {
         stateService
             .task(id)

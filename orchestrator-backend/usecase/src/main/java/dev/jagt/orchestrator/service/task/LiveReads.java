@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -40,16 +41,19 @@ public class LiveReads {
     return results.of(taskId, task);
   }
 
-  /** The last non-blank line of the task's screen; empty where no window holds the session. */
+  /**
+   * The last non-blank line of the task's screen; empty where no window holds the session or its
+   * screen cannot be read.
+   */
   public Optional<String> lastLine(String taskId) {
-    return screens
-        .screen(taskId)
-        .flatMap(shown ->
-            shown
-                .lines()
-                .map(String::strip)
-                .filter(line -> !line.isEmpty())
-                .reduce((_, newest) -> newest))
+    if (!(screens.screen(taskId) instanceof Reading.Read<String>(String shown))) {
+      return Optional.empty();
+    }
+    return shown
+        .lines()
+        .map(String::strip)
+        .filter(line -> !line.isEmpty())
+        .reduce((_, newest) -> newest)
         .map(line -> ReadBounds.oldest(line, MAX_LINE));
   }
 }

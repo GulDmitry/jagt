@@ -1,7 +1,13 @@
 package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.service.session.SessionStreams;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.net.CookieManager;
 import java.net.HttpCookie;
 import java.net.InetAddress;
@@ -18,12 +24,20 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 @PasswordLoginBoardTest
 class PasswordLoginOnTomcatTest {
 
   @LocalServerPort private int port;
+
+  private final SessionStreams streams;
+
+  @Autowired
+  PasswordLoginOnTomcatTest(SessionStreams streams) {
+    this.streams = streams;
+  }
 
   @Test
   void nextRequestLandsOnLoginPageAfterLogout() throws Exception {
@@ -241,6 +255,7 @@ class PasswordLoginOnTomcatTest {
 
   @Test
   void letsSignedInHumanOpenTheStreamAndClosesItWhereNoWindowHoldsTheSession() throws Exception {
+    when(streams.ofTask(eq("ABC-1"), anyInt(), anyInt(), any())).thenReturn(new Reading.Gone<>());
     String base = "http://localhost:" + port;
     CookieManager cookies = new CookieManager();
     try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {

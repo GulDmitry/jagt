@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,7 +97,7 @@ class SessionRelayFreshTest {
         "ABC-1", reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
     when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
     host.agentRunning("jagt", "ABC-1");
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
     try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {
 

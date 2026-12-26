@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -268,7 +269,7 @@ class TaskViewsTest {
                   TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
                       .build()));
       when(screens.screen("ABC-1"))
-          .thenReturn(Optional.of("Reading files\n  running the tests  \n\n   \n"));
+          .thenReturn(new Reading.Read<>("Reading files\n  running the tests  \n\n   \n"));
 
       assertThat(views.snapshot().tasks())
           .singleElement()
@@ -284,7 +285,7 @@ class TaskViewsTest {
                   "ABC-1",
                   TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
                       .build()));
-      when(screens.screen("ABC-1")).thenReturn(Optional.of("x".repeat(501)));
+      when(screens.screen("ABC-1")).thenReturn(new Reading.Read<>("x".repeat(501)));
 
       assertThat(views.snapshot().tasks())
           .singleElement()
@@ -294,7 +295,7 @@ class TaskViewsTest {
 
     @Test
     void carriesNoLineWhenTheTaskIsTheHumans() {
-      when(screens.screen("ABC-1")).thenReturn(Optional.of("running the tests"));
+      when(screens.screen("ABC-1")).thenReturn(new Reading.Read<>("running the tests"));
 
       assertThat(views.snapshot().tasks())
           .singleElement()
@@ -310,7 +311,7 @@ class TaskViewsTest {
                   "ABC-1",
                   TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
                       .build()));
-      when(screens.screen("ABC-1")).thenReturn(Optional.empty());
+      when(screens.screen("ABC-1")).thenReturn(new Reading.Gone<>());
 
       assertThat(views.snapshot().tasks())
           .singleElement()

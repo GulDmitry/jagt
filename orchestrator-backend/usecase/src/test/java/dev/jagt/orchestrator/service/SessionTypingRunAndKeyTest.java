@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -50,7 +51,7 @@ class SessionTypingRunAndKeyTest {
     host.agentRunning("jagt", "ABC-1");
     when(host.roles().launch().shellEscape()).thenReturn(Optional.of("!"));
     when(host.input().nudgeTaskWindow("jagt", "ABC-1", "!ls -la")).thenReturn(true);
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("> "));
 
     String answer = typing.run("ABC-1", "ls -la");
 
@@ -70,7 +71,7 @@ class SessionTypingRunAndKeyTest {
         .thenReturn(true);
     when(host.roles().launch().shellEscape()).thenReturn(Optional.of("!"));
     when(host.input().nudgeTaskWindow("jagt", "ABC-1", "!ls")).thenReturn(true);
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("> "));
 
     typing.run("ABC-1", "ls");
 
@@ -95,7 +96,7 @@ class SessionTypingRunAndKeyTest {
     host.agentRunning("jagt", "ABC-1");
     when(host.roles().launch().shellEscape()).thenReturn(Optional.of("!"));
     when(host.input().nudgeTaskWindow("jagt", "ABC-1", "!echo hunter2")).thenReturn(true);
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("> "));
     try (FakeLogCapture log = new FakeLogCapture(SessionTyping.class)) {
 
       typing.run("ABC-1", "echo hunter2");
@@ -140,7 +141,8 @@ class SessionTypingRunAndKeyTest {
   void countsTheInterruptOnlyWhereTheKeyLandsOnWorkingTurn(boolean landed, boolean counted) {
     state.putTask("ABC-1", inProgress);
     host.agentRunning("jagt", "ABC-1");
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("esc to interrupt"));
+    when(host.screen().screenOf("jagt", "ABC-1"))
+        .thenReturn(new Reading.Read<>("esc to interrupt"));
     when(host.roles().screen().working("esc to interrupt")).thenReturn(true);
     when(host.input().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ESCAPE)).thenReturn(landed);
 
@@ -151,7 +153,7 @@ class SessionTypingRunAndKeyTest {
   void interruptsNothingWhereTheSessionWaitsAtItsPrompt() {
     state.putTask("ABC-1", inProgress);
     host.agentRunning("jagt", "ABC-1");
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("❯ "));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("❯ "));
 
     assertThat(typing.interrupt("ABC-1")).isFalse();
     verify(host.input(), never()).pressTaskWindow(anyString(), anyString(), any());

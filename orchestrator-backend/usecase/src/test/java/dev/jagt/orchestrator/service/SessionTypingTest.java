@@ -113,7 +113,7 @@ class SessionTypingTest {
       state.putTask("ABC-1", inProgress);
       host.agentRunning("jagt", "ABC-1");
       when(host.input().nudgeTaskWindow("jagt", "ABC-1", "use the cache")).thenReturn(true);
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("> "));
 
       String answer = typing.say("ABC-1", "use the cache");
 
@@ -129,7 +129,7 @@ class SessionTypingTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       host.agentRunning("jagt", "ABC-1");
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("dialog"));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("dialog"));
       when(host.roles().screen().unansweredPrompt("dialog"))
           .thenReturn(Optional.of("waiting on a permission dialog"));
       when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))

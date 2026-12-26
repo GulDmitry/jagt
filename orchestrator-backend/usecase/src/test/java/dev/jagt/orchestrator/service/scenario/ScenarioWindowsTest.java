@@ -16,10 +16,10 @@ import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -110,7 +110,7 @@ class ScenarioWindowsTest {
   @Test
   void logsFinishedWithWhatTheAgentPrintedWhereItLeavesItsShellAfterRunning() {
     windows.open("p1", "", "go", workspace);
-    when(windowScreen.exitTail("jagt", "acceptance-p1")).thenReturn(Optional.of("Goodbye"));
+    when(windowScreen.exitTail("jagt", "acceptance-p1")).thenReturn(new Reading.Read<>("Goodbye"));
     when(windowScreen.taskWindowState("jagt", "acceptance-p1"))
         .thenReturn(WindowScreen.WindowState.AGENT_RUNNING, WindowScreen.WindowState.DEAD_SHELL);
 
@@ -133,7 +133,7 @@ class ScenarioWindowsTest {
   @Test
   void namesNoCauseWhereTheAgentPrintedNothingOnItsWayOut() {
     windows.open("p2", "", "go", workspace);
-    when(windowScreen.exitTail("jagt", "acceptance-p2")).thenReturn(Optional.of("  "));
+    when(windowScreen.exitTail("jagt", "acceptance-p2")).thenReturn(new Reading.Read<>("  "));
     when(windowScreen.taskWindowState("jagt", "acceptance-p2"))
         .thenReturn(WindowScreen.WindowState.AGENT_RUNNING, WindowScreen.WindowState.DEAD_SHELL);
 
