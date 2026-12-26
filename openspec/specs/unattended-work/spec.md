@@ -68,7 +68,7 @@ a throw booked against that job. A job failing with one cause run after run logs
 - **THEN** the head's jobs chip and `jobs` name that job with its first cause until a run returns `Ran`; the runner logs it WARN once, DEBUG on repeat
 - **WHEN** a job has nothing to start and returns `Skipped` **THEN** the runner logs DEBUG only and the job shows clean
 - **WHEN** a run returns no outcome **THEN** the runner counts it `Faulted`, cause `the run returned no outcome`
-- **WHEN** a task job faults on some tasks **THEN** its run answers the first fault, else the first `Gone`
+- **WHEN** a task job faults, or a Master write answers `Unwritten` or `Gone` **THEN** its run answers the first fault, else the first `Gone`
 #### Scenario: A task moved on while a job read it
 - **WHEN** a job meets a task or its worktree removed or moved on since it read it, and returns `Gone` or throws `TaskMovedOn`
 - **THEN** the run ends with one INFO line `job dropped`, no ERROR, no failure; the next run reads the task as it is

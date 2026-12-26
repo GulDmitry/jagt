@@ -97,14 +97,14 @@ class MasterAnswersRecordedTest {
                 StepRelay.Delivery.CONTEXT,
                 SessionStanding.of(reviewPending)));
 
-    boolean moved =
+    Acted moved =
         answers.answered(
             "ABC-1",
             state.task("ABC-1").orElseThrow(),
             "keep v2?",
             new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     verify(decisions, never()).record(any(), anyString());
   }
 
@@ -126,13 +126,13 @@ class MasterAnswersRecordedTest {
   @Test
   void movesNothingOfAnAnsweredTaskThatIsGoneFromTheState() throws Exception {
 
-    boolean moved =
+    Acted moved =
         answers.answered(
             "ABC-1",
             reviewPending,
             "keep v2?",
             new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
   }
 }

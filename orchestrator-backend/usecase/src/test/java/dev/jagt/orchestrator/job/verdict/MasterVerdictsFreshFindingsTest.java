@@ -99,13 +99,17 @@ class MasterVerdictsFreshFindingsTest {
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 2));
     boolean third =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), paymentGuardFlip, acting);
+        verdicts
+            .act("ABC-1", state.task("ABC-1").orElseThrow(), paymentGuardFlip, acting)
+            .didMove();
     boolean stoppedAfterThird = state.task("ABC-1").orElseThrow().work().stopped();
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 3));
 
     boolean moved =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), invoiceGuardFlip, acting);
+        verdicts
+            .act("ABC-1", state.task("ABC-1").orElseThrow(), invoiceGuardFlip, acting)
+            .didMove();
 
     assertThat(third).isTrue();
     assertThat(stoppedAfterThird).isFalse();

@@ -14,7 +14,9 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -63,10 +65,21 @@ public class MasterReviewJob implements BackgroundJob {
       return JobOutcome.skipped("the Master is not running");
     }
     Map<String, Optional<MasterVerdict>> read = new HashMap<>();
-    stateService.tasks().forEach((taskId, task) -> settleAndAct(taskId, task, read, config));
+    List<JobOutcome> acted = new ArrayList<>();
+    stateService
+        .tasks()
+        .forEach((taskId, task) -> acted.add(settleAndAct(taskId, task, read, config)));
     boolean questionsAnswered = config.may(MasterRight.ANSWER);
     // Asked LAST: a round holds this thread until every role answered, and verdicts already written
     // go first.
+    acted.add(asked(read, config, questionsAnswered));
+    return JobOutcome.settled(acted);
+  }
+
+  private JobOutcome asked(
+      Map<String, Optional<MasterVerdict>> read,
+      ConfigFile.ArbiterConfig config,
+      boolean questionsAnswered) {
     return stateService.tasks().entrySet().stream()
         .filter(entry ->
             reviewable(
@@ -83,25 +96,21 @@ public class MasterReviewJob implements BackgroundJob {
         .orElseGet(JobOutcome::ran);
   }
 
-  private void settleAndAct(
+  private JobOutcome settleAndAct(
       String taskId,
       TaskState task,
       Map<String, Optional<MasterVerdict>> read,
       ConfigFile.ArbiterConfig config) {
     if (!StandInStatuses.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
-      return;
+      return JobOutcome.ran();
     }
     reviews.settle(taskId, task);
     Optional<MasterVerdict> verdict = reviews.of(task);
     read.put(taskId, verdict);
-    verdict
+    return verdict
         .filter(written -> written.answers(task))
-        .ifPresent(written -> act(taskId, task, written, config));
-  }
-
-  private void act(
-      String taskId, TaskState task, MasterVerdict written, ConfigFile.ArbiterConfig config) {
-    verdicts.act(taskId, task, written, config);
+        .map(written -> verdicts.act(taskId, task, written, config).outcome())
+        .orElseGet(JobOutcome::ran);
   }
 
   /**

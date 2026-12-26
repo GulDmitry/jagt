@@ -63,9 +63,9 @@ class MasterPlanVerdictsKeptByHumanTest {
             .build();
     state.putTask("ABC-1", planned);
 
-    boolean moved = verdicts.holds("ABC-1", planned, planHolds, acting);
+    Acted moved = verdicts.holds("ABC-1", planned, planHolds, acting);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.PLAN_PENDING, taskState -> taskState.standing().status())
         .returns(PlanGate.REQUIRED, taskState -> taskState.gate().planGate());
@@ -81,9 +81,9 @@ class MasterPlanVerdictsKeptByHumanTest {
             .build();
     state.putTask("ABC-1", tracked);
 
-    boolean moved = verdicts.holds("ABC-1", tracked, planHolds, acting);
+    Acted moved = verdicts.holds("ABC-1", tracked, planHolds, acting);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.PLAN_PENDING, taskState -> taskState.standing().status())
         .returns(PlanGate.CLOSED, taskState -> taskState.gate().planGate());
@@ -94,9 +94,9 @@ class MasterPlanVerdictsKeptByHumanTest {
   void leavesPlanThatHoldsForTheHumanWhoKeptThatStep() throws Exception {
     state.putTask("ABC-1", plainPlan);
 
-    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, keepingPlan);
+    Acted moved = verdicts.holds("ABC-1", plainPlan, planHolds, keepingPlan);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     verify(sessions, never()).writeTaskContext(anyString(), anyString());
   }
 
@@ -128,7 +128,7 @@ class MasterPlanVerdictsKeptByHumanTest {
     ConfigFile.ArbiterConfig mine =
         new ConfigFile.ArbiterConfig("act", null, null, List.of(first, later), null);
 
-    assertThat(verdicts.holds("ABC-1", planned, planHolds, mine)).isEqualTo(moved);
+    assertThat(verdicts.holds("ABC-1", planned, planHolds, mine).didMove()).isEqualTo(moved);
   }
 
   @Test
@@ -139,8 +139,8 @@ class MasterPlanVerdictsKeptByHumanTest {
             .build();
     state.putTask("ABC-1", later);
 
-    boolean moved = verdicts.holds("ABC-1", later, planHolds, actingNoKeepList);
+    Acted moved = verdicts.holds("ABC-1", later, planHolds, actingNoKeepList);
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
   }
 }

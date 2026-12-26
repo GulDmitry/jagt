@@ -14,9 +14,11 @@ import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -44,25 +46,22 @@ public class MasterVerdicts {
 
   /**
    * Answers whether the verdict moved anything, so a caller can say so without reading the file
-   * again.
+   * again, and how the records it kept were written.
    */
-  public boolean act(
+  public Acted act(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     return OriginContext.as(ActionOrigin.MASTER, () -> judged(taskId, task, verdict, config));
   }
 
-  private boolean judged(
+  private Acted judged(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     boolean plan = StageStatuses.holdsPlan(task.standing().status());
     return switch (verdict.kind()) {
       case NOT_READY -> returned(taskId, task, verdict, plan);
-      case QUESTION -> {
-        boolean asked = ask(taskId, task, verdict.question());
-        if (asked) {
-          decisions.returned(task, verdict.round(), List.of());
-        }
-        yield asked;
-      }
+      case QUESTION ->
+          ask(taskId, task, verdict.question())
+              ? Acted.moved().and(decisions.returned(task, verdict.round(), List.of()))
+              : Acted.unmoved();
       case UNREAD -> unread(taskId, task, verdict);
       case READY -> ready(taskId, task, verdict, config);
     };
@@ -72,11 +71,11 @@ public class MasterVerdicts {
    * Nobody asked anything, so the session is told nothing and keeps its status: a plan stays {@code
    * PLAN_PENDING} with its approval the human's.
    */
-  private boolean unread(String taskId, TaskState task, MasterVerdict verdict) {
+  private Acted unread(String taskId, TaskState task, MasterVerdict verdict) {
     if (decisions.settled(task, verdict.round())) {
-      return false;
+      return Acted.unmoved();
     }
-    decisions.returned(task, verdict.round(), List.of());
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     log.atWarn()
         .setMessage("master read failed")
         .addKeyValue("task", taskId)
@@ -84,40 +83,40 @@ public class MasterVerdicts {
         .addKeyValue("cause", OneLine.clipped(verdict.question()))
         .addKeyValue("effect", "the session keeps its status and the move is the human's")
         .log();
-    return false;
+    return Acted.unmoved().and(settled);
   }
 
-  private boolean ready(
+  private Acted ready(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    decisions.returned(task, verdict.round(), List.of());
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     if (!config.may(MasterRight.SHIP)) {
-      return false;
+      return Acted.unmoved().and(settled);
     }
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
-      decisions.shipped(task);
-      return true;
+      return Acted.moved().and(settled).and(decisions.shipped(task));
     }
-    if (decisions.notDue(task, result.cause())) {
-      log.atInfo()
-          .setMessage("master ship not due")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", task.ticket().alias())
-          .addKeyValue("cause", result.cause())
-          .log();
-    }
+    Optional<Writing> noted = decisions.notDue(task, result.cause());
+    noted.ifPresent(_ ->
+        log.atInfo()
+            .setMessage("master ship not due")
+            .addKeyValue("task", taskId)
+            .addKeyValue("alias", task.ticket().alias())
+            .addKeyValue("cause", result.cause())
+            .log());
+    Acted held = Acted.unmoved().and(settled).and(noted.orElseGet(Writing.Written::new));
     String request = task.placement().mrUrl();
     if (result != ShipResult.HOLDS_EVERYTHING || request == null) {
-      return false;
+      return held;
     }
     claims.waitingOnItsRequest(taskId, request);
-    return true;
+    return new Acted(true, held.written());
   }
 
   /**
    * Repeats are relayed marked, never dropped; they count toward the round ceiling like any round.
    */
-  private boolean returned(String taskId, TaskState task, MasterVerdict verdict, boolean plan) {
+  private Acted returned(String taskId, TaskState task, MasterVerdict verdict, boolean plan) {
     Set<FindingIdentity> repeated = decisions.repeated(task, verdict.round(), verdict.findings());
     List<String> findings =
         verdict.findings().stream()
@@ -128,16 +127,16 @@ public class MasterVerdicts {
         claims.reporting(taskId, task, AgentReport.PLAIN, "reviewer: not ready; relayed");
     if (!relay.relay(
         taskId, returning.step(), String.join("\n", findings), StepRelay.Delivery.ROUND, claim)) {
-      return false;
+      return Acted.unmoved();
     }
-    decisions.returned(task, verdict.round(), verdict.findings());
+    Writing settled = decisions.returned(task, verdict.round(), verdict.findings());
     String ruled =
         verdict.findings().stream()
             .filter(RoleFinding::settles)
             .map(RoleFinding::line)
             .collect(Collectors.joining("\n"));
     if (!ruled.isEmpty()) {
-      decisions.record(task, ruled);
+      settled = settled.and(decisions.record(task, ruled));
     }
     log.atInfo()
         .setMessage("master returns the round")
@@ -145,7 +144,7 @@ public class MasterVerdicts {
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("findings", verdict.findings().size())
         .log();
-    return true;
+    return Acted.moved().and(settled);
   }
 
   /**

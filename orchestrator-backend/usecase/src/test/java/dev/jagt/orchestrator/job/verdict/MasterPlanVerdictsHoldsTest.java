@@ -56,9 +56,9 @@ class MasterPlanVerdictsHoldsTest {
   void startsTheSessionOnPlanTheMasterFoundHolds() throws Exception {
     state.putTask("ABC-1", plainPlan);
 
-    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
+    Acted moved = verdicts.holds("ABC-1", plainPlan, planHolds, acting);
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.IN_PROGRESS, taskState -> taskState.standing().status())
         .returns("master: the plan holds", taskState -> taskState.standing().message());
@@ -74,9 +74,9 @@ class MasterPlanVerdictsHoldsTest {
     state.putTask("ABC-1", planned);
     when(plan.settle("ABC-1")).thenThrow(new Unplaceable(List.of("billing"), List.of("api")));
 
-    boolean moved = verdicts.holds("ABC-1", planned, planHolds, acting);
+    Acted moved = verdicts.holds("ABC-1", planned, planHolds, acting);
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(AgentReport.PLAIN, taskState -> taskState.standing().report())
         .returns(true, taskState -> taskState.placement().unplaced());

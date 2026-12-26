@@ -46,7 +46,7 @@ class MasterVerdictsGoneTaskTest {
     TaskState task =
         TaskStateBuilder.of("proj", root.toString(), status).ticket(tb -> tb.alias("a1")).build();
 
-    boolean moved =
+    Acted moved =
         verdicts.act(
             "ABC-1",
             task,
@@ -62,6 +62,6 @@ class MasterVerdictsGoneTaskTest {
                 ""),
             round.acting());
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
   }
 }

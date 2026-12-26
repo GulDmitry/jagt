@@ -68,9 +68,9 @@ class MasterVerdictsTest {
   void takesNotReadyRoundBackToWorkSoTheFixedOneIsReadAgain() throws Exception {
     state.putTask("ABC-1", reviewPending);
 
-    boolean moved = verdicts.act("ABC-1", reviewPending, guardInverted, acting);
+    Acted moved = verdicts.act("ABC-1", reviewPending, guardInverted, acting);
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.IN_PROGRESS);
   }

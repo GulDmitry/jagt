@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
@@ -28,12 +29,12 @@ class MasterAsker {
   private final PanelAnswer panel;
   private final MasterAnswers answers;
 
-  void ask(Ask ask) {
-    ask(ask, Optional.empty());
+  JobOutcome ask(Ask ask) {
+    return ask(ask, Optional.empty());
   }
 
   /** {@code allowed} is set once a press no case allows sent the Master back to its cases. */
-  private void ask(Ask ask, Optional<List<String>> allowed) {
+  private JobOutcome ask(Ask ask, Optional<List<String>> allowed) {
     QuestionAnswer answer =
         allowed.isEmpty()
             ? panel.answer(ask.taskId(), ask.task(), ask.question(), ask.config(), ask.stuck())
@@ -43,21 +44,23 @@ class MasterAsker {
                 ask.question(),
                 ask.config(),
                 new PanelRefused(ask.stuck(), allowed.get()));
-    switch (answer) {
+    return switch (answer) {
       case null -> throw new IllegalArgumentException("panel.answer");
       case PanelUndecided undecided -> unusable(ask.taskId(), undecided.cause());
       case PanelDecision decision -> settle(ask, decision, allowed);
-    }
+    };
   }
 
-  private void settle(Ask ask, PanelDecision decision, Optional<List<String>> told) {
-    if (answers.decided(
-        ask.taskId(), ask.task(), ask.question(), decision, ask.read(), ask.config())) {
-      return;
+  private JobOutcome settle(Ask ask, PanelDecision decision, Optional<List<String>> told) {
+    Acted acted =
+        answers.decided(
+            ask.taskId(), ask.task(), ask.question(), decision, ask.read(), ask.config());
+    if (acted.didMove()) {
+      return acted.outcome();
     }
     Optional<List<String>> notAllowed = answers.notAllowed(ask.task(), decision, ask.config());
     if (notAllowed.isEmpty()) {
-      unusable(ask.taskId(), "the decision was refused or the session could not be told it");
+      return unusable(ask.taskId(), "the decision was refused or the session could not be told it");
     } else if (told.isEmpty()) {
       log.atInfo()
           .setMessage("master asked again")
@@ -65,9 +68,9 @@ class MasterAsker {
           .addKeyValue("cause", "its answer pressed a move no case allows")
           .addKeyValue("effect", "the Master is told the moves its cases allow")
           .log();
-      ask(ask, notAllowed);
+      return ask(ask, notAllowed);
     } else {
-      unusable(ask.taskId(), "its second answer pressed a move no case allows");
+      return unusable(ask.taskId(), "its second answer pressed a move no case allows");
     }
   }
 
@@ -77,7 +80,7 @@ class MasterAsker {
         (reducer, task) -> reducer.standIn().arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
-  private void unusable(String taskId, String cause) {
+  private JobOutcome unusable(String taskId, String cause) {
     log.atWarn()
         .setMessage("master answer unusable")
         .addKeyValue("task", taskId)
@@ -85,6 +88,7 @@ class MasterAsker {
         .addKeyValue("effect", "the question waits for the human")
         .log();
     unanswered(taskId);
+    return JobOutcome.ran();
   }
 
   record Ask(

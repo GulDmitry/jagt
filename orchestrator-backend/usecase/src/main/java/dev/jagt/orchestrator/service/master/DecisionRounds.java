@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +37,8 @@ final class DecisionRounds {
         .orElse(SettledRounds.NONE);
   }
 
-  static void write(TaskState task, SettledRounds rounds) {
-    JagtJson.write(
+  static Writing write(TaskState task, SettledRounds rounds) {
+    return JagtJson.write(
         JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterDecisions.STORED),
         rounds);
   }

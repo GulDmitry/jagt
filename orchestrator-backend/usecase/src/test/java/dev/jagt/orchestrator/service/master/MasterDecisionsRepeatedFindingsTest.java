@@ -28,7 +28,7 @@ class MasterDecisionsRepeatedFindingsTest {
     new MasterDecisions(mock(WorktreeChanges.class)).returned(task, 1L, List.of(delay));
 
     var repeated =
-        new MasterDecisions(mock(WorktreeChanges.class)).returned(task, 2L, List.of(delay));
+        new MasterDecisions(mock(WorktreeChanges.class)).repeated(task, 2L, List.of(delay));
 
     assertThat(repeated).containsExactly(delay.identity());
   }
@@ -65,9 +65,9 @@ class MasterDecisionsRepeatedFindingsTest {
                     "Foo.java", "every test injects zero", "", "blocking", "delay", "test"))));
     var now = new RoleFinding("developer", new Finding(file, issue, "", "blocking", anchor, kind));
 
-    var returned = decisions.returned(task, 2L, List.of(now));
+    var repeated = decisions.repeated(task, 2L, List.of(now));
 
-    assertThat(returned.contains(now.identity())).isEqualTo(repeats);
+    assertThat(repeated.contains(now.identity())).isEqualTo(repeats);
   }
 
   @Test
@@ -92,9 +92,9 @@ class MasterDecisionsRepeatedFindingsTest {
             new Finding("Foo.java", "which caller reads v2", "", "unproven", "", "behaviour"));
     decisions.returned(task, 1L, List.of(show));
 
-    var returned = decisions.returned(task, 2L, List.of(show));
+    var repeated = decisions.repeated(task, 2L, List.of(show));
 
-    assertThat(returned).isEmpty();
+    assertThat(repeated).isEmpty();
   }
 
   @Test
@@ -108,7 +108,8 @@ class MasterDecisionsRepeatedFindingsTest {
             new Finding("Foo.java", "the delay is never pinned", "", "blocking", "delay", "test"));
     decisions.returned(task, 1L, List.of(delay));
 
-    var again = decisions.returned(task, 1L, List.of(delay));
+    decisions.returned(task, 1L, List.of(delay));
+    var again = decisions.repeated(task, 1L, List.of(delay));
 
     assertThat(again).isEmpty();
   }

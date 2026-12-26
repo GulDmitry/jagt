@@ -52,7 +52,7 @@ class MasterVerdictsUnreadPlanTest {
             .build();
     state.putTask("ABC-1", planned);
 
-    boolean moved =
+    Acted moved =
         verdicts.act(
             "ABC-1",
             planned,
@@ -66,7 +66,7 @@ class MasterVerdictsUnreadPlanTest {
             acting);
 
     TaskState after = state.task("ABC-1").orElseThrow();
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
     assertThat(after.standing().status()).isEqualTo(TaskStatus.PLAN_PENDING);
     assertThat(after.standing().report()).isNotEqualTo(AgentReport.QUESTION);
     assertThat(after.work().turnOrNone().step()).isNotEqualTo(Step.ASKED_HUMAN.id());

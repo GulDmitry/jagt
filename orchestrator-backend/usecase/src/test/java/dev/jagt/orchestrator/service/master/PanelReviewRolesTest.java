@@ -56,6 +56,7 @@ class PanelReviewRolesTest {
         new MasterReview(new ReviewSeal(stateService().withRoot(stateRoot).build()));
     panel = new PanelReview(reviews, briefs, sources, stored, yields);
     when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+    when(sources.reviewed()).thenReturn(new ReviewedRounds());
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
     when(briefs.author()).thenReturn("");
   }

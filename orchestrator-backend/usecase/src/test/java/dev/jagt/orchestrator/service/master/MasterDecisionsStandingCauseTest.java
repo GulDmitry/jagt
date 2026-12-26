@@ -19,11 +19,11 @@ class MasterDecisionsStandingCauseTest {
     TaskState task =
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
-    boolean first = new MasterDecisions(mock(WorktreeChanges.class)).notDue(task, "drafts held");
-    boolean again = new MasterDecisions(mock(WorktreeChanges.class)).notDue(task, "drafts held");
+    var first = new MasterDecisions(mock(WorktreeChanges.class)).notDue(task, "drafts held");
+    var again = new MasterDecisions(mock(WorktreeChanges.class)).notDue(task, "drafts held");
 
-    assertThat(first).isTrue();
-    assertThat(again).isFalse();
+    assertThat(first).isPresent();
+    assertThat(again).isEmpty();
   }
 
   @Test
@@ -35,7 +35,7 @@ class MasterDecisionsStandingCauseTest {
 
     decisions.shipped(task);
 
-    assertThat(decisions.notDue(task, "drafts held")).isTrue();
+    assertThat(decisions.notDue(task, "drafts held")).isPresent();
   }
 
   @Test
@@ -47,6 +47,6 @@ class MasterDecisionsStandingCauseTest {
 
     decisions.returned(task, 1L, List.of());
 
-    assertThat(decisions.notDue(task, "drafts held")).isFalse();
+    assertThat(decisions.notDue(task, "drafts held")).isEmpty();
   }
 }

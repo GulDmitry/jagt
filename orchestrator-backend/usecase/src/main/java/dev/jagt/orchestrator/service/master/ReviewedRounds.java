@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -10,10 +11,10 @@ import org.springframework.stereotype.Service;
 public class ReviewedRounds {
 
   /** Records the commits the task's current round was read over; a round read again keeps one. */
-  public synchronized void reviewed(TaskState task, Map<String, String> heads) {
+  public synchronized Writing reviewed(TaskState task, Map<String, String> heads) {
     long round = task.work().turnOrNone().id();
     SettledRounds before = DecisionRounds.read(task);
-    DecisionRounds.write(
+    return DecisionRounds.write(
         task,
         before.withReviewed(
             DecisionRounds.last(

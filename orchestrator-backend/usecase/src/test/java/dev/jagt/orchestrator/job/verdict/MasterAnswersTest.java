@@ -76,14 +76,14 @@ class MasterAnswersTest {
   void putsTheSessionBackToWorkOnTheAnswerTheMasterGaveIt() throws Exception {
     state.putTask("ABC-1", reviewPending);
 
-    boolean moved =
+    Acted moved =
         answers.answered(
             "ABC-1",
             reviewPending,
             "keep v2?",
             new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.IN_PROGRESS, taskState -> taskState.standing().status())
         .returns("master answered the question", taskState -> taskState.standing().message());
@@ -109,14 +109,14 @@ class MasterAnswersTest {
     TaskState task = aliasedTask("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build();
     state.putTask("ABC-42", task);
 
-    boolean moved =
+    Acted moved =
         answers.answered(
             "ABC-42",
             task,
             "keep both imports?",
             new PanelDecision("keep both imports", "", Press.NONE));
 
-    assertThat(moved).isTrue();
+    assertThat(moved.didMove()).isTrue();
   }
 
   @Test
@@ -130,13 +130,13 @@ class MasterAnswersTest {
         "keep both imports?",
         new PanelDecision("keep both imports", "", Press.NONE));
 
-    boolean moved =
+    Acted moved =
         answers.answered(
             "ABC-42",
             state.task("ABC-42").orElseThrow(),
             "keep both imports?",
             new PanelDecision("keep both imports", "", Press.NONE));
 
-    assertThat(moved).isFalse();
+    assertThat(moved.didMove()).isFalse();
   }
 }

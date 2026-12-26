@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +60,7 @@ class PanelReviewTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+    when(sources.reviewed()).thenReturn(spy(new ReviewedRounds()));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
   }
 
