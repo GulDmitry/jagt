@@ -31,6 +31,20 @@ class MasterRulesFitnessTest {
   }
 
   @Test
+  void passesLineNamingTheStopAnswerTemplateOfItsKind() {
+    List<String> lines = List.of("One line: `lift: <why>` where the loop must end.");
+
+    assertThat(MasterRulesFitness.unruled("brief", lines, Set.of("lift"))).isEmpty();
+  }
+
+  @Test
+  void passesLineQuotingTheRoleTableHeaderOfTheRoleKey() {
+    List<String> lines = List.of("A `| role | the question it asks |` table only adds.");
+
+    assertThat(MasterRulesFitness.unruled("brief", lines, Set.of("role"))).isEmpty();
+  }
+
+  @Test
   void readsEveryMoveOfTheCasesAsPressId() {
     List<String> cases = List.of("## ship", "move: ship", "at: REVIEW_PENDING", "move: add-repo");
 
