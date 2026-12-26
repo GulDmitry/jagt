@@ -127,6 +127,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictHandOff"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictFinish"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterPanel"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.MasterStopPanel"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBriefs"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterDecisions"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterReview"><appender-ref ref="MASTER"/></logger>

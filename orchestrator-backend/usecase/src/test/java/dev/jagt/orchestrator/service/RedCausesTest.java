@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.round.RoundReading;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.JobName;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
@@ -89,6 +90,27 @@ class RedCausesTest {
       assertThat(verdict.retryLeft()).isTrue();
       assertThat(verdict.waiting())
           .isEqualTo("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
+    }
+  }
+
+  @Nested
+  class FailingJobs {
+    @Test
+    void namesNoJobWhenTheHostCouldNotListThem() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+
+      List<JobName> failing =
+          causes.failing(
+              new RoundReading.Round(
+                  new TaskProject("ABC-42", "shop"),
+                  "http://mr/1",
+                  red,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")));
+
+      assertThat(failing).isEmpty();
     }
   }
 
