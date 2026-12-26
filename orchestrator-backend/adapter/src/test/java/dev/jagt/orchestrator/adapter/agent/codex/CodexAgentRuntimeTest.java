@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -276,7 +277,8 @@ class CodexAgentRuntimeTest {
       Files.writeString(rollout, "{}");
       var runtime = codexRuntime().build(brief);
 
-      assertThat(runtime.transcript().sessionLogOf(worktree)).contains(rollout);
+      assertThat(runtime.transcript().sessionLogOf(worktree))
+          .isEqualTo(new Reading.Read<>(rollout));
     }
 
     @Test

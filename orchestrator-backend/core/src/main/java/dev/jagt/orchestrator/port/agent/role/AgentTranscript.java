@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /** What the record of a session of this CLI holds. */
@@ -12,20 +11,20 @@ import java.util.Set;
 public interface AgentTranscript {
 
   /**
-   * The log a session in {@code worktree} is appending to, where this runtime keeps one jagt can
-   * find.
+   * The log a session in {@code worktree} is appending to; gone where this runtime keeps none jagt
+   * can find, unreadable where the search failed.
    */
-  default Optional<Path> sessionLogOf(Path worktree) {
-    return Optional.empty();
+  default Reading<Path> sessionLogOf(Path worktree) {
+    return new Reading.Gone<>();
   }
 
   /**
    * What a human typed into the session in {@code worktree}, oldest first, with this runtime's own
-   * launch prompts and every {@code typedByJagt} cut out. Empty where the record could not be read,
-   * which is not "said nothing".
+   * launch prompts and every {@code typedByJagt} cut out. Unreadable where the record failed to
+   * read, which is not "said nothing"; gone where this runtime keeps none to read.
    */
-  default Optional<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
-    return Optional.empty();
+  default Reading<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
+    return new Reading.Gone<>();
   }
 
   /**
@@ -81,9 +80,10 @@ public interface AgentTranscript {
   /**
    * What the conversation in {@code worktree} last said, newest kept within {@code maxChars}: the
    * human's prompts, every {@code typedByJagt} cut out, and the model's own text, never a tool's
-   * input or output. Empty where this runtime keeps no record to read.
+   * input or output. Gone where this runtime keeps no record to read or it holds no such text,
+   * unreadable where the record failed to read.
    */
-  default Optional<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
-    return Optional.empty();
+  default Reading<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
+    return new Reading.Gone<>();
   }
 }

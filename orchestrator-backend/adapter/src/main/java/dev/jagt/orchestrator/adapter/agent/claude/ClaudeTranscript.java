@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
@@ -17,12 +16,12 @@ final class ClaudeTranscript implements AgentTranscript {
   private final ClaudeContext context;
 
   @Override
-  public Optional<Path> sessionLogOf(Path worktree) {
+  public Reading<Path> sessionLogOf(Path worktree) {
     return ClaudeTranscripts.newestLog(ClaudeTranscripts.projectsDir(context.host()), worktree);
   }
 
   @Override
-  public Optional<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
+  public Reading<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
     return ClaudeTranscripts.humanSaid(
         ClaudeTranscripts.projectsDir(context.host()),
         worktree,
@@ -65,9 +64,7 @@ final class ClaudeTranscript implements AgentTranscript {
 
   @Override
   public Reading<Long> lastContextTokens(Path worktree) {
-    Optional<Path> log =
-        ClaudeTranscripts.newestLog(ClaudeTranscripts.projectsDir(context.host()), worktree);
-    return log.isPresent() ? LastCallContext.of(log.get()) : new Reading.Gone<>();
+    return sessionLogOf(worktree).then(LastCallContext::of);
   }
 
   @Override
@@ -76,7 +73,7 @@ final class ClaudeTranscript implements AgentTranscript {
   }
 
   @Override
-  public Optional<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
+  public Reading<String> conversationTail(Path worktree, int maxChars, Set<String> typedByJagt) {
     return ClaudeTranscripts.tail(
         ClaudeTranscripts.projectsDir(context.host()),
         worktree,

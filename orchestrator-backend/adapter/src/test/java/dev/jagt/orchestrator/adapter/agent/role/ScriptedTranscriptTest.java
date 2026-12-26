@@ -14,7 +14,8 @@ class ScriptedTranscriptTest {
   void hearsNothingFromScriptedSessionAndKnowsOfNoActivity() {
     var transcript = new ScriptedTranscript();
 
-    assertThat(transcript.humanSaid(Path.of("/w/task"), Set.of())).contains(List.of());
+    assertThat(transcript.humanSaid(Path.of("/w/task"), Set.of()))
+        .isEqualTo(new Reading.Read<>(List.of()));
     assertThat(transcript.readsWhatTheHumanTyped()).isTrue();
     assertThat(transcript.lastSessionActivity(Path.of("/w/task"))).isEqualTo(new Reading.Gone<>());
   }

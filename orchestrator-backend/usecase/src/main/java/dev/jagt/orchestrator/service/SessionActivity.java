@@ -98,12 +98,13 @@ public class SessionActivity {
   public boolean loggedSince(String taskId, long millis) {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
-        .flatMap(taskState ->
+        .map(taskState ->
             roles
                 .of(taskState)
                 .transcript()
                 .sessionLogOf(Path.of(taskState.placement().worktreePath())))
-        .filter(log -> FileStamps.modified(log) > millis)
+        .filter(found ->
+            found instanceof Reading.Read<Path>(Path log) && FileStamps.modified(log) > millis)
         .isPresent();
   }
 }

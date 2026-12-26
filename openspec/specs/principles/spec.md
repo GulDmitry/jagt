@@ -185,8 +185,8 @@ the seam whose credential the source rejected, or `Gone` where the source holds 
 reading to true, false or empty. A port read answering an `Optional`, a boolean, a collection or an `Answer` is counted by `port-reads-typed`,
 which only falls.
 #### Scenario: A session record that cannot be read
-- **WHEN** the session record cannot be read while jagt asks whether a human's exchange is open
-- **THEN** the transcript answers `Unreadable` and the window is not held for a human
+- **WHEN** the session record or its directory cannot be read while jagt asks about an open exchange, the human's words or the log
+- **THEN** the transcript answers `Unreadable`, never a closed exchange, an empty list or a missing log; the window is not held for a human
 #### Scenario: A session with no record
 - **WHEN** the session kept no record **THEN** the transcript answers `Gone`, never an open or a closed exchange
 #### Scenario: A port read answers untyped

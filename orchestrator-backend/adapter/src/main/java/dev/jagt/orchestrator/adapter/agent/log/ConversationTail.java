@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.adapter.agent.log;
 
 import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
 import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -23,7 +25,7 @@ public final class ConversationTail {
 
   private ConversationTail() {}
 
-  public static Optional<String> of(Path sessionLog, int maxChars, Set<String> typedByJagt) {
+  public static Reading<String> of(Path sessionLog, int maxChars, Set<String> typedByJagt) {
     Deque<String> kept = new ArrayDeque<>();
     int left = maxChars;
     try {
@@ -43,8 +45,8 @@ public final class ConversationTail {
           .addKeyValue("path", sessionLog)
           .addKeyValue("cause", unreadable.toString())
           .log();
-      return Optional.empty();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
-    return kept.isEmpty() ? Optional.empty() : Optional.of(String.join("\n", kept));
+    return kept.isEmpty() ? new Reading.Gone<>() : new Reading.Read<>(String.join("\n", kept));
   }
 }

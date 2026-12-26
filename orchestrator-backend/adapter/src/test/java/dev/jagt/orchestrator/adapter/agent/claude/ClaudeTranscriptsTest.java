@@ -79,10 +79,11 @@ class ClaudeTranscriptsTest {
     }
 
     @Test
+    @Tag("scenario:principles/a-session-record-that-cannot-be-read")
     void answersUnreadableRatherThanSilentWhereTheSessionKeptNoRecord(@TempDir Path root) {
       var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of());
 
-      assertThat(said).isEmpty();
+      assertThat(said).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     }
 
     @Test
@@ -112,7 +113,7 @@ class ClaudeTranscriptsTest {
 
       var newest = ClaudeTranscripts.newestLog(root, Path.of("/wt/ABC-1-proj"));
 
-      assertThat(newest).contains(logs.resolve("session.jsonl"));
+      assertThat(newest).isEqualTo(new Reading.Read<>(logs.resolve("session.jsonl")));
     }
 
     @Test
@@ -149,7 +150,7 @@ class ClaudeTranscriptsTest {
       var said =
           ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of("Re-read the file."));
 
-      assertThat(said).contains(List.of("do it"));
+      assertThat(said).isEqualTo(new Reading.Read<>(List.of("do it")));
     }
 
     @Test
@@ -167,7 +168,10 @@ class ClaudeTranscriptsTest {
               .collect(Collectors.joining("\n"));
       Files.writeString(logs.resolve("s.jsonl"), log);
 
-      var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of()).get();
+      var said =
+          ((Reading.Read<List<String>>)
+                  ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of()))
+              .value();
 
       assertThat(said)
           .hasSize(51)
@@ -188,7 +192,7 @@ class ClaudeTranscriptsTest {
 
       var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of());
 
-      assertThat(said).contains(List.of());
+      assertThat(said).isEqualTo(new Reading.Read<>(List.of()));
     }
 
     @Test
@@ -202,7 +206,7 @@ class ClaudeTranscriptsTest {
 
       var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of());
 
-      assertThat(said).contains(List.of());
+      assertThat(said).isEqualTo(new Reading.Read<>(List.of()));
     }
 
     @Test
@@ -217,7 +221,7 @@ class ClaudeTranscriptsTest {
 
       var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of());
 
-      assertThat(said).contains(List.of("do it"));
+      assertThat(said).isEqualTo(new Reading.Read<>(List.of("do it")));
     }
 
     @Test
@@ -233,10 +237,9 @@ class ClaudeTranscriptsTest {
           {"parentUuid":"p3","isSidechain":false,"attachment":{"type":"queued_command","prompt":"report of an agent","source_uuid":"s3","commandMode":"prompt","origin":{"kind":"peer","name":"human"}},"type":"attachment","uuid":"u3","entrypoint":"cli"}
           """);
 
-      List<String> said =
-          ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of()).orElseThrow();
+      var said = ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of());
 
-      assertThat(said).containsExactly("fix the login", "keep the remap");
+      assertThat(said).isEqualTo(new Reading.Read<>(List.of("fix the login", "keep the remap")));
     }
   }
 
@@ -252,10 +255,10 @@ class ClaudeTranscriptsTest {
           {"parentUuid":"p1","isSidechain":false,"attachment":{"type":"queued_command","prompt":"keep the remap","source_uuid":"s1","commandMode":"prompt","origin":{"kind":"human"},"humanTurn":true},"type":"attachment","uuid":"u1","rendered":[{"content":"keep the remap"}],"renderedRole":"system","userType":"external","entrypoint":"cli"}
           """);
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of());
 
-      assertThat(tail).isEqualTo("assistant: Reverting.\nhuman: keep the remap");
+      assertThat(tail)
+          .isEqualTo(new Reading.Read<>("assistant: Reverting.\nhuman: keep the remap"));
     }
 
     @Test
@@ -271,11 +274,12 @@ class ClaudeTranscriptsTest {
           {"type":"assistant","message":{"content":[{"type":"text","text":"Fixed."}]}}
           """);
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of());
 
       assertThat(tail)
-          .isEqualTo("human: fix the login\nassistant: Looking at it.\nassistant: Fixed.");
+          .isEqualTo(
+              new Reading.Read<>(
+                  "human: fix the login\nassistant: Looking at it.\nassistant: Fixed."));
     }
 
     @Test
@@ -288,10 +292,9 @@ class ClaudeTranscriptsTest {
           {"type":"assistant","message":{"content":[{"type":"text","text":"newest words"}]}}
           """);
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 30, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 30, Set.of());
 
-      assertThat(tail).isEqualTo(" words\nassistant: newest words");
+      assertThat(tail).isEqualTo(new Reading.Read<>(" words\nassistant: newest words"));
     }
 
     @Test
@@ -307,16 +310,25 @@ class ClaudeTranscriptsTest {
           """
               .formatted("x".repeat(ConversationTail.TAIL_BYTES)));
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of());
 
-      assertThat(tail).isEqualTo("assistant: within the ceiling");
+      assertThat(tail).isEqualTo(new Reading.Read<>("assistant: within the ceiling"));
     }
 
     @Test
-    void tailsNothingWhereTheSessionKeepsNoLog(@TempDir Path root) {
+    void tailsGoneWhereTheSessionKeepsNoLog(@TempDir Path root) {
       assertThat(ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()))
-          .isEmpty();
+          .isEqualTo(new Reading.Gone<>());
+    }
+
+    @Test
+    @Tag("scenario:principles/a-session-record-that-cannot-be-read")
+    void tailsUnreadableWhereTheLogCannotBeRead(@TempDir Path root) throws Exception {
+      Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
+      Files.createDirectories(logs.resolve("session.jsonl"));
+
+      assertThat(ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()))
+          .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     }
 
     @Test
@@ -330,10 +342,9 @@ class ClaudeTranscriptsTest {
           {"type":"assistant","message":{"content":[{"type":"text","text":"bb"}]}}
           """);
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 14, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 14, Set.of());
 
-      assertThat(tail).isEqualTo("assistant: bb");
+      assertThat(tail).isEqualTo(new Reading.Read<>("assistant: bb"));
     }
 
     @Test
@@ -346,10 +357,9 @@ class ClaudeTranscriptsTest {
           {"type":"assistant","message":{"content":[{"type":"text","text":"Fixed."}]}}
           """);
 
-      String tail =
-          ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+      var tail = ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of());
 
-      assertThat(tail).isEqualTo("assistant: Fixed.");
+      assertThat(tail).isEqualTo(new Reading.Read<>("assistant: Fixed."));
     }
 
     @Test
@@ -363,12 +373,11 @@ class ClaudeTranscriptsTest {
           {"type":"user","entrypoint":"cli","origin":{"kind":"human"},"message":{"content":"why red? Re-read the file."}}
           """);
 
-      String tail =
+      var tail =
           ClaudeTranscripts.tail(
-                  root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of("Re-read the file."))
-              .orElseThrow();
+              root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of("Re-read the file."));
 
-      assertThat(tail).isEqualTo("human: fix the login\nhuman: why red?");
+      assertThat(tail).isEqualTo(new Reading.Read<>("human: fix the login\nhuman: why red?"));
     }
   }
 
