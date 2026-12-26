@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
 import dev.jagt.orchestrator.port.ShipReadiness;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +38,7 @@ public class LedgerShipReadiness implements ShipReadiness {
     if (held.unanswered().isEmpty()) {
       return Set.of();
     }
-    Answer<List<RequestNote>> read = notes.notes(held.project(), held.url());
+    Billed<List<RequestNote>> read = notes.notes(held.project(), held.url());
     if (read.facts().isEmpty()) {
       return Set.of();
     }

@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
@@ -26,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import lombok.Getter;
 import org.springframework.context.ApplicationContext;
 
@@ -83,11 +81,9 @@ public final class ReviewWorldModel {
     Files.writeString(flow.paths().worktree().resolve("widget.txt"), "api side\n");
     Files.writeString(flow.paths().webWorktree().resolve("widget.txt"), "web side\n");
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
     when(assistants.codeHost().readReview(flow.paths().webRequest()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
   }
 
   String theAgentHandsBackAndThePushedRoundOpensItsRequest()

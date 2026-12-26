@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.reach.CredentialRejection;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -45,6 +46,27 @@ public final class HostAnswers {
     return answer.failure().isBlank()
         ? new Reading.Gone<>()
         : new Reading.Unreadable<>(Observation.Cause.FAILED);
+  }
+
+  /**
+   * A paid read's answer as the {@link Billed} reading a port returns: the facts, a refusal of the
+   * credential, or a failure; a read nobody got to ask is unreadable.
+   */
+  public static <T> Billed<T> billed(String seam, Answer<T> answer) {
+    Reading<T> reading;
+    if (answer.facts().isPresent()) {
+      reading = new Reading.Read<>(answer.facts().get());
+    } else if (CredentialRejection.in(answer.failure())) {
+      reading = new Reading.Refused<>(seam);
+    } else {
+      reading = new Reading.Unreadable<>(Observation.Cause.FAILED);
+    }
+    return new Billed<>(reading, answer.usage(), answer.failure(), answer.refusals());
+  }
+
+  /** A free read as a {@link Billed} costing nothing, so the host's own words travel on. */
+  public static <T> Billed<T> noted(Answer<T> answer) {
+    return new Billed<>(reading(answer), answer.usage(), answer.failure(), answer.refusals());
   }
 
   public static <T> Answer<T> notPipeline(String url) {

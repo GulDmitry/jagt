@@ -7,12 +7,12 @@ import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -100,7 +100,7 @@ public class ReviewSignalsJob implements BackgroundJob {
   }
 
   private boolean read(RequestLedger row, List<String> unread) {
-    Answer<List<RequestNote>> read = notes.notes(row.project(), row.url());
+    Billed<List<RequestNote>> read = notes.notes(row.project(), row.url());
     if (read.facts().isEmpty()) {
       return warn(row, read.failure(), unread);
     }
@@ -117,7 +117,7 @@ public class ReviewSignalsJob implements BackgroundJob {
     Map<String, RequestNote> replies = humanReplies(read.facts().get(), ours.values());
     List<String> rated = new ArrayList<>(ours.keySet());
     rated.addAll(replies.keySet());
-    Answer<Map<String, Reaction>> reactions = notes.reactions(row.project(), row.url(), rated);
+    Billed<Map<String, Reaction>> reactions = notes.reactions(row.project(), row.url(), rated);
     if (reactions.facts().isEmpty()) {
       return reactions.failure().isBlank() || warn(row, reactions.failure(), unread);
     }

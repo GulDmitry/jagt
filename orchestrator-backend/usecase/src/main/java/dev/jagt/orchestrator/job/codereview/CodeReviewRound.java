@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.job.codereview.request.head.DiffAnchors;
 import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
@@ -17,6 +16,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +55,7 @@ public class CodeReviewRound {
           .log();
       return JobOutcome.ran();
     }
-    Answer<RequestChange> read = notes.change(subject.project(), subject.url());
+    Billed<RequestChange> read = notes.change(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
       log.atWarn()
           .setMessage("code review change unread")

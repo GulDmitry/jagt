@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -35,7 +36,7 @@ final class ReviewerWorldModel {
 
   void sweepsRound(ReviewFacts round) throws IOException, InterruptedException {
     when(context.getBean(Assistants.class).codeHost().readReview(paths.request()))
-        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+        .thenReturn(Billed.read(round, TokenUsage.NONE));
     agent.act("sweep");
     awaits.awaitRun("reconcile");
   }

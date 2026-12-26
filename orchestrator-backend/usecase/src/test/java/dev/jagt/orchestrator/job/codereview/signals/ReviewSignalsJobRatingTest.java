@@ -9,14 +9,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -39,13 +38,11 @@ class ReviewSignalsJobRatingTest {
     world.listsSubjects(subject);
     world.notesAre(
         subject.url(),
-        new Answer<>(
-            Optional.of(
-                List.of(
-                    RequestNote.defaults().withId("8").withKind(AuthorKind.ACTOR).withBody(body))),
+        Billed.read(
+            List.of(RequestNote.defaults().withId("8").withKind(AuthorKind.ACTOR).withBody(body)),
             TokenUsage.NONE));
     when(world.notes().reactions(anyString(), anyString(), anyList()))
-        .thenReturn(new Answer<>(Optional.of(Map.of()), TokenUsage.NONE));
+        .thenReturn(Billed.read(Map.of(), TokenUsage.NONE));
 
     world.job().run();
 
@@ -62,9 +59,8 @@ class ReviewSignalsJobRatingTest {
     when(world.ledger().requests()).thenReturn(List.of(world.row()));
     world.listsNothing();
     world.notesAre(
-        world.row().url(),
-        new Answer<>(Optional.of(List.of(threaded, reply, stranger)), TokenUsage.NONE));
-    Answer<Map<String, Reaction>> none = new Answer<>(Optional.of(Map.of()), TokenUsage.NONE);
+        world.row().url(), Billed.read(List.of(threaded, reply, stranger), TokenUsage.NONE));
+    Billed<Map<String, Reaction>> none = Billed.read(Map.of(), TokenUsage.NONE);
     when(world.notes().reactions(anyString(), anyString(), anyList())).thenReturn(none);
 
     world.job().run();

@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.nio.file.Files;
@@ -26,7 +28,7 @@ class ReplayCodeHostAssistantTest {
     ReplayCodeHostAssistant assistant =
         new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<MergeRequestFacts> answer = assistant.readMergeRequest("mr-1");
+    Billed<MergeRequestFacts> answer = assistant.readMergeRequest("mr-1");
 
     assertThat(answer.facts().orElseThrow().sourceBranch()).isEqualTo("abc-1");
   }
@@ -42,7 +44,7 @@ class ReplayCodeHostAssistantTest {
     ReplayCodeHostAssistant assistant =
         new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
     assertThat(answer.facts().orElseThrow().request().approved()).isTrue();
   }
@@ -54,9 +56,9 @@ class ReplayCodeHostAssistantTest {
     Recording recording = recording().withFile(file).build();
     ReplayCodeHostAssistant assistant = new ReplayCodeHostAssistant(new RecordedReads(recording));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(recording.diverged()).isTrue();
   }
 
@@ -72,9 +74,9 @@ class ReplayCodeHostAssistantTest {
     ReplayCodeHostAssistant assistant =
         new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(answer.failure()).isEqualTo("host unreachable");
   }
 }

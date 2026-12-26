@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.refine;
 
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -14,15 +15,14 @@ import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Clusters;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -64,9 +64,7 @@ class RequestSettlingTest {
   void recordsAcceptedNamingTheRequestWhereTheRequestIsMerged() {
     when(notes.change("proj", REQUEST))
         .thenReturn(
-            new Answer<>(
-                Optional.of(RequestChange.defaults().withState(RequestState.MERGED)),
-                TokenUsage.NONE));
+            Billed.read(RequestChange.defaults().withState(RequestState.MERGED), TokenUsage.NONE));
 
     int settled = settling.settle(settings);
 
@@ -84,10 +82,9 @@ class RequestSettlingTest {
     ledger.record(new ClassEvent("a", Kind.ACCEPTED, 2, REQUEST));
     ledger.record(new ClassEvent("a", Kind.REMOVAL, 3, "https://host.invalid/r/2"));
     when(notes.change("proj", "https://host.invalid/r/2"))
-        .thenReturn(
-            new Answer<>(Optional.of(RequestChange.defaults().withState(state)), TokenUsage.NONE));
+        .thenReturn(Billed.read(RequestChange.defaults().withState(state), TokenUsage.NONE));
     when(notes.notes("proj", "https://host.invalid/r/2"))
-        .thenReturn(new Answer<>(Optional.of(java.util.List.of()), TokenUsage.NONE));
+        .thenReturn(Billed.read(java.util.List.of(), TokenUsage.NONE));
 
     settling.settle(settings);
 
@@ -100,9 +97,7 @@ class RequestSettlingTest {
   void recordsNothingWhereTheRequestIsStillOpen() {
     when(notes.change("proj", REQUEST))
         .thenReturn(
-            new Answer<>(
-                Optional.of(RequestChange.defaults().withState(RequestState.OPEN)),
-                TokenUsage.NONE));
+            Billed.read(RequestChange.defaults().withState(RequestState.OPEN), TokenUsage.NONE));
 
     int settled = settling.settle(settings);
 
@@ -113,7 +108,7 @@ class RequestSettlingTest {
   @Test
   @Tag("scenario:refine-requests/the-host-cannot-be-read")
   void recordsNothingWhereTheHostCannotBeRead() {
-    when(notes.change("proj", REQUEST)).thenReturn(Answer.failed(TokenUsage.NONE, "offline"));
+    when(notes.change("proj", REQUEST)).thenReturn(unread().withFailure("offline").build());
 
     int settled = settling.settle(settings);
 

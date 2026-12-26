@@ -6,10 +6,10 @@ import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.TaskView;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -19,7 +19,6 @@ import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -143,13 +142,12 @@ final class ReviewAndDeployFlowTest extends FlowWorldModel {
     RepositoryWorldModel.git(flow.paths().repo(), "branch", ReviewWorldModel.TASK, "main");
     when(assistants.codeHost().readMergeRequest(flow.paths().request()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new MergeRequestFacts(
-                        true,
-                        ReviewWorldModel.TASK,
-                        "main",
-                        ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE)),
+            Billed.read(
+                new MergeRequestFacts(
+                    true,
+                    ReviewWorldModel.TASK,
+                    "main",
+                    ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE),
                 TokenUsage.NONE));
     world.theTrackerKnowsTheTicket(assistants);
 

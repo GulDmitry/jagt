@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.ship;
 
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,20 +11,19 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -66,15 +66,11 @@ class ShipServiceRepliesPostingTest {
     Files.writeString(replies, "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n");
     world.tasks().holdsTwoRequestsFrom(root);
     when(world.notes().notes(anyString(), eq("http://mr/1")))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of(), TokenUsage.NONE));
     when(world.notes().notes(anyString(), eq("http://mr/2")))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults()
-                            .withAuthor("coderabbitai")
-                            .withKind(AuthorKind.BOT))),
+            Billed.read(
+                List.of(RequestNote.defaults().withAuthor("coderabbitai").withKind(AuthorKind.BOT)),
                 TokenUsage.NONE));
 
     world.ships().ship("ABC-42");
@@ -89,7 +85,7 @@ class ShipServiceRepliesPostingTest {
     Files.writeString(replies, drafted);
     world.tasks().holdsTwoRequestsFrom(root);
     when(world.notes().notes(anyString(), anyString()))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+        .thenReturn(unread().withFailure("rate limit exceeded").build());
 
     world.ships().ship("ABC-42");
 

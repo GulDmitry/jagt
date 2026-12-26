@@ -5,11 +5,11 @@ import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassEvent.Kind;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Clusters;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +46,7 @@ public class RequestSettling {
   }
 
   private int settle(String project, ClassEvent proposed) {
-    Answer<RequestChange> read = notes.change(project, proposed.detail());
+    Billed<RequestChange> read = notes.change(project, proposed.detail());
     if (read.facts().isEmpty()) {
       unread(proposed, read.failure());
       return 0;
@@ -60,7 +60,7 @@ public class RequestSettling {
   }
 
   private int closed(String project, ClassEvent proposed, Kind kind) {
-    Answer<List<RequestNote>> read = notes.notes(project, proposed.detail());
+    Billed<List<RequestNote>> read = notes.notes(project, proposed.detail());
     if (read.facts().isEmpty()) {
       unread(proposed, read.failure());
       return 0;

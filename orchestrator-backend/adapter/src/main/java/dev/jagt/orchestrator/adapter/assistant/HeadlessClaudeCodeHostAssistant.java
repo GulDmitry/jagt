@@ -3,10 +3,11 @@ package dev.jagt.orchestrator.adapter.assistant;
 import static dev.jagt.orchestrator.adapter.assistant.HeadlessClaude.DATA_RULE;
 import static dev.jagt.orchestrator.service.assistant.prompt.ReadRules.FAILURE;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
 import dev.jagt.orchestrator.protocol.MergeRequestRead;
 import dev.jagt.orchestrator.protocol.read.ReviewRead;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
@@ -27,12 +28,14 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
 
   private static final int MAX_RELAYED = 2000;
 
+  private static final String SEAM = "codehost";
+
   private final HeadlessClaude claude;
 
   @Override
-  public Answer<MergeRequestFacts> readMergeRequest(String mrUrl) {
+  public Billed<MergeRequestFacts> readMergeRequest(String mrUrl) {
     if (mrUrl == null || !mrUrl.startsWith("http")) {
-      return Answer.unavailable();
+      return Billed.unreadable();
     }
     String prompt =
         "<role>You read one merge/pull request from whichever code host holds it.</role>\n"
@@ -46,15 +49,17 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
             + DATA_RULE
             + "</rules>\n"
             + "Respond directly, no preamble.";
-    return claude
-        .read(prompt, MergeRequestRead.SCHEMA.json(), mrUrl, AssistantCallKind.MR_READ)
-        .map(HeadlessClaudeCodeHostAssistant::request);
+    return HostAnswers.billed(
+        SEAM,
+        claude
+            .read(prompt, MergeRequestRead.SCHEMA.json(), mrUrl, AssistantCallKind.MR_READ)
+            .map(HeadlessClaudeCodeHostAssistant::request));
   }
 
   @Override
-  public Answer<ReviewFacts> readReview(String mrUrl) {
+  public Billed<ReviewFacts> readReview(String mrUrl) {
     if (mrUrl == null || !mrUrl.startsWith("http")) {
-      return Answer.unavailable();
+      return Billed.unreadable();
     }
     String prompt =
         """
@@ -105,10 +110,16 @@ public class HeadlessClaudeCodeHostAssistant implements CodeHostAssistant {
         Respond directly, no preamble.\
         """
             .formatted(mrUrl, (FAILURE + DATA_RULE).strip());
-    return claude
-        .read(
-            prompt, ReviewRead.SCHEMA.json(), mrUrl, AssistantCallKind.REVIEW_SWEEP, REVIEW_TIMEOUT)
-        .map(HeadlessClaudeCodeHostAssistant::review);
+    return HostAnswers.billed(
+        SEAM,
+        claude
+            .read(
+                prompt,
+                ReviewRead.SCHEMA.json(),
+                mrUrl,
+                AssistantCallKind.REVIEW_SWEEP,
+                REVIEW_TIMEOUT)
+            .map(HeadlessClaudeCodeHostAssistant::review));
   }
 
   static MergeRequestFacts request(JsonNode n) {

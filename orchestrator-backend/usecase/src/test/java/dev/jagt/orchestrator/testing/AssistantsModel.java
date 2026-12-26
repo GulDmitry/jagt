@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoutingAssistant;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -26,14 +27,14 @@ public final class AssistantsModel {
     return new Assistants(
         new CodeHostAssistant() {
           @Override
-          public Answer<dev.jagt.orchestrator.task.review.MergeRequestFacts> readMergeRequest(
+          public Billed<dev.jagt.orchestrator.task.review.MergeRequestFacts> readMergeRequest(
               String mrUrl) {
-            return Answer.unavailable();
+            return Billed.unreadable();
           }
 
           @Override
-          public Answer<dev.jagt.orchestrator.task.review.ReviewFacts> readReview(String mrUrl) {
-            return Answer.unavailable();
+          public Billed<dev.jagt.orchestrator.task.review.ReviewFacts> readReview(String mrUrl) {
+            return Billed.unreadable();
           }
         },
         mock(TrackerAssistant.class, _ -> Answer.unavailable()),

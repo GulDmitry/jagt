@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -13,12 +14,11 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +35,7 @@ class ReviewSignalsJobTest {
     world.listsNothing();
     world.notesAre(world.row().url(), world.onlyOurs());
     when(world.notes().reactions(anyString(), anyString(), anyList()))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+        .thenReturn(unread().withFailure("rate limit exceeded").build());
 
     JobOutcome outcome = world.job().run();
 
@@ -73,8 +73,7 @@ class ReviewSignalsJobTest {
     world.listsSubjects(new Subject("shop", world.row().url(), "r", ""));
     world.notesAre(world.row().url(), world.noNotes());
     when(world.notes().change("shop", world.row().url()))
-        .thenReturn(
-            new Answer<>(Optional.of(RequestChange.defaults().withState(state)), TokenUsage.NONE));
+        .thenReturn(Billed.read(RequestChange.defaults().withState(state), TokenUsage.NONE));
 
     world.job().run();
 

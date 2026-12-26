@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.e2e;
 
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.AiLine;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -70,6 +72,10 @@ record ReviewRoundCase(
             TaskStatus.CI_POLLING,
             "no such request",
             false));
+  }
+
+  Billed<ReviewFacts> answer() {
+    return round == null ? Billed.unreadable() : Billed.read(round, TokenUsage.NONE);
   }
 
   List<String> threads() {

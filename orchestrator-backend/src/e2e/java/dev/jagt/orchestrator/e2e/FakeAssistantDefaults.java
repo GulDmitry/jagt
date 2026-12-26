@@ -21,8 +21,8 @@ final class FakeAssistantDefaults implements BeforeEachCallback {
     if (!mockingDetails(assistants.codeHost()).isMock()) {
       return;
     }
-    when(assistants.codeHost().readReview(any())).thenReturn(Answer.unavailable());
-    when(assistants.codeHost().readMergeRequest(any())).thenReturn(Answer.unavailable());
+    when(assistants.codeHost().readReview(any())).thenReturn(Billed.unreadable());
+    when(assistants.codeHost().readMergeRequest(any())).thenReturn(Billed.unreadable());
     when(assistants.tracker().readTicket(any(), any())).thenReturn(Billed.unreadable());
     when(assistants.tracker().readTicketText(any())).thenReturn(Billed.unreadable());
     when(assistants.tracker().findCandidates(any())).thenReturn(Billed.unreadable());

@@ -17,10 +17,10 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.AiLine;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -64,14 +64,12 @@ class ReplyPostsTest {
     when(host.resolvedNotes(any(), any())).thenReturn(new Reading.Gone<>());
     when(notes.notes("api", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults().withId("21"),
-                        RequestNote.defaults().withId("22"),
-                        RequestNote.defaults().withId("23"))),
-                TokenUsage.NONE,
-                ""));
+            Billed.read(
+                List.of(
+                    RequestNote.defaults().withId("21"),
+                    RequestNote.defaults().withId("22"),
+                    RequestNote.defaults().withId("23")),
+                TokenUsage.NONE));
     when(notes.post(eq("api"), eq("http://mr/1"), any()))
         .thenReturn(new Answer<>(Optional.of("99"), TokenUsage.NONE, ""));
   }
@@ -79,7 +77,7 @@ class ReplyPostsTest {
   @Test
   @Tag("scenario:review-actors/p8-the-human-posts-picked-blocks")
   void postsTheTwoPickedBlocksIntoTheirOwnThreadsAndLeavesTheThirdPending(@TempDir Path worktree)
-      throws IOException {
+      throws Exception {
     Files.writeString(worktree.resolve("review_replies.md"), FILE);
     Map<String, String> picked = Map.of("21", "Done.", "23", "fixed");
 
@@ -104,7 +102,7 @@ class ReplyPostsTest {
 
   @Test
   @Tag("scenario:review-actors/p8-the-human-posts-picked-blocks")
-  void spendsTheFileOnceEveryBlockIsPosted(@TempDir Path worktree) throws IOException {
+  void spendsTheFileOnceEveryBlockIsPosted(@TempDir Path worktree) throws Exception {
     Files.writeString(worktree.resolve("review_replies.md"), FILE);
     Map<String, String> all = Map.of("21", "Done.", "22", "Kept on purpose.", "23", "Closed.");
 
@@ -116,7 +114,7 @@ class ReplyPostsTest {
   @Test
   @Tag("scenario:review-actors/p9-the-host-refuses-a-pick")
   void namesTheRefusedBlockKeepsItPendingAndPostsTheOthers(@TempDir Path worktree)
-      throws IOException {
+      throws Exception {
     when(notes.post(eq("api"), eq("http://mr/1"), argThat(draft -> "22".equals(draft.replyTo()))))
         .thenReturn(Answer.<String>failed(TokenUsage.NONE, "403 forbidden"));
     Files.writeString(worktree.resolve("review_replies.md"), FILE);
@@ -131,8 +129,7 @@ class ReplyPostsTest {
   }
 
   @Test
-  void refusesReviewerBlocksAndEmptyRepliesWithoutPosting(@TempDir Path worktree)
-      throws IOException {
+  void refusesReviewerBlocksAndEmptyRepliesWithoutPosting(@TempDir Path worktree) throws Exception {
     Files.writeString(
         worktree.resolve("review_replies.md"),
         """

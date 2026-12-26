@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
@@ -18,17 +20,22 @@ import tools.jackson.databind.JsonNode;
 @RequiredArgsConstructor
 public class ReplayCodeHostAssistant implements CodeHostAssistant {
 
+  private static final String SEAM = "codehost";
+
   private final RecordedReads reads;
 
   @Override
-  public Answer<MergeRequestFacts> readMergeRequest(String mrUrl) {
-    return answer(AssistantCallKind.MR_READ, mrUrl).map(HeadlessClaudeCodeHostAssistant::request);
+  public Billed<MergeRequestFacts> readMergeRequest(String mrUrl) {
+    return HostAnswers.billed(
+        SEAM,
+        answer(AssistantCallKind.MR_READ, mrUrl).map(HeadlessClaudeCodeHostAssistant::request));
   }
 
   @Override
-  public Answer<ReviewFacts> readReview(String mrUrl) {
-    return answer(AssistantCallKind.REVIEW_SWEEP, mrUrl)
-        .map(HeadlessClaudeCodeHostAssistant::review);
+  public Billed<ReviewFacts> readReview(String mrUrl) {
+    return HostAnswers.billed(
+        SEAM,
+        answer(AssistantCallKind.REVIEW_SWEEP, mrUrl).map(HeadlessClaudeCodeHostAssistant::review));
   }
 
   private Answer<JsonNode> answer(AssistantCallKind kind, String ref) {
