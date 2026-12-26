@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.review;
 import dev.jagt.orchestrator.flow.view.RoundState.DraftedBlock;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -61,11 +62,11 @@ final class DraftBlocks {
     for (TaskRepo repo : task.repos()) {
       String project = repo.project();
       String request = repo.mrUrl();
-      if (project != null && request != null && !request.isBlank()) {
-        codeHost
-            .resolvedNotes(project, request)
-            .facts()
-            .ifPresent(ids -> ids.stream().map(ReplyBlocks::number).forEach(resolved::add));
+      if (project != null
+          && request != null
+          && !request.isBlank()
+          && codeHost.resolvedNotes(project, request) instanceof Reading.Read<List<String>> read) {
+        read.value().stream().map(ReplyBlocks::number).forEach(resolved::add);
       }
     }
     return resolved;

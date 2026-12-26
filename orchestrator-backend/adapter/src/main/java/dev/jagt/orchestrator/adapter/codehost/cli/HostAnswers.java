@@ -1,7 +1,11 @@
 package dev.jagt.orchestrator.adapter.codehost.cli;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.reach.CredentialRejection;
+import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.Optional;
 import java.util.function.Function;
@@ -22,6 +26,25 @@ public final class HostAnswers {
   /** What {@code stopped} read nothing of, carried on as the failure of another read. */
   public static <T, R> Answer<R> failureOf(Answer<T> stopped) {
     return new Answer<>(Optional.empty(), TokenUsage.NONE, stopped.failure(), 0, stopped.reach());
+  }
+
+  /**
+   * The read an answer stands for: its facts, a refusal of the credential, a failure or a host that
+   * could not be reached, or nothing where the host gave none and no failure.
+   */
+  public static <T> Reading<T> reading(Answer<T> answer) {
+    if (answer.facts().isPresent()) {
+      return new Reading.Read<>(answer.facts().get());
+    }
+    if (answer.reach().isPresent()) {
+      ReachLost lost = answer.reach().get();
+      return CredentialRejection.in(lost.said())
+          ? new Reading.Refused<>(lost.driver())
+          : new Reading.Unreadable<>(Observation.Cause.FAILED);
+    }
+    return answer.failure().isBlank()
+        ? new Reading.Gone<>()
+        : new Reading.Unreadable<>(Observation.Cause.FAILED);
   }
 
   public static <T> Answer<T> notPipeline(String url) {

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
@@ -9,6 +10,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.observe.HostId;
 import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.stop.RequestLabels;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -68,8 +70,9 @@ public class ChosenCodeHost extends ChosenPipelines implements CodeHost {
   }
 
   @Override
-  public Answer<List<String>> resolvedNotes(String project, String requestUrl) {
-    return ask(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl));
+  public Reading<List<String>> resolvedNotes(String project, String requestUrl) {
+    return HostAnswers.reading(
+        ask(project, (driver, host) -> driver.requests().resolvedNotes(host, requestUrl)));
   }
 
   @Override

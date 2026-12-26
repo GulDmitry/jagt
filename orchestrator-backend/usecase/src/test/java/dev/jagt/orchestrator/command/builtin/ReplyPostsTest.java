@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.AiLine;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -60,7 +61,7 @@ class ReplyPostsTest {
   @BeforeEach
   void hostHoldsThreads() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.resolvedNotes(any(), any())).thenReturn(Answer.unavailable());
+    when(host.resolvedNotes(any(), any())).thenReturn(new Reading.Gone<>());
     when(notes.notes("api", "http://mr/1"))
         .thenReturn(
             new Answer<>(

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ abstract class ChosenCodeHostContractTest {
 
   @Test
   void resolvedNotesOfTheRequestWithNoResolvedThreadAreEmpty() {
-    assertThat(host().resolvedNotes(PROJECT, OPEN_URL).facts()).contains(List.of());
+    assertThat(host().resolvedNotes(PROJECT, OPEN_URL)).isEqualTo(new Reading.Read<>(List.of()));
   }
 
   @Test
