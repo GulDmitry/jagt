@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.board;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Clock;
 import java.time.Duration;
@@ -71,19 +72,20 @@ final class FakeBreakableJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     CountDownLatch held = latch;
     if (held != null) {
       try {
         held.await();
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
-        return;
+        return JobOutcome.skipped("interrupted");
       }
     }
     if (broken) {
       throw new IllegalStateException("job broken");
     }
+    return JobOutcome.ran();
   }
 
   @TestConfiguration(proxyBeanMethods = false)

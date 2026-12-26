@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -44,10 +45,10 @@ public class IntakeJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     TrackerConfig tracker = configService.load().tracker();
     if (!tracker.modeOrOff().takes() || !tracker.missing().isEmpty()) {
-      return;
+      return JobOutcome.skipped("the tracker does not take items");
     }
     // Stamped as the tracker's so the record says who chose each repository, which is what a later
     // routing may learn from and what it must not.
@@ -56,8 +57,9 @@ public class IntakeJob implements BackgroundJob {
         continue;
       }
       if (!OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready))) {
-        return;
+        return JobOutcome.ran();
       }
     }
+    return JobOutcome.ran();
   }
 }

@@ -241,6 +241,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | unattended-work | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/custom/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/host/JarStamps.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/host/RunningJarRewritten.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/housekeeping/HuskSweep.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/housekeeping/ProjectCloner.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/scheduler/JobCadence.java` |

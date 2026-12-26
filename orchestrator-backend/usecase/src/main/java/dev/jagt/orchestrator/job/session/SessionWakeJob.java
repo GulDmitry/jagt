@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
@@ -46,7 +47,7 @@ public class SessionWakeJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     for (SessionWakes.Due due : wakes.takeDue(sessions::composing)) {
       faults.isolated(
           due.taskId(),
@@ -54,5 +55,6 @@ public class SessionWakeJob implements BackgroundJob {
           () ->
               relay.say(due.taskId(), due.step(), LINES.getOrDefault(due.step(), ""), due.read()));
     }
+    return JobOutcome.ran();
   }
 }

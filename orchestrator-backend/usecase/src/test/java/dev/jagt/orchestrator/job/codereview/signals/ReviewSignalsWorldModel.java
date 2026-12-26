@@ -14,31 +14,21 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 record ReviewSignalsWorldModel(
-    ReviewLedger ledger,
-    ReviewSubjects subjects,
-    RequestNotes notes,
-    FakeJobFaults faults,
-    ReviewSignalsJob job) {
+    ReviewLedger ledger, ReviewSubjects subjects, RequestNotes notes, ReviewSignalsJob job) {
 
   static ReviewSignalsWorldModel of(SignalRecorder recorder) {
     final ReviewLedger ledger = mock(ReviewLedger.class);
     final ReviewSubjects subjects = mock(ReviewSubjects.class);
     final RequestNotes notes = mock(RequestNotes.class);
-    final FakeJobFaults faults = new FakeJobFaults();
     when(notes.change(anyString(), anyString()))
         .thenReturn(new Answer<>(Optional.of(RequestChange.defaults()), TokenUsage.NONE));
     return new ReviewSignalsWorldModel(
-        ledger,
-        subjects,
-        notes,
-        faults,
-        new ReviewSignalsJob(ledger, subjects, notes, recorder, faults));
+        ledger, subjects, notes, new ReviewSignalsJob(ledger, subjects, notes, recorder));
   }
 
   RequestLedger row() {

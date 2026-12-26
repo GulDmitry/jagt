@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -36,11 +37,11 @@ class ReviewSignalsJobTest {
     when(world.notes().reactions(anyString(), anyString(), anyList()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
 
-    world.job().run();
+    JobOutcome outcome = world.job().run();
 
     verify(recorder, never()).record(any(), any(), any(), any());
     verify(recorder, never()).ended(any(), any());
-    assertThat(world.faults().causes()).containsExactly("rate limit exceeded");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("rate limit exceeded"));
   }
 
   @Test

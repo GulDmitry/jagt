@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.master;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -44,11 +45,12 @@ public class MasterRepoJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     if (!configService.load().arbiter().may(MasterRight.REPO)) {
-      return;
+      return JobOutcome.skipped("the Master does not add repositories");
     }
     stateService.tasks().forEach(this::pressRequest);
+    return JobOutcome.ran();
   }
 
   private void pressRequest(String taskId, TaskState task) {

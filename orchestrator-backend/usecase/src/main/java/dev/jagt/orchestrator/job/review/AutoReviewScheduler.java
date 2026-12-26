@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.SweepFetches;
@@ -49,15 +50,16 @@ public class AutoReviewScheduler implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     AutoReviewCadence cadence = AutoReviewCadence.from(configService.load().autoReview());
     if (!cadence.enabled()) {
-      return;
+      return JobOutcome.skipped("auto-review is off");
     }
     long now = clock.millis();
     var tasks = stateService.tasks();
     SweepFetches fetches = SweepFetches.create();
     tasks.forEach((taskId, task) -> sweepTask(taskId, task, cadence, now, fetches));
+    return JobOutcome.ran();
   }
 
   private void sweepTask(

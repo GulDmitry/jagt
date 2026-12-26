@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -57,16 +58,17 @@ public class MasterAnswerJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     ConfigFile.ArbiterConfig config = configService.load().arbiter();
     if (!config.may(MasterRight.ANSWER)) {
-      return;
+      return JobOutcome.skipped("the Master does not answer");
     }
     Arbiter.Profile profile = config.profile();
     stateService.tasks().entrySet().stream()
         .filter(entry -> answers(entry.getValue(), profile, config))
         .findFirst()
         .ifPresent(entry -> answer(entry.getKey(), entry.getValue(), config));
+    return JobOutcome.ran();
   }
 
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */

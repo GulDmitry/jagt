@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.host.JarStamps.Watch;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
@@ -109,14 +110,14 @@ public class RunningJarWatch implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     warnOnceAboutTheBuildsOwnJar();
     if (jar == null || watch == null || reported) {
-      return;
+      return JobOutcome.ran();
     }
     Finding finding = checkJar(jar, watch);
     if (finding == Finding.NONE) {
-      return;
+      return JobOutcome.ran();
     }
     reported = true;
     if (finding == Finding.NEWER) {
@@ -132,14 +133,8 @@ public class RunningJarWatch implements BackgroundJob {
               supervisor.present()
                   ? "a newer build is staged — press `restart` on the board"
                   : "a newer build is staged — restart to run it"));
-      return;
+      return JobOutcome.ran();
     }
-    log.atError()
-        .setMessage("running jar rewritten")
-        .addKeyValue("jar", jar)
-        .addKeyValue("effect", "class loading corrupt")
-        .addKeyValue("fix", rewriteFix())
-        .log();
     notifications.send(
         Notification.install(
             Point.INSTALL.id(),
@@ -147,6 +142,7 @@ public class RunningJarWatch implements BackgroundJob {
             supervisor.present()
                 ? "the running jar was rebuilt — press `restart` on the board"
                 : "the running jar was rebuilt — parts of the board will fail until you restart"));
+    throw new RunningJarRewritten(String.valueOf(jar));
   }
 
   private Finding checkJar(Path jar, Watch watched) {

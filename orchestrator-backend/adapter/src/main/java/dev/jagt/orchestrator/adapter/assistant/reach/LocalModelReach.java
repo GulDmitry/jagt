@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
 import dev.jagt.orchestrator.config.LocalModelProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.time.Duration;
@@ -40,9 +41,10 @@ public class LocalModelReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     read("opencode", opencode.endpoint(), opencode.model(), opencode.apiKeyEnv());
     read("assistant.local", local.endpoint(), local.model(), local.apiKeyEnv());
+    return JobOutcome.ran();
   }
 
   private void read(String driver, String endpoint, String model, String apiKeyEnv) {

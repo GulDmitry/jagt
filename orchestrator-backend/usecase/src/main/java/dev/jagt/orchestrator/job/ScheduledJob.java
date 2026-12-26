@@ -33,7 +33,7 @@ public interface ScheduledJob {
   }
 
   /** A run never overlaps itself, but every job shares one pool; {@code tasks} is the state's. */
-  void runOn(Map<String, TaskState> tasks);
+  JobOutcome runOn(Map<String, TaskState> tasks);
 
   /** Whom a job works for. */
   @RequiredArgsConstructor

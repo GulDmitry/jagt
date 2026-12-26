@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.host.KeepAwake;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -34,7 +35,7 @@ public class KeepAwakeJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     ConfigFile file = config.load();
     if (file.arbiter().acts()
         || file.autoReview().enabledOrDefault()
@@ -43,5 +44,6 @@ public class KeepAwakeJob implements BackgroundJob {
     } else {
       keepAwake.release();
     }
+    return JobOutcome.ran();
   }
 }

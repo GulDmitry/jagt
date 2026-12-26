@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
@@ -33,6 +34,7 @@ record JobSchedulerWorldModel(
   static JobSchedulerWorldModel of() {
     BackgroundJob job = mock(BackgroundJob.class, CALLS_REAL_METHODS);
     when(job.id()).thenReturn("poll-reviews");
+    when(job.run()).thenReturn(JobOutcome.ran());
     TaskScheduler scheduler = mock(TaskScheduler.class);
     StateService state = mock(StateService.class);
     return new JobSchedulerWorldModel(

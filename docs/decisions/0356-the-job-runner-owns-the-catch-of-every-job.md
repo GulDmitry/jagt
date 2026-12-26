@@ -23,12 +23,14 @@ Proposed 2026-12-25 for register row P16, awaiting the owner's acceptance.
 - **An item that must not end the run** goes through `JobFaults.isolated(subject, effect, work)`: logged WARN, booked, the next item runs.
 - **A read or write a job needs sits in the collaborator owning that file or endpoint**, which names its failure (`AliveFile`, `JarStamps`,
   `ServedModels`, `ProjectCloner`, `HuskSweep`, `HeldStartResume`).
-- **Row `job-run-no-catch`** (`JobRunCatchFitness`, main code of a class implementing `BackgroundJob`) counts a catch with no `throw`, max 0.
+- **Row `job-run-no-catch`** counted a catch with no `throw`, max 0;
+  [0369](0369-a-job-run-returns-its-outcome.md) replaces it with `job-run-returns-outcome`.
 - **Row `job-catches-report` stays**: it still holds the broad catches of the helpers under `job/`.
 
 ## Rejected
 
-- A job returning `Ran`, `Faulted` or `Gone`: every job would build its own outcome beside the exception the runner already reads.
+- A job returning `Ran`, `Faulted` or `Gone`: taken later by [0369](0369-a-job-run-returns-its-outcome.md),
+  once the booking beside the exception proved the second channel.
 - One `catch` per job class with a fitness allow-list: the breach returns with the next job.
 
 ## Reopen when

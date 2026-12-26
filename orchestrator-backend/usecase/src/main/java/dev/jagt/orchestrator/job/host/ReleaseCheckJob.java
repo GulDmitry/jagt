@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.config.home.InstalledJar;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.release.Releases;
 import dev.jagt.orchestrator.service.release.Versions;
@@ -57,8 +58,9 @@ public class ReleaseCheckJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     host.jar().flatMap(InstalledJar::at).ifPresent(this::check);
+    return JobOutcome.ran();
   }
 
   private void check(InstalledJar installed) {

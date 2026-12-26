@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -45,13 +46,14 @@ public class WatchdogService implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     long now = clock.millis();
     Map<String, TaskState> tasks = stateService.tasks();
     tasks.forEach((taskId, task) -> {
       verdicts.verdict(taskId, task, now);
       endings.endIfIdle(taskId, task);
     });
+    return JobOutcome.ran();
   }
 
   /**

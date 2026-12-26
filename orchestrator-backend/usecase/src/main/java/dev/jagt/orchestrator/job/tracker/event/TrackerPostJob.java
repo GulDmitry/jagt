@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.tracker.event;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,8 @@ public class TrackerPostJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     posts.sendDue();
+    return JobOutcome.ran();
   }
 }

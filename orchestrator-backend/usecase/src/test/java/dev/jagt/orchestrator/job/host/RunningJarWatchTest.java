@@ -45,9 +45,10 @@ class RunningJarWatchTest {
 
       Files.writeString(jar, "a different build entirely");
       Files.setLastModifiedTime(jar, FileTime.fromMillis(1_700_000_000_000L));
-      watch.run();
+      Throwable failed = catchThrowable(watch::run);
       watch.run();
 
+      assertThat(failed).isInstanceOf(RunningJarRewritten.class);
       verify(notifications, times(1))
           .send(
               argThat(sent ->
@@ -73,8 +74,9 @@ class RunningJarWatchTest {
       RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
       Files.delete(jar);
 
-      watch.run();
+      Throwable failed = catchThrowable(watch::run);
 
+      assertThat(failed).isInstanceOf(RunningJarRewritten.class);
       verify(notifications)
           .send(
               argThat(sent ->
@@ -189,19 +191,9 @@ class RunningJarWatchTest {
 
       Files.writeString(staged, "a different build entirely");
       Files.setLastModifiedTime(staged, FileTime.fromMillis(1_700_000_000_000L));
-      try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
-        watch.run();
+      Throwable failed = catchThrowable(watch::run);
 
-        assertThat(log.events())
-            .filteredOn(event -> "running jar rewritten".equals(event.getMessage()))
-            .singleElement()
-            .satisfies(event -> {
-              assertThat(event.getLevel()).isEqualTo(Level.ERROR);
-              assertThat(event.getKeyValuePairs())
-                  .extracting(pair -> pair.key + "=" + pair.value)
-                  .contains("effect=class loading corrupt");
-            });
-      }
+      assertThat(failed).isInstanceOf(RunningJarRewritten.class);
       verify(notifications)
           .send(
               argThat(sent ->
@@ -218,14 +210,10 @@ class RunningJarWatchTest {
       RunningJarWatch watch = new RunningJarWatch(notifications, host, supervisor, stamps);
 
       Files.delete(staged);
-      try (FakeLogCapture log = new FakeLogCapture(RunningJarWatch.class)) {
-        watch.run();
 
-        assertThat(log.events())
-            .filteredOn(logged -> "running jar rewritten".equals(logged.getMessage()))
-            .singleElement()
-            .satisfies(logged -> assertThat(logged.getLevel()).isEqualTo(Level.ERROR));
-      }
+      Throwable failed = catchThrowable(watch::run);
+
+      assertThat(failed).isInstanceOf(RunningJarRewritten.class);
       verify(notifications)
           .send(
               argThat(sent ->
@@ -244,8 +232,9 @@ class RunningJarWatchTest {
 
       Files.writeString(jar, "a different build entirely");
       Files.setLastModifiedTime(jar, FileTime.fromMillis(1_700_000_000_000L));
-      watch.run();
+      Throwable failed = catchThrowable(watch::run);
 
+      assertThat(failed).isInstanceOf(RunningJarRewritten.class);
       verify(notifications).send(argThat(sent -> sent.body().contains("press `restart`")));
     }
 
