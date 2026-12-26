@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-26 for register row P15, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P15.
 
 ## Context
 
@@ -31,3 +31,4 @@ Proposed 2026-12-26 for register row P15, awaiting the owner's acceptance.
 
 - `ReviewReader` hands a `Billed` to its callers, so the typed cause is read past it.
 - A caller of a notes read needs the cause and not the sentence.
+- `Reading.Unreadable` carries the failure sentence: the four notes reads then answer a `Reading`.
