@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -66,7 +67,7 @@ class IntakeJobTest {
                     new TrackerConfig(
                         "both", "jira", "jdoe", "In Progress", "Ready for Stage", null)));
     when(queue.waiting(any())).thenReturn(Optional.of(List.of(first, second)));
-    when(starts.start(first)).thenReturn(false);
+    when(starts.start(first)).thenReturn(JobOutcome.skipped("the routing of an item was unread"));
 
     job.run();
 
@@ -90,7 +91,7 @@ class IntakeJobTest {
                         .withStartStatus("In Progress")));
     when(queue.waiting(any())).thenReturn(Optional.of(List.of(refused, allowed)));
     when(screen.holdsBack(refused.item())).thenReturn(true);
-    when(starts.start(allowed)).thenReturn(true);
+    when(starts.start(allowed)).thenReturn(JobOutcome.ran());
 
     job.run();
 
@@ -113,7 +114,7 @@ class IntakeJobTest {
     when(starts.start(ready))
         .thenAnswer(_ -> {
           openedBy.set(OriginContext.current());
-          return true;
+          return JobOutcome.ran();
         });
 
     job.run();

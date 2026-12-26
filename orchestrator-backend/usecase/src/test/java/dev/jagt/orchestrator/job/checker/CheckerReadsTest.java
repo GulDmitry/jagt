@@ -22,7 +22,6 @@ import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,8 +64,7 @@ class CheckerReadsTest {
             reader,
             taskTurns().build(state, new FakeClock()),
             mock(CheckerFlows.class),
-            mock(CheckerWorkspace.class),
-            new FakeJobFaults())
+            mock(CheckerWorkspace.class))
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     TaskState after = state.task("ABC-42").orElseThrow();
@@ -105,8 +103,7 @@ class CheckerReadsTest {
                 reader,
                 taskTurns().build(state, new FakeClock()),
                 flows,
-                mock(CheckerWorkspace.class),
-                new FakeJobFaults())
+                mock(CheckerWorkspace.class))
             .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     assertThat(answer.facts()).contains(withFlows);
@@ -123,12 +120,7 @@ class CheckerReadsTest {
     when(flows.run(any(), any(), any())).thenReturn(read);
     CheckerWorkspace workspace = mock(CheckerWorkspace.class);
 
-    new CheckerReads(
-            reader,
-            taskTurns().build(state, new FakeClock()),
-            flows,
-            workspace,
-            new FakeJobFaults())
+    new CheckerReads(reader, taskTurns().build(state, new FakeClock()), flows, workspace)
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     verify(workspace).offer("ABC-42");
@@ -143,11 +135,7 @@ class CheckerReadsTest {
     CheckerWorkspace workspace = mock(CheckerWorkspace.class);
 
     new CheckerReads(
-            reader,
-            taskTurns().build(state, new FakeClock()),
-            mock(CheckerFlows.class),
-            workspace,
-            new FakeJobFaults())
+            reader, taskTurns().build(state, new FakeClock()), mock(CheckerFlows.class), workspace)
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     verifyNoInteractions(workspace);
@@ -159,31 +147,25 @@ class CheckerReadsTest {
     when(reader.reconsider(any())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
     TaskTurns turns = mock(TaskTurns.class);
 
-    new CheckerReads(
-            reader,
-            turns,
-            mock(CheckerFlows.class),
-            mock(CheckerWorkspace.class),
-            new FakeJobFaults())
+    new CheckerReads(reader, turns, mock(CheckerFlows.class), mock(CheckerWorkspace.class))
         .decline("ABC-42", "decline", "digest", RUN);
 
     verify(turns).closed("ABC-42", "acceptance", "decline", "digest");
   }
 
   @Test
-  void readThatFailedIsReportedAsItsJobsFailure() {
+  void readThatFailedKeepsItsCauseInTheAnswerForTheJob() {
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any())).thenReturn(Answer.failed(TokenUsage.NONE, "claude exited 1"));
-    FakeJobFaults faults = new FakeJobFaults();
 
-    new CheckerReads(
-            reader,
-            mock(TaskTurns.class),
-            mock(CheckerFlows.class),
-            mock(CheckerWorkspace.class),
-            faults)
-        .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
+    Answer<AcceptanceVerdict> answer =
+        new CheckerReads(
+                reader,
+                mock(TaskTurns.class),
+                mock(CheckerFlows.class),
+                mock(CheckerWorkspace.class))
+            .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
-    assertThat(faults.causes()).containsExactly("claude exited 1");
+    assertThat(answer.failure()).isEqualTo("claude exited 1");
   }
 }

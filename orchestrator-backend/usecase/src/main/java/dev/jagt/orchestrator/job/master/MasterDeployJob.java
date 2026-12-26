@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -54,12 +55,12 @@ public class MasterDeployJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     ConfigFile config = configService.load();
     Arbiter.Profile profile = config.arbiter().profile();
     if (!StandInStatuses.deployedByTheArbiter(
         task.standing().status(), config.deploy().requireApprovalOrDefault())) {
-      return;
+      return JobOutcome.ran();
     }
     String arrival = String.valueOf(task.standing().statusSince());
     // Once per arrival, kept on the task: a refused deploy is not pressed again, nor after a
@@ -68,10 +69,11 @@ public class MasterDeployJob implements TaskJob {
         || !deployable(task)
         || turns.next(task, profile) != Turn.Holder.Fixed.ARBITER
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
-      return;
+      return JobOutcome.ran();
     }
     marks.pressedDeploy(taskId, arrival);
     press.press(taskId, task, TaskAction.DEPLOY);
+    return JobOutcome.ran();
   }
 
   private boolean deployable(TaskState task) {

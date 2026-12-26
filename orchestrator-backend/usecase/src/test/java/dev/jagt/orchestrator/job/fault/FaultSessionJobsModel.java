@@ -44,7 +44,7 @@ final class FaultSessionJobsModel {
         new AliveStamp(new AliveFile(new MarkerPaths(new Layout(root, null))), clock),
         new ScenarioEndingJob(windows, probe),
         new SessionWakeJob(wakes, activity, relay, new FakeJobFaults()),
-        new HeldStarts(starts, gate, new HeldStartResume(launcher, starts, new FakeJobFaults())));
+        new HeldStarts(starts, gate, new HeldStartResume(launcher, starts)));
   }
 
   void close() {

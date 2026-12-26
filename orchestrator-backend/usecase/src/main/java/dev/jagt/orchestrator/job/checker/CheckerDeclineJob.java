@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.CheckerPhase;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -62,7 +63,7 @@ public class CheckerDeclineJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     RoleOptions acceptance = settings.load();
     String role = settings.role().id();
     CheckerPhase reading = CheckerPhase.of(task, role);
@@ -72,7 +73,7 @@ public class CheckerDeclineJob implements TaskJob {
         || !acceptance.enabled()
         || task.placement().worktreePath() == null
         || turnBusy(task, reading)) {
-      return;
+      return JobOutcome.ran();
     }
     String sha = asked.get().sha();
     String rows = task.work().roleOrNone(role).roundRows();
@@ -95,6 +96,7 @@ public class CheckerDeclineJob implements TaskJob {
     AcceptanceEnding ending =
         outcomes.declined(taskId, decline, asked.get().ending() == AcceptanceEnding.DISPUTED);
     records.put(taskId, asked.get().digest(), sha, ending, asked.get().url());
+    return JobOutcome.of(answer);
   }
 
   /** A round or a first dispute of this deploy stands, and the session replied after it was put. */

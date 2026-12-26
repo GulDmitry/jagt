@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.role.MasterStopKinds;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -62,14 +63,14 @@ public class MasterStopJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (!MasterStopKinds.asked(StopKind.of(task.work().stop()))) {
-      return;
+      return JobOutcome.ran();
     }
     ConfigFile file = configService.load();
     ConfigFile.ArbiterConfig config = file.arbiter();
     if (StopHold.of(task, rounds.of(task, file).arbiter()) != StopHold.ARBITER) {
-      return;
+      return JobOutcome.ran();
     }
     TaskStop stop = Objects.requireNonNull(task.work().stop());
     marks.askedStop(taskId, stop.key());
@@ -82,7 +83,7 @@ public class MasterStopJob implements TaskJob {
           .addKeyValue("trigger", stop.trigger())
           .addKeyValue("effect", "the stop is the human's to lift")
           .log();
-      return;
+      return JobOutcome.ran();
     }
     log.atInfo()
         .setMessage("master lifts the stop")
@@ -92,6 +93,7 @@ public class MasterStopJob implements TaskJob {
         .addKeyValue("reason", answer.get().text())
         .log();
     lift(taskId, answer.get());
+    return JobOutcome.ran();
   }
 
   /** A plan waiting is answered by its review, so a task there is not sent back to work. */

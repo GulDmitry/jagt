@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.reconcile;
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.StepClocks;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -50,10 +51,10 @@ public class ReconcileJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (task.work().stopped()) {
       effects.held(taskId);
-      return;
+      return JobOutcome.ran();
     }
     Reconciliations.Reconciled reconciled =
         flow.reconcile(
@@ -74,5 +75,6 @@ public class ReconcileJob implements TaskJob {
     effects.stuck(taskId, task, reconciled.stuck());
     effects.overBudget(taskId, task);
     effects.settle(taskId);
+    return JobOutcome.ran();
   }
 }

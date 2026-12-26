@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
@@ -61,12 +62,13 @@ public class VerifyJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     try {
       verify(taskId, task);
     } finally {
       stacks.suspend(task);
     }
+    return JobOutcome.ran();
   }
 
   private void verify(String taskId, TaskState task) {

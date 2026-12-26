@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.housekeeping;
 
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
@@ -25,13 +24,11 @@ public class ProjectCloner {
   private static final Duration CLONE_TIMEOUT = Duration.ofMinutes(30);
 
   private final Processes processes;
-  private final JobFaults faults;
 
-  /** The cause the clone failed with, booked against the running job; {@code null} if it worked. */
+  /** The cause the clone failed with; {@code null} if it worked. */
   @Nullable String clone(String url, Path folder) {
     String cause = failure(url, folder);
     if (cause != null) {
-      faults.faulted(cause);
       discard(folder);
     }
     return cause;

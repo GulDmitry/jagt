@@ -36,7 +36,6 @@ public record CustomJob(
 
   @Override
   public JobOutcome run() {
-    runs.run(id(), prompt, config.toolsOrNone());
-    return JobOutcome.ran();
+    return runs.run(id(), prompt, config.toolsOrNone());
   }
 }

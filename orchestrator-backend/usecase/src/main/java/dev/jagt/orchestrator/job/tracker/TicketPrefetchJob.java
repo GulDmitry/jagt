@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
@@ -49,11 +50,12 @@ public class TicketPrefetchJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (configService.load().arbiter().running() && due(taskId, task)) {
       tickets.read(
           taskId, Objects.requireNonNull(task.ticket().ticketUrl()), task.standing().statusSince());
     }
+    return JobOutcome.ran();
   }
 
   private boolean due(String taskId, TaskState task) {

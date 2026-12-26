@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.service.PartPointing;
@@ -52,11 +53,12 @@ public class FreshStartWaitJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     freshStarts.startWaitingWhenFree(taskId);
     if (!task.gate().parts().isEmpty()) {
       pointing.point(taskId);
       restarts.restartPastLimit(taskId, task);
     }
+    return JobOutcome.ran();
   }
 }

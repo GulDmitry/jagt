@@ -10,9 +10,11 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
@@ -75,21 +77,24 @@ public class ProjectClonesJob implements BackgroundJob {
     }
     cloning = true;
     try {
-      missing.forEach(
-          (key, project) -> clone(key, String.valueOf(project.url()), Path.of(project.path())));
+      List<String> failed = new ArrayList<>();
+      missing.forEach((key, project) ->
+          clone(key, String.valueOf(project.url()), Path.of(project.path()))
+              .ifPresent(failed::add));
+      return failed.isEmpty() ? JobOutcome.ran() : JobOutcome.faulted(failed.getFirst());
     } finally {
       cloning = false;
     }
-    return JobOutcome.ran();
   }
 
-  private void clone(String key, String url, Path folder) {
+  private Optional<String> clone(String key, String url, Path folder) {
     String cause = cloner.clone(url, folder);
     if (cause == null) {
       reach.reached(DRIVER, key);
       log.atInfo().setMessage("project cloned").addKeyValue("project", key).log();
-      return;
+      return Optional.empty();
     }
     reach.lost(new ReachLost(DRIVER, key, List.of(), cause), () -> !Files.exists(folder));
+    return Optional.of(cause);
   }
 }

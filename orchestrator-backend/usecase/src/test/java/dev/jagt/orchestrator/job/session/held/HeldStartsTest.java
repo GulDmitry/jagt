@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
@@ -16,7 +17,6 @@ import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,9 +29,8 @@ class HeldStartsTest {
   private final PendingStarts starts = mock(PendingStarts.class);
   private final StartGate gate = mock(StartGate.class);
   private final TaskLauncher launcher = mock(TaskLauncher.class);
-  private final FakeJobFaults faults = new FakeJobFaults();
   private final HeldStarts held =
-      new HeldStarts(starts, gate, new HeldStartResume(launcher, starts, faults));
+      new HeldStarts(starts, gate, new HeldStartResume(launcher, starts));
   private final PendingStart oldest =
       new PendingStart("ABC-42", LaunchRequest.of("ABC-42"), 0L, Placement.PLACED, "waits", null);
   private final PendingStart newest =
@@ -111,9 +110,9 @@ class HeldStartsTest {
     when(gate.shortage()).thenReturn(Optional.empty());
     when(launcher.resumeStart("ABC-42")).thenThrow(new IllegalArgumentException("unknown project"));
 
-    held.run();
+    JobOutcome outcome = held.run();
 
-    assertThat(faults.causes()).containsExactly("unknown project");
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("unknown project"));
   }
 
   @Test

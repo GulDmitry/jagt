@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
@@ -52,7 +53,7 @@ public class LaunchExits implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     sessions
         .exitTail(taskId)
         .ifPresentOrElse(
@@ -68,5 +69,6 @@ public class LaunchExits implements TaskJob {
                           new SessionSign.Asked(cause, SessionSign.Asked.Channel.SCREEN));
                       watchdog.check(taskId);
                     }));
+    return JobOutcome.ran();
   }
 }
