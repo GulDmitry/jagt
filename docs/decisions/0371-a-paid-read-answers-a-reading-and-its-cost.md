@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-26 for register row P15, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P15.
 
 ## Context
 
