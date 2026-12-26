@@ -1,17 +1,21 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.MasterReaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Heard;
+import dev.jagt.orchestrator.service.master.MasterReaction.Holder;
+import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Stage;
+import dev.jagt.orchestrator.service.master.MasterReaction.Standing;
+import dev.jagt.orchestrator.service.master.MasterReaction.Withheld;
 import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -69,26 +73,23 @@ public class MasterReviewJob implements BackgroundJob {
     stateService
         .tasks()
         .forEach((taskId, task) -> acted.add(settleAndAct(taskId, task, read, config)));
-    boolean questionsAnswered = config.may(MasterRight.ANSWER);
     // Asked LAST: a round holds this thread until every role answered, and verdicts already written
     // go first.
-    acted.add(asked(read, config, questionsAnswered));
+    acted.add(asked(read, config));
     return JobOutcome.settled(acted);
   }
 
   private JobOutcome asked(
-      Map<String, Optional<MasterVerdict>> read,
-      ConfigFile.ArbiterConfig config,
-      boolean questionsAnswered) {
+      Map<String, Optional<MasterVerdict>> read, ConfigFile.ArbiterConfig config) {
     return stateService.tasks().entrySet().stream()
         .filter(entry ->
-            reviewable(
-                entry.getValue(),
-                read.getOrDefault(entry.getKey(), Optional.empty())
-                    .filter(written -> written.answers(entry.getValue()))
-                    .isPresent(),
-                questionsAnswered))
-        .filter(entry -> config.profile().reads(entry.getValue().standing().status()))
+            reaction(
+                    entry.getValue(),
+                    config,
+                    read.getOrDefault(entry.getKey(), Optional.empty())
+                        .filter(written -> written.answers(entry.getValue()))
+                        .isPresent())
+                instanceof Reaction.Ask)
         .filter(entry -> !panel.preShipPending(entry.getKey()))
         .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()
@@ -96,12 +97,23 @@ public class MasterReviewJob implements BackgroundJob {
         .orElseGet(JobOutcome::ran);
   }
 
+  private static Reaction reaction(
+      TaskState task, ConfigFile.ArbiterConfig config, boolean judged) {
+    boolean readable =
+        MasterReaction.reads(task) && config.profile().reads(task.standing().status());
+    return MasterReaction.react(
+        Heard.NOTHING,
+        Stage.of(task),
+        Holder.of(task, config),
+        new Standing(judged, readable, task.standing().report().asks(), Withheld.NONE, 0));
+  }
+
   private JobOutcome settleAndAct(
       String taskId,
       TaskState task,
       Map<String, Optional<MasterVerdict>> read,
       ConfigFile.ArbiterConfig config) {
-    if (!StandInStatuses.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
+    if (!MasterReaction.reads(task)) {
       return JobOutcome.ran();
     }
     JobOutcome settled = JobOutcome.of(reviews.settle(taskId, task));
@@ -116,24 +128,8 @@ public class MasterReviewJob implements BackgroundJob {
                 .orElseGet(JobOutcome::ran)));
   }
 
-  /**
-   * A question on a round the Master answers is the answer job's; a plan's question is read with
-   * the plan.
-   */
-  static boolean reviewable(TaskState task, boolean judged, boolean questionsAnswered) {
-    return StandInStatuses.readByTheArbiter(task.standing().status())
-        && !judged
-        && !task.work().stopped()
-        && notWaitingOnQuestion(task, questionsAnswered);
-  }
-
-  private static boolean notWaitingOnQuestion(TaskState task, boolean questionsAnswered) {
-    return StageStatuses.holdsPlan(task.standing().status())
-        || !(questionsAnswered && task.standing().report().asks());
-  }
-
   private Writing ask(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
-    return StageStatuses.holdsPlan(task.standing().status())
+    return Stage.of(task) == Stage.PLAN
         ? panel.plan(taskId, task, config)
         : panel.review(taskId, task, config);
   }
