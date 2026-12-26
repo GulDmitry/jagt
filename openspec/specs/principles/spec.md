@@ -182,7 +182,7 @@ its official source, the version used (an unpinned one names why), the date chec
 ### Requirement: A port read answers a Reading
 A port method reading an outside source SHALL answer a `Reading`: `Read` holding the fact, `Unreadable` with its cause, `Refused` naming
 the seam whose credential the source rejected, or `Gone` where the source holds nothing. No caller SHALL map an `Unreadable` or `Refused`
-reading to true, false or empty. A port read answering an `Optional`, a boolean or a collection is counted by `port-reads-typed`,
+reading to true, false or empty. A port read answering an `Optional`, a boolean, a collection or an `Answer` is counted by `port-reads-typed`,
 which only falls.
 #### Scenario: A session record that cannot be read
 - **WHEN** the session record cannot be read while jagt asks whether a human's exchange is open
@@ -190,7 +190,7 @@ which only falls.
 #### Scenario: A session with no record
 - **WHEN** the session kept no record **THEN** the transcript answers `Gone`, never an open or a closed exchange
 #### Scenario: A port read answers untyped
-- **WHEN** a port method outside the listed non-reads returns an `Optional`, a boolean or a collection
+- **WHEN** a port method outside the listed non-reads returns an `Optional`, a boolean, a collection or an `Answer`
 - **THEN** `port-reads-typed` counts it, and the count only falls
 #### Scenario: A code host read the host refused
 - **WHEN** the host rejects the CLI's credential while jagt reads the resolved notes of a request
