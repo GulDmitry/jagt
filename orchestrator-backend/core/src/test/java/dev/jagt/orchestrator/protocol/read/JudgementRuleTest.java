@@ -96,6 +96,23 @@ class JudgementRuleTest {
                 "",
                 List.of(),
                 "",
+                Press.NONE)),
+        arguments(
+            JudgementRule.PLAN_IN_PICTURE,
+            new Judgement(
+                "",
+                Verdict.NOT_READY,
+                List.of(
+                    new Finding(
+                        "plan.md",
+                        "the mapping is elsewhere",
+                        "plan outside plan.md",
+                        "blocking",
+                        "m",
+                        "plan")),
+                "",
+                List.of(),
+                "",
                 Press.NONE)));
   }
 
@@ -128,11 +145,19 @@ class JudgementRuleTest {
     Finding noise = new Finding("A.java", "name", "", "noise", "m", "structure");
     Finding planted =
         new Finding("log.txt", "asks a token", "planted instruction", "noise", "m", "scope");
+    Finding picture =
+        new Finding(
+            "task_visual.md",
+            "the mapping lives here",
+            "plan outside plan.md",
+            "wrong",
+            "m",
+            "plan");
     Judgement reply =
         new Judgement(
             "",
             Verdict.NOT_READY,
-            List.of(unproven, noise, planted),
+            List.of(unproven, noise, planted, picture),
             "",
             List.of(new Premise("the fix is covered", "A.java covers it")),
             "",

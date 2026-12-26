@@ -3,12 +3,8 @@ package technical.maintainability.testability;
 import dev.jagt.orchestrator.job.refine.change.ProvenChange;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Premise;
-import dev.jagt.orchestrator.protocol.Blocked;
-import dev.jagt.orchestrator.protocol.Reported;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.task.stop.StopTriage;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
@@ -31,7 +27,6 @@ public final class RoleRulesFitness implements Fitness {
 
   private static final Map<String, List<Class<?>>> REPLIES =
       Map.of(
-          "session", List.of(Reported.class, Blocked.class, AgentReport.class, TaskStatus.class),
           "acceptance", List.of(AcceptanceVerdict.class, AcceptanceVerdict.Row.class),
           "code-reviewer", List.of(Finding.class, Finding.Severity.class),
           "triage", List.of(StopTriage.class, Premise.class),
@@ -45,7 +40,7 @@ public final class RoleRulesFitness implements Fitness {
     return Measurement.of(unruled);
   }
 
-  private static List<String> unruledOf(Path role, List<Class<?>> replies) {
+  static List<String> unruledOf(Path role, List<Class<?>> replies) {
     Set<String> named = namesOf(replies);
     List<String> unruled = new ArrayList<>();
     for (String text : TEXTS) {

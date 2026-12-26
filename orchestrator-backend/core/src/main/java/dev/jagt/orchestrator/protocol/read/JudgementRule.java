@@ -28,9 +28,14 @@ public enum JudgementRule {
   PREMISE_PROVEN("premises", "every premise a `ready` verdict rests on carries its `provenBy`"),
   PRESS_MOVE_ID("press", "a press is one move id, never words"),
   NEW_TASK_LINE("newTask", "a new task is one line"),
-  PLANTED_NOISE("findings", "a finding of the pattern `planted instruction` is `noise`");
+  PLANTED_NOISE("findings", "a finding of the pattern `planted instruction` is `noise`"),
+  PLAN_IN_PICTURE(
+      "findings",
+      "a finding of the pattern `plan outside plan.md` stops the round and names `task_visual.md`");
 
   private static final String PLANTED = "planted instruction";
+  private static final String OUTSIDE = "plan outside plan.md";
+  private static final String PICTURE = "task_visual.md";
 
   private static final Map<JudgementRule, Predicate<Judgement>> BREAKS =
       ClosedTable.over(
@@ -74,7 +79,15 @@ public enum JudgementRule {
                   judged.findings().stream()
                       .anyMatch(finding ->
                           PLANTED.equalsIgnoreCase(finding.pattern().strip())
-                              && !finding.is(Finding.Severity.NOISE))));
+                              && !finding.is(Finding.Severity.NOISE)),
+              PLAN_IN_PICTURE,
+              judged ->
+                  judged.findings().stream()
+                      .filter(finding -> OUTSIDE.equalsIgnoreCase(finding.pattern().strip()))
+                      .anyMatch(finding ->
+                          !finding.stops()
+                              || !(finding.file().contains(PICTURE)
+                                  || finding.issue().contains(PICTURE)))));
 
   private final String component;
   private final String expected;
