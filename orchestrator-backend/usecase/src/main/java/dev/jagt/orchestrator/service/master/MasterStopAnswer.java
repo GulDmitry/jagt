@@ -13,13 +13,19 @@ public record MasterStopAnswer(Kind kind, String text) {
   private static final Pattern VERB =
       Pattern.compile("(lift|return|human):\\s*(\\S.*)", Pattern.CASE_INSENSITIVE);
 
-  /** The first line decides; a verb with no words after it, or any other line, is the human's. */
+  /**
+   * The first line decides.
+   *
+   * @throws UnclearStopAnswer where it is no verb with words after it
+   */
   public static MasterStopAnswer of(String answer) {
     String line = answer.strip().lines().findFirst().orElse("").strip();
     Matcher said = VERB.matcher(line);
-    return said.matches()
-        ? new MasterStopAnswer(Kind.valueOf(said.group(1).toUpperCase(Locale.ROOT)), said.group(2))
-        : new MasterStopAnswer(Kind.HUMAN, line);
+    if (!said.matches()) {
+      throw new UnclearStopAnswer(line);
+    }
+    return new MasterStopAnswer(
+        Kind.valueOf(said.group(1).toUpperCase(Locale.ROOT)), said.group(2));
   }
 
   public enum Kind {

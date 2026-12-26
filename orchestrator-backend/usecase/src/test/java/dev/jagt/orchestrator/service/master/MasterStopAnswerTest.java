@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,12 @@ class MasterStopAnswerTest {
             new MasterStopAnswer(MasterStopAnswer.Kind.RETURN, "fix the fixture, not the test"));
   }
 
+  @Test
+  void leavesTheStopToTheHumanWhereTheFirstLineStartsWithHumanAndItsReason() {
+    assertThat(MasterStopAnswer.of("human: the tree is yours to judge"))
+        .isEqualTo(new MasterStopAnswer(MasterStopAnswer.Kind.HUMAN, "the tree is yours to judge"));
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -34,12 +41,14 @@ class MasterStopAnswerTest {
         "lift",
         "lift:",
         "lift:   ",
+        "return:",
+        "human:",
+        "human:  ",
         "I would lift it",
         "maybe: lift",
-        "human: the tree is yours to judge",
         "escalate: the session needs the next tier"
       })
-  void leavesTheStopToTheHumanWhereTheAnswerIsNoLiftOrReturnWithWords(String said) {
-    assertThat(MasterStopAnswer.of(said).kind()).isEqualTo(MasterStopAnswer.Kind.HUMAN);
+  void refusesAnAnswerWhoseFirstLineIsNoVerbWithWords(String said) {
+    assertThatThrownBy(() -> MasterStopAnswer.of(said)).isInstanceOf(UnclearStopAnswer.class);
   }
 }

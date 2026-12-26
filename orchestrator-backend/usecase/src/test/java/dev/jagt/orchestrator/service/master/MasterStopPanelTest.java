@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -43,6 +45,33 @@ class MasterStopPanelTest {
     assertThat(answer)
         .contains(
             new MasterStopAnswer(MasterStopAnswer.Kind.LIFT, "each round answered a new report"));
+    verify(reviews).review(eq("ABC-1"), any());
+  }
+
+  @Test
+  void asksAgainWhereTheFirstAnswerIsNoVerbAndTakesTheSecond() {
+    when(briefs.master("ABC-1", config)).thenReturn(Optional.of("the brief"));
+    Finding unclear = new Finding("", "I would lift it", "", "", "", "");
+    Finding lift = new Finding("", "lift: the work moved", "", "", "", "");
+    when(reviews.review(eq("ABC-1"), any()))
+        .thenReturn(
+            new Judgement("", Verdict.READY, List.of(unclear), "", List.of(), "", Press.NONE))
+        .thenReturn(new Judgement("", Verdict.READY, List.of(lift), "", List.of(), "", Press.NONE));
+
+    assertThat(panel.ask("ABC-1", stopped, config))
+        .contains(new MasterStopAnswer(MasterStopAnswer.Kind.LIFT, "the work moved"));
+  }
+
+  @Test
+  void leavesTheStopToTheHumanWhereTheSecondAnswerIsNoVerbEither() {
+    when(briefs.master("ABC-1", config)).thenReturn(Optional.of("the brief"));
+    Finding unclear = new Finding("", "lift", "", "", "", "");
+    when(reviews.review(eq("ABC-1"), any()))
+        .thenReturn(
+            new Judgement("", Verdict.READY, List.of(unclear), "", List.of(), "", Press.NONE));
+
+    assertThat(panel.ask("ABC-1", stopped, config)).isEmpty();
+    verify(reviews, times(2)).review(eq("ABC-1"), any());
   }
 
   @Test
