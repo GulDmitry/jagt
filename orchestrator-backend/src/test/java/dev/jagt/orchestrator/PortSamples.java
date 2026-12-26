@@ -2,6 +2,7 @@ package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.flow.source.CurrentOrigin;
 import dev.jagt.orchestrator.flow.source.MergedRefresh;
+import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.GitDistrust;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.SessionLog;
@@ -16,7 +17,6 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.IntFunction;
 
 final class PortSamples {
@@ -39,7 +39,11 @@ final class PortSamples {
               variant -> (AgentTranscript) _ -> new Reading.Read<>(variant + 1L)),
           Map.entry(
               SessionLog.class, _ -> (SessionLog) (_, from, _) -> SessionLog.Spent.nothing(from)),
-          Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),
+          Map.entry(
+              GitDistrust.class, variant -> (GitDistrust) _ -> new Reading.Read<>("v" + variant)),
+          Map.entry(
+              AgentPresence.class,
+              variant -> (AgentPresence) _ -> new Reading.Read<>(variant == 0)),
           Map.entry(MergedRefresh.class, variant -> (MergedRefresh) _ -> variant == 0),
           Map.entry(
               CurrentOrigin.class,

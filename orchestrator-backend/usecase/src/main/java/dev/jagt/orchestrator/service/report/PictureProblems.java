@@ -1,10 +1,9 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.port.DiagramCheck;
-import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
-import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -43,42 +42,45 @@ public class PictureProblems {
   }
 
   private Optional<String> firstFailing(Path file) {
+    List<MermaidFences.Fence> fences;
     try {
-      for (MermaidFences.Fence fence : MermaidFences.of(Files.readString(file))) {
-        Optional<String> error = diagramCheck.firstError(fence.text());
-        if (error.isPresent()) {
-          return Optional.of(
-              Artifact.VISUAL.fileName()
-                  + " mermaid block "
-                  + fence.ordinal()
-                  + " at line "
-                  + fence.line()
-                  + " does not parse: "
-                  + error.get()
-                  + ". Fix it before handing back the plan");
-        }
-      }
-    } catch (PortFailure e) {
-      log.atWarn()
-          .setMessage("picture not checked")
-          .addKeyValue("cause", Causes.of(e))
-          .addKeyValue("effect", "the plan hand-back is accepted")
-          .log();
-      markUnavailable(e);
-      return Optional.empty();
+      fences = MermaidFences.of(Files.readString(file));
     } catch (IOException e) {
       throw new UncheckedIOException("cannot read " + file, e);
+    }
+    for (MermaidFences.Fence fence : fences) {
+      Reading<String> verdict = diagramCheck.firstError(fence.text());
+      if (verdict instanceof Reading.Read<String>(String error)) {
+        return Optional.of(
+            Artifact.VISUAL.fileName()
+                + " mermaid block "
+                + fence.ordinal()
+                + " at line "
+                + fence.line()
+                + " does not parse: "
+                + error
+                + ". Fix it before handing back the plan");
+      }
+      if (!(verdict instanceof Reading.Gone<String>)) {
+        log.atWarn()
+            .setMessage("picture not checked")
+            .addKeyValue("cause", verdict.words())
+            .addKeyValue("effect", "the plan hand-back is accepted")
+            .log();
+        markUnavailable(verdict);
+        return Optional.empty();
+      }
     }
     reach.reached(DRIVER, HOST);
     return Optional.empty();
   }
 
-  private void markUnavailable(PortFailure failure) {
+  private void markUnavailable(Reading<String> verdict) {
     reach.marked(
         new ReachLost(
             DRIVER,
             HOST,
             List.of(),
-            "the Mermaid parser cannot run, so pictures go unchecked: " + failure.getMessage()));
+            "the Mermaid parser cannot run, so pictures go unchecked: " + verdict.words()));
   }
 }

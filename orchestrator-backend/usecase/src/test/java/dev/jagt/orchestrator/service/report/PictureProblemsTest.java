@@ -7,9 +7,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.port.DiagramCheck;
-import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +32,10 @@ class PictureProblemsTest {
   void namesTheFenceItsLineAndTheParsersFirstErrorLine() throws IOException {
     Files.writeString(worktree.resolve("task_visual.md"), TWO_FENCES);
     DiagramCheck parser =
-        fence -> fence.contains("x;") ? Optional.of("Expecting a statement end") : Optional.empty();
+        fence ->
+            fence.contains("x;")
+                ? new Reading.Read<>("Expecting a statement end")
+                : new Reading.Gone<>();
 
     Optional<String> problem = new PictureProblems(parser, reach).in(worktree);
 
@@ -48,7 +52,7 @@ class PictureProblemsTest {
   void findsNoProblemWhenEveryFenceParses() throws IOException {
     Files.writeString(worktree.resolve("task_visual.md"), TWO_FENCES);
 
-    Optional<String> problem = new PictureProblems(_ -> Optional.empty(), reach).in(worktree);
+    Optional<String> problem = new PictureProblems(_ -> new Reading.Gone<>(), reach).in(worktree);
 
     assertThat(problem).isEmpty();
     verify(reach).reached("mermaid", "parser");
@@ -57,7 +61,7 @@ class PictureProblemsTest {
   @Test
   void doesNotParseWhenOnlyTheMissingFileIsAsked() throws IOException {
     Files.writeString(worktree.resolve("task_visual.md"), TWO_FENCES);
-    DiagramCheck parser = _ -> Optional.of("Parse error");
+    DiagramCheck parser = _ -> new Reading.Read<>("Parse error");
 
     assertThat(new PictureProblems(parser, reach).missingIn(worktree)).isEmpty();
   }
@@ -65,10 +69,7 @@ class PictureProblemsTest {
   @Test
   void acceptsTheReportAndMarksTheBoardWhenTheParserCannotRun() throws IOException {
     Files.writeString(worktree.resolve("task_visual.md"), TWO_FENCES);
-    DiagramCheck broken =
-        _ -> {
-          throw new PortFailure("engine failed");
-        };
+    DiagramCheck broken = _ -> new Reading.Unreadable<>(Observation.Cause.FAILED);
 
     Optional<String> problem = new PictureProblems(broken, reach).in(worktree);
 
@@ -79,7 +80,7 @@ class PictureProblemsTest {
 
   @Test
   void namesTheMissingFileWithoutParsingAnything() {
-    DiagramCheck parser = _ -> Optional.of("never asked");
+    DiagramCheck parser = _ -> new Reading.Read<>("never asked");
 
     assertThat(new PictureProblems(parser, reach).missingIn(worktree))
         .hasValueSatisfying(text -> assertThat(text).contains("write task_visual.md"));

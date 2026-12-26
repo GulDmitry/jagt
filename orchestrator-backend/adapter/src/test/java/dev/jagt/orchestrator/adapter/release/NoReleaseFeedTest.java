@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.release;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ class NoReleaseFeedTest {
 
   @Test
   void namesNoReleaseWhenNoFeedIsChosen() {
-    assertThat(feed.latest()).isEmpty();
+    assertThat(feed.latest()).isEqualTo(new Reading.Gone<>());
   }
 
   @Test

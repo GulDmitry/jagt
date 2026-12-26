@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -184,13 +185,26 @@ class ReadOnlyTools {
       return List.of();
     }
     String pinned = assistant.mcpConfigFor(kind);
-    List<String> servers = pinned.isBlank() ? mcp.servers().orElse(List.of()) : declared(pinned);
+    List<String> servers = pinned.isBlank() ? listed() : declared(pinned);
     return Stream.concat(
             servers.stream()
                 .map(name -> "mcp__" + name.replaceAll("[^A-Za-z0-9_-]", "_"))
                 .flatMap(McpReads::readsOf),
             McpReads.named(assistant.allowedTools()).stream())
         .toList();
+  }
+
+  private List<String> listed() {
+    Reading<List<String>> servers = mcp.servers();
+    if (servers instanceof Reading.Read<List<String>>(List<String> names)) {
+      return names;
+    }
+    log.atWarn()
+        .setMessage("mcp servers unreadable")
+        .addKeyValue("cause", servers.words())
+        .addKeyValue("effect", "no mcp tool allowed")
+        .log();
+    return List.of();
   }
 
   private List<String> declared(String pinned) {

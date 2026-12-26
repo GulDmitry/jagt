@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.adapter.diagram;
 
 import dev.jagt.orchestrator.port.DiagramCheck;
-import dev.jagt.orchestrator.port.PortFailure;
-import java.util.Optional;
+import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
+import lombok.extern.slf4j.Slf4j;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
 import org.graalvm.polyglot.PolyglotException;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 /** Mermaid's own parser, run by GraalJS in the JVM on the bundle the board serves. */
 @Component
+@Slf4j
 class MermaidDiagramCheck implements DiagramCheck {
 
   private static final String GLOBALS = "var window = globalThis; var self = globalThis;";
@@ -31,7 +34,7 @@ class MermaidDiagramCheck implements DiagramCheck {
   }
 
   @Override
-  public Optional<String> firstError(String fence) {
+  public Reading<String> firstError(String fence) {
     try (Context context = Context.newBuilder("js").engine(engine).build()) {
       context.eval("js", GLOBALS);
       context.eval(bundle.source());
@@ -40,12 +43,23 @@ class MermaidDiagramCheck implements DiagramCheck {
       context.eval("js", PARSE);
       Value verdict = global.getMember("__verdict");
       if (verdict == null || verdict.isNull()) {
-        throw new PortFailure("the Mermaid parser gave no verdict on: " + fence);
+        log.atWarn()
+            .setMessage("mermaid parse failed")
+            .addKeyValue("cause", "the parser gave no verdict")
+            .addKeyValue("effect", "the diagram goes unchecked")
+            .log();
+        return new Reading.Unreadable<>(Observation.Cause.FAILED);
       }
       String error = verdict.asString();
-      return error.isEmpty() ? Optional.empty() : Optional.of(error);
+      return error.isEmpty() ? new Reading.Gone<>() : new Reading.Read<>(error);
     } catch (PolyglotException e) {
-      throw new PortFailure("the Mermaid parser failed to run on: " + fence + ": " + e, e);
+      log.atWarn()
+          .setMessage("mermaid parse failed")
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "the diagram goes unchecked")
+          .setCause(e)
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 }

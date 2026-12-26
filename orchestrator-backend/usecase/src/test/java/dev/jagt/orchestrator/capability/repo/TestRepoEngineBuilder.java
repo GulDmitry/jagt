@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.util.List;
@@ -28,7 +29,7 @@ public record TestRepoEngineBuilder() {
         new FactSources(
             presence,
             _ -> false,
-            _ -> Optional.empty(),
+            _ -> new Reading.Gone<>(),
             _ -> false,
             () -> ActionOrigin.BOARD,
             _ -> Optional.empty(),

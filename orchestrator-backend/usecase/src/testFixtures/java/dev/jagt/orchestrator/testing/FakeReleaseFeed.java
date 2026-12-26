@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 
 /** A release feed holding what was published to it; the one published last is the latest. */
 public final class FakeReleaseFeed implements ReleaseFeed {
@@ -41,9 +42,14 @@ public final class FakeReleaseFeed implements ReleaseFeed {
   }
 
   @Override
-  public Optional<String> latest() throws IOException {
-    reachable();
-    return published.keySet().stream().reduce((_, last) -> last);
+  public Reading<String> latest() {
+    if (unreachable) {
+      return new Reading.Unreadable<>(Observation.Cause.UNREACHED);
+    }
+    return published.keySet().stream()
+        .reduce((_, last) -> last)
+        .<Reading<String>>map(Reading.Read::new)
+        .orElseGet(Reading.Gone::new);
   }
 
   @Override
