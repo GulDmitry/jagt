@@ -41,7 +41,7 @@ final class RealRepoModel {
                 .filter(file -> Files.isRegularFile(TOP.resolve(file)))
                 .filter(file -> exempt.stream().noneMatch(m -> m.matches(Path.of(file))))
                 .toList();
-    return TestsFor.in(BACKEND).plan(tracked).unreached();
+    return TestsFor.in(BACKEND, new Timeout("timeout")).plan(tracked).unreached();
   }
 
   static List<String> testsLeftOutWhenTheClassTheyImportChanges() {
@@ -61,7 +61,7 @@ final class RealRepoModel {
                   importing.computeIfAbsent(found.group(1), _ -> new ArrayList<>()).add(suite));
       samePackage.computeIfAbsent(packageOf(suite.text()), _ -> new ArrayList<>()).add(suite);
     }
-    TestsFor testsFor = TestsFor.in(BACKEND);
+    TestsFor testsFor = TestsFor.in(BACKEND, new Timeout("timeout"));
     List<String> left = new ArrayList<>();
     for (String file : files) {
       Matcher main = MAIN_FILE.matcher(file);
