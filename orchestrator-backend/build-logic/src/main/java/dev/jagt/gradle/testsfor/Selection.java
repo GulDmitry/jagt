@@ -20,6 +20,7 @@ final class Selection {
   private final Set<String> builds = new LinkedHashSet<>();
   private final Set<String> batch = new LinkedHashSet<>();
   private final Set<String> npmDirectories = new LinkedHashSet<>();
+  private final Set<NamedTest> namedTests = new LinkedHashSet<>();
   private boolean removedMain;
 
   Set<String> projects() {
@@ -70,6 +71,10 @@ final class Selection {
     return npmDirectories;
   }
 
+  Set<NamedTest> namedTests() {
+    return namedTests;
+  }
+
   void removedMain() {
     removedMain = true;
   }
@@ -91,6 +96,7 @@ final class Selection {
     builds.addAll(other.builds);
     npmDirectories.addAll(other.npmDirectories);
     batch.addAll(other.batch);
+    namedTests.addAll(other.namedTests);
     removedMain |= other.removedMain;
   }
 
@@ -106,7 +112,10 @@ final class Selection {
             builds,
             npmDirectories,
             otherSets,
-            batch)
+            batch,
+            namedTests)
         .anyMatch(set -> !set.isEmpty());
   }
+
+  record NamedTest(String module, String task, String type) {}
 }

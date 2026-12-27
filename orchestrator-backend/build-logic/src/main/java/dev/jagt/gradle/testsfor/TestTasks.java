@@ -13,6 +13,7 @@ final class TestTasks {
   private static final Pattern CLASSES =
       Pattern.compile("testClassesDirs = sourceSets\\.(\\w+)\\.");
   private static final Pattern FILTER = Pattern.compile("includeTestsMatching '\\*(\\w+)'");
+  private static final Pattern BY_NAME = Pattern.compile("ext\\.testsForByName\\s*=\\s*true");
 
   private final List<Task> tasks = new ArrayList<>();
 
@@ -41,6 +42,13 @@ final class TestTasks {
         .findFirst();
   }
 
+  Optional<String> namedTaskOf(String set) {
+    return tasks.stream()
+        .filter(task -> task.set().equals(set) && task.byName())
+        .map(Task::name)
+        .findFirst();
+  }
+
   private static Task read(String block) {
     Matcher name = TASK.matcher(block);
     name.find();
@@ -48,8 +56,9 @@ final class TestTasks {
     return new Task(
         name.group(1),
         set.find() ? set.group(1) : "",
-        FILTER.matcher(block).results().map(found -> found.group(1)).toList());
+        FILTER.matcher(block).results().map(found -> found.group(1)).toList(),
+        BY_NAME.matcher(block).find());
   }
 
-  private record Task(String name, String set, List<String> filters) {}
+  private record Task(String name, String set, List<String> filters, boolean byName) {}
 }

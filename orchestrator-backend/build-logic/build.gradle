@@ -40,6 +40,8 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.addAll(['-parameters', '-Xlint:all,-processing', '-Werror'])
 }
 
+apply from: layout.settingsDirectory.file('../gradle/git-test-env.gradle')
+
 tasks.named('test') {
     useJUnitPlatform()
     dependsOn tasks.withType(Checkstyle)
