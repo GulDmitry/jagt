@@ -61,13 +61,15 @@ A relayed turn SHALL close once its session halted, went quiet or passed `staleA
 - **THEN** the next tick keeps `IN_PROGRESS`: uncommitted changes, an unpushed head or a worktree git cannot read all hold it
 
 ### Requirement: A hand-back waits at VERIFYING
-`ReportRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.
-`VerifyJob` runs the command: green reaches the human, red MUST go back to the session with the output. `StageStatuses.awaitingVerification` keeps the
-watchdog off that silence. A run's start SHALL be the verification row's beat; its deadline, the longest `verifyMinutes` plus one watchdog wait.
+`ReportRules.reported` SHALL redirect a report owing a verification run to `VERIFYING`: a hand-back from any status, a ship or a round from one
+before it. No action leads there; no agent may report it. `VerifyJob` runs the command: green reaches the human, red MUST go back to the session
+with the output. `StageStatuses.awaitingVerification` keeps the watchdog off it. A run's start SHALL be the verification row's beat; its
+deadline, the longest `verifyMinutes` plus one watchdog wait.
 #### Scenario: A verification run
-- **WHEN** `verifyCommand` and the probes run on a task at `VERIFYING`
+- **WHEN** `verifyCommand` and the probes run at `VERIFYING`
 - **THEN** green lands `REVIEW_PENDING` and runs no more; red goes to the session, not you; each run logs its `exit` and `tookMs`
 - **WHEN** a hand-back is `VERIFYING` and the Master runs **THEN** you and the session hear: verification first, then the Master
+- **WHEN** ABC-42's session reports `CI_POLLING` from `IN_PROGRESS` owing a run **THEN** it waits at `VERIFYING`; owing none, it lands `CI_POLLING`
 #### Scenario: A verification lost to a restart, or silent twice
 - **WHEN** ABC-42's run gave no verdict within its deadline **THEN** the reconcile job runs the verification once more
 - **WHEN** the second run gave no verdict either **THEN** ABC-42 lands `REVIEW_PENDING` and its line says `verification did not run`
@@ -111,8 +113,7 @@ telling makes the next stall a new one. Its card SHALL name the paths unmerged, 
 
 ### Requirement: A report cannot move a status a human owns
 A status a human owns SHALL be held, not refused: `ReportRules.reported` keeps `REVERTED`, and `DEPLOY_CONFLICT` until deployed: refusing errors every
-call of that session. Its card SHALL keep the status's line (`StatusSets.holdsItsLine`), the report's logged; a question alone reaches it, until the
-next report.
+call of that session. Its card SHALL keep that line (`StatusSets.holdsItsLine`), the report logged; a question alone reaches it until the next report.
 #### Scenario: A report at a held status
 - **WHEN** a `DEPLOY_CONFLICT` task's agent reports `no changes`
 - **THEN** the task stays and its card keeps the conflict, the report's line logged
@@ -159,9 +160,8 @@ A stop ending on a host read SHALL end on the tick once the stored checks are li
 - **WHEN** ABC-42 stopped on checks it could not read, and they then read green **THEN** the next tick ends the stop and lands `REVIEWED`
 
 ### Requirement: A refused read does not leave a question undecided
-The Master answering a session's question SHALL read only the task's worktrees. A refused read SHALL NOT by itself leave the answer undecided:
-what it read and the repository's rules settle a technical choice, and the answer names what it could not read. Only a question needing a human's
-fact or decision stays the human's.
+The Master answering a question SHALL read only the task's worktrees. A refused read SHALL NOT alone leave the answer undecided: what it read and
+repo rules settle a technical choice, and the answer names what it could not read. Only one needing a human's fact or decision stays the human's.
 #### Scenario: A read outside the task's worktrees is refused
 - **WHEN** the Master answers ABC-42's question, one of its reads is refused, and what it read plus the rules settle it
 - **THEN** it answers and names what it could not read

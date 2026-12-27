@@ -30,6 +30,9 @@ public final class StatusSets {
 
   static final Set<TaskStatus> BEFORE_THE_CODE = EnumSet.of(NEW, PLAN_PENDING, IN_PROGRESS);
 
+  static final Set<TaskStatus> HANDED_ON =
+      EnumSet.of(SHIPPING, REVIEW_PENDING, CI_FAILED, CI_POLLING);
+
   static final Set<TaskStatus> BEFORE_VERDICT =
       EnumSet.of(NEW, IN_PROGRESS, SHIPPING, REVIEW_PENDING, CI_POLLING, CI_FAILED);
 
