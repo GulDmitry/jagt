@@ -86,7 +86,17 @@ class HeadlessClaude {
       AssistantCallKind kind,
       Duration timeout,
       List<String> extraTools) {
-    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout, extraTools);
+    return read(prompt, schema, label, kind, timeout, new Extras(extraTools, List.of()));
+  }
+
+  Answer<JsonNode> read(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      Extras extras) {
+    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout, extras);
     answer.facts().ifPresent(said -> answered(label, kind, said));
     return reported(answer, label);
   }
@@ -120,7 +130,7 @@ class HeadlessClaude {
 
   Answer<JsonNode> ask(
       String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
-    return ask(prompt, schema, label, kind, timeout, List.of());
+    return ask(prompt, schema, label, kind, timeout, Extras.NONE);
   }
 
   Answer<JsonNode> ask(
@@ -129,8 +139,8 @@ class HeadlessClaude {
       String label,
       AssistantCallKind kind,
       Duration timeout,
-      List<String> extraTools) {
-    HeadlessReply first = call(prompt, schema, label, kind, timeout, extraTools);
+      Extras extras) {
+    HeadlessReply first = call(prompt, schema, label, kind, timeout, extras);
     JsonNode firstEnvelope = first.envelope();
     Optional<JsonNode> answer =
         firstEnvelope != null
@@ -140,7 +150,7 @@ class HeadlessClaude {
       return new Answer<>(answer, first.usage(), first.cause(), first.refusals(), Optional.empty());
     }
     // The CLI at times hands back the model's prose without the object its schema tool validated.
-    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout, extraTools);
+    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout, extras);
     JsonNode secondEnvelope = second.envelope();
     return new Answer<>(
         secondEnvelope != null
@@ -162,7 +172,7 @@ class HeadlessClaude {
       String label,
       AssistantCallKind kind,
       Duration timeout,
-      List<String> extraTools) {
+      Extras extras) {
     boolean withMcp = kind.readsTools();
     String pinned = assistant.mcpConfigFor(kind);
     List<String> cmd =
@@ -202,23 +212,15 @@ class HeadlessClaude {
     policy
         .maxTurnsFor(kind)
         .ifPresent(turns -> cmd.addAll(List.of("--max-turns", String.valueOf(turns))));
-    if (assistant.model() != null && !assistant.model().isBlank()) {
-      cmd.add("--model");
-      cmd.add(assistant.model());
-    }
+    cmd.addAll(CallArguments.model(assistant.model(), extras));
     // Headless `-p` cannot answer a permission prompt: what the allow-list does not name is
     // refused.
     List<String> allowed =
         withMcp
-            ? Stream.concat(readOnlyTools.allowed(kind).stream(), extraTools.stream()).toList()
+            ? Stream.concat(readOnlyTools.allowed(kind).stream(), extras.tools().stream()).toList()
             : List.of();
     if (withMcp) {
-      cmd.addAll(List.of("--permission-mode", "dontAsk", "--disallowedTools"));
-      cmd.addAll(TrackerWriteFence.refusedFor(kind, ReadOnlyTools.MCP_WRITES));
-      if (!allowed.isEmpty()) {
-        cmd.add("--allowedTools");
-        cmd.addAll(allowed);
-      }
+      cmd.addAll(CallArguments.permissions(kind, allowed));
     } else {
       log.atDebug().setMessage("assistant call without mcp").addKeyValue("ref", label).log();
     }

@@ -17,9 +17,11 @@ import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.task.RoleResults;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
@@ -37,6 +39,8 @@ final class PortSamples {
           Map.entry(
               SubscriptionUsage.class,
               _ -> (SubscriptionUsage) () -> new SubscriptionUsage.NoSubscription()),
+          Map.entry(Reach.class, _ -> mock(Reach.class)),
+          Map.entry(Clock.class, _ -> mock(Clock.class)),
           Map.entry(AgentWords.class, _ -> new AgentWords() {}),
           Map.entry(AgentScreen.class, _ -> new AgentScreen() {}),
           Map.entry(

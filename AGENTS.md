@@ -99,9 +99,8 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   helper method or class, no logic in a builder ([0280](docs/decisions/0280-a-model-checker-and-its-generators-are-test-kinds.md)).
 - **A test builds a class through the constructor production uses**: never a second constructor, an overload or a
   seam in `main` that only tests call (`constructors-called-from-main`).
-- **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`).
-  Only the board's UI text may come from a language catalog, English the default
-  ([0141](docs/decisions/0141-the-boards-words-are-catalog-files.md)).
+- **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`). Only the
+  board's UI text may come from a language catalog, English the default ([0141](docs/decisions/0141-the-boards-words-are-catalog-files.md)).
 - **A new role starts from its `roles/<id>/design.md`**, agreed before its first code ([`ARCHITECTURE.md`](ARCHITECTURE.md)).
 - **Nothing below `flow/` decides a status.** `withStatus` lives in `flow/` and the record implementing it (`FlowDoorsFitness`).
 - **Only `adapter/` names an OS or a vendor.** `core/` imports no Spring.
@@ -175,6 +174,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   default (`workspace.mergeRequest`) ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is
   seventh (decisions 0231, 0240): only on a request no task holds, with `post.others`. The labels a project names are eighth (0326). A task's push
   and request are ninth, only where `ship.by` is `jagt` (0328). The refine role's request is tenth, off by default, merged by a human alone (0337).
+  A `model` channel's post is eleventh, off unless routed ([0384](docs/decisions/0384-a-channel-may-be-a-model-call-with-json-in-and-out.md)).
   Nothing else writes to the code host unasked; a kept release switches itself only with `releaseFeed.autoUpgrade` (0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.

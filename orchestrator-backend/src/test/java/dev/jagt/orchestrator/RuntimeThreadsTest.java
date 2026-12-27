@@ -23,6 +23,15 @@ class RuntimeThreadsTest {
   }
 
   @Test
+  void notificationModelCallsRunOnVirtualThreads() throws Exception {
+    FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
+
+    wiring.notificationModelCalls().execute(running);
+
+    assertThat(running.get().isVirtual()).isTrue();
+  }
+
+  @Test
   void autoReviewSweepsRunOnTheirOwnDaemonThread() throws Exception {
     FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
 

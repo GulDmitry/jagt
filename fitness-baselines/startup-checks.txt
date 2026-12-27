@@ -17,7 +17,7 @@ dev.jagt.orchestrator.adapter.macos.LaunchdCheck
 dev.jagt.orchestrator.adapter.terminal.CliEditorDriver
 dev.jagt.orchestrator.adapter.tmux.TmuxCheck
 dev.jagt.orchestrator.command.master.MasterMineCheck
-dev.jagt.orchestrator.notify.ChannelsCheck
+dev.jagt.orchestrator.notify.channel.ChannelsCheck
 dev.jagt.orchestrator.startup.AgentTiersCheck
 dev.jagt.orchestrator.startup.FlowCheck
 dev.jagt.orchestrator.startup.LocalModelCheck

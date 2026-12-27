@@ -44,7 +44,9 @@ public enum AssistantCallKind {
   /** One tick of a custom job: a read through the tools its owner listed, one fixed answer. */
   CUSTOM_JOB("custom job"),
   /** The refine role's one change for a recurring class, written as text from its prompt alone. */
-  REFINE_CHANGE("refine change");
+  REFINE_CHANGE("refine change"),
+  /** One delivery of a model channel: the tools its owner listed may act, never a read only. */
+  CHANNEL_DELIVERY("channel delivery");
 
   private final String label;
 
@@ -61,7 +63,7 @@ public enum AssistantCallKind {
 
   /** A call that writes is never asked again on an unreadable answer: the write may have landed. */
   public boolean repeatsUnreadAnswer() {
-    return this != TRACKER_WRITE;
+    return this != TRACKER_WRITE && this != CHANNEL_DELIVERY;
   }
 
   /** The tool calls after which a read is told once to answer from what it has read. */

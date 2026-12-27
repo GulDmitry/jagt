@@ -12,22 +12,16 @@ import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.idlesession.SessionEndings;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
-import dev.jagt.orchestrator.notify.ChannelPosts;
-import dev.jagt.orchestrator.notify.FakeNotificationSink;
-import dev.jagt.orchestrator.port.channel.ChannelAddress;
-import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.util.List;
 
 final class FaultJobModel {
-
-  private static final ChannelAddress CHANNEL = new ChannelAddress("team", "fake", "", List.of());
 
   private final Path root;
   private final FaultSceneModel scene;
@@ -42,10 +36,6 @@ final class FaultJobModel {
   FaultStackModel.Jobs build(
       StateService state, ConfigService config, TaskStops stops, Reconciliations reconciliations) {
     var clock = scene.clock();
-    ChannelPosts posts =
-        new ChannelPosts(
-            List.of(ports.getChannel()), ports.getReach(), Runnable::run, ports.getLater());
-    NotificationSink sink = new FakeNotificationSink(_ -> List.of(CHANNEL), posts);
     return new FaultStackModel.Jobs(
         watchdogService()
             .withRoot(root)
@@ -59,7 +49,12 @@ final class FaultJobModel {
             ports.getCommands(),
             clock),
         new FaultOutwardModel(root).build(state),
-        new PointSweep(pointWatch().withRoot(root).build(state, sink, config)),
+        new PointSweep(
+            pointWatch()
+                .withRoot(root)
+                .withClock(clock)
+                .withReach(ports.getReach())
+                .build(state, ports.getChannel(), config, ports.getLater(), mock(NextMove.class))),
         polled(state, config, clock),
         ports.getServed().build(root, state, config, stops, clock, ports.getReach()));
   }

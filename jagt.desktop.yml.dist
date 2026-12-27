@@ -119,6 +119,13 @@ orchestrator:
   notifications:
     channels:
       desktop: { kind: desktop }
+      # chat:
+      #   kind: model            # a channel that is one model call: one JSON object in, one JSON answer out
+      #   prompt: chat-post.md   # model: a file beside this one; it holds your chat, your text and your login steps
+      #   tools: [browser]       # model: MCP server names the run may use, every tool of each
+      #   timeout: 10m           # model: the longest run; a longer one counts as failed; default 5m
+      #   model: ""              # model: optional model name; blank takes the headless run's own
+      #   effort: ""             # model: optional effort; blank takes the headless run's own
     points:
       your-move:        [ { channel: desktop, title: "jagt · {alias} · {task} · {title}", text: "{body}" } ]
       stopped:          [ { channel: desktop, title: "jagt · {alias} · {task} · stopped", text: "{next}" } ]
@@ -132,6 +139,8 @@ orchestrator:
       # stopped-<reason>: a stop of that reason, told in place of `stopped` once routed. Reasons: not-reproducible,
       # budget, protected-path, loop, infra
       # stopped-budget: [ { channel: desktop, title: "jagt · {alias} · budget stop", text: "{who}: {next}" } ]
+      # acceptance-passed: [ { channel: chat, when: { request: present }, expires: 30m } ]
+      #   # when: each placeholder must be present, absent or equal to a value, read again at send; expires: how long a retry may go on
     # stops:
     #   budget: { role: budget owner }             # who can end a stop of this reason; {who} fills it in a text
   auth:

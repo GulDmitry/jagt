@@ -79,6 +79,15 @@ public sealed interface Bookkeeping extends TaskMove {
   record InstructionAdded(String text, Instruction.Placement placement, long at)
       implements Bookkeeping {}
 
+  /**
+   * The delivery of {@code pointId} for {@code key} to {@code channel}, owed since {@code since}.
+   */
+  record DeliveryDue(String pointId, String channel, String key, long since)
+      implements Bookkeeping {}
+
+  /** The delivery of {@code pointId} for {@code key} to {@code channel}, answered. */
+  record DeliverySettled(String pointId, String channel, String key) implements Bookkeeping {}
+
   /** The session was told, {@code at}, to read what was written. */
   record InstructionsRead(long at) implements Bookkeeping {}
 }

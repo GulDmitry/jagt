@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.flow.role.Point;
+import dev.jagt.orchestrator.notify.channel.ChannelPosts;
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
@@ -35,8 +37,10 @@ abstract class NotificationsContractTest {
 
     assertThat(driver.delivered())
         .containsExactly(
-            new ChannelMessage("deployed", "ABC-42", null, "deployed", "landed"),
-            new ChannelMessage("deployed", "ABC-42", null, "deployed", "landed"));
+            new ChannelMessage(
+                "deployed", "ABC-42", null, "deployed", "landed", Attempt.untracked()),
+            new ChannelMessage(
+                "deployed", "ABC-42", null, "deployed", "landed", Attempt.untracked()));
   }
 
   @Test

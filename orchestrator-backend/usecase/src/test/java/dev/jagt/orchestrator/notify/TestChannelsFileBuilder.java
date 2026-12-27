@@ -21,8 +21,8 @@ public record TestChannelsFileBuilder(
 
   public static TestChannelsFileBuilder acceptanceRouteFile() {
     return new TestChannelsFileBuilder(
-        Map.of("desktop", new ChannelDef("desktop", null, null)),
-        Map.of("acceptance-passed", List.of(new RouteDef("desktop", "t", "x"))),
+        Map.of("desktop", TestChannelDefBuilder.channelDef().withKind("desktop").build()),
+        Map.of("acceptance-passed", List.of(new RouteDef("desktop", "t", "x", null, null))),
         Map.of("acceptance", new RoleConfig(true, null)));
   }
 

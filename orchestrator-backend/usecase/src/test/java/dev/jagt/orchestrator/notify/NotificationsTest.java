@@ -7,8 +7,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.role.Point;
-import dev.jagt.orchestrator.notify.Routes.Routed;
+import dev.jagt.orchestrator.notify.channel.ChannelPosts;
+import dev.jagt.orchestrator.notify.route.Messages;
+import dev.jagt.orchestrator.notify.route.Routes;
+import dev.jagt.orchestrator.notify.route.Routes.Routed;
 import dev.jagt.orchestrator.port.TaskStore;
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
@@ -16,6 +20,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -31,11 +36,13 @@ class NotificationsTest {
     Messages messages = mock(Messages.class);
     TaskStore tasks = mock(TaskStore.class);
     Notification deployed = Notification.deployed(Point.DEPLOYED.id(), "ABC-42", "landed");
-    Routed onDesktop = new Routed(DESKTOP, "jagt · {title}", "{body}");
-    Routed onTeam = new Routed(TEAM, "", "{task} is live");
+    Routed onDesktop = new Routed(DESKTOP, "jagt · {title}", "{body}", Map.of(), Optional.empty());
+    Routed onTeam = new Routed(TEAM, "", "{task} is live", Map.of(), Optional.empty());
     ChannelMessage banner =
-        new ChannelMessage("deployed", "ABC-42", null, "jagt · deployed", "landed");
-    ChannelMessage chat = new ChannelMessage("deployed", "ABC-42", null, "", "ABC-42 is live");
+        new ChannelMessage(
+            "deployed", "ABC-42", null, "jagt · deployed", "landed", Attempt.untracked());
+    ChannelMessage chat =
+        new ChannelMessage("deployed", "ABC-42", null, "", "ABC-42 is live", Attempt.untracked());
     when(tasks.task("ABC-42")).thenReturn(Optional.empty());
     when(routes.of("deployed")).thenReturn(List.of(onDesktop, onTeam));
     when(messages.of(onDesktop, deployed, Optional.empty())).thenReturn(banner);
@@ -69,7 +76,7 @@ class NotificationsTest {
         TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
             .ticket(tb -> tb.alias("p3"))
             .build();
-    Routed routed = new Routed(DESKTOP, "{alias}", "{body}");
+    Routed routed = new Routed(DESKTOP, "{alias}", "{body}", Map.of(), Optional.empty());
     Notification stopped =
         Notification.watchdog(Point.STOPPED.id(), "ABC-42", "agent stopped", "silent for 6 min");
     when(tasks.task("ABC-42")).thenReturn(Optional.of(task));

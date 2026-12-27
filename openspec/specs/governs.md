@@ -73,6 +73,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/baseline/*` |
 | fitness | `orchestrator-backend/fitness/gradle-plugin/src/main/java/fitness/gradle/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/view/*` |
+| git | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/codehost/cli/github/GitHubRequestOpenings.java` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/plan/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/repo/*` |
@@ -117,7 +118,14 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | master | `roles/master/brief.md.dist` |
-| notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/notify/*` |
+| notification-routing | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/CallArguments.java` |
+| notification-routing | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/ChannelDeliveries.java` |
+| notification-routing | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/Extras.java` |
+| notification-routing | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/channel/ModelChannel.java` |
+| notification-routing | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/DeliveryMoves.java` |
+| notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/NotifyCommand.java` |
+| notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/source/ConfigPlaceholders.java` |
+| notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/notify/**` |
 | platform | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/macos/*` |
 | platform | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/channel/*` |
 | platform | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/worktree/*` |

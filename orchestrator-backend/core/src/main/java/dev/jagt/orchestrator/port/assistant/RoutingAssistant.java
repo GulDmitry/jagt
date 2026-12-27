@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.port.assistant;
 
+import dev.jagt.orchestrator.port.channel.ModelSettings;
 import dev.jagt.orchestrator.task.launch.RoutingAnswer;
 import dev.jagt.orchestrator.task.launch.RoutingQuestion;
 import dev.jagt.orchestrator.task.launch.RulePair;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -36,6 +38,12 @@ public interface RoutingAssistant {
   Answer<JobReport> ownJob(String label, String prompt, List<String> tools);
 
   /**
+   * One delivery a model channel makes: {@code prompt} asked with {@code input}, the servers of
+   * {@code settings} allowed in full, the answer held to the channel's schema.
+   */
+  Answer<ChannelReport> deliver(String label, String prompt, String input, ModelSettings settings);
+
+  /**
    * The change {@code prompt} asks for, written as files by their path in the repository and the
    * one test that proves it; the model reads nothing and writes nothing but its answer.
    */
@@ -46,6 +54,21 @@ public interface RoutingAssistant {
    * files}.
    */
   record ChangeDraft(String rootCause, String test, Map<String, String> files) {}
+
+  /** What a model said of one delivery; {@code evidence} is what it saw land. */
+  record ChannelReport(Outcome outcome, boolean retry, String reason, String evidence) {
+
+    public enum Outcome {
+      DELIVERED,
+      SKIPPED,
+      FAILED;
+
+      @Override
+      public String toString() {
+        return name().toLowerCase(Locale.ROOT);
+      }
+    }
+  }
 
   /** {@code notifies} true asks the human to read {@code summary} now. */
   record JobReport(String summary, boolean notifies) {}

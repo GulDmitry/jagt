@@ -67,6 +67,11 @@ public class FakeCodeHost extends FakeHostPipelines implements CodeHost {
   }
 
   @Override
+  public Reading<String> requestTitle(String project, String requestUrl) {
+    return new Reading.Gone<>();
+  }
+
+  @Override
   public RoundIds roundIds(String project, String requestUrl, String pipelineUrl) {
     return RoundIds.unread(Observation.Cause.FAILED);
   }

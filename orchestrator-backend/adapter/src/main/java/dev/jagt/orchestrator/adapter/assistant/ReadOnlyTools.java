@@ -178,10 +178,11 @@ class ReadOnlyTools {
 
   /**
    * The read-shaped tools of every server this kind of call loads, and the human's own list beside
-   * them; a custom job's call is allowed only the tools its own entry lists.
+   * them; a custom job's and a channel delivery's call is allowed only the tools its own entry
+   * lists.
    */
   List<String> allowed(AssistantCallKind kind) {
-    if (kind == AssistantCallKind.CUSTOM_JOB) {
+    if (kind == AssistantCallKind.CUSTOM_JOB || kind == AssistantCallKind.CHANNEL_DELIVERY) {
       return List.of();
     }
     String pinned = assistant.mcpConfigFor(kind);

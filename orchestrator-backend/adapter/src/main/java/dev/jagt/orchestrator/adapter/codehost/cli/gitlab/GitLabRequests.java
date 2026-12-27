@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
 import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.api;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.createRequest;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.openRequestsOf;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
@@ -13,9 +15,6 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,7 +28,7 @@ final class GitLabRequests implements RequestDriver {
 
   GitLabRequests(HostCli cli) {
     this.cli = cli;
-    this.discussions = new GitLabDiscussions(cli);
+    discussions = new GitLabDiscussions(cli);
   }
 
   @Override
@@ -68,7 +67,7 @@ final class GitLabRequests implements RequestDriver {
                 open ->
                     open.isEmpty()
                         ? cli.parsed(
-                            cli.run(address.hostname(), create(address, draft)),
+                            cli.run(address.hostname(), createRequest(address, draft)),
                             GitLabRequestReplies::createdUrl)
                         : new Answer<>(Optional.of(open), TokenUsage.NONE)))
         .orElseGet(() -> HostAnswers.notRemote(remoteUrl));
@@ -83,37 +82,8 @@ final class GitLabRequests implements RequestDriver {
 
   private Answer<String> open(HostAddress address, String branch) {
     return cli.parsed(
-        cli.run(
-            address.hostname(),
-            api(
-                address,
-                "/merge_requests?state=opened&per_page=1&source_branch="
-                    + URLEncoder.encode(branch, StandardCharsets.UTF_8))),
+        cli.run(address.hostname(), openRequestsOf(address, branch)),
         GitLabRequestReplies::firstUrl);
-  }
-
-  private static List<String> create(HostAddress address, RequestDraft draft) {
-    List<String> command =
-        new ArrayList<>(
-            List.of(
-                "api",
-                "--hostname",
-                address.hostname(),
-                "-X",
-                "POST",
-                "projects/" + GitLabApi.encoded(address) + "/merge_requests",
-                "-f",
-                "source_branch=" + draft.branch(),
-                "-f",
-                "target_branch=" + draft.target(),
-                "-f",
-                "title=" + draft.title(),
-                "-f",
-                "description=" + draft.description()));
-    if (!draft.labels().isEmpty()) {
-      command.addAll(List.of("-f", "labels=" + String.join(",", draft.labels())));
-    }
-    return command;
   }
 
   @Override
@@ -142,6 +112,16 @@ final class GitLabRequests implements RequestDriver {
             .map(discussions::roundIds)
             .orElseGet(() -> HostAnswers.notRequest(requestUrl));
     return read.facts().orElseGet(() -> RoundIds.unread(Observation.Cause.FAILED));
+  }
+
+  @Override
+  public Answer<String> requestTitle(HostSettings host, String requestUrl) {
+    return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
+        .map(address ->
+            cli.parsed(
+                cli.run(address.hostname(), api(address, "/merge_requests/" + address.id())),
+                GitLabRequestReplies::requestTitle))
+        .orElseGet(() -> HostAnswers.notRequest(requestUrl));
   }
 
   @Override

@@ -26,6 +26,15 @@ class TrackerWriteFenceTest {
   }
 
   @Test
+  @Tag("scenario:notification-routing/a-listed-server-acts")
+  void refusesNoWriteVerbOfChannelDeliveryByName() {
+    assertThat(
+            TrackerWriteFence.refusedFor(
+                AssistantCallKind.CHANNEL_DELIVERY, ReadOnlyTools.MCP_WRITES))
+        .isEmpty();
+  }
+
+  @Test
   @Tag("scenario:tracker-events/the-write-tool-is-fenced")
   void letsTrackerWriteAddAndTransitionButRefusesDeleteAndEdit() {
     assertThat(

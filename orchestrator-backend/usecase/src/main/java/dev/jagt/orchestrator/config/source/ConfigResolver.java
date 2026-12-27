@@ -28,11 +28,11 @@ public class ConfigResolver {
     Map<String, @Nullable String> variables = new HashMap<>();
     Map<Path, String> files = new HashMap<>();
     @Nullable Object expanded =
-        Placeholders.expand(
+        ConfigPlaceholders.expand(
             document,
             "",
             (key, text) ->
-                Placeholders.replace(
+                ConfigPlaceholders.replace(
                     PLACEHOLDER,
                     text,
                     inner -> valueOf(key, inner, environment, variables, files)));
@@ -53,7 +53,7 @@ public class ConfigResolver {
 
   /** Only {@code ${file:…}}, the form Spring's own placeholders do not know. */
   public String expandFiles(String key, String text) {
-    return Placeholders.replace(
+    return ConfigPlaceholders.replace(
         FILE_PLACEHOLDER, text, inner -> contentOf(key, FILE + inner, inner, new HashMap<>()));
   }
 

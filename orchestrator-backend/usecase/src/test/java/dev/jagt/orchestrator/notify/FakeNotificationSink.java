@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.notify;
 
+import dev.jagt.orchestrator.notify.channel.ChannelPosts;
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
@@ -25,7 +27,8 @@ public final class FakeNotificationSink implements NotificationSink {
             notification.taskId(),
             notification.alias(),
             notification.title(),
-            notification.body());
+            notification.body(),
+            Attempt.untracked());
     routes.apply(notification.point()).forEach(to -> posts.post(to, message));
   }
 }

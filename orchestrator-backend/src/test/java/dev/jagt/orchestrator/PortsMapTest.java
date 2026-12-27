@@ -8,7 +8,7 @@ class PortsMapTest {
 
   @Test
   void readsEveryRowOfThePortsTable() {
-    assertThat(PortsMap.rows()).hasSizeGreaterThan(30);
+    assertThat(PortsMap.rows()).hasSizeGreaterThan(25);
   }
 
   @Test

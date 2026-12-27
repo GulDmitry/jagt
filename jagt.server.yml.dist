@@ -79,9 +79,12 @@ orchestrator:
   # notifications:
   #   channels:
   #     chat: { kind: teams, webhookEnv: JAGT_NOTIFY_WEBHOOK }   # the variable's NAME
+  #     poster: { kind: model, prompt: poster.md, tools: [browser], timeout: 10m }   # a model call
   #   points:
   #     stopped: [ { channel: chat, title: "jagt · {task} · stopped", text: "{next}" } ]
   #     stopped-budget: [ { channel: chat, title: "jagt · {task} · budget", text: "{who}: {next}" } ]
+  #     # when: placeholder conditions, read again at send; expires: how long a retry may go on
+  #     acceptance-passed: [ { channel: poster, when: { request: present }, expires: 30m } ]
   #   stops:
   #     budget: { role: budget owner }      # who ends a stop of that reason; {who} fills it
   usageLimits:

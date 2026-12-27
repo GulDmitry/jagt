@@ -70,6 +70,14 @@ public record ConfigFile(
     return server == null || server.isBlank() ? Optional.empty() : Optional.of(server.strip());
   }
 
+  private static Duration parsed(String text, Duration unread) {
+    try {
+      return DurationStyle.detectAndParse(text.strip(), ChronoUnit.SECONDS);
+    } catch (IllegalArgumentException _) {
+      return unread;
+    }
+  }
+
   public static ConfigFile defaults() {
     return new ConfigFile(
         Map.of(),
@@ -264,15 +272,47 @@ public record ConfigFile(
       return points == null ? Map.of() : points;
     }
 
-    /** One place a point is told: its kind, the environment variable of a secret, a command. */
+    /**
+     * One place a point is told: its kind and what the kind needs. A secret's environment variable
+     * and a command are another kind's; a model call's are {@code prompt} (a file beside {@code
+     * jagt.yml}), {@code tools} (MCP server names), {@code timeout} (as {@code 10m}), {@code model}
+     * and {@code effort}.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ChannelDef(
-        @Nullable String kind, @Nullable String webhookEnv, @Nullable List<String> command) {}
+        @Nullable String kind,
+        @Nullable String webhookEnv,
+        @Nullable List<String> command,
+        @Nullable String prompt,
+        @Nullable List<String> tools,
+        @Nullable String timeout,
+        @Nullable String model,
+        @Nullable String effort) {}
 
-    /** One point told to one channel; an unset title or text is empty. */
+    /**
+     * One point told to one channel; an unset title or text is empty. {@code when} maps a
+     * placeholder to {@code present}, {@code absent} or a value; {@code expires} is how long a
+     * retry may go on.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RouteDef(
-        @Nullable String channel, @Nullable String title, @Nullable String text) {}
+        @Nullable String channel,
+        @Nullable String title,
+        @Nullable String text,
+        @Nullable Map<String, String> when,
+        @Nullable String expires) {
+
+      public Map<String, String> whenEntries() {
+        return when == null ? Map.of() : when;
+      }
+
+      /** The written window, or empty where none is written or it is no positive duration. */
+      public Optional<Duration> expiresWindow() {
+        return Optional.ofNullable(expires)
+            .map(text -> parsed(text, Duration.ZERO))
+            .filter(Duration::isPositive);
+      }
+    }
 
     /** Who can end the stops of one reason. */
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -473,14 +513,7 @@ public record ConfigFile(
     }
 
     private static Duration duration(@Nullable String written, Duration unset) {
-      if (written == null || written.isBlank()) {
-        return unset;
-      }
-      try {
-        return DurationStyle.detectAndParse(written.strip(), ChronoUnit.SECONDS);
-      } catch (IllegalArgumentException _) {
-        return unset;
-      }
+      return written == null || written.isBlank() ? unset : parsed(written, unset);
     }
 
     /** Written names replace the agent CLI's own list whole; none written keeps it. */

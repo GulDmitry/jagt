@@ -44,6 +44,16 @@ class ConfigResolverTest {
   }
 
   @Test
+  void expandsOnlyFilePlaceholdersWhereTheValueIsReadFromFile() {
+    FakeConfigInputs inputs = new FakeConfigInputs().holding("/run/secrets/x", "from-file\n");
+
+    String expanded =
+        new ConfigResolver(inputs).expandFiles("token", "a ${file:/run/secrets/x} ${HOST}");
+
+    assertThat(expanded).isEqualTo("a from-file ${HOST}");
+  }
+
+  @Test
   void ignoresJagtVariableWithEmptyLevel() {
     FakeConfigInputs inputs = new FakeConfigInputs().setting("JAGT____x", "1");
 

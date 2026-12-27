@@ -19,8 +19,14 @@ final class TrackerWriteFence {
 
   private TrackerWriteFence() {}
 
-  /** The write verbs a call of this kind is refused by name, behind its allow-list. */
+  /**
+   * The write verbs a call of this kind is refused by name, behind its allow-list; a delivery is
+   * refused none, its owner listing the servers that act.
+   */
   static List<String> refusedFor(AssistantCallKind kind, List<String> writes) {
+    if (kind == AssistantCallKind.CHANNEL_DELIVERY) {
+      return List.of();
+    }
     return kind == AssistantCallKind.TRACKER_WRITE ? withoutCommentAndTransition(writes) : writes;
   }
 
