@@ -1,6 +1,8 @@
 package dev.jagt.gradle.testsfor;
 
 import dev.jagt.gradle.exec.Git;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -13,6 +15,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 final class Repo {
+
+  private static final long SCAN_LIMIT_BYTES = 1L << 20;
 
   private final Git git;
   private final Path top;
@@ -84,7 +88,7 @@ final class Repo {
 
   List<String> filesWhoseText(Predicate<String> holds, List<String> directories) {
     return filesIn(directories).stream()
-        .filter(file -> Files.isRegularFile(top.resolve(file)))
+        .filter(this::isSource)
         .filter(file -> holds.test(texts.of(file)))
         .toList();
   }
@@ -95,8 +99,17 @@ final class Repo {
             ? words -> words.contains(wordRegex)
             : words -> words.stream().anyMatch(Pattern.compile(wordRegex).asMatchPredicate());
     return filesIn(directories).stream()
-        .filter(file -> Files.isRegularFile(top.resolve(file)))
+        .filter(this::isSource)
         .filter(file -> present.test(texts.wordsOf(file)))
         .toList();
+  }
+
+  private boolean isSource(String file) {
+    Path path = top.resolve(file);
+    try {
+      return Files.isRegularFile(path) && Files.size(path) <= SCAN_LIMIT_BYTES;
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot size " + path, e);
+    }
   }
 }

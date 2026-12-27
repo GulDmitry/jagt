@@ -8,6 +8,7 @@ Holds how `testsFor` derives the tests a change runs; read it before adding a so
 `testsFor` SHALL derive the modules, source sets, included builds and the tests a path reaches from the build files and the test sources.
 No list of paths, modules or suites SHALL be kept by hand.
 A path no suite reaches SHALL be named, and listed only with its reason in `unreached-paths.txt`.
+A content scan SHALL read no file over 1 MiB.
 Governs: `orchestrator-backend/build-logic/src/main/java/dev/jagt/gradle/testsfor/**`
 Governs: `orchestrator-backend/build-logic/src/test/resources/unreached-paths.txt`
 #### Scenario: A path reaches no suite
@@ -21,6 +22,8 @@ Governs: `orchestrator-backend/build-logic/src/test/resources/unreached-paths.tx
 #### Scenario: A test reads a new folder
 - **WHEN** a test names a path in a literal **THEN** a change under it runs that test; its helpers' literals count
 - **AND** a test that lists the tracked files runs for a path its regex literals match
+#### Scenario: A large data file sits in the checkout
+- **WHEN** an untracked file over 1 MiB holds a word a test names **THEN** no scan finds the file and none reads it into memory; `RepoTest` pins it
 
 ### Requirement: A property class runs where its module has the property task
 `testsFor` SHALL print a `propertyTest` line only for a jqwik class of a module that applies the property-tests plugin.
