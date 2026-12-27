@@ -26,16 +26,16 @@ tasks.register('standTest', Test) {
     testClassesDirs = sourceSets.stand.output.classesDirs
     classpath = sourceSets.stand.runtimeClasspath
     useJUnitPlatform {
-        if (project.hasProperty('modelfree')) {
+        if (providers.gradleProperty('modelfree').present) {
             excludeTags 'model' // -Pmodelfree skips the runs that spend model tokens
         }
     }
     // Each run owns its root, port and tmux server, so runs go side by side: StandSlots caps the live runs at
     // -PstandParallelism=N (the available processors, half of them under kind), since 37 processes at once broke startup;
     // the JUnit pool is wide so containers never starve runs.
-    def standEngine = (project.findProperty('engine') ?: 'compose').toString()
+    def standEngine = (providers.gradleProperty('engine').orNull ?: 'compose').toString()
     def processors = Runtime.runtime.availableProcessors()
-    def standParallelism = (project.findProperty('standParallelism') ?: Math.max(1, standEngine == 'kind' ? processors.intdiv(2) : processors)).toString()
+    def standParallelism = (providers.gradleProperty('standParallelism').orNull ?: Math.max(1, standEngine == 'kind' ? processors.intdiv(2) : processors)).toString()
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
     systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
     systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
@@ -44,23 +44,23 @@ tasks.register('standTest', Test) {
     systemProperty 'stand.parallelism', standParallelism
     // Absolute time budgets are judged only with -Pbudgets=true, on the idle reference machine; any other run
     // records its timings and the trend gate judges them.
-    systemProperty 'stand.budgets', project.findProperty('budgets') ?: 'false'
+    systemProperty 'stand.budgets', providers.gradleProperty('budgets').orNull ?: 'false'
     systemProperty 'stand.base', standBase
     systemProperty 'stand.powershell', standPowershell
     systemProperty 'stand.jar', standJar
     systemProperty 'stand.repo', standRepo
     systemProperty 'stand.engine', standEngine
     // -Prunner=<label> names the machine class a timing series belongs to; the server scenario writes them to stand.timings.
-    systemProperty 'stand.runner', project.findProperty('runner') ?: 'local'
+    systemProperty 'stand.runner', providers.gradleProperty('runner').orNull ?: 'local'
     systemProperty 'stand.timings', layout.buildDirectory.file('stand/timings.json').get().asFile.absolutePath
     // -PstandRuns=N repeats each run; -Pengine=host|compose|kind picks where jagt runs; -Pscenario=, -Pmodes= and -Pmutations= select by comma list; -Pseed= picks a mutation.
-    systemProperty 'stand.runs', project.findProperty('standRuns') ?: '1'
-    ['scenario', 'modes', 'mutations', 'seed'].each { key -> systemProperty "stand.${key}", project.findProperty(key) ?: '' }
+    systemProperty 'stand.runs', providers.gradleProperty('standRuns').orNull ?: '1'
+    ['scenario', 'modes', 'mutations', 'seed'].each { key -> systemProperty "stand.${key}", providers.gradleProperty(key).orNull ?: '' }
     systemProperty 'stand.report', standReport.absolutePath
     // -PopencodeEndpoint, -ProleModel and -PopencodeApiKeyEnv name the free chat-completions model that plays the adversarial session; the same keys as the evals.
-    systemProperty 'orchestrator.opencode.endpoint', project.findProperty('opencodeEndpoint') ?: ''
-    systemProperty 'orchestrator.opencode.model', project.findProperty('roleModel') ?: ''
-    systemProperty 'orchestrator.opencode.apiKeyEnv', project.findProperty('opencodeApiKeyEnv') ?: ''
+    systemProperty 'orchestrator.opencode.endpoint', providers.gradleProperty('opencodeEndpoint').orNull ?: ''
+    systemProperty 'orchestrator.opencode.model', providers.gradleProperty('roleModel').orNull ?: ''
+    systemProperty 'orchestrator.opencode.apiKeyEnv', providers.gradleProperty('opencodeApiKeyEnv').orNull ?: ''
     // A run starts the staged jar, so a replay checks the frame as built now.
     dependsOn ':stageJar', 'standImage'
     // kind clusters import this one archive instead of each saving the image again.
@@ -81,7 +81,7 @@ def standDocker = providers.exec {
     commandLine 'sh', '-c', 'docker info >/dev/null 2>&1 & p=$!; (sleep 5; kill $p) >/dev/null 2>&1 & k=$!; wait $p; r=$?; kill $k 2>/dev/null; exit $r'
     ignoreExitValue = true
 }.result.map { it.exitValue == 0 }
-def standHost = (project.findProperty('engine') ?: 'compose') == 'host'
+def standHost = (providers.gradleProperty('engine').orNull ?: 'compose') == 'host'
 
 // jagt's own image on the published stand base (OS layer plus the agent CLI), pinned by digest.
 tasks.register('standPull', Exec) {

@@ -225,7 +225,7 @@ tasks.register('e2eTest', Test) {
     classpath = sourceSets.e2e.runtimeClasspath
     useJUnitPlatform()
     // Its classes are order-dependent within, not between: each fork names its tmux sessions by its own pid.
-    maxParallelForks = (project.findProperty('e2eForks') ?: Runtime.runtime.availableProcessors().intdiv(2)) as int
+    maxParallelForks = (providers.gradleProperty('e2eForks').orNull ?: Runtime.runtime.availableProcessors().intdiv(2)) as int
     shouldRunAfter tasks.named('test')
 }
 

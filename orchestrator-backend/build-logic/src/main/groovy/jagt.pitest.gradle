@@ -38,7 +38,7 @@ allprojects {
         if (project.path == ':adapter') {
             additionalMutableCodePaths = project(':usecase').sourceSets.main.output.classesDirs.files
         }
-        threads = (project.findProperty('pitestThreads') ?: Runtime.runtime.availableProcessors()) as int
+        threads = (providers.gradleProperty('pitestThreads').orNull ?: Runtime.runtime.availableProcessors()) as int
         outputFormats = ['HTML', 'XML']
         timestampedReports = false
         // A minion carries the test JVM properties too (jagt.parallel-tests): without them it resets Logback under every log capture.
