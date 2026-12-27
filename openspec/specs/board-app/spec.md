@@ -81,3 +81,10 @@ The board SHALL toast a failed read of the state as an unreachable backend and a
 #### Scenario: The state cannot be read
 - **WHEN** the read of the state fails
 - **THEN** the toast says the backend cannot be reached, with its cause
+
+### Requirement: A folder the root lacks is served without a warning
+Each folder the backend serves from the root (`i18n/`, `board.dir`) SHALL be registered with a trailing slash, whether or not the folder exists yet.
+
+#### Scenario: A root without an i18n folder
+- **WHEN** the root holds no `i18n/` folder and the backend starts
+- **THEN** the folder is registered as a location ending in `/`, so Spring appends none and logs no warning
