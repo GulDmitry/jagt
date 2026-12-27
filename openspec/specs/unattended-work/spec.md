@@ -66,7 +66,7 @@ a throw booked against that job. A job failing with one cause run after run logs
 #### Scenario: A job handles a failure itself
 - **WHEN** a job returns `Faulted` for a failure it read, a helper returned or a write met, or isolates an item's through `isolated` or `carry`
 - **THEN** the head's jobs chip and `jobs` name that job with its first cause until a run returns `Ran`; the runner logs it WARN once, DEBUG on repeat
-- **WHEN** a job has nothing to start and returns `Skipped` **THEN** the runner logs DEBUG only and the job shows clean
+- **WHEN** a job returns `Skipped` or `Ran` **THEN** the runner logs DEBUG `job skipped` or `job ran`, and the job shows clean
 - **WHEN** a run returns no outcome **THEN** the runner counts it `Faulted`, cause `the run returned no outcome`
 - **WHEN** a task job faults, or a Master write answers `Unwritten` or `Gone` **THEN** its run answers the first fault, else the first `Gone`
 #### Scenario: A task moved on while a job read it
