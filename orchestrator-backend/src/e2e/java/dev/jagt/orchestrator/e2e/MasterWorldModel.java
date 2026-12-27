@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.e2e.TestNewTaskBuilder.newTask;
 import static org.mockito.Mockito.doReturn;
 
 import dev.jagt.orchestrator.port.channel.UserNotifier;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import lombok.Getter;
 import org.springframework.context.ApplicationContext;
 
@@ -24,10 +26,12 @@ public final class MasterWorldModel {
   private final UserNotifier userNotifier;
   private final TaskProvisioning provisioning;
   private final FlowHarness flow;
+  private final CodeHost codeHost;
 
   MasterWorldModel(ApplicationContext context, Path workspace, int port) {
     userNotifier = context.getBean(UserNotifier.class);
     provisioning = context.getBean(TaskProvisioning.class);
+    codeHost = context.getBean(CodeHost.class);
     flow = FlowHarness.forTask(context, workspace, TASK, port);
   }
 
@@ -59,6 +63,7 @@ public final class MasterWorldModel {
   }
 
   void theSessionWasHandedTheConflict() throws IOException, InterruptedException {
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().request(), List.of(), List.of());
     theMasterShippedTheRoundAndItsRequestIsUp();
     RepositoryWorldModel.commitOnDeployBranch(
         flow.paths().repo(), "widget.txt", "someone else's line\n");
