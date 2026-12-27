@@ -18,6 +18,12 @@ public class NoNotifier implements UserNotifier, StartupCheck {
       "orchestrator.notifier is none, so no banner is shown: set `notifier` in jagt.yml to"
           + " `desktop` to get them.";
 
+  private final DesktopSession desktop;
+
+  public NoNotifier(DesktopSession desktop) {
+    this.desktop = desktop;
+  }
+
   @Override
   public void notify(String title, String message, @Nullable String link) {
     log.atInfo()
@@ -34,7 +40,7 @@ public class NoNotifier implements UserNotifier, StartupCheck {
 
   @Override
   public List<Problem> notes() {
-    return List.of(new Problem("orchestrator.notifier", SENTENCE));
+    return desktop.exists() ? List.of(new Problem("orchestrator.notifier", SENTENCE)) : List.of();
   }
 
   @Override

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter;
 
+import dev.jagt.orchestrator.adapter.channel.DesktopSession;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.declared.SeamChoices;
 import dev.jagt.orchestrator.port.host.HostMachine;
@@ -23,16 +24,22 @@ public class PlatformCheck implements StartupCheck {
   private final OrchestratorProperties properties;
   private final String osName;
   private final String terminal;
+  private final DesktopSession desktop;
 
-  public PlatformCheck(OrchestratorProperties properties, HostMachine host, SeamChoices seams) {
+  public PlatformCheck(
+      OrchestratorProperties properties,
+      HostMachine host,
+      SeamChoices seams,
+      DesktopSession desktop) {
     this.properties = properties;
+    this.desktop = desktop;
     this.osName = host.osName();
     terminal = seams.terminal() == null ? "kitty" : seams.terminal();
   }
 
   @Override
   public List<Problem> notes() {
-    return "none".equals(terminal)
+    return "none".equals(terminal) && desktop.exists()
         ? List.of(
             new Problem(
                 "orchestrator.terminal",
