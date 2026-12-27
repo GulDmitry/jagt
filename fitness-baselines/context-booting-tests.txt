@@ -1,0 +1,11 @@
+src/acceptanceEval/java/dev/jagt/orchestrator/acceptanceeval/AcceptanceVerdictEvalTest.java
+src/boardTest/java/dev/jagt/orchestrator/board/BoardPageContext.java
+src/e2e/java/dev/jagt/orchestrator/e2e/E2eFlow.java
+src/e2e/java/dev/jagt/orchestrator/e2e/JudgeModeFlowTest.java
+src/masterEval/java/dev/jagt/orchestrator/mastereval/MasterVerdictEvalTest.java
+src/promptEval/java/dev/jagt/orchestrator/prompteval/CommandMappingEvalTest.java
+src/test/java/dev/jagt/orchestrator/WholeApplication.java
+src/test/java/dev/jagt/orchestrator/surface/BoardOnTomcatTest.java
+src/triageEval/java/dev/jagt/orchestrator/triageeval/TriageEvalTest.java
+surface/src/test/java/dev/jagt/orchestrator/surface/board/auth/OidcLoginBoardTest.java
+surface/src/test/java/dev/jagt/orchestrator/surface/board/auth/PasswordLoginBoardTest.java

@@ -1,0 +1,88 @@
+command dev.jagt.orchestrator.command.activity.ActivityCommand
+command dev.jagt.orchestrator.command.builtin.DoCommand
+command dev.jagt.orchestrator.command.builtin.HelpCommand
+command dev.jagt.orchestrator.command.builtin.RepliesCommand
+command dev.jagt.orchestrator.command.builtin.ResumeCommand
+command dev.jagt.orchestrator.command.builtin.ScenarioCommand
+command dev.jagt.orchestrator.command.builtin.WithholdCommand
+command dev.jagt.orchestrator.command.host.JobsCommand
+command dev.jagt.orchestrator.command.host.LogCommand
+command dev.jagt.orchestrator.command.host.LoginCommand
+command dev.jagt.orchestrator.command.host.RestartCommand
+command dev.jagt.orchestrator.command.host.RunCommand
+command dev.jagt.orchestrator.command.host.StopCommand
+command dev.jagt.orchestrator.command.host.SuperviseCommand
+command dev.jagt.orchestrator.command.host.UnstopCommand
+command dev.jagt.orchestrator.command.host.UpgradeCommand
+command dev.jagt.orchestrator.command.master.ActCommand
+command dev.jagt.orchestrator.command.master.MasterCommand
+command dev.jagt.orchestrator.command.stats.FinishedCommand
+command dev.jagt.orchestrator.command.stats.StatsCommand
+command dev.jagt.orchestrator.command.workspace.ProjectCommand
+command dev.jagt.orchestrator.command.workspace.WorktreesCommand
+http dev.jagt.orchestrator.surface.agent.AgentSessionController.permission(java.lang.String, java.lang.String, dev.jagt.orchestrator.protocol.SessionHookReport)
+http dev.jagt.orchestrator.surface.agent.AgentSessionController.report(java.lang.String, java.lang.String, java.lang.String, dev.jagt.orchestrator.protocol.SessionHookReport)
+http dev.jagt.orchestrator.surface.agent.AgentSessionController.turnEnd(java.lang.String, java.lang.String, dev.jagt.orchestrator.protocol.SessionHookReport)
+http dev.jagt.orchestrator.surface.agent.AgentSessionController.turnFailure(java.lang.String, java.lang.String, dev.jagt.orchestrator.protocol.SessionHookReport)
+http dev.jagt.orchestrator.surface.agent.AgentToolGateController.gate(java.lang.String, dev.jagt.orchestrator.protocol.ToolCall, jakarta.servlet.http.HttpServletRequest)
+http dev.jagt.orchestrator.surface.agent.PromptController.prompt(java.lang.String, java.lang.String, dev.jagt.orchestrator.protocol.SessionHookReport)
+http dev.jagt.orchestrator.surface.agent.ReadGateController.gate(java.lang.String, dev.jagt.orchestrator.surface.agent.ReadGateController$ToolCall)
+http dev.jagt.orchestrator.surface.board.BoardApiController.commands()
+http dev.jagt.orchestrator.surface.board.BoardApiController.events()
+http dev.jagt.orchestrator.surface.board.BoardApiController.execute(java.lang.String, java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.BoardApiController.jobs()
+http dev.jagt.orchestrator.surface.board.BoardApiController.report(java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.BoardApiController.tasks()
+http dev.jagt.orchestrator.surface.board.DebugController.record(java.lang.String, java.lang.Integer)
+http dev.jagt.orchestrator.surface.board.DebugController.screen(java.lang.String, java.lang.Integer)
+http dev.jagt.orchestrator.surface.board.DebugController.transcript(java.lang.String, java.lang.Integer)
+http dev.jagt.orchestrator.surface.board.InteractionsController.record(dev.jagt.orchestrator.surface.board.InteractionsController$Batch)
+http dev.jagt.orchestrator.surface.board.ProjectsController.add(dev.jagt.orchestrator.service.project.ProjectSetup$Entry)
+http dev.jagt.orchestrator.surface.board.ProjectsController.card(java.lang.String)
+http dev.jagt.orchestrator.surface.board.ProjectsController.check(java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.ProjectsController.dirs(java.lang.String)
+http dev.jagt.orchestrator.surface.board.ProjectsController.edit(java.lang.String, dev.jagt.orchestrator.service.project.ProjectSetup$Entry)
+http dev.jagt.orchestrator.surface.board.ProjectsController.entry(java.lang.String)
+http dev.jagt.orchestrator.surface.board.ProjectsController.remove(java.lang.String)
+http dev.jagt.orchestrator.surface.board.SessionController.session()
+http dev.jagt.orchestrator.surface.board.SettingsController.change(dev.jagt.orchestrator.surface.board.SettingsController$Request)
+http dev.jagt.orchestrator.surface.board.SettingsController.read()
+http dev.jagt.orchestrator.surface.board.task.InterpretController.interpret(dev.jagt.orchestrator.surface.board.task.InterpretController$InterpretRequest)
+http dev.jagt.orchestrator.surface.board.task.TaskCodeController.file(java.lang.String, java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskCodeController.search(java.lang.String, java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskCodeController.tree(java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskCommandsController.act(java.lang.String, java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskCommandsController.launch(dev.jagt.orchestrator.task.launch.LaunchRequest)
+http dev.jagt.orchestrator.surface.board.task.TaskDiffController.diff(java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskFilesController.file(java.lang.String, java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TaskFilesController.files(java.lang.String)
+http dev.jagt.orchestrator.surface.board.task.TypedLineController.key(java.lang.String, dev.jagt.orchestrator.surface.board.task.TypedLineController$KeyRequest)
+http dev.jagt.orchestrator.surface.board.task.TypedLineController.run(java.lang.String, dev.jagt.orchestrator.surface.board.task.TypedLineController$LineRequest)
+http dev.jagt.orchestrator.surface.board.task.TypedLineController.say(java.lang.String, dev.jagt.orchestrator.surface.board.task.TypedLineController$LineRequest)
+http dev.jagt.orchestrator.surface.board.terminal.SessionScreenController.screen(java.lang.String)
+http dev.jagt.orchestrator.surface.board.terminal.WindowsController.open()
+http dev.jagt.orchestrator.surface.board.terminal.WindowsController.say(java.lang.String, dev.jagt.orchestrator.surface.board.task.TypedLineController$LineRequest)
+http dev.jagt.orchestrator.surface.board.terminal.WindowsController.screen(java.lang.String)
+http dev.jagt.orchestrator.surface.mcp.McpController.mcp(java.lang.String, java.lang.String, jakarta.servlet.http.HttpServletRequest)
+http dev.jagt.orchestrator.surface.mcp.McpController.state()
+http dev.jagt.orchestrator.surface.ui.log.RoleFeeds.log(java.lang.String, long)
+tool dev.jagt.orchestrator.surface.mcp.tools.BranchTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):24
+tool dev.jagt.orchestrator.surface.mcp.tools.CodeTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):24
+tool dev.jagt.orchestrator.surface.mcp.tools.DebugTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):27
+tool dev.jagt.orchestrator.surface.mcp.tools.DebugTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):36
+tool dev.jagt.orchestrator.surface.mcp.tools.DebugTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):45
+tool dev.jagt.orchestrator.surface.mcp.tools.DeployTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):22
+tool dev.jagt.orchestrator.surface.mcp.tools.DeployTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):34
+tool dev.jagt.orchestrator.surface.mcp.tools.PauseTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):21
+tool dev.jagt.orchestrator.surface.mcp.tools.PressTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):22
+tool dev.jagt.orchestrator.surface.mcp.tools.PressTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):35
+tool dev.jagt.orchestrator.surface.mcp.tools.RefreshTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):24
+tool dev.jagt.orchestrator.surface.mcp.tools.SessionTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):28
+tool dev.jagt.orchestrator.surface.mcp.tools.SessionTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):37
+tool dev.jagt.orchestrator.surface.mcp.tools.SessionTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):48
+tool dev.jagt.orchestrator.surface.mcp.tools.SessionTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):60
+tool dev.jagt.orchestrator.surface.mcp.tools.StatusTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):47
+tool dev.jagt.orchestrator.surface.mcp.tools.StatusTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):62
+tool dev.jagt.orchestrator.surface.mcp.tools.TaskLifecycleTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):30
+tool dev.jagt.orchestrator.surface.mcp.tools.TaskLifecycleTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):49
+tool dev.jagt.orchestrator.surface.mcp.tools.TaskLifecycleTools.declare(dev.jagt.orchestrator.surface.mcp.McpToolRegistry):61

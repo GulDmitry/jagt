@@ -70,6 +70,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | engineering | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/*` |
 | engineering | `scripts/guards/read-first.sh` |
 | fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/*` |
+| fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/baseline/*` |
 | fitness | `orchestrator-backend/fitness/gradle-plugin/src/main/java/fitness/gradle/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/view/*` |
 | git | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/codehost/*` |

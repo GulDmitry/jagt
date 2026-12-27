@@ -12,7 +12,7 @@ No package or class SHALL see one that sees it back; a parent may see its childr
 #### Scenario: A package is on no kind
 - **WHEN** a package sits on no kind or holds three of a kind with no sub-package **THEN** `PackagesTest` fails; `KindsTest` holds each kind's one job
 #### Scenario: An import closes a cycle
-- **WHEN** an import, a static constant import included, closes a cycle **THEN** `package-cycles` or `class-cycles` fails naming it
+- **WHEN** an import, a static constant import included, closes or swaps a cycle **THEN** `package-cycles` or `class-cycles` fails naming it
 
 ### Requirement: Complexity and size are bounded
 A method SHALL read at cognitive complexity 12 at most, a class five collaborators at most, and no block of 75 tokens SHALL repeat.
