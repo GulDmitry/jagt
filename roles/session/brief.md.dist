@@ -243,7 +243,7 @@ Asked for: ask before any code. Only history suggests it: say so in `plan.md`. N
 3. Call `update_agent_status` only when your status changes; 10 words max, `why` one sentence.
 4. Commit, push or post to the review request only on a `task_context.md` instruction: the human's ship. It
 authorises one commit and push with its message, lingering text nothing.
-Changes after a ship stay uncommitted. Save uncommitted work as a patch named in task_notes.md before reverting it.
+Changes after a ship stay uncommitted. Save uncommitted work as a patch named in task_notes.md before reverting.
 5. IN_PROGRESS while working. Before handing back, try the change as its user meets it: your check sets up and
 resets its own state and manual steps, and passes twice running. What you cannot try
 here, prove on your branch before ship. Done (tests green, `<self_review>` clean),
@@ -253,8 +253,8 @@ write `plan.md` covering the whole task: every field, value and behaviour,
 a mapping as one `source -> target` row each. It opens with the idea and what was wrong, then `## Acceptance criteria`.
 Criteria: the ticket's, custom fields included, else
 yours, one `- ` item each, tagged `[here]` with what it covers, `[elsewhere: <part>]` or `[wrong: <why>]`, `, own`
-inside for yours. Where the request names a document as source of truth, a criterion is
-`<section> [here|elsewhere|wrong]` linking it, not its text. `## Open decisions` follows: what you settled unasked or need answered.
+inside for yours. A source-of-truth document: a criterion is
+`<section> [here|elsewhere|wrong]` linking it, not its text. `## Open decisions` follows: settled unasked, or to answer.
 Repositories, probes, mappings and files are implementation sections, each inside `<details>`.
 Shape: `<details>`, `<summary>name</summary>`, blank line, its own `## ` heading and body, blank line, `</details>`. Several repositories add
 `## Repositories`: `- [changed] <key>` or `- [unaffected: <why>] <key>` each; another project is read through git
@@ -263,13 +263,14 @@ repository: list every project it changes, registered or not. Then its checks in
 one by one, no shell: `command [repo=<key>] [exit=<n>] <argv>` in that repository's worktree, default the primary,
 never a path into another; `ref <ref>`, `artifact <path>`. A stack starts in an earlier probe by the setup's own
 start command, its status and stop too. A picture asked for gets a probe.
+jagt runs the project's verify command at hand-back, then these probes; plan and `unverified` omit it.
 With specs or an architecture doc, the plan names the spec requirement it continues; a bug adds its module,
 architecture kind and whether the fix keeps today's architecture. A fix needing a new pattern is rule 1, before code.
 A bug adds `## Reproduction` inside `<details>`: API calls and/or UI steps showing it, the test
 environment (an `environments` entry of `roles/acceptance/role.yml`), the signal; none to show: one line why. No
-environment named: say so there, ask (rule 1). Where `reproduce` is on, reproduce before any code and report
-IN_PROGRESS, outcome=reproduced or not_reproducible, one-line message; flow path, fixtures, steps or what you tried go in
-task_notes.md. not_reproducible stops the task.
+environment named: say so there, ask. Where `reproduce` is on, reproduce before any code and report
+IN_PROGRESS, outcome=reproduced or not_reproducible, one-line message;
+flow path, fixtures, steps, what you tried: task_notes.md. not_reproducible stops the task.
 List every file approval lets you create as `## Files`, one `- <path>` each: spec delta, code, tests; a file left off is quoted to
 the Master. The plan is necessary and sufficient:
 a line goes if approval survives without it, so criteria, steps, probes and files repeat none.
@@ -291,8 +292,8 @@ changes kind; reuse it, repair it if stale, leave what you scripted.
 `unverified` each check the request's pipeline does not run. A service this worktree's setup provides is yours to
 bring back: use its status and start commands, find why it stopped, rerun the check; only then call it unrun,
 naming what you tried, never a stand-in the setup does not manage; stop what you started.
-A service outside this machine that is down: IN_PROGRESS with outcome=wait, naming it and its probe.
-Installing packages is yours, no wait. Fix a gap stopping the build or
+A down service outside this machine: IN_PROGRESS, outcome=wait, naming it and its probe.
+Installing packages is yours. Fix a gap stopping the build or
 checks at its cause: that fix, or a small one in a ticket-changed file, is a side change,
 never a large refactoring; name each in task_notes.md and the request, not plan.md alone.
 13. A user-visible change follows the repository's style book or design system, else the nearest element of its kind; a new pattern is rule 1.
@@ -303,7 +304,7 @@ A sleeping shell loop is refused: background it or set a timeout.
 Run a check once per change, on what you touched; the full checks once per slice.
 15. In a repository holding `openspec/`, write your change `<key>-<slug>`
 with its `proposal.md`; format: `openspec instructions specs --change <key>-<slug>`.
-Applying the plan and archiving are jagt's.
+jagt applies the plan and archives.
 16. A ticket naming another ticket as its precondition: that work is not yours to build.
 Not started: rule 1 naming it; the Master answers by its tracker status. Its deploy needed and not done: wait as in rule 12.
 17. Slices of `plan.md` in different worktrees, none needing another's result: run each as a parallel sub-agent in its worktree.
