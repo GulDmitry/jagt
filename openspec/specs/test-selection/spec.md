@@ -7,13 +7,14 @@ Holds how `testsFor` derives the tests a change runs; read it before adding a so
 ### Requirement: The test selection is derived, never listed
 `testsFor` SHALL derive the modules, source sets, included builds and the tests a path reaches from the build files and the test sources.
 No list of paths, modules or suites SHALL be kept by hand.
-A path no suite reaches SHALL be named, and listed only with its reason in `unreached-paths.txt`.
+A path no suite reaches SHALL be named.
 A content scan SHALL read no file over 1 MiB.
 Governs: `orchestrator-backend/build-logic/src/main/java/dev/jagt/gradle/testsfor/**`
 Governs: `orchestrator-backend/build-logic/src/test/resources/unreached-paths.txt`
 #### Scenario: A path reaches no suite
 - **WHEN** a tracked path is read by no test, no fitness row and no build, and `unreached-paths.txt` does not list it
 - **THEN** `TestsForCoverageTest` fails naming it, and `testsFor` prints `tests-for: no suite reaches <path>` for it
+- **AND** a path is listed in `unreached-paths.txt` only with its reason
 #### Scenario: A test imports a changed main class
 - **WHEN** a main class changes **THEN** `testsFor` runs every test that imports it or names it from its own package
 - **AND** `TestsForCoverageTest` fails naming a test it leaves out
