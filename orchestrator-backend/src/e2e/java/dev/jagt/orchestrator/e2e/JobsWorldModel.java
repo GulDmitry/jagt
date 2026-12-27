@@ -13,7 +13,7 @@ final class JobsWorldModel {
 
   static void awaitFullRunStartedAfterNow(JobScheduler jobs, String job) {
     long since = System.currentTimeMillis();
-    await()
+    await("job '" + job + "' accepts a run on request")
         .atMost(WAIT_CEILING)
         .pollInterval(Duration.ofMillis(100))
         .until(() -> {
@@ -24,7 +24,7 @@ final class JobsWorldModel {
             return false;
           }
         });
-    await()
+    await("job '" + job + "' ends a run it started after the request")
         .atMost(WAIT_CEILING)
         .pollInterval(Duration.ofMillis(100))
         .until(() ->
