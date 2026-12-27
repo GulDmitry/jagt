@@ -619,7 +619,13 @@ class ConfigFileTest {
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Verify(
                               List.of(), null, List.of()),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Setup(
-                              List.of(), null, List.of(), List.of(), null, List.of(), List.of(),
+                              List.of(),
+                              null,
+                              List.of(),
+                              List.of(),
+                              null,
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies.NONE,
+                              List.of(),
                               null))));
 
       assertThat(config.hasNoCodeHost("demo")).isEqualTo(none);

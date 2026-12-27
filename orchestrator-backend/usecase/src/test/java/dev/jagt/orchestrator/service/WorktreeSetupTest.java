@@ -13,11 +13,13 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.git.WorktreeCommand;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,7 +63,8 @@ class WorktreeSetupTest {
             roles,
             paths,
             config,
-            new FreshWorktree(briefing, processes, containers, mock(ProjectInstall.class)),
+            new FreshWorktree(
+                briefing, new WorktreeCommand(processes), containers, mock(ProjectInstall.class)),
             new WorktreeProvisioning(
                 roles,
                 paths,
@@ -328,7 +331,7 @@ class WorktreeSetupTest {
                           List.of(),
                           List.of(),
                           null,
-                          List.of(),
+                          Dependencies.NONE,
                           List.of(),
                           null))
                   .build(),

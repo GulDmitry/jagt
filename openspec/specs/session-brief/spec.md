@@ -67,14 +67,15 @@ file the ticket changes; a large refactoring SHALL stay a task of its own. Each 
 - **WHEN** ABC-42 changes its price list and its session meets an empty-list throw there **THEN** it guards it, names it and hands back
 - **WHEN** the project's agent file points the tests at the main checkout **THEN** the session fixes that line and names it
 ### Requirement: A stopped service of the worktree's own setup is the session's to restart
-The session's standing rules SHALL make a check failing because a service or process the worktree's own setup provides is down the session's to fix.
-It SHALL find which by the setup's status command, start it by the setup's start command, find why it stopped, and run the check again.
-It SHALL call the check unrun only after that, naming what it tried, and SHALL NOT stand in a process the setup does not manage.
-After its checks it SHALL stop what it started for them, by the setup's stop command.
+The session's standing rules SHALL make a check failing on a down service or process the worktree's own setup provides the session's to fix.
+It SHALL find which by the setup's status command, start it by the setup's start command, find why it stopped, and rerun the check.
+It SHALL call the check unrun only after that, naming what it tried; it SHALL NOT stand in a process the setup does not manage.
+After its checks it SHALL stop or delete what it started, a service by the setup's stop command.
 #### Scenario: A suite dies on a stopped service
 - **WHEN** ABC-42's suite died with "connection refused: cache" and the setup's status command lists every service of its file but cache
 - **THEN** the session starts it by the setup's start command and reruns the suite, never calling it an environment error or starting a stand-in
 - **WHEN** ABC-42's session started a stopped service for its checks, run **THEN** it stops it by the setup's stop command before reporting
+- **WHEN** it started a server and a scratch file outside the worktree **THEN** it stops and deletes them before it hands back
 ### Requirement: A session spends few turns
 The `context` rules SHALL tell a session that each call re-sends its context: independent reads go in one call, each a line range or `file#heading`.
 A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.

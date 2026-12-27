@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -60,8 +61,8 @@ class ProjectInstallTest {
                         List.of(),
                         List.of(),
                         null,
-                        List.of("npm", "ci"),
-                        List.of("node_modules"),
+                        new Dependencies(List.of("npm", "ci"), List.of("node_modules")),
+                        List.of(),
                         null))
                 .build(),
             project,

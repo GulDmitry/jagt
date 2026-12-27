@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import java.util.List;
 import java.util.Map;
 import lombok.With;
@@ -50,7 +51,7 @@ public record TestShopProjectBuilder(
             credentialChecks,
             List.of(),
             null,
-            installCommand,
+            new Dependencies(installCommand, List.of()),
             List.of(),
             null));
   }

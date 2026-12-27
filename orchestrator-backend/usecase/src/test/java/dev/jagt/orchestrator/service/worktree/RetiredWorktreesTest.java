@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.Teardown;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -38,16 +39,21 @@ class RetiredWorktreesTest {
   class RetiredWorktreeCleanup {
     @Test
     void deletesTheWorktreeOfEveryRepositoryTheTaskWorkedIn() {
+      ProjectConfig api = new ProjectConfig("/api-repo", "origin/main", "dev", List.of());
+      ProjectConfig web = new ProjectConfig("/web-repo", "origin/main", "dev", List.of());
+
       new RetiredWorktrees(worktreeDisposal, repositoryReads, sessions, paths)
           .remove(
               "ABC-1",
               List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-              Map.of(
-                  "api", new ProjectConfig("/api-repo", "origin/main", "dev", List.of()),
-                  "web", new ProjectConfig("/web-repo", "origin/main", "dev", List.of())));
+              Map.of("api", api, "web", web));
 
-      verify(worktreeDisposal).removeWorktree(Path.of("/api-repo"), Path.of("/api-wt"), null);
-      verify(worktreeDisposal).removeWorktree(Path.of("/web-repo"), Path.of("/web-wt"), null);
+      verify(worktreeDisposal)
+          .removeWorktree(
+              Path.of("/api-repo"), Path.of("/api-wt"), null, Teardown.of("api", "ABC-1", api));
+      verify(worktreeDisposal)
+          .removeWorktree(
+              Path.of("/web-repo"), Path.of("/web-wt"), null, Teardown.of("web", "ABC-1", web));
     }
 
     @Test
@@ -102,7 +108,7 @@ class RetiredWorktreesTest {
 
       assertThat(folder).doesNotExist();
       verify(sessions).forgetWorktree(folder);
-      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any());
+      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any(), any());
     }
 
     @Test
@@ -130,7 +136,7 @@ class RetiredWorktreesTest {
               .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
 
       assertThat(missing).isTrue();
-      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any());
+      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any(), any());
     }
 
     @Test

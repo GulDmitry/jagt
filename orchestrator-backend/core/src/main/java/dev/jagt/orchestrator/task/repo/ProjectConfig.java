@@ -184,11 +184,11 @@ public record ProjectConfig(
   }
 
   public List<String> installCommand() {
-    return setup.installCommand();
+    return setup.install().installCommand();
   }
 
   public List<String> installFolders() {
-    return setup.installFolders();
+    return setup.install().installFolders();
   }
 
   public Duration setupTimeoutOrDefault() {
@@ -413,10 +413,10 @@ public record ProjectConfig(
    * a session of the project starts. {@code companions}: the projects every task started on this
    * one also works in. {@code approvedDesign}: a regular expression a ticket label matches in full
    * where the ticket's design is approved, so its task starts with no plan gate; blank = none.
-   * {@code installCommand}: run in the project's own checkout once per move of the base branch,
-   * within {@code minutes}, empty = nothing; {@code installFolders}: the folders it fills, cloned
-   * into every new worktree. {@code reproduce}: a bug task of the project reports whether it
-   * reproduced before any code; null = off.
+   * {@code install}: the dependencies the project's own checkout holds for every new worktree.
+   * {@code teardownCommand}: run in a task's worktree before it is removed, within {@code minutes},
+   * empty = nothing. {@code reproduce}: a bug task of the project reports whether it reproduced
+   * before any code; null = off.
    */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   public record Setup(
@@ -425,16 +425,16 @@ public record ProjectConfig(
       List<CredentialCheck> credentialChecks,
       List<String> companions,
       @Nullable String approvedDesign,
-      List<String> installCommand,
-      List<String> installFolders,
+      @JsonUnwrapped Dependencies install,
+      List<String> teardownCommand,
       @Nullable Boolean reproduce) {
 
     public static final Setup NONE =
-        new Setup(List.of(), null, List.of(), List.of(), null, List.of(), List.of(), null);
+        new Setup(List.of(), null, List.of(), List.of(), null, Dependencies.NONE, List.of(), null);
 
     public Setup {
-      installCommand = installCommand == null ? List.of() : List.copyOf(installCommand);
-      installFolders = installFolders == null ? List.of() : List.copyOf(installFolders);
+      install = install == null ? Dependencies.NONE : install;
+      teardownCommand = teardownCommand == null ? List.of() : List.copyOf(teardownCommand);
       command = command == null ? List.of() : List.copyOf(command);
       credentialChecks = credentialChecks == null ? List.of() : List.copyOf(credentialChecks);
       companions = companions == null ? List.of() : List.copyOf(companions);
@@ -442,6 +442,22 @@ public record ProjectConfig(
 
     public boolean reproduces() {
       return Boolean.TRUE.equals(reproduce);
+    }
+
+    /**
+     * {@code installCommand}: run in the project's own checkout once per move of the base branch,
+     * within the setup minutes, empty = nothing; {@code installFolders}: the folders it fills,
+     * cloned into every new worktree.
+     */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public record Dependencies(List<String> installCommand, List<String> installFolders) {
+
+      public static final Dependencies NONE = new Dependencies(List.of(), List.of());
+
+      public Dependencies {
+        installCommand = installCommand == null ? List.of() : List.copyOf(installCommand);
+        installFolders = installFolders == null ? List.of() : List.copyOf(installFolders);
+      }
     }
   }
 

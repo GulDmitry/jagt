@@ -33,6 +33,8 @@ orchestrator:
       # setupCommand: ["sh", "-c", "cp -al ../node_modules ."]   # run once in every new worktree of this project, after
                                                # `worktree.copyGlobs` and before the session starts; {branch} and {worktree} are filled;
                                                # a non-zero exit or the limit fails the start, no session opens
+      # teardownCommand: ["docker", "compose", "down", "-v", "--remove-orphans"]   # run in a task's worktree before jagt removes it;
+                                               # a non-zero exit or the limit logs one WARN and the removal goes on
       # installCommand: ["npm", "ci"]   # run in the project's own checkout once for each commit its base branch reaches, never per worktree;
                                                # a registry answering 401 or 403 marks the board's head and stops no start
       # installFolders: [node_modules]   # what it fills, cloned into every new worktree before the session starts

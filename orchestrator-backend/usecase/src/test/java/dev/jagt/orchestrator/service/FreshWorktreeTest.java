@@ -12,10 +12,12 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import dev.jagt.orchestrator.service.git.WorktreeCommand;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -28,7 +30,10 @@ class FreshWorktreeTest {
   private final ProjectInstall install = mock(ProjectInstall.class);
   private final FreshWorktree fresh =
       new FreshWorktree(
-          mock(SubAgentBriefing.class), processes, mock(WorktreeContainers.class), install);
+          mock(SubAgentBriefing.class),
+          new WorktreeCommand(processes),
+          mock(WorktreeContainers.class),
+          install);
   private final NewTask request = NewTask.builder("ABC-42", "api").build();
   private final NewRepo seeded =
       new NewRepo(
@@ -41,7 +46,7 @@ class FreshWorktreeTest {
                       List.of(),
                       List.of(),
                       null,
-                      List.of(),
+                      Dependencies.NONE,
                       List.of(),
                       null))
               .build(),
@@ -82,7 +87,14 @@ class FreshWorktreeTest {
             TestProjectConfigBuilder.projectConfig()
                 .withSetup(
                     new ProjectConfig.Setup(
-                        List.of("seed"), 3, List.of(), List.of(), null, List.of(), List.of(), null))
+                        List.of("seed"),
+                        3,
+                        List.of(),
+                        List.of(),
+                        null,
+                        Dependencies.NONE,
+                        List.of(),
+                        null))
                 .build(),
             Path.of("/repo"),
             Path.of("/wt/ABC-42"),

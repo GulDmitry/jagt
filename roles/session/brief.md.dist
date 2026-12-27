@@ -340,6 +340,7 @@ A ship instruction is no such ticket (rule 4). End a round with `outcome`:
 
 <self_review>
 Before every REVIEW_PENDING, read your round as these three; fix or ask what one finds.
+Stop and remove what you started yourself: containers, servers, temp files outside the worktree.
 
 | role | the question it asks |
 |-|-|

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
+import dev.jagt.orchestrator.service.git.Teardown;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -187,7 +188,11 @@ public class NewTaskWorktrees {
     cut.forEach(repo ->
         worktreeGit
             .disposal()
-            .removeWorktree(repo.projectPath(), repo.worktreePath(), branchToDelete));
+            .removeWorktree(
+                repo.projectPath(),
+                repo.worktreePath(),
+                branchToDelete,
+                Teardown.of(repo.project(), request.taskId(), repo.config())));
     // A resumed branch survives, so the repository jagt detached to free it must go back.
     if (branchToDelete == null) {
       repos.forEach(repo -> worktreeGit.freeing().reattach(repo.projectPath(), request.taskId()));
