@@ -101,6 +101,8 @@ class BoardSessionTabTest extends BoardPageContext {
   void theSessionTabStreamsTheLoginWindowAndSaysToIt() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getWindows().open()).thenReturn(List.of("login"));
+    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
+        .thenReturn(new Reading.Gone<>());
     WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     when(getStreams().ofWindow(eq("login"), anyInt(), anyInt(), any()))
         .thenAnswer(call -> {
