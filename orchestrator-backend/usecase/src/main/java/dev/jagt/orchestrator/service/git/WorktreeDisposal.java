@@ -31,6 +31,14 @@ public class WorktreeDisposal {
     git.locked(projectPath, () -> removeUnderLock(projectPath, worktreePath, branchToDelete));
   }
 
+  /**
+   * Of a directory a prior run left where a worktree is to be cut: what its commands began ends
+   * before the cut clears it.
+   */
+  public void teardownLeftover(Teardown ending, Path worktreePath) {
+    teardown.run(ending, worktreePath);
+  }
+
   private void removeUnderLock(
       Path projectPath, Path worktreePath, @Nullable String branchToDelete) {
     removal.stopContainers(worktreePath);

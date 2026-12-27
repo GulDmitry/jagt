@@ -68,10 +68,7 @@ public class RepoAttach {
         worktrees.resolveRepos(request, config, strategy).getFirst().besideTheSession();
     NewRepo added = standing.map(resolved::at).orElse(resolved);
     if (standing.isEmpty()) {
-      worktreeGit
-          .creation()
-          .createWorktree(
-              added.projectPath(), added.worktreePath(), taskId, added.baseBranch(), strategy);
+      worktrees.cutOne(request, added, strategy);
     }
     boolean attached = false;
     try {

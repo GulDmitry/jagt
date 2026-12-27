@@ -23,9 +23,12 @@ public class WorktreeOrphans {
   private final ConfigService configService;
   private final GitCommands git;
   private final OrphanScan scan;
-  private final OrphanFolders folders;
+  private final OrphanEnding ending;
 
-  /** Deletes the one orphan directory called {@code name}; any other path is refused. */
+  /**
+   * Deletes the one orphan directory called {@code name}; any other path is refused. Its project's
+   * teardown runs first, as for any task worktree.
+   */
   public String delete(String name) {
     Orphan orphan =
         scan.scan().stream()
@@ -37,9 +40,12 @@ public class WorktreeOrphans {
     try {
       ProjectConfig project = configService.load().projects().get(orphan.projectKey());
       Path repository = project == null ? null : Path.of(project.path());
+      if (project != null) {
+        ending.before(orphan, project);
+      }
       if (repository != null && registeredIn(repository, orphan.path())) {
         String said = removeRegistered(repository, orphan.path());
-        folders.shelveTaskFolderOf(orphan);
+        ending.after(orphan);
         return said;
       }
       FileSystemUtils.deleteRecursively(orphan.path());
@@ -53,7 +59,7 @@ public class WorktreeOrphans {
       return "could not delete " + orphan.path() + ": " + e;
     }
     log.atInfo().setMessage("worktree deleted").addKeyValue("path", orphan.path()).log();
-    folders.shelveTaskFolderOf(orphan);
+    ending.after(orphan);
     return "deleted " + orphan.path();
   }
 
