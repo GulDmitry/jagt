@@ -1,0 +1,37 @@
+cycle: dev.jagt.orchestrator.adapter.codehost.cli.BranchTip <-> dev.jagt.orchestrator.adapter.codehost.cli.HostCli
+cycle: dev.jagt.orchestrator.adapter.herdr.HerdrListing <-> dev.jagt.orchestrator.adapter.herdr.HerdrReads
+cycle: dev.jagt.orchestrator.capability.done.ArchivedTranscripts <-> dev.jagt.orchestrator.capability.done.FinishedArtifacts
+cycle: dev.jagt.orchestrator.config.path.InstanceHome <-> dev.jagt.orchestrator.config.path.OrchestratorRoot
+cycle: dev.jagt.orchestrator.config.path.PathComponents <-> dev.jagt.orchestrator.config.path.PathParts <-> dev.jagt.orchestrator.config.path.TaskFolders
+cycle: dev.jagt.orchestrator.config.source.ConfigResolver <-> dev.jagt.orchestrator.config.source.ConfigSource <-> dev.jagt.orchestrator.config.source.ConfigValueRefused
+cycle: dev.jagt.orchestrator.flow.Bookkeeping <-> dev.jagt.orchestrator.flow.HostMove <-> dev.jagt.orchestrator.flow.TaskMove
+cycle: dev.jagt.orchestrator.flow.ChartAssembly <-> dev.jagt.orchestrator.flow.ChartConfigurations <-> dev.jagt.orchestrator.flow.ChartTargets <-> dev.jagt.orchestrator.flow.CheckerRegion <-> dev.jagt.orchestrator.flow.Checkers <-> dev.jagt.orchestrator.flow.Composition <-> dev.jagt.orchestrator.flow.ProgressRegions <-> dev.jagt.orchestrator.flow.SessionRegions <-> dev.jagt.orchestrator.flow.TaskChart
+cycle: dev.jagt.orchestrator.flow.Move <-> dev.jagt.orchestrator.flow.MoveHints <-> dev.jagt.orchestrator.flow.MoveOwners <-> dev.jagt.orchestrator.flow.MovePrimaries
+cycle: dev.jagt.orchestrator.flow.view.DashboardLine <-> dev.jagt.orchestrator.flow.view.RequestLines
+cycle: dev.jagt.orchestrator.job.deploy.DeployPipelines <-> dev.jagt.orchestrator.job.deploy.DeployRedHandling
+cycle: dev.jagt.orchestrator.job.scheduler.JobExecution <-> dev.jagt.orchestrator.job.scheduler.JobRun <-> dev.jagt.orchestrator.job.scheduler.JobRunner <-> dev.jagt.orchestrator.job.scheduler.JobScheduler
+cycle: dev.jagt.orchestrator.protocol.CommandLine <-> dev.jagt.orchestrator.protocol.CommandLineReader
+cycle: dev.jagt.orchestrator.service.CaseDoor <-> dev.jagt.orchestrator.service.RedCauses <-> dev.jagt.orchestrator.service.review.ReviewSweepService <-> dev.jagt.orchestrator.service.round.RoundMerging <-> dev.jagt.orchestrator.service.round.RoundOutcome <-> dev.jagt.orchestrator.service.round.RoundReading <-> dev.jagt.orchestrator.service.round.RoundRecord <-> dev.jagt.orchestrator.service.round.RoundRefusals <-> dev.jagt.orchestrator.service.round.RoundRelay <-> dev.jagt.orchestrator.service.round.UnreadRounds <-> dev.jagt.orchestrator.service.stop.StopDoors <-> dev.jagt.orchestrator.service.stop.StopEndings <-> dev.jagt.orchestrator.service.stop.StopLifts <-> dev.jagt.orchestrator.service.turn.StepDoors <-> dev.jagt.orchestrator.service.turn.StepRelay <-> dev.jagt.orchestrator.service.turn.StepStanding
+cycle: dev.jagt.orchestrator.service.StateDisk <-> dev.jagt.orchestrator.service.StateParser <-> dev.jagt.orchestrator.service.StateRecovery <-> dev.jagt.orchestrator.service.StateService <-> dev.jagt.orchestrator.service.StateStore
+cycle: dev.jagt.orchestrator.service.master.DecisionRounds <-> dev.jagt.orchestrator.service.master.MasterDecisions
+cycle: dev.jagt.orchestrator.service.master.MasterReview <-> dev.jagt.orchestrator.service.master.ReviewSeal
+cycle: dev.jagt.orchestrator.service.master.PanelDecision <-> dev.jagt.orchestrator.service.master.PanelUndecided <-> dev.jagt.orchestrator.service.master.QuestionAnswer
+cycle: dev.jagt.orchestrator.service.project.ProjectSetup <-> dev.jagt.orchestrator.service.project.RepositoryReading <-> dev.jagt.orchestrator.service.project.setting.ProjectBlocks
+cycle: dev.jagt.orchestrator.service.project.setting.ProjectLines <-> dev.jagt.orchestrator.service.project.setting.ProjectSpans
+cycle: dev.jagt.orchestrator.service.worktree.change.RoundDiffs <-> dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs
+cycle: dev.jagt.orchestrator.service.worktree.code.CodeFiles <-> dev.jagt.orchestrator.service.worktree.code.WorktreeCode
+cycle: dev.jagt.orchestrator.stand.JagtProcess <-> dev.jagt.orchestrator.stand.JarLauncher <-> dev.jagt.orchestrator.stand.ProcessInspection <-> dev.jagt.orchestrator.stand.ProcessStartup
+cycle: dev.jagt.orchestrator.stand.KindEngine <-> dev.jagt.orchestrator.stand.PodRestarts <-> dev.jagt.orchestrator.stand.PortForward
+cycle: dev.jagt.orchestrator.stand.LatestTask <-> dev.jagt.orchestrator.stand.Timeline
+cycle: dev.jagt.orchestrator.stand.PullRequests <-> dev.jagt.orchestrator.stand.ReviewNotes <-> dev.jagt.orchestrator.stand.StandStore
+cycle: dev.jagt.orchestrator.stand.RedThenGreen <-> dev.jagt.orchestrator.stand.WorldEvent
+cycle: dev.jagt.orchestrator.stand.ServerFixtures <-> dev.jagt.orchestrator.stand.StandConfig
+cycle: dev.jagt.orchestrator.stand.ServerLauncher <-> dev.jagt.orchestrator.stand.ServerRun <-> dev.jagt.orchestrator.stand.StandLauncher <-> dev.jagt.orchestrator.stand.StandRun
+cycle: dev.jagt.orchestrator.stand.StandEngine <-> dev.jagt.orchestrator.stand.StandPreconditions <-> dev.jagt.orchestrator.stand.StandTopology
+cycle: dev.jagt.orchestrator.stand.invariant.BackendLog <-> dev.jagt.orchestrator.stand.invariant.Reflog <-> dev.jagt.orchestrator.stand.invariant.ReviewFiles <-> dev.jagt.orchestrator.stand.invariant.RunRecord <-> dev.jagt.orchestrator.stand.invariant.StateFiles <-> dev.jagt.orchestrator.stand.invariant.TimelineFile
+cycle: dev.jagt.orchestrator.task.StoredTask <-> dev.jagt.orchestrator.task.TaskState <-> dev.jagt.orchestrator.task.TaskStateBuilder <-> dev.jagt.orchestrator.task.session.StoredWork <-> dev.jagt.orchestrator.task.session.Work <-> dev.jagt.orchestrator.task.turn.Standing
+cycle: dev.jagt.orchestrator.task.deploy.Conflict <-> dev.jagt.orchestrator.task.deploy.Deployment
+cycle: dev.jagt.orchestrator.task.review.Round <-> dev.jagt.orchestrator.task.review.RoundTrail
+cycle: dev.jagt.statechart.ActionSection <-> dev.jagt.statechart.ChoiceBuilder <-> dev.jagt.statechart.ClassSection <-> dev.jagt.statechart.CompoundSection <-> dev.jagt.statechart.StateSection <-> dev.jagt.statechart.Statechart <-> dev.jagt.statechart.StatechartBuilder <-> dev.jagt.statechart.TransitionBuilder <-> dev.jagt.statechart.TransitionGroupSection <-> dev.jagt.statechart.TransitionSection <-> dev.jagt.statechart.TransitionSetBuilder
+cycle: dev.jagt.statechart.ClassDecls <-> dev.jagt.statechart.Classes
+cycle: dev.jagt.statechart.Mermaid <-> dev.jagt.statechart.MermaidEdges

@@ -53,6 +53,11 @@ asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling
 - **WHEN** an `interface: true` row selects the types of a package holding a `package-info`
 - **THEN** the `package-info` is not counted and the row measures only its real interfaces
 
+### Requirement: A baselined row fails on a swapped item
+A `baseline: true` row SHALL fail on an item its `fitness-baselines/<id>.txt` lacks and on a listed one no longer measured (0382).
+#### Scenario: A baselined row swaps an item at an equal count
+- **WHEN** a baselined row measures an item its file lacks and lacks one it lists **THEN** it fails naming both
+
 ### Requirement: A coded fitness function is a Fitness class found by id
 A fitness function only jagt's domain can say SHALL be a Java class implementing `Fitness`, found by id through `ServiceLoader`.
 The config holds no script. A `Fitness` class sits in the package `<dimension>.<characteristic>.<subcharacteristic>` of its section.
@@ -154,8 +159,7 @@ The plugin SHALL declare every tracked file as an input of the `test` task. A ca
 
 ### Requirement: A tool that fails fails the check
 A tool that exits with a failure code SHALL fail its check; its error stream alone does not, as a scanner logs progress there.
-The `ToolFailureException` names the tool, the exit code and the error stream.
-The vulnerability scan counts exit code 1 as findings found.
+The `ToolFailureException` names the tool, the exit code and the error stream. The vulnerability scan counts exit code 1 as findings found.
 #### Scenario: The tool crashes
 - **WHEN** the scanner exits with 127 **THEN** the check fails with a `ToolFailureException` naming the exit code
 #### Scenario: The tool logs to its error stream

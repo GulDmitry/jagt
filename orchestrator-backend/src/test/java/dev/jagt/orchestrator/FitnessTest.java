@@ -14,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.Tag;
@@ -228,5 +230,64 @@ class FitnessTest {
     var report = new Report(tagRow, loaded.measure(tagRow));
 
     assertThat(report.failure()).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:engineering/an-import-closes-a-cycle")
+  void aCycleSwappedForAnotherAtTheSameCountFailsNamingBoth(@TempDir Path root) throws IOException {
+    Path alpha = root.resolve("backend/src/main/java/p/alpha/Door.java");
+    Path beta = root.resolve("backend/src/main/java/p/beta/Gate.java");
+    Files.createDirectories(alpha.getParent());
+    Files.createDirectories(beta.getParent());
+    Files.writeString(alpha, "package p.alpha;\nimport p.beta.Gate;\nclass Door { Gate gate; }\n");
+    Files.writeString(beta, "package p.beta;\nimport p.alpha.Door;\nclass Gate { Door door; }\n");
+    Files.createDirectories(root.resolve("fitness-baselines"));
+    Files.writeString(
+        root.resolve("fitness-baselines/package-cycles.txt"), "cycle: p.gamma <-> p.delta\n");
+    Path config = root.resolve("fitness.yml");
+    Files.writeString(
+        config,
+        """
+        schema: 1
+        project: { root: backend, basePackage: p, sourceSets: all }
+        technical: { maintainability: { modularity: { package-cycles: { baseline: true, fitness: PackageCyclesFitness, governs: count, max: 1 } } } }
+        """);
+
+    var loaded = Evaluation.load(config);
+    var cycles = loaded.config().functions().getFirst();
+    var report = new Report(cycles, loaded.measure(cycles));
+
+    assertThat(report.failure())
+        .hasValueSatisfying(failure ->
+            assertThat(failure)
+                .contains(
+                    "introduced: cycle: p.alpha <-> p.beta",
+                    "resolved, delete its baseline line: cycle: p.gamma <-> p.delta"));
+  }
+
+  @Test
+  @Tag("scenario:engineering/an-import-closes-a-cycle")
+  void theCycleRowsKeepTheirBaseline() throws IOException {
+    List<String> cycleRows =
+        Files.readAllLines(Path.of("../fitness.yml")).stream()
+            .filter(line -> line.contains("package-cycles:") || line.contains("class-cycles:"))
+            .toList();
+
+    assertThat(cycleRows).hasSize(2).allSatisfy(row -> assertThat(row).contains("baseline: true"));
+  }
+
+  @Test
+  void everyBaselineFileBelongsToTheRowOfItsName() throws IOException {
+    Set<String> baselined =
+        Evaluation.load(Path.of("../fitness.yml")).config().functions().stream()
+            .filter(function -> function.baseline().isPresent())
+            .map(FitnessFunction::id)
+            .collect(Collectors.toSet());
+
+    try (Stream<Path> files = Files.list(Path.of("../fitness-baselines"))) {
+      assertThat(files.map(file -> file.getFileName().toString().replace(".txt", "")))
+          .isNotEmpty()
+          .allSatisfy(id -> assertThat(baselined).contains(id));
+    }
   }
 }

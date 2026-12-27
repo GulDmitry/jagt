@@ -83,7 +83,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - Jackson v3 (`tools.jackson.*`, unchecked); annotations stay `com.fasterxml.jackson.annotation`.
 - **The industry-standard library for a job before our own code**: own code only for what is jagt's own, its why in a decision.
 - **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`, group them into a component, never add a field.
-- **A method past `cognitive-complexity` is split**, never the number raised.
+- **A method past `cognitive-complexity` is split**, never the number raised; a ratchet's `fitness-baselines/` file only loses lines.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
   Start work is an `@EventListener` or a `BackgroundJob`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server

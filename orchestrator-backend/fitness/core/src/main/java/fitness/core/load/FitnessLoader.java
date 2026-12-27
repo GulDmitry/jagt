@@ -70,7 +70,7 @@ public final class FitnessLoader {
       throw new FitnessConfigException(Reason.BAD_SCHEMA, "schema");
     }
     Project project = ProjectReader.read(document, directory);
-    List<FitnessFunction> functions = functions(document);
+    List<FitnessFunction> functions = functions(document, directory);
     functions.forEach(function -> validate(function, project));
     return new FitnessConfig(project, functions);
   }
@@ -82,7 +82,7 @@ public final class FitnessLoader {
     }
   }
 
-  private List<FitnessFunction> functions(Map<String, Object> document) {
+  private List<FitnessFunction> functions(Map<String, Object> document, Path directory) {
     List<FitnessFunction> functions = new ArrayList<>();
     Set<String> ids = new HashSet<>();
     DeclaredTree.check(document);
@@ -95,7 +95,7 @@ public final class FitnessLoader {
         if (!ids.add(id)) {
           throw new FitnessConfigException(Reason.DUPLICATE_ID, id);
         }
-        functions.add(reader.read(section, id, raw));
+        functions.add(reader.read(section, id, raw, directory));
       });
     }
     return functions;
