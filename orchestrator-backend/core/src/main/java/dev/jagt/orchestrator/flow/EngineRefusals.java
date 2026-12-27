@@ -35,7 +35,7 @@ final class EngineRefusals {
     }
     Decline decline =
         rules
-            .declined(action, pressed, by)
+            .declined(task.standing().status(), action, pressed, by)
             .orElseThrow(() -> notAvailable(taskId, task, action, facts));
     if (decline.quiet()) {
       return Outcome.nothing(action.id() + " " + taskId + ": " + decline.why());
