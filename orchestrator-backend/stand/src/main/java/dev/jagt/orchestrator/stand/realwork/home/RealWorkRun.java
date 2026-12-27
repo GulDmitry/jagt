@@ -46,11 +46,7 @@ public final class RealWorkRun {
    * Arguments: the case id, the track, {@code dry} or {@code live}, the file the record goes to.
    */
   public static void main(String[] args) throws IOException, URISyntaxException {
-    RealWorkCase work =
-        RealWorkCorpus.shipped().cases().stream()
-            .filter(one -> one.id().equals(args[0]))
-            .findFirst()
-            .orElseThrow(() -> new StandFailure("the real-work corpus holds no case " + args[0]));
+    RealWorkCase work = RealWorkCorpus.shipped().caseNamed(args[0]);
     RealWorkRun run = new RealWorkRun(work, RunTrack.named(args[1]), DRY.equals(args[2]));
     Path record = Path.of(args[3]).toAbsolutePath();
     Files.createDirectories(record.getParent());

@@ -160,4 +160,40 @@ class RealWorkCorpusTest {
 
     assertThat(unowed).containsExactly("A1 attention: A question is reported last");
   }
+
+  @Test
+  void findsTheCaseOfTheNamedId() {
+    RealWorkCorpus corpus =
+        RealWorkCorpus.parse(
+            """
+            # A. Family
+            ## A1
+            track: both
+            projects: none
+            event: a kill
+            must: stop
+            end: stopped
+            gap: a card for it
+            ## A2
+            track: both
+            projects: none
+            event: a restart
+            must: resume
+            end: resumed
+            gap: a card for it
+            """);
+
+    RealWorkCase found = corpus.caseNamed("A2");
+
+    assertThat(found.id()).isEqualTo("A2");
+  }
+
+  @Test
+  void refusesAnIdNoCaseHolds() {
+    RealWorkCorpus corpus = RealWorkCorpus.parse("");
+
+    assertThatThrownBy(() -> corpus.caseNamed("A1"))
+        .isInstanceOf(StandFailure.class)
+        .hasMessageContaining("A1");
+  }
 }
