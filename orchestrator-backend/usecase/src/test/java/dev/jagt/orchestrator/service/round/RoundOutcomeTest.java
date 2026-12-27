@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -93,15 +94,19 @@ class RoundOutcomeTest {
     }
 
     @ParameterizedTest
+    @Tag("scenario:git/a-pushed-tip-by-url-or-unread")
     @CsvSource(
         delimiter = '|',
         value = {
-          "false|sweep ABC-1: checks success, nothing unresolved — reviewed; `deploy` or `done`",
-          "true|sweep ABC-1: checks success, nothing unresolved — waiting for an approval; `deploy`"
-              + " without one"
+          "false|c0ffee1|sweep ABC-1: checks success, nothing unresolved — reviewed; `deploy` or"
+              + " `done`",
+          "true|c0ffee1|sweep ABC-1: checks success, nothing unresolved — waiting for an approval;"
+              + " `deploy` without one",
+          "false|''|sweep ABC-1: checks success, nothing unresolved, pushed tip unread — reviewed;"
+              + " `deploy` or `done`"
         })
     void marksGreenRoundReviewedWhileNobodyApprovedItAndNamesAnApprovalWaitOnlyWhereRequired(
-        boolean requireApproval, String line) {
+        boolean requireApproval, String tip, String line) {
       when(config.load())
           .thenReturn(
               ConfigFile.defaults()
@@ -119,7 +124,7 @@ class RoundOutcomeTest {
                       new ReviewFacts.Pipeline("success", "", ""),
                       new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
                   RoundIds.unread(Observation.Cause.FAILED),
-                  "",
+                  tip,
                   readAt));
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);

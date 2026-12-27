@@ -57,7 +57,9 @@ public class RoundOutcome {
               + taskId
               + ": checks "
               + said
-              + ", nothing unresolved — "
+              + ", nothing unresolved"
+              + (round.tip().isBlank() ? ", pushed tip unread" : "")
+              + " — "
               + (config.load().deploy().requireApprovalOrDefault()
                   ? "waiting for an approval; `deploy` without one"
                   : "reviewed; `deploy` or `done`"));
