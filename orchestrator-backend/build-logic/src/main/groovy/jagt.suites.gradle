@@ -279,12 +279,11 @@ tasks.register('boardCheck', Exec) {
     commandLine 'sh', '-c', 'npm ci && npm run lint && npm test'
 }
 
-// The scripts of an installed package never run (supply chain); the board keeps no build step.
 tasks.register('boardLint', Exec) {
     description = "Lints the board: Prettier, ESLint, Stylelint, html-validate, the type check and the clone scan."
     group = 'verification'
     workingDir = board
-    commandLine 'sh', '-c', 'npm ci --ignore-scripts && npm run --silent lint'
+    commandLine 'sh', '-c', 'npm ci && npm run --silent lint'
 }
 
 tasks.named('check') { dependsOn 'boardLint' }
@@ -313,7 +312,7 @@ tasks.register('boardAudit', Exec) {
     group = 'verification'
     workingDir = board
     onlyIf { auditScan }
-    commandLine 'sh', '-c', 'npm ci && npm audit --audit-level=high'
+    commandLine 'sh', '-c', 'npm ci && npm audit'
 }
 
 tasks.register('vulnerabilityScan', Exec) {
