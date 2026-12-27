@@ -25,7 +25,9 @@ The reducer SHALL apply it as it stands and journal it; it takes no edge and nee
 
 ### Requirement: A data file is written by one of two holders
 A usecase class SHALL write a data file by `AtomicFiles` (a whole file or an append) or `RollingFile` (a rolling record).
+A record jagt keeps goes through `KeptRecords`, which answers a `Writing` the caller acts on (`record-writes-typed`).
 It SHALL write a worktree file by `FileIo`.
+Governs: `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/log/KeptRecords.java`
 #### Scenario: A usecase class writes a file directly
 - **WHEN** a usecase class calls `Files.write`, `writeString`, `newBufferedWriter` or `newOutputStream` outside the holders
 - **THEN** `data-file-writers` fails naming the line

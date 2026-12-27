@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -25,7 +25,6 @@ import tools.jackson.databind.ObjectMapper;
  * back for want of room has begun nothing: it waits, and its record ends with the start.
  */
 @Service
-@Slf4j
 public class PendingStarts {
 
   private static final Pattern PLAIN_KEY = Pattern.compile("[\\w.-]+");
@@ -52,7 +51,7 @@ public class PendingStarts {
     kept.removeIf(entry -> entry.key().equals(key));
     kept.add(new PendingStart(key, request, clock.millis(), placement, null, null));
     running.add(key);
-    file.write(kept);
+    written(file.write(kept));
   }
 
   /**
@@ -70,41 +69,40 @@ public class PendingStarts {
             .orElse(clock.millis());
     kept.removeIf(entry -> entry.key().equals(key));
     kept.add(new PendingStart(key, request, since, placement, reason, null));
-    file.write(kept);
+    written(file.write(kept));
   }
 
-  /** Keeps a held start that ran late and came to nothing, as an interrupted one naming why. */
-  public synchronized void failed(PendingStart start, String cause) {
-    changeUnlessUnread(
-        start.key(),
-        kept -> {
-          kept.removeIf(entry -> entry.key().equals(start.key()));
-          kept.add(start.failed(cause));
-          return true;
-        });
+  /**
+   * Keeps a held start that ran late and came to nothing, as an interrupted one naming why. Answers
+   * what the record says of it.
+   */
+  public synchronized Writing failed(PendingStart start, String cause) {
+    return changeUnlessUnread(kept -> {
+      kept.removeIf(entry -> entry.key().equals(start.key()));
+      kept.add(start.failed(cause));
+      return true;
+    });
   }
 
-  public synchronized void end(String key) {
+  public synchronized Writing end(String key) {
     running.remove(key);
-    changeUnlessUnread(key, kept -> kept.removeIf(entry -> entry.key().equals(key)));
+    return changeUnlessUnread(kept -> kept.removeIf(entry -> entry.key().equals(key)));
   }
 
-  private void changeUnlessUnread(String key, Predicate<List<PendingStart>> change) {
+  private static void written(Writing writing) {
+    if (writing instanceof Writing.Unwritten unwritten) {
+      throw new IllegalStateException("Cannot write the pending starts: " + unwritten.cause());
+    }
+  }
+
+  private Writing changeUnlessUnread(Predicate<List<PendingStart>> change) {
     List<PendingStart> kept;
     try {
       kept = new ArrayList<>(file.readToWrite());
     } catch (IllegalStateException unread) {
-      log.atWarn()
-          .setMessage("pending starts not written")
-          .addKeyValue("key", key)
-          .addKeyValue("cause", Causes.of(unread))
-          .addKeyValue("effect", "the file stays as it is")
-          .log();
-      return;
+      return new Writing.Unwritten(Causes.of(unread));
     }
-    if (change.test(kept)) {
-      file.write(kept);
-    }
+    return change.test(kept) ? file.write(kept) : new Writing.Written();
   }
 
   public synchronized List<PendingStart> interrupted() {

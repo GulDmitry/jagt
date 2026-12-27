@@ -51,7 +51,9 @@ class MasterBrakeTest {
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
     context = new AnnotationConfigApplicationContext();
-    context.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+    context.registerBean(
+        MasterBrake.class,
+        () -> new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())));
     context.refresh();
     reverted1 =
         TaskStateBuilder.of("proj", "/wt1", TaskStatus.REVERTED)
@@ -230,7 +232,9 @@ class MasterBrakeTest {
     @Test
     void keepsTheCountAcrossRestart() {
       try (var first = new AnnotationConfigApplicationContext()) {
-        first.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+        first.registerBean(
+            MasterBrake.class,
+            () -> new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())));
         first.refresh();
         first.publishEvent(
             new StateWritten(
@@ -239,7 +243,9 @@ class MasterBrakeTest {
                     "ABC-1", reverted1,
                     "ABC-2", reverted2)));
         try (var restarted = new AnnotationConfigApplicationContext()) {
-          restarted.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+          restarted.registerBean(
+              MasterBrake.class,
+              () -> new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())));
           restarted.refresh();
 
           restarted.publishEvent(new StateWritten(Map.of(), Map.of("ABC-3", reverted3)));
@@ -351,7 +357,9 @@ class MasterBrakeTest {
       before.putTask("ABC-1", reverted1);
       before.putTask("ABC-2", reverted2);
       try (var started = new AnnotationConfigApplicationContext()) {
-        started.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+        started.registerBean(
+            MasterBrake.class,
+            () -> new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())));
         started.refresh();
         StateService after =
             new StateService(new JsonMapper(), paths.layout(), REDUCER, started::publishEvent);
@@ -368,7 +376,8 @@ class MasterBrakeTest {
     @Test
     void givesActBackWhenTheHumanRestoresIt() throws Exception {
       Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
-      MasterBrake brake = new MasterBrake(paths.markerPaths());
+      MasterBrake brake =
+          new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths()));
 
       boolean restored = brake.restore();
 
@@ -452,7 +461,8 @@ class MasterBrakeTest {
 
     @Test
     void saysActWasNotStoppedWhereThereWasNothingToRestore() {
-      MasterBrake brake = new MasterBrake(paths.markerPaths());
+      MasterBrake brake =
+          new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths()));
 
       boolean restored = brake.restore();
 

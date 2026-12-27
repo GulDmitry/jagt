@@ -22,6 +22,8 @@ Accepted 2026-12-26, sixth slice of register row P16, after 0377.
 - **`settle`, `reconcile` and `clearSeal` answer a `Writing`**: `Gone("task <id>")` where `StateService.reduce` finds the task left the state.
   `MasterReviewJob` combines it with the act's outcome through `JobOutcome.settled`.
 - A file that could not be read still says nothing: the seal stands, `Written`.
+- **A kept-record write goes through `KeptRecords` and answers a `Writing`; the caller acts on `Unwritten`** (a held start is faulted, a discard says
+  `not discarded`). Row `record-writes-typed` counts every other `AtomicFiles` write; its floor only falls.
 
 ## Rejected
 

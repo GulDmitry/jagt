@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
 import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +27,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TaskLauncher {
 
   private static final int ONE_PROJECT = 1;
@@ -89,7 +92,14 @@ public class TaskLauncher {
     try {
       return start.get();
     } finally {
-      pending.end(key);
+      if (pending.end(key) instanceof Writing.Unwritten unwritten) {
+        log.atWarn()
+            .setMessage("pending start not ended")
+            .addKeyValue("key", key)
+            .addKeyValue("cause", unwritten.cause())
+            .addKeyValue("effect", "the board's head keeps it for resume or discard")
+            .log();
+      }
     }
   }
 

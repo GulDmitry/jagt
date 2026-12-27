@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestActStrikeRecordBuilder.actStrikeRecord;
 import static dev.jagt.orchestrator.service.TestConfigPathsBuilder.configPaths;
 
 import dev.jagt.orchestrator.service.master.MasterBrake;
@@ -14,6 +15,8 @@ public record TestMasterBrakeBuilder(Path root) {
   }
 
   public MasterBrake build() {
-    return new MasterBrake(configPaths().withRoot(root).build().markerPaths());
+    return new MasterBrake(
+        configPaths().withRoot(root).build().markerPaths(),
+        actStrikeRecord().withRoot(root).build());
   }
 }

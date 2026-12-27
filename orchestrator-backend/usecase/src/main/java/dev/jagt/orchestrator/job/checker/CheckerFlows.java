@@ -4,10 +4,10 @@ import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.job.checker.rows.FlowRows;
 import dev.jagt.orchestrator.port.worktree.FlowRunner;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.FlowResult;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
-import java.io.IOException;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.nio.file.Path;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -43,13 +43,11 @@ public class CheckerFlows {
   }
 
   private void write(Path file, AcceptanceVerdict verdict) {
-    try {
-      AtomicFiles.write(file, verdict.report(role.id()));
-    } catch (IOException unwritten) {
+    if (KeptRecords.write(file, verdict.report(role.id())) instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("acceptance report not written")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritten.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
     }
   }

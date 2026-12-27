@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.job.session.held.TestPendingStartBuilder.pen
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,6 +11,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -48,9 +48,8 @@ class HeldStartsFaultTest {
   void runsTheNextStartWhereTheOldestCannotBeKeptAsInterrupted() {
     when(world.launcher().resumeStart("ABC-42"))
         .thenThrow(new IllegalArgumentException("unknown project"));
-    doThrow(new UncheckedIOException("read-only", new IOException("read-only")))
-        .when(world.starts())
-        .failed(world.oldest(), "unknown project");
+    when(world.starts().failed(world.oldest(), "unknown project"))
+        .thenReturn(new Writing.Unwritten("read-only"));
 
     world.held().run();
 
@@ -61,9 +60,8 @@ class HeldStartsFaultTest {
   void runsTheNextStartWhereTheOldestRefusedAndCannotBeKept() {
     when(world.launcher().resumeStart("ABC-42"))
         .thenReturn(Launched.refused("error: unknown project"));
-    doThrow(new IllegalStateException("record unreadable"))
-        .when(world.starts())
-        .failed(world.oldest(), "error: unknown project");
+    when(world.starts().failed(world.oldest(), "error: unknown project"))
+        .thenReturn(new Writing.Unwritten("record unreadable"));
 
     world.held().run();
 

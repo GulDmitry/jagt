@@ -13,7 +13,7 @@ public final class SilentCatchFitness implements Fitness {
 
   private static final Pattern CATCH = Pattern.compile("\\bcatch \\(");
   private static final Pattern REPORTS =
-      Pattern.compile("\\blog\\.|\\bthrow\\b|\\bJobOutcome\\.faulted\\(");
+      Pattern.compile("\\blog\\.|\\bthrow\\b|\\bJobOutcome\\.faulted\\(|\\bWriting\\.Unwritten\\(");
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {

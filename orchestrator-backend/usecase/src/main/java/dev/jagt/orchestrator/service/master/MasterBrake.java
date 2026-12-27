@@ -3,9 +3,9 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
-import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
@@ -35,6 +35,7 @@ public class MasterBrake {
   static final int STRIKES = 3;
 
   private final MarkerPaths markers;
+  private final ActStrikeRecord strikeRecord;
   private final Map<String, Seen> seen = new HashMap<>();
   private final Set<String> strikes = new LinkedHashSet<>();
   private boolean begun;
@@ -45,7 +46,7 @@ public class MasterBrake {
     if (!begun) {
       begun = true;
       written.previous().forEach((id, task) -> seen.put(id, Seen.of(task)));
-      strikes.addAll(kept());
+      strikes.addAll(strikeRecord.kept());
     }
     Map<String, TaskState> tasks = written.tasks();
     List<Ending> endings = new ArrayList<>();
@@ -133,57 +134,28 @@ public class MasterBrake {
   }
 
   private void stop() {
-    try {
-      AtomicFiles.write(markers.actStopped(), String.join("\n", strikes) + "\n");
+    Writing stopped = KeptRecords.write(markers.actStopped(), String.join("\n", strikes) + "\n");
+    if (stopped instanceof Writing.Unwritten unwritten) {
+      log.atError()
+          .setMessage("master act not stopped")
+          .addKeyValue("file", markers.actStopped())
+          .addKeyValue("cause", unwritten.cause())
+          .addKeyValue("effect", "act keeps pressing")
+          .log();
+    } else {
       log.atWarn()
           .setMessage("master act stopped")
           .addKeyValue("tasks", List.copyOf(strikes))
           .addKeyValue("cause", STRIKES + " tasks in a row the Master moved ended badly")
           .addKeyValue("effect", "the Master judges until the human runs `act`")
           .log();
-    } catch (IOException e) {
-      log.atError()
-          .setMessage("master act not stopped")
-          .addKeyValue("file", markers.actStopped())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "act keeps pressing")
-          .log();
     }
     strikes.clear();
     keep();
   }
 
-  private List<String> kept() {
-    try {
-      return Files.isRegularFile(markers.actStrikes())
-          ? ReadBounds.recordLines(markers.actStrikes())
-          : List.of();
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("master strikes unread")
-          .addKeyValue("file", markers.actStrikes())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "the count starts again")
-          .log();
-      return List.of();
-    }
-  }
-
   private void keep() {
-    try {
-      if (strikes.isEmpty()) {
-        Files.deleteIfExists(markers.actStrikes());
-      } else {
-        AtomicFiles.write(markers.actStrikes(), String.join("\n", strikes) + "\n");
-      }
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("master strikes not kept")
-          .addKeyValue("file", markers.actStrikes())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "a restart forgets the count")
-          .log();
-    }
+    strikeRecord.keep(strikes);
   }
 
   private record Seen(long step, long silence) {

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.observe.Writing;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -101,17 +101,14 @@ final class JagtJson {
     if (dropped.isPresent()) {
       return dropped.get();
     }
-    try {
-      Files.createDirectories(file.getParent());
-      AtomicFiles.write(file, bytes);
-      return new Writing.Written();
-    } catch (IOException unwritable) {
+    Writing written = KeptRecords.write(file, bytes);
+    if (written instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("record unwritten")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
-      return new Writing.Unwritten(unwritable.toString());
     }
+    return written;
   }
 }
