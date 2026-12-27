@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.presence.WindowFound;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -79,7 +80,9 @@ public class AgentWindows {
   }
 
   boolean running(String session, String taskId) {
-    return windowScreen.taskWindowState(session, taskId) == WindowScreen.WindowState.AGENT_RUNNING;
+    return WindowFound.of(windowScreen.taskWindowState(session, taskId))
+        .filter(WindowScreen.WindowState.AGENT_RUNNING::equals)
+        .isPresent();
   }
 
   /**

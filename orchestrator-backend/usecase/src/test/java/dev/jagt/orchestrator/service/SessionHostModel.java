@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -34,17 +35,14 @@ public record SessionHostModel(
     AgentTranscript transcript = mock(AgentTranscript.class);
     doReturn(new Reading.Gone<>()).when(transcript).humanExchangeOpen(any(), any());
     when(roles.transcript()).thenReturn(transcript);
+    WindowScreen screen = mock(WindowScreen.class);
+    when(screen.taskWindowState(anyString(), anyString())).thenReturn(new Reading.Gone<>());
     return new SessionHostModel(
-        tasks,
-        mock(WindowScreen.class),
-        mock(WindowInput.class),
-        runtime,
-        roles,
-        mock(WorktreeDiffs.class));
+        tasks, screen, mock(WindowInput.class), runtime, roles, mock(WorktreeDiffs.class));
   }
 
   public void agentRunning(String session, String taskId) {
     when(screen.taskWindowState(session, taskId))
-        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
   }
 }

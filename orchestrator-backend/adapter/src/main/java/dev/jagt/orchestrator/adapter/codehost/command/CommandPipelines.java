@@ -86,7 +86,7 @@ final class CommandPipelines implements PipelineDriver {
   @Override
   public Answer<CommitPipeline> onBranchSince(
       HostSettings host, String remoteUrl, String branch, String sha) {
-    return Answer.failed(
-        TokenUsage.NONE, host.key("pipelineCommand") + " reads one commit, not a branch");
+    // The command prints one commit's state: no branch is read, which is no failure.
+    return Answer.unavailable();
   }
 }

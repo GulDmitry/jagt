@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -190,8 +189,7 @@ class RelayDeliveryTest {
     @Test
     void reEntersTheSessionOfTaskWhoseWindowIsGoneRatherThanDroppingTheRelay() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
 
       assertThat(relay.writeTaskContext("ABC-1", "new instructions")).contains("re-entered");
       verify(host.tasks()).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
@@ -241,8 +239,7 @@ class RelayDeliveryTest {
     void startsFreshSessionWhenTheSessionIsGone() {
       state.putTask(
           "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
 
       assertThat(relay.relayFresh("ABC-1", "Review round for http://mr/1."))
           .contains("fresh session was started");

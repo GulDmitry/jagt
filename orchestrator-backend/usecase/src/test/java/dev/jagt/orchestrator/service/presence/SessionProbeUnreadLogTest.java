@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -33,9 +34,15 @@ class SessionProbeUnreadLogTest {
           .build()
           .withWork(w -> w.withSession(Session.defaults().withWorkStartedAt(8_000_000L)));
 
+  @BeforeEach
+  void nothingIsPrinted() {
+    when(sessions.printedAt(anyString())).thenReturn(new Reading.Gone<>());
+  }
+
   @Test
   void warnsOnceWhereTheProcessTreeCannotBeRead() {
-    when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(sessions.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     when(sessions.agentCommand(anyString(), anyLong()))
         .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
@@ -53,7 +60,8 @@ class SessionProbeUnreadLogTest {
 
   @Test
   void logsNothingWhereTheAgentRunsNoCommand() {
-    when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(sessions.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     when(sessions.agentCommand(anyString(), anyLong())).thenReturn(new Reading.Gone<>());
 
     try (FakeLogCapture log = new FakeLogCapture(SessionProbe.class)) {
@@ -65,7 +73,8 @@ class SessionProbeUnreadLogTest {
 
   @Test
   void warnsOnceWhereTheExitOfTheAgentCannotBeCaptured() {
-    when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+    when(sessions.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
     when(sessions.exitTail(anyString()))
         .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
@@ -81,7 +90,8 @@ class SessionProbeUnreadLogTest {
   @ParameterizedTest
   @ValueSource(strings = {"", "  \n"})
   void logsNothingWhereTheAgentPrintedNothingOnItsWayOut(String printed) {
-    when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+    when(sessions.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
     when(sessions.exitTail(anyString())).thenReturn(new Reading.Read<>(printed));
 
     try (FakeLogCapture log = new FakeLogCapture(SessionProbe.class)) {
@@ -92,7 +102,7 @@ class SessionProbeUnreadLogTest {
 
   @Test
   void logsNothingWhereTheWindowHoldsNoTailToRead() {
-    when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.MISSING);
+    when(sessions.windowState(anyString())).thenReturn(new Reading.Gone<>());
     when(sessions.exitTail(anyString())).thenReturn(new Reading.Gone<>());
 
     try (FakeLogCapture log = new FakeLogCapture(SessionProbe.class)) {

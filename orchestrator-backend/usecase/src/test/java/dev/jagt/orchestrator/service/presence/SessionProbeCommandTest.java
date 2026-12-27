@@ -32,7 +32,9 @@ class SessionProbeCommandTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
+    when(running.printedAt(anyString())).thenReturn(new Reading.Gone<>());
   }
 
   @Test

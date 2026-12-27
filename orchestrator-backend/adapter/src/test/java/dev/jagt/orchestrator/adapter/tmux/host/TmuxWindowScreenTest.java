@@ -29,7 +29,7 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(expected);
+    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(new Reading.Read<>(expected));
   }
 
   @Test
@@ -40,8 +40,8 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
-    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isZero();
+    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
+    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -53,7 +53,8 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(1_700_000_500_000L);
+    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1"))
+        .isEqualTo(new Reading.Read<>(1_700_000_500_000L));
   }
 
   @Test

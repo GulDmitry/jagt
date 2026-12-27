@@ -47,9 +47,13 @@ final class HerdrWorldModel {
   private final HerdrWindowInput input;
   private final HerdrWindowScreen screen;
 
-  void opensGroupedTab(String task, String project) {
+  void opensTaskWindow(String task) {
     taskWindows.openTaskWindow(
         "jagt", "agents", task, null, java.nio.file.Path.of("/tmp"), LaunchMode.WORK, Rung.none());
+  }
+
+  void opensGroupedTab(String task, String project) {
+    opensTaskWindow(task);
     taskWindows.groupTaskWindow("jagt", task, project);
   }
 

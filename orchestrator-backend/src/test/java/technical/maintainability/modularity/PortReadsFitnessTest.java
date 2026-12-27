@@ -21,7 +21,7 @@ class PortReadsFitnessTest {
 
   @Test
   @Tag("scenario:principles/a-port-read-answers-untyped")
-  void countsEveryPortReadAnsweringAnOptionalOrBooleanOrCollection() {
+  void countsEveryPortReadAnsweringAnOptionalOrBooleanOrNumberOrEnumOrCollection() {
     var ports = new ClassFileImporter().importClasses(Guessing.class);
 
     assertThat(PortReadsFitness.failures(ports))
@@ -30,7 +30,11 @@ class PortReadsFitnessTest {
             "technical.maintainability.modularity.FlawedPorts$Guessing.stamp()",
             "technical.maintainability.modularity.FlawedPorts$Guessing.open()",
             "technical.maintainability.modularity.FlawedPorts$Guessing.names()",
-            "technical.maintainability.modularity.FlawedPorts$Guessing.heads()");
+            "technical.maintainability.modularity.FlawedPorts$Guessing.heads()",
+            "technical.maintainability.modularity.FlawedPorts$Guessing.count()",
+            "technical.maintainability.modularity.FlawedPorts$Guessing.printedAt()",
+            "technical.maintainability.modularity.FlawedPorts$Guessing.ratio()",
+            "technical.maintainability.modularity.FlawedPorts$Guessing.phase()");
   }
 
   @Test

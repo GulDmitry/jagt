@@ -17,12 +17,13 @@ public final class WindowReads {
     try {
       return window.get().<Reading<T>>map(Reading.Read::new).orElseGet(Reading.Gone::new);
     } catch (IllegalStateException failed) {
+      String cause = Causes.of(failed);
       log.atWarn()
           .setMessage("window read failed")
           .addKeyValue("method", method)
-          .addKeyValue("cause", Causes.of(failed))
+          .addKeyValue("cause", cause)
           .log();
-      return new Reading.Unreadable<>(Observation.Cause.FAILED);
+      return new Reading.Unreadable<>(Observation.Cause.FAILED, cause);
     }
   }
 }

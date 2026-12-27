@@ -25,6 +25,9 @@ public final class PortReadsFitness implements Fitness {
   private static final Set<String> UNTYPED_ANSWERS =
       Set.of(
           boolean.class.getName(),
+          int.class.getName(),
+          long.class.getName(),
+          double.class.getName(),
           Optional.class.getName(),
           OptionalInt.class.getName(),
           OptionalLong.class.getName(),
@@ -71,6 +74,7 @@ public final class PortReadsFitness implements Fitness {
 
   private static final Set<String> NOT_A_READ =
       Set.of(
+          "AgentProvisioning.admit",
           "AgentTranscript.cacheExpires",
           "AgentTranscript.pastCacheLifetime",
           "AgentTranscript.readsWhatTheHumanTyped",
@@ -106,6 +110,7 @@ public final class PortReadsFitness implements Fitness {
   private static boolean answersUntyped(JavaMethod method) {
     JavaClass answer = method.getRawReturnType();
     return UNTYPED_ANSWERS.contains(answer.getName())
+        || answer.isEnum()
         || UNTYPED_CARRIERS.contains(answer.getName())
         || CONTAINERS.stream().anyMatch(answer::isAssignableTo);
   }

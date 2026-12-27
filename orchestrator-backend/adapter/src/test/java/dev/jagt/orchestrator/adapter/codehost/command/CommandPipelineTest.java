@@ -70,13 +70,12 @@ class CommandPipelineTest {
     }
 
     @Test
-    void branchIsNotReadByCommandThatReadsOneCommit() {
+    void branchIsNoFactsAndNoFailureForCommandThatReadsOneCommit() {
       Answer<CommitPipeline> answer =
           command.pipelines().onBranchSince(host, "git@anywhere:shop/web.git", "dev", "0123abc");
 
       assertThat(answer.facts()).isEmpty();
-      assertThat(answer.failure())
-          .isEqualTo("orchestrator.projects.shop.pipelineCommand reads one commit, not a branch");
+      assertThat(answer.failure()).isEmpty();
     }
 
     @Test

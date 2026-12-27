@@ -100,9 +100,9 @@ public class HerdrReads implements ReadScope {
 
   /**
    * Epoch millis jagt last saw the window's screen change; herdr reports none, so a screen met for
-   * the first time counts from then. 0 once the pane is gone.
+   * the first time counts from then. Empty once the pane is gone.
    */
-  public long activityMillis(String session, Window window) {
+  public Optional<Long> activityMillis(String session, Window window) {
     Optional<String> read =
         api.ifPaneThere(() ->
             api.call(session, "pane.read", Map.of("pane_id", window.paneId(), "source", "visible"))
@@ -111,14 +111,17 @@ public class HerdrReads implements ReadScope {
                 .asString(""));
     if (read.isEmpty()) {
       forget(session, window.name(), window.paneId());
-      return 0;
+      return Optional.empty();
     }
     String screen = read.get();
-    return seen.compute(
-            session + "/" + window.name(),
-            (_, old) ->
-                old != null && old.screen().equals(screen) ? old : new Seen(screen, clock.millis()))
-        .sinceMillis();
+    return Optional.of(
+        seen.compute(
+                session + "/" + window.name(),
+                (_, old) ->
+                    old != null && old.screen().equals(screen)
+                        ? old
+                        : new Seen(screen, clock.millis()))
+            .sinceMillis());
   }
 
   public record Window(String tabId, String paneId, String name, boolean focused) {}

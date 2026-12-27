@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ class HerdrWindowScreenTickTest {
         .withTab("ABC-1", true)
         .withTab("ABC-2", true)
         .withTab("ABC-3", true);
-    List<WindowState> states = new ArrayList<>();
+    List<Reading<WindowState>> states = new ArrayList<>();
 
     world
         .getReads()
@@ -35,7 +36,7 @@ class HerdrWindowScreenTickTest {
           states.add(world.getScreen().taskWindowState("jagt", "ABC-3"));
         });
 
-    assertThat(states).containsOnly(WindowState.AGENT_RUNNING);
+    assertThat(states).containsOnly(new Reading.Read<>(WindowState.AGENT_RUNNING));
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.list".equals(r.method())))
         .hasSize(1);
   }
@@ -59,7 +60,7 @@ class HerdrWindowScreenTickTest {
   @Test
   void listsAgainOnceWindowsAreClosedWithinTheTick() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
-    List<WindowState> states = new ArrayList<>();
+    List<Reading<WindowState>> states = new ArrayList<>();
 
     world
         .getReads()
@@ -69,12 +70,13 @@ class HerdrWindowScreenTickTest {
           states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
         });
 
-    assertThat(states).containsExactly(WindowState.AGENT_RUNNING, WindowState.MISSING);
+    assertThat(states)
+        .containsExactly(new Reading.Read<>(WindowState.AGENT_RUNNING), new Reading.Gone<>());
   }
 
   @Test
   void listsAgainOnceWindowsAreOpenedWithinTheTick() {
-    List<WindowState> states = new ArrayList<>();
+    List<Reading<WindowState>> states = new ArrayList<>();
 
     world
         .getReads()
@@ -87,7 +89,8 @@ class HerdrWindowScreenTickTest {
           states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
         });
 
-    assertThat(states).containsExactly(WindowState.MISSING, WindowState.AGENT_RUNNING);
+    assertThat(states)
+        .containsExactly(new Reading.Gone<>(), new Reading.Read<>(WindowState.AGENT_RUNNING));
   }
 
   @Test

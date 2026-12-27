@@ -134,6 +134,9 @@ class HerdrWindowStreamTest {
     herdr.refusing("workspace.list", "internal_error");
 
     assertThat(stream.open("jagt", "ABC-1", 80, 24, new FakeSink()))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr windows of jagt unreadable: internal_error: workspace.list refused"));
   }
 }

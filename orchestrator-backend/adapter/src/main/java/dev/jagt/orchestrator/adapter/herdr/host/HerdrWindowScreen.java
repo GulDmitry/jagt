@@ -22,13 +22,16 @@ public class HerdrWindowScreen implements WindowScreen {
   private final HerdrApi api;
 
   @Override
-  public WindowState taskWindowState(String session, String taskId) {
+  public Reading<WindowState> taskWindowState(String session, String taskId) {
+    return WindowReads.of("taskWindowState", () -> state(session, taskId));
+  }
+
+  private Optional<WindowState> state(String session, String taskId) {
     synchronized (sessions.lock()) {
       return sessions
           .find(session, taskId)
           .flatMap(window -> panes.running(session, window))
-          .map(running -> running ? WindowState.AGENT_RUNNING : WindowState.DEAD_SHELL)
-          .orElse(WindowState.MISSING);
+          .map(running -> running ? WindowState.AGENT_RUNNING : WindowState.DEAD_SHELL);
     }
   }
 
@@ -76,12 +79,16 @@ public class HerdrWindowScreen implements WindowScreen {
   }
 
   @Override
-  public long lastWindowActivityMillis(String session, String taskId) {
+  public Reading<Long> lastWindowActivityMillis(String session, String taskId) {
+    return WindowReads.of("lastWindowActivityMillis", () -> activity(session, taskId));
+  }
+
+  private Optional<Long> activity(String session, String taskId) {
     synchronized (sessions.lock()) {
       Optional<HerdrReads.Window> window = sessions.find(session, taskId);
       if (window.isEmpty()) {
         sessions.reads().forget(session, taskId, "");
-        return 0L;
+        return Optional.empty();
       }
       return sessions.reads().activityMillis(session, window.get());
     }

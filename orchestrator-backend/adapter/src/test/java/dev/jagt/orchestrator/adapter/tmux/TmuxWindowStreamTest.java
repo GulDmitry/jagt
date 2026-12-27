@@ -59,7 +59,8 @@ class TmuxWindowStreamTest {
 
     var view = stream.open("jagt", "ABC-1", 120, 40, new FakeSink());
 
-    assertThat(view).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+    assertThat(view)
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED, "tmux refused: no window"));
     assertThat(processes.issuedContaining("resize-window", "@1", "100", "30")).hasSize(1);
   }
 }

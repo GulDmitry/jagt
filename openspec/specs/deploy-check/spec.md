@@ -84,8 +84,7 @@ conflict ([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-
 - **AND** the pipeline is read on the commit pushed, re-run once if red on the code, and the session is asked once it is green
 #### Scenario: A press before the fix
 - **WHEN** a `deploy` is pressed on ABC-42 while nothing is staged in its fix worktree
-- **THEN** it is refused, saying the deploy waits on the session's fix in that worktree
-- **AND** the worktree and the status stay
+- **THEN** it is refused, saying the deploy waits on the session's fix in that worktree; the worktree and the status stay
 
 #### Scenario: The deploy worktree cannot be opened
 - **WHEN** the pipeline is red on the code after its re-run and the worktree path holds a checkout jagt did not cut
@@ -123,9 +122,11 @@ chosen by `agent.cli` selects none. `replay` reads every commit green and re-run
 - **AND** what it prints, one of `success`, `failed`, `running`, `none`, `unknown`, is the pipeline
 - **AND** anything else leaves the deploy open as unread, naming `pipelineCommand`
 
+#### Scenario: A command reads one commit
+- **WHEN** `pipelineCommand` prints `failed` **THEN** no branch is read: no WARN, no lost reach, the verdict stays red
+
 #### Scenario: No code host
-- **WHEN** `codeHost` is `none`
-- **THEN** no pipeline is read and the deploy stands as for a repository with no code-host address
+- **WHEN** `codeHost` is `none` **THEN** no pipeline is read and the deploy stands as for a repository with no code-host address
 
 ### Requirement: A driver tells its host's words in jagt's five
 Each driver SHALL tell what its host says of a pipeline in five words: `success`, `failed`, `running`, `none`, `unknown`. It SHALL tell each failed
@@ -187,8 +188,7 @@ revert conflict SHALL never. `DeployHoldings` alone reads them, `DeployVerdict.o
 With it on, acceptance checks the deploy ([acceptance](../acceptance/spec.md)) and `DeployCheckJob` MUST ask the session nothing.
 
 #### Scenario: Acceptance checks the deploy
-- **WHEN** a deploy lands with `orchestrator.roles.acceptance.enabled` on
-- **THEN** `deploy` is never sent to the session and acceptance's check runs
+- **WHEN** a deploy lands with `orchestrator.roles.acceptance.enabled` on **THEN** `deploy` is never sent to the session; its check runs
 
 ### Requirement: A deploy holds its session until it is decided
 Until each landed tip read green and while a checker reads it, a session's report moving the task off `DEPLOYED` SHALL be refused.

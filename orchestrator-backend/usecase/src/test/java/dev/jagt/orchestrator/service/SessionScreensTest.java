@@ -109,9 +109,10 @@ class SessionScreensTest {
   void answersTheWindowStateOfTheTasksOwnSession() {
     state.putTask("ABC-1", inProgress);
     when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
 
-    assertThat(screens.windowState("ABC-1")).isEqualTo(WindowScreen.WindowState.DEAD_SHELL);
+    assertThat(screens.windowState("ABC-1"))
+        .isEqualTo(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
   }
 
   @Test

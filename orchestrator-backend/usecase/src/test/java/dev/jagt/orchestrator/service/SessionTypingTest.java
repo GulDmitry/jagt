@@ -90,7 +90,7 @@ class SessionTypingTest {
       state.putTask(
           "ABC-1", TaskStateBuilder.of("demo", root.toString(), TaskStatus.REVIEW_PENDING).build());
       when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+          .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
       when(host.runtime().displayName()).thenReturn("Claude");
 
       assertThatThrownBy(() -> typing.say("ABC-1", "no, answer 2 differently"))
@@ -159,8 +159,7 @@ class SessionTypingTest {
     @Test
     void refusesLineWhereNoSessionIsRunningForTheTask() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
 
       assertThatThrownBy(() -> typing.say("ABC-1", "use the cache"))
           .isInstanceOf(IllegalStateException.class)

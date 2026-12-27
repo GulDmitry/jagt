@@ -24,13 +24,15 @@ public class TmuxWindowScreen implements WindowScreen {
   private final TmuxSessions sessions;
 
   @Override
-  public WindowState taskWindowState(String session, String taskId) {
+  public Reading<WindowState> taskWindowState(String session, String taskId) {
+    return WindowReads.of("taskWindowState", () -> state(session, taskId));
+  }
+
+  private Optional<WindowState> state(String session, String taskId) {
     synchronized (sessions.lock()) {
-      var window = sessions.findWindow(session, taskId);
-      if (window.isEmpty()) {
-        return WindowState.MISSING;
-      }
-      return agentRunning(window.get()) ? WindowState.AGENT_RUNNING : WindowState.DEAD_SHELL;
+      return sessions
+          .findWindow(session, taskId)
+          .map(window -> agentRunning(window) ? WindowState.AGENT_RUNNING : WindowState.DEAD_SHELL);
     }
   }
 
@@ -81,13 +83,16 @@ public class TmuxWindowScreen implements WindowScreen {
   }
 
   @Override
-  public long lastWindowActivityMillis(String session, String taskId) {
-    synchronized (sessions.lock()) {
-      return sessions
-          .findWindow(session, taskId)
-          .map(window -> window.activitySeconds() * 1000L)
-          .orElse(0L);
-    }
+  public Reading<Long> lastWindowActivityMillis(String session, String taskId) {
+    return WindowReads.of(
+        "lastWindowActivityMillis",
+        () -> {
+          synchronized (sessions.lock()) {
+            return sessions
+                .findWindow(session, taskId)
+                .map(window -> window.activitySeconds() * 1000L);
+          }
+        });
   }
 
   @Override

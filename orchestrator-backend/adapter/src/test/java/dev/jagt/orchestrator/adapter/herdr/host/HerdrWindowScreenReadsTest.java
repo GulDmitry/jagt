@@ -89,6 +89,9 @@ class HerdrWindowScreenReadsTest {
     world.getHerdr().refusing("pane.read", "internal_error");
 
     assertThat(world.getScreen().screenOf("jagt", "ABC-1"))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr pane unreadable: internal_error: pane.read refused"));
   }
 }

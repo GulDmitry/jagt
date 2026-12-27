@@ -33,7 +33,8 @@ class SessionProbeTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
   }
 
   @Nested
@@ -79,9 +80,7 @@ class SessionProbeTest {
     void takesTerminalOutputIntoTheReadOnceEverythingCheaperReadsStale() {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
+      when(running.printedAt(anyString())).thenReturn(new Reading.Read<>(9_990_000L));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_700_000L))
@@ -89,7 +88,7 @@ class SessionProbeTest {
 
       SessionSign.Read read =
           sessionProbe()
-              .build(config, sessions, mock(DowntimeRecord.class))
+              .build(config, running, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -102,9 +101,7 @@ class SessionProbeTest {
     void leavesTheTimeJagtWasDownOutOfTheSessionsSilence() {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(sessions.printedAt(anyString())).thenReturn(8_400_000L);
+      when(running.printedAt(anyString())).thenReturn(new Reading.Read<>(8_400_000L));
       DowntimeRecord downtimes = mock(DowntimeRecord.class);
       when(downtimes.overlap(1_000_000L, 8_500_000L)).thenReturn(7_300_000L);
       TaskState task =
@@ -113,7 +110,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          sessionProbe().build(config, sessions, downtimes).read("ABC-1", task, 300_000, 8_500_000);
+          sessionProbe().build(config, running, downtimes).read("ABC-1", task, 300_000, 8_500_000);
 
       assertThat(read)
           .isEqualTo(

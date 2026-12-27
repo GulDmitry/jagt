@@ -13,6 +13,20 @@ class ReadingTest {
   }
 
   @Test
+  void wordsCarryTheSentenceTheUnreadableSourceGave() {
+    assertThat(new Reading.Unreadable<String>(Observation.Cause.FAILED, "server timed out").words())
+        .isEqualTo("unreadable, failed: server timed out");
+  }
+
+  @Test
+  void nextReadKeepsTheSentenceOfAnUnreadableRead() {
+    assertThat(
+            new Reading.Unreadable<String>(Observation.Cause.FAILED, "server timed out")
+                .then(_ -> new Reading.Read<>(1)))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED, "server timed out"));
+  }
+
+  @Test
   void wordsNameTheSeamWhoseCredentialWasRefused() {
     assertThat(new Reading.Refused<String>("glab").words())
         .isEqualTo("glab refused the credential");
