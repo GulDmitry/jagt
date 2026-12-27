@@ -100,6 +100,9 @@ final class TaskOffers {
 
   private static final DataId<Fact> PLAN_HELD = new DataId<>("plan held", Fact.class);
 
+  private static final DataId<Fact> VERIFICATION_OWED =
+      new DataId<>("verification owed", Fact.class);
+
   private static final List<Press> PRESSES =
       List.of(
           new Press(
@@ -138,7 +141,17 @@ final class TaskOffers {
                   !facts.human() && facts.facts().hold().stopped()
                       ? Optional.of("jagt stopped it; only a human presses it until `lift`")
                       : Optional.empty(),
-              false));
+              false),
+          new Press(
+              VERIFICATION_OWED,
+              EnumSet.of(TaskAction.SHIP),
+              facts ->
+                  facts.origin() != null && facts.origin().arbiter()
+                      ? Optional.of(
+                          "the verification run has not passed — wait for it before shipping")
+                      : Optional.empty(),
+              false,
+              EnumSet.of(VERIFYING)));
 
   private static final Set<TaskStatus> ANY = EnumSet.allOf(TaskStatus.class);
 
@@ -147,7 +160,7 @@ final class TaskOffers {
   private static final Set<TaskStatus> STARTED =
       difference(ANY, EnumSet.of(NEW, PLAN_PENDING, DONE));
 
-  private static final Set<TaskStatus> WRITTEN = EnumSet.of(IN_PROGRESS, VERIFYING, REVIEW_PENDING);
+  private static final Set<TaskStatus> WRITTEN_VERIFIED = EnumSet.of(IN_PROGRESS, REVIEW_PENDING);
 
   private static final Set<TaskStatus> SHIP_ON_A_REQUEST =
       difference(SHIP_FROM, EnumSet.of(IN_PROGRESS, VERIFYING, REVIEW_PENDING, SHIPPING));
@@ -171,7 +184,18 @@ final class TaskOffers {
 
   private static final List<Offer> OFFERS =
       List.of(
-          offer(TaskAction.SHIP, WRITTEN, no(GIT_CHANGED), no(REQUEST_MERGED), no(NOTHING_TO_SHIP)),
+          offer(
+              TaskAction.SHIP,
+              WRITTEN_VERIFIED,
+              no(GIT_CHANGED),
+              no(REQUEST_MERGED),
+              no(NOTHING_TO_SHIP)),
+          offer(
+              TaskAction.SHIP,
+              EnumSet.of(VERIFYING),
+              no(GIT_CHANGED),
+              no(REQUEST_MERGED),
+              no(NOTHING_TO_SHIP)),
           offer(
               TaskAction.SHIP,
               EnumSet.of(SHIPPING),
@@ -308,15 +332,15 @@ final class TaskOffers {
   private static Offer offer(TaskAction action, Set<TaskStatus> from, Need... needs) {
     List<Need> all = new ArrayList<>(List.of(needs));
     PRESSES.stream()
-        .filter(press -> press.actions().contains(action))
+        .filter(press -> press.actions().contains(action) && press.at().containsAll(from))
         .forEach(press -> all.add(no(press.region())));
     return new Offer(action, from, List.copyOf(all));
   }
 
   /** The first sentence a press declines {@code action} with, in the order the presses are read. */
-  static Optional<Decline> declined(TaskAction action, ChartFacts facts) {
+  static Optional<Decline> declined(TaskStatus status, TaskAction action, ChartFacts facts) {
     return PRESSES.stream()
-        .filter(press -> press.actions().contains(action))
+        .filter(press -> press.actions().contains(action) && press.at().contains(status))
         .flatMap(
             press -> press.why().apply(facts).map(why -> new Decline(why, press.quiet())).stream())
         .findFirst();
@@ -343,7 +367,17 @@ final class TaskOffers {
       DataId<Fact> region,
       Set<TaskAction> actions,
       Function<ChartFacts, Optional<String>> why,
-      boolean quiet) {}
+      boolean quiet,
+      Set<TaskStatus> at) {
+
+    Press(
+        DataId<Fact> region,
+        Set<TaskAction> actions,
+        Function<ChartFacts, Optional<String>> why,
+        boolean quiet) {
+      this(region, actions, why, quiet, EnumSet.allOf(TaskStatus.class));
+    }
+  }
 
   private record Offer(TaskAction action, Set<TaskStatus> from, List<Need> needs) {}
 }
