@@ -1,10 +1,9 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -66,15 +65,14 @@ public class MasterReview {
     if (dropped.isPresent()) {
       return dropped.get();
     }
-    try {
-      AtomicFiles.write(file, markdown);
-    } catch (IOException unwritable) {
+    Writing rendered = KeptRecords.write(file, markdown);
+    if (rendered instanceof Writing.Unwritten unwritten) {
       log.atError()
           .setMessage("master review unwritable")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
-      return new Writing.Unwritten(unwritable.toString());
+      return rendered;
     }
     return seal.store(taskId, task, review);
   }

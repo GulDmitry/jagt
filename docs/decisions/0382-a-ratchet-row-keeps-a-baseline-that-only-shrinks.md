@@ -27,7 +27,7 @@ Accepted 2026-12-27.
 
 | why | rows |
 |-----|------|
-| key is `file:line` | `silent-catches`, `catch-defaults` |
+| key is `file:line` | `silent-catches`, `catch-defaults`, `record-writes-typed` |
 | key holds source text | `default-arms`, `first-of-unordered-map`, `config-file-existence`, `json-mapper-built-inline`, `patterns-outside-readers`, `status-literals-outside-flow`, `sleep-in-main`, `dependency-lines-in-build-gradle`, `design-rule-unmeasured` |
 | key is prose | `unpinned-scenarios`, `master-rules-are-fields`, `role-rules-are-fields`, `session-rules-are-fields` |
 | one key repeats | `gradle-modules`, `thread-starts`, `log-key-outside-vocabulary`, `board-timers`, `css-keyframes` |

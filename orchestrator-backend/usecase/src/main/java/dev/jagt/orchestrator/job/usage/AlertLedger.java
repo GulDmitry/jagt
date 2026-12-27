@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.usage;
 
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringWriter;
@@ -44,15 +45,19 @@ class AlertLedger {
   void keep(Map<String, String> firedIn) {
     Properties write = new Properties();
     write.putAll(firedIn);
+    Writing kept;
     try {
       StringWriter out = new StringWriter();
       write.store(out, null);
-      AtomicFiles.write(file, out.toString());
-    } catch (IOException e) {
+      kept = KeptRecords.write(file, out.toString());
+    } catch (IOException unwritable) {
+      kept = new Writing.Unwritten(unwritable.toString());
+    }
+    if (kept instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("usage alerts not kept")
           .addKeyValue("file", file)
-          .addKeyValue("cause", e.toString())
+          .addKeyValue("cause", unwritten.cause())
           .addKeyValue("effect", "a restart tells them again")
           .log();
     }

@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -144,18 +144,16 @@ public class MasterDecisions {
     if (dropped.isPresent()) {
       return dropped.get();
     }
-    try {
-      AtomicFiles.append(file, decided.strip() + "\n");
-      return new Writing.Written();
-    } catch (IOException unwritable) {
+    Writing written = KeptRecords.append(file, decided.strip() + "\n");
+    if (written instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("master decision unrecorded")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .addKeyValue("effect", "the next round may reopen it")
           .log();
-      return new Writing.Unwritten(unwritable.toString());
     }
+    return written;
   }
 
   /** Blank where nothing is settled yet. */

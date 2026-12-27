@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -108,6 +109,33 @@ class HeldStartsTest {
     JobOutcome outcome = held.run();
 
     assertThat(outcome).isEqualTo(JobOutcome.faulted("unknown project"));
+  }
+
+  @Test
+  @Tag("scenario:shutdown/a-held-start-cannot-be-kept")
+  void countsTheJobAsFailedWhereTheRefusedStartCannotBeKept() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42"))
+        .thenReturn(Launched.refused("error: unknown project shop"));
+    when(starts.failed(oldest, "error: unknown project shop"))
+        .thenReturn(new Writing.Unwritten("disk full"));
+
+    JobOutcome outcome = held.run();
+
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("disk full"));
+  }
+
+  @Test
+  void namesBothCausesWhereTheThrowingStartCannotBeKept() {
+    when(starts.waiting()).thenReturn(List.of(oldest));
+    when(gate.shortage()).thenReturn(Optional.empty());
+    when(launcher.resumeStart("ABC-42")).thenThrow(new IllegalArgumentException("unknown project"));
+    when(starts.failed(oldest, "unknown project")).thenReturn(new Writing.Unwritten("disk full"));
+
+    JobOutcome outcome = held.run();
+
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("unknown project; not kept: disk full"));
   }
 
   @Test

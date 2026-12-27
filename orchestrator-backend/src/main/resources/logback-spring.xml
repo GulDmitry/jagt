@@ -31,6 +31,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.service.master.MasterDecisions"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterReview"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBrake"><appender-ref ref="ROLE_master"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.ActStrikeRecord"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.ChargedReviews"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelReview"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelPlan"><appender-ref ref="ROLE_master"/></logger>
@@ -132,6 +133,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.service.master.MasterDecisions"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterReview"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBrake"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.ActStrikeRecord"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.ChargedReviews"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelPlan"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelReview"><appender-ref ref="MASTER"/></logger>

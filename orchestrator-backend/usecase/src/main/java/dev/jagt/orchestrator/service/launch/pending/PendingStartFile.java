@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service.launch.pending;
 
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.launch.PendingStart;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -52,16 +52,16 @@ final class PendingStartFile {
     }
   }
 
-  void write(List<PendingStart> entries) {
+  Writing write(List<PendingStart> entries) {
     Path file = markers.pendingStarts();
     try {
       if (entries.isEmpty()) {
         Files.deleteIfExists(file);
-      } else {
-        AtomicFiles.write(file, mapper.writeValueAsBytes(entries));
+        return new Writing.Written();
       }
-    } catch (IOException e) {
-      throw new UncheckedIOException("Cannot write " + file, e);
+      return KeptRecords.write(file, mapper.writeValueAsBytes(entries));
+    } catch (IOException | JacksonException unwritable) {
+      return new Writing.Unwritten(unwritable.toString());
     }
   }
 

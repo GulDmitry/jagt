@@ -5,6 +5,7 @@ paths:
   - "**/dev/jagt/orchestrator/flow/TaskMove.java"
   - "**/dev/jagt/orchestrator/task/text/AtomicFiles.java"
   - "**/dev/jagt/orchestrator/service/log/RollingFile.java"
+  - "**/dev/jagt/orchestrator/service/log/KeptRecords.java"
   - "**/dev/jagt/orchestrator/service/worktree/FileIo.java"
 ---
 

@@ -6,8 +6,8 @@ import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.UncheckedIOException;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,16 +26,9 @@ public class HeldStartResume {
   JobOutcome resume(PendingStart start) {
     try {
       Launched launched = launcher.resumeStart(start.key());
-      if (!launched.created() && launched.reason() != Launched.Reason.WAITING) {
-        log.atWarn()
-            .setMessage("held start refused")
-            .addKeyValue("key", start.key())
-            .addKeyValue("cause", launched.message())
-            .addKeyValue("effect", KEPT)
-            .log();
-        return keep(start, launched.message()).orElseGet(JobOutcome::ran);
-      }
-      return JobOutcome.ran();
+      return launched.created() || launched.reason() == Launched.Reason.WAITING
+          ? JobOutcome.ran()
+          : JobOutcome.of(keep(start, launched.message()));
     } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException failed) {
       String cause = Causes.of(failed);
       log.atWarn()
@@ -44,24 +37,21 @@ public class HeldStartResume {
           .addKeyValue("cause", cause)
           .addKeyValue("effect", KEPT)
           .log();
-      keep(start, cause);
-      return JobOutcome.faulted(cause);
+      return JobOutcome.faulted(cause + keptCause(starts.failed(start, cause)));
     }
   }
 
-  private Optional<JobOutcome> keep(PendingStart start, String cause) {
-    try {
-      starts.failed(start, cause);
-      return Optional.empty();
-    } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException unwritten) {
-      String unwrittenCause = Causes.of(unwritten);
-      log.atWarn()
-          .setMessage("held start not kept")
-          .addKeyValue("key", start.key())
-          .addKeyValue("cause", unwrittenCause)
-          .addKeyValue("effect", "the start stays held and the next start runs")
-          .log();
-      return Optional.of(JobOutcome.faulted(unwrittenCause));
-    }
+  private static String keptCause(Writing kept) {
+    return kept instanceof Writing.Unwritten unwritten ? "; not kept: " + unwritten.cause() : "";
+  }
+
+  private Writing keep(PendingStart start, String cause) {
+    log.atWarn()
+        .setMessage("held start refused")
+        .addKeyValue("key", start.key())
+        .addKeyValue("cause", cause)
+        .addKeyValue("effect", KEPT)
+        .log();
+    return starts.failed(start, cause);
   }
 }

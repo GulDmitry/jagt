@@ -3,9 +3,10 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,17 +69,17 @@ public class CheckerRecords {
   }
 
   private void write(Map<String, Entry> kept) {
-    try {
-      AtomicFiles.write(
-          file(),
-          kept.entrySet().stream()
-              .map(entry -> line(entry.getKey(), entry.getValue()))
-              .collect(Collectors.joining()));
-    } catch (IOException unwritten) {
+    Writing written =
+        KeptRecords.write(
+            file(),
+            kept.entrySet().stream()
+                .map(entry -> line(entry.getKey(), entry.getValue()))
+                .collect(Collectors.joining()));
+    if (written instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("acceptance verdicts not kept")
           .addKeyValue("file", file())
-          .addKeyValue("cause", unwritten.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
     }
   }

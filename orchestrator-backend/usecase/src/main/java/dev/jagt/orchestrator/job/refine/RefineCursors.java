@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.refine;
 
 import dev.jagt.orchestrator.port.host.Layout;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,14 +44,18 @@ public class RefineCursors {
 
   void save(Cursors cursors) {
     Path file = file();
+    Writing saved;
     try {
       Files.createDirectories(file.getParent());
-      AtomicFiles.write(file, mapper.writeValueAsString(cursors));
-    } catch (IOException | JacksonException unwritten) {
+      saved = KeptRecords.write(file, mapper.writeValueAsString(cursors));
+    } catch (IOException | JacksonException unwritable) {
+      saved = new Writing.Unwritten(unwritable.toString());
+    }
+    if (saved instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("refine cursors not saved")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritten.toString())
+          .addKeyValue("cause", unwritten.cause())
           .addKeyValue("effect", "the next run reads the same items again")
           .log();
     }

@@ -24,7 +24,7 @@ class ActStopsTest {
     var paths = orchestratorPaths().withRoot(root).build();
     stops =
         new ActStops(
-            new MasterBrake(paths.markerPaths()),
+            new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())),
             new BoardStop(paths.markerPaths(), new FakeClock()));
   }
 

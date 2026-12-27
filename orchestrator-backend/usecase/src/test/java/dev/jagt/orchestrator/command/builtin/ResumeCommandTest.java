@@ -15,8 +15,10 @@ import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ResumeCommandTest {
@@ -103,6 +105,27 @@ class ResumeCommandTest {
       verify(starts).end("ABC-42");
       verifyNoInteractions(launcher);
       assertThat(answer).contains("ABC-42");
+    }
+
+    @Test
+    @Tag("scenario:shutdown/the-record-cannot-be-written")
+    void saysTheStartIsNotDiscardedWhereItsRecordCannotBeWritten() {
+      when(starts.find("ABC-42")).thenReturn(Optional.of(saved));
+      when(starts.end("ABC-42")).thenReturn(new Writing.Unwritten("disk full"));
+
+      String answer = command.run("ABC-42 discard");
+
+      assertThat(answer).isEqualTo("start ABC-42 not discarded: disk full");
+    }
+
+    @Test
+    void saysTheStartIsDiscardedOnceItsRecordIsWritten() {
+      when(starts.find("ABC-42")).thenReturn(Optional.of(saved));
+      when(starts.end("ABC-42")).thenReturn(new Writing.Written());
+
+      String answer = command.run("ABC-42 discard");
+
+      assertThat(answer).isEqualTo("start ABC-42 discarded");
     }
 
     @Test

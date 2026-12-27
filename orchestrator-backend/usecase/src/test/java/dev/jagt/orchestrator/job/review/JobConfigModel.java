@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
+import dev.jagt.orchestrator.service.master.ActStrikeRecord;
 import dev.jagt.orchestrator.service.master.MasterBrake;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
@@ -39,7 +40,8 @@ record JobConfigModel(
             new ConfigSource(paths, new FakeConfigInputs()),
             runtime,
             new ActStops(
-                new MasterBrake(paths.markerPaths()), new BoardStop(paths.markerPaths(), clock)),
+                new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())),
+                new BoardStop(paths.markerPaths(), clock)),
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));
     return new JobConfigModel(paths, runtime, rules, config);

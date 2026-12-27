@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.service.launch.routing;
 
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -132,13 +133,12 @@ class RoutingFile {
     // The history is bounded too: a file nothing ever drops is one nobody opens.
     retired.stream().skip(Math.max(0, retired.size() - MAX_RULES)).forEach(kept::add);
     Path file = file();
-    try {
-      AtomicFiles.write(file, String.join("\n", kept) + "\n");
-    } catch (IOException unwritable) {
+    if (KeptRecords.write(file, String.join("\n", kept) + "\n")
+        instanceof Writing.Unwritten unwritten) {
       log.atError()
           .setMessage("routing memory unwritable")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
     }
   }
