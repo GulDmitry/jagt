@@ -74,7 +74,10 @@ public class JobExecution {
       ScheduledJob job, JobRun run, JobFaultBook.Booking booking, @Nullable JobOutcome outcome) {
     switch (outcome) {
       case null -> settle(job, run, booking, JobOutcome.faulted("the run returned no outcome"));
-      case JobOutcome.Ran _ -> run.failures().recovered(job.id());
+      case JobOutcome.Ran _ -> {
+        ran(job);
+        run.failures().recovered(job.id());
+      }
       case JobOutcome.Faulted faulted -> {
         booking.book(faulted.cause());
         run.failures().faulted(job.id(), faulted.cause());
@@ -88,6 +91,10 @@ public class JobExecution {
         run.failures().recovered(job.id());
       }
     }
+  }
+
+  private void ran(ScheduledJob job) {
+    log.atDebug().setMessage("job ran").addKeyValue("job", job.id()).log();
   }
 
   private void skipped(ScheduledJob job, String cause) {

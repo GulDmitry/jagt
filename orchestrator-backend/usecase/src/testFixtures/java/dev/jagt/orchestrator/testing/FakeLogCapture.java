@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.testing;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
@@ -21,6 +22,12 @@ public final class FakeLogCapture implements AutoCloseable {
     appender = new OwnThreadAppender(Thread.currentThread());
     appender.start();
     logger.addAppender(appender);
+  }
+
+  public static FakeLogCapture atDebug(Class<?> source) {
+    Logger logger = (Logger) LoggerFactory.getLogger(source.getName());
+    logger.setLevel(Level.DEBUG);
+    return new FakeLogCapture(source);
   }
 
   public List<ILoggingEvent> events() {
