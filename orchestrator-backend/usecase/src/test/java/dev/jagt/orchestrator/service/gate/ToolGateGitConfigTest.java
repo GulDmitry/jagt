@@ -13,7 +13,7 @@ class ToolGateGitConfigTest {
   private final ToolGate gate = new ToolGate(List.of());
 
   @ParameterizedTest
-  @Tag("scenario:git/a-session-writes-git-config")
+  @Tag("scenario:git-trust/a-session-writes-git-config")
   @ValueSource(
       strings = {
         "git config user.name x",
