@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 /**
  * A request's round: the model's read of it, its threads the host's own, and kept for a poll that
  * finds the request as that read left it. A read refused for its credential loses the code host's
- * reach for the project; the next read that succeeds ends it.
+ * reach for the project and is never kept; the next read that succeeds ends it.
  */
 @Component
 @Slf4j
@@ -70,7 +70,7 @@ public class ReviewRound {
     Billed<ReviewFacts> answer = reader.read(taskId, reviewRequestUrl);
     settleReach(project, reviewRequestUrl, answer);
     Optional<ReviewFacts> read = answer.facts();
-    if (read.isEmpty() && !answer.refused()) {
+    if (read.isEmpty() && !answer.refused() && !(answer.reading() instanceof Reading.Refused<?>)) {
       mark.ifPresent(
           said -> lastReads.put(reviewRequestUrl, new LastRead(said, read, answer.failure())));
     }
