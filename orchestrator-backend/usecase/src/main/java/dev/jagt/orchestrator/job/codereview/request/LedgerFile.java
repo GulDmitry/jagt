@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -43,11 +43,7 @@ final class LedgerFile {
     for (LedgerEntry line : lines) {
       text.append(MAPPER.writeValueAsString(line)).append('\n');
     }
-    try {
-      AtomicFiles.append(file, text.toString());
-    } catch (IOException unwritten) {
-      throw new UncheckedIOException("cannot append to " + file, unwritten);
-    }
+    KeptRecords.append(file, text.toString()).orThrow("cannot append to " + file);
   }
 
   static void aside(Path file, JacksonException unparsed) {

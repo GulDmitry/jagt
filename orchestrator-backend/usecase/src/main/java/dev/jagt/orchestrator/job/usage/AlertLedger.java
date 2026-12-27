@@ -42,7 +42,7 @@ class AlertLedger {
     return told;
   }
 
-  void keep(Map<String, String> firedIn) {
+  Writing keep(Map<String, String> firedIn) {
     Properties write = new Properties();
     write.putAll(firedIn);
     Writing kept;
@@ -61,5 +61,6 @@ class AlertLedger {
           .addKeyValue("effect", "a restart tells them again")
           .log();
     }
+    return kept;
   }
 }

@@ -7,9 +7,10 @@ import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.repo.NewRepo;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,13 +125,11 @@ public class ProjectInstall {
   }
 
   private static void remember(Path mark, String base) {
-    try {
-      AtomicFiles.write(mark, base);
-    } catch (IOException e) {
+    if (KeptRecords.write(mark, base) instanceof Writing.Unwritten(String cause)) {
       log.atWarn()
           .setMessage("install mark unwritten")
           .addKeyValue("file", mark)
-          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("cause", cause)
           .addKeyValue("effect", "install runs again")
           .log();
     }

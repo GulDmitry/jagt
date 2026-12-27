@@ -2,12 +2,14 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.text.FileSnapshot;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -120,13 +122,17 @@ public class FinishedTasks {
   }
 
   public synchronized void append(FinishedTask finished) {
+    Writing kept;
     try {
-      AtomicFiles.append(file, mapper.writeValueAsString(finished) + "\n");
-    } catch (IOException | JacksonException e) {
+      kept = KeptRecords.append(file, mapper.writeValueAsString(finished) + "\n");
+    } catch (JacksonException e) {
+      kept = new Writing.Unwritten(e.toString());
+    }
+    if (kept instanceof Writing.Unwritten(String cause)) {
       log.atWarn()
           .setMessage("finished entry not recorded")
           .addKeyValue("task", finished.identity().id())
-          .addKeyValue("cause", e.toString())
+          .addKeyValue("cause", cause)
           .log();
       return;
     }
@@ -134,7 +140,7 @@ public class FinishedTasks {
       if (Files.size(file) > MAX_BYTES) {
         packOlderHalf();
       }
-    } catch (IOException e) {
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("finished log not packed")
           .addKeyValue("file", file)
@@ -175,13 +181,14 @@ public class FinishedTasks {
         new OutputStreamWriter(new GZIPOutputStream(packed), StandardCharsets.UTF_8)) {
       out.write(String.join("\n", lines.subList(0, lines.size() - kept)) + "\n");
     }
-    AtomicFiles.write(archive, packed.toByteArray());
-    AtomicFiles.write(
-        file,
-        lines.subList(lines.size() - kept, lines.size()).stream()
-            .map(line -> line + "\n")
-            .collect(Collectors.joining())
-            .getBytes(StandardCharsets.UTF_8));
+    KeptRecords.write(archive, packed.toByteArray()).orThrow("cannot write " + archive);
+    KeptRecords.write(
+            file,
+            lines.subList(lines.size() - kept, lines.size()).stream()
+                .map(line -> line + "\n")
+                .collect(Collectors.joining())
+                .getBytes(StandardCharsets.UTF_8))
+        .orThrow("cannot write " + file);
     log.atInfo()
         .setMessage("finished log packed")
         .addKeyValue("archive", archive)

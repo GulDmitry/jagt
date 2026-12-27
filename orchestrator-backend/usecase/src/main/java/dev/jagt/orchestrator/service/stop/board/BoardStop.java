@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.stop.board;
 
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -42,11 +42,8 @@ public class BoardStop {
     if (stopped()) {
       return false;
     }
-    try {
-      AtomicFiles.write(markers.boardStopped(), Long.toString(clock.millis()));
-    } catch (IOException e) {
-      throw new UncheckedIOException("Cannot write " + markers.boardStopped(), e);
-    }
+    KeptRecords.write(markers.boardStopped(), Long.toString(clock.millis()))
+        .orThrow("Cannot write " + markers.boardStopped());
     log.atWarn()
         .setMessage("board stopped")
         .addKeyValue("effect", "jobs and intake wait for the human's lift")

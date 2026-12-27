@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.capability.done;
 
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -51,16 +52,17 @@ public class ArchivedTranscripts {
       String name = "%02d-%s".formatted(number, source.getFileName());
       long bytes = Files.size(source);
       if (bytes > FinishedArtifacts.MAX_FILE_BYTES) {
-        AtomicFiles.write(
-            folder.resolve(name + ".not-kept"),
-            "%s was %d bytes, past the %d kept"
-                .formatted(source.getFileName(), bytes, FinishedArtifacts.MAX_FILE_BYTES));
+        KeptRecords.write(
+                folder.resolve(name + ".not-kept"),
+                "%s was %d bytes, past the %d kept"
+                    .formatted(source.getFileName(), bytes, FinishedArtifacts.MAX_FILE_BYTES))
+            .orThrow("cannot write the not-kept note of " + name);
         return original;
       }
       Path copied = folder.resolve(name);
       Files.copy(source, copied, StandardCopyOption.REPLACE_EXISTING);
       return copied.toString();
-    } catch (IOException e) {
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("transcript not archived")
           .addKeyValue("path", original)

@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.task.observe;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
 
 class WritingTest {
@@ -22,6 +24,17 @@ class WritingTest {
     assertThat(gone.and(written)).isEqualTo(gone);
     assertThat(gone.and(new Writing.Gone("/other"))).isEqualTo(gone);
     assertThat(gone.and(unwritten)).isEqualTo(unwritten);
+  }
+
+  @Test
+  void onlyFailedWriteThrowsWhenAskedTo() {
+    written.orThrow("kept");
+    gone.orThrow("kept");
+
+    assertThatThrownBy(() -> unwritten.orThrow("cannot keep ABC-42"))
+        .isInstanceOf(UncheckedIOException.class)
+        .hasMessage("cannot keep ABC-42")
+        .hasRootCauseMessage("disk full");
   }
 
   @Test

@@ -5,6 +5,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
@@ -23,6 +24,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -197,5 +199,44 @@ class FinishedTasksTest {
     assertThat(finished.all())
         .extracting(task -> task.identity().id())
         .containsExactly("ABC-2", "ABC-1");
+  }
+
+  @Nested
+  class Unwritten {
+
+    @Test
+    void warnsAndGoesOnWhereTheEntryCannotBeWritten() throws Exception {
+      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+      Files.createDirectories(root.resolve("records/finished.jsonl"));
+
+      try (FakeLogCapture log = new FakeLogCapture(FinishedTasks.class)) {
+        finished.compose("ABC-1").ifPresent(finished::append);
+
+        assertThat(log.events())
+            .singleElement()
+            .extracting(ILoggingEvent::getFormattedMessage)
+            .isEqualTo("finished entry not recorded");
+      }
+    }
+
+    @Test
+    void keepsTheLogWholeAndWarnsWhereItsOlderHalfCannotBePacked() throws Exception {
+      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+      finished.compose("ABC-1").ifPresent(finished::append);
+      Path log = root.resolve("records/finished.jsonl");
+      Files.writeString(log, Files.readString(log) + "#".repeat(10 * 1024 * 1024) + "\n");
+      Files.createDirectories(root.resolve("records/finished-261023-100000.jsonl.gz"));
+      long size = Files.size(log);
+
+      try (FakeLogCapture capture = new FakeLogCapture(FinishedTasks.class)) {
+        finished.compose("ABC-1").ifPresent(finished::append);
+
+        assertThat(capture.events())
+            .singleElement()
+            .extracting(ILoggingEvent::getFormattedMessage)
+            .isEqualTo("finished log not packed");
+      }
+      assertThat(Files.size(log)).isGreaterThan(size);
+    }
   }
 }

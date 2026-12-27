@@ -4,8 +4,10 @@ import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configServi
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -60,6 +62,23 @@ class ArchivedTranscriptsTest {
     assertThat(snapshot.resolve("transcripts/01-big.jsonl")).doesNotExist();
     assertThat(snapshot.resolve("transcripts/01-big.jsonl.not-kept"))
         .hasContent("big.jsonl was 10485761 bytes, past the 10485760 kept");
+  }
+
+  @Test
+  void warnsAndKeepsTheOriginalPathOfLogPastTheSizeLimitWhoseNoteCannotBeWritten()
+      throws Exception {
+    Path big = Files.write(root.resolve("big.jsonl"), new byte[10 * 1024 * 1024 + 1]);
+    Files.createDirectories(snapshot.resolve("transcripts/01-big.jsonl.not-kept"));
+
+    try (FakeLogCapture log = new FakeLogCapture(ArchivedTranscripts.class)) {
+      List<String> held = transcripts.into(snapshot, List.of(big.toString()));
+
+      assertThat(held).containsExactly(big.toString());
+      assertThat(log.events())
+          .singleElement()
+          .extracting(ILoggingEvent::getFormattedMessage)
+          .isEqualTo("transcript not archived");
+    }
   }
 
   @Test

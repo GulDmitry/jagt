@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.capability.done;
 
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
@@ -78,9 +78,10 @@ public class FinishedArtifacts {
         copyArtifact(worktree.resolve(name), into, name);
       }
       archived = finished.withTranscripts(transcripts.into(into, finished.transcripts()));
-      AtomicFiles.write(
-          into.resolve("finished.json"),
-          mapper.writerWithDefaultPrettyPrinter().writeValueAsString(archived));
+      KeptRecords.write(
+              into.resolve("finished.json"),
+              mapper.writerWithDefaultPrettyPrinter().writeValueAsString(archived))
+          .orThrow("cannot write finished.json");
       kept = true;
     } catch (IOException | UncheckedIOException | JacksonException e) {
       log.atWarn()
@@ -121,9 +122,10 @@ public class FinishedArtifacts {
     }
     long bytes = Files.size(artifact);
     if (bytes > MAX_FILE_BYTES) {
-      AtomicFiles.write(
-          into.resolve(name + ".not-kept"),
-          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES));
+      KeptRecords.write(
+              into.resolve(name + ".not-kept"),
+              "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES))
+          .orThrow("cannot write the not-kept note of " + name);
     } else {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
     }

@@ -5,9 +5,10 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.Instance;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -133,13 +134,12 @@ public class RepositoryLocks {
   }
 
   private void write(Path lock) {
-    try {
-      AtomicFiles.write(lock, instance.name() + " " + ProcessHandle.current().pid() + "\n");
-    } catch (IOException e) {
+    if (KeptRecords.write(lock, instance.name() + " " + ProcessHandle.current().pid() + "\n")
+        instanceof Writing.Unwritten(String cause)) {
       log.atWarn()
           .setMessage("repository lock not written")
           .addKeyValue("path", lock)
-          .addKeyValue("cause", e.toString())
+          .addKeyValue("cause", cause)
           .addKeyValue("effect", "another instance may work on this repository")
           .log();
     }

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.agent.SubscriptionUsage.Snapshot;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage.Window;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Path;
@@ -44,13 +45,10 @@ class UsageAlerts {
     firedIn.putAll(ledger.kept());
   }
 
-  List<Notification> after(Snapshot snapshot) {
+  Told after(Snapshot snapshot) {
     Map<String, String> before = Map.copyOf(firedIn);
     List<Notification> due = told(snapshot);
-    if (!before.equals(firedIn)) {
-      ledger.keep(firedIn);
-    }
-    return due;
+    return new Told(due, before.equals(firedIn) ? new Writing.Written() : ledger.keep(firedIn));
   }
 
   private List<Notification> told(Snapshot snapshot) {
@@ -143,4 +141,7 @@ class UsageAlerts {
             .divide(paid.monthlyLimit().get(), 2, RoundingMode.HALF_UP)
             .doubleValue());
   }
+
+  /** The banners now due, and whether the levels they fired were kept. */
+  record Told(List<Notification> due, Writing kept) {}
 }

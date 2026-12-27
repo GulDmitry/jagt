@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.source.FileVersion;
 import dev.jagt.orchestrator.service.StateService.StateFile;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -106,11 +107,10 @@ final class StateDisk {
   void write(StateFile state) {
     String json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(state);
     backUpCurrentVersion();
-    try {
-      AtomicFiles.write(stateFile, json.getBytes(StandardCharsets.UTF_8));
-    } catch (IOException e) {
+    Writing kept = KeptRecords.write(stateFile, json.getBytes(StandardCharsets.UTF_8));
+    if (kept instanceof Writing.Unwritten) {
       cache(null, null);
-      throw new UncheckedIOException("Cannot write state file " + stateFile, e);
+      kept.orThrow("Cannot write state file " + stateFile);
     }
     // Own writes never rely on the version key: two within one filesystem timestamp tick are the
     // same by it.
