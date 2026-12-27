@@ -94,6 +94,34 @@ class HerdrViewerTest {
   }
 
   @Test
+  void opensTheViewerWhereAnotherProgramRunsTheSameAttachWords() {
+    world
+        .getProcesses()
+        .answering(new Processes.Result(0, "/usr/bin/other session attach jagt\n", ""), "ps");
+
+    world
+        .getTaskWindows()
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
+
+    verify(world.getTerminal()).openViewer(any(), eq("agents"), any());
+  }
+
+  @Test
+  void opensTheViewerWhereTheClientLineLacksTheSessionName() {
+    world
+        .getProcesses()
+        .answering(new Processes.Result(0, "/opt/homebrew/bin/herdr session attach\n", ""), "ps");
+
+    world
+        .getTaskWindows()
+        .openTaskWindow(
+            "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
+
+    verify(world.getTerminal()).openViewer(any(), eq("agents"), any());
+  }
+
+  @Test
   void focusesTheTaskTabAndOpensTheViewer() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
 

@@ -17,11 +17,13 @@ import static dev.jagt.orchestrator.service.relay.TestInstructionWriterBuilder.i
 import static dev.jagt.orchestrator.service.relay.TestSessionRelayBuilder.sessionRelay;
 import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.relay.CarriedBlock;
 import dev.jagt.orchestrator.service.relay.InstructionWriter;
 import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.testing.FakeClock;
+import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,17 +31,23 @@ import java.util.function.UnaryOperator;
 import lombok.With;
 
 @With
-public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> windowsAs) {
+public record TestSessionWorldBuilder(
+    Path root, UnaryOperator<AgentWindows> windowsAs, HostMachine machine, String yaml) {
 
   public static TestSessionWorldBuilder sessionWorld() {
-    return new TestSessionWorldBuilder(Path.of("/state"), UnaryOperator.identity());
+    return new TestSessionWorldBuilder(
+        Path.of("/state"),
+        UnaryOperator.identity(),
+        FakeHost.machine(),
+        "orchestrator:\n  projects: {}\n  agent:\n    submitWait: 0\n    draftPoll: 20ms\n");
   }
 
   public Wired build(StateService state, SessionHostModel host) throws IOException {
     SessionRoles roles = sessionRoles().withRunning(host.roles()).build();
     CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
     InstructionWriter writer = instructionWriter().build(state, carried, new FakeClock());
-    ConfigService config = configService().withRoot(root).build(host.roles().transcript());
+    ConfigService config =
+        configService().withRoot(root).withYaml(yaml).build(host.roles().transcript());
     AgentWindows windows =
         windowsAs.apply(
             agentWindows()
@@ -58,7 +66,9 @@ public record TestSessionWorldBuilder(Path root, UnaryOperator<AgentWindows> win
     DraftReads drafts = draftReads().build(config, host.screen(), host.input(), state, roles);
     SessionActivity activity = sessionActivity().build(config, state, roles, windows, drafts);
     FreshStarts starts =
-        freshStarts().build(windows, drafts, state, roles, writer, config, new FakeClock());
+        freshStarts()
+            .withHost(machine)
+            .build(windows, drafts, state, roles, writer, config, new FakeClock());
     SessionNudges nudges = sessionNudges().build(state, windows, activity, drafts, starts);
     RelayDelivery delivery = relayDelivery().build(windows, activity, drafts, starts, nudges);
     SessionRelay relay = sessionRelay().build(state, starts, delivery, writer);

@@ -75,6 +75,26 @@ class FixtureProofTest {
   }
 
   @Test
+  void everyCommandRunsWithTheProjectsPipelineStoreAndThePortOfTheDeployedService()
+      throws Exception {
+    Files.createDirectories(dir.resolve("checkouts/shelf-api"));
+    List<Map<String, String>> environments = new ArrayList<>();
+    StandShell.Runner shell =
+        (_, _, environment) -> {
+          environments.add(environment);
+          return new StandShell.Result(0, "failed");
+        };
+    FixtureProof proof = new FixtureProof(shell, dir, 9);
+
+    assertThatThrownBy(() -> proof.answers(List.of(ExampleProject.SHELF_API)))
+        .isInstanceOf(StandFailure.class);
+    assertThat(environments.getFirst())
+        .containsEntry("SHELF_PORT", "9")
+        .containsEntry("SHELF_API", "http://127.0.0.1:9")
+        .containsKeys("CI_STORE", "DEPLOY_ROOT", "SHELF_API_DIR");
+  }
+
+  @Test
   void stopsTheDeployedServiceWhateverTheProofFound() throws Exception {
     Files.createDirectories(dir.resolve("checkouts/shelf-api"));
     List<List<String>> ran = new ArrayList<>();

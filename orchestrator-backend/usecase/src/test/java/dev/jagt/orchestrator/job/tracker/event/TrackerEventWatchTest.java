@@ -134,6 +134,23 @@ class TrackerEventWatchTest {
   }
 
   @Test
+  @Tag("scenario:tracker-events/a-task-is-done")
+  void sendsNoDoneWriteOfDroppedTaskWhereTheEventIsNotInPostMode() {
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withTracker(
+                    trackerConfig()
+                        .withEvents(Map.of("done", new Event("Closed", "", null)))
+                        .build()));
+    when(workflow.isItemKey("ABC-1")).thenReturn(true);
+
+    watch.observe(new StateWritten(Map.of("ABC-1", working), Map.of()));
+
+    verify(posts, never()).sendUnkept(any(), any());
+  }
+
+  @Test
   void sendsNoDoneWriteForTaskThatNeverStarted() {
     when(configService.load())
         .thenReturn(

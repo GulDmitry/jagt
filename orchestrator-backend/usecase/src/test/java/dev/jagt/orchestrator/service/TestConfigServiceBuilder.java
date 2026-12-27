@@ -19,7 +19,7 @@ public record TestConfigServiceBuilder(Path root, String yaml) {
   public static TestConfigServiceBuilder configService() {
     return new TestConfigServiceBuilder(
         Path.of("/state"),
-        "orchestrator:\n  projects: {}\n  agent:\n    submitWait: 0\n    draftPoll: 0\n");
+        "orchestrator:\n  projects: {}\n  agent:\n    submitWait: 0\n    draftPoll: 20ms\n");
   }
 
   public ConfigService build(AgentTranscript runtime) throws IOException {

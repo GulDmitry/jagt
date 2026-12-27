@@ -63,6 +63,20 @@ class MasterBriefsTest {
   }
 
   @Test
+  void readsTheBriefTheHumanNamedOverTheCopiedOne(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("roles/master"));
+    Files.writeString(root.resolve("roles/master/brief.md"), "judge by default");
+    Files.writeString(root.resolve("mine.md"), "judge my way");
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
+    MasterBriefs briefs = new MasterBriefs(paths, new SessionBrief(paths));
+
+    assertThat(briefs.master("ABC-1", new ArbiterConfig("act", "mine.md", null, null, null)))
+        .contains("judge my way");
+  }
+
+  @Test
   void readsNothingWhereNoBriefExistsAtAll(@TempDir Path root) {
     OrchestratorPaths paths =
         new OrchestratorPaths(

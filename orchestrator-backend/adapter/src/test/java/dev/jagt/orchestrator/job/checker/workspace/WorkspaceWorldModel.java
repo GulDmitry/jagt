@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -20,7 +21,7 @@ public final class WorkspaceWorldModel {
 
   public static final String BRANCH = "jagt/acceptance-acceptance";
 
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final ConfigService config = mock(ConfigService.class);
   private final CodeHost host = mock(CodeHost.class);
   private final WorkspaceRequests requests;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -23,7 +24,8 @@ class CommandChannelTest {
 
   @Test
   void isTheDriverOfKindCommand() {
-    assertThat(new CommandChannel(new ProcessRunner()).kind()).isEqualTo("command");
+    assertThat(new CommandChannel(new ProcessRunner(new ChildProcesses())).kind())
+        .isEqualTo("command");
   }
 
   @Test
@@ -32,7 +34,7 @@ class CommandChannelTest {
     ChannelAddress address =
         new ChannelAddress("ops", "command", "", List.of("sh", "-c", "cat > " + out));
 
-    new CommandChannel(new ProcessRunner()).deliver(address, DEPLOYED);
+    new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED);
 
     assertThat(Files.readString(out))
         .isEqualTo(
@@ -45,7 +47,8 @@ class CommandChannelTest {
     ChannelAddress address =
         new ChannelAddress("ops", "command", "", List.of("sh", "-c", "exit 3"));
 
-    assertThatThrownBy(() -> new CommandChannel(new ProcessRunner()).deliver(address, DEPLOYED))
+    assertThatThrownBy(() ->
+            new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED))
         .isInstanceOf(RuntimeException.class);
   }
 
@@ -54,7 +57,8 @@ class CommandChannelTest {
     ChannelAddress address =
         new ChannelAddress("ops", "command", "", List.of("no-such-binary-abc"));
 
-    assertThatThrownBy(() -> new CommandChannel(new ProcessRunner()).deliver(address, DEPLOYED))
+    assertThatThrownBy(() ->
+            new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED))
         .isInstanceOf(RuntimeException.class);
   }
 
@@ -63,7 +67,7 @@ class CommandChannelTest {
   void faultsChannelWhoseCommandRunsNothing(List<String> command) {
     ChannelAddress address = new ChannelAddress("ops", "command", "", command);
 
-    assertThat(new CommandChannel(new ProcessRunner()).faults(address))
+    assertThat(new CommandChannel(new ProcessRunner(new ChildProcesses())).faults(address))
         .containsExactly(new ChannelDriver.Fault("command", "is empty, so nothing is run"));
   }
 
@@ -75,6 +79,7 @@ class CommandChannelTest {
   void findsNothingWrongWithChannelWhoseCommandNamesProgram() {
     ChannelAddress address = new ChannelAddress("ops", "command", "", List.of("cat"));
 
-    assertThat(new CommandChannel(new ProcessRunner()).faults(address)).isEmpty();
+    assertThat(new CommandChannel(new ProcessRunner(new ChildProcesses())).faults(address))
+        .isEmpty();
   }
 }

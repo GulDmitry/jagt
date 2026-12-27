@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.git;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -17,7 +18,7 @@ class DiffCheckoutsTest {
 
   @TempDir private Path dir;
 
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private String project;
   private Path repo;
   private WorktreeCreation creation;

@@ -22,11 +22,16 @@ Amended by [0129](0129-ci-reports-the-mutants-of-a-push.md), which [0151](0151-m
 - A changed `main` file with no mutant on its changed lines is named, so it cannot read as all killed.
 - A survivor fails nothing: its writer judges it before the commit (0125), as an equivalent mutant has no
   suppression to clear it.
+- The modules' `pitest` tasks run one at a time (a build service with one usage), each on every core: two at once ran
+  adapter at 348-519 s against 172 s alone.
+- `FitnessTest` is no test of a mutant: it runs every rule of the tree (26 s a case), pins no mutated class and fails in a minion.
+  Skipping it cut the root's coverage run from 150 s to 23 s.
 
 ## Rejected
 
 - A git hook: AGENTS.md forbids one.
 - Failing the build on a survivor: an equivalent mutant would block every commit touching its line.
+- pitest's incremental analysis: 1.30 has no history plugin (`ErroringHistoryFactory`); the free one is gone.
 
 ## Reopen when
 

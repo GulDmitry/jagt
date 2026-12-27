@@ -26,6 +26,13 @@ class NoteChoicesTest {
   }
 
   @Test
+  void dropsOptionsWhoseAnswerIsEmptyOrOnlyCost() {
+    NoteChoices choices = NoteChoices.parse("option:\noption: — free\noption: 3\n");
+
+    assertThat(choices.options()).containsExactly("3");
+  }
+
+  @Test
   void picksNothingWhenThePickNamesNoOption() {
     NoteChoices choices = NoteChoices.parse("option: 3\noption: 5\npick: 7\n");
 

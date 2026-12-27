@@ -82,6 +82,19 @@ class ReadIndexTest {
   }
 
   @Test
+  void leavesTheLineBeingWrittenAfterAnEmptyLineUntilItsNewlineArrives(@TempDir Path tmp)
+      throws IOException {
+    Path transcript = tmp.resolve("session.jsonl");
+    Files.writeString(transcript, "\n{\"input\":{\"file_path\":\"/a/one.md\"}}");
+    new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
+    Files.writeString(transcript, "\n", StandardOpenOption.APPEND);
+
+    var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
+
+    assertThat(reads).containsExactly("/a/one.md");
+  }
+
+  @Test
   void ignoresAnOffsetLineHoldingNoNumber(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
     Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/one.md\"}}\n");

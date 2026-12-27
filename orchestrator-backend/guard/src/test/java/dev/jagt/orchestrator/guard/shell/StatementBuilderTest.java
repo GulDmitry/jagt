@@ -16,6 +16,15 @@ class StatementBuilderTest {
   }
 
   @Test
+  void readsEachSubstitutionOnceWhateverFollowsIt() {
+    List<Statement> script = ShellScript.read("echo $(id); ls");
+
+    assertThat(script)
+        .extracting(Statement::words)
+        .containsExactly(List.of("echo"), List.of("id"), List.of("ls"));
+  }
+
+  @Test
   void givesEachHeredocItsOwnBody() {
     List<Statement> script = ShellScript.read("cat <<A\nx\nA\ncat <<B\ny\nB\n");
 

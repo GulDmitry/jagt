@@ -38,10 +38,12 @@ class PlanApprovalTest {
   @TempDir private Path root;
 
   private StateService state;
+  private PlanApproval approval;
 
   @BeforeEach
   void putsPlanPendingTask() {
     state = stateService().withRoot(root).build();
+    approval = new PlanApproval(state, relay, mock(StepStanding.class), door, plan);
     state.putTask(
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
@@ -60,9 +62,7 @@ class PlanApprovalTest {
             any(SessionStanding.class)))
         .thenReturn(true);
 
-    boolean told =
-        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-            .approve("ABC-1", "The human read plan.md");
+    boolean told = approval.approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isTrue();
     assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
@@ -77,6 +77,27 @@ class PlanApprovalTest {
   }
 
   @Test
+  void opensThePartsOfComposedPlanAndTellsTheCallerWithoutRelayingToTheSession() {
+    when(door.presses("ABC-1", "approve-plan")).thenReturn(true);
+    when(plan.composed("ABC-1")).thenReturn(true);
+
+    boolean told = approval.approve("ABC-1", "The human read plan.md");
+
+    assertThat(told).isTrue();
+    assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
+    verify(plan).openParts("ABC-1");
+  }
+
+  @Test
+  void opensNoPartsOfPlanThatIsNotComposed() {
+    when(door.presses("ABC-1", "approve-plan")).thenReturn(true);
+
+    approval.approve("ABC-1", "The human read plan.md");
+
+    verify(plan, never()).openParts(anyString());
+  }
+
+  @Test
   void tellsTheCallerWhereTheSessionWasNotToldTheStartOnThePlan() {
     when(door.presses("ABC-1", "approve-plan")).thenReturn(true);
     when(relay.relay(
@@ -87,9 +108,7 @@ class PlanApprovalTest {
             any(SessionStanding.class)))
         .thenReturn(false);
 
-    boolean told =
-        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-            .approve("ABC-1", "The human read plan.md");
+    boolean told = approval.approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isFalse();
   }
@@ -97,9 +116,7 @@ class PlanApprovalTest {
   @Test
   void leavesThePlanGateClosedWhereNoMasterCaseAllowsTheApproval() {
 
-    boolean told =
-        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-            .approve("ABC-1", "The human read plan.md");
+    boolean told = approval.approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isFalse();
     assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.REQUIRED);
@@ -120,11 +137,7 @@ class PlanApprovalTest {
     when(plan.sound("ABC-2")).thenReturn(false);
 
     assertThatThrownBy(() ->
-            OriginContext.as(
-                ActionOrigin.MASTER,
-                () ->
-                    new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-                        .approve("ABC-2", "The Master")))
+            OriginContext.as(ActionOrigin.MASTER, () -> approval.approve("ABC-2", "The Master")))
         .isInstanceOf(Refusal.class)
         .extracting(refusal -> ((Refusal) refusal).code())
         .isEqualTo(Refusal.Code.NOT_AVAILABLE);
@@ -138,11 +151,7 @@ class PlanApprovalTest {
     when(door.presses("ABC-2", "approve-plan")).thenReturn(true);
     when(plan.sound("ABC-2")).thenReturn(true);
 
-    OriginContext.as(
-        ActionOrigin.MASTER,
-        () ->
-            new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-                .approve("ABC-2", "The Master"));
+    OriginContext.as(ActionOrigin.MASTER, () -> approval.approve("ABC-2", "The Master"));
 
     assertThat(state.task("ABC-2").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
   }
@@ -153,11 +162,7 @@ class PlanApprovalTest {
     when(door.presses("ABC-2", "approve-plan")).thenReturn(true);
     when(plan.sound("ABC-2")).thenReturn(false);
 
-    OriginContext.as(
-        ActionOrigin.BOARD,
-        () ->
-            new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
-                .approve("ABC-2", "The human"));
+    OriginContext.as(ActionOrigin.BOARD, () -> approval.approve("ABC-2", "The human"));
 
     assertThat(state.task("ABC-2").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
   }

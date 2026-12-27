@@ -112,6 +112,28 @@ class RedCausesTest {
 
       assertThat(failing).isEmpty();
     }
+
+    @Test
+    void namesEachFailedJobByNameInOrderWhereTheHostListedThem() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
+          .thenReturn(
+              new Reading.Read<>(
+                  List.of(
+                      new FailedJob("2", "unit-tests", "script_failure", false),
+                      new FailedJob("3", "lint", "script_failure", false))));
+
+      List<JobName> failing =
+          causes.failing(
+              new RoundReading.Round(
+                  new TaskProject("ABC-42", "shop"),
+                  "http://mr/1",
+                  red,
+                  RoundIds.unread(Observation.Cause.FAILED),
+                  "",
+                  new Generation(Generation.Kind.HEAD, "")));
+
+      assertThat(failing).containsExactly(new JobName("lint"), new JobName("unit-tests"));
+    }
   }
 
   @Nested

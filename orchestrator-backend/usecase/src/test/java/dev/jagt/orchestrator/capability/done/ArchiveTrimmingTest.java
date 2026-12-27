@@ -94,6 +94,55 @@ class ArchiveTrimmingTest {
   }
 
   @Test
+  void keepsEverySnapshotWhenTheFilesHoldExactlyTheBudgetWhateverTheirFoldersWeigh()
+      throws Exception {
+    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    maxMegabytes: 1\n");
+    Files.createDirectories(root.resolve("archive/261020-000000-ABC-1/notes"));
+    Files.write(root.resolve("archive/261020-000000-ABC-1/notes/plan.md"), new byte[331_776]);
+
+    trimming.trim(root.resolve("archive/261028-101530-ABC-42"));
+
+    assertThat(root.resolve("archive/261020-000000-ABC-1/notes/plan.md")).exists();
+  }
+
+  @Test
+  void marksNothingWhenTheBudgetIsMetExactlyAndTheRetainedSnapshotStands() throws Exception {
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        "orchestrator:\n  archive:\n    maxMegabytes: 1\n    retentionDays: 30\n");
+    Files.createDirectories(root.resolve("archive/261020-000000-ABC-1"));
+    Files.write(root.resolve("archive/261020-000000-ABC-1/plan.md"), new byte[331_776]);
+
+    trimming.trim(root.resolve("archive/261028-101530-ABC-42"));
+
+    verify(reach, never()).marked(any(ReachLost.class), any(BooleanSupplier.class));
+  }
+
+  @Test
+  void marksNothingWhenOnlyTheNewestSnapshotHoldsTheStorePastTheBudget() throws Exception {
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        "orchestrator:\n  archive:\n    maxMegabytes: 1\n    retentionDays: 30\n");
+    Files.write(root.resolve("archive/261028-101530-ABC-42/plan.md"), new byte[2048 * 1024]);
+
+    trimming.trim(root.resolve("archive/261028-101530-ABC-42"));
+
+    verify(reach, never()).marked(any(ReachLost.class), any(BooleanSupplier.class));
+  }
+
+  @Test
+  void marksNothingWithoutRetentionWhenTheStoreStaysPastTheBudget() throws Exception {
+    Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    maxMegabytes: 1\n");
+    Files.write(root.resolve("archive/261028-101530-ABC-42/plan.md"), new byte[2048 * 1024]);
+    Files.createDirectories(root.resolve("archive/261029-000000-ABC-2"));
+    Files.write(root.resolve("archive/261029-000000-ABC-2/plan.md"), new byte[1024]);
+
+    trimming.trim(root.resolve("archive/261028-101530-ABC-42"));
+
+    verify(reach, never()).marked(any(ReachLost.class), any(BooleanSupplier.class));
+  }
+
+  @Test
   void endsTheMarkOnceTheBudgetIsRaisedAboveWhatRetentionHolds() throws Exception {
     Files.writeString(
         root.resolve("jagt.yml"),

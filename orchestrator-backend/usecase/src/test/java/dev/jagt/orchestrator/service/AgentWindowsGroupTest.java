@@ -1,8 +1,6 @@
 package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestAgentWindowsBuilder.agentWindows;
-import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
-import static dev.jagt.orchestrator.service.TestSessionLaunchBuilder.sessionLaunch;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -11,8 +9,6 @@ import static org.mockito.Mockito.verify;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeRungProvisioning;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,21 +27,7 @@ class AgentWindowsGroupTest {
   @BeforeEach
   void wiresTheWindowsOverAnEmptyState() throws IOException {
     state = stateService().withRoot(root).build();
-    ConfigService config = configService().withRoot(root).build(host.roles().transcript());
-    windows =
-        agentWindows()
-            .build(
-                config,
-                state,
-                host.tasks(),
-                host.screen(),
-                sessionLaunch()
-                    .build(
-                        config,
-                        state,
-                        host.runtime(),
-                        new FakeRungProvisioning(),
-                        new FakeClock()));
+    windows = agentWindows().overRoot(host, root, state);
   }
 
   @Test

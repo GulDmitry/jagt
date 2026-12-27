@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import java.nio.file.Files;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CheckoutFreeingScenariosTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final WorktreeCreation creation = GitServicesModel.creation(commands, runner);
 

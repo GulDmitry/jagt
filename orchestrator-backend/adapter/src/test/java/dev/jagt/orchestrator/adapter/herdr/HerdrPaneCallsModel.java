@@ -97,7 +97,7 @@ final class HerdrPaneCallsModel {
     var processes = info.putArray("foreground_processes");
     if (pane.isLaunched()) {
       if (pane.isAgentRunning()) {
-        processes.addObject().put("pid", 200).putArray("argv").add("agent");
+        processes.addObject().put("pid", layout.getAgentPid().get()).putArray("argv").add("agent");
         processes.addObject().put("pid", 100).putArray("argv").add("sh").add("-c").add("line");
       } else {
         processes.addObject().put("pid", 100).putArray("argv").add("sleep").add("15");

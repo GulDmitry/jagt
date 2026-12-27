@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.git;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -14,7 +15,7 @@ final class ScriptedProcesses extends ProcessRunner {
   private final Supplier<Processes.Result> answer;
 
   private ScriptedProcesses(List<String> prefix, Supplier<Processes.Result> answer) {
-    super();
+    super(new ChildProcesses());
     this.prefix = prefix;
     this.answer = answer;
   }

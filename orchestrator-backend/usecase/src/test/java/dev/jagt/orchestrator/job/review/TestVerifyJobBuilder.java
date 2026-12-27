@@ -26,6 +26,20 @@ public record TestVerifyJobBuilder(Path root) {
       Verification verification,
       AgentStatusReports statusReports,
       StepRelay relay) {
+    return build(
+        state,
+        verification,
+        statusReports,
+        relay,
+        Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC));
+  }
+
+  public VerifyJob build(
+      StateService state,
+      Verification verification,
+      AgentStatusReports statusReports,
+      StepRelay relay,
+      Clock clock) {
     return new VerifyJob(
         state,
         verification,
@@ -34,11 +48,8 @@ public record TestVerifyJobBuilder(Path root) {
             state,
             relay,
             statusReports,
-            new TelemetryRelay(
-                _ -> {},
-                new TelemetryProperties("none", List.of()),
-                Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
-            Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC)),
+            new TelemetryRelay(_ -> {}, new TelemetryProperties("none", List.of()), clock),
+            clock),
         new TaskStacks(new FakeWorktreeContainers()));
   }
 }

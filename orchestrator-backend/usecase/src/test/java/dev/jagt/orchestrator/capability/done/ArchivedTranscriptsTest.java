@@ -41,6 +41,16 @@ class ArchivedTranscriptsTest {
   }
 
   @Test
+  void keepsTheOriginalPathOfLogThatCannotBeCopied() throws Exception {
+    Path log = Files.writeString(root.resolve("session.jsonl"), "one");
+    Files.writeString(snapshot.resolve("transcripts"), "a file where the folder belongs");
+
+    List<String> held = transcripts.into(snapshot, List.of(log.toString()));
+
+    assertThat(held).containsExactly(log.toString());
+  }
+
+  @Test
   void leavesLogPastTheSizeLimitWhereItWasAndNamesItsSize() throws Exception {
     Path big = Files.write(root.resolve("big.jsonl"), new byte[10 * 1024 * 1024 + 1]);
 

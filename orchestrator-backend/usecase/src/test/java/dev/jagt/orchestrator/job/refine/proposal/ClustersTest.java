@@ -64,6 +64,32 @@ class ClustersTest {
   }
 
   @Test
+  @Tag("scenario:refine/a-class-recurs")
+  void countsItemRecordedExactlyAtTheStartOfTheWindow() {
+    List<ClassedItem> all =
+        List.of(
+            classedItem().withTask("ABC-1").withAt(now - 30 * DAY).build(),
+            classedItem().withTask("ABC-2").withAt(now - 2 * DAY).build(),
+            classedItem().withTask("ABC-3").withAt(now - DAY).build());
+
+    assertThat(clusters.past(all, List.of(), 3, 30)).extracting(Cluster::key).containsExactly("a");
+  }
+
+  @Test
+  @Tag("scenario:refine/an-item-is-classed")
+  void takesTheKindOfTheFirstItemNamingOneWhateverEarlierItemsSaid() {
+    List<ClassedItem> all =
+        List.of(
+            classedItem().withTask("ABC-1").withAt(now - 2 * DAY).build(),
+            classedItem().withTask("ABC-2").withKind("security").withAt(now - DAY).build());
+
+    assertThat(clusters.past(all, List.of(), 3, 30))
+        .singleElement()
+        .extracting(Cluster::kind)
+        .isEqualTo("security");
+  }
+
+  @Test
   @Tag("scenario:refine/a-security-class-is-urgent")
   void clustersSecurityAtOnce() {
     List<ClassedItem> all = List.of(classedItem().withKind("security").withAt(now - DAY).build());

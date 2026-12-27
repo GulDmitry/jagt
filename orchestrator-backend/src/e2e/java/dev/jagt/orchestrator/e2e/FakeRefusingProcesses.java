@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -27,7 +28,7 @@ public final class FakeRefusingProcesses extends ProcessRunner {
   private final Queue<List<String>> refused = new ConcurrentLinkedQueue<>();
 
   public FakeRefusingProcesses(Set<String> allowedPrograms) {
-    super();
+    super(new ChildProcesses());
     this.allowedPrograms = allowedPrograms;
   }
 

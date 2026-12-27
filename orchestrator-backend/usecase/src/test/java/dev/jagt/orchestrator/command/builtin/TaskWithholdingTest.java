@@ -48,6 +48,22 @@ class TaskWithholdingTest {
   }
 
   @Test
+  void tellsTheHumanWhichActionIsWithheldAndHowToReleaseIt() {
+    String told = withholding.withhold("ABC-42", "deploy");
+
+    assertThat(told).isEqualTo("`deploy` is withheld on ABC-42: nothing runs it until `release`.");
+  }
+
+  @Test
+  void tellsTheHumanWhichActionIsReleased() {
+    withholding.withhold("ABC-42", "deploy");
+
+    String told = withholding.release("ABC-42", "deploy");
+
+    assertThat(told).isEqualTo("`deploy` is released on ABC-42.");
+  }
+
+  @Test
   void releasesTheActionTheTaskWithholds() {
     withholding.withhold("ABC-42", "deploy");
 

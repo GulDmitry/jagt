@@ -2,14 +2,19 @@ package dev.jagt.orchestrator.adapter.instance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.layout.Instance;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,7 +28,7 @@ class CopyStartTest {
     CopyFolder folder = new CopyFolder(parent.resolve("t1"));
     Instance copy = Instance.of("t1");
 
-    int port = new CopyStart(new ChildProcesses(), jar, stop).start(copy, folder);
+    int port = new CopyStart(new ChildProcesses(), jar, stop, new FakeClock()).start(copy, folder);
 
     URI args = URI.create("http://127.0.0.1:" + port + "/args");
     try (InputStream served = args.toURL().openStream()) {
@@ -49,7 +54,7 @@ class CopyStartTest {
     CopyFolder folder = new CopyFolder(parent.resolve("t1"));
     Instance copy = Instance.of("t1");
 
-    new CopyStart(new ChildProcesses(), jar, stop).start(copy, folder);
+    new CopyStart(new ChildProcesses(), jar, stop, new FakeClock()).start(copy, folder);
 
     try {
       assertThat(folder.config())
@@ -67,8 +72,12 @@ class CopyStartTest {
     CopyFolder first = new CopyFolder(parent.resolve("t1"));
     CopyFolder second = new CopyFolder(parent.resolve("t2"));
 
-    int one = new CopyStart(new ChildProcesses(), jar, stop).start(Instance.of("t1"), first);
-    int two = new CopyStart(new ChildProcesses(), jar, stop).start(Instance.of("t2"), second);
+    int one =
+        new CopyStart(new ChildProcesses(), jar, stop, new FakeClock())
+            .start(Instance.of("t1"), first);
+    int two =
+        new CopyStart(new ChildProcesses(), jar, stop, new FakeClock())
+            .start(Instance.of("t2"), second);
 
     try {
       assertThat(one).isNotEqualTo(two);
@@ -79,11 +88,47 @@ class CopyStartTest {
   }
 
   @Test
+  void refusesCopyWhoseTwoMinutesHaveEndedBeforeItsFirstPoll(@TempDir Path parent)
+      throws Exception {
+    Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
+    CopyFolder folder = new CopyFolder(parent.resolve("t1"));
+    Clock clock = mock(Clock.class);
+    when(clock.instant())
+        .thenReturn(Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:02:00Z"));
+
+    assertThatThrownBy(() ->
+            new CopyStart(new ChildProcesses(), jar, stop, clock).start(Instance.of("t1"), folder))
+        .isInstanceOf(IOException.class)
+        .hasMessageContaining("did not answer /state");
+    assertThat(folder.dir()).doesNotExist();
+  }
+
+  @Test
+  void pollsCopyWhoseTwoMinutesHaveNotEndedYet(@TempDir Path parent) throws Exception {
+    Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
+    CopyFolder folder = new CopyFolder(parent.resolve("t1"));
+    Clock clock = mock(Clock.class);
+    when(clock.instant())
+        .thenReturn(
+            Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:01:59.999Z"));
+
+    int port =
+        new CopyStart(new ChildProcesses(), jar, stop, clock).start(Instance.of("t1"), folder);
+
+    try {
+      assertThat(port).isPositive();
+    } finally {
+      stop.stop(Instance.of("t1"), folder);
+    }
+  }
+
+  @Test
   void removesTheFolderAndSaysSoWhenTheJarNeverAnswers(@TempDir Path parent) {
     CopyFolder folder = new CopyFolder(parent.resolve("t1"));
 
     assertThatThrownBy(() ->
-            new CopyStart(new ChildProcesses(), parent.resolve("missing.jar"), stop)
+            new CopyStart(
+                    new ChildProcesses(), parent.resolve("missing.jar"), stop, new FakeClock())
                 .start(Instance.of("t1"), folder))
         .isInstanceOf(IOException.class)
         .hasMessageContaining("did not answer /state");

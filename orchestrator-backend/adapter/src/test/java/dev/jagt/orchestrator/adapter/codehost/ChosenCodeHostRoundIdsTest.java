@@ -59,6 +59,26 @@ class ChosenCodeHostRoundIdsTest {
   }
 
   @Test
+  void roundIsUnparsedWhereOneFailedJobHasNoId() {
+    when(pipelines.failedJobs(any(), any()))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    List.of(
+                        new FailedJob("77", "unit tests", "exit 1", false),
+                        new FailedJob("", "lint", "exit 1", false))),
+                TokenUsage.NONE));
+
+    RoundIds round =
+        host.roundIds(
+            "shop",
+            "https://git.example.invalid/shop/web/-/merge_requests/7",
+            "https://git.example.invalid/shop/web/-/pipelines/5");
+
+    assertThat(round).isEqualTo(RoundIds.unread(Observation.Cause.UNPARSED));
+  }
+
+  @Test
   void roundIsUnreadWhereTheFailedJobsCannotBeRead() {
     when(pipelines.failedJobs(any(), any())).thenReturn(Answer.unavailable());
 

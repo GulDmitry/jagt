@@ -5,14 +5,17 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import java.util.List;
+import lombok.With;
 
-public record TestDeclinedDeployBuilder() {
+@With
+public record TestDeclinedDeployBuilder(long reportedAt) {
 
   public static TestDeclinedDeployBuilder declinedDeploy() {
-    return new TestDeclinedDeployBuilder();
+    return new TestDeclinedDeployBuilder(0);
   }
 
   public TaskState build() {
@@ -30,7 +33,8 @@ public record TestDeclinedDeployBuilder() {
                     "digest")))
         .withWork(w ->
             w.withRole(
-                Checkers.ACCEPTANCE,
-                RoleRecord.defaults().withRound("digest", "- list is sorted")));
+                Checkers.ACCEPTANCE, RoleRecord.defaults().withRound("digest", "- list is sorted")))
+        .withWork(
+            w -> w.withSession(Session.startedOver(Session.defaults()).withReportedAt(reportedAt)));
   }
 }

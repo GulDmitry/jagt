@@ -69,7 +69,7 @@ class FileTrackerWritesTest {
     Answer<Boolean> written = writes.write("ABC-42", new TrackerWrite("In Review", "note")).get();
 
     assertThat(written.facts()).isEmpty();
-    assertThat(written.failure()).contains("In Review");
+    assertThat(written.failure()).contains("In Review").contains("\"open\" and \"done\"");
     assertThat(Files.readString(file)).isEqualTo(LIST);
   }
 

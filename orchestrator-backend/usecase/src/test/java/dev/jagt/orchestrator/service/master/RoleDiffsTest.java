@@ -43,6 +43,16 @@ class RoleDiffsTest {
   }
 
   @Test
+  void quotesWholeTheDiffHoldingNoFileDiff() {
+    PanelRole sql = new PanelRole("sql", "q", "", List.of("**/*.sql"), "");
+    QuotedRound read = new QuotedRound("", "", "# api\n+free text\n", "", List.of(), "");
+
+    QuotedRound own = RoleDiffs.scoped(read, sql);
+
+    assertThat(own.diff()).isEqualTo("# api\n+free text\n");
+  }
+
+  @Test
   void quotesTheWholeDiffToRoleWithNoPaths() {
     PanelRole all = new PanelRole("all", "q", "", List.of(), "");
     QuotedRound read = new QuotedRound("", "", DIFF, "", List.of(), "");

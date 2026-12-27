@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.layout.Instance;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,8 @@ class CopyStopTest {
   void endsTheProcessOfThePidFileAndRemovesTheWholeFolder(@TempDir Path parent) throws Exception {
     Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
     CopyFolder folder = new CopyFolder(parent.resolve("t1"));
-    new CopyStart(new ChildProcesses(), jar, stop).start(Instance.of("t1"), folder);
+    new CopyStart(new ChildProcesses(), jar, stop, new FakeClock())
+        .start(Instance.of("t1"), folder);
     long pid = folder.pid().orElseThrow();
 
     stop.stop(Instance.of("t1"), folder);
@@ -31,7 +33,7 @@ class CopyStopTest {
       throws Exception {
     Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
     CopyFolder other = new CopyFolder(parent.resolve("t2"));
-    new CopyStart(new ChildProcesses(), jar, stop).start(Instance.of("t2"), other);
+    new CopyStart(new ChildProcesses(), jar, stop, new FakeClock()).start(Instance.of("t2"), other);
     CopyFolder mine = new CopyFolder(parent.resolve("t1"));
     Files.createDirectories(mine.dir());
     Files.writeString(mine.pidFile(), other.pid().orElseThrow() + "\n");

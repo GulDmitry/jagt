@@ -1,12 +1,14 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
+import static dev.jagt.orchestrator.job.reconcile.exhausted.TestExhaustedRowsBuilder.exhaustedRows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import dev.jagt.orchestrator.flow.Stuck;
 import dev.jagt.orchestrator.job.StuckLog;
+import dev.jagt.orchestrator.job.reconcile.usage.UsageEffect;
 import dev.jagt.orchestrator.job.usage.RateLimitEnding;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -31,6 +33,23 @@ class ReconcileEffectsStuckTest {
     effects.stuck("ABC-42", task, Optional.of(stuck));
 
     verify(stuckLog).recordOnce("ABC-42", task, stuck);
+  }
+
+  @Test
+  void aTaskOverItsBudgetIsHandedToTheUsageEffect() {
+    UsageEffect usage = mock(UsageEffect.class);
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    ReconcileEffects effects =
+        new ReconcileEffects(
+            List.of(),
+            mock(TaskStops.class),
+            exhaustedRows(mock(StateService.class)).build(),
+            usage,
+            mock(StuckLog.class));
+
+    effects.overBudget("ABC-42", task);
+
+    verify(usage).overBudget("ABC-42", task);
   }
 
   @Test

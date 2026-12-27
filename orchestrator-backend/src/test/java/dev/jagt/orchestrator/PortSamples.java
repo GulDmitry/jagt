@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator;
 
+import static org.mockito.Mockito.mock;
+
 import dev.jagt.orchestrator.flow.source.CurrentOrigin;
 import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.AgentPresence;
@@ -14,8 +16,11 @@ import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.service.task.RoleResults;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
 
@@ -49,6 +54,8 @@ final class PortSamples {
               CurrentOrigin.class,
               variant ->
                   (CurrentOrigin) () -> variant == 0 ? ActionOrigin.BOARD : ActionOrigin.MASTER),
+          Map.entry(HostMachine.class, _ -> mock(HostMachine.class)),
+          Map.entry(RoleResults.class, _ -> (RoleResults) (_, _) -> List.of()),
           Map.entry(
               Press.class, variant -> variant == 0 ? Press.NONE : new Press.Move("v" + variant)));
 

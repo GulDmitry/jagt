@@ -129,6 +129,25 @@ class ReplyPostsTest {
   }
 
   @Test
+  void answersNoPickNamingNoNoteForTheBlockWithoutNoteNumber(@TempDir Path worktree)
+      throws Exception {
+    Files.writeString(
+        worktree.resolve("review_replies.md"),
+        """
+        ## http://mr/1
+        Author: person alice
+        > rename
+        FIXED - Done.
+        """);
+
+    ReplyPosts.Posts result =
+        poster.post(roundOpenedTask(worktree).buildOnRequest(), Map.of("", "Done."));
+
+    assertThat(result.failed())
+        .containsExactly(Map.entry("", "no pending block answers that note"));
+  }
+
+  @Test
   void refusesReviewerBlocksAndEmptyRepliesWithoutPosting(@TempDir Path worktree) throws Exception {
     Files.writeString(
         worktree.resolve("review_replies.md"),
@@ -149,5 +168,22 @@ class ReplyPostsTest {
 
     assertThat(result.posted()).isEmpty();
     assertThat(result.failed()).containsOnlyKeys("21", "22");
+  }
+
+  @Test
+  void refusesBlockOfUnknownAuthorNamingItsKind(@TempDir Path worktree) throws Exception {
+    Files.writeString(
+        worktree.resolve("review_replies.md"),
+        """
+        ## http://mr/1#note_21
+        Author: unknown
+        > x
+        FIXED - Done.
+        """);
+
+    ReplyPosts.Posts result =
+        poster.post(roundOpenedTask(worktree).buildOnRequest(), Map.of("21", "Done."));
+
+    assertThat(result.failed()).containsExactly(Map.entry("21", "a unknown block is never posted"));
   }
 }

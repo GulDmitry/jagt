@@ -103,6 +103,19 @@ public record TestProjectConfigBuilder(
             null));
   }
 
+  public TestProjectConfigBuilder withUrl(@Nullable String url) {
+    return withRepository(
+        new ProjectConfig.Repository(
+            repository.path(),
+            List.of(),
+            repository.about(),
+            List.of(),
+            repository.protectedPaths(),
+            url,
+            null,
+            null));
+  }
+
   public TestProjectConfigBuilder withProtectedPaths(List<String> protectedPaths) {
     return withRepository(
         new ProjectConfig.Repository(

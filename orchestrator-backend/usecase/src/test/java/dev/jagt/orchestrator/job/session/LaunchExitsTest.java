@@ -47,7 +47,7 @@ class LaunchExitsTest {
   }
 
   @Test
-  void signsSessionWaitingAtLaunchOnPromptJagtNeverAnswersAsAskedByItsScreen() {
+  void signsSessionWaitingAtLaunchOnPromptJagtNeverAnswersAsAskedAndLetsTheWatchdogJudgeAtOnce() {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(sessions.exitTail("ABC-42")).thenReturn(new Reading.Gone<>());
     when(sessions.unansweredPrompt("ABC-42"))
@@ -60,6 +60,7 @@ class LaunchExitsTest {
             "ABC-42",
             new Generation(Generation.Kind.SESSION_START, "0"),
             new SessionSign.Asked("waiting on the trust dialog", SessionSign.Asked.Channel.SCREEN));
+    verify(watchdog).check("ABC-42");
   }
 
   @Test

@@ -27,6 +27,7 @@ import dev.jagt.orchestrator.service.session.CliDrivers;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 
@@ -36,6 +37,7 @@ final class HerdrWorldModel {
 
   private final TerminalDriver terminal = mock(TerminalDriver.class);
   private final Clock clock = mock(Clock.class);
+  private final List<Object> published = new ArrayList<>();
   private final FakeProcesses processes =
       new FakeProcesses().answering(new Processes.Result(0, "", ""));
   private final FakeHerdrWire herdr;
@@ -44,6 +46,20 @@ final class HerdrWorldModel {
   private final HerdrCommandWindows commandWindows;
   private final HerdrWindowInput input;
   private final HerdrWindowScreen screen;
+
+  void opensGroupedTab(String task, String project) {
+    taskWindows.openTaskWindow(
+        "jagt", "agents", task, null, java.nio.file.Path.of("/tmp"), LaunchMode.WORK, Rung.none());
+    taskWindows.groupTaskWindow("jagt", task, project);
+  }
+
+  void listsWindowsAroundNudge() {
+    reads.once(() -> {
+      reads.windows("jagt");
+      input.nudgeTaskWindow("jagt", "ABC-1", "continue");
+      reads.windows("jagt");
+    });
+  }
 
   HerdrWorldModel() throws IOException {
     AgentLaunch agent = mock(AgentLaunch.class);
@@ -73,7 +89,7 @@ final class HerdrWorldModel {
                 new NoWorktreeContainers(),
                 FakeHost.machine(),
                 mock(StateService.class)),
-            _ -> {});
+            published::add);
     taskWindows =
         new HerdrTaskWindows(
             sessions,

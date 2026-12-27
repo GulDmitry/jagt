@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.BoundedGit;
@@ -27,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 class WorktreeDiffsReviewKeyTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final ConfigService configService = mock(ConfigService.class);
   private final DiffReads diffReads =
       new DiffReads(

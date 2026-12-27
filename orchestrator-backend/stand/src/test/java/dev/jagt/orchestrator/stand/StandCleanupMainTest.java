@@ -59,6 +59,18 @@ class StandCleanupMainTest {
   }
 
   @Test
+  void keepsTheRootOfTheRunWhoseProcessLives() throws Exception {
+    Path base = Files.createDirectories(directory.resolve("tmp")).toRealPath();
+    Path live =
+        Files.createDirectory(base.resolve("jagt-stand-" + ProcessHandle.current().pid() + "-1"));
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "");
+
+    StandCleanup.clean(base, directory.resolve("failed"), shell);
+
+    assertThat(live).exists();
+  }
+
+  @Test
   void stopsTheTmuxServerOfAnEarlierDeletedRoot() throws Exception {
     Path base = Files.createDirectories(directory.resolve("tmp")).toRealPath();
     Path gone = Files.createDirectory(base.resolve("jagt-stand-999999998-1"));

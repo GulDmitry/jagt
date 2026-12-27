@@ -62,6 +62,9 @@ class RequestSettlingReasonTest {
                 person.withBody("  a rule\nfor one task\n"),
                 person.withKind(AuthorKind.BOT).withBody("pipeline red")),
             "a rule for one task"),
+        Arguments.of(
+            List.of(person.withBody("a rule for one task"), person.withBody(" \n ")),
+            "a rule for one task"),
         Arguments.of(List.of(person.withBody("x".repeat(400))), "x".repeat(300)),
         Arguments.of(List.of(person.withKind(AuthorKind.BOT).withBody("pipeline red")), ""),
         Arguments.of(List.of(), ""));
@@ -77,6 +80,16 @@ class RequestSettlingReasonTest {
 
     assertThat(ledger.events().getLast())
         .isEqualTo(new ClassEvent("a", Kind.REJECTED, clock.millis(), REQUEST, reason));
+  }
+
+  @Test
+  @Tag("scenario:refine-requests/a-request-is-closed-unmerged")
+  void countsTheClosedClassAsSettled() {
+    when(notes.notes("proj", REQUEST)).thenReturn(Billed.read(List.of(), TokenUsage.NONE));
+
+    int settled = settling.settle(settings);
+
+    assertThat(settled).isEqualTo(1);
   }
 
   @Test

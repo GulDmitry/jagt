@@ -14,6 +14,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -167,6 +168,21 @@ class JudgementRuleTest {
   }
 
   @Test
+  void acceptsReadyVerdictWhereEveryPremiseIsProven() {
+    Judgement ready =
+        new Judgement(
+            "",
+            Verdict.READY,
+            List.of(),
+            "",
+            List.of(new Premise("the fix is covered", "A.java covers it")),
+            "",
+            Press.NONE);
+
+    assertThat(JudgementRule.PREMISE_PROVEN.refusing(ready)).isEmpty();
+  }
+
+  @Test
   void acceptsPatternOfTwoToFourWordsAndRefusesFiveOrNone() {
     Judgement fourWords =
         new Judgement(
@@ -205,5 +221,46 @@ class JudgementRuleTest {
       names = {"MASTER_STOP", "REVIEW_SWEEP", "STOP_TRIAGE", "ROUTE"})
   void leavesAnyOtherReadAlone(AssistantCallKind kind) {
     assertThat(kind.heldToReplyRules()).isFalse();
+  }
+
+  @Nested
+  class FailureAndNewTaskBoundaries {
+    @Test
+    void refusesQuestionVerdictBesideFailure() {
+      Judgement reply =
+          new Judgement(
+              "the tracker was unreachable",
+              Verdict.QUESTION,
+              List.of(),
+              "which one?",
+              List.of(),
+              "",
+              Press.NONE);
+
+      assertThat(JudgementRule.FAILURE_NOT_READY.refusing(reply)).isPresent();
+    }
+
+    @Test
+    void acceptsNotReadyBesideFailure() {
+      Judgement reply =
+          new Judgement(
+              "the tracker was unreachable",
+              Verdict.NOT_READY,
+              List.of(),
+              "",
+              List.of(),
+              "",
+              Press.NONE);
+
+      assertThat(JudgementRule.FAILURE_NOT_READY.refusing(reply)).isEmpty();
+    }
+
+    @Test
+    void acceptsNewTaskOfOneLine() {
+      Judgement reply =
+          new Judgement("", Verdict.READY, List.of(), "", List.of(), "drop keys", Press.NONE);
+
+      assertThat(JudgementRule.NEW_TASK_LINE.refusing(reply)).isEmpty();
+    }
   }
 }

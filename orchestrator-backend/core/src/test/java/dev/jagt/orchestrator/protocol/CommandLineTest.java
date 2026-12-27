@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.protocol.CommandLine.Simple;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CommandLineTest {
@@ -76,8 +77,27 @@ class CommandLineTest {
     assertThat(CommandLine.parse(line)).isInstanceOf(Opaque.class);
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "git log 'open|open quote",
+        "git log $HOME|unquoted $",
+        "git log \"$HOME\"|expansion in double quotes"
+      })
+  void namesWhyLineIsOpaque(String line, String cause) {
+    assertThat(CommandLine.parse(line)).isEqualTo(new Opaque(cause));
+  }
+
   @Test
-  void namesWhyLineIsOpaque() {
-    assertThat(CommandLine.parse("git log 'open")).isEqualTo(new Opaque("open quote"));
+  void namesNewlineAsWhyLineIsOpaque() {
+    assertThat(CommandLine.parse("git log\nls")).isEqualTo(new Opaque("newline"));
+  }
+
+  @Test
+  void endsWordAtOperatorWithoutSpace() {
+    assertThat(CommandLine.parse("git log|wc"))
+        .isEqualTo(
+            new Compound(List.of(new Simple(List.of("git", "log")), new Simple(List.of("wc")))));
   }
 }

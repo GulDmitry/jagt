@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -34,7 +35,7 @@ class ProjectClonesJobTest {
 
   @TempDir private Path dir;
 
-  private final ProcessRunner runner = new ProcessRunner();
+  private final ProcessRunner runner = new ProcessRunner(new ChildProcesses());
   private final ConfigService config = mock(ConfigService.class);
   private final ReachLedger reach = new ReachLedger();
   private final ProjectClonesJob job =

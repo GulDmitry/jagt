@@ -38,6 +38,16 @@ class MasterReactionAskedTest {
   }
 
   @Test
+  void namesThePermissionOnlyTheHumanGrantsWhereQuestionAsksForOne() {
+    Standing standing = new Standing(false, true, false, Withheld.PERMISSION, 0);
+
+    Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.ROUND, ALL, standing);
+
+    assertThat(reaction)
+        .isEqualTo(new Reaction.LeaveToHuman(Cause.WITHHELD, "a permission only the human grants"));
+  }
+
+  @Test
   void leavesPlanQuestionToThePlanReviewWhenNothingIsWithheld() {
     Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.PLAN, ALL, FRESH);
 

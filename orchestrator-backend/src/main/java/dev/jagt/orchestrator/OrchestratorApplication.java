@@ -30,7 +30,7 @@ public class OrchestratorApplication {
     HostMachine host = new SystemHost();
     if (args.length > 0 && "instance".equals(args[0])) {
       System.exit(
-          new InstanceCommand(host, System.out, System.err)
+          new InstanceCommand(host, RuntimeWiring.utcClock(), System.out, System.err)
               .run(java.util.List.of(args).subList(1, args.length)));
     }
     Console console = new Console(System.out, System.err);

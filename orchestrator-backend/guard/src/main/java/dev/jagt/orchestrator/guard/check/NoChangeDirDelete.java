@@ -66,9 +66,7 @@ public final class NoChangeDirDelete implements CommandCheck {
   }
 
   private static List<String> findDeletions(Invocation invocation) {
-    return invocation.args().contains("-delete")
-        ? invocation.operands().stream().filter(arg -> arg.contains("openspec/changes")).toList()
-        : List.of();
+    return invocation.args().contains("-delete") ? invocation.operands() : List.of();
   }
 
   private static List<String> gitRemovals(List<String> args) {

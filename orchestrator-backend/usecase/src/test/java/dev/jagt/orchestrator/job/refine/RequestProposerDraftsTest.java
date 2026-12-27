@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
 import dev.jagt.orchestrator.job.refine.RequestProposer.OpenedRequests;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
@@ -18,6 +19,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,5 +66,24 @@ class RequestProposerDraftsTest {
 
     assertThat(opened).isEqualTo(OpenedRequests.none());
     verify(requests, never()).open(any(), any(), any());
+  }
+
+  @Test
+  @Tag("scenario:refine-change/an-unproven-change-opens-no-request")
+  void warnsNamingTheClassAndTheCauseForChangeTheReplayDoesNotProve() {
+    when(drafts.of(any(), any()))
+        .thenReturn(Answer.failed(TokenUsage.NONE, "the change is red on the base too"));
+
+    try (FakeLogCapture log = new FakeLogCapture(RequestProposer.class)) {
+      proposer.propose(named, List.of(new Proposal(cluster, "check", List.of("fitness.yml"))));
+
+      assertThat(log.events())
+          .singleElement()
+          .extracting(ILoggingEvent::getKeyValuePairs)
+          .satisfies(pairs ->
+              assertThat(pairs)
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("key=red-lint", "cause=the change is red on the base too"));
+    }
   }
 }

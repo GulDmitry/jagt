@@ -7,10 +7,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.session.SessionStreams;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.net.URI;
 import java.util.HashMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -88,6 +90,34 @@ class SessionSocketTest {
     handler.afterConnectionEstablished(socket);
 
     verify(socket).close(SessionSocket.NO_WINDOW);
+  }
+
+  @Test
+  void logsNothingWhereNoWindowHoldsTheSession() throws Exception {
+    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any())).thenReturn(new Reading.Gone<>());
+    when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
+
+    try (FakeLogCapture log = new FakeLogCapture(SessionSocket.class)) {
+      handler.afterConnectionEstablished(socket);
+
+      assertThat(log.events()).isEmpty();
+    }
+  }
+
+  @Test
+  @Tag("scenario:session-stream/a-window-cannot-be-read")
+  void warnsOnceWhereTheWindowCannotBeRead() throws Exception {
+    when(streams.ofTask(eq("ABC-1"), eq(80), eq(24), any()))
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
+    when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/windows/stream?task=ABC-1"));
+
+    try (FakeLogCapture log = new FakeLogCapture(SessionSocket.class)) {
+      handler.afterConnectionEstablished(socket);
+
+      assertThat(log.events())
+          .extracting(ILoggingEvent::getMessage)
+          .containsExactly("session stream refused");
+    }
   }
 
   @ParameterizedTest

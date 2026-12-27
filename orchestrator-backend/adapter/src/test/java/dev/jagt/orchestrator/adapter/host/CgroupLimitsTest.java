@@ -64,7 +64,7 @@ class CgroupLimitsTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"max 100000", "200000 0"})
+  @ValueSource(strings = {"max 100000", "200000 0", "200000", "200000 100000 1"})
   void readsNoProcessorsWhereTheQuotaIsNone(String written, @TempDir Path root) throws IOException {
     Files.writeString(root.resolve("cpu.max"), written + "\n");
 

@@ -29,6 +29,13 @@ class OperatorsTest {
   }
 
   @Test
+  void readsParenthesesAfterNoDollarAsGroupNotSubstitution() {
+    List<Statement> script = ShellScript.read("(cd a; ls)");
+
+    assertThat(script).extracting(Statement::link).doesNotContain(Link.SUBSTITUTION);
+  }
+
+  @Test
   void linksTheCommandAfterPipeOfBothStreamsAsPipe() {
     List<Statement> script = ShellScript.read("ls |& wc");
 

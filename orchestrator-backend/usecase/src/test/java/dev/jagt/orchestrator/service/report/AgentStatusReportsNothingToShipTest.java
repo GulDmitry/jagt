@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +59,44 @@ class AgentStatusReportsNothingToShipTest {
         "ABC-1");
 
     assertThat(state.task("ABC-1").orElseThrow().standing().report()).isEqualTo(recorded);
+  }
+
+  @Test
+  void logsTheOverrulingOfHandBackThatHadNothingToShip() {
+    try (FakeLogCapture log = new FakeLogCapture(AgentStatusReports.class)) {
+
+      reports.report(
+          new AgentStatusMessage("REVIEW_PENDING", "nothing to edit", null, null, Map.of()),
+          "ABC-1");
+
+      assertThat(log.events())
+          .filteredOn(event -> "report overruled".equals(event.getMessage()))
+          .singleElement()
+          .satisfies(event ->
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("task=ABC-1", "cause=nothing to ship"));
+    }
+  }
+
+  @Test
+  void logsTheOverrulingOfNoChangesClaimOverRoundThatHoldsWork() {
+    when(worktreeChanges.snapshot(any(TaskState.class)))
+        .thenReturn(Map.of("proj", repoChange("proj").withAheadOfTarget(true).build()));
+    try (FakeLogCapture log = new FakeLogCapture(AgentStatusReports.class)) {
+
+      reports.report(
+          new AgentStatusMessage("REVIEW_PENDING", "nothing to do", "no_changes", null, Map.of()),
+          "ABC-1");
+
+      assertThat(log.events())
+          .filteredOn(event -> "report overruled".equals(event.getMessage()))
+          .singleElement()
+          .satisfies(event ->
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("cause=work held"));
+    }
   }
 
   @Test

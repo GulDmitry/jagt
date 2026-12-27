@@ -10,9 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PartRun;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -64,6 +66,37 @@ class PartSessionsTest {
     sessions.reopen("ABC-42", "p1");
 
     verify(pointing).forget("ABC-42~p1");
+  }
+
+  @Test
+  void reopensOnlyThePartNamed() {
+    sessions.reopen("ABC-42", "p2");
+
+    verify(pointing).forget("ABC-42~p2");
+    verify(pointing, never()).forget("ABC-42~p1");
+  }
+
+  @Test
+  void opensNoSecondSessionForPartHoldingOpenWindow() {
+    when(windows.running("jagt", "ABC-42~p1")).thenReturn(true);
+
+    int opened = sessions.openReady("ABC-42");
+
+    assertThat(opened).isZero();
+    verify(windows, never()).openTab(any(), any(), any(), any(), any(), any());
+  }
+
+  @Test
+  void worksPartInTheWorktreeOfItsOwnRepository() {
+    TaskState multi =
+        TaskStateBuilder.of("proj", "/main-wt", TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("other", "/other-wt"), TaskRepo.of("proj", "/proj-wt")))
+            .build();
+    PartRun part = PartRun.declared("p1", "proj", "the endpoint", List.of());
+
+    Path worktree = sessions.worktreeOf(multi, part);
+
+    assertThat(worktree).isEqualTo(Path.of("/proj-wt"));
   }
 
   @Test

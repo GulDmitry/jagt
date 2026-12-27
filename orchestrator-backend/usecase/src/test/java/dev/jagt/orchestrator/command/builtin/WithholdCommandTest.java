@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.command.builtin;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +18,33 @@ class WithholdCommandTest {
     command.run("ABC-42 deploy");
 
     verify(withholding).withhold("ABC-42", "deploy");
+  }
+
+  @Test
+  void answersWithWhatTheWithholdingToldWhereAnActionIsWithheld() {
+    when(withholding.withhold("ABC-42", "deploy")).thenReturn("withheld");
+
+    String answer = command.run("ABC-42 deploy");
+
+    assertThat(answer).isEqualTo("withheld");
+  }
+
+  @Test
+  void answersWithWhatTheWithholdingToldWhereAnActionIsReleased() {
+    when(withholding.release("ABC-42", "deploy")).thenReturn("released");
+
+    String answer = command.run("release ABC-42 deploy");
+
+    assertThat(answer).isEqualTo("released");
+  }
+
+  @Test
+  void answersTheTypedLineWhereThePressCarriesNoBody() {
+    when(withholding.withhold("ABC-42", "deploy")).thenReturn("withheld");
+
+    String answer = command.run("ABC-42 deploy", "");
+
+    assertThat(answer).isEqualTo("withheld");
   }
 
   @Test

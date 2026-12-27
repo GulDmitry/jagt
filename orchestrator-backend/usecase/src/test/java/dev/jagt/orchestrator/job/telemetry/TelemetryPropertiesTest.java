@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.port.telemetry.TelemetryField;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
@@ -21,6 +24,21 @@ class TelemetryPropertiesTest {
 
     assertThat(properties.kind()).isEqualTo("none");
     assertThat(properties.allowed()).isEmpty();
+  }
+
+  @Test
+  void keepsTheKindTheConfigurationNames() {
+    TelemetryProperties properties = new TelemetryProperties("webhook", List.of());
+
+    assertThat(properties.kind()).isEqualTo("webhook");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "  "})
+  void sendsNothingWhereTheKindIsBlank(String kind) {
+    TelemetryProperties properties = new TelemetryProperties(kind, List.of());
+
+    assertThat(properties.kind()).isEqualTo("none");
   }
 
   @Test

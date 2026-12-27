@@ -52,6 +52,18 @@ class TrackStarterTest {
   }
 
   @Test
+  void serverStarterKeepsTheLinuxPlatformWhenTheRunIsInAnImage() throws Exception {
+    String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
+
+    String yml =
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), false)
+            .jagtYml(
+                dist, new ServerHome.Place(Path.of("/outside"), Path.of("/home/run"), 8290, true));
+
+    assertThat(yml).contains("  platform: linux");
+  }
+
+  @Test
   void desktopStarterWorksEachProjectsCheckoutOnTmuxFromTheHomesTrackerFile() throws Exception {
     String dist = Files.readString(SHIPPED.resolve("jagt.desktop.yml.dist"));
 

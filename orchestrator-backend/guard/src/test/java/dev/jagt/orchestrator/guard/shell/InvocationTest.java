@@ -43,6 +43,14 @@ class InvocationTest {
   }
 
   @Test
+  void hasNoNestedTextWhenShellRunsScriptFileWithArguments() {
+    Invocation invocation =
+        Invocation.of(new ScriptReader("bash script.sh 'rm x'").read().getFirst());
+
+    assertThat(invocation.nestedText()).isEmpty();
+  }
+
+  @Test
   void takesTheFirstTextThatIsNoOptionAfterTheCommandOption() {
     Invocation invocation =
         Invocation.of(new ScriptReader("bash -c --norc 'rm x'").read().getFirst());

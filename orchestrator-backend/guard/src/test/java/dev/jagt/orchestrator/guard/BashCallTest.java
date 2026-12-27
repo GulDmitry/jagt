@@ -53,6 +53,17 @@ class BashCallTest {
                     .anyMatch(line -> line.contains("openspec")));
   }
 
+  @Tag("scenario:guards/a-write-by-the-reviewer-or-by-another-agent")
+  @Test
+  void callWithNoAgentLineJudgesItsCommand(@TempDir Path directory) {
+    CommandCheck call =
+        new Guards(directory, directory).named("bash-call", List.of()).orElseThrow();
+
+    Verdict verdict = call.judge("\nrm -rf openspec/changes/abc-42");
+
+    assertThat(verdict).isInstanceOf(Verdict.Refused.class);
+  }
+
   @Test
   void callWithNoCommandLinePasses(@TempDir Path directory) {
     CommandCheck call =

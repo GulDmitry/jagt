@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.realwork.home;
 
+import static dev.jagt.orchestrator.stand.realwork.home.TestRealWorkCaseBuilder.realWorkCase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.stand.ServerHome;
@@ -7,11 +8,10 @@ import dev.jagt.orchestrator.stand.StandShell;
 import dev.jagt.orchestrator.stand.realwork.ExampleProject;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
-import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
-import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,18 +21,22 @@ class RealWorkHomeTest {
 
   @TempDir private Path dir;
 
+  private Path seeds;
+
+  @BeforeEach
+  void locateSeeds() throws Exception {
+    seeds = Path.of(RealWorkHomeTest.class.getResource("/realwork").toURI());
+  }
+
   @Test
   void ticketIsFiledOpenWithItsBodyAfterTheProjectsOwnItems() throws Exception {
-    Path seeds = Path.of(RealWorkHomeTest.class.getResource("/realwork").toURI());
     RealWorkCase work =
-        new RealWorkCase(
-            "Z1",
-            "Invented",
-            Track.BOTH,
-            List.of(ExampleProject.SHELF_API),
-            new Arrival(List.of("ABC-42 — fix the fines", "ABC-43 — renew twice"), "pls fix", ""),
-            new Expectation("", "", ""),
-            List.of());
+        realWorkCase()
+            .withProjects(List.of(ExampleProject.SHELF_API))
+            .withArrives(
+                new Arrival(
+                    List.of("ABC-42 — fix the fines", "ABC-43 — renew twice"), "pls fix", ""))
+            .build();
 
     new RealWorkHome(work, RunTrack.SERVER, true, seeds)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
@@ -46,16 +50,7 @@ class RealWorkHomeTest {
 
   @Test
   void projectIsCheckedOutFromLocalBareRemoteHoldingTheSeedOnItsBase() throws Exception {
-    Path seeds = Path.of(RealWorkHomeTest.class.getResource("/realwork").toURI());
-    RealWorkCase work =
-        new RealWorkCase(
-            "Z1",
-            "Invented",
-            Track.BOTH,
-            List.of(ExampleProject.SHELF_CLIENT),
-            new Arrival(List.of(), "", "a switch"),
-            new Expectation("", "", ""),
-            List.of());
+    RealWorkCase work = realWorkCase().withProjects(List.of(ExampleProject.SHELF_CLIENT)).build();
 
     new RealWorkHome(work, RunTrack.SERVER, true, seeds)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
@@ -68,17 +63,34 @@ class RealWorkHomeTest {
   }
 
   @Test
+  void onlyScriptsOfTheSeedAreExecutableInTheCheckout() throws Exception {
+    RealWorkCase work = realWorkCase().withProjects(List.of(ExampleProject.SHELF_CLIENT)).build();
+
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+        .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
+
+    assertThat(Files.isExecutable(dir.resolve("checkouts/shelf-client/README.md"))).isFalse();
+  }
+
+  @Test
+  void homeCarriesTheShippedStartersAndRolesOfJagt() throws Exception {
+    RealWorkCase work = realWorkCase().build();
+
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+        .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
+
+    assertThat(dir.resolve("jagt.desktop.yml.dist")).exists();
+    assertThat(dir.resolve("roles")).isDirectory();
+  }
+
+  @Test
   void casesOverlayLiesOnTheBaseOfItsProject() throws Exception {
-    Path seeds = Path.of(RealWorkHomeTest.class.getResource("/realwork").toURI());
     RealWorkCase work =
-        new RealWorkCase(
-            "E5",
-            "Invented",
-            Track.BOTH,
-            List.of(ExampleProject.SHELF_API),
-            new Arrival(List.of(), "", "the base holds a planted file"),
-            new Expectation("", "", ""),
-            List.of());
+        realWorkCase()
+            .withId("E5")
+            .withProjects(List.of(ExampleProject.SHELF_API))
+            .withArrives(new Arrival(List.of(), "", "the base holds a planted file"))
+            .build();
 
     new RealWorkHome(work, RunTrack.SERVER, true, seeds)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
@@ -91,16 +103,7 @@ class RealWorkHomeTest {
 
   @Test
   void dryRunsSessionReportsToThePortJagtListensOnAndCanBeRun() throws Exception {
-    Path seeds = Path.of(RealWorkHomeTest.class.getResource("/realwork").toURI());
-    RealWorkCase work =
-        new RealWorkCase(
-            "Z1",
-            "Invented",
-            Track.BOTH,
-            List.of(),
-            new Arrival(List.of(), "", "a switch"),
-            new Expectation("", "", ""),
-            List.of());
+    RealWorkCase work = realWorkCase().build();
 
     new RealWorkHome(work, RunTrack.SERVER, true, seeds)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 40_123, false), "pw");

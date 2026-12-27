@@ -25,6 +25,12 @@ class WithheldPreconditionTest {
   private final AtomicInteger ran = new AtomicInteger();
 
   @Test
+  void runsBeforeEveryOtherInterceptor() {
+    assertThat(new WithheldPrecondition(TaskAction.DEPLOY, tasks).order())
+        .isEqualTo(Integer.MIN_VALUE);
+  }
+
+  @Test
   @Tag("scenario:deploy-on-approval/deploy-is-withheld")
   void refusesDeployWithoutRunningItWhenTheTaskWithholdsIt() {
     TaskState withheld = approved.withTicket(t -> t.withWithheld("deploy", true));

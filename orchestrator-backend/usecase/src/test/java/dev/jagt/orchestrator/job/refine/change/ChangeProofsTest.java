@@ -111,6 +111,9 @@ class ChangeProofsTest {
   @CsvSource({
     "GuardTest,src/Main.java,src/Main.java is outside the paths of the home",
     "GuardTest,docs/rules/../../x.md,docs/rules/../../x.md is outside the paths of the home",
+    "GuardTest,../fitness.yml,../fitness.yml is outside the paths of the home",
+    "GuardTest,/fitness.yml,/fitness.yml is outside the paths of the home",
+    "GuardTest,.,. is outside the paths of the home",
     "Guard; rm -rf x,fitness.yml,the named test is not a class name"
   })
   void failsWithoutReplayWhereTheChangeBreaksTheHomesLimits(

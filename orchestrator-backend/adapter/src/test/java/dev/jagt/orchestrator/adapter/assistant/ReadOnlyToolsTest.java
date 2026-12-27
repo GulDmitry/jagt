@@ -16,12 +16,16 @@ import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -35,6 +39,22 @@ class ReadOnlyToolsTest {
               new ReadScopes(),
               mock(HookEndpoint.class))
           .allowed(AssistantCallKind.MR_READ);
+
+  @Test
+  void liftingTheFenceDiscardsTheResultSizesItsRunReported(@TempDir Path folder)
+      throws IOException {
+    HookEndpoint hooks = mock(HookEndpoint.class);
+    Path sizes = folder.resolve("f1.sizes");
+    Files.writeString(sizes, "42\n");
+    when(hooks.resultFile("f1")).thenReturn(sizes);
+    ReadOnlyTools tools =
+        new ReadOnlyTools(
+            mock(McpHealth.class), AssistantProperties.empty(), new ReadScopes(), hooks);
+
+    tools.lift("f1");
+
+    assertThat(sizes).doesNotExist();
+  }
 
   @Nested
   class ReadAllowance {

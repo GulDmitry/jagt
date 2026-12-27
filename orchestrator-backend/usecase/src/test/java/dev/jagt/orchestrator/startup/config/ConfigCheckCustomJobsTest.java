@@ -99,6 +99,26 @@ class ConfigCheckCustomJobsTest {
 
   @Test
   @Tag("scenario:unattended-work/a-custom-job-entry-is-wrong")
+  void refusesPromptThatStartsWithNulCharacter() throws Exception {
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        """
+        orchestrator:
+          jobs:
+            custom:
+              - { id: sweep, cron: "0 0 7 * * *", prompt: "\\0sweep.md" }
+        """);
+
+    assertThat(world.check().problems())
+        .containsExactly(
+            new Problem(
+                "orchestrator.jobs.custom[0].prompt",
+                "orchestrator.jobs.custom[0].prompt is '\0sweep.md': not a file beside jagt.yml."
+                    + " Fix it, or remove the job."));
+  }
+
+  @Test
+  @Tag("scenario:unattended-work/a-custom-job-entry-is-wrong")
   void refusesPromptThatIsNoFileBesideTheConfig() throws Exception {
     Files.writeString(
         root.resolve("jagt.yml"),

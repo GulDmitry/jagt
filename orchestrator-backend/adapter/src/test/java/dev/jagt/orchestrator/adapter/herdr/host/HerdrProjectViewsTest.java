@@ -22,13 +22,8 @@ class HerdrProjectViewsTest {
   @Test
   @Tag("scenario:session-host/two-projects-each-run-a-task")
   void eachProjectWorkspaceHoldsOnlyItsOwnTaskWhileTheSessionHoldsBoth() {
-    var windows = world.getTaskWindows();
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-1", "alpha");
-    windows.openTaskWindow(
-        "jagt", "agents", "XYZ-2", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "XYZ-2", "beta");
+    world.opensGroupedTab("ABC-1", "alpha");
+    world.opensGroupedTab("XYZ-2", "beta");
 
     assertThat(view.tabLabelsIn("jagt")).contains("ABC-1", "XYZ-2");
     assertThat(view.tabLabelsIn("project alpha")).containsExactly("ABC-1");
@@ -36,12 +31,21 @@ class HerdrProjectViewsTest {
   }
 
   @Test
+  @Tag("scenario:session-host/a-project-s-tasks-end")
+  void twoTasksOfOneProjectShareOneProjectWorkspace() {
+    world.opensGroupedTab("ABC-1", "alpha");
+    world.opensGroupedTab("ABC-3", "alpha");
+
+    assertThat(world.getHerdr().requests())
+        .filteredOn(request -> "workspace.create".equals(request.method()))
+        .filteredOn(request -> "project alpha".equals(request.params().path("label").asString()))
+        .hasSize(1);
+  }
+
+  @Test
   @Tag("scenario:session-host/two-projects-each-run-a-task")
   void mirrorTabAttachesToTheTerminalOfItsTask() {
-    var windows = world.getTaskWindows();
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-1", "alpha");
+    world.opensGroupedTab("ABC-1", "alpha");
 
     assertThat(view.screenOf("project alpha", "ABC-1"))
         .contains("terminal", "attach", "term_w1:p2");
@@ -51,12 +55,8 @@ class HerdrProjectViewsTest {
   @Tag("scenario:session-host/a-project-s-tasks-end")
   void projectWorkspaceKeepsTheTasksLeftWhenOneEnds() {
     var windows = world.getTaskWindows();
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-1", "alpha");
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-3", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-3", "alpha");
+    world.opensGroupedTab("ABC-1", "alpha");
+    world.opensGroupedTab("ABC-3", "alpha");
 
     windows.killTaskWindows("jagt", "ABC-1");
 
@@ -67,12 +67,8 @@ class HerdrProjectViewsTest {
   @Tag("scenario:session-host/a-project-s-tasks-end")
   void projectWorkspaceClosesWithItsLastTaskAndLeavesTheOtherProject() {
     var windows = world.getTaskWindows();
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-3", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-3", "alpha");
-    windows.openTaskWindow(
-        "jagt", "agents", "XYZ-2", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "XYZ-2", "beta");
+    world.opensGroupedTab("ABC-3", "alpha");
+    world.opensGroupedTab("XYZ-2", "beta");
 
     windows.killTaskWindows("jagt", "ABC-3");
 
@@ -95,13 +91,8 @@ class HerdrProjectViewsTest {
   @Test
   @Tag("scenario:session-host/a-task-starts-over")
   void restartedTaskHoldsOneMirrorTab() {
-    var windows = world.getTaskWindows();
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-1", "alpha");
-    windows.openTaskWindow(
-        "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
-    windows.groupTaskWindow("jagt", "ABC-1", "alpha");
+    world.opensGroupedTab("ABC-1", "alpha");
+    world.opensGroupedTab("ABC-1", "alpha");
 
     assertThat(view.tabLabelsIn("project alpha")).containsExactly("ABC-1");
   }
