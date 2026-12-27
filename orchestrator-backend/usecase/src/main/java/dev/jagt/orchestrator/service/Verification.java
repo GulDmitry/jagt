@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.plan.BuildToolCrash;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
+import dev.jagt.orchestrator.service.report.handback.VerifyCommand;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -33,7 +33,7 @@ import org.springframework.stereotype.Service;
 public class Verification {
 
   private final ConfigService configService;
-  private final Processes processes;
+  private final VerifyCommand verifyCommand;
   private final PlanProbing probing;
   private final WorktreeChanges changes;
   private final WorktreeDiffs diffs;
@@ -126,7 +126,7 @@ public class Verification {
     if (command.isEmpty()) {
       return missed(repo, project.requiredChecks(), "has no verifyCommand to run it");
     }
-    Processes.Result result = run(repo, project, command);
+    Processes.Result result = verifyCommand.run(repo, project, command);
     if (result.exitCode() == 0) {
       return missed(
           repo,
@@ -162,19 +162,5 @@ public class Verification {
         .log();
     return Optional.of(
         "[" + repo.project() + "] required check " + RequiredChecks.named(checks) + " " + reason);
-  }
-
-  private Processes.Result run(TaskRepo repo, ProjectConfig project, List<String> command) {
-    Path worktree = Path.of(repo.worktreePath());
-    Processes.Result result = processes.run(worktree, project.verifyTimeoutOrDefault(), command);
-    if (result.exitCode() == 0 || !BuildToolCrash.in(BuildOutput.tail(result))) {
-      return result;
-    }
-    log.atInfo()
-        .setMessage("verification run again")
-        .addKeyValue("project", repo.project())
-        .addKeyValue("cause", BuildToolCrash.error(BuildOutput.tail(result)).orElse(""))
-        .log();
-    return processes.run(worktree, project.verifyTimeoutOrDefault(), command);
   }
 }

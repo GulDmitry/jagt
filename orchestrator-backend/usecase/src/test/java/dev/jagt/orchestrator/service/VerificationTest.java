@@ -40,7 +40,8 @@ class VerificationTest {
   private final Verification verification =
       new Verification(
           config,
-          processes,
+          new dev.jagt.orchestrator.service.report.handback.VerifyCommand(
+              processes, new dev.jagt.orchestrator.testing.FakeClock()),
           new PlanProbing(processes, new ToolGate(List.of()), mock(WorktreeContainers.class), 8290),
           changes,
           diffs);
