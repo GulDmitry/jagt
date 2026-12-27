@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.service.gate.ToolGate;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
+import dev.jagt.orchestrator.service.report.handback.VerifyCommand;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -27,7 +28,7 @@ class VerificationRunsTest {
   private final Verification verification =
       new Verification(
           config,
-          processes,
+          new VerifyCommand(processes, new dev.jagt.orchestrator.testing.FakeClock()),
           new PlanProbing(processes, new ToolGate(List.of()), mock(WorktreeContainers.class), 8290),
           changes,
           mock(WorktreeDiffs.class));
