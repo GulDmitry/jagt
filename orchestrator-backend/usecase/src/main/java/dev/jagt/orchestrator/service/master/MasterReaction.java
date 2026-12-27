@@ -8,8 +8,8 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 
 /**
- * The one table of what the Master does about a verdict standing on a task. The verdict jobs
- * execute and log its answer and decide nothing themselves.
+ * The one table of what the Master does about a verdict standing on a task: a pure function of what
+ * it heard, the stage, the rights it holds and what earlier ticks left.
  */
 public final class MasterReaction {
 
@@ -71,7 +71,9 @@ public final class MasterReaction {
         : new Reaction.LeaveToHuman(cause, cause.text());
   }
 
-  /** No verdict stands: the panel reads the round, unless it is judged or the answer job's. */
+  /**
+   * No verdict stands: the round is asked for, unless it is settled, unreadable or being answered.
+   */
   private static Reaction nothing(Stage stage, Holder holder, Standing standing) {
     boolean answerJobOwns = standing.asking() && stage == Stage.ROUND && holder.answers();
     return standing.settled() || !standing.readable() || answerJobOwns
@@ -174,7 +176,7 @@ public final class MasterReaction {
   /**
    * What earlier ticks left. {@code settled}: this round already has its reaction, or its question
    * was asked. {@code readable}: the Master reads the task now. {@code asking}: a session question
-   * stands, the answer job's on a round the Master answers.
+   * stands that the Master answers on a round.
    */
   public record Standing(
       boolean settled, boolean readable, boolean asking, Withheld withheld, int answersOverTree) {
