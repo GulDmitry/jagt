@@ -36,6 +36,16 @@ class ShelveCapabilityTest {
 
   @Test
   @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+  void saysWhereTheTaskWentOnEachPress() {
+    String shelved = new ShelveCapability(state).run("ABC-1").message();
+    String back = new ShelveCapability(state).run("ABC-1").message();
+
+    assertThat(shelved).isEqualTo("shelve ABC-1: it is on the shelf until you take it back");
+    assertThat(back).isEqualTo("shelve ABC-1: it is back in its own group");
+  }
+
+  @Test
+  @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
   void leavesTheStatusAlone() {
     new ShelveCapability(state).run("ABC-1");
 

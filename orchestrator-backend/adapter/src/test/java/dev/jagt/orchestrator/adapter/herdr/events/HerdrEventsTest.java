@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.herdr.events;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -58,6 +59,26 @@ class HerdrEventsTest {
   }
 
   @Test
+  @Tag("scenario:session-host/the-event-stream-is-lost")
+  void reportsTheSubscriptionHeldWhereTheServerListens() {
+    herdr.getLayout().withTab("ABC-1", true);
+
+    boolean held = events.listen("jagt");
+
+    assertThat(held).isTrue();
+  }
+
+  @Test
+  @Tag("scenario:session-host/the-event-stream-is-lost")
+  void reportsNoSubscriptionWhereNoServerListens() {
+    herdr.down();
+
+    boolean held = events.listen("jagt");
+
+    assertThat(held).isFalse();
+  }
+
+  @Test
   @Tag("scenario:session-host/a-herdr-pane-exits-or-closes")
   void runsNothingWhereNoPaneEnds() {
     herdr.getLayout().withTab("ABC-1", true);
@@ -77,6 +98,18 @@ class HerdrEventsTest {
         .add("{\"id\":\"jagt\",\"error\":{\"code\":\"events_lost\",\"message\":\"events lost\"}}");
     events.listen("jagt");
     herdr.getLayout().getPanes().clear();
+
+    events.listen("jagt");
+
+    verify(reconcile, times(1)).windowEnded("jagt");
+  }
+
+  @Test
+  @Tag("scenario:session-host/the-event-stream-is-lost")
+  void runsTheReconcileJobWhereOnePaneOfTwoIsMissingFromTheNextSnapshot() {
+    herdr.getLayout().withTab("ABC-1", true).withTab("ABC-2", true);
+    events.listen("jagt");
+    herdr.getLayout().getPanes().remove("w1:p1");
 
     events.listen("jagt");
 

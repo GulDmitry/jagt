@@ -95,6 +95,16 @@ class RefusedRepliesTest {
   }
 
   @Test
+  void startsTheCountOverOnceTheMissStopIsOwed() {
+    refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
+    refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
+    refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
+
+    assertThat(state.task("ABC-42").orElseThrow().work().turnOrNone().mark(RefusedReplies.MARK))
+        .isNull();
+  }
+
+  @Test
   void countsRefusalsOfOneTurnOnly() {
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);
     refused.refused("ABC-42", TaskStatus.DEPLOYED, handBack, allowed);

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.repo;
 import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+import static dev.jagt.orchestrator.service.repo.TestReviewedTaskBuilder.reviewedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -37,10 +38,7 @@ class MergedRequestsTest {
   private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
-  private final TaskState reviewed =
-      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-          .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
-          .build();
+  private final TaskState reviewed = reviewedTask().build();
 
   @TempDir private Path root;
 
@@ -59,7 +57,6 @@ class MergedRequestsTest {
             departure);
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/srv/proj", "origin/main", "dev", List.of()));
-    when(branchPosition.mergedIntoTarget(any(), any(), any())).thenReturn(false);
   }
 
   @Nested

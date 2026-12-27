@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.host.layout.Instance;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -23,11 +24,13 @@ public final class InstanceCommand {
       "usage: instance start|stop <name> [--in <folder>]  (name: a-z, 0-9, '-'; never 'live')";
 
   private final HostMachine host;
+  private final Clock clock;
   private final PrintStream out;
   private final PrintStream err;
 
-  public InstanceCommand(HostMachine host, PrintStream out, PrintStream err) {
+  public InstanceCommand(HostMachine host, Clock clock, PrintStream out, PrintStream err) {
     this.host = host;
+    this.clock = clock;
     this.out = out;
     this.err = err;
   }
@@ -88,7 +91,8 @@ public final class InstanceCommand {
         host.jar()
             .orElseThrow(() ->
                 new IOException("run from the staged jar: java -jar build/libs/jagt-run.jar"));
-    out.println(new CopyStart(new ChildProcesses(), jar, new CopyStop()).start(copy, folder));
+    CopyStart starter = new CopyStart(new ChildProcesses(), jar, new CopyStop(), clock);
+    out.println(starter.start(copy, folder));
   }
 
   private void stop(Instance copy, CopyFolder folder) throws IOException {

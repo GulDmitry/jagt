@@ -23,6 +23,8 @@ class TrackedTargetTest {
           new-file-beside-tracked ⇒ docs/new.md ⇒ true
           new-file-in-new-subfolders ⇒ docs/deep/er/new.md ⇒ true
           spelling-with-dots ⇒ docs/../docs/new.md ⇒ true
+          tracked-at-root ⇒ top.md ⇒ true
+          tracked-at-root-with-dots ⇒ docs/../top.md ⇒ true
           git-ignored ⇒ docs/ignored.md ⇒ false
           repository-root ⇒ scratch.txt ⇒ false
           dots-to-the-root ⇒ docs/../scratch.txt ⇒ false
@@ -40,9 +42,12 @@ class TrackedTargetTest {
     Files.createDirectories(repository.resolve("docs"));
     Files.createDirectories(repository.resolve("empty"));
     Files.writeString(repository.resolve("docs/a.md"), "a");
+    Files.writeString(repository.resolve("top.md"), "t");
     Files.writeString(repository.resolve(".gitignore"), "docs/ignored.md\n");
     new ProcessBuilder("git", "init", "-q", repository.toString()).start().waitFor();
-    new ProcessBuilder("git", "-C", repository.toString(), "add", "docs/a.md").start().waitFor();
+    new ProcessBuilder("git", "-C", repository.toString(), "add", "docs/a.md", "top.md")
+        .start()
+        .waitFor();
 
     boolean landed = new TrackedTarget(repository, new GitTracked(repository)).test(path);
 

@@ -47,6 +47,22 @@ class HandedRightsTest {
   }
 
   @Test
+  void answersThatTheRightIsTheMastersWhereItIsHanded() {
+    String answer = rights.run("ABC-1 replan");
+
+    assertThat(answer).startsWith("replan on ").endsWith(" is the Master's.");
+  }
+
+  @Test
+  void answersThatTheRightIsTheHumansAgainWhereItIsTakenBack() {
+    rights.run("ABC-1 replan");
+
+    String answer = rights.run("ABC-1 replan back");
+
+    assertThat(answer).startsWith("replan on ").endsWith(" is yours again.");
+  }
+
+  @Test
   @Tag("scenario:master/a-plan-in-act")
   void takesTheRightBackWhereTheHumanSaysBack() {
     rights.run("ABC-1 replan");

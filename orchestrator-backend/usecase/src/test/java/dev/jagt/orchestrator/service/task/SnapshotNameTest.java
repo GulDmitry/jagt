@@ -23,4 +23,10 @@ class SnapshotNameTest {
   void readsNoStampOfNameShorterThanOne() {
     assertThat(SnapshotName.stampOf("261028")).isEmpty();
   }
+
+  @Test
+  void readsStampOfNameThatIsNothingButTheStamp() {
+    assertThat(SnapshotName.stampOf("261028-101530"))
+        .contains(LocalDateTime.of(2026, 10, 28, 10, 15, 30));
+  }
 }

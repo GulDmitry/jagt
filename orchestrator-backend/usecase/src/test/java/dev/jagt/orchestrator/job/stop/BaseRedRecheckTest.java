@@ -99,6 +99,8 @@ class BaseRedRecheckTest {
   static Stream<Arguments> beats() {
     return Stream.of(
         argumentSet("a stop inside its first beat", 100_000L, 0),
+        argumentSet("a stop exactly one beat old", 900_000L, 1),
+        argumentSet("a stop exactly as old as its window", 259_200_000L, 1),
         argumentSet("a stop past its first beat", 1_000_000L, 1));
   }
 

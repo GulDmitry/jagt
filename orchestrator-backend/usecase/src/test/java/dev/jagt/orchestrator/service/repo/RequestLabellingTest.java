@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -87,6 +88,26 @@ class RequestLabellingTest {
     labelling.merged(task, "proj");
 
     verify(host).labelRequest("proj", "http://mr/1", List.of("clean-merge"));
+  }
+
+  @Test
+  void mergedRequestOfOneProjectLabelsNoRequestOfAnother() {
+    RequestLabelling labelling =
+        new RequestLabelling(
+            host,
+            requestLabelsConfig().withLabels(Map.of("merged", List.of("clean-merge"))).build());
+    TaskState task =
+        reviewed
+            .repos(
+                List.of(
+                    TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1"),
+                    TaskRepo.of("other", "/wt2").withMrUrl("http://mr/2")))
+            .build();
+
+    labelling.merged(task, "proj");
+
+    verify(host).labelRequest("proj", "http://mr/1", List.of("clean-merge"));
+    verifyNoMoreInteractions(host);
   }
 
   @Test

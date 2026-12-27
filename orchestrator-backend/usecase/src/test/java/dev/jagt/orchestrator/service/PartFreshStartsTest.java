@@ -101,6 +101,25 @@ class PartFreshStartsTest {
   }
 
   @Test
+  void admitsSecondStartOfPartExactlyMinuteAfterFirst() {
+    starts.admit("ABC-42", "p1", CONTEXT);
+    clock.advance(Duration.ofMinutes(1));
+
+    FreshStartBudget.Verdict verdict = starts.admit("ABC-42", "p1", CONTEXT);
+
+    assertThat(verdict).isEqualTo(FreshStartBudget.Verdict.OPEN);
+  }
+
+  @Test
+  void admitsPartRightAfterTheOtherPartStarted() {
+    starts.admit("ABC-42", "p1", CONTEXT);
+
+    FreshStartBudget.Verdict verdict = starts.admit("ABC-42", "p2", CONTEXT);
+
+    assertThat(verdict).isEqualTo(FreshStartBudget.Verdict.OPEN);
+  }
+
+  @Test
   void countsStartsOfTheContextLimitAlone() {
     starts.admit("ABC-42", "p1", FreshReason.IDLE_PAST_CACHE.cause());
     starts.admit("ABC-42", "p1", FreshReason.IDLE_PAST_CACHE.cause());

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.scheduler;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,6 +75,15 @@ record JobSchedulerWorldModel(
   void start(JobScheduler started) {
     started.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
+  }
+
+  void startFaultingAround(JobOutcome between) {
+    doReturn(JobOutcome.faulted("host unreachable"))
+        .doReturn(between)
+        .doReturn(JobOutcome.faulted("host unreachable"))
+        .when(job)
+        .run();
+    start(jobs());
   }
 
   void runWork(int times) {

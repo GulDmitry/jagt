@@ -79,6 +79,20 @@ class RefineSettingsTest {
   }
 
   @Test
+  void fileNamingNoHomesKeepsTheHomesTheDistNamed() throws IOException {
+    Files.createDirectories(root.resolve("roles/refine"));
+    Files.writeString(
+        root.resolve("roles/refine/refine.yml.dist"), "homes:\n  rule: [\"docs/rules/\"]\n");
+    Files.writeString(root.resolve("roles/refine/refine.yml"), "project: api\n");
+    when(paths.root()).thenReturn(root);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    Settings read = new RefineSettings(configService, paths).load();
+
+    assertThat(read.homes()).isEqualTo(Map.of("rule", List.of("docs/rules/")));
+  }
+
+  @Test
   @Tag("scenario:refine/a-value-that-is-not-a-positive-number")
   void valueThatIsNotPositiveNumberLeavesTheDefault() throws IOException {
     Files.createDirectories(root.resolve("roles/refine"));

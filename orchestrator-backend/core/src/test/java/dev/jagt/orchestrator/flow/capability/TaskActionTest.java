@@ -181,5 +181,21 @@ class TaskActionTest {
       assertThat(TaskAction.SHELVE.label(working)).isEqualTo("Shelve");
       assertThat(TaskAction.SHELVE.label(shelved)).isEqualTo("Unshelve");
     }
+
+    @Test
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void turnsItsHintToTheTakeBackOnlyForTheShelveVerbOnShelvedTask() {
+      TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState shelved =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(ticket -> ticket.keeps(Keeps.none().withShelved(true)))
+              .build();
+
+      assertThat(TaskAction.SHELVE.hint(shelved))
+          .isEqualTo("take the task back from the shelf into its own group");
+      assertThat(TaskAction.SHELVE.hint(working)).isEqualTo(TaskAction.SHELVE.hint());
+      assertThat(TaskAction.DEPLOY.hint(shelved)).isEqualTo(TaskAction.DEPLOY.hint());
+      assertThat(TaskAction.SHELVE.hint(working)).isNotEmpty();
+    }
   }
 }

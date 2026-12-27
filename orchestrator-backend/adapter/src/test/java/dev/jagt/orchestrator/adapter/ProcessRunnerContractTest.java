@@ -48,12 +48,13 @@ abstract class ProcessRunnerContractTest {
   }
 
   @Test
-  void detachedCommandLivesUntilItIsDestroyed() {
+  void detachedCommandLivesUntilItIsDestroyed() throws InterruptedException {
     Process detached = processes().runDetached(null, LINGERING);
 
     assertThat(detached.isAlive()).isTrue();
 
     detached.destroy();
+    detached.waitFor();
   }
 
   @Test

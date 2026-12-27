@@ -24,9 +24,19 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProcessRunner implements Processes, AutoCloseable {
 
-  private final ChildProcesses children = new ChildProcesses();
+  private final ChildProcesses children;
   private final AtomicBoolean closing = new AtomicBoolean();
-  private final CommandExecutions executions = new CommandExecutions(children, closing);
+  private final CommandExecutions executions;
+
+  public ProcessRunner(ChildProcesses children) {
+    this.children = children;
+    this.executions = new CommandExecutions(children, closing);
+  }
+
+  @Bean
+  static ChildProcesses children() {
+    return new ChildProcesses();
+  }
 
   @Bean
   public Lifecycle lifecycle() {

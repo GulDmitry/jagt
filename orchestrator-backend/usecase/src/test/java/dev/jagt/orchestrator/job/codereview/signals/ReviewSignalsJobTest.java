@@ -31,8 +31,7 @@ class ReviewSignalsJobTest {
 
   @Test
   void failedReactionReadWritesNoLine() {
-    when(world.ledger().requests()).thenReturn(List.of(world.row()));
-    world.listsNothing();
+    world.holdsRowTheHostDoesNotList();
     world.notesAre(world.row().url(), world.onlyOurs());
     when(world.notes().reactions(anyString(), anyString(), anyList()))
         .thenReturn(unread().withFailure("rate limit exceeded").build());
@@ -46,8 +45,7 @@ class ReviewSignalsJobTest {
 
   @Test
   void requestNoLongerListedIsReadOnceMoreAndItsRowEnds() {
-    when(world.ledger().requests()).thenReturn(List.of(world.row()));
-    world.listsNothing();
+    world.holdsRowTheHostDoesNotList();
     world.notesAre(world.row().url(), world.noNotes());
 
     world.job().run();

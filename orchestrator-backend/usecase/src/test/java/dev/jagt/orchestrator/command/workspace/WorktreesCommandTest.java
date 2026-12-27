@@ -27,6 +27,17 @@ class WorktreesCommandTest {
   }
 
   @Test
+  void listsTheOrphansWhereNothingIsTyped() {
+    when(scan.scan())
+        .thenReturn(List.of(new Orphan("ABC-40-demo", Path.of("/w/ABC-40-demo"), "demo", 2)));
+
+    String answer = command.run("");
+
+    assertThat(answer).contains("orphaned worktrees", "worktrees delete ABC-40-demo");
+    verifyNoInteractions(worktreeOrphans);
+  }
+
+  @Test
   void deletesNothingWhereNoNameIsGiven() {
     assertThatThrownBy(() -> command.run("delete ")).isInstanceOf(IllegalArgumentException.class);
     verifyNoInteractions(worktreeOrphans);

@@ -253,6 +253,36 @@ class MasterBrakeTest {
   @Nested
   class SilenceAndMoveCounts {
     @Test
+    void countsSilenceAfterTheMastersMoveWhereTheHumanMovedOnlyAfterTheSilenceBegan() {
+      List<StatusChange> history =
+          List.of(
+              new StatusChange(TaskStatus.IN_PROGRESS, 30, ActionOrigin.MASTER),
+              new StatusChange(TaskStatus.IN_PROGRESS, 99, ActionOrigin.BOARD));
+
+      context.publishEvent(
+          new StateWritten(
+              Map.of(),
+              Map.of(
+                  "ABC-1",
+                      TaskStateBuilder.of("proj", "/wt1", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build(),
+                  "ABC-2",
+                      TaskStateBuilder.of("proj", "/wt2", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build(),
+                  "ABC-3",
+                      TaskStateBuilder.of("proj", "/wt3", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build())));
+
+      assertThat(root.resolve("act-stopped")).exists();
+    }
+
+    @Test
     void countsNoSilenceAfterTheSessionReportedItself() {
 
       context.publishEvent(
@@ -375,6 +405,49 @@ class MasterBrakeTest {
                   "ABC-5", reverted5)));
 
       assertThat(root.resolve("act-stopped")).doesNotExist();
+    }
+
+    @Test
+    void keepsNoCountOnDiskOnceTheHumanRestoredAct() {
+      MasterBrake brake = context.getBean(MasterBrake.class);
+      context.publishEvent(
+          new StateWritten(Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2)));
+
+      brake.restore();
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
+    }
+
+    @Test
+    void keepsNoCountOnDiskOnceDeployResetsIt() {
+      context.publishEvent(
+          new StateWritten(Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2)));
+
+      context.publishEvent(
+          new StateWritten(
+              Map.of(),
+              Map.of(
+                  "ABC-1", reverted1,
+                  "ABC-2", reverted2,
+                  "ABC-3",
+                      TaskStateBuilder.of("proj", "/wt3", TaskStatus.DEPLOYED)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(
+                                          TaskStatus.DEPLOYED, 22, ActionOrigin.MASTER))))
+                          .build())));
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
+    }
+
+    @Test
+    void keepsNoCountOnDiskOnceTheThirdStrikeStoppedAct() {
+      context.publishEvent(
+          new StateWritten(
+              Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2, "ABC-3", reverted3)));
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
     }
 
     @Test

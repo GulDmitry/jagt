@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class FlowsSetupTest {
 
@@ -111,6 +114,27 @@ class FlowsSetupTest {
 
     assertThat(failure).get().asString().contains("exit 1");
     assertThat(Files.readString(markers.flowsSetup("acceptance"))).isEqualTo("stale");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"network down,network down", "'',exit 1"})
+  void failedSetupLogsWhatTheSetupSaidElseItsExit(
+      String stderr, String cause, @TempDir Path data, @TempDir Path flowsDir) throws IOException {
+    Files.writeString(flowsDir.resolve("package-lock.json"), "a");
+    FakeProcesses processes =
+        new FakeProcesses().answering(new Processes.Result(1, "", stderr), "ci");
+
+    try (FakeLogCapture log = new FakeLogCapture(FlowsSetup.class)) {
+      new FlowsSetup(processes, new MarkerPaths(new Layout(data, null)))
+          .ensure("acceptance", setupFlows().withPath(flowsDir.toString()).build());
+
+      assertThat(log.events())
+          .singleElement()
+          .satisfies(event ->
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("cause=" + cause));
+    }
   }
 
   @Test

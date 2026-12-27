@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,6 +21,7 @@ import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -151,6 +154,21 @@ class ReviewRoundTest {
     OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
 
     verify(reader, times(2)).read("ABC-1", "http://mr/1");
+  }
+
+  @Test
+  void keepsTheLastVerdictOfEachOfTheLatestSixtyFourRequests() {
+    when(reader.read(eq("ABC-1"), anyString())).thenReturn(world.quietRound());
+    when(host.openThreads(eq("proj"), anyString())).thenReturn(noNotes);
+    when(host.requestFingerprint(eq("proj"), anyString())).thenReturn(openAtEight);
+
+    IntStream.rangeClosed(1, 64)
+        .forEach(number ->
+            OriginContext.as(
+                ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/" + number)));
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(task, "http://mr/1"));
+
+    verify(reader, times(1)).read("ABC-1", "http://mr/1");
   }
 
   @Test

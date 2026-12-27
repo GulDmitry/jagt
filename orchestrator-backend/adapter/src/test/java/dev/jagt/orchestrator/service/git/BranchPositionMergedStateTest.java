@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OriginContext;
 import java.nio.file.Files;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 class BranchPositionMergedStateTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final BranchPosition branchPosition = new BranchPosition(commands);
@@ -90,7 +91,7 @@ class BranchPositionMergedStateTest {
 
   @Test
   void fetchesTheTargetOnceForTwoTasksOfOneRepositoryInOneSweep() throws Exception {
-    Processes runner = spy(new ProcessRunner());
+    Processes runner = spy(new ProcessRunner(new ChildProcesses()));
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
     BranchPosition branchPosition = new BranchPosition(GitServicesModel.commands(runner));
 

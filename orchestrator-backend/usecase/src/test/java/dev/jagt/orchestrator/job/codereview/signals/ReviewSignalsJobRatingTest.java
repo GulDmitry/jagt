@@ -56,8 +56,7 @@ class ReviewSignalsJobRatingTest {
         RequestNote.defaults().withId("6").withThread("th1").withBody("the lock is held");
     RequestNote stranger =
         RequestNote.defaults().withId("7").withThread("th9").withBody("unrelated");
-    when(world.ledger().requests()).thenReturn(List.of(world.row()));
-    world.listsNothing();
+    world.holdsRowTheHostDoesNotList();
     world.notesAre(
         world.row().url(), Billed.read(List.of(threaded, reply, stranger), TokenUsage.NONE));
     Billed<Map<String, Reaction>> none = Billed.read(Map.of(), TokenUsage.NONE);

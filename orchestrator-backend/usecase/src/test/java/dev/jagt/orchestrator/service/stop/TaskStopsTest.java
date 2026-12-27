@@ -225,8 +225,9 @@ class TaskStopsTest {
     void pausesStartedTaskOnTheHumansWordWithTheirReason() {
       state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
-      stops.pauseOnWord("ABC-42", "until the managers answer");
+      String answer = stops.pauseOnWord("ABC-42", "until the managers answer");
 
+      assertThat(answer).startsWith("pause ABC-42: nothing of jagt moves it");
       assertThat(state.task("ABC-42").orElseThrow().work().stop())
           .extracting(TaskStop::trigger, TaskStop::evidence)
           .containsExactly(TaskStop.Trigger.PAUSE, "until the managers answer");

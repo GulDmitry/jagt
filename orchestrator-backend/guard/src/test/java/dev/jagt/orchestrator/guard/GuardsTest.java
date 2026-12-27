@@ -21,6 +21,8 @@ class GuardsTest {
   @Tag("scenario:guards/a-wait-that-polls")
   @Tag("scenario:guards/a-redirect-inside-quotes-is-data")
   @Tag("scenario:guards/a-substitution-in-front-of-an-operand-hides-nothing")
+  @Tag("scenario:guards/a-deletion-after-cd")
+  @Tag("scenario:guards/a-deletion-by-full-path")
   @ParameterizedTest(name = "{0}: {1} judges {2}")
   @CsvSource(
       delimiterString = " ⇒ ",
@@ -60,6 +62,13 @@ class GuardsTest {
           wrapped-kill ⇒ no-shared-kill ⇒ docker ps -q | xargs ⇒ passed
           wrapped-kill ⇒ no-shared-kill ⇒ pkill -f nginx ⇒ passed
           polling-loop ⇒ no-poll-loop ⇒ echo 'while [ 1 ]; do sleep 1; done' ⇒ passed
+          polling-loop ⇒ no-poll-loop ⇒ for i in 1; do echo hi; done; sleep 5 ⇒ passed
+          wrapped-kill ⇒ no-shared-kill ⇒ docker --debug system prune ⇒ refused
+          wrapped-kill ⇒ no-shared-kill ⇒ docker container ⇒ passed
+          wrapped-kill ⇒ no-shared-kill ⇒ docker system ⇒ passed
+          change-dir-delete ⇒ no-change-dir-delete ⇒ git ⇒ passed
+          change-dir-delete ⇒ no-change-dir-delete ⇒ cd openspec/changes && git rm --cached ../specs/x ⇒ passed
+          change-dir-delete ⇒ no-change-dir-delete ⇒ cd openspec/changes && find abc-42 -delete ⇒ refused
           change-dir-delete ⇒ no-change-dir-delete ⇒ git -C . rm -rf openspec/changes ⇒ refused
           change-dir-delete ⇒ no-change-dir-delete ⇒ cd openspec/changes && rm -rf abc-42 ⇒ refused
           change-dir-delete ⇒ no-change-dir-delete ⇒ rm -rf $(pwd) openspec/changes/abc-42 ⇒ refused
@@ -194,6 +203,14 @@ class GuardsTest {
           write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd fresh && echo hi > a.md ⇒ passed
           write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd "$unknown" && echo hi > a.md ⇒ passed
           write-after-cd ⇒ no-shell-write-to-tracked ⇒ cd docs && echo hi > /scratch/a.md ⇒ passed
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ curl -o ⇒ passed
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ export f=docs/a.md; echo hi > $f ⇒ refused
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -i docs/a.md ⇒ passed
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -i -e s/a/b/ docs/a.md ⇒ refused
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -n -i s/a/b/ docs/a.md ⇒ refused
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -e docs/a.md -i ⇒ passed
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -i docs/a.md -f s.sed ⇒ refused
+          tracked-write ⇒ no-shell-write-to-tracked ⇒ sed -i docs/a.md -e s/a/b/ ⇒ refused
           """)
   void trackedWriteGuardJudgesTheParsedCommand(
       String fix, String guard, String command, String verdict, @TempDir Path repository)
@@ -226,14 +243,17 @@ class GuardsTest {
       delimiterString = " ⇒ ",
       textBlock =
           """
-          read-record-by-tree ⇒ main/docs/flow.md ⇒ other/a ⇒ refused
-          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ refused
-          read-record-by-tree ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ other/a ⇒ passed
-          read-record-by-tree ⇒ main/docs/flow.md ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ passed
-          read-record-by-tree ⇒ link/docs/flow.md ⇒ other/a ⇒ passed
+          read-record-by-tree ⇒ main/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Read first: docs/flow.md
+          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ src/Flow.java ⇒ Read first: docs/flow.md
+          read-record-by-tree ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Pass[]
+          read-record-by-tree ⇒ main/docs/flow.md ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ src/Flow.java ⇒ Pass[]
+          read-record-by-tree ⇒ link/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Pass[]
+          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ docs/Other.md ⇒ Pass[]
+          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ src/new/Flow.java ⇒ Pass[]
+          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ backlog/Flow.md ⇒ Pass[]
           """)
   void readFirstCountsReadOfTheDocInTheEditedFilesOwnTree(
-      String fix, String first, String second, String verdict, @TempDir Path tmp)
+      String fix, String first, String second, String edited, String expected, @TempDir Path tmp)
       throws IOException {
     Path main = Files.createDirectories(tmp.resolve("main/.git/worktrees/agent"));
     Files.writeString(main.resolve("commondir"), "../..\n");
@@ -244,12 +264,14 @@ class GuardsTest {
     Files.createDirectories(tree.resolve(".claude/rules"));
     Files.createDirectories(tree.resolve("docs"));
     Files.createDirectories(tree.resolve("src"));
+    Files.createDirectories(tree.resolve("backlog"));
     Files.writeString(
         tree.resolve(".claude/rules/flow.md"),
         """
         ---
         paths:
           - "src/**"
+          - "backlog/**"
         ---
 
         Read **[`docs/flow.md`](../../docs/flow.md)** first.
@@ -263,9 +285,19 @@ class GuardsTest {
     CommandCheck judge =
         new Guards(tmp, tmp.resolve("state")).named("read-first", List.of()).orElseThrow();
 
-    boolean refused =
-        judge.judge(tree.resolve("src/Flow.java") + "\t" + transcript) instanceof Verdict.Refused;
+    Verdict verdict = judge.judge(tree.resolve(edited) + "\t" + transcript);
 
-    assertThat(refused).isEqualTo("refused".equals(verdict));
+    assertThat(verdict.toString()).contains(expected);
+  }
+
+  @Tag("scenario:guards/a-session-read-the-whole-doc")
+  @Test
+  void readFirstPassesAnEditCarryingNoTranscript(@TempDir Path directory) {
+    CommandCheck judge =
+        new Guards(directory, directory).named("read-first", List.of()).orElseThrow();
+
+    Verdict verdict = judge.judge(directory.resolve("Flow.java").toString());
+
+    assertThat(verdict).isEqualTo(Verdict.pass());
   }
 }

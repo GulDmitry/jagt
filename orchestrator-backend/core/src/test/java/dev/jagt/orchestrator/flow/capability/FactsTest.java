@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -215,6 +216,20 @@ class FactsTest {
               .withChecks(Checks::withChecksReset);
 
       assertThat(task.checks().unverified()).containsExactly("lint");
+    }
+  }
+
+  @Nested
+  class NothingToShip {
+    @ParameterizedTest
+    @CsvSource({"REVIEW_PENDING,true", "IN_PROGRESS,false", "CI_POLLING,false"})
+    void holdsOnlyForHandBackThatChangedNothingAndHasNoRequest(TaskStatus status, boolean nothing) {
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt", status)
+              .standing(sb -> sb.report(AgentReport.NO_CHANGES))
+              .build();
+
+      assertThat(Facts.nothingToShip(task)).isEqualTo(nothing);
     }
   }
 }

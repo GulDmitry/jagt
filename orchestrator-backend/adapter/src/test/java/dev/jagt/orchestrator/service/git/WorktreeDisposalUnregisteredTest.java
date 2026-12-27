@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.git;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class WorktreeDisposalUnregisteredTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final BranchQueries queries = new BranchQueries(commands);
   private final WorktreeDisposal disposal = GitServicesModel.disposal(commands, runner);

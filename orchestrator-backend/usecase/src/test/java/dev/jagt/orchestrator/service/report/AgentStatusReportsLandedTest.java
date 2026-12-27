@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.report;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
+import static dev.jagt.orchestrator.service.report.TestStalledTaskBuilder.stalledTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -59,7 +60,44 @@ class AgentStatusReportsLandedTest {
           .containsExactly("agent status changed");
       assertThat(log.events().getFirst().getKeyValuePairs())
           .extracting(pair -> pair.key + "=" + pair.value)
-          .contains("status=IN_PROGRESS", "previous=NEW", "said=started");
+          .contains("alias=a1", "status=IN_PROGRESS", "previous=NEW", "said=started");
+    }
+  }
+
+  @Test
+  void logsTheStopLiftedByNewReportNamingWhatStoppedTheTask() {
+    state.putTask("ABC-1", stalledTask().build());
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+    try (FakeLogCapture log = new FakeLogCapture(ReportLog.class)) {
+
+      reports.report(
+          new AgentStatusMessage(
+              "CI_POLLING", "handed over", null, "https://gitlab/x/-/merge_requests/9", Map.of()),
+          "ABC-1");
+
+      assertThat(log.events())
+          .filteredOn(event -> "stop lifted".equals(event.getMessage()))
+          .singleElement()
+          .satisfies(event ->
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("task=ABC-1", "trigger=STALLED"));
+    }
+  }
+
+  @Test
+  void logsNoStopLiftedWhereTheReportLeavesTheTaskStopped() {
+    state.putTask("ABC-1", stalledTask().build());
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+    try (FakeLogCapture log = new FakeLogCapture(ReportLog.class)) {
+
+      reports.report(
+          new AgentStatusMessage(
+              "CI_POLLING", "handed over", null, "https://gitlab/x/-/merge_requests/1", Map.of()),
+          "ABC-1");
+
+      assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isTrue();
+      assertThat(log.events()).extracting(ILoggingEvent::getMessage).doesNotContain("stop lifted");
     }
   }
 

@@ -508,6 +508,33 @@ class HeadlessClaudeTest {
     }
 
     @Test
+    void logsTheSizeOfTheToolResultsTheFenceReceivedWithTheCallsTokens() {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      "{\"structured_output\":{\"exists\":false},\"usage\":{\"input_tokens\":3}}",
+                      ""));
+      ReadOnlyTools reads = mock(ReadOnlyTools.class);
+      when(reads.resultChars(any())).thenReturn(4321);
+      try (FakeLogCapture log = new FakeLogCapture(HeadlessReplies.class)) {
+        headlessClaude()
+            .build(runner, mock(UsageTracker.class), reads)
+            .read(
+                "Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
+
+        assertThat(log.events())
+            .filteredOn(event -> "assistant call tokens".equals(event.getMessage()))
+            .singleElement()
+            .satisfies(event ->
+                assertThat(event.getKeyValuePairs())
+                    .extracting(pair -> pair.key + "=" + pair.value)
+                    .contains("resultChars=4321"));
+      }
+    }
+
+    @Test
     void holdsReadToItsOwnReadsAndItsAnswerUntilItReturns() {
       FakeProcesses runner =
           new FakeProcesses()

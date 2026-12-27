@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -89,5 +90,50 @@ class RepeatedFailureTest {
     TaskStop stop = state.task("ABC-42").orElseThrow().work().stop();
     assertThat(Objects.requireNonNull(stop).trigger()).isEqualTo(trigger);
     assertThat(stop.evidence()).contains(named).doesNotContain(absent);
+  }
+
+  static Stream<Arguments> standings() {
+    Probe failed =
+        Probe.specified(Probe.Kind.COMMAND, List.of("./gradlew", "test"), 0).probed(false, "red");
+    Probe passed =
+        Probe.specified(Probe.Kind.COMMAND, List.of("./gradlew", "check"), 0).probed(true, "ok");
+    return Stream.of(
+        argumentSet(
+            "no probe failed",
+            List.of(passed),
+            "handed back the tree its verification failed on: the project's verify command"),
+        argumentSet(
+            "one probe failed",
+            List.of(passed, failed),
+            "handed back the tree its verification failed on: command ./gradlew test"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("standings")
+  void unchangedFailureNamesTheFailedProbesElseTheVerifyCommand(
+      List<Probe> probes, String evidence) {
+    StateService state = stateService().withRoot(root).build();
+    state.putTask(
+        "ABC-42",
+        state
+            .reducer()
+            .gates()
+            .told(
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
+                    .gate(gb -> gb.probes(probes))
+                    .build(),
+                ToldOnce.Kind.VERIFY_FAILED,
+                "tree-1"));
+    TaskStops stops = taskStops().withRoot(root).build(state, new FakeClock());
+    Verification verification = mock(Verification.class);
+    when(verification.failingOutsideTheDiff(any(), anyString())).thenReturn(List.of());
+    RepeatedFailure failure =
+        new RepeatedFailure(
+            verification, stops, mock(StandingClaims.class), mock(WorktreeContainers.class));
+
+    failure.stop("ABC-42", state.task("ABC-42").orElseThrow());
+
+    TaskStop stop = state.task("ABC-42").orElseThrow().work().stop();
+    assertThat(Objects.requireNonNull(stop).evidence()).isEqualTo(evidence);
   }
 }

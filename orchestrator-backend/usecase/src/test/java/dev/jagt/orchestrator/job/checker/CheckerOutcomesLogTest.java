@@ -122,4 +122,21 @@ class CheckerOutcomesLogTest {
                       "question=the page still 500s"));
     }
   }
+
+  @Tag("scenario:acceptance/an-ending-logs-one-line")
+  @Test
+  void logsTheDisputeAsTheQuestionWhenAcceptanceDisputesAgain() {
+    AcceptanceDecline decline = new AcceptanceDecline(TIP, "", "the page still 500s");
+    try (FakeLogCapture log = new FakeLogCapture(AcceptanceEnded.class)) {
+      outcomes.declined("ABC-42", decline, true);
+
+      assertThat(log.events())
+          .singleElement()
+          .extracting(ILoggingEvent::getKeyValuePairs)
+          .satisfies(pairs ->
+              assertThat(pairs)
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("verdict=disputes again", "question=the page still 500s"));
+    }
+  }
 }

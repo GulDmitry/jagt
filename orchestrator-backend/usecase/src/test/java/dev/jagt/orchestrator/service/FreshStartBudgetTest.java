@@ -60,6 +60,18 @@ class FreshStartBudgetTest {
   }
 
   @Test
+  void namesTheShortageOfMemoryForTaskTheStateDoesNotHold() {
+    StartGate headroom = mock(StartGate.class);
+    FreshStartBudget held =
+        new FreshStartBudget(config, clock, owedStops().build(state, clock), state, headroom);
+    when(headroom.shortage()).thenReturn(Optional.of("waits for memory: 2048 MB"));
+
+    Optional<String> shortage = held.shortage("ABC-99");
+
+    assertThat(shortage).contains("waits for memory: 2048 MB");
+  }
+
+  @Test
   void withholdsStartAndOwesStopNamingCountWhereCapIsReached() {
     budget.admit("ABC-42", CONTEXT);
     clock.advance(Duration.ofMinutes(2));
@@ -97,6 +109,28 @@ class FreshStartBudgetTest {
     FreshStartBudget.Verdict verdict = budget.admit("ABC-42", CONTEXT);
 
     assertThat(verdict).isEqualTo(FreshStartBudget.Verdict.OPEN);
+  }
+
+  @Test
+  void admitsSecondStartExactlyMinuteAfterFirst() {
+    budget.admit("ABC-42", CONTEXT);
+    clock.advance(Duration.ofMinutes(1));
+
+    FreshStartBudget.Verdict verdict = budget.admit("ABC-42", CONTEXT);
+
+    assertThat(verdict).isEqualTo(FreshStartBudget.Verdict.OPEN);
+  }
+
+  @Test
+  void answersTheReasonTheStartWaitsFor() {
+    StartGate headroom = mock(StartGate.class);
+    FreshStartBudget held =
+        new FreshStartBudget(config, clock, owedStops().build(state, clock), state, headroom);
+    when(headroom.shortage()).thenReturn(Optional.of("waits for memory: 2048 MB"));
+
+    Optional<String> reason = held.shortage("ABC-42");
+
+    assertThat(reason).contains("waits for memory: 2048 MB");
   }
 
   @Test

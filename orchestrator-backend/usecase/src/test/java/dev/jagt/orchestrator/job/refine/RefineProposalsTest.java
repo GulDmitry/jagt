@@ -5,14 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.job.refine.RefineSettings.Settings;
 import dev.jagt.orchestrator.job.refine.RefineSettings.Threshold;
 import dev.jagt.orchestrator.job.refine.change.Replay;
+import dev.jagt.orchestrator.job.refine.proposal.ClassEvent;
 import dev.jagt.orchestrator.job.refine.proposal.ClassLedger;
 import dev.jagt.orchestrator.job.refine.proposal.Clusters;
 import dev.jagt.orchestrator.job.refine.proposal.ItemClasses;
 import dev.jagt.orchestrator.job.refine.proposal.Proposal;
+import dev.jagt.orchestrator.job.refine.proposal.Removal;
 import dev.jagt.orchestrator.job.refine.source.RefineItem;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,15 +40,24 @@ class RefineProposalsTest {
           Map.of("check", List.of("fitness.yml")),
           new Replay(List.of(), 30));
 
+  private ClassLedger ledger;
   private RefineProposals proposals;
 
   @BeforeEach
   void proposalsOverTheLedger() {
-    proposals =
-        new RefineProposals(
-            new ItemClasses(),
-            new ClassLedger(new JsonMapper(), new Layout(data, null)),
-            new Clusters(clock));
+    ledger = new ClassLedger(new JsonMapper(), new Layout(data, null));
+    proposals = new RefineProposals(new ItemClasses(), ledger, new Clusters(clock));
+  }
+
+  @Test
+  @Tag("scenario:refine/an-accepted-fix-matches-nothing")
+  void namesTheRequestOfAnAcceptedFixNoItemMatched() {
+    long accepted = clock.millis();
+    ledger.record(new ClassEvent("stops-ci-loop", ClassEvent.Kind.ACCEPTED, accepted, "!7"));
+    clock.advance(Duration.ofDays(200));
+
+    assertThat(proposals.removals(withCheckHome))
+        .containsExactly(new Removal("stops-ci-loop", "!7"));
   }
 
   @Test

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.task.usage;
 
+import static dev.jagt.orchestrator.task.usage.TestDoneTaskBuilder.doneTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -20,36 +21,24 @@ class DeliveryFiguresTest {
   void givesMedianAndP85OfTheTimeStageWasFirstReached() {
     List<FinishedTask> finished =
         List.of(
-            FinishedTask.of(
-                "ABC-1",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                                new StatusChange(TaskStatus.DEPLOYED, HOUR, null))))
-                    .build(),
-                20 * HOUR),
-            FinishedTask.of(
-                "ABC-2",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                                new StatusChange(TaskStatus.DEPLOYED, 2 * HOUR, null))))
-                    .build(),
-                20 * HOUR),
-            FinishedTask.of(
-                "ABC-3",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                                new StatusChange(TaskStatus.DEPLOYED, 10 * HOUR, null))))
-                    .build(),
-                20 * HOUR));
+            doneTask(
+                    "ABC-1",
+                    20 * HOUR,
+                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                    new StatusChange(TaskStatus.DEPLOYED, HOUR, null))
+                .build(),
+            doneTask(
+                    "ABC-2",
+                    20 * HOUR,
+                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                    new StatusChange(TaskStatus.DEPLOYED, 2 * HOUR, null))
+                .build(),
+            doneTask(
+                    "ABC-3",
+                    20 * HOUR,
+                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                    new StatusChange(TaskStatus.DEPLOYED, 10 * HOUR, null))
+                .build());
 
     DeliveryFigures figures = DeliveryFigures.over(finished);
 
@@ -61,14 +50,7 @@ class DeliveryFiguresTest {
   @Test
   void leavesTaskOutOfStageItNeverStoodIn() {
     List<FinishedTask> finished =
-        List.of(
-            FinishedTask.of(
-                "ABC-1",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 0, null))))
-                    .build(),
-                HOUR));
+        List.of(doneTask("ABC-1", HOUR, new StatusChange(TaskStatus.IN_PROGRESS, 0, null)).build());
 
     DeliveryFigures figures = DeliveryFigures.over(finished);
 
@@ -80,35 +62,21 @@ class DeliveryFiguresTest {
   void countsTasksApprovedAfterOneRoundAmongTheOnesThatReachedApproval() {
     List<FinishedTask> finished =
         List.of(
-            FinishedTask.of(
-                "ABC-1",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.CI_POLLING, 0, null),
-                                new StatusChange(TaskStatus.APPROVED, HOUR, null))))
-                    .build(),
-                2 * HOUR),
-            FinishedTask.of(
-                "ABC-2",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.CI_POLLING, 0, null),
-                                new StatusChange(TaskStatus.CI_FAILED, HOUR, null),
-                                new StatusChange(TaskStatus.CI_POLLING, 2 * HOUR, null),
-                                new StatusChange(TaskStatus.APPROVED, 3 * HOUR, null))))
-                    .build(),
-                4 * HOUR),
-            FinishedTask.of(
-                "ABC-3",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(
-                        sb -> sb.history(List.of(new StatusChange(TaskStatus.CI_POLLING, 0, null))))
-                    .build(),
-                HOUR));
+            doneTask(
+                    "ABC-1",
+                    2 * HOUR,
+                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                    new StatusChange(TaskStatus.APPROVED, HOUR, null))
+                .build(),
+            doneTask(
+                    "ABC-2",
+                    4 * HOUR,
+                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                    new StatusChange(TaskStatus.CI_FAILED, HOUR, null),
+                    new StatusChange(TaskStatus.CI_POLLING, 2 * HOUR, null),
+                    new StatusChange(TaskStatus.APPROVED, 3 * HOUR, null))
+                .build(),
+            doneTask("ABC-3", HOUR, new StatusChange(TaskStatus.CI_POLLING, 0, null)).build());
 
     DeliveryFigures figures = DeliveryFigures.over(finished);
 
@@ -120,42 +88,47 @@ class DeliveryFiguresTest {
   void countsRoundsOfTasksThatDeployedAgainstAllRoundsSent() {
     List<FinishedTask> finished =
         List.of(
-            FinishedTask.of(
-                "ABC-1",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.CI_POLLING, 0, null),
-                                new StatusChange(TaskStatus.CI_POLLING, HOUR, null),
-                                new StatusChange(TaskStatus.DEPLOYED, 2 * HOUR, null))))
-                    .build(),
-                3 * HOUR),
-            FinishedTask.of(
-                "ABC-2",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.CI_POLLING, 0, null),
-                                new StatusChange(TaskStatus.DEPLOYED, HOUR, null))))
-                    .build(),
-                2 * HOUR),
-            FinishedTask.of(
-                "ABC-3",
-                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
-                    .standing(sb ->
-                        sb.history(
-                            List.of(
-                                new StatusChange(TaskStatus.CI_POLLING, 0, null),
-                                new StatusChange(TaskStatus.CI_POLLING, HOUR, null))))
-                    .build(),
-                2 * HOUR));
+            doneTask(
+                    "ABC-1",
+                    3 * HOUR,
+                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                    new StatusChange(TaskStatus.CI_POLLING, HOUR, null),
+                    new StatusChange(TaskStatus.DEPLOYED, 2 * HOUR, null))
+                .build(),
+            doneTask(
+                    "ABC-2",
+                    2 * HOUR,
+                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                    new StatusChange(TaskStatus.DEPLOYED, HOUR, null))
+                .build(),
+            doneTask(
+                    "ABC-3",
+                    2 * HOUR,
+                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                    new StatusChange(TaskStatus.CI_POLLING, HOUR, null))
+                .build());
 
     DeliveryFigures figures = DeliveryFigures.over(finished);
 
     assertThat(figures.deployedRounds()).isEqualTo(2);
     assertThat(figures.rounds()).isEqualTo(5);
+  }
+
+  @Test
+  void countsNoDeployedRoundsForDeployedTaskNeverSentForReview() {
+    List<FinishedTask> finished =
+        List.of(
+            doneTask(
+                    "ABC-1",
+                    2 * HOUR,
+                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                    new StatusChange(TaskStatus.DEPLOYED, HOUR, null))
+                .build());
+
+    DeliveryFigures figures = DeliveryFigures.over(finished);
+
+    assertThat(figures.deployedRounds()).isZero();
+    assertThat(figures.rounds()).isZero();
   }
 
   @Test
@@ -180,5 +153,31 @@ class DeliveryFiguresTest {
     assertThat(figures.stopsByCount())
         .extracting(Map.Entry::getKey, Map.Entry::getValue)
         .containsExactly(tuple(Trigger.MISS, 3), tuple(Trigger.ROUNDS, 2));
+  }
+
+  @Test
+  void ranksEveryStopByCountWithEqualCountsInDeclaredOrder() {
+    List<FinishedTask> finished =
+        List.of(
+            FinishedTask.of(
+                "ABC-1",
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                    .standing(sb ->
+                        sb.stopTally(
+                            Map.of(
+                                Trigger.PACE, 1,
+                                Trigger.MISS, 2,
+                                Trigger.ROUNDS, 2,
+                                Trigger.STALLED, 4,
+                                Trigger.SHIPS, 3)))
+                    .build(),
+                HOUR));
+
+    DeliveryFigures figures = DeliveryFigures.over(finished);
+
+    assertThat(figures.stopsByCount())
+        .extracting(Map.Entry::getKey)
+        .containsExactly(
+            Trigger.STALLED, Trigger.SHIPS, Trigger.MISS, Trigger.ROUNDS, Trigger.PACE);
   }
 }

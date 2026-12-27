@@ -52,6 +52,27 @@ class ChangePromptTest {
   }
 
   @Test
+  @Tag("scenario:refine-change/a-skill-or-a-brief-is-kept-unreplayed")
+  void namesNoTaskForItemRecordedWithoutOneAndTheTaskForOneWithIt() {
+    Proposal twoItems =
+        new Proposal(
+            new Cluster(
+                "wrong-file",
+                "other",
+                List.of(
+                    new ClassedItem("wrong-file", "other", 1, "", "s", "first", ""),
+                    new ClassedItem("wrong-file", "other", 2, "ABC-7", "s", "second", "")),
+                false,
+                ""),
+            "brief",
+            List.of("roles/"));
+
+    assertThat(prompt.of(twoItems, ""))
+        .contains(", no task: first", ", ABC-7: second")
+        .doesNotContain("ABC-7: first");
+  }
+
+  @Test
   @Tag("scenario:refine-change/a-change-is-proven")
   void holdsTheDiffAsDataBesideTheItems() {
     assertThat(prompt.of(proposal, "a diff"))

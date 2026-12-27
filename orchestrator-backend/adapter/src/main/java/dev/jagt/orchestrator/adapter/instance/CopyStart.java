@@ -10,7 +10,9 @@ import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,7 @@ final class CopyStart {
   private final ChildProcesses processes;
   private final Path jar;
   private final CopyStop stop;
+  private final Clock clock;
 
   int start(Instance copy, CopyFolder folder) throws IOException, InterruptedException {
     Files.createDirectories(folder.dir());
@@ -84,9 +87,9 @@ final class CopyStart {
     }
   }
 
-  private static boolean answers(Process child, int port) throws InterruptedException {
-    long deadline = System.nanoTime() + READY.toNanos();
-    while (System.nanoTime() < deadline) {
+  private boolean answers(Process child, int port) throws InterruptedException {
+    Instant deadline = clock.instant().plus(READY);
+    while (clock.instant().isBefore(deadline)) {
       if (status(port) == HttpURLConnection.HTTP_OK) {
         return true;
       }

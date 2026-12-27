@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.tmux.ResizedWindows;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
@@ -24,7 +25,7 @@ class TmuxWindowStreamE2eTest {
       "jagt-stream-e2e-" + UUID.randomUUID().toString().substring(0, 8);
   private static final Duration TEN_SECONDS = Duration.ofSeconds(10);
 
-  private final Processes processes = new ProcessRunner();
+  private final Processes processes = new ProcessRunner(new ChildProcesses());
   private final TmuxReads reads = new TmuxReads(processes, new TmuxProperties("tmux", ""));
   private final WindowStream stream =
       new TmuxWindowStream(processes, reads, new ResizedWindows(processes, reads));

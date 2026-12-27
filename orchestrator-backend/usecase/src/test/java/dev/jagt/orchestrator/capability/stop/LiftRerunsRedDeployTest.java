@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class LiftRerunsRedDeployTest {
@@ -84,18 +85,20 @@ class LiftRerunsRedDeployTest {
     assertThat(outcome.message()).isEqualTo("lift ABC-42");
   }
 
-  @Test
-  void rerunsNothingWhereTheConflictIsMergeConflict() {
+  @ParameterizedTest
+  @CsvSource({"DEPLOY_CONFLICT, MERGE", "DEPLOYED, RED_PIPELINE"})
+  void rerunsNothingWhereTheDeployIsNeitherConflictNorRedPipeline(
+      TaskStatus status, Deployment.Cause cause) {
     state.putTask(
         "ABC-42",
         deployedTask()
-            .withStatus(TaskStatus.DEPLOY_CONFLICT)
+            .withStatus(status)
             .withTargets(
                 List.of(
                     Deployment.Target.of("shop", "dev")
                         .withMerge("0123456789abcdef")
                         .withRedRead(PIPELINE)
-                        .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))
+                        .withConflict(Conflict.of(cause, 1))))
             .withOpen(0)
             .build());
 
@@ -105,6 +108,29 @@ class LiftRerunsRedDeployTest {
 
     verify(codeHost, never()).retryFailed(anyString(), anyString());
     assertThat(outcome.message()).isEqualTo("lift ABC-42");
+  }
+
+  @Test
+  void rerunsNothingWhereTheRedPipelineWasNeverRead() {
+    state.putTask(
+        "ABC-42",
+        deployedTask()
+            .withStatus(TaskStatus.DEPLOY_CONFLICT)
+            .withTargets(
+                List.of(
+                    Deployment.Target.of("shop", "dev")
+                        .withMerge("0123456789abcdef")
+                        .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))))
+            .withOpen(0)
+            .build());
+
+    String message =
+        OriginContext.as(
+                ActionOrigin.BOARD, () -> lifter.around("ABC-42", () -> Outcome.ok("lift ABC-42")))
+            .message();
+
+    verify(codeHost, never()).retryFailed(anyString(), anyString());
+    assertThat(message).isEqualTo("lift ABC-42");
   }
 
   @Test

@@ -62,6 +62,16 @@ class DowntimeRecordTest {
   }
 
   @Test
+  void countsNothingOfTheGapSinceTheLastStampWhenItIsExactlyTheLimit(@TempDir Path root)
+      throws IOException {
+    var markers = orchestratorPaths().withRoot(root).build().markerPaths();
+    Files.writeString(markers.alive(), Instant.ofEpochMilli(9_700_000).toString());
+    DowntimeRecord record = new DowntimeRecord(markers, NOW);
+
+    assertThat(record.overlap(9_000_000, 10_000_000)).isZero();
+  }
+
+  @Test
   void countsNothingOfTheGapSinceTheLastStampWhenItIsWithinTheLimit(@TempDir Path root)
       throws IOException {
     var markers = orchestratorPaths().withRoot(root).build().markerPaths();

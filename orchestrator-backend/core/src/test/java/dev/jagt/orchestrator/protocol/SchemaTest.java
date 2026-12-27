@@ -256,6 +256,19 @@ class SchemaTest {
     }
 
     @Test
+    void offersOnlyQuestionWhereTheOpenStepTakesOnlyQuestion() {
+      Map<TaskStatus, Set<AgentReport>> allowed =
+          Map.of(TaskStatus.CI_FAILED, Set.of(AgentReport.QUESTION));
+
+      JsonNode properties =
+          mapper.readTree(AgentStatusMessage.schemaFor(allowed).json()).path("properties");
+
+      assertThat(properties.path("outcome").path("enum"))
+          .extracting(JsonNode::asString)
+          .containsExactly("question");
+    }
+
+    @Test
     void offersTheReportToolEverythingWhereNoStepNarrowsIt() {
       assertThat(AgentStatusMessage.schemaFor(Map.of()).json())
           .isEqualTo(AgentStatusMessage.SCHEMA.json());

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.realwork.home;
 
+import dev.jagt.orchestrator.stand.ServerHome;
 import dev.jagt.orchestrator.stand.ServerRun;
 import dev.jagt.orchestrator.stand.StandClock;
 import dev.jagt.orchestrator.stand.StandFailure;
@@ -12,11 +13,13 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Runs one case of the corpus on one track and writes its record. A dry run ends once the scripted
@@ -35,11 +38,23 @@ public final class RealWorkRun {
   private final RealWorkCase work;
   private final RunTrack track;
   private final boolean dry;
+  private final ServerStart server;
+  private final Clock clock;
+  private final Consumer<Duration> pause;
 
-  private RealWorkRun(RealWorkCase work, RunTrack track, boolean dry) {
+  RealWorkRun(
+      RealWorkCase work,
+      RunTrack track,
+      boolean dry,
+      ServerStart server,
+      Clock clock,
+      Consumer<Duration> pause) {
     this.work = work;
     this.track = track;
     this.dry = dry;
+    this.server = server;
+    this.clock = clock;
+    this.pause = pause;
   }
 
   /**
@@ -47,10 +62,19 @@ public final class RealWorkRun {
    */
   public static void main(String[] args) throws IOException, URISyntaxException {
     RealWorkCase work = RealWorkCorpus.shipped().caseNamed(args[0]);
-    RealWorkRun run = new RealWorkRun(work, RunTrack.named(args[1]), DRY.equals(args[2]));
-    Path record = Path.of(args[3]).toAbsolutePath();
+    new RealWorkRun(
+            work,
+            RunTrack.named(args[1]),
+            DRY.equals(args[2]),
+            ServerRun::start,
+            StandClock.clock(),
+            StandClock::pause)
+        .writeTo(Path.of(args[3]).toAbsolutePath());
+  }
+
+  public void writeTo(Path record) throws IOException, URISyntaxException {
     Files.createDirectories(record.getParent());
-    Files.writeString(record, run.record().text());
+    Files.writeString(record, record().text());
   }
 
   private RealWorkRecord record() throws IOException, URISyntaxException {
@@ -60,7 +84,7 @@ public final class RealWorkRun {
     }
     String scenario = "realwork-" + work.id() + "-" + track.id();
     RealWorkHome home = new RealWorkHome(work, track, dry, Path.of(seeds.toURI()));
-    try (ServerRun run = ServerRun.start(scenario, home)) {
+    try (ServerRun run = server.start(scenario, home)) {
       List<String> observed = new ArrayList<>();
       run.board().run("intake");
       if (dry) {
@@ -85,13 +109,13 @@ public final class RealWorkRun {
     return new BoardReads(run.board().state()).statuses();
   }
 
-  private static void await(Check done, Duration limit, String otherwise) {
-    Instant deadline = StandClock.now().plus(limit);
+  private void await(Check done, Duration limit, String otherwise) {
+    Instant deadline = clock.instant().plus(limit);
     while (!done.holds()) {
-      if (StandClock.now().isAfter(deadline)) {
+      if (clock.instant().isAfter(deadline)) {
         throw new StandFailure(otherwise + " within " + limit);
       }
-      StandClock.pause(Duration.ofSeconds(1));
+      pause.accept(Duration.ofSeconds(1));
     }
   }
 
@@ -99,6 +123,11 @@ public final class RealWorkRun {
     try (ServerSocket socket = new ServerSocket(0)) {
       return socket.getLocalPort();
     }
+  }
+
+  @FunctionalInterface
+  interface ServerStart {
+    ServerRun start(String scenario, ServerHome home) throws IOException;
   }
 
   @FunctionalInterface

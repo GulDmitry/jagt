@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.worktree;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
@@ -19,7 +20,7 @@ class DataFolderStartRepairTest {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
 
   @TempDir private Path root;
 

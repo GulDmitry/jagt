@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.job.refine.source;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,6 +79,40 @@ class RecordLinesTest {
     assertThat(read)
         .containsExactly(
             new RefineItem("stops", 100, "", "", ""), new RefineItem("stops", 200, "", "", ""));
+  }
+
+  @Test
+  @Tag("scenario:refine/a-malformed-line-is-skipped")
+  void warnsOnceWithTheCountOfLinesNotJson() throws IOException {
+    Path file = dir.resolve("stops.jsonl");
+    Files.writeString(file, "{\"at\":100}\nnot json\n{\"at\":200}\nalso not json\n");
+
+    try (FakeLogCapture log = new FakeLogCapture(RecordLines.class)) {
+      lines.since(file, 0, _ -> Optional.empty());
+
+      assertThat(log.events())
+          .filteredOn(event -> "record lines skipped".equals(event.getMessage()))
+          .singleElement()
+          .extracting(ILoggingEvent::getKeyValuePairs)
+          .satisfies(pairs ->
+              assertThat(pairs)
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("value=2"));
+    }
+  }
+
+  @Test
+  @Tag("scenario:refine/a-malformed-line-is-skipped")
+  void warnsOfNoSkippedLinesWhereEveryLineIsJson() throws IOException {
+    Path file = dir.resolve("stops.jsonl");
+    Files.writeString(file, "{\"at\":100}\n{\"at\":200}\n");
+
+    try (FakeLogCapture log = new FakeLogCapture(RecordLines.class)) {
+      lines.since(file, 0, _ -> Optional.empty());
+
+      assertThat(log.events())
+          .noneMatch(event -> "record lines skipped".equals(event.getMessage()));
+    }
   }
 
   @Test

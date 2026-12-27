@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -109,5 +110,17 @@ class ClaudeMcpReachTest {
     job.run();
 
     verify(runner, times(1)).run(any(Path.class), any(Duration.class), any());
+  }
+
+  @Test
+  void aLostReachOfAnotherDriverDoesNotMakeTheServersBeAskedAtOnce() {
+    ClaudeMcpHealthProbe probe = mock(ClaudeMcpHealthProbe.class);
+    ReachLedger reach = new ReachLedger();
+    reach.lost(new ReachLost("otlp", "collector", List.of(), "collector down"));
+
+    new ClaudeMcpReach(reach, probe, clock).run();
+
+    verify(probe, never()).verdictNow();
+    verify(probe).verdict();
   }
 }

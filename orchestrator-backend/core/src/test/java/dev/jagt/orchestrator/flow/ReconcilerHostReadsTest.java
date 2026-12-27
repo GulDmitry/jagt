@@ -45,6 +45,8 @@ class ReconcilerHostReadsTest {
     ProgressStep read = new ProgressStep.HostRead();
     ProgressStep deploy = new ProgressStep.Deploy();
     ProgressStep round = new ProgressStep.JudgeRound();
+    ProgressStep verification = new ProgressStep.Verifying();
+    ProgressStep rerun = new ProgressStep.InfraRerun();
     return Stream.of(
         arguments(
             "a closed task has nothing in flight",
@@ -101,6 +103,27 @@ class ReconcilerHostReadsTest {
             Map.of("lifecycle", "IN_PROGRESS", "stop", "HOST_READ"),
             Pipeline.UNKNOWN,
             Map.of(turn, new Beat(turn, 0, 0, 0, 0)),
+            60_000L,
+            new Decision.Stay()),
+        arguments(
+            "a task stopped on a host read keeps no verification beat",
+            Map.of("lifecycle", "VERIFYING", "stop", "HOST_READ"),
+            Pipeline.UNKNOWN,
+            Map.of(verification, new Beat(verification, 0, 0, 0, 0)),
+            60_000L,
+            new Decision.Stay()),
+        arguments(
+            "a task stopped on a host read keeps no armed infra rerun",
+            Map.of("lifecycle", "CI_POLLING", "infra", "ARMED", "stop", "HOST_READ"),
+            Pipeline.UNKNOWN,
+            Map.of(rerun, new Beat(rerun, 0, 0, 0, 0)),
+            60_000L,
+            new Decision.Stay()),
+        arguments(
+            "a task stopped on a host read keeps no judge round beat",
+            Map.of("lifecycle", "PLAN_PENDING", "stop", "HOST_READ"),
+            Pipeline.UNKNOWN,
+            Map.of(round, new Beat(round, 0, 0, 0, 0)),
             60_000L,
             new Decision.Stay()),
         arguments(

@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.notify;
 
+import static dev.jagt.orchestrator.notify.TestChannelsFileBuilder.acceptanceRouteFileOfDisabledRole;
+import static dev.jagt.orchestrator.notify.TestChannelsFileBuilder.channelsFile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,7 +20,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
-import dev.jagt.orchestrator.service.ConfigFile.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import java.util.ArrayList;
@@ -160,16 +161,7 @@ class ChannelsCheckTest {
       all.add(new Point("acceptance-passed", "the role passed", false));
       when(roles.points()).thenReturn(all);
       when(roles.definitions()).thenReturn(List.of(acceptance));
-      when(config.load())
-          .thenReturn(
-              ConfigFile.defaults()
-                  .withNotifications(
-                      NotificationsConfig.defaults()
-                          .withChannels(Map.of("desktop", new ChannelDef("desktop", null, null)))
-                          .withPoints(
-                              Map.of(
-                                  "acceptance-passed", List.of(new RouteDef("desktop", "t", "x")))))
-                  .withRoles(Map.of("acceptance", new RoleConfig(false, null))));
+      when(config.load()).thenReturn(acceptanceRouteFileOfDisabledRole().build());
       when(desktop.kind()).thenReturn("desktop");
       ChannelsCheck check =
           new ChannelsCheck(
@@ -191,14 +183,29 @@ class ChannelsCheckTest {
     void refusesChannelOfKindNoDriverTells() {
       when(config.load())
           .thenReturn(
-              ConfigFile.defaults()
-                  .withNotifications(
-                      NotificationsConfig.defaults()
-                          .withChannels(Map.of("chat", new ChannelDef("pager", null, null)))));
+              channelsFile()
+                  .withChannels(Map.of("chat", new ChannelDef("pager", null, null)))
+                  .build());
 
       assertThat(check.problems())
           .extracting(Problem::key)
           .containsExactly("orchestrator.notifications.channels.chat.kind");
+    }
+
+    @Test
+    void namesTheKindsTheDriversTellInTheRefusalOfUnknownKind() {
+      when(config.load())
+          .thenReturn(
+              channelsFile()
+                  .withChannels(Map.of("chat", new ChannelDef("pager", null, null)))
+                  .build());
+
+      assertThat(check.problems())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("the kinds jagt can tell through are [")
+          .contains("desktop", "command", "teams");
     }
 
     @Test

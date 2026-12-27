@@ -51,6 +51,38 @@ class DeliveryRendererTest {
   }
 
   @Test
+  void roundsTheShareApprovedAtFirstReviewOfTwoApprovedTasks() {
+    when(finished.all())
+        .thenReturn(
+            List.of(
+                FinishedTask.of(
+                    "ABC-1",
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                        .standing(sb ->
+                            sb.history(
+                                List.of(
+                                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                                    new StatusChange(TaskStatus.APPROVED, HOUR, null))))
+                        .build(),
+                    2 * HOUR),
+                FinishedTask.of(
+                    "ABC-2",
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                        .standing(sb ->
+                            sb.history(
+                                List.of(
+                                    new StatusChange(TaskStatus.CI_POLLING, 0, null),
+                                    new StatusChange(TaskStatus.CI_FAILED, HOUR, null),
+                                    new StatusChange(TaskStatus.CI_POLLING, 2 * HOUR, null),
+                                    new StatusChange(TaskStatus.APPROVED, 3 * HOUR, null))))
+                        .build(),
+                    4 * HOUR)));
+
+    assertThat(renderer.render())
+        .contains("approved at first review: 1 of 2 tasks that reached approval (50%)");
+  }
+
+  @Test
   void writesStopsByReasonWithTheirCounts() {
     when(finished.all())
         .thenReturn(

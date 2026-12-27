@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.linux.LibNotifyNotifier;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -42,7 +43,7 @@ class LibNotifyNotifierLinuxTest {
 
   @Test
   void deliversTheNotificationToTheSessionBusWithJagtAsTheApplication() {
-    new LibNotifyNotifier(new ProcessRunner(), "notify-send")
+    new LibNotifyNotifier(new ProcessRunner(new ChildProcesses()), "notify-send")
         .notify("jagt · ABC-1", "your move: read the diff", null);
 
     assertThat(
@@ -62,7 +63,7 @@ class LibNotifyNotifierLinuxTest {
 
   @Test
   void sendsTitleThatLooksLikeAnOptionInsteadOfSwallowingIt() {
-    new LibNotifyNotifier(new ProcessRunner(), "notify-send")
+    new LibNotifyNotifier(new ProcessRunner(new ChildProcesses()), "notify-send")
         .notify("--urgency=critical looking title", "body", null);
 
     assertThat(

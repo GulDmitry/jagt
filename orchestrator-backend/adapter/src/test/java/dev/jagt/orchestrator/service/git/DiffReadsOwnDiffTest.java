@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DiffReadsOwnDiffTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final DiffReads diffReads = new DiffReads(commands, agent, new BoundedGit(runner));
@@ -85,7 +86,7 @@ class DiffReadsOwnDiffTest {
     GitRepos.git(runner, repo, "push", "-q", "origin", "main");
     Files.writeString(
         repo.resolve("a.txt"), "a line of forty characters, give or take\n".repeat(4000));
-    Processes spied = spy(new ProcessRunner());
+    Processes spied = spy(new ProcessRunner(new ChildProcesses()));
     DiffReads bounded =
         new DiffReads(
             GitServicesModel.commands(spied), new SharedKnowledgeFiles(), new BoundedGit(spied));

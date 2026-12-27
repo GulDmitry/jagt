@@ -61,6 +61,24 @@ class StandCleanupTest {
   }
 
   @Test
+  void stopsTheJagtProcessOfDeadRunThatListensOnTheMarkedPort() throws Exception {
+    Process jagt =
+        new ProcessBuilder("sh", "-c", "sleep 60; true", "jagt", "--server.port=48123").start();
+    try {
+      StandMarker marker =
+          new StandMarker("happy-path/plain", 41, StandMarker.FAILED, jagt.pid(), 48_123, "", "");
+
+      StandCleanup.stop(
+          new StandRoots.Found(directory.resolve("jagt-stand-41-1"), marker),
+          (_, _, _) -> new StandShell.Result(0, ""));
+
+      assertThat(jagt.isAlive()).isFalse();
+    } finally {
+      jagt.destroyForcibly();
+    }
+  }
+
+  @Test
   void composesNothingForDeadHostRun() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =

@@ -17,10 +17,13 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -92,6 +95,42 @@ class BaseRedRunsTest {
     assertThat(first).isTrue();
     assertThat(second).isFalse();
     assertThat(queued).hasSize(1);
+  }
+
+  @Test
+  @Tag("scenario:task-stops/the-base-turns-green")
+  void logsTheStopVoidedByTheReadWithItsRef() {
+    when(verification.failures(any(), any())).thenReturn(List.of());
+    try (FakeLogCapture log = new FakeLogCapture(BaseRedRuns.class)) {
+      runs.start("ABC-42", stopped);
+      queued.forEach(Runnable::run);
+
+      assertThat(log.events())
+          .singleElement()
+          .satisfies(event -> {
+            assertThat(event.getMessage()).isEqualTo("stop voided by read");
+            assertThat(event.getKeyValuePairs())
+                .extracting(pair -> pair.key + "=" + pair.value)
+                .contains("task=ABC-42", "ref=verify command");
+          });
+    }
+  }
+
+  @Test
+  @Tag("scenario:task-stops/a-due-recheck-never-holds-the-tick")
+  void startsNothingAndFreesTheTaskWhenTheExecutorRefusesTheRun() {
+    BaseRedRuns refused =
+        new BaseRedRuns(
+            verification,
+            taskStops().withRoot(root).endings(state, clock),
+            _ -> {
+              throw new RejectedExecutionException("pool full");
+            },
+            faults);
+
+    boolean started = refused.start("ABC-42", stopped);
+
+    assertThat(started).isFalse();
   }
 
   @Test

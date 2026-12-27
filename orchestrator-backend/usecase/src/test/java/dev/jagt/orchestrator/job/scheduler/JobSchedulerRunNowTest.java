@@ -53,6 +53,18 @@ class JobSchedulerRunNowTest {
   }
 
   @Test
+  void showsTheJobDueNowAfterRunNowWhereItsIntervalIsTenMinutes() {
+    when(world.job().every()).thenReturn(Duration.ofMinutes(10));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
+    world.trigger().getValue().nextExecution(world.ranAtOneSecond());
+
+    world.jobs().runNow("poll-reviews");
+
+    assertThat(world.jobs().statuses(1_000).getFirst().nextRunAt()).isEqualTo(1_000L);
+  }
+
+  @Test
   void refusesToRunNowJobNobodyDeclared() {
     assertThatThrownBy(() -> world.jobs().runNow("archive-logs"))
         .isInstanceOf(IllegalArgumentException.class)

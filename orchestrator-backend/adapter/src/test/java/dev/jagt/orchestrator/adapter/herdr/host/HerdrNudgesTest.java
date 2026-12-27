@@ -54,6 +54,31 @@ class HerdrNudgesTest {
 
   @Test
   @Tag("scenario:session-host/a-nudge-goes-through-the-agent-prompt")
+  void listsTheWindowsAgainAfterNudgeWithinOneTick() {
+    world.getHerdr().getLayout().withTab("ABC-1", true);
+
+    world.listsWindowsAroundNudge();
+
+    assertThat(world.getHerdr().requests())
+        .filteredOn(request -> "workspace.list".equals(request.method()))
+        .hasSize(2);
+  }
+
+  @Test
+  @Tag("scenario:session-host/a-nudge-goes-through-the-agent-prompt")
+  void keepsTheWindowsOfTheTickWhereTheNudgeWasNotSent() {
+    world.getHerdr().getLayout().withTab("ABC-1", true);
+    world.getHerdr().refusing("agent.prompt", "agent_blocked");
+
+    world.listsWindowsAroundNudge();
+
+    assertThat(world.getHerdr().requests())
+        .filteredOn(request -> "workspace.list".equals(request.method()))
+        .hasSize(1);
+  }
+
+  @Test
+  @Tag("scenario:session-host/a-nudge-goes-through-the-agent-prompt")
   void typesTheLineAndPressesEnterWhereHerdrKnowsNoAgentInThePane() {
     world.getHerdr().getLayout().withTab("ABC-1", false);
 

@@ -9,25 +9,28 @@ import org.jspecify.annotations.Nullable;
 
 @With
 public record TestMasterReviewBuilder(
-    long round, String diff, @Nullable String kind, String inputs) {
+    long round, String diff, @Nullable String kind, String inputs, Judgement judgement) {
 
   public static TestMasterReviewBuilder masterReview() {
-    return new TestMasterReviewBuilder(1_000, "abc123", "PLAIN", "in1");
+    return new TestMasterReviewBuilder(
+        1_000,
+        "abc123",
+        "PLAIN",
+        "in1",
+        new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
   }
 
   public static TestMasterReviewBuilder bareMasterReview() {
-    return new TestMasterReviewBuilder(1_000, "", "", "");
+    return new TestMasterReviewBuilder(
+        1_000,
+        "",
+        "",
+        "",
+        new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
   }
 
   public StoredReview build() {
     return new StoredReview(
-        round,
-        diff,
-        kind,
-        inputs,
-        List.of(
-            new RoleRead(
-                "acceptance",
-                new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE))));
+        round, diff, kind, inputs, List.of(new RoleRead("acceptance", judgement)));
   }
 }

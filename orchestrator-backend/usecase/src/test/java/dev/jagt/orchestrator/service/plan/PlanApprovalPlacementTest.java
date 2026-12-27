@@ -101,6 +101,58 @@ class PlanApprovalPlacementTest {
   }
 
   @Test
+  void opensTheGateOnlyInTheClaimsWriteWhereTheMasterToldTheSession() {
+    when(relay.relay(
+            eq("ABC-1"),
+            eq(Step.PLAN),
+            anyString(),
+            eq(StepRelay.Delivery.UNDER_FRESH),
+            any(StepRelay.Claim.class)))
+        .thenReturn(true);
+
+    new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+        .approve("ABC-1", "The Master read plan.md", claim);
+
+    assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.REQUIRED);
+  }
+
+  @Test
+  void opensTheGateWhereTheMasterToldNoSession() {
+    when(relay.relay(
+            eq("ABC-1"),
+            eq(Step.PLAN),
+            anyString(),
+            eq(StepRelay.Delivery.UNDER_FRESH),
+            any(StepRelay.Claim.class)))
+        .thenReturn(false);
+
+    new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+        .approve("ABC-1", "The Master read plan.md", claim);
+
+    assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.OPEN);
+  }
+
+  @Test
+  void checksTheClaimsStandingBeforeTheMasterApproves() {
+    StepStanding standing = mock(StepStanding.class);
+
+    new PlanApproval(state, relay, standing, door, plan)
+        .approve("ABC-1", "The Master read plan.md", claim);
+
+    verify(standing).requireStanding("ABC-1", Step.PLAN, claim);
+  }
+
+  @Test
+  void checksNoStandingWhereTheHumanApproves() {
+    StepStanding standing = mock(StepStanding.class);
+
+    new PlanApproval(state, relay, standing, door, plan).approve("ABC-1", "The human read plan.md");
+
+    verify(standing, never())
+        .requireStanding(anyString(), any(Step.class), any(StepRelay.Claim.class));
+  }
+
+  @Test
   void leavesTheGateShutAndTellsNoSessionWhereThePlanNamesWhatJagtCannotPlace() {
     when(plan.settle("ABC-1")).thenThrow(new Unplaceable(List.of("billing"), List.of()));
 

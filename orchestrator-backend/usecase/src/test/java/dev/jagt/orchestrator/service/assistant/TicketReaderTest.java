@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,25 @@ class TicketReaderTest {
             .read("ABC-42");
 
     assertThat(answer.failure()).contains("atlassian (needs authentication)", "installation.md");
+  }
+
+  @Test
+  void logsAnErrorNamingTheServersThatAreDownWhenTheReadGaveNoFacts() {
+    when(assistants.tracker().readTicket(eq("ABC-42"), any())).thenReturn(Billed.unreadable());
+    when(mcp.verdict()).thenReturn(McpVerdict.down(List.of("atlassian (needs authentication)")));
+
+    try (FakeLogCapture log = new FakeLogCapture(TicketReader.class)) {
+      new TicketReader(
+              assistants, mcp, usage, new RetryPolicy(1, Duration.ZERO, Duration.ofMinutes(2)))
+          .read("ABC-42");
+
+      assertThat(log.events())
+          .singleElement()
+          .satisfies(event ->
+              assertThat(event.getKeyValuePairs())
+                  .extracting(pair -> pair.key + "=" + pair.value)
+                  .contains("servers=atlassian (needs authentication)"));
+    }
   }
 
   @Test

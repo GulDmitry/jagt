@@ -164,6 +164,18 @@ class ProjectConfigTest {
     }
 
     @Test
+    void approvesNoDesignWhereTheWrittenPatternIsBlank() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","approvedDesign":" "}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.approvesDesignOf(List.of("design-ok"))).isFalse();
+    }
+
+    @Test
     void requiresNoCheckWhereNoneIsWritten() {
       String written =
           """
@@ -243,6 +255,35 @@ class ProjectConfigTest {
       var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
 
       assertThat(project.credentialChecks()).isEmpty();
+    }
+  }
+
+  @Nested
+  class DeclaredChecksAndHostName {
+    @Test
+    void projectEntryNamesTheCredentialChecksItDeclares() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","credentialChecks":[{"name":"registry","command":["login","--check"],"renewedBy":"run login"}]}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.credentialChecks())
+          .extracting(ProjectConfig.CredentialCheck::name)
+          .containsExactly("registry");
+    }
+
+    @Test
+    void codeHostTakesItsNameFromTheEntry() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","codeHost":"gitlab","codeHostName":"main"}\
+          """;
+
+      ProjectConfig project = JsonMapper.builder().build().readValue(written, ProjectConfig.class);
+
+      assertThat(project.host().name()).isEqualTo("main");
     }
   }
 

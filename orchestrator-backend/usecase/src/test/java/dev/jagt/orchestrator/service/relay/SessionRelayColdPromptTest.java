@@ -71,6 +71,16 @@ class SessionRelayColdPromptTest {
   }
 
   @Test
+  void startsNoSecondFreshSessionRightAfterOneStartedForTheContextLimit() {
+    state.putTask("ABC-1", inProgress);
+    relay.relayUnderCold("ABC-1", "and handle empty files", FreshReason.CONTEXT_LIMIT);
+
+    boolean started = relay.relayUnderCold("ABC-1", "and again", FreshReason.CONTEXT_LIMIT);
+
+    assertThat(started).isFalse();
+  }
+
+  @Test
   void startsTheSessionRecordOverWhenFreshSessionIsStarted() {
     state.putTask(
         "ABC-1",

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class DockerComposeContainersTest {
@@ -112,6 +114,44 @@ class DockerComposeContainersTest {
     new DockerComposeContainers(runner).suspend(worktree);
 
     verify(runner).run(isNull(), any(Duration.class), anyList());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"0,INFO,worktree containers stopped", "3,WARN,worktree containers stop failed"})
+  void logsEachProjectsDownAtTheLevelOfItsExit(
+      int exit, String level, String event, @TempDir Path root) throws Exception {
+    Path worktree = Files.createDirectories(root.toRealPath().resolve("ABC-42/worktrees/shop"));
+    Processes runner = mock(Processes.class);
+    when(runner.run(isNull(), any(Duration.class), anyList()))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(new Processes.Result(exit, "", "no such network"));
+
+    try (FakeLogCapture log = new FakeLogCapture(ComposeStacks.class)) {
+      new DockerComposeContainers(runner).stop(worktree);
+
+      assertThat(log.events())
+          .singleElement()
+          .satisfies(logged -> {
+            assertThat(logged.getLevel().toString()).isEqualTo(level);
+            assertThat(logged.getMessage()).isEqualTo(event);
+            assertThat(logged.getKeyValuePairs())
+                .extracting(pair -> pair.key + "=" + pair.value)
+                .contains("exit=" + exit);
+          });
+    }
+  }
+
+  @Test
+  void staysSilentWhenDockerIsNotInstalled(@TempDir Path worktree) {
+    Processes runner = mock(Processes.class);
+    when(runner.run(isNull(), any(Duration.class), anyList()))
+        .thenThrow(new Processes.CommandFailed("Failed to start command", new IOException()));
+
+    try (FakeLogCapture log = new FakeLogCapture(ComposeStacks.class)) {
+      new DockerComposeContainers(runner).stop(worktree);
+
+      assertThat(log.events()).isEmpty();
+    }
   }
 
   @Test

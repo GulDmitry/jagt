@@ -81,6 +81,19 @@ class JagtDeliveriesTest {
 
   @Test
   @Tag("scenario:git/ship-by-jagt")
+  void refusesTheReportWhereTheHostAnswersWithBlankAddress() {
+    when(modes.jagtShips("proj")).thenReturn(true);
+    when(host.openRequest(anyString(), anyString(), any()))
+        .thenReturn(new Answer<>(Optional.of(" "), TokenUsage.NONE));
+    AgentStatusMessage said = new AgentStatusMessage("CI_POLLING", "shipped", null, null, Map.of());
+
+    assertThatThrownBy(() -> deliveries.delivered(said, "ABC-42"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("the host opens none");
+  }
+
+  @Test
+  @Tag("scenario:git/ship-by-jagt")
   void refusesTheReportWithTheHostsWordsWhereTheHostOpensNoRequest() {
     when(modes.jagtShips("proj")).thenReturn(true);
     when(host.openRequest(anyString(), anyString(), any()))

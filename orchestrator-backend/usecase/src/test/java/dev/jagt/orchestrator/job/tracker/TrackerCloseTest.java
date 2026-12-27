@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.job.tracker.TestClosingItemBuilder.closingItem;
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,13 +29,7 @@ class TrackerCloseTest {
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final TrackerClose close = new TrackerClose(tickets, workflow, changes);
   private final TaskState task = aliasedTask("proj", "/wt", TaskStatus.DEPLOYED).build();
-  private final TicketFacts item =
-      TicketFacts.defaults()
-          .withExists(true)
-          .withKey("ABC-42")
-          .withTitle("Widget")
-          .withUrl("https://tracker/ABC-42")
-          .withTrackerStatus("Ready for Stage");
+  private final TicketFacts item = closingItem().build();
 
   @BeforeEach
   void anItemInTheClosingStageTheWorkflowClosesOn() {

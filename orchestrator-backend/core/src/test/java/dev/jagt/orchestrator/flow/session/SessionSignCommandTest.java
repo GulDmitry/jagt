@@ -64,6 +64,33 @@ class SessionSignCommandTest {
   }
 
   @Test
+  void isQuietAtTheVeryMomentTheHangCeilingIsReached() {
+    SessionSign.Read running =
+        new SessionSign.Read(
+            Session.Window.State.RUNNING,
+            0,
+            100,
+            0,
+            50,
+            null,
+            new SessionSign.Read.Running(SLEEP, 1_000));
+
+    Session read = running.applyTo(Session.defaults().withMovedAt(100), 1_100);
+
+    assertThat(read.quietSince()).isEqualTo(1_100);
+  }
+
+  @Test
+  void keepsTheHeldCommandWhereTheWindowWasNotRead() {
+    SessionSign.Read unread =
+        new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 50, null, null);
+
+    Session read = unread.applyTo(Session.defaults().withMovedAt(100).withCommand(SLEEP), 300);
+
+    assertThat(read.command()).isEqualTo(SLEEP);
+  }
+
+  @Test
   void isNotQuietAfterAnySignFollowingTheHang() {
     SessionSign.Read running =
         new SessionSign.Read(

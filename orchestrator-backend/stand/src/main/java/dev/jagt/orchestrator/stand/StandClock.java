@@ -10,6 +10,10 @@ public final class StandClock {
 
   private StandClock() {}
 
+  public static Clock clock() {
+    return WALL;
+  }
+
   public static Instant now() {
     return Instant.now(WALL);
   }

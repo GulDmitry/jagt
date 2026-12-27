@@ -81,6 +81,19 @@ class ReconcilerVerificationTest {
   }
 
   @Test
+  void verificationWithNoBeatYetIsLeftToItsStartAndNotRepeated() {
+    TaskState unstarted = TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build();
+    FakeReducingStore store = new FakeReducingStore(chart, unstarted);
+    Reconciliations reconciliations =
+        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(600_000), ZoneOffset.UTC));
+
+    Decision decided =
+        reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
+
+    assertThat(decided).isEqualTo(new Decision.Stay());
+  }
+
+  @Test
   void beatOfEarlierStayAtVerifyingIsNotRead() {
     TaskState earlier =
         started

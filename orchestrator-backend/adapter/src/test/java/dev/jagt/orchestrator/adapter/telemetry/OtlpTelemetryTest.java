@@ -79,6 +79,16 @@ class OtlpTelemetryTest {
   }
 
   @Test
+  @org.junit.jupiter.api.Tag("scenario:startup/no-endpoint")
+  void refusesToStartWhenTheEndpointVariableIsBlank() {
+    when(host.env("OTEL_EXPORTER_OTLP_ENDPOINT")).thenReturn(Optional.of("  "));
+
+    assertThatThrownBy(() -> new OtlpTelemetry(HttpClient.newHttpClient(), host, reach))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("OTEL_EXPORTER_OTLP_ENDPOINT");
+  }
+
+  @Test
   void postsTheEventToTheLogsPathOfTheEndpoint() {
     OtlpTelemetry telemetry = new OtlpTelemetry(HttpClient.newHttpClient(), host, reach);
 
@@ -106,6 +116,18 @@ class OtlpTelemetryTest {
     assertThat(lost.getValue().host()).isEqualTo(loopback);
     assertThat(lost.getValue().scope().need()).isEqualTo(ReachNeed.OPTIONAL);
     assertThat(lost.getValue().said()).doesNotContain("abc");
+  }
+
+  @Test
+  void ignoresListedHeaderWithNoName() {
+    when(host.env("OTEL_EXPORTER_OTLP_HEADERS"))
+        .thenReturn(Optional.of("=orphan,Authorization=Bearer abc"));
+    OtlpTelemetry telemetry = new OtlpTelemetry(HttpClient.newHttpClient(), host, reach);
+
+    telemetry.send(new TelemetryEvent("task.state", 1L, Map.of()));
+
+    await().atMost(WAIT_CEILING).until(() -> !tokens.isEmpty());
+    assertThat(tokens).containsExactly("Bearer abc");
   }
 
   @Test

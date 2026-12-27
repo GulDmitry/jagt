@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -86,6 +87,35 @@ class FinishedTasksTest {
   }
 
   @Test
+  void readsBlankLineAsNothingWithoutWarning() throws Exception {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+    finished.compose("ABC-1").ifPresent(finished::append);
+    Files.writeString(
+        root.resolve("records/finished.jsonl"),
+        Files.readString(root.resolve("records/finished.jsonl")) + "\n");
+
+    try (FakeLogCapture log = new FakeLogCapture(FinishedTasks.class)) {
+      assertThat(finished.all()).hasSize(1);
+      assertThat(log.events()).isEmpty();
+    }
+  }
+
+  @Test
+  void keepsTheLogWholeWhereItReachesItsCeilingExactly() throws Exception {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+    Path file = root.resolve("records/finished.jsonl");
+    finished.compose("ABC-1").ifPresent(finished::append);
+    long entry = Files.size(file);
+    int padding = (int) (FinishedTasks.MAX_BYTES - 2 * entry - 1);
+    Files.writeString(file, Files.readString(file) + "#".repeat(padding) + "\n");
+
+    finished.compose("ABC-1").ifPresent(finished::append);
+
+    assertThat(Files.size(file)).isEqualTo(FinishedTasks.MAX_BYTES);
+    assertThat(finished.archives()).isEmpty();
+  }
+
+  @Test
   void packsTheOlderHalfBesideItOnceTheLogPassesItsCeiling() throws Exception {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
     state.putTask(
@@ -118,6 +148,20 @@ class FinishedTasksTest {
                 .doesNotContain("\"ABC-3\"");
           }
         });
+  }
+
+  @Test
+  void packsNothingWhereTheLogIsExactlyAtItsCeiling() throws Exception {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
+    finished.compose("ABC-1").ifPresent(finished::append);
+    long oneRecord = Files.size(root.resolve("records/finished.jsonl"));
+    Files.writeString(
+        root.resolve("records/finished.jsonl"), "\n".repeat((int) (10L * 1024 * 1024 - oneRecord)));
+
+    finished.compose("ABC-1").ifPresent(finished::append);
+
+    assertThat(Files.size(root.resolve("records/finished.jsonl"))).isEqualTo(10L * 1024 * 1024);
+    assertThat(finished.archives()).isEmpty();
   }
 
   @Test

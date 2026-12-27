@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PartRestartsTest {
@@ -130,5 +131,51 @@ class PartRestartsTest {
     restarts.restartPastLimit("ABC-42", task);
 
     verify(sessions, never()).reopen(anyString(), anyString());
+  }
+
+  @Nested
+  class WhichPartRestarts {
+
+    @Test
+    void startsNoSessionWhereTheContextLimitIsZero() {
+      when(config.load().agent().contextLimitOrDefault()).thenReturn(0);
+
+      restarts.restartPastLimit("ABC-42", task);
+
+      verify(sessions, never()).reopen(anyString(), anyString());
+    }
+
+    @Test
+    void startsTheLivePartWhereTheOtherPartOfTheWorktreeEnded() {
+      TaskState ended = task.withGate(g -> g.withParts(List.of(first.withEnded(true), second)));
+      when(roles.of(ended).transcript()).thenReturn(transcript);
+      when(sessions.worktreeOf(eq(ended), any())).thenReturn(WORKTREE);
+
+      restarts.restartPastLimit("ABC-42", ended);
+
+      verify(sessions).reopen("ABC-42", "p2");
+      verify(sessions, never()).reopen("ABC-42", "p1");
+    }
+
+    @Test
+    void startsThePartOfTheWorktreeOverTheLimitNotThePartOfAnother() {
+      when(sessions.worktreeOf(task, first)).thenReturn(Path.of("/other"));
+      when(sessions.worktreeOf(task, second)).thenReturn(WORKTREE);
+
+      restarts.restartPastLimit("ABC-42", task);
+
+      verify(sessions).reopen("ABC-42", "p2");
+      verify(sessions, never()).reopen("ABC-42", "p1");
+    }
+
+    @Test
+    void startsTheLivePartWhereTheOtherPartOfTheWorktreeHoldsNoWindow() {
+      when(sessions.live("ABC-42", first)).thenReturn(false);
+
+      restarts.restartPastLimit("ABC-42", task);
+
+      verify(sessions).reopen("ABC-42", "p2");
+      verify(sessions, never()).reopen("ABC-42", "p1");
+    }
   }
 }

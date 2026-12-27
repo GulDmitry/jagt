@@ -54,6 +54,44 @@ class PartBriefTest {
   }
 
   @Test
+  void joinsEverySectionTheDetailOfOnePartIsSplitInto() {
+    String plan =
+        """
+        ## Parts
+        - [p1] api: the endpoint
+
+        ### p1
+        First contract line.
+
+        ### p1
+        Second contract line.
+
+        ### p1
+        Third contract line.
+        """;
+
+    assertThat(PartBrief.of(plan, "p1"))
+        .endsWith("First contract line.\nSecond contract line.\nThird contract line.");
+  }
+
+  @Test
+  void holdsNoBlankLineWhereNeitherPartHasDetail() {
+    String plan =
+        """
+        ## Parts
+        - [p1] api: the endpoint
+        - [p2] web: the page (after: p1)
+        """;
+
+    assertThat(PartBrief.of(plan, "p2"))
+        .isEqualTo(
+            """
+            Part p2 (web): the page
+            Report every status of this part with part=p2.\
+            """);
+  }
+
+  @Test
   void isEmptyWhereThePlanNamesNoSuchPart() {
     assertThat(PartBrief.of(PLAN, "p9")).isEmpty();
   }

@@ -19,10 +19,11 @@ import java.util.List;
 import lombok.With;
 
 @With
-public record TestTaskViewsBuilder(boolean scenariosReady, SessionRoles roles) {
+public record TestTaskViewsBuilder(
+    boolean scenariosReady, SessionRoles roles, RoleResults results) {
 
   public static TestTaskViewsBuilder defaults() {
-    return new TestTaskViewsBuilder(false, sessionRoles().build());
+    return new TestTaskViewsBuilder(false, sessionRoles().build(), (_, _) -> List.of());
   }
 
   public TaskViews build(
@@ -39,7 +40,7 @@ public record TestTaskViewsBuilder(boolean scenariosReady, SessionRoles roles) {
                 new Checkers(new TaskChart(Composition.builtIn()))),
             screens,
             roles,
-            (_, _) -> List.of()),
+            results),
         Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

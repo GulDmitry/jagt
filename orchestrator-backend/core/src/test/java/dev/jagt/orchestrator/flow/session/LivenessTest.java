@@ -39,6 +39,12 @@ class LivenessTest {
     assertThat(Liveness.phase(Session.defaults())).isEqualTo(SessionPhase.NONE);
   }
 
+  @Test
+  void isGoneOnlyWhereJagtFoundTheSessionEnded() {
+    assertThat(Liveness.gone(GONE)).isTrue();
+    assertThat(Liveness.gone(Session.defaults().withMovedAt(1))).isFalse();
+  }
+
   @ParameterizedTest
   @CsvSource({
     "IDLE,5000,0,IDLE",

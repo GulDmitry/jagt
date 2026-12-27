@@ -57,6 +57,11 @@ record ReviewSignalsWorldModel(
     when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(), Set.of()));
   }
 
+  void holdsRowTheHostDoesNotList() {
+    when(ledger.requests()).thenReturn(List.of(row()));
+    listsNothing();
+  }
+
   void listsSubjects(Subject... listed) {
     when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(listed), Set.of()));
   }
