@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.PreShipRead;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
@@ -19,6 +20,7 @@ import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -59,6 +61,16 @@ public class PreShipReview {
     String tree = changes.reviewKey(task);
     RequestLedger held = panel.held(taskId);
     if (held.read(tree) || held.failed(tree)) {
+      return JobOutcome.ran();
+    }
+    Optional<String> distrusted = panel.distrust(taskId);
+    if (distrusted.isPresent()) {
+      log.atDebug()
+          .setMessage("pre-ship review held")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", OneLine.clipped(distrusted.get()))
+          .addKeyValue("effect", "the tree is read once its git is trusted")
+          .log();
       return JobOutcome.ran();
     }
     DiffRead read = changes.diffRead(task);
