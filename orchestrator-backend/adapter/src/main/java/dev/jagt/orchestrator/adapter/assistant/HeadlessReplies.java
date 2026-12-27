@@ -5,6 +5,8 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.Comparator;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +30,13 @@ class HeadlessReplies {
     return denials.valueStream().filter(d -> tool.equals(d.path("tool_name").asString(""))).count();
   }
 
+  private static String costliestModel(JsonNode envelope) {
+    return envelope.path("modelUsage").properties().stream()
+        .max(Comparator.comparingDouble(entry -> entry.getValue().path("costUSD").asDouble(0)))
+        .map(Map.Entry::getKey)
+        .orElse("unknown");
+  }
+
   // TokenUsage folds cache writes into fresh input; apart, they show what a warm call re-sends.
   private static void logCacheSplit(
       @Nullable JsonNode envelope, AssistantCallKind kind, String label, CallSizes sizes) {
@@ -39,6 +48,7 @@ class HeadlessReplies {
         .setMessage("assistant call tokens")
         .addKeyValue("ref", label)
         .addKeyValue("kind", kind)
+        .addKeyValue("model", costliestModel(envelope))
         .addKeyValue("turns", envelope.path("num_turns").asLong(0))
         .addKeyValue("fresh", usage.path("input_tokens").asLong(0))
         .addKeyValue("written", usage.path("cache_creation_input_tokens").asLong(0))
