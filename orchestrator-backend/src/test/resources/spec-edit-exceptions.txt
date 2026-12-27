@@ -22,3 +22,5 @@ e837d7466bae11adc424a22968325eebecdd1f8b edited a spec body directly before the 
 ee1754842f1d738dfacbee2c5abfd9a1ff17e993 edited a spec body directly before the rule test existed
 fabd0e4b156be9361c16e306171d50416f7d86df edited a spec body directly before the rule test existed
 fdfe7741a11a9d7e06d356483a0f4e131d9816df edited a spec body directly before the rule test existed
+033482cdb974bd983a6ed747ca4ed62b24fda806 edited a spec body directly (a 500-character limit fix) with no archived change; pushed history stays
+94920803d79eb9492dc486932f3f85af6605420a moved a requirement between two specs directly (a page-lines limit fix) with no archived change; pushed history stays
