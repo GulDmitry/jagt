@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,11 @@ public class PreShipPanel {
   /** What the ledger of the task's own change says. */
   public RequestLedger held(String taskId) {
     return ledger.request(RequestLedger.treeKey(taskId));
+  }
+
+  /** Why git must not run for the task yet, parked on it; empty where it may. */
+  public Optional<String> distrust(String taskId) {
+    return panel.distrust(taskId);
   }
 
   /** Appends {@code entries} to the ledger of the task's own change. */

@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -44,6 +45,11 @@ public class CodeReviewPanel {
   public void open(Subject holder) {
     record(
         holder, List.of(new LedgerEntry.Opened(holder.url(), holder.project(), holder.taskId())));
+  }
+
+  /** Why git must not run for the task yet, parked on it; empty where it may. */
+  public Optional<String> distrust(String taskId) {
+    return charged.distrust(taskId);
   }
 
   /** The brief's text the judgement reads by; blank where it is unreadable. */
