@@ -16,12 +16,14 @@ public final class StandCleanup {
   }
 
   public static void main(String[] args) {
-    Path base = Path.of(args[0]);
-    Path failedDir = Path.of(args[1]);
+    clean(Path.of(args[0]), Path.of(args[1]), StandShell::run);
+  }
+
+  static void clean(Path base, Path failedDir, StandShell.Runner shell) {
     LongPredicate alive =
         pid -> RunningProcesses.handle(pid).map(ProcessHandle::isAlive).orElse(false);
     StandRoots.Plan plan = StandRoots.plan(base, alive);
-    plan.dead().forEach(found -> stop(found, StandShell::run));
+    plan.dead().forEach(found -> stop(found, shell));
     StandTmuxServers.stopOrphaned(base);
     StandConsole console = new StandConsole(System.out);
     StandTraces.Removed removed =

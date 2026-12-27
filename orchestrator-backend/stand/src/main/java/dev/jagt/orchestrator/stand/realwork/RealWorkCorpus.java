@@ -48,6 +48,13 @@ public record RealWorkCorpus(List<RealWorkCase> cases) {
     return new RealWorkCorpus(sections.stream().map(CaseSection::build).toList()).unrepeated();
   }
 
+  public RealWorkCase caseNamed(String id) {
+    return cases.stream()
+        .filter(one -> one.id().equals(id))
+        .findFirst()
+        .orElseThrow(() -> new StandFailure("the real-work corpus holds no case " + id));
+  }
+
   /** Each requirement a case names and no spec under the folder holds, after its case. */
   public List<String> unowed(Path specs) {
     SpecTitles titles = new SpecTitles(specs);
