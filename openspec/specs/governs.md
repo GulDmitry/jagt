@@ -221,6 +221,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | startup | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/telemetry/*` |
 | startup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/*` |
 | startup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/telemetry/*` |
+| startup | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/startup/GitIdentity.java` |
 | statechart | `orchestrator-backend/statechart/src/main/java/dev/jagt/statechart/*` |
 | task-flow | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/deploy/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/conflict/*` |

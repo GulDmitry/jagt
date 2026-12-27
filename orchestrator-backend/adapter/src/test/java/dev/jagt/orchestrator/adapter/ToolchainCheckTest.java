@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.startup.GitIdentity;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ToolchainCheckTest {
 
   private final HostMachine host = mock(HostMachine.class);
+  private final GitIdentity identity = mock(GitIdentity.class);
 
   @ParameterizedTest
   @CsvSource({"git", "curl", "claude"})
@@ -23,7 +25,8 @@ class ToolchainCheckTest {
     when(host.onPath("curl")).thenReturn(!"curl".equals(tool));
     when(host.onPath("claude")).thenReturn(!"claude".equals(tool));
 
-    List<Problem> problems = new ToolchainCheck(host, ClaudeProperties.defaults()).problems();
+    List<Problem> problems =
+        new ToolchainCheck(host, ClaudeProperties.defaults(), identity).problems();
 
     assertThat(problems)
         .singleElement()
@@ -35,7 +38,8 @@ class ToolchainCheckTest {
     when(host.onPath("git")).thenReturn(true);
     when(host.onPath("curl")).thenReturn(true);
 
-    List<Problem> problems = new ToolchainCheck(host, ClaudeProperties.defaults()).problems();
+    List<Problem> problems =
+        new ToolchainCheck(host, ClaudeProperties.defaults(), identity).problems();
 
     assertThat(problems)
         .singleElement()
@@ -51,7 +55,8 @@ class ToolchainCheckTest {
     when(host.onPath("curl")).thenReturn(true);
     when(host.onPath("claude")).thenReturn(true);
 
-    List<Problem> problems = new ToolchainCheck(host, ClaudeProperties.defaults()).problems();
+    List<Problem> problems =
+        new ToolchainCheck(host, ClaudeProperties.defaults(), identity).problems();
 
     assertThat(problems).isEmpty();
   }
@@ -63,7 +68,7 @@ class ToolchainCheckTest {
     when(host.onPath("claude")).thenReturn(true);
     ClaudeProperties withArguments = new ClaudeProperties("claude --verbose", "", "", List.of());
 
-    List<Problem> problems = new ToolchainCheck(host, withArguments).problems();
+    List<Problem> problems = new ToolchainCheck(host, withArguments, identity).problems();
 
     assertThat(problems).isEmpty();
   }
@@ -74,7 +79,7 @@ class ToolchainCheckTest {
     when(host.onPath("curl")).thenReturn(true);
     ClaudeProperties absolute = new ClaudeProperties("/opt/claude/bin/claude", "", "", List.of());
 
-    List<Problem> problems = new ToolchainCheck(host, absolute).problems();
+    List<Problem> problems = new ToolchainCheck(host, absolute, identity).problems();
 
     assertThat(problems).isEmpty();
   }
@@ -83,7 +88,7 @@ class ToolchainCheckTest {
   void notesNothingAboutLeftoverProcessesWhereTheirToolIsOnPath() {
     when(host.onPath("lsof")).thenReturn(true);
 
-    List<Problem> notes = new ToolchainCheck(host, ClaudeProperties.defaults()).notes();
+    List<Problem> notes = new ToolchainCheck(host, ClaudeProperties.defaults(), identity).notes();
 
     assertThat(notes).isEmpty();
   }
@@ -92,8 +97,18 @@ class ToolchainCheckTest {
   void notesTheMissingToolWhenLeftoverProcessesCannotBeFound() {
     when(host.onPath("lsof")).thenReturn(false);
 
-    List<Problem> notes = new ToolchainCheck(host, ClaudeProperties.defaults()).notes();
+    List<Problem> notes = new ToolchainCheck(host, ClaudeProperties.defaults(), identity).notes();
 
     assertThat(notes).extracting(Problem::key).containsExactly("lsof");
+  }
+
+  @Test
+  void notesWhatTheHostsGitIdentityLacksBesideTheMissingTool() {
+    when(host.onPath("lsof")).thenReturn(false);
+    when(identity.notes()).thenReturn(List.of(new Problem("git user.email", "not set")));
+
+    List<Problem> notes = new ToolchainCheck(host, ClaudeProperties.defaults(), identity).notes();
+
+    assertThat(notes).extracting(Problem::key).containsExactly("git user.email", "lsof");
   }
 }
