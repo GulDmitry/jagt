@@ -22,6 +22,8 @@ import java.util.jar.Manifest;
  */
 public final class FakeBoard implements HttpHandler {
 
+  private static final long ORPHAN_PARENT = 1;
+
   private final String body;
 
   private FakeBoard(String body) {
@@ -40,7 +42,11 @@ public final class FakeBoard implements HttpHandler {
     server.createContext("/state", new FakeBoard("{}"));
     server.createContext("/args", new FakeBoard(String.join("\n", args)));
     server.start();
-    Thread.currentThread().join();
+    ProcessHandle parent = ProcessHandle.current().parent().orElseThrow();
+    if (parent.pid() != ORPHAN_PARENT) {
+      parent.onExit().join();
+    }
+    server.stop(0);
   }
 
   public static Path jar(Path file) throws IOException {
