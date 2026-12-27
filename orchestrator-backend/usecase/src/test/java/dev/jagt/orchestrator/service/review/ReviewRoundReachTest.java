@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.reach.ReachHold;
 import dev.jagt.orchestrator.task.TaskProject;
@@ -15,8 +16,10 @@ import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ReviewRoundReachTest {
@@ -70,6 +73,20 @@ class ReviewRoundReachTest {
     round.read(taskProject, "http://mr/1");
     assertThat(hold.waitingOn(task)).isNotNull();
     round.read(taskProject, "http://mr/1");
+
+    assertThat(hold.waitingOn(task)).isNull();
+  }
+
+  @Test
+  @Tag("scenario:review/a-poll-of-an-unchanged-request")
+  void releasesTheTaskOnPollingAnUnchangedRequestOnceTheCredentialIsRenewed() {
+    when(host.requestFingerprint("proj", "http://mr/1"))
+        .thenReturn(new Reading.Read<>("OPEN 2026-11-09T08:00:00Z abc123"));
+    when(reader.read("ABC-1", "http://mr/1")).thenReturn(rejected).thenReturn(quietRound);
+
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(taskProject, "http://mr/1"));
+    assertThat(hold.waitingOn(task)).isNotNull();
+    OriginContext.as(ActionOrigin.AUTO_REVIEW, () -> round.read(taskProject, "http://mr/1"));
 
     assertThat(hold.waitingOn(task)).isNull();
   }
