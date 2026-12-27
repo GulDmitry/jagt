@@ -1,14 +1,17 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /** Where a worktree's branch stands against its target and the remote. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BranchPosition {
@@ -95,7 +98,10 @@ public class BranchPosition {
             });
   }
 
-  /** The commit the remote holds for this worktree's branch, empty for a branch never pushed. */
+  /**
+   * The commit the remote holds for this worktree's branch, empty for a branch never pushed: read
+   * from the tracking ref, else from the remote itself, which a push by URL leaves untracked.
+   */
   public Optional<String> pushedTip(Path projectPath, Path worktree) {
     Remote remote = git.remote(projectPath);
     return remote.local()
@@ -109,10 +115,34 @@ public class BranchPosition {
             .expectSuccess("git rev-parse branch in " + worktree)
             .stdout()
             .strip();
-    var pushed =
+    var tracked =
         git.run(
             worktree,
             List.of("git", "rev-parse", "--verify", "--quiet", remote.trackingRef(branch)));
-    return pushed.exitCode() == 0 ? Optional.of(pushed.stdout().strip()) : Optional.empty();
+    return tracked.exitCode() == 0
+        ? Optional.of(tracked.stdout().strip())
+        : listed(remote, worktree, branch);
+  }
+
+  private Optional<String> listed(Remote remote, Path worktree, String branch) {
+    String ref = "refs/heads/" + branch;
+    var listed = git.run(worktree, List.of("git", "ls-remote", remote.name(), ref));
+    if (listed.exitCode() != 0) {
+      log.atWarn()
+          .setMessage("pushed tip unread")
+          .addKeyValue("branch", branch)
+          .addKeyValue("ref", ref)
+          .addKeyValue(
+              "cause", "exit " + listed.exitCode() + " " + OneLine.clipped(listed.stderr()))
+          .addKeyValue("effect", "the pushed tip stays blank")
+          .log();
+      return Optional.empty();
+    }
+    return listed
+        .stdout()
+        .lines()
+        .filter(line -> line.endsWith("\t" + ref))
+        .map(line -> line.substring(0, line.indexOf('\t')))
+        .findFirst();
   }
 }
