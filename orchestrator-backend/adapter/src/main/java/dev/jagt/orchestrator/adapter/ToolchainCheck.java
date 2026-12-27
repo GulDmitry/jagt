@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
+import dev.jagt.orchestrator.startup.GitIdentity;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ public class ToolchainCheck implements StartupCheck {
 
   private final HostMachine host;
   private final ClaudeProperties claude;
+  private final GitIdentity identity;
 
   @Override
   public List<Problem> problems() {
@@ -48,11 +50,13 @@ public class ToolchainCheck implements StartupCheck {
 
   @Override
   public List<Problem> notes() {
-    return host.onPath("lsof")
-        ? List.of()
-        : List.of(
-            new Problem(
-                "lsof",
-                "lsof is not on PATH — a removed worktree's leftover processes are not stopped."));
+    List<Problem> notes = new ArrayList<>(identity.notes());
+    if (!host.onPath("lsof")) {
+      notes.add(
+          new Problem(
+              "lsof",
+              "lsof is not on PATH — a removed worktree's leftover processes are not stopped."));
+    }
+    return notes;
   }
 }
