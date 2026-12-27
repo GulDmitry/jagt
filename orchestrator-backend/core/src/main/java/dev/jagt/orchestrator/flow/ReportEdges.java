@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
 import static dev.jagt.orchestrator.flow.RegionIds.PLAN;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_CODE;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_VERDICT;
+import static dev.jagt.orchestrator.flow.StatusSets.HANDED_ON;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
 import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.REPORTED;
@@ -41,10 +42,10 @@ final class ReportEdges {
       Set<TaskStatus> free = EnumSet.noneOf(TaskStatus.class);
       OPEN.stream().filter(from -> mayReport(from, to) && !HELD.contains(from)).forEach(free::add);
       Guard<TaskMove> open = PAST_THE_PLAN.contains(to) ? PLAN_IS_OPEN : (_, _) -> true;
-      if (to == REVIEW_PENDING) {
+      if (HANDED_ON.contains(to)) {
         edges(
             chart,
-            free,
+            owing(free, to),
             "report " + to + " owing verification",
             TaskMove.Reported.class,
             reportOf(to, true),
@@ -58,6 +59,14 @@ final class ReportEdges {
               edge(
                   chart, held, "report " + to, TaskMove.Reported.class, reportOf(to, false), held));
     }
+  }
+
+  private static Set<TaskStatus> owing(Set<TaskStatus> free, TaskStatus to) {
+    Set<TaskStatus> owing = EnumSet.copyOf(free);
+    if (to != REVIEW_PENDING) {
+      owing.retainAll(BEFORE_THE_CODE);
+    }
+    return owing;
   }
 
   private static Predicate<TaskMove> reportOf(TaskStatus to, boolean owedOnly) {

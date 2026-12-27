@@ -123,14 +123,20 @@ stateDiagram-v2
         lifecycle_from_42 --> lifecycle_REVIEW_PENDING : report REVIEW_PENDING
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report REVIEW_PENDING
         lifecycle_REVERTED --> lifecycle_REVERTED : report REVIEW_PENDING
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_43
-        lifecycle_from_43 --> lifecycle_SHIPPING : report SHIPPING
+        state "NEW, PLAN_PENDING, IN_PROGRESS" as lifecycle_from_43
+        lifecycle_from_43 --> lifecycle_VERIFYING : report SHIPPING owing verification
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_44
+        lifecycle_from_44 --> lifecycle_SHIPPING : report SHIPPING
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report SHIPPING
         lifecycle_REVERTED --> lifecycle_REVERTED : report SHIPPING
-        state "NEW, IN_PROGRESS, REVIEW_PENDING, SHIPPING, CI_POLLING, CI_FAILED" as lifecycle_from_44
-        lifecycle_from_44 --> lifecycle_CI_POLLING : report CI_POLLING
-        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_45
-        lifecycle_from_45 --> lifecycle_CI_FAILED : report CI_FAILED
+        state "NEW, IN_PROGRESS" as lifecycle_from_45
+        lifecycle_from_45 --> lifecycle_VERIFYING : report CI_POLLING owing verification
+        state "NEW, IN_PROGRESS, REVIEW_PENDING, SHIPPING, CI_POLLING, CI_FAILED" as lifecycle_from_46
+        lifecycle_from_46 --> lifecycle_CI_POLLING : report CI_POLLING
+        state "NEW, PLAN_PENDING, IN_PROGRESS" as lifecycle_from_47
+        lifecycle_from_47 --> lifecycle_VERIFYING : report CI_FAILED owing verification
+        state "all but DEPLOY_CONFLICT, REVERTED, DONE" as lifecycle_from_48
+        lifecycle_from_48 --> lifecycle_CI_FAILED : report CI_FAILED
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report CI_FAILED
         lifecycle_REVERTED --> lifecycle_REVERTED : report CI_FAILED
         lifecycle_CI_POLLING --> lifecycle_CI_FAILED : always
