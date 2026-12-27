@@ -101,3 +101,10 @@ A mutant of the code under test can turn a refused call into a real one.
 #### Scenario: A test names a stand entry
 - **WHEN** a test file outside `src/stand` calls a stand entry the row names, such as `StandLauncher.standard`
 - **THEN** `tests-never-start-a-stand-run` fails naming the file
+
+### Requirement: The stand image holds the tools the corpus runs
+`base/Dockerfile.stand` or `base/Dockerfile` SHALL install every interpreter and command a corpus project's setup script calls.
+
+#### Scenario: A setup script calls a tool the image lacks
+- **WHEN** a setup script of the real-work corpus names an interpreter or command no base recipe installs
+- **THEN** `ExampleProjectToolsTest` fails naming the project and the tool
