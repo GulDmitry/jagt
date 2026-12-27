@@ -47,6 +47,24 @@ class ServerFixturesTest {
   }
 
   @Test
+  void theServerStarterEndsSessionsOnStop() throws Exception {
+    ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
+
+    assertThat(dir.resolve("jagt.yml")).content().contains("onStop: end");
+  }
+
+  @Test
+  void keepingVariantLeavesSessionsRunningOnStopAndWritesTheRestAsTheStarter() throws Exception {
+    ServerFixtures.writeKeepingSessions(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
+
+    assertThat(dir.resolve("jagt.yml"))
+        .content()
+        .contains("onStop: keep")
+        .doesNotContain("onStop: end")
+        .contains("publicUrl: http://127.0.0.1:8290");
+  }
+
+  @Test
   void masterIsTurnedOffInTheStartersOwnRolesKeyNotAddedTwice() throws Exception {
     ServerFixtures.write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
 

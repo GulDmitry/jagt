@@ -41,8 +41,8 @@ A restart SHALL be one of three: the JVM killed, the container or pod replaced, 
 After each the board SHALL open on the state it held before, and a session SHALL re-enter with `--continue` and keep its conversation.
 
 #### Scenario: The JVM is killed
-- **WHEN** jagt's JVM is killed inside its container
-- **THEN** it relaunches and its tasks and sessions are back
+- **WHEN** jagt's JVM is killed inside its container under `onStop: keep`
+- **THEN** it relaunches and its tasks and sessions are back, the session's screen unchanged
 
 #### Scenario: The pod is deleted
 - **WHEN** the pod is deleted under `kind`, or the container restarts under `compose`
