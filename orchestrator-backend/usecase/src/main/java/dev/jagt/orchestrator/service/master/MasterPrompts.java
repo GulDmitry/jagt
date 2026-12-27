@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.port.assistant.ReadVerbs;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -51,11 +52,18 @@ final class MasterPrompts {
           + " or settle for red.\n"
           + "</goal>\n";
 
+  static final String TOOLS_LEAD = "the shell runs only ";
+
+  static final String TOOLS_TAIL = ", in plain words, ";
+
   private static final String GIT =
-      "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
-          + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
-          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
-          + " Read, Grep and Glob take absolute paths into each worktree listed)";
+      TOOLS_LEAD
+          + ReadVerbs.programs().stream().sorted().collect(Collectors.joining(", "))
+          + TOOLS_TAIL
+          + "one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or glob; git diff,"
+          + " log, show and blame carry `--no-ext-diff --no-textconv`; `git -C <worktree>` reads"
+          + " each worktree past the first; no `cd`); Read, Grep and Glob take absolute paths into"
+          + " each worktree listed; no other tool runs";
 
   private static final String STUCK =
       "Your last answers over this tree changed nothing in it: the session could act on none, and"

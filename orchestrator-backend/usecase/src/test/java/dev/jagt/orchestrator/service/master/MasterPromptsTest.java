@@ -74,7 +74,7 @@ class MasterPromptsTest {
 
       assertThat(prompt).contains("/wt/ABC-1-proj", "/wt/ABC-1-lib");
       assertThat(shared)
-          .contains("no `cd`, cat, ls or find")
+          .contains("no `cd`)")
           .contains("Read, Grep and Glob take absolute paths into each worktree listed");
     }
 
