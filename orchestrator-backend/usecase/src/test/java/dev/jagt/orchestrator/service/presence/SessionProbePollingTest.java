@@ -19,6 +19,8 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +33,8 @@ class SessionProbePollingTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
   }
 
   @Nested
@@ -39,7 +42,8 @@ class SessionProbePollingTest {
     @Test
     void asksNoPrintWhileTheFreeSignsAreFresh() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString()))
+          .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_900_000L))
@@ -56,7 +60,8 @@ class SessionProbePollingTest {
     @Test
     void asksNoPrintWhileFailureStands() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString()))
+          .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(1_000L))
@@ -110,10 +115,8 @@ class SessionProbePollingTest {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(sessions.windowState(anyString()))
-          .thenThrow(
-              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))

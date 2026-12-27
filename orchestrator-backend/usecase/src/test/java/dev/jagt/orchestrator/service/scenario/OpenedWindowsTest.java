@@ -38,11 +38,10 @@ class OpenedWindowsTest {
                         "beta", TestProjectConfigBuilder.projectConfig().build())));
     when(taskWindows.sessionName(any())).thenReturn("jagt");
     when(windowScreen.taskWindowState("jagt", "login"))
-        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     when(windowScreen.taskWindowState("jagt", "acceptance-alpha"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-    when(windowScreen.taskWindowState("jagt", "acceptance-beta"))
-        .thenReturn(WindowScreen.WindowState.MISSING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
+    when(windowScreen.taskWindowState("jagt", "acceptance-beta")).thenReturn(new Reading.Gone<>());
 
     assertThat(windows.open()).containsExactlyInAnyOrder("login", "acceptance-alpha");
   }

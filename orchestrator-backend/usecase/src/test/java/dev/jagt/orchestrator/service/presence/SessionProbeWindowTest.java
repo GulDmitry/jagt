@@ -28,7 +28,8 @@ class SessionProbeWindowTest {
   @Test
   void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
     SessionScreens sessions = mock(SessionScreens.class);
-    when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+    when(sessions.windowState("ABC-1"))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
     when(sessions.exitTail("ABC-1")).thenReturn(new Reading.Read<>("Error: bad config"));
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -58,12 +59,12 @@ class SessionProbeWindowTest {
     return Stream.of(
         argumentSet(
             "missing window, nothing printed",
-            WindowScreen.WindowState.MISSING,
+            new Reading.Gone<>(),
             Session.Window.State.MISSING,
             printsNothing),
         argumentSet(
             "dead shell, exit not captured",
-            WindowScreen.WindowState.DEAD_SHELL,
+            new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL),
             Session.Window.State.DEAD_SHELL,
             cannotCapture));
   }
@@ -71,7 +72,7 @@ class SessionProbeWindowTest {
   @ParameterizedTest
   @MethodSource("windowsWithNoWords")
   void readsWindowHoldingNoAgentWithNoWords(
-      WindowScreen.WindowState process,
+      Reading<WindowScreen.WindowState> process,
       Session.Window.State expected,
       Answer<Reading<String>> exitTail) {
     SessionScreens sessions = mock(SessionScreens.class);

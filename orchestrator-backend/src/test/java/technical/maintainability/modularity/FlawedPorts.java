@@ -19,13 +19,26 @@ interface FlawedPorts {
     List<String> names();
 
     Map<String, String> heads();
+
+    int count();
+
+    long printedAt();
+
+    double ratio();
+
+    Phase phase();
+  }
+
+  enum Phase {
+    RUNNING,
+    DEAD
   }
 
   interface Typed {
 
     Reading<Boolean> open();
 
-    int count();
+    Reading<Phase> phase();
 
     static Optional<String> parsed() {
       return Optional.empty();

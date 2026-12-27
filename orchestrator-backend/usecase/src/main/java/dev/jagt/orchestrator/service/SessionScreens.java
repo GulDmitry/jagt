@@ -25,13 +25,13 @@ public class SessionScreens {
     return stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
   }
 
-  /** A session that cannot list its windows throws: unknown is never missing. */
-  public WindowScreen.WindowState windowState(String taskId) {
+  /** What the task's window holds; gone when no window holds the task. */
+  public Reading<WindowScreen.WindowState> windowState(String taskId) {
     return windowScreen.taskWindowState(windows.session(taskId), taskId);
   }
 
-  /** When the task's window last printed, epoch millis, 0 where it never did. */
-  public long printedAt(String taskId) {
+  /** When the task's window last printed, epoch millis; gone when no window holds the task. */
+  public Reading<Long> printedAt(String taskId) {
     return windowScreen.lastWindowActivityMillis(windows.session(taskId), taskId);
   }
 

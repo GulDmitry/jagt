@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -84,9 +85,9 @@ class TmuxSessionHostE2eTest {
     taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, Rung.none());
     clearInvocations(processes);
 
-    WindowScreen.WindowState state = screen.taskWindowState(SESSION, "ABC-1");
+    Reading<WindowScreen.WindowState> state = screen.taskWindowState(SESSION, "ABC-1");
 
-    assertThat(state).isEqualTo(WindowScreen.WindowState.AGENT_RUNNING);
+    assertThat(state).isEqualTo(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     verify(processes, times(2)).run(any(), any(), anyList());
   }
 
@@ -95,9 +96,9 @@ class TmuxSessionHostE2eTest {
     taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, Rung.none());
     clearInvocations(processes);
 
-    long activity = screen.lastWindowActivityMillis(SESSION, "ABC-1");
+    Reading<Long> activity = screen.lastWindowActivityMillis(SESSION, "ABC-1");
 
-    assertThat(activity).isPositive();
+    assertThat(activity).isInstanceOf(Reading.Read.class);
     verify(processes, times(1)).run(any(), any(), anyList());
   }
 
@@ -105,8 +106,7 @@ class TmuxSessionHostE2eTest {
   void reportsWindowThatWasNeverOpenedAsMissing() {
     taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, Rung.none());
 
-    assertThat(screen.taskWindowState(SESSION, "ABC-9"))
-        .isEqualTo(WindowScreen.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-9")).isEqualTo(new Reading.Gone<>());
   }
 
   @Test

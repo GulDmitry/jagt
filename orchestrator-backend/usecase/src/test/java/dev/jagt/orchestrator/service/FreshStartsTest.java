@@ -12,11 +12,11 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
@@ -38,8 +38,8 @@ class FreshStartsTest {
   private final AtomicBoolean humanTyping = new AtomicBoolean(true);
   private final AtomicBoolean ownTurnOpen = new AtomicBoolean(false);
   private final AtomicBoolean windowUnreadable = new AtomicBoolean(false);
-  private final AtomicReference<WindowScreen.WindowState> window =
-      new AtomicReference<>(WindowScreen.WindowState.AGENT_RUNNING);
+  private final AtomicReference<Reading<WindowScreen.WindowState>> window =
+      new AtomicReference<>(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {
@@ -54,7 +54,7 @@ class FreshStartsTest {
     when(host.screen().taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {
           if (windowUnreadable.get()) {
-            throw new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out");
+            return new Reading.Unreadable<>(Observation.Cause.FAILED);
           }
           return window.get();
         });
@@ -134,7 +134,7 @@ class FreshStartsTest {
   @Test
   void freshStartOpensOnceTheHumansWindowIsGone() {
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
-    window.set(WindowScreen.WindowState.MISSING);
+    window.set(new Reading.Gone<>());
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");

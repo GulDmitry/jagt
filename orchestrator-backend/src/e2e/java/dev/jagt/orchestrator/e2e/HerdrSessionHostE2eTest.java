@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -75,10 +76,9 @@ class HerdrSessionHostE2eTest {
         .atMost(TEN_SECONDS)
         .untilAsserted(() ->
             assertThat(screen.taskWindowState(SESSION, "ABC-1"))
-                .isEqualTo(WindowScreen.WindowState.AGENT_RUNNING));
+                .isEqualTo(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING)));
     taskWindows.killTaskWindows(SESSION, "ABC-1");
 
-    assertThat(screen.taskWindowState(SESSION, "ABC-1"))
-        .isEqualTo(WindowScreen.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 }

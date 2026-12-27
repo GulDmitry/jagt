@@ -99,10 +99,9 @@ class RelayDeliveryHumanTypingTest {
   void nudgesNothingOnceTheWindowIsGoneWhileTheHumanWasTyping() {
     state.putTask("ABC-1", inProgress);
     when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(
-            WindowScreen.WindowState.AGENT_RUNNING,
-            WindowScreen.WindowState.AGENT_RUNNING,
-            WindowScreen.WindowState.MISSING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING))
+        .thenReturn(new Reading.Gone<>());
     when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
     when(host.screen().screenOf("jagt", "ABC-1"))
         .thenReturn(new Reading.Read<>("> where is the merge re"))

@@ -85,7 +85,8 @@ class WatchdogServiceEndingTest {
   void endsTheSessionOfKilledAgentNamingWhatItPrintedLast() {
     world.getState().putTask("ABC-42", watchedTask().withLastActive(world.getNow()).build());
     SessionScreens sessions = mock(SessionScreens.class);
-    when(sessions.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+    when(sessions.windowState("ABC-42"))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
     when(sessions.exitTail("ABC-42")).thenReturn(new Reading.Read<>("zsh: killed agent"));
 
     watchdogService()

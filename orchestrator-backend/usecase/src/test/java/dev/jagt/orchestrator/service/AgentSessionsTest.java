@@ -14,11 +14,11 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,8 +92,7 @@ class AgentSessionsTest {
     @Test
     void reEntersWhatTheDeadSessionKnewWhenFocusingTaskTheMachineRestartedUnder() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
       when(host.runtime().displayName()).thenReturn("Claude");
 
       assertThat(sessions.focusTask("ABC-1").revivedAs()).isEqualTo("Claude");
@@ -104,8 +103,10 @@ class AgentSessionsTest {
     void refusesPressedFocusWithTheCauseWhereTheSessionsWindowsCannotBeListed() {
       state.putTask("ABC-1", inProgress);
       when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenThrow(
-              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
+          .thenReturn(
+              new Reading.Unreadable<>(
+                  Observation.Cause.FAILED,
+                  "tmux list-windows jagt failed (exit 1): server timed out"));
 
       assertThatThrownBy(() -> sessions.focusTask("ABC-1"))
           .isInstanceOf(Refusal.class)

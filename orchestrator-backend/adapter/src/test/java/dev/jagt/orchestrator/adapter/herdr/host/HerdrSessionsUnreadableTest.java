@@ -24,8 +24,11 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("tab.list", "internal_error");
 
-    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
-        .isInstanceOf(WindowsUnreadable.class);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr windows of jagt unreadable: internal_error: tab.list refused"));
   }
 
   @Test
@@ -48,8 +51,11 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.process_info", "internal_error");
 
-    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
-        .isInstanceOf(WindowsUnreadable.class);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr pane unreadable: internal_error: pane.process_info refused"));
   }
 
   @Test
@@ -57,8 +63,11 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().downAfter("tab.list");
 
-    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
-        .isInstanceOf(WindowsUnreadable.class);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr pane unreadable: herdr pane.process_info: no server for jagt"));
   }
 
   @Test
@@ -67,7 +76,10 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().refusing("pane.read", "internal_error");
 
     assertThat(world.getScreen().exitTail("jagt", "ABC-1"))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr pane unreadable: internal_error: pane.read refused"));
   }
 
   @Test
@@ -85,8 +97,11 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.read", "internal_error");
 
-    assertThatThrownBy(() -> world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"))
-        .isInstanceOf(WindowsUnreadable.class);
+    assertThat(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "herdr pane unreadable: internal_error: pane.read refused"));
   }
 
   @Test
@@ -94,13 +109,16 @@ class HerdrSessionsUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true).withTab("ABC-2", true);
     world.getHerdr().refusing("tab.list", "internal_error");
 
+    var unlisted =
+        new Reading.Unreadable<>(
+            Observation.Cause.FAILED,
+            "herdr windows of jagt unreadable: internal_error: tab.list refused");
+
     world
         .getReads()
         .once(() -> {
-          assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
-              .isInstanceOf(WindowsUnreadable.class);
-          assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-2"))
-              .isInstanceOf(WindowsUnreadable.class);
+          assertThat(world.getScreen().taskWindowState("jagt", "ABC-1")).isEqualTo(unlisted);
+          assertThat(world.getScreen().taskWindowState("jagt", "ABC-2")).isEqualTo(unlisted);
         });
 
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.list".equals(r.method())))

@@ -5,11 +5,11 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.instruction.Delivery;
 import dev.jagt.orchestrator.task.instruction.Instruction;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -28,8 +28,7 @@ class FreshStartsInstructionsTest {
     var relay = sessionWorld().withRoot(root).build(state, host).relay();
     state.putTask(
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
-    when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(WindowScreen.WindowState.MISSING);
+    when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 

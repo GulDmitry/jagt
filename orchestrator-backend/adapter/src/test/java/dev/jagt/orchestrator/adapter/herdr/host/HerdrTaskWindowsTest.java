@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -28,7 +29,7 @@ class HerdrTaskWindowsTest {
             "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, Rung.none());
 
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
-        .isEqualTo(WindowState.AGENT_RUNNING);
+        .isEqualTo(new Reading.Read<>(WindowState.AGENT_RUNNING));
     assertThat(world.getHerdr().getLayout().screenOf("ABC-1"))
         .contains("exec sh -c ", "agent --go");
   }
@@ -111,7 +112,7 @@ class HerdrTaskWindowsTest {
     world.getHerdr().getLayout().withTab("ABC-42 (p3)", true);
 
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-42"))
-        .isEqualTo(WindowState.AGENT_RUNNING);
+        .isEqualTo(new Reading.Read<>(WindowState.AGENT_RUNNING));
     assertThat(world.getReads().windows("jagt"))
         .extracting(HerdrReads.Window::name)
         .contains("ABC-42")

@@ -28,16 +28,18 @@ class SessionScreensWindowReadsTest {
   @Test
   void windowStateIsWhatTheWindowPortSaysOfTheTasksWindowInItsSession() {
     when(windowScreen.taskWindowState("jagt-s", "ABC-42"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
 
-    assertThat(screens.windowState("ABC-42")).isEqualTo(WindowScreen.WindowState.DEAD_SHELL);
+    assertThat(screens.windowState("ABC-42"))
+        .isEqualTo(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
   }
 
   @Test
   void printedAtIsTheLastActivityTheWindowPortReadsForTheTasksWindow() {
-    when(windowScreen.lastWindowActivityMillis("jagt-s", "ABC-42")).thenReturn(4_200L);
+    when(windowScreen.lastWindowActivityMillis("jagt-s", "ABC-42"))
+        .thenReturn(new Reading.Read<>(4_200L));
 
-    assertThat(screens.printedAt("ABC-42")).isEqualTo(4_200L);
+    assertThat(screens.printedAt("ABC-42")).isEqualTo(new Reading.Read<>(4_200L));
   }
 
   @Test

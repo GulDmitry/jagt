@@ -18,8 +18,8 @@ public final class FakeWindowScreen implements WindowScreen {
   }
 
   @Override
-  public WindowState taskWindowState(String session, String taskId) {
-    return WindowState.AGENT_RUNNING;
+  public Reading<WindowState> taskWindowState(String session, String taskId) {
+    return new Reading.Read<>(WindowState.AGENT_RUNNING);
   }
 
   @Override
@@ -33,7 +33,7 @@ public final class FakeWindowScreen implements WindowScreen {
   }
 
   @Override
-  public long lastWindowActivityMillis(String session, String taskId) {
-    return 0;
+  public Reading<Long> lastWindowActivityMillis(String session, String taskId) {
+    return new Reading.Read<>(0L);
   }
 }

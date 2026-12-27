@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Rung;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.SessionHostModel;
 import dev.jagt.orchestrator.service.StateService;
@@ -214,8 +213,7 @@ class SessionRelayTest {
     @Test
     void startsFreshSessionWhenTheSessionIsGone() {
       state.putTask("ABC-1", reviewPending);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 

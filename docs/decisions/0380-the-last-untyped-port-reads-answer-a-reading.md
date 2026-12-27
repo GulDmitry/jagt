@@ -25,6 +25,8 @@ Accepted 2026-12-26 for register row P15.
   `TaskResume` and `RequestClosedRead` read the `Reading`.
 - **`HostMachine` and `EnvironmentProbe` are no outside read**: the machine's own facts cannot fail to be read, and a probe's `false` is its answer.
   They join the ports `PortReadsFitness` lists as no read.
+- **`taskWindowState` and `lastWindowActivityMillis` answer a `Reading` too**: `MISSING` and the zero activity of an absent window are `Gone`;
+  `PortReadsFitness` counts an `int`, `long`, `double` or enum answer as untyped, and a grant (`AgentProvisioning.admit`) is no read.
 - **`port-reads-typed` falls 9 to 0**; the row stays as a `max 0` gate.
 
 ## Rejected

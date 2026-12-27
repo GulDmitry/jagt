@@ -39,7 +39,7 @@ class FreshStartsUnreadableRecordTest {
             .build()
             .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
     when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
   }

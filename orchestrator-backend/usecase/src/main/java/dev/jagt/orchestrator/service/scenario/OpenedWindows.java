@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.presence.WindowFound;
 import dev.jagt.orchestrator.service.session.SessionWindow;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
@@ -28,7 +29,7 @@ public class OpenedWindows {
   public List<String> open() {
     String session = session();
     return candidates().stream()
-        .filter(name -> screens.taskWindowState(session, name) != WindowScreen.WindowState.MISSING)
+        .filter(name -> WindowFound.of(screens.taskWindowState(session, name)).isPresent())
         .toList();
   }
 

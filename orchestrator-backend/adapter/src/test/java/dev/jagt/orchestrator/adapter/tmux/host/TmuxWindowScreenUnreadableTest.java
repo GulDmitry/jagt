@@ -28,7 +28,39 @@ class TmuxWindowScreenUnreadableTest {
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
     assertThat(screen.screenOf("jagt", "ABC-1"))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED, "tmux capture-pane @1 failed (exit 1): can't find pane"));
+  }
+
+  @Test
+  @Tag("scenario:runtime/the-windows-cannot-be-listed")
+  void answersUnreadableForTheWindowStateWhereTmuxCannotListTheWindows() {
+    FakeProcesses processes = new FakeProcesses();
+    processes.answering(new Processes.Result(1, "", "server exited unexpectedly"), "list-windows");
+    TmuxWindowScreen screen =
+        new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
+
+    assertThat(screen.taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "tmux list-windows jagt failed (exit 1): server exited unexpectedly"));
+  }
+
+  @Test
+  @Tag("scenario:runtime/the-windows-cannot-be-listed")
+  void answersUnreadableForTheLastActivityWhereTmuxCannotListTheWindows() {
+    FakeProcesses processes = new FakeProcesses();
+    processes.answering(new Processes.Result(1, "", "server exited unexpectedly"), "list-windows");
+    TmuxWindowScreen screen =
+        new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
+
+    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1"))
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED,
+                "tmux list-windows jagt failed (exit 1): server exited unexpectedly"));
   }
 
   @Test
@@ -42,6 +74,8 @@ class TmuxWindowScreenUnreadableTest {
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
     assertThat(screen.exitTail("jagt", "ABC-1"))
-        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+        .isEqualTo(
+            new Reading.Unreadable<>(
+                Observation.Cause.FAILED, "tmux capture-pane @1 failed (exit 1): can't find pane"));
   }
 }

@@ -2,10 +2,9 @@ package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
-import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.relay.SessionRelay;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,13 +20,15 @@ public class DepartureSession {
   private final SessionRelay relay;
 
   AgentRun agentRun(String taskId) {
-    try {
-      return screens.windowState(taskId) == WindowScreen.WindowState.AGENT_RUNNING
+    Reading<WindowScreen.WindowState> state = screens.windowState(taskId);
+    if (state instanceof Reading.Read<WindowScreen.WindowState>(var held)) {
+      return held == WindowScreen.WindowState.AGENT_RUNNING
           ? new AgentRun.Running()
           : new AgentRun.Absent();
-    } catch (WindowsUnreadable unread) {
-      return new AgentRun.Unread(Causes.of(unread));
     }
+    return state instanceof Reading.Gone<WindowScreen.WindowState>
+        ? new AgentRun.Absent()
+        : new AgentRun.Unread(state.words());
   }
 
   void tell(String taskId, TaskRepo repo, String cause) {

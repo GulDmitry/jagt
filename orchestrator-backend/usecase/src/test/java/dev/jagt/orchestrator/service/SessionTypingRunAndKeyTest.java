@@ -127,7 +127,7 @@ class SessionTypingRunAndKeyTest {
   void refusesKeyWhereNoAgentRuns() {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
     when(host.runtime().displayName()).thenReturn("Claude");
 
     assertThatThrownBy(() -> typing.press("ABC-1", WindowInput.Key.TAB))

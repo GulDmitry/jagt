@@ -29,16 +29,22 @@ public sealed interface Reading<T> {
     }
   }
 
-  record Unreadable<T>(Observation.Cause cause) implements Reading<T> {
+  /** {@code detail} is the source's own failure sentence, empty where it gave none. */
+  record Unreadable<T>(Observation.Cause cause, String detail) implements Reading<T> {
+
+    public Unreadable(Observation.Cause cause) {
+      this(cause, "");
+    }
 
     @Override
     public String words() {
-      return "unreadable, " + cause.name().toLowerCase(Locale.ROOT);
+      String words = "unreadable, " + cause.name().toLowerCase(Locale.ROOT);
+      return detail.isEmpty() ? words : words + ": " + detail;
     }
 
     @Override
     public <U> Reading<U> then(Function<T, Reading<U>> next) {
-      return new Unreadable<>(cause);
+      return new Unreadable<>(cause, detail);
     }
   }
 

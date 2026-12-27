@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,7 +49,7 @@ class HerdrWindowInputTest {
 
     assertThat(world.getTaskWindows().killTaskWindows("jagt", "ABC-1")).isEqualTo(2);
     assertThat(world.getScreen().taskWindowState("jagt", "ABC-2"))
-        .isEqualTo(WindowState.AGENT_RUNNING);
+        .isEqualTo(new Reading.Read<>(WindowState.AGENT_RUNNING));
   }
 
   @Test

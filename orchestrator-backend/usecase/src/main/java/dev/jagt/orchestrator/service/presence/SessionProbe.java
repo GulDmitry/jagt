@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -55,8 +56,8 @@ public class SessionProbe {
    */
   public SessionSign.Read read(String taskId, TaskState task, long staleMs, long now) {
     long log = ownLog(task);
-    WindowScreen.WindowState process = sessions.windowState(taskId);
-    if (process != WindowScreen.WindowState.AGENT_RUNNING) {
+    Optional<WindowScreen.WindowState> process = WindowFound.of(sessions.windowState(taskId));
+    if (process.filter(WindowScreen.WindowState.AGENT_RUNNING::equals).isEmpty()) {
       return new SessionSign.Read(
           gone(process), 0, log, task.standing().lastActiveAt(), staleMs, exitTail(taskId), null);
     }
@@ -68,7 +69,8 @@ public class SessionProbe {
             Math.max(session.movedAt(), halt == null ? 0 : halt.at()));
     boolean verdictStands = halt != null && halt.kind() != Session.Halt.Kind.IDLE;
     boolean recent = now - lastSign - downtimes.overlap(lastSign, now) < staleMs;
-    long printed = verdictStands || recent ? 0 : sessions.printedAt(taskId);
+    long printed =
+        verdictStands || recent ? 0 : WindowFound.of(sessions.printedAt(taskId)).orElse(0L);
     long staleAfter = staleMs + downtimes.overlap(Math.max(lastSign, printed), now);
     return new SessionSign.Read(
         Session.Window.State.RUNNING,
@@ -109,10 +111,8 @@ public class SessionProbe {
     return config().agent().commandHangOrDefault().toMillis();
   }
 
-  private static Session.Window.State gone(WindowScreen.WindowState process) {
-    return process == WindowScreen.WindowState.MISSING
-        ? Session.Window.State.MISSING
-        : Session.Window.State.DEAD_SHELL;
+  private static Session.Window.State gone(Optional<WindowScreen.WindowState> process) {
+    return process.isEmpty() ? Session.Window.State.MISSING : Session.Window.State.DEAD_SHELL;
   }
 
   /**
