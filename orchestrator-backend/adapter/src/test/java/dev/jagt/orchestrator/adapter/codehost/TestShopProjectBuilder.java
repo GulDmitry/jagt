@@ -12,9 +12,7 @@ public record TestShopProjectBuilder(
     @Nullable String kind,
     List<String> pipelineCommand,
     List<String> verifyCommand,
-    List<String> setupCommand,
-    List<String> installCommand,
-    List<ProjectConfig.CredentialCheck> credentialChecks,
+    ProjectConfig.Setup setup,
     ProjectConfig.Review review,
     ProjectConfig.Writes writes) {
 
@@ -23,11 +21,62 @@ public record TestShopProjectBuilder(
         null,
         List.of(),
         List.of(),
-        List.of(),
-        List.of(),
-        List.of(),
+        ProjectConfig.Setup.NONE,
         ProjectConfig.Review.NONE,
         ProjectConfig.Writes.NONE);
+  }
+
+  public TestShopProjectBuilder withSetupCommand(List<String> setupCommand) {
+    return withSetup(
+        new ProjectConfig.Setup(
+            setupCommand,
+            null,
+            setup.credentialChecks(),
+            List.of(),
+            null,
+            setup.install(),
+            setup.teardownCommand(),
+            null));
+  }
+
+  public TestShopProjectBuilder withInstallCommand(List<String> installCommand) {
+    return withSetup(
+        new ProjectConfig.Setup(
+            setup.command(),
+            null,
+            setup.credentialChecks(),
+            List.of(),
+            null,
+            new Dependencies(installCommand, List.of()),
+            setup.teardownCommand(),
+            null));
+  }
+
+  public TestShopProjectBuilder withTeardownCommand(List<String> teardownCommand) {
+    return withSetup(
+        new ProjectConfig.Setup(
+            setup.command(),
+            null,
+            setup.credentialChecks(),
+            List.of(),
+            null,
+            setup.install(),
+            teardownCommand,
+            null));
+  }
+
+  public TestShopProjectBuilder withCredentialChecks(
+      List<ProjectConfig.CredentialCheck> credentialChecks) {
+    return withSetup(
+        new ProjectConfig.Setup(
+            setup.command(),
+            null,
+            credentialChecks,
+            List.of(),
+            null,
+            setup.install(),
+            setup.teardownCommand(),
+            null));
   }
 
   public ProjectConfig build() {
@@ -45,14 +94,6 @@ public record TestShopProjectBuilder(
             List.of(),
             review),
         new ProjectConfig.Verify(verifyCommand, null, List.of()),
-        new ProjectConfig.Setup(
-            setupCommand,
-            null,
-            credentialChecks,
-            List.of(),
-            null,
-            new Dependencies(installCommand, List.of()),
-            List.of(),
-            null));
+        setup);
   }
 }

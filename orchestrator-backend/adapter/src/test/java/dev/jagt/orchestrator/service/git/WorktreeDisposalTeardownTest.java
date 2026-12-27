@@ -44,6 +44,21 @@ class WorktreeDisposalTeardownTest {
   }
 
   @Test
+  @Tag("scenario:platform/a-leftover-directory")
+  void runsTheTeardownCommandInLeftoverDirectoryAndLeavesItForTheCutToClear() throws Exception {
+    Path leftover = Files.createDirectories(dir.resolve("left"));
+    Files.writeString(leftover.resolve("compose.yml"), "services: {}");
+    Teardown teardown =
+        new Teardown(
+            "api", "ABC-1", List.of("sh", "-c", "ls > ../leftover-saw.txt"), Duration.ofMinutes(1));
+
+    disposal.teardownLeftover(teardown, leftover);
+
+    assertThat(Files.readString(dir.resolve("leftover-saw.txt"))).contains("compose.yml");
+    assertThat(leftover).exists();
+  }
+
+  @Test
   @Tag("scenario:platform/a-teardown-that-fails")
   void removesTheWorktreeAndWarnsNamingProjectTaskAndCauseWhereTheTeardownExitsNonZero()
       throws Exception {

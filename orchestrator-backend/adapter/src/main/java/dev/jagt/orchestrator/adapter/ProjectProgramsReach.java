@@ -55,6 +55,7 @@ public class ProjectProgramsReach implements BackgroundJob {
           read("verifyCommand", name, project.verifyCommand());
           read("setupCommand", name, project.setupCommand());
           read("installCommand", name, project.installCommand());
+          read("teardownCommand", name, project.setup().teardownCommand());
         });
     credentials.runDue();
     codeHosts.readStanding();

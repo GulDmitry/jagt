@@ -97,6 +97,29 @@ class ProjectProgramsReachTest {
   }
 
   @Test
+  void headNamesTheProgramWhereTeardownCommandNamesOneTheImageLacks() {
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "shop",
+                        shopProject()
+                            .withTeardownCommand(List.of("no-such-tool", "down"))
+                            .build())));
+
+    new ProjectProgramsReach(configService, new RoleKits(List.of()), reach, credentials, codeHosts)
+        .run();
+
+    assertThat(reach.standing())
+        .singleElement()
+        .satisfies(lost -> {
+          assertThat(lost.driver()).isEqualTo("teardownCommand");
+          assertThat(lost.said()).contains("shop", "no-such-tool");
+        });
+  }
+
+  @Test
   void headClearsOnTheFirstReadThatFindsTheProgram() {
     when(configService.load())
         .thenReturn(
