@@ -4,20 +4,29 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.observe.Billed;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/** A read no test stubbed is the unavailable read production gives, never a mock's null failure. */
+/**
+ * A read no test stubbed is the unavailable read production gives, never a mock's null failure; the
+ * CLI's MCP health names no server.
+ */
 final class FakeAssistantDefaults implements BeforeEachCallback {
 
   @Override
   public void beforeEach(ExtensionContext context) {
-    Assistants assistants =
-        SpringExtension.getApplicationContext(context).getBean(Assistants.class);
+    ApplicationContext beans = SpringExtension.getApplicationContext(context);
+    McpHealth health = beans.getBean(McpHealth.class);
+    when(health.verdict()).thenReturn(McpVerdict.noneNamed());
+    when(health.verdictNow()).thenReturn(McpVerdict.noneNamed());
+    Assistants assistants = beans.getBean(Assistants.class);
     if (!mockingDetails(assistants.codeHost()).isMock()) {
       return;
     }
