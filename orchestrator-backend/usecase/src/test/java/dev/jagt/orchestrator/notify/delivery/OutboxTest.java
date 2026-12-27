@@ -95,11 +95,11 @@ class OutboxTest {
 
   @Test
   void settlesAndSaysSoWhenTheChannelSkipsTheDelivery() {
-    driver.answering(new Delivery.Skipped());
+    driver.answering(new Delivery.Skipped("already posted"));
 
     outbox.resume(ref);
 
-    verify(reports).skipped(ref);
+    verify(reports).skipped(ref, "already posted");
     assertThat(state.task("ABC-1").orElseThrow().round().toldOrNone().due()).isEmpty();
   }
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.notify.channel.ModelChannels.Resolved;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
@@ -47,7 +48,10 @@ class ModelChannelsTest {
             .withModel("sonnet")
             .withEffort("high")
             .build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     Resolved resolved = channels.of("chat");
 
@@ -65,7 +69,10 @@ class ModelChannelsTest {
   @Test
   void waitsFiveMinutesWhenNoTimeoutIsWritten() {
     ChannelDef chat = channelDef().withKind("model").withPrompt("chat.md").build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     assertThat(channels.of("chat").settings())
         .extracting(ModelSettings::timeout)
@@ -76,7 +83,10 @@ class ModelChannelsTest {
   @Tag("scenario:notification-routing/a-channel-cannot-run")
   void refusesPromptThatIsNoFileBesideJagtYml() {
     ChannelDef chat = channelDef().withKind("model").withPrompt("gone.md").build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     Resolved resolved = channels.of("chat");
 
@@ -88,7 +98,10 @@ class ModelChannelsTest {
   @Tag("scenario:notification-routing/a-channel-cannot-run")
   void refusesChannelWithNoPrompt() {
     ChannelDef chat = channelDef().withKind("model").build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     assertThat(channels.of("chat").faults()).extracting(Fault::setting).containsExactly("prompt");
   }
@@ -99,7 +112,10 @@ class ModelChannelsTest {
   void refusesTimeoutThatIsNoDurationAboveZero(String timeout) {
     ChannelDef chat =
         channelDef().withKind("model").withPrompt("chat.md").withTimeout(timeout).build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     assertThat(channels.of("chat").faults()).extracting(Fault::setting).containsExactly("timeout");
   }
@@ -114,7 +130,10 @@ class ModelChannelsTest {
             .withTimeout("soon")
             .withTools(List.of(" "))
             .build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     assertThat(channels.faults("chat"))
         .extracting(Fault::setting)
@@ -130,7 +149,10 @@ class ModelChannelsTest {
             .withPrompt("chat.md")
             .withTools(List.of("browser", "ghost"))
             .build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
     when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("browser", "wiki")));
 
     List<Fault> faults = channels.faults("chat");
@@ -143,7 +165,10 @@ class ModelChannelsTest {
   void callsNoServerUnknownWhenTheCliListCannotBeRead() {
     ChannelDef chat =
         channelDef().withKind("model").withPrompt("chat.md").withTools(List.of("ghost")).build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
     when(mcp.servers()).thenReturn(new Reading.Gone<>());
 
     assertThat(channels.faults("chat")).isEmpty();
@@ -153,7 +178,10 @@ class ModelChannelsTest {
   void acceptsEveryServerTheAgentCliLists() {
     ChannelDef chat =
         channelDef().withKind("model").withPrompt("chat.md").withTools(List.of("browser")).build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
     when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("browser", "wiki")));
 
     assertThat(channels.faults("chat")).isEmpty();

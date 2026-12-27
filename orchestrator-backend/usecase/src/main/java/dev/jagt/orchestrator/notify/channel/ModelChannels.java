@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.notify.channel;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.channel.ChannelDriver.Fault;
 import dev.jagt.orchestrator.port.channel.ModelSettings;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
@@ -30,16 +29,16 @@ public class ModelChannels {
 
   private final ConfigService config;
   private final OrchestratorPaths paths;
-  private final McpHealth mcp;
+  private final ChannelServers servers;
 
   /**
-   * Everything wrong with the channel as written, a server the agent CLI does not list included;
-   * when the CLI's list cannot be read, no server is called unknown.
+   * Everything wrong with the channel as written, a server its run cannot load included; when those
+   * servers cannot be read, none is called unknown.
    */
   public List<Fault> faults(String channel) {
     Resolved resolved = of(channel);
     ModelSettings settings = resolved.settings();
-    if (settings == null || !(mcp.servers() instanceof Reading.Read<List<String>>(var listed))) {
+    if (settings == null || !(servers.names() instanceof Reading.Read<List<String>>(var listed))) {
       return resolved.faults();
     }
     List<String> unknown =
@@ -48,8 +47,7 @@ public class ModelChannels {
         ? List.of()
         : List.of(
             new Fault(
-                "tools",
-                "names " + unknown + ", which the agent CLI does not list; it lists " + listed));
+                "tools", "names " + unknown + ", which its run cannot load; it loads " + listed));
   }
 
   public Resolved of(String channel) {

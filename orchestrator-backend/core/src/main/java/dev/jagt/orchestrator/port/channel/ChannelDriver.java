@@ -33,8 +33,11 @@ public interface ChannelDriver {
     /** The point reached its place. */
     record Delivered() implements Delivery {}
 
-    /** The channel judged there was nothing to tell; the delivery is settled and never retried. */
-    record Skipped() implements Delivery {}
+    /**
+     * The channel judged there was nothing to tell; the delivery is settled and never retried.
+     * {@code reason} is the channel's own sentence, empty where it gave none.
+     */
+    record Skipped(String reason) implements Delivery {}
 
     /** Not told. {@code retry} says whether the same delivery may be sent again. */
     record Failed(boolean retry, String reason) implements Delivery {}

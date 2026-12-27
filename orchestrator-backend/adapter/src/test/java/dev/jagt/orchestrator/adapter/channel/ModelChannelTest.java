@@ -104,7 +104,20 @@ class ModelChannelTest {
 
     Delivery delivery = channel.deliver(CHAT, BARE);
 
-    assertThat(delivery).isInstanceOf(Delivery.Skipped.class);
+    assertThat(delivery).isEqualTo(new Delivery.Skipped("already posted"));
+  }
+
+  @Test
+  @Tag("scenario:notification-routing/a-point-is-skipped")
+  void saysNoReasonGivenWhenTheSkippedAnswerHoldsNone() {
+    when(routing.deliver(any(), any(), any(), any()))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(new ChannelReport(Outcome.SKIPPED, false, " ", "")), TokenUsage.NONE));
+
+    Delivery delivery = channel.deliver(CHAT, BARE);
+
+    assertThat(delivery).isEqualTo(new Delivery.Skipped("no reason given"));
   }
 
   @Test

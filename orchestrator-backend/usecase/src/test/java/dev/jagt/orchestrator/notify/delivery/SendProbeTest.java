@@ -74,11 +74,23 @@ class SendProbeTest {
   @Test
   void keepsTheMarkWhenTheTestIsSkipped() {
     reach.marked(new ReachLost("notification", "chat", List.of(), "chat cannot tell deployed"));
-    driver.answering(new Delivery.Skipped());
+    driver.answering(new Delivery.Skipped("already posted"));
 
     send.send("chat");
 
     assertThat(reach.standing()).hasSize(1);
+  }
+
+  @Test
+  @Tag("scenario:notification-routing/a-test-send-has-its-own-key")
+  void givesEachTestSendItsOwnDeliveryKey() {
+    send.send("chat");
+    send.send("chat");
+
+    assertThat(driver.delivered())
+        .extracting(message -> message.attempt().deliveryKey())
+        .doesNotHaveDuplicates()
+        .allSatisfy(key -> assertThat(key).startsWith("test:chat:"));
   }
 
   @Test

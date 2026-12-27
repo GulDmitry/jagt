@@ -33,10 +33,11 @@ class NotifyCommandTest {
   }
 
   @Test
-  void saysTheChannelSkippedTheTestMessage() {
-    when(probe.send("chat")).thenReturn(new Delivery.Skipped());
+  @Tag("scenario:notification-routing/a-test-fails")
+  void showsTheReasonOfSkippedTest() {
+    when(probe.send("chat")).thenReturn(new Delivery.Skipped("already posted"));
 
-    assertThat(command.run("chat")).isEqualTo("chat skipped the test message");
+    assertThat(command.run("chat")).isEqualTo("chat skipped the test message: already posted");
   }
 
   @Test

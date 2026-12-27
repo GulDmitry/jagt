@@ -90,11 +90,13 @@ public class ModelChannel implements ChannelDriver {
           report.evidence().isBlank()
               ? new Delivery.Failed(false, "answer invalid: delivered with no evidence")
               : new Delivery.Delivered();
-      case SKIPPED -> new Delivery.Skipped();
-      case FAILED ->
-          new Delivery.Failed(
-              report.retry(), report.reason().isBlank() ? "no reason given" : report.reason());
+      case SKIPPED -> new Delivery.Skipped(reasonOf(report));
+      case FAILED -> new Delivery.Failed(report.retry(), reasonOf(report));
     };
+  }
+
+  private static String reasonOf(ChannelReport report) {
+    return report.reason().isBlank() ? "no reason given" : report.reason();
   }
 
   private static String inputOf(ChannelMessage message, Attempt attempt) {
