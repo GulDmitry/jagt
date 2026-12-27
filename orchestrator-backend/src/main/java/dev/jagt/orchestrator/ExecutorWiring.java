@@ -15,6 +15,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
@@ -32,6 +33,13 @@ public class ExecutorWiring {
         TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(NOTIFY_BACKLOG),
         Thread.ofPlatform().name("jagt-notify-", 0).daemon().factory());
+  }
+
+  @Bean(destroyMethod = "")
+  public Executor notificationModelCalls() {
+    SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("jagt-notify-model-");
+    executor.setVirtualThreads(true);
+    return executor;
   }
 
   @Bean(destroyMethod = "")

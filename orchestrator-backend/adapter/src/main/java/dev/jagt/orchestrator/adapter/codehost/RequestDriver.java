@@ -30,6 +30,11 @@ public interface RequestDriver {
 
   Answer<String> requestFingerprint(HostSettings host, String requestUrl);
 
+  /** The request's title as the host shows it; a host that reads none answers unavailable. */
+  default Answer<String> requestTitle(HostSettings host, String requestUrl) {
+    return Answer.unavailable();
+  }
+
   /** The request's open threads and head commit as the host's own ids name them. */
   RoundIds roundIds(HostSettings host, String requestUrl);
 }

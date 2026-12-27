@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.assistant.prompt.ReadRules.FAILURE;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoutingAssistant;
+import dev.jagt.orchestrator.port.channel.ModelSettings;
 import dev.jagt.orchestrator.protocol.ProjectRead;
 import dev.jagt.orchestrator.protocol.RuleRead;
 import dev.jagt.orchestrator.protocol.Schema;
@@ -102,6 +103,12 @@ public class HeadlessClaudeRoutingAssistant implements RoutingAssistant {
         .map(said ->
             new RoutingAssistant.JobReport(
                 said.path("summary").asString("").strip(), said.path("notify").asBoolean(false)));
+  }
+
+  @Override
+  public Answer<ChannelReport> deliver(
+      String label, String prompt, String input, ModelSettings settings) {
+    return ChannelDeliveries.read(claude, label, prompt, input, settings);
   }
 
   @Override

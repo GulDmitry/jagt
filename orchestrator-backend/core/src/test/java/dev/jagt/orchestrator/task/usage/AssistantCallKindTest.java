@@ -27,10 +27,15 @@ class AssistantCallKindTest {
   @ParameterizedTest
   @EnumSource(
       value = AssistantCallKind.class,
-      names = "TRACKER_WRITE",
+      names = {"TRACKER_WRITE", "CHANNEL_DELIVERY"},
       mode = EnumSource.Mode.EXCLUDE)
   void asksAgainWhenTheAnswerOfKindsThatOnlyReadCannotBeRead(AssistantCallKind kind) {
     assertThat(kind.repeatsUnreadAnswer()).isTrue();
+  }
+
+  @Test
+  void neverAsksTheChannelDeliveryAgainBecauseTheFirstPostMayHaveLanded() {
+    assertThat(AssistantCallKind.CHANNEL_DELIVERY.repeatsUnreadAnswer()).isFalse();
   }
 
   @Test

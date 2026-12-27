@@ -1,47 +1,45 @@
 package dev.jagt.orchestrator.notify;
 
-import dev.jagt.orchestrator.flow.role.Point;
-import dev.jagt.orchestrator.flow.session.StopHold;
-import dev.jagt.orchestrator.notify.PointCatalogue.Standing;
+import dev.jagt.orchestrator.notify.delivery.DeliveryLedger;
+import dev.jagt.orchestrator.notify.delivery.DeliveryRef;
+import dev.jagt.orchestrator.notify.delivery.Outbox;
+import dev.jagt.orchestrator.notify.delivery.PointAdmission;
+import dev.jagt.orchestrator.notify.point.PointCatalogue.Standing;
+import dev.jagt.orchestrator.notify.point.PointStands;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
-import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.port.channel.NotificationSink;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.role.InstalledRoles;
-import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Tells each point a persisted task stands at once per key. What stands when the first read comes,
- * a restart included, is recorded without telling.
+ * Makes each point a persisted task stands at due once per key, and takes every delivery on record
+ * as due into the outbox. What stands when the first read comes, a restart included, is recorded
+ * without telling; a delivery due then is still sent.
  */
 @Component
 public class PointWatch {
 
   private final StateService state;
-  private final NotificationSink notifications;
-  private final InstalledRoles roles;
-  private final PhaseProfiles profiles;
-  private final ConfigService config;
+  private final PointStands stands;
+  private final PointAdmission admission;
+  private final DeliveryLedger ledger;
+  private final Outbox outbox;
   private final AtomicBoolean primed = new AtomicBoolean();
 
   public PointWatch(
       StateService state,
-      NotificationSink notifications,
-      InstalledRoles roles,
-      PhaseProfiles profiles,
-      ConfigService config) {
+      PointStands stands,
+      PointAdmission admission,
+      DeliveryLedger ledger,
+      Outbox outbox) {
     this.state = state;
-    this.notifications = notifications;
-    this.roles = roles;
-    this.profiles = profiles;
-    this.config = config;
+    this.stands = stands;
+    this.admission = admission;
+    this.ledger = ledger;
+    this.outbox = outbox;
   }
 
   @EventListener
@@ -55,38 +53,21 @@ public class PointWatch {
 
   private synchronized void scan(Map<String, TaskState> tasks) {
     boolean silent = !primed.getAndSet(true);
-    Set<String> routed = config.load().notifications().routeDefs().keySet();
-    tasks.forEach((taskId, task) -> tellOnce(taskId, task, silent, routed));
-  }
-
-  private void tellOnce(String taskId, TaskState task, boolean silent, Set<String> routed) {
-    StopHold hold = StopHold.of(task, profiles.at(task));
-    for (Standing found : PointCatalogue.of(task, roles.points(), hold)) {
-      Standing standing = PointCatalogue.byReason(task, found, routed);
-      String id = standing.point().id();
-      if (task.round().toldOrNone().saidPoint(id, standing.key())) {
-        continue;
+    tasks.forEach((taskId, task) -> {
+      for (Standing standing : stands.of(task)) {
+        if (!task.round().toldOrNone().saidPoint(standing.point().id(), standing.key())) {
+          tell(taskId, task, standing, silent);
+        }
       }
-      tell(taskId, standing, silent);
-    }
+      task.round().toldOrNone().due().forEach(due -> outbox.resume(DeliveryRef.of(taskId, due)));
+    });
   }
 
-  private void tell(String taskId, Standing standing, boolean silent) {
-    Point point = standing.point();
-    String id = point.id();
-    String key = standing.key();
-    AtomicBoolean fresh = new AtomicBoolean();
-    state.reduce(
-        taskId,
-        (reducer, current) -> {
-          if (current.round().toldOrNone().saidPoint(id, key)) {
-            return current;
-          }
-          fresh.set(true);
-          return reducer.gates().told(current, point, key);
-        });
-    if (fresh.get() && !silent) {
-      notifications.send(Notification.fromAgent(id, taskId, id.replace('-', ' '), key));
+  private void tell(String taskId, TaskState task, Standing standing, boolean silent) {
+    if (silent) {
+      ledger.told(taskId, standing);
+      return;
     }
+    admission.admit(taskId, task, standing).forEach(outbox::resume);
   }
 }

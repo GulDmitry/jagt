@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
+import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 /** The {@code glab api} command of one project's endpoint. */
@@ -22,6 +24,31 @@ final class GitLabApi {
         flag,
         method,
         "projects/" + encoded(address) + path);
+  }
+
+  static List<String> openRequestsOf(HostAddress address, String branch) {
+    return api(
+        address,
+        "/merge_requests?state=opened&per_page=1&source_branch="
+            + URLEncoder.encode(branch, StandardCharsets.UTF_8));
+  }
+
+  static List<String> createRequest(HostAddress address, RequestDraft draft) {
+    List<String> command = new ArrayList<>(api(address, "-X", "POST", "/merge_requests"));
+    command.addAll(
+        List.of(
+            "-f",
+            "source_branch=" + draft.branch(),
+            "-f",
+            "target_branch=" + draft.target(),
+            "-f",
+            "title=" + draft.title(),
+            "-f",
+            "description=" + draft.description()));
+    if (!draft.labels().isEmpty()) {
+      command.addAll(List.of("-f", "labels=" + String.join(",", draft.labels())));
+    }
+    return command;
   }
 
   static String encoded(HostAddress address) {

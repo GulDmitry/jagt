@@ -80,6 +80,11 @@ public class ChosenCodeHost extends ChosenPipelines implements CodeHost {
   }
 
   @Override
+  public Reading<String> requestTitle(String project, String requestUrl) {
+    return read(project, (driver, host) -> driver.requests().requestTitle(host, requestUrl));
+  }
+
+  @Override
   public RoundIds roundIds(String project, String requestUrl, String pipelineUrl) {
     return ask(
             project,

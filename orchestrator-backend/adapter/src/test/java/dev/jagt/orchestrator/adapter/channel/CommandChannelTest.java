@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
+import dev.jagt.orchestrator.port.channel.ChannelDriver.Delivery;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class CommandChannelTest {
 
   private static final ChannelMessage DEPLOYED =
-      new ChannelMessage("deployed", "ABC-42", null, "deployed", "landed");
+      new ChannelMessage("deployed", "ABC-42", null, "deployed", "landed", Attempt.untracked());
 
   @Test
   void isTheDriverOfKindCommand() {
@@ -43,13 +45,33 @@ class CommandChannelTest {
   }
 
   @Test
-  void throwsWhenTheCommandFails() {
+  void answersDeliveredWhenTheCommandExitsZero() {
     ChannelAddress address =
-        new ChannelAddress("ops", "command", "", List.of("sh", "-c", "exit 3"));
+        new ChannelAddress("ops", "command", "", List.of("sh", "-c", "exit 0"));
 
-    assertThatThrownBy(() ->
+    assertThat(
             new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED))
-        .isInstanceOf(RuntimeException.class);
+        .isEqualTo(new Delivery.Delivered());
+  }
+
+  @Test
+  void answersFailedWithoutRetryWhenTheCommandExitsWithAnyOtherCode() {
+    ChannelAddress address =
+        new ChannelAddress("ops", "command", "", List.of("sh", "-c", "echo bad words >&2; exit 3"));
+
+    assertThat(
+            new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED))
+        .isEqualTo(new Delivery.Failed(false, "channel command exit 3: bad words"));
+  }
+
+  @Test
+  void answersFailedWithRetryWhenTheCommandExitsSeventyFive() {
+    ChannelAddress address =
+        new ChannelAddress("ops", "command", "", List.of("sh", "-c", "echo later; exit 75"));
+
+    assertThat(
+            new CommandChannel(new ProcessRunner(new ChildProcesses())).deliver(address, DEPLOYED))
+        .isEqualTo(new Delivery.Failed(true, "channel command exit 75: later"));
   }
 
   @Test

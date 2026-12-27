@@ -94,6 +94,11 @@ public final class GateMoves {
     return engine.step(task, new TaskMove.ToldPoint(point.id(), key));
   }
 
+  /** The moves of what a task's points still owe their channels. */
+  public DeliveryMoves deliveries() {
+    return new DeliveryMoves(engine);
+  }
+
   /** {@code task} with each of {@code kinds} told no more. */
   public TaskState untold(TaskState task, ToldOnce.Kind... kinds) {
     return engine.step(task, new TaskMove.Untold(List.of(kinds)));

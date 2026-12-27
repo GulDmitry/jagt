@@ -1,6 +1,7 @@
 command dev.jagt.orchestrator.command.activity.ActivityCommand
 command dev.jagt.orchestrator.command.builtin.DoCommand
 command dev.jagt.orchestrator.command.builtin.HelpCommand
+command dev.jagt.orchestrator.command.builtin.NotifyCommand
 command dev.jagt.orchestrator.command.builtin.RepliesCommand
 command dev.jagt.orchestrator.command.builtin.ResumeCommand
 command dev.jagt.orchestrator.command.builtin.ScenarioCommand

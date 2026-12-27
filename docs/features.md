@@ -18,10 +18,7 @@
 - **Attention tiers** — What needs you is ranked, counted in the header and filterable by whose move it is.
   [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
 - **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip. [spec](../openspec/specs/attention/spec.md)
-- **Notifications routed per point** — `notifications.channels`/`.points` route each point of a task's life to a channel, once, with your own text.
-  [spec](../openspec/specs/notification-routing/spec.md#requirement-a-point-is-routed-to-the-channels-jagtyml-lists-told-once-per-key)
-- **Teams channel** — A `teams` channel posts a point as an Adaptive Card to a Workflows webhook, its links as buttons.
-  [spec](../openspec/specs/notification-routing/spec.md#requirement-a-teams-channel-posts-an-adaptive-card-to-a-workflows-webhook)
+- **Notifications routed per point** — To a channel, told once, kept until settled: [their own page](features/notifications.md).
 
 ## Board · [spec](../openspec/specs/board/spec.md) · [oidc login](../openspec/specs/oidc-login/spec.md)
 - **One surface** — Cards, gates share rules. [spec](../openspec/specs/board/spec.md#requirement-the-board-is-the-one-surface-over-one-projection)

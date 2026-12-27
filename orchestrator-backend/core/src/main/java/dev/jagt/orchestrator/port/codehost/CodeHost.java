@@ -64,6 +64,9 @@ public interface CodeHost extends HostPipelines {
    */
   Reading<String> requestFingerprint(String project, String requestUrl);
 
+  /** The title the host shows for the request at {@code requestUrl}; none is {@code Gone}. */
+  Reading<String> requestTitle(String project, String requestUrl);
+
   /**
    * The round of the request at {@code requestUrl} as the host names it: open threads with their
    * newest notes, the head commit and, where {@code pipelineUrl} is not blank, the failing jobs of

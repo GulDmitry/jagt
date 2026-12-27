@@ -87,7 +87,7 @@ orchestrator:
   # stopped-<reason>: a stop of that reason, told in place of `stopped` once a route names it. Reasons:
   # not-reproducible, budget, protected-path, loop, infra. `stops.<reason>.role` names who can end it: {who}.
   # A title and a text are templates: {task} {alias} {ticket} {status} {said} {next} {project} {requests} {request}
-  # {pipeline} {sha} {board} {role} {stop} {who} {origin}; {title} {body} are the point's own words. A point raised with no
+  # {requestTitle} {pipeline} {sha} {board} {role} {stop} {who} {origin}; {title} {body} are the point's own words. A point raised with no
   # task (housekeeping, install, usage, custom-job) has no value for the task ones. A route with no text, an unknown placeholder,
   # a channel not under `channels` or an unknown point refuses the start, all problems at once.
   notifications:
@@ -96,6 +96,7 @@ orchestrator:
       # ops: { kind: command, command: ["sh", "-c", "curl -s -X POST -H 'Content-Type: application/json' -d @- \"$OPS_WEBHOOK\""] }
       #                                                   # stdin: one JSON object {"event","task","alias","title","body"}
       # chat: { kind: teams, webhookEnv: TEAMS_WEBHOOK_URL }   # a Workflows webhook URL in that env var; links in the text become buttons
+      # poster: { kind: model, prompt: poster.md, tools: [browser], timeout: 10m }   # one model call; see "A model channel" below
     points:
       your-move:        [ { channel: desktop, title: "jagt · {alias} · {task} · {title}", text: "{body}" } ]
       stopped:          [ { channel: desktop, title: "jagt · {alias} · {task} · stopped", text: "{next}" } ]
@@ -107,6 +108,7 @@ orchestrator:
       usage:            [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       custom-job:       [ { channel: desktop, title: "jagt · {title}", text: "{body}" } ]
       # stopped-budget: [ { channel: desktop, title: "jagt · {alias} · budget stop", text: "{who}: {next}" } ]
+      # acceptance-passed: [ { channel: poster, when: { request: present }, expires: 30m } ]   # a model route needs no title or text
     # stops:
     #   budget: { role: budget owner }
       # deployed: [ { channel: desktop, title: "jagt · {alias} · deployed", text: "{sha}" }, { channel: ops, title: "deployed", text: "{alias} is live: {sha}" } ]
@@ -139,3 +141,78 @@ server:
   # publicUrl: https://jagt.example.org   # the board's address as a human reaches it; every link jagt sends (banner, channels) starts with it;
   #                                        # blank = http://localhost:<port>. The mcp, hook and gate URLs stay loopback.
 ```
+
+## A model channel
+
+A `model` channel runs one prompt on the headless model run. jagt ships no chat driver.
+The chat, the text of the post and the login are the work of your prompt and your MCP servers.
+
+| key | meaning |
+|-----|---------|
+| `prompt` | a file beside `jagt.yml`; startup refuses a channel whose file cannot be read |
+| `tools` | MCP server names; the run may use every tool of each; startup refuses a name the agent CLI does not list |
+| `timeout` | the longest run, such as `10m`; default `5m`; a run still going then counts as failed |
+| `model`, `effort` | optional; blank takes the headless run's own |
+
+A route to a model channel may carry two more keys:
+
+| key | meaning |
+|-----|---------|
+| `when` | a map from a placeholder to `present`, `absent` or a value; every entry must hold for a delivery to become due |
+| `expires` | how long a retry may go on, such as `30m`; default `30m` on a model channel, none on another kind |
+
+jagt reads the point and every `when` entry again at the moment of sending.
+A false or unreadable entry drops the delivery with one INFO, and the channel is not called.
+
+**Input.** The prompt gets one JSON object: `point`, `deliveryKey`, `attempt`, `test` and `placeholders` (every placeholder's value).
+It also gets `title` and `text` when the route sets them.
+
+**Answer.** The prompt answers one JSON object. jagt checks it against its own schema:
+
+| `outcome` | meaning | what jagt does |
+|-----------|---------|----------------|
+| `delivered` | the post landed; `evidence` must say how you know | settles the delivery, one INFO |
+| `skipped` | there is nothing to post, or the post already stands; `reason` says why | settles the delivery, never retried |
+| `failed` | the post did not land; `reason` says why; `retry` says whether a new try can help | `retry: true` retries after 10 s, 20 s, then every 30 s until `expires`; else it settles as not delivered |
+
+A missing, invalid or late answer counts as `failed` with `retry: false`, because the post may have landed.
+A delivery that settles as not delivered gives one WARN and one mark on the board's head, never on a card.
+The mark stays until that channel answers `delivered`. A `skipped` answer does not end it.
+
+**At least once.** jagt records a delivery as due before the first send and keeps it across a restart.
+A restart between the post and the answer sends the delivery again with the same `deliveryKey`.
+Your prompt must find its own earlier post by that key and answer `skipped`.
+
+**One at a time.** A channel runs one delivery at a time, on a lane of its own.
+A slow model channel never delays another channel.
+
+**Test.** The board verb `notify <channel>` sends one test point with `test: true` and empty placeholders.
+Its answer shows as the verb's result. Nothing is recorded as told, and only a `delivered` answer ends the channel's mark.
+
+Example: one post when a task's acceptance passed and its request is open.
+
+```yaml
+orchestrator:
+  notifications:
+    channels:
+      poster: { kind: model, prompt: poster.md, tools: [browser], timeout: 10m }
+    points:
+      acceptance-passed: [ { channel: poster, when: { request: present }, expires: 30m } ]
+```
+
+### Placeholders
+
+A placeholder is declared once, with its name, its sphere and its read.
+A route's title and text, a `when` entry and the model input read the same catalogue.
+A value jagt cannot read is empty, and a `when` entry for it is false.
+
+| sphere | placeholders |
+|--------|--------------|
+| request | `{request}` (the first request's link), `{requests}`, `{requestTitle}` |
+| task | `{task}` `{alias}` `{ticket}` `{status}` `{said}` `{next}` `{project}` `{role}` `{stop}` `{who}` `{origin}` |
+| deploy | `{pipeline}` `{sha}` |
+| board | `{title}` `{body}` `{board}` |
+
+To add a placeholder, declare it with `add` or `fact` on `Declarations`, in the class of its sphere under
+`orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/notify/template/sphere/`.
+Nothing else changes: routes, `when` entries and the model input accept the name at once.

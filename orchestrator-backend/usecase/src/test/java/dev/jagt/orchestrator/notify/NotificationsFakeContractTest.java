@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.notify;
 
+import dev.jagt.orchestrator.notify.channel.ChannelPosts;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import java.util.List;

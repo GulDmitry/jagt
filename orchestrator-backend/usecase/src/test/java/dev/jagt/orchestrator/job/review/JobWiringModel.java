@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.au
 import static dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder.yourMoveJob;
 import static dev.jagt.orchestrator.notify.TestPointWatchBuilder.pointWatch;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
+import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.job.conflict.ConflictWatchModel;
 import dev.jagt.orchestrator.job.session.AliveFile;
@@ -14,6 +15,7 @@ import dev.jagt.orchestrator.job.verdict.MasterReviewJob;
 import dev.jagt.orchestrator.job.verdict.MasterRuling;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.service.CommandService;
+import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.turn.StepDoors;
@@ -61,7 +63,11 @@ final class JobWiringModel {
             .withRoot(root)
             .build(state, base.config(), sweeps, Runnable::run, clock, new FakeJobFaults()),
         yourMoveJob().build(state, notifications, git.changes(), base.config(), clock),
-        pointWatch().withRoot(root).build(state, notifications, base.config()),
+        pointWatch()
+            .withRoot(root)
+            .withClock(clock)
+            .build(
+                state, fakes.getDriver(), base.config(), fakes.getRetries(), mock(NextMove.class)),
         new RestartAskJob(sessions.activity(), new FakeAgentPresence(), relay, alive),
         alive,
         master,

@@ -158,33 +158,28 @@ The framing is [the AI-native SDLC playbook](https://claude.com/blog/the-ai-nati
 | `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/claude/ClaudeAgentRuntime`, `adapter/agent/StubAgentRuntime`, `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
 | `{Tracker,Routing,CodeHost,Command}Assistant`, `McpHealth` | `adapter/assistant/HeadlessClaude<port>`, `reach/ClaudeMcpHealthProbe`; `Replay<port>` for tracker and code host |
 | `RequiredMcpServers` | `service/assistant/SeamMcpServers`: the servers the tracker and code host seams name, no list of its own ([0318](docs/decisions/0318-an-mcp-server-is-named-on-its-seam.md)) |
-| `CodeHost`, `HostPipelines`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
-| `CodeHostCommands` | `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
+| `CodeHost`, `HostPipelines`, `RequestNotes`, `CodeHostCommands` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes; `CodeHostCommands`: `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups, every one judged by `service/gate/ToolGate` wherever it stands |
 | `RoundReviewer`, `CheckerReader` | `adapter/assistant/Chosen<port>` choosing a driver by config (`HeadlessClaude<port>`, OpenCode), `Replay<port>` (a stand recording played back) |
-| `EnvironmentProbe` | `adapter/assistant/HttpEnvironmentProbe` |
-| `DiagramCheck` | `adapter/diagram/MermaidDiagramCheck` — a picture checked by Mermaid's own parser |
-| `FlowRunner` | `adapter/flows/FlowsRunner` choosing `PlaywrightRunner` by `flows.driver` in the role folder, read per run — scripted flows run as argv, judged from the JSON report |
-| `TrackerWorkflow` | `adapter/tracker/JiraWorkflow`, `NoTrackerWorkflow` |
+| `EnvironmentProbe`, `DiagramCheck` | `adapter/assistant/HttpEnvironmentProbe`; `adapter/diagram/MermaidDiagramCheck` — a picture checked by Mermaid's own parser |
+| `FlowRunner`, `TrackerWorkflow` | `adapter/flows/FlowsRunner` choosing `PlaywrightRunner` by `flows.driver` in the role folder, read per run — scripted flows run as argv, judged from the JSON report; `adapter/tracker/{JiraWorkflow,NoTrackerWorkflow}` |
 | `Reach` | `service/reach/ReachLedger` — jagt's lost reach per driver and host, held in memory, written by the drivers, read by the board's head and `login`; `adapter/assistant/AssistantBreaker` writes the assistant's outage into it |
 | `ChannelDriver` | `adapter/channel/{DesktopNotifier,CommandChannel,TeamsWorkflowChannel}` — one per channel `kind`; `notify/Notifications` routes a point to the channels `jagt.yml` lists |
 | `Processes`, `HostMachine` | `adapter/ProcessRunner`; `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar; `Processes.process` reads a process by id through `adapter/host/RunningProcesses`; `adapter/host/StartEnvironment` builds every child process ([0353](docs/decisions/0353-a-child-process-environment-and-a-host-read-have-one-holder.md)) |
 | `TaskWindows`, `CommandWindows`, `WindowScreen`, `WindowInput` | `adapter/{tmux/Tmux<Role>,herdr/host/Herdr<Role>}` by `session-host`, one class per role ([0281](docs/decisions/0281-a-port-is-split-into-roles-a-driver-composes.md)); `openCommandWindow` runs a command as a window's process |
 | `WindowStream`, `ReadScope` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer`; `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
 | `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
-| `BuildTools`, `LineDiff`, `RequestlessShip`, `ToolGateEnvelope`, `WorktreeProcesses` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff,LsofWorktreeProcesses}`, `service/repo/HostlessShips`, `adapter/agent/hook/ClaudeToolGateEnvelope` |
-| `WorktreeContainers` | `adapter/worktree/{compose/DockerComposeContainers,NoWorktreeContainers}` — by `orchestrator.containers` |
-| `UserNotifier` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier` |
-| `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
+| `BuildTools`, `LineDiff`, `RequestlessShip`, `ToolGateEnvelope`, `WorktreeProcesses`, `WorktreeContainers` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff,LsofWorktreeProcesses}`, `service/repo/HostlessShips`, `adapter/agent/hook/ClaudeToolGateEnvelope`; `WorktreeContainers`: `adapter/worktree/{compose/DockerComposeContainers,NoWorktreeContainers}` by `orchestrator.containers` |
+| `UserNotifier`, `KeepAwake` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier`; `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`, on another OS no `KeepAwake` bean |
 | `TerminalDriver`, `EditorDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver`, `{CliEditorDriver,NoEditorDriver}` |
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
 | `Telemetry` | `adapter/telemetry/{NoTelemetry,OtlpTelemetry}` by `telemetry.kind` — events built by `job/telemetry/TelemetryRelay` ([0331](docs/decisions/0331-telemetry-is-an-allow-listed-seam.md)) |
 | `GitDistrust`, `JobFaults`, `ShipReadiness`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `job/codereview/request/LedgerShipReadiness`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `flow/source/{CurrentOrigin,MergedRefresh}` | `service/ThreadOrigin`, `service/repo/MergedRequests` — reads the chart takes from the use cases, no OS or vendor behind them, so no ports |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
-| `AgentWorktree`, `McpVerdict`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
+| `AgentWorktree`, `McpVerdict`, `Notification`, `Delivery`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 
-- **Every third party jagt talks to is a row here**, its driver chosen by a `jagt.yml` key with a default; a vendor
-  guessed from a name, a URL or a host is a defect ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
+- **Every third party jagt talks to is a row here**, its driver chosen by a `jagt.yml` key with a default; a vendor guessed
+  from a name, a URL or a host is a defect ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
 - **A driver that cannot reach its party fails jagt, not a task**: the board's head carries it, never a card's stop.
 
 ## The package map
@@ -293,8 +288,13 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
 | `job/tracker/event` | usecase | a task's configured tracker writes: the events that fire them, the post kept on the task and its send |
 | `job/verdict` | usecase | the Master's verdict and answer jobs |
-| `notify` | usecase | points routed to channels: routes, messages, posts, watch |
-| `notify/template` | usecase | a message template's parsing, its task fields and route problems |
+| `notify` | usecase | points routed to channels: `Notifications` and the points' watch |
+| `notify/channel` | usecase | the channel drivers a route names, their posts, a channel's address, a model channel's settings, the check of their config and the channels dropped |
+| `notify/delivery` | usecase | one delivery from admission to its settle: ledger, outbox, lanes, retry window, send gate, reports and the test probe |
+| `notify/point` | usecase | the points a task stands at, each with the key of its standing |
+| `notify/route` | usecase | the routes `jagt.yml` lists for a point and the message each route makes |
+| `notify/template` | usecase | a message template's parsing, route conditions and route problems |
+| `notify/template/sphere` | usecase | the placeholders a template fills from, each declared once with its sphere and read |
 | `service` | usecase | state, config, commands and the task flow's shared work that no feature owns |
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
 | `service/assistant/retry` | usecase | the paid read: asked again with what was wrong, every attempt charged |

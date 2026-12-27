@@ -24,9 +24,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ReadOnlyToolsTest {
@@ -143,15 +145,19 @@ class ReadOnlyToolsTest {
       assertThat(allowed).contains("mcp__acme_jira__add_comment", "mcp__gitlab__get*");
     }
 
-    @Test
-    void allowsNoServerReadToCustomJobWhateverTheHumanAllowedElsewhere() {
+    @ParameterizedTest
+    @EnumSource(
+        value = AssistantCallKind.class,
+        names = {"CUSTOM_JOB", "CHANNEL_DELIVERY"})
+    @Tag("scenario:notification-routing/a-listed-server-acts")
+    void allowsNoServerReadToKindsThatNameTheirOwnWhateverTheHumanAllowedElsewhere(
+        AssistantCallKind kind) {
       McpHealth mcp = mock(McpHealth.class);
       when(mcp.servers()).thenReturn(new Reading.Read<>(List.of("gitlab")));
       var named = AssistantProperties.empty().withAllowedTools(List.of("mcp__acme_jira"));
 
       List<String> allowed =
-          new ReadOnlyTools(mcp, named, new ReadScopes(), mock(HookEndpoint.class))
-              .allowed(AssistantCallKind.CUSTOM_JOB);
+          new ReadOnlyTools(mcp, named, new ReadScopes(), mock(HookEndpoint.class)).allowed(kind);
 
       assertThat(allowed).isEmpty();
     }

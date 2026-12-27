@@ -82,6 +82,18 @@ final class WrittenEffects {
       case Bookkeeping.InstructionAdded added ->
           task.withInstructions(i -> i.added(added.text(), added.placement(), added.at()));
       case Bookkeeping.InstructionsRead read -> task.withInstructions(i -> i.told(read.at()));
+      case Bookkeeping.DeliveryDue due ->
+          task.withRound(r ->
+              r.withTold(
+                  task.round()
+                      .toldOrNone()
+                      .withDue(due.pointId(), due.channel(), due.key(), due.since())));
+      case Bookkeeping.DeliverySettled settled ->
+          task.withRound(r ->
+              r.withTold(
+                  task.round()
+                      .toldOrNone()
+                      .withSettled(settled.pointId(), settled.channel(), settled.key())));
     };
   }
 

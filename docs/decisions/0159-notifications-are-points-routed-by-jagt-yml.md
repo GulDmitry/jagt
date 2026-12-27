@@ -6,7 +6,7 @@
 
 ## Status
 
-Accepted 2026-11-11 by the owner.
+Accepted 2026-11-11 by the owner. Its last rejection: superseded by [0384](0384-a-channel-may-be-a-model-call-with-json-in-and-out.md).
 
 ## Context
 

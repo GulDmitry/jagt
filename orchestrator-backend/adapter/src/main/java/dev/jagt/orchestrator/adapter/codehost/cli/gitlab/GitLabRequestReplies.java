@@ -50,6 +50,10 @@ final class GitLabRequestReplies {
         pipeline.path("status").asString(""));
   }
 
+  static String requestTitle(String output) {
+    return JSON.readTree(output).path("title").asString("");
+  }
+
   static String approvers(String output) {
     StringBuilder approvers = new StringBuilder(" approved by");
     JSON.readTree(output)
