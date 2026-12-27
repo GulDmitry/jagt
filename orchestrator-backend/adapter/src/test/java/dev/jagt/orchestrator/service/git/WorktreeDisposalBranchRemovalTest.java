@@ -12,6 +12,8 @@ import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -83,7 +85,11 @@ class WorktreeDisposalBranchRemovalTest {
     Path notWorktree = Files.createDirectories(dir.resolve("leftover"));
 
     try (FakeLogCapture log = new FakeLogCapture(WorktreeDisposal.class)) {
-      disposal.removeWorktree(repo, notWorktree, "ABC-404");
+      disposal.removeWorktree(
+          repo,
+          notWorktree,
+          "ABC-404",
+          new Teardown("api", "ABC-404", List.of(), Duration.ofMinutes(1)));
 
       assertThat(log.events())
           .filteredOn(event -> "git branch delete failed".equals(event.getMessage()))

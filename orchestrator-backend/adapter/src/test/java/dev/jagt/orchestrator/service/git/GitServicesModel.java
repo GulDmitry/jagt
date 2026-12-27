@@ -71,7 +71,11 @@ public final class GitServicesModel {
   }
 
   public static WorktreeDisposal disposal(GitCommands commands, Processes runner) {
-    return new WorktreeDisposal(commands, FakeHost.machine(), removal(commands, runner));
+    return new WorktreeDisposal(
+        commands,
+        FakeHost.machine(),
+        removal(commands, runner),
+        new WorktreeTeardown(new WorktreeCommand(runner)));
   }
 
   public static RepositoryReads reads(GitCommands commands, Processes runner) {

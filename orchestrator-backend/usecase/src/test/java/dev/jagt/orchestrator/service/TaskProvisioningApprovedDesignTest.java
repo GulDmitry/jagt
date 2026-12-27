@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -47,7 +48,7 @@ class TaskProvisioningApprovedDesignTest {
                                     List.of(),
                                     List.of(),
                                     "design-approved",
-                                    List.of(),
+                                    Dependencies.NONE,
                                     List.of(),
                                     null))
                             .build())));

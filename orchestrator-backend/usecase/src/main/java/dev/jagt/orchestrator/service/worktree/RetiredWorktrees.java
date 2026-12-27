@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.worktree;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.Teardown;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -58,7 +59,11 @@ public class RetiredWorktrees {
         continue;
       }
       Path projectPath = Path.of(project.path());
-      worktreeDisposal.removeWorktree(projectPath, Path.of(repo.worktreePath()), null);
+      worktreeDisposal.removeWorktree(
+          projectPath,
+          Path.of(repo.worktreePath()),
+          null,
+          Teardown.of(repo.project(), taskId, project));
       // An abandoned deploy conflict leaves a jagt-deploy-* worktree and branch behind.
       worktreeDisposal.removeDeployWorktreeIfPresent(
           projectPath, paths.deployWorktree(repo.project(), taskId), taskId);

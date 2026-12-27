@@ -212,6 +212,24 @@ class ProjectConfigTest {
     }
 
     @Test
+    @Tag("scenario:platform/a-teardown-command")
+    void readsAndWritesTheSetupInstallAndTeardownKeysOfProjectEntry() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"main","setupCommand":["s"],"setupMinutes":3,
+           "installCommand":["i"],"installFolders":["deps"],"teardownCommand":["down","-v"]}\
+          """;
+      JsonMapper mapper = JsonMapper.builder().build();
+
+      ProjectConfig project = mapper.readValue(written, ProjectConfig.class);
+
+      assertThat(project.setup().teardownCommand()).containsExactly("down", "-v");
+      assertThat(project.installCommand()).containsExactly("i");
+      assertThat(project.installFolders()).containsExactly("deps");
+      assertThat(mapper.<JsonNode>valueToTree(project)).isEqualTo(mapper.readTree(written));
+    }
+
+    @Test
     void readsAndWritesTheShipKeyOfProjectEntry() {
       String written =
           """

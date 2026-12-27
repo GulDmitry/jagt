@@ -14,6 +14,7 @@ orchestrator:
       # approvedDesign: "design-approved"      # projects
       # requiredChecks: []                     # projects
       # reproduce: true                        # projects
+      # teardownCommand: ["./teardown.sh"]     # projects: runs before a worktree is removed
   platform: linux                              # platform
   codeHost: none                               # codeHost: github or gitlab need `gh` or `glab` in your image
   codeHostMcpServer: ""                        # codeHost: the name `claude mcp list` gives your code host's connector; blank judges none

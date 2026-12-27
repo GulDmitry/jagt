@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Path;
 import java.util.List;
@@ -50,7 +51,14 @@ class MessageContextsReproductionTest {
         TestProjectConfigBuilder.projectConfig()
             .withSetup(
                 new ProjectConfig.Setup(
-                    List.of(), null, List.of(), List.of(), null, List.of(), List.of(), true))
+                    List.of(),
+                    null,
+                    List.of(),
+                    List.of(),
+                    null,
+                    Dependencies.NONE,
+                    List.of(),
+                    true))
             .build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("proj", reproducing)));
