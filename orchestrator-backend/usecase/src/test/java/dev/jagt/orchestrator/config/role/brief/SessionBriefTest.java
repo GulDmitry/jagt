@@ -144,8 +144,11 @@ class SessionBriefTest {
         "CONTEXT|sets up and resets its own state",
         "CONTEXT|and passes twice running",
         "CONTEXT|that work is not yours to build",
+        "CONTEXT|jagt runs the project's verify command at hand-back, then these probes",
+        "CONTEXT|plan and `unverified` omit it",
         "CONTEXT|Its deploy needed and not done"
       })
+  @Tag("scenario:session-brief/a-plan-names-no-verify-command")
   void briefStepTellsSessionTo(Step step, String instruction, @TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
     Files.copy(

@@ -50,9 +50,12 @@ It SHALL ask before exposing a secret or the environment, and send project data 
 The session's standing rules SHALL require a verification command to set up and reset its own state.
 It SHALL pass twice in a row before the session reports `REVIEW_PENDING`; a manual step goes into the command.
 A session SHALL save uncommitted work as a patch, named in `task_notes.md`, before reverting it.
+The `context` rules SHALL tell a session that jagt runs the project's verify command at hand-back: its plan names none.
 #### Scenario: A check passing only after a manual reset, or a revert
 - **WHEN** a session's check passed only after a manual database reset **THEN** it puts the reset into the command and runs it twice first
 - **WHEN** a session is told to revert its uncommitted remap **THEN** it saves the remap as a patch first
+#### Scenario: A plan names no verify command
+- **WHEN** ABC-42's session writes its plan **THEN** the plan names no verify command, and `unverified` lists no check jagt ran
 ### Requirement: A change a user sees repeats the project's look
 The `context` rules SHALL tell a session to build a change a user sees from the repository's style book or design system.
 Without one it SHALL repeat the nearest element of its kind; a pattern neither holds SHALL be a question, checked by the designer.
