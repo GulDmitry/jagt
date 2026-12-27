@@ -1,9 +1,12 @@
+// The suite guards of the modules, for the two suites that build a world of git repositories.
+def suiteGuards = files({ project(':usecase').sourceSets.testFixtures.output })
+
 // Needs git + tmux on the machine, so it stays out of `test`/`check`, which must remain hermetic.
 sourceSets {
     e2e {
         java.srcDirs = ['src/e2e/java']
         compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
-        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath + suiteGuards
     }
 }
 
@@ -76,7 +79,7 @@ sourceSets {
     boardTest {
         java.srcDirs = ['src/boardTest/java']
         compileClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testCompileClasspath
-        runtimeClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testRuntimeClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testRuntimeClasspath + suiteGuards
     }
 }
 
@@ -221,6 +224,7 @@ tasks.register('guardsTest',dev.jagt.gradle.guards.GuardsGateTask) {
 tasks.register('e2eTest', Test) {
     description = 'Runs the end-to-end task-flow matrix (needs git + tmux; creates and removes throwaway worktrees).'
     group = 'verification'
+    ext.testsForByName = true
     testClassesDirs = sourceSets.e2e.output.classesDirs
     classpath = sourceSets.e2e.runtimeClasspath
     useJUnitPlatform()

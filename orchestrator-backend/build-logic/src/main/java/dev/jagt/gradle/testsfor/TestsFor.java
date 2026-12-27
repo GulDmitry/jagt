@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -112,6 +114,7 @@ public final class TestsFor {
           900,
           testsLine(new ArrayList<>(selection.properties()), "propertyTest", Set.of()) + PITEST);
     }
+    namedTestLines(selection).forEach(line -> addGradle(lines, 900, line));
     outermost(selection.fitnessBlocks())
         .forEach(block -> addGradle(lines, 600, "fitness -Pfitness.block=" + block));
     selection
@@ -140,6 +143,18 @@ public final class TestsFor {
                         + timeout.limit(600)
                         + "sh -c 'npm run lint && npm test'"));
     return lines;
+  }
+
+  private List<String> namedTestLines(Selection selection) {
+    Map<String, List<String>> byTask = new LinkedHashMap<>();
+    for (Selection.NamedTest test : selection.namedTests()) {
+      byTask
+          .computeIfAbsent(layout.prefix(test.module()) + ":" + test.task(), _ -> new ArrayList<>())
+          .add(" --tests '*" + test.type() + "'");
+    }
+    return byTask.entrySet().stream()
+        .map(entry -> entry.getKey() + String.join("", entry.getValue()))
+        .toList();
   }
 
   public List<String> reads(List<String> paths) {

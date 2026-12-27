@@ -21,6 +21,15 @@ final class Reached {
 
   void take(String path) {
     reaches.testsReaching(path).forEach(file -> layout.locate(file).ifPresent(at -> run(file, at)));
+    naming.beyond(path).forEach(file -> layout.locate(file).ifPresent(at -> run(file, at)));
+  }
+
+  private void named(Located at, String type) {
+    testTasks
+        .namedTaskOf(at.set())
+        .ifPresentOrElse(
+            task -> selection.namedTests().add(new Selection.NamedTest(at.module(), task, type)),
+            () -> selection.batch().add(at.module() + ":" + at.set()));
   }
 
   private void run(String file, Located at) {
@@ -28,8 +37,7 @@ final class Reached {
     if (!at.set().equals("test")) {
       testTasks
           .taskOf(at.set(), type)
-          .ifPresentOrElse(
-              selection.tasks()::add, () -> selection.batch().add(at.module() + ":" + at.set()));
+          .ifPresentOrElse(selection.tasks()::add, () -> named(at, type));
     } else if (type.endsWith("Fitness")) {
       selection.tests().add(Selection.FITNESS_TEST);
     } else if (naming.isProperty(file)) {

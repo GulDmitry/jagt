@@ -152,6 +152,8 @@ allprojects {
         task.environment 'CLAUDE_CONFIG_DIR', task.temporaryDir.absolutePath
     }
 
+    apply from: rootProject.file('gradle/git-test-env.gradle')
+
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
         maxHeapSize = '2g'
