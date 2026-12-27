@@ -18,7 +18,10 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.json.JsonMapper;
 
 class HeadlessRepliesTest {
@@ -407,6 +410,47 @@ class HeadlessRepliesTest {
             .filteredOn(pair -> "promptChars".equals(pair.key))
             .extracting(pair -> pair.value)
             .containsExactly(30);
+      }
+    }
+  }
+
+  @Nested
+  @Tag("scenario:unpriced-cost/a-call-line-names-its-model")
+  class ModelOnTokenLine {
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "{\"model-small\":{\"costUSD\":0.01},\"model-large\":{\"costUSD\":0.5},"
+              + "\"model-mid\":{\"costUSD\":0.2}}|model-large",
+          "{}|unknown"
+        })
+    void tokenLineNamesTheModelThatCostTheMostOrUnknown(String modelUsage, String expected) {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      "{\"structured_output\":{\"exists\":false},\"num_turns\":1,"
+                          + "\"usage\":{\"input_tokens\":4,\"output_tokens\":6},\"modelUsage\":"
+                          + modelUsage
+                          + "}",
+                      ""));
+      HeadlessClaude headless =
+          headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class));
+      try (FakeLogCapture log = new FakeLogCapture(HeadlessReplies.class)) {
+        headless.read(
+            "Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
+
+        ILoggingEvent line =
+            log.events().stream()
+                .filter(event -> "assistant call tokens".equals(event.getMessage()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(line.getKeyValuePairs())
+            .extracting(pair -> pair.key, pair -> pair.value)
+            .contains(tuple("model", expected));
       }
     }
   }
