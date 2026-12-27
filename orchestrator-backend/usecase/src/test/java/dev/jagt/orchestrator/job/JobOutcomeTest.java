@@ -20,6 +20,12 @@ class JobOutcomeTest {
   }
 
   @Test
+  @Tag("scenario:unattended-work/a-job-handles-a-failure-itself")
+  void aFaultThatSaysNoneIsFaultedWithAnUnnamedCause() {
+    assertThat(JobOutcome.faulted("none")).isEqualTo(JobOutcome.faulted("no cause was reported"));
+  }
+
+  @Test
   void aReadThatAnsweredIsRanWhateverItSaidBesides() {
     Answer<String> read =
         new Answer<>(Optional.of("verdict"), TokenUsage.NONE, "a retry was needed");

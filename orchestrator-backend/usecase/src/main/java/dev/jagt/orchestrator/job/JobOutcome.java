@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -54,7 +55,12 @@ public sealed interface JobOutcome {
   record Ran() implements JobOutcome {}
 
   /** A read or write outside failed; the job counts as failed with {@code cause}. */
-  record Faulted(String cause) implements JobOutcome {}
+  record Faulted(String cause) implements JobOutcome {
+
+    public Faulted {
+      cause = Causes.named(cause);
+    }
+  }
 
   /**
    * What the run was for no longer exists, such as a task folder or worktree {@code done} removed.
