@@ -31,6 +31,11 @@ public record RequestLedger(String url, String project, String taskId, List<Ledg
     return TREE + taskId;
   }
 
+  /** True for the ledger of a task's own change: no host holds a request at its key. */
+  public boolean tree() {
+    return url.startsWith(TREE);
+  }
+
   public static RequestLedger of(String url, String project, String taskId) {
     return new RequestLedger(url, project, taskId, List.of());
   }

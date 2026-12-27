@@ -191,3 +191,9 @@ The read costs one more call, within `maxDiffLines`.
 - **WHEN** `coldRead` is on and the description matches the diff **THEN** the cold read adds no finding
 #### Scenario: The cold read is off
 - **WHEN** `coldRead` is off **THEN** the reviewer makes one call per read
+
+### Requirement: A task's own change is no request
+The ledger of a task's own change SHALL be no request: no listing of requests holds it, so no host is asked for its notes.
+#### Scenario: A task's own change is no request
+- **WHEN** ABC-42's change and a request were both read **THEN** the listing holds the request alone
+- **AND** ABC-42's change still answers read and ship-may-go

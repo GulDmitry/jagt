@@ -39,7 +39,10 @@ public class ReviewLedger {
         .orElseGet(() -> RequestLedger.of(url, "", ""));
   }
 
-  /** Every request met: those with a file, and those only the earlier rows name. */
+  /**
+   * Every request met: those with a file, and those only the earlier rows name. The ledger of a
+   * task's own change is no request: no host answers for its key.
+   */
   public synchronized List<RequestLedger> requests() {
     List<RequestLedger> requests = new ArrayList<>();
     for (Path file : files()) {
@@ -50,7 +53,7 @@ public class ReviewLedger {
     }
     List<String> held = requests.stream().map(RequestLedger::url).toList();
     legacy().stream().filter(row -> !held.contains(row.url())).forEach(requests::add);
-    return requests;
+    return requests.stream().filter(row -> !row.tree()).toList();
   }
 
   /**
