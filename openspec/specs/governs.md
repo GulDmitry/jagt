@@ -127,6 +127,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/NotifyCommand.java` |
 | notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/source/ConfigPlaceholders.java` |
 | notification-routing | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/notify/**` |
+| platform | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/channel/DesktopSession.java` |
+| platform | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/channel/NoNotifier.java` |
 | platform | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/macos/*` |
 | platform | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/channel/*` |
 | platform | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/port/worktree/*` |
