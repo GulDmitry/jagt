@@ -128,6 +128,9 @@ A password SHALL be a BCrypt hash read from an environment name, an issuer's sub
 #### Scenario: Logout, back-off and audit
 - **WHEN** an owner logs out, a peer guesses, or a login succeeds or fails
 - **THEN** `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest` and `PasswordLoginOutcomeTest` hold the board-security scenarios
+#### Scenario: A mode that is empty or unknown
+- **WHEN** `orchestrator.auth.mode` is empty, or a word other than `password`, `oidc` or `none`
+- **THEN** one line refuses the start, naming `orchestrator.auth.mode`, its value or `empty`, and `password, oidc or none`
 
 ### Requirement: A foreign request is refused
 The refused-request door SHALL refuse a foreign Host or Origin unless the host is the `publicUrl`'s or in `auth.allowedHosts`.

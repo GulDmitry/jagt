@@ -58,7 +58,7 @@ class AuthCheckTest {
     AuthCheck check =
         authCheck()
             .withAddress(ANY_ADDRESS)
-            .withMode(AuthProperties.Mode.PASSWORD)
+            .withMode("password")
             .withPasswordHash("$2y$04$cpM1ODse0DnRCsm1Zpa9quQKnFm0ZxoiaduZfAt4nnLFQp0rBW332")
             .build(new BoardUrl("8290", ""));
 
@@ -69,7 +69,7 @@ class AuthCheckTest {
   void refusesPasswordThatIsNoBcryptHashNamingTheHtpasswdFixWithoutEchoingIt() {
     AuthCheck check =
         authCheck()
-            .withMode(AuthProperties.Mode.PASSWORD)
+            .withMode("password")
             .withPasswordHash("hunter2-plain")
             .build(new BoardUrl("8290", ""));
 
@@ -77,8 +77,8 @@ class AuthCheckTest {
 
     assertThat(problems).hasSize(1);
     assertThat(problems.get(0).text()).contains("htpasswd -nBC 10").doesNotContain("hunter2-plain");
-    assertThat(new AuthProperties(AuthProperties.Mode.PASSWORD, "hunter2-plain", List.of()))
-        .hasToString("AuthProperties[mode=PASSWORD]");
+    assertThat(new AuthProperties("password", "hunter2-plain", List.of()))
+        .hasToString("AuthProperties[mode=password]");
   }
 
   @Test
@@ -86,7 +86,7 @@ class AuthCheckTest {
     AuthCheck check =
         authCheck()
             .withAddress(ANY_ADDRESS)
-            .withMode(AuthProperties.Mode.OIDC)
+            .withMode("oidc")
             .withOidc(new OidcProperties("https://sso.example.test", "jagt", "SSO_SECRET", "owner"))
             .withEnvironment(Map.of("SSO_SECRET", "s3cret"))
             .build(new BoardUrl("8290", ""));
@@ -108,7 +108,7 @@ class AuthCheckTest {
       String issuer, String clientId, String secretEnv, String allowed, String key) {
     AuthCheck check =
         authCheck()
-            .withMode(AuthProperties.Mode.OIDC)
+            .withMode("oidc")
             .withOidc(new OidcProperties(issuer, clientId, secretEnv, allowed))
             .withEnvironment(Map.of("SSO_SECRET", "s3cret"))
             .build(new BoardUrl("8290", ""));
@@ -120,7 +120,7 @@ class AuthCheckTest {
   void refusesOidcWhoseSecretVariableIsNotSet() {
     AuthCheck check =
         authCheck()
-            .withMode(AuthProperties.Mode.OIDC)
+            .withMode("oidc")
             .withOidc(new OidcProperties("https://sso.example.test", "jagt", "SSO_SECRET", "owner"))
             .build(new BoardUrl("8290", ""));
 

@@ -11,7 +11,7 @@ import org.springframework.mock.env.MockEnvironment;
 
 @With
 public record TestAuthCheckBuilder(
-    AuthProperties.Mode mode,
+    String mode,
     @Nullable String passwordHash,
     List<String> allowedHosts,
     String address,
@@ -20,7 +20,7 @@ public record TestAuthCheckBuilder(
 
   public static TestAuthCheckBuilder authCheck() {
     return new TestAuthCheckBuilder(
-        AuthProperties.Mode.NONE,
+        "none",
         null,
         List.of(),
         InetAddress.getLoopbackAddress().getHostAddress(),
