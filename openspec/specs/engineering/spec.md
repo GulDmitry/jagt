@@ -151,8 +151,8 @@ A row of a standard SHALL be listed as not applicable with its why, and a reject
 JaCoCo, PIT, Spotless, Checkstyle, Error Prone, the ArchUnit rule tests, the vulnerability scan and the pins SHALL stay wired into the build or CI.
 #### Scenario: A gate is unwired
 - **WHEN** a build file or the workflow stops wiring one of them **THEN** `QualityGatesTest` fails naming it
-#### Scenario: A pin is dropped
-- **WHEN** a lockfile, the wrapper checksum, an action sha, an image digest or the update bot goes **THEN** `PinningTest` fails naming it
+#### Scenario: A pin is dropped or left stale
+- **WHEN** a lockfile, checksum, sha, digest or the bot goes, or a base digest lags `base/` **THEN** `PinningTest` or `BasePinFreshnessTest` fails
 
 ### Requirement: A known vulnerability stops the build
 A dependency with a known vulnerability SHALL fail the `test` job of CI, found by osv-scanner on the SBOM of the release jar.

@@ -53,7 +53,7 @@ adds them itself. 9509dbb2f changed the server starter with `test` alone and bro
 |---|---|
 | `^(Dockerfile\|Dockerfile\.dist\|docker-compose\.yml\|entrypoint\.sh\|jagt\.server\.yml\.dist)$` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
 | `^kubernetes\.yml\.dist$` | `standTest -Pmodelfree -Pengine=kind --rerun-tasks` |
-| `^orchestrator-backend/docker/` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
+| `^(orchestrator-backend/docker/\|base/\|orchestrator-backend/scripts/linux-test-deps\.sh$)` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
 | `^(board\|orchestrator-backend/src/boardTest)/` | `boardTest --rerun-tasks` |
 | `^orchestrator-backend/stand/` | `standTest -Pmodelfree --rerun-tasks` |
 | `^fitness\.yml$` | `fitnessRaises` |

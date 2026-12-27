@@ -1,4 +1,4 @@
-ARG BASE=ghcr.io/guldmitry/jagt-base:base@sha256:fe607a00ebd2dd623b200fd41bcad94971719f75988a6cabf69d2ee86747a1fa
+ARG BASE=ghcr.io/guldmitry/jagt-base:base@sha256:0407150060b77797abfc13e1dbdcab9052975120c860373ee4a0feb3039ffcc3
 FROM eclipse-temurin:25-jdk-noble@sha256:80f67fb3d6f76e2d817d98a4cc2a9cf05f054d4e6adc5e2144bde671d722e63f AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
