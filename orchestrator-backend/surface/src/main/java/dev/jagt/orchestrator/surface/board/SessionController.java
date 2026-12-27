@@ -15,7 +15,7 @@ public class SessionController {
 
   @GetMapping("/session")
   public Session session() {
-    return new Session(auth.mode() != AuthProperties.Mode.NONE);
+    return new Session(auth.loginRequired());
   }
 
   public record Session(boolean login) {}

@@ -15,7 +15,7 @@ Work in a full jagt checkout: the image builds from it with Gradle, a download o
    `htpasswd -nBC 10 "" | cut -d: -f2` prints the bcrypt hash (`htpasswd` is on macOS already; Debian and Ubuntu: `apt install apache2-utils`).
 2. **Fill `.env`.** `cp examples/server.env .env`, then put the hash in single quotes after `JAGT_PASSWORD_HASH=` (compose reads a bare `$`).
    `JAGT_PUBLIC_URL` stays `http://localhost:8290`; for another host port set `JAGT_PORT=9000` and the URL to
-   `http://localhost:9000`, or the board answers 403.
+   `http://localhost:9000`, or the board answers 403. An empty value replaces a placeholder's default: empty `JAGT_AUTH_MODE` refuses the start.
 3. **Name your project in `jagt.server.yml.dist`** before the first build: the image bakes it as `/data/jagt.yml`'s seed; a `jagt.yml` is not read.
    Replace the placeholder `url: https://example.com/team/repo.git`, which cannot clone, with a repository the bot can read, and its `baseBranch`.
    A server project has a `url` and no `path`: jagt clones it to `/data/projects/<name>`.
