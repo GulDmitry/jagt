@@ -1,6 +1,9 @@
 package dev.jagt.orchestrator.service.gate;
 
 import dev.jagt.orchestrator.port.codehost.CodeHostCommands;
+import dev.jagt.orchestrator.service.gate.git.GitConfigWrites;
+import dev.jagt.orchestrator.service.gate.git.GitPushes;
+import dev.jagt.orchestrator.service.gate.git.GitWords;
 import dev.jagt.orchestrator.service.gate.hostcli.HostCliLine;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.util.List;
@@ -17,10 +20,10 @@ import org.springframework.stereotype.Service;
  * to the code host past the push, {@code $'…'} or {@code $"…"} on a git or code-host CLI line, a
  * push that could switch off the hook, a push naming no branch or one not the task's own, a delete
  * of the branch its review request is built on, a force without the lease, a worktree cut by the
- * session itself, and a shell loop that sleeps. Detaching a worktree's upstream removes the DEFAULT
- * target and nothing else, so an explicit {@code git push origin dev} still needs refusing. This is
- * a gate on a few lines, not a permission layer. What is read is the command LINE, so a push
- * assembled at runtime is not seen.
+ * session itself, a git config write, and a shell loop that sleeps. Detaching a worktree's upstream
+ * removes the DEFAULT target and nothing else, so an explicit {@code git push origin dev} still
+ * needs refusing. This is a gate on a few lines, not a permission layer. What is read is the
+ * command LINE, so a push assembled at runtime is not seen.
  */
 @Service
 public final class ToolGate {
@@ -98,6 +101,7 @@ public final class ToolGate {
             () -> readsUnquoted(line, unquotedLine),
             () -> skipsPrePush(command, branch, remote),
             () -> cutsWorktree(command),
+            () -> GitConfigWrites.refusal(command),
             () -> PollLoops.refusal(line),
             () -> GitPushes.pushRefusal(line, command, branch))
         .map(Supplier::get)
