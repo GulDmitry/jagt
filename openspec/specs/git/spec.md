@@ -197,3 +197,10 @@ A tip neither names SHALL stay blank, logged at WARN `pushed tip unread` with it
 #### Scenario: A pushed tip by URL, or unread
 - **WHEN** ABC-42's branch was pushed by URL, no tracking ref **THEN** its pushed tip is the commit the remote holds
 - **WHEN** neither ref nor remote reads **THEN** one WARN `pushed tip unread` names the cause; the sweep says `nothing unresolved, pushed tip unread`
+### Requirement: ToolGate refuses a git config write
+`ToolGate` SHALL refuse a `git config` write but one given `--worktree`: every other scope lands in a file the task's other worktrees share.
+A read of the config passes.
+#### Scenario: A session writes git config
+- **WHEN** a session runs `git config user.email a@b.c`, `git config --global user.name x` or `git config --unset core.fsmonitor`
+- **THEN** refused, the advice naming the host as the source of the commit identity and `outcome=question`
+- **WHEN** a session runs `git config --get user.email`, `git config --list` or `git config --worktree user.name x` **THEN** it passes

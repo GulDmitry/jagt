@@ -1,17 +1,17 @@
-package dev.jagt.orchestrator.service.gate;
+package dev.jagt.orchestrator.service.gate.git;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 /** A shell line's git words: where a command ends, which subcommand a git call runs. */
-final class GitWords {
+public final class GitWords {
 
   /** An {@code &} beside a redirection ({@code 2>&1}, {@code &>}) separates nothing. */
-  static final Pattern SEPARATORS =
+  public static final Pattern SEPARATORS =
       Pattern.compile("&&|\\|\\||;|\\n|\\||(?<![<>])&(?!>)|\\(|\\)|`|\\$\\(");
 
-  static final Pattern QUOTING = Pattern.compile("[\\\\'\"]");
+  public static final Pattern QUOTING = Pattern.compile("[\\\\'\"]");
   static final Pattern WHITESPACE = Pattern.compile("\\s+");
   private static final Pattern GIT = Pattern.compile("(\\S*/)?git");
   private static final List<String> GIT_OPT_ARG =
@@ -23,7 +23,7 @@ final class GitWords {
    * The words after {@code git <subcommand>} in one command, or nothing where that command is not
    * it. git's own options sit BEFORE the subcommand ({@code git -C <dir> push …}).
    */
-  static Optional<List<String>> subcommandIn(String segment, String subcommandName) {
+  public static Optional<List<String>> subcommandIn(String segment, String subcommandName) {
     List<String> words = List.of(WHITESPACE.split(segment.trim()));
     for (int at = 0; at < words.size(); at++) {
       if (!isGit(bare(words.get(at)))) {
@@ -53,7 +53,7 @@ final class GitWords {
    * The shell reads {@code \\git}, {@code g'i't} and {@code "push"} as the bare word; an unclosed
    * quote opens data.
    */
-  static String bare(String word) {
+  public static String bare(String word) {
     boolean closed =
         word.chars().filter(c -> c == '\'').count() % 2 == 0
             && word.chars().filter(c -> c == '"').count() % 2 == 0;

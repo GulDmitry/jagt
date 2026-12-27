@@ -74,10 +74,9 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 `RingsFitness` asserts exactly this, on the bytecode through ArchUnit, on the text where bytecode is blind:
 
 - `task/`, `flow/` and `port/` depend on no other ring; `protocol/` only on them; `task/` on neither `flow/` nor `port/`, and `port/` not on `flow/`.
-- no two top-level folders depend on each other, either way round.
+- no two top-level folders depend on each other; none between centre and edge on `adapter/`; none holds a static mutable field (`static-state`).
 - those four import no Spring; Lombok per [0107](docs/decisions/0107-one-lombok-set-core-included.md); Jackson annotations stay (file format).
 - no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), vendor or editor name in a source outside `adapter/`.
-- no ring between the centre and the edge depends on `adapter/`; no ring holds a static mutable field (`static-state`).
 - it proves it read every ring, so no refactor empties it; blind to resources, scripts and a host's words; exempts only `RenamedKeys` (retired keys).
 
 ## The flow machine
@@ -302,6 +301,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `service/delivery` | usecase | where a project ships by jagt: who ships, the branch push and the request's text |
 | `service/deploy` | usecase | deploy targets and infra retries |
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
+| `service/gate/git` | usecase | a git line read as words: its push and its config write |
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
 | `service/launch` | usecase | starting a task: routing, placement, resume |

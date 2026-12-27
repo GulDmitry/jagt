@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.gate;
+package dev.jagt.orchestrator.service.gate.git;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** What a {@code git push} line may name: the task's own branch, not deleted, not forced bare. */
-final class GitPushes {
+public final class GitPushes {
 
   private static final List<String> PUSH_OPT_ARG =
       List.of("-o", "--push-option", "--repo", "--receive-pack", "--exec");
@@ -34,7 +34,7 @@ final class GitPushes {
 
   private GitPushes() {}
 
-  static Optional<String> pushRefusal(String line, String command, String taskBranch) {
+  public static Optional<String> pushRefusal(String line, String command, String taskBranch) {
     boolean headIsTheTask = !HEAD_MOVES.matcher(command).find();
     String escapesQuoted =
         ESCAPED
@@ -49,7 +49,7 @@ final class GitPushes {
   }
 
   /** A config before the subcommand may rewrite where a push lands. */
-  static boolean configuresPush(String segment) {
+  public static boolean configuresPush(String segment) {
     List<String> words =
         Stream.of(GitWords.WHITESPACE.split(segment.trim())).map(GitWords::bare).toList();
     for (int at = 0; at < words.size(); at++) {

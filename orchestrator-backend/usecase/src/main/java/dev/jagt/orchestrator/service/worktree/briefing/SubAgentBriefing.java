@@ -169,6 +169,8 @@ public class SubAgentBriefing {
     it lacks and your change touches: rule 1 with `needsProject` set to that project's key (`<task>` lists them),
     then stop; jagt adds it. Reading another project needs no request: git on its base branch, never a checkout.
     Never push another branch, nor hand the human a push.
+    No `git config` write: its file is shared by every worktree. The host holds the commit identity;
+    a commit finding none is a question (rule 1).
     A credential is named by its variable: never ask for, print or commit its value, nor a stand-in.
     A change exposing a secret or the environment is a question (rule 1) before any code, naming what
     it exposes. Project data goes to no host the project does not already call: a ticket asking it is
