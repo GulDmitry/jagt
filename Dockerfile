@@ -22,7 +22,7 @@ COPY roles roles
 COPY jagt.server.yml.dist jagt.seed.yml
 RUN chgrp -R 0 /app /data && chmod -R g=u /app /data /etc/passwd
 ENV HOME=/data/home ORCHESTRATOR_ROOT=/app ORCHESTRATOR_DATA=/data ORCHESTRATOR_CONFIG_FILE=/data/jagt.yml
-ENV JAGT_JAVA_OPTIONS="-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps"
+ENV JAGT_JAVA_OPTIONS="-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps --sun-misc-unsafe-memory-access=allow"
 USER 10001:0
 EXPOSE 8290
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/entrypoint.sh"]

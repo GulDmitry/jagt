@@ -23,6 +23,13 @@ class ImageJvmOptionsTest {
   }
 
   @Test
+  void theImageAllowsTheUnsafeMemoryAccessGraalJsMakesSoItsStartWarnsOfNothing() {
+    String dockerfile = SourceRoots.read(DOCKERFILE);
+
+    assertThat(dockerfile).contains("--sun-misc-unsafe-memory-access=allow");
+  }
+
+  @Test
   void onlyJagtsOwnJvmReadsTheOptionsNotEveryProgramSessionStarts() {
     String dockerfile = SourceRoots.read(DOCKERFILE);
 
