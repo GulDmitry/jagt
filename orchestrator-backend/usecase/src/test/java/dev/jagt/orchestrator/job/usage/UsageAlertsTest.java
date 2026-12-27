@@ -28,7 +28,7 @@ class UsageAlertsTest {
 
       var told = alerts.after(new Snapshot(List.of(new Window("5h", 96, RESET)), Optional.empty()));
 
-      assertThat(told).extracting(Notification::title).containsExactly("5h window at 95%");
+      assertThat(told.due()).extracting(Notification::title).containsExactly("5h window at 95%");
     }
 
     @Test
@@ -40,7 +40,7 @@ class UsageAlertsTest {
           new UsageAlerts(List.of(80), List.of(), dir.resolve("usage-alerts"))
               .after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -51,7 +51,7 @@ class UsageAlertsTest {
       var told =
           alerts.after(new Snapshot(List.of(new Window("week", 84, RESET)), Optional.empty()));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -71,7 +71,7 @@ class UsageAlertsTest {
                           "5h", 82, Optional.of(Instant.parse("2026-10-10T15:59:59.912003Z")))),
                   Optional.empty()));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -85,7 +85,7 @@ class UsageAlertsTest {
                   List.of(new Window("5h", 85, Optional.of(Instant.parse("2026-10-10T21:00:00Z")))),
                   Optional.empty()));
 
-      assertThat(told).extracting(Notification::title).containsExactly("5h window at 80%");
+      assertThat(told.due()).extracting(Notification::title).containsExactly("5h window at 80%");
     }
 
     @Test
@@ -94,7 +94,7 @@ class UsageAlertsTest {
 
       var told = alerts.after(new Snapshot(List.of(new Window("5h", 80, RESET)), Optional.empty()));
 
-      assertThat(told).extracting(Notification::title).containsExactly("5h window at 80%");
+      assertThat(told.due()).extracting(Notification::title).containsExactly("5h window at 80%");
     }
 
     @Test
@@ -107,7 +107,7 @@ class UsageAlertsTest {
                   List.of(new Window("5h", 81, RESET), new Window("week", 81, Optional.empty())),
                   Optional.empty()));
 
-      assertThat(told)
+      assertThat(told.due())
           .extracting(Notification::body)
           .containsExactly("resets Sat 16:00", "no reset reported");
     }
@@ -128,7 +128,7 @@ class UsageAlertsTest {
       var told =
           alerts.after(new Snapshot(List.of(new Window("5h", 100, RESET)), Optional.of(paid)));
 
-      assertThat(told)
+      assertThat(told.due())
           .extracting(Notification::title, Notification::body)
           .containsExactly(tuple("paid usage started", "0.00 of 500.00 USD"));
     }
@@ -157,7 +157,7 @@ class UsageAlertsTest {
                           "USD",
                           Optional.empty()))));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -184,7 +184,7 @@ class UsageAlertsTest {
                           "USD",
                           Optional.empty()))));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -203,7 +203,7 @@ class UsageAlertsTest {
                   List.of(new Window("week", 40, RESET), new Window("week-opus", 100, RESET)),
                   Optional.of(paid)));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -224,7 +224,7 @@ class UsageAlertsTest {
                       new Window("5h", 100, Optional.of(Instant.parse("2026-10-10T21:00:00Z")))),
                   Optional.of(paid)));
 
-      assertThat(told).extracting(Notification::title).containsExactly("paid usage started");
+      assertThat(told.due()).extracting(Notification::title).containsExactly("paid usage started");
     }
   }
 
@@ -245,7 +245,7 @@ class UsageAlertsTest {
                           "USD",
                           Optional.empty()))));
 
-      assertThat(told)
+      assertThat(told.due())
           .extracting(Notification::title)
           .containsExactly("paid usage at 80% of its limit");
     }
@@ -283,7 +283,9 @@ class UsageAlertsTest {
                           "USD",
                           Optional.empty()))));
 
-      assertThat(told).extracting(Notification::title).contains("paid usage at 80% of its limit");
+      assertThat(told.due())
+          .extracting(Notification::title)
+          .contains("paid usage at 80% of its limit");
     }
 
     @Test
@@ -299,7 +301,7 @@ class UsageAlertsTest {
 
       var told = alerts.after(new Snapshot(List.of(), Optional.of(paid)));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
 
     @Test
@@ -317,7 +319,7 @@ class UsageAlertsTest {
                           "USD",
                           Optional.empty()))));
 
-      assertThat(told).isEmpty();
+      assertThat(told.due()).isEmpty();
     }
   }
 }

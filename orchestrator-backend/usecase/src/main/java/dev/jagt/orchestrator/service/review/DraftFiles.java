@@ -2,11 +2,12 @@ package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -103,7 +104,10 @@ final class DraftFiles {
     if (file == null) {
       throw new IOException("the task has no worktree");
     }
-    AtomicFiles.append(file, postedKey(block) + "\n");
+    if (KeptRecords.append(file, postedKey(block) + "\n")
+        instanceof Writing.Unwritten(String cause)) {
+      throw new IOException(cause);
+    }
   }
 
   private static @Nullable Path postedIn(@Nullable String worktree) {

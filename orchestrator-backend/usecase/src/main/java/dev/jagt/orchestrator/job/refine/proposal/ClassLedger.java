@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.job.refine.proposal;
 
 import dev.jagt.orchestrator.port.host.Layout;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,10 +31,11 @@ public class ClassLedger {
     try {
       Files.createDirectories(folder);
       for (ClassedItem item : items) {
-        AtomicFiles.append(
-            folder.resolve(item.key() + ".jsonl"), mapper.writeValueAsString(item) + "\n");
+        KeptRecords.append(
+                folder.resolve(item.key() + ".jsonl"), mapper.writeValueAsString(item) + "\n")
+            .orThrow("cannot append to " + folder);
       }
-    } catch (IOException | JacksonException unwritten) {
+    } catch (IOException | UncheckedIOException | JacksonException unwritten) {
       throw new ClassLedgerFailed(folder, unwritten);
     }
   }
@@ -64,9 +66,10 @@ public class ClassLedger {
     Path folder = eventFolder();
     try {
       Files.createDirectories(folder);
-      AtomicFiles.append(
-          folder.resolve(event.key() + ".jsonl"), mapper.writeValueAsString(event) + "\n");
-    } catch (IOException | JacksonException unwritten) {
+      KeptRecords.append(
+              folder.resolve(event.key() + ".jsonl"), mapper.writeValueAsString(event) + "\n")
+          .orThrow("cannot append to " + folder);
+    } catch (IOException | UncheckedIOException | JacksonException unwritten) {
       throw new ClassLedgerFailed(folder, unwritten);
     }
   }

@@ -1,11 +1,12 @@
 package dev.jagt.orchestrator.service.usage;
 
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.text.FileSnapshot;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -72,14 +73,15 @@ public class UsageLedger {
       for (Spend spend : periods.values()) {
         lines.add(mapper.writeValueAsString(written(spend)));
       }
-      AtomicFiles.write(
-          file,
-          lines.stream()
-              .map(line -> line + "\n")
-              .collect(Collectors.joining())
-              .getBytes(StandardCharsets.UTF_8));
+      KeptRecords.write(
+              file,
+              lines.stream()
+                  .map(line -> line + "\n")
+                  .collect(Collectors.joining())
+                  .getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write " + file);
       held.remember(file, new Rows(rows.unreadable(), List.copyOf(periods.values())));
-    } catch (IOException | JacksonException | DateTimeException e) {
+    } catch (IOException | UncheckedIOException | JacksonException | DateTimeException e) {
       log.atWarn()
           .setMessage("usage not recorded")
           .addKeyValue("kind", kind)

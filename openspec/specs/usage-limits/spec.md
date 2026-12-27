@@ -71,11 +71,9 @@ It adds no board mark.
 With `usageLimits.wakeOnReset: true` (default false, and off when `usageLimits.enabled` is false), a usage-limit stop SHALL
 read the limits once. Where every window at its limit has a known reset, it SHALL arm one wake at the latest such
 reset (`SessionWakes`, on the task). Where any full window has no reset time, no wake SHALL be armed.
-
 #### Scenario: The window is full
 - **WHEN** a session stops on a limit while the 5h window reads 100% and resets at 15:00
 - **THEN** a wake is armed for 15:00
-
 #### Scenario: No window is full, or a full one has no reset time
 - **WHEN** a session stops on a limit while every window reads below 100%, or any full window has no reset time
 - **THEN** no wake is armed and the session shows as stopped
@@ -97,13 +95,10 @@ cancel it.
 ### Requirement: A headless run has a spend ceiling
 Every headless run SHALL be held to `orchestrator.assistant.maxCostUsd`, 2.55 unless set, and to the turns `maxTurnsByKind`
 gives its kind: 8 for REVIEW_SWEEP, none for the others. A run reaching either SHALL come back as a failure.
-
 #### Scenario: A run under the ceiling
 - **WHEN** a headless read costs less than `maxCostUsd` **THEN** it answers as before
-
 #### Scenario: A run reaches the ceiling
 - **WHEN** a headless read reaches `maxCostUsd` before it answers **THEN** it fails naming the spend ceiling, with no answer read
-
 #### Scenario: A review sweep reaches its turn cap
 - **WHEN** a REVIEW_SWEEP read takes more than 8 turns **THEN** the CLI stops it and it fails as any failed read does
 
@@ -196,3 +191,10 @@ The ceiling holds whatever `usageLimits.enabled` says.
 - **THEN** the task stops again on the next tick; the human raises the limit and restarts jagt first
 #### Scenario: Subscription reads off
 - **WHEN** `usageLimits.enabled` is false and a limit is passed **THEN** the task stops as `BUDGET`
+
+### Requirement: A banner whose levels cannot be kept faults the job
+Where the levels a poll fired cannot be written to `usage-alerts`, the `usage` job SHALL end that run as faulted naming the cause.
+The banners due are still sent.
+#### Scenario: The alert record cannot be written
+- **WHEN** the weekly window reaches 96% and `usage-alerts` cannot be written
+- **THEN** one banner says `week window at 95%` and the run ends faulted with the cause of the write

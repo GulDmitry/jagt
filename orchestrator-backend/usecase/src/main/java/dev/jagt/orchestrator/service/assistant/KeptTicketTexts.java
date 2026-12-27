@@ -2,9 +2,10 @@ package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,10 +56,12 @@ public class KeptTicketTexts {
       Path file = file(taskId);
       Files.createDirectories(file.getParent());
       String text = unchanged(taskId, copy) ? of(taskId).orElse(copy.text()) : copy.text();
-      AtomicFiles.write(file, text.getBytes(StandardCharsets.UTF_8));
-      AtomicFiles.write(
-          fingerprintFile(taskId), copy.fingerprint().getBytes(StandardCharsets.UTF_8));
-    } catch (IOException e) {
+      KeptRecords.write(file, text.getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write the ticket text of " + taskId);
+      KeptRecords.write(
+              fingerprintFile(taskId), copy.fingerprint().getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write the ticket fingerprint of " + taskId);
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("ticket text keep failed")
           .addKeyValue("task", taskId)

@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.service.ThreadAuthors;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.round.RoundSource;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -39,9 +40,9 @@ public class UnknownAuthors {
               .matcher(text)
               .replaceAll(block -> Matcher.quoteReplacement(block(taskId, task, block.group())));
       if (!relabelled.equals(text)) {
-        AtomicFiles.write(file, relabelled);
+        KeptRecords.write(file, relabelled).orThrow("cannot write " + file);
       }
-    } catch (IOException e) {
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("reply blocks unrelabelled")
           .addKeyValue("task", taskId)

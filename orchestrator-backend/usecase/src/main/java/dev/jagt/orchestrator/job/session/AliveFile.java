@@ -1,10 +1,9 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -44,18 +43,10 @@ public class AliveFile {
   }
 
   void stamp(Instant now) {
-    try {
-      AtomicFiles.write(stamp, now.toString());
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot write " + stamp, e);
-    }
+    KeptRecords.write(stamp, now.toString()).orThrow("cannot write " + stamp);
   }
 
   void appendDowntime(long from, long to) {
-    try {
-      AtomicFiles.append(downtimes, from + " " + to + "\n");
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot append to " + downtimes, e);
-    }
+    KeptRecords.append(downtimes, from + " " + to + "\n").orThrow("cannot append to " + downtimes);
   }
 }

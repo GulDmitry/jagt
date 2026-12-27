@@ -2,8 +2,12 @@ package dev.jagt.orchestrator.service.stop.board;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -50,6 +54,15 @@ class BoardStopTest {
     assertThat(lifted).isTrue();
     assertThat(stop.stopped()).isFalse();
     assertThat(stop.standing()).isEmpty();
+  }
+
+  @Test
+  void engageFailsWhereTheStopCannotBeWritten(@TempDir Path root) throws IOException {
+    Path file = Files.writeString(root.resolve("root"), "a file where the folder belongs");
+    OrchestratorPaths paths = orchestratorPaths().withRoot(file).build();
+    BoardStop stop = new BoardStop(paths.markerPaths(), clock);
+
+    assertThatThrownBy(stop::engage).isInstanceOf(UncheckedIOException.class);
   }
 
   @Test

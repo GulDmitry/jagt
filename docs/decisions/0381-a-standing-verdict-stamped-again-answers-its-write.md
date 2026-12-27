@@ -25,6 +25,10 @@ Accepted 2026-12-26, sixth slice of register row P16, after 0377.
 - **A kept-record write goes through `KeptRecords` and answers a `Writing`; the caller acts on `Unwritten`** (a held start is faulted, a discard says
   `not discarded`). Row `record-writes-typed` counts every other `AtomicFiles` write; its floor only falls.
 
+- **Every other kept record goes through `KeptRecords` too**; a caller that threw before throws through `Writing.orThrow`, one that logged still logs
+  the cause, and `AlertLedger.keep` answers its `Writing` so the usage job faults while it still sends its banners.
+- `UnknownAuthors` and `DraftFiles` go through it too: the row is 0, its excepted files are the only direct writers.
+
 ## Rejected
 
 - Keeping the boolean and reading the round again on a failed stamp: a model read bought for a disk fault.

@@ -4,9 +4,9 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.port.worktree.LineDiff;
 import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -33,7 +33,8 @@ public class PlanBaseline {
     Path file = file(taskId);
     try {
       try {
-        AtomicFiles.write(file, artifacts.read(taskId, Artifact.PLAN.fileName()));
+        KeptRecords.write(file, artifacts.read(taskId, Artifact.PLAN.fileName()))
+            .orThrow("could not keep the approved plan of " + taskId);
       } catch (TaskArtifacts.ArtifactAbsent _) {
         Files.deleteIfExists(file);
       }

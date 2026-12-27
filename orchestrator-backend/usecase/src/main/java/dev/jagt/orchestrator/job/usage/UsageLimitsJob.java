@@ -55,14 +55,15 @@ public class UsageLimitsJob implements BackgroundJob {
 
   @Override
   public JobOutcome run() {
-    limits
+    return limits
         .refresh(clock.instant())
-        .ifPresent(reading -> {
-          if (reading.answer()
-              instanceof SubscriptionUsage.Read(SubscriptionUsage.Snapshot snapshot)) {
-            alerts.after(snapshot).forEach(notifications::send);
-          }
-        });
-    return JobOutcome.ran();
+        .map(UsageLimits.Reading::answer)
+        .filter(SubscriptionUsage.Read.class::isInstance)
+        .map(answer -> {
+          UsageAlerts.Told told = alerts.after(((SubscriptionUsage.Read) answer).snapshot());
+          told.due().forEach(notifications::send);
+          return JobOutcome.of(told.kept());
+        })
+        .orElseGet(JobOutcome::ran);
   }
 }

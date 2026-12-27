@@ -197,6 +197,31 @@ class FinishedArtifactsTest {
   }
 
   @Nested
+  class Unwritten {
+
+    @Test
+    void keepsNoSnapshotWhereTheRecordCannotBeWritten() throws Exception {
+      Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
+      Files.createDirectories(root.resolve("archive/261028-101530-ABC-42/finished.json"));
+
+      var kept = artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
+
+      assertThat(kept).isEmpty();
+    }
+
+    @Test
+    void keepsNoSnapshotWhereTheNoteOfDocumentPastTheSizeLimitCannotBeWritten() throws Exception {
+      Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
+      Files.write(worktree.resolve("plan.md"), new byte[10 * 1024 * 1024 + 1]);
+      Files.createDirectories(root.resolve("archive/261028-101530-ABC-42/plan.md.not-kept"));
+
+      var kept = artifacts.keep(FinishedTask.of("ABC-42", task, 1L));
+
+      assertThat(kept).isEmpty();
+    }
+  }
+
+  @Nested
   class SessionLogs {
     private Path log;
     private TaskState spent;

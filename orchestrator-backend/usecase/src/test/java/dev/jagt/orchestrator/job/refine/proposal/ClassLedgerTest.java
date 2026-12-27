@@ -60,6 +60,23 @@ class ClassLedgerTest {
   }
 
   @Test
+  void appendFailsWhereClassFileCannotBeWritten() throws IOException {
+    Files.createDirectories(data.resolve("refine/classes/a.jsonl"));
+    ClassLedger ledger = new ClassLedger(new JsonMapper(), new Layout(data, null));
+
+    assertThatThrownBy(() -> ledger.append(List.of(first))).isInstanceOf(ClassLedgerFailed.class);
+  }
+
+  @Test
+  void recordFailsWhereEventFileCannotBeWritten() throws IOException {
+    Files.createDirectories(data.resolve("refine/events/a.jsonl"));
+    ClassLedger ledger = new ClassLedger(new JsonMapper(), new Layout(data, null));
+    ClassEvent event = new ClassEvent("a", ClassEvent.Kind.ACCEPTED, 3, "https://host.invalid/r/1");
+
+    assertThatThrownBy(() -> ledger.record(event)).isInstanceOf(ClassLedgerFailed.class);
+  }
+
+  @Test
   void readsTheEventsKeptUnderEveryClass() throws IOException {
     Files.createDirectories(data.resolve("refine/events"));
     Files.writeString(
