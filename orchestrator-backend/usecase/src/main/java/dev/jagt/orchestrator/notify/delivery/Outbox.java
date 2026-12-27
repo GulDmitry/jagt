@@ -86,9 +86,9 @@ public class Outbox {
         reports.delivered(ref, number);
         yield false;
       }
-      case Skipped _ -> {
+      case Skipped skipped -> {
         ledger.settle(ref);
-        reports.skipped(ref);
+        reports.skipped(ref, skipped.reason());
         yield false;
       }
       case Failed failed -> failed(ref, number, open, failed);

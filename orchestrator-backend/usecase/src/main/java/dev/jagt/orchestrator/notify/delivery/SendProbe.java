@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -56,6 +57,11 @@ public class SendProbe {
 
   private static ChannelMessage message(String channel) {
     return new ChannelMessage(
-        POINT, null, null, POINT, POINT, new Attempt(POINT + ":" + channel, 1, true, Map.of()));
+        POINT,
+        null,
+        null,
+        POINT,
+        POINT,
+        new Attempt(POINT + ":" + channel + ":" + UUID.randomUUID(), 1, true, Map.of()));
   }
 }

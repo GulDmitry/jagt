@@ -52,7 +52,7 @@ class NotifyCommand implements GlobalCommand {
     }
     return switch (probe.send(channel)) {
       case Delivery.Delivered _ -> channel + " delivered the test message";
-      case Delivery.Skipped _ -> channel + " skipped the test message";
+      case Delivery.Skipped skipped -> channel + " skipped the test message: " + skipped.reason();
       case Delivery.Failed failed ->
           channel + " did not deliver the test message: " + failed.reason();
       case null -> throw new IllegalStateException("channel " + channel + " answered nothing");

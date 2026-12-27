@@ -20,7 +20,6 @@ once per (task, point, key, channel), in `ToldOnce.points`; one standing at star
 - **WHEN** a `desktop`, `teams` or `command` channel cannot be reached
 - **THEN** one WARN `notification not delivered` and one board-head mark name channel, point and cause; the delivery stays due
 - **AND** it is retried after 10 s, 20 s, then every 30 s; the first success ends both
-
 #### Scenario: A channel's webhook variable is unset
 - **WHEN** a channel's `webhookEnv` names a variable that is unset at start
 - **THEN** jagt starts without that channel: one WARN `start goes on without` names the channel, its variable and each point no other channel tells
@@ -48,11 +47,9 @@ A `teams` channel with no `webhookEnv` SHALL refuse startup; one whose variable 
 A link jagt sends to a human (banner, channel message, startup banner) SHALL start with `server.publicUrl` when it is set,
 else with `http://localhost:<port>`.
 The URLs a session reaches jagt by (mcp, hook, gate) SHALL stay loopback.
-
 #### Scenario: A public URL is set
 - **WHEN** `server.publicUrl` is `https://jagt.example.org` and a notification names `ABC-42`
 - **THEN** its link is `https://jagt.example.org/?task=ABC-42`
-
 #### Scenario: No public URL
 - **WHEN** `server.publicUrl` is blank
 - **THEN** links name `http://localhost:<port>` as before
@@ -101,12 +98,14 @@ and `title` and `text` when the route sets them.
 - **THEN** the prompt gets one JSON object with the point, the key, `attempt` 1, `test` false and every placeholder
 
 ### Requirement: A model channel that cannot run refuses startup
-A channel with an unreadable `prompt` SHALL refuse startup.
-So SHALL one whose `timeout` is no duration above zero or whose `tools` entry the agent CLI does not list.
-One report names every problem.
+A channel with an unreadable `prompt` SHALL refuse startup; one report names every problem.
+So SHALL one whose `timeout` is no duration above zero or whose `tools` entry its run cannot load: the servers
+`assistant.mcpConfig` pins for a channel delivery, else the agent CLI's list; servers that cannot be read make no entry unknown.
 #### Scenario: A channel cannot run
 - **WHEN** a `model` channel's prompt is no file beside `jagt.yml`, its `timeout` is `soon`, and `tools` names a server the agent CLI does not list
 - **THEN** startup refuses with one report naming `prompt`, `timeout` and `tools`
+#### Scenario: A pinned server is checked as pinned
+- **WHEN** `assistant.mcpConfig` pins `browser`, the CLI lacks it and a channel lists it **THEN** it starts; pinning `wiki` alone refuses it
 
 ### Requirement: A model channel answers one JSON object of a schema jagt owns
 The answer SHALL hold `outcome` (`delivered`, `skipped` or `failed`), `reason`, `evidence`, and `retry` on `failed`.
@@ -177,14 +176,16 @@ A `model` channel SHALL run on a lane of its own, never the pool `desktop`, `tea
 
 ### Requirement: A board verb sends a test point to one channel
 The global verb `notify <channel>` SHALL send one test point to the channel the human names: `test` true, empty placeholders, one attempt,
-never recorded in `ToldOnce.points`.
-Its answer, or its failure's cause, shows as the verb's result; only a `delivered` answer ends the channel's mark.
+never recorded in `ToldOnce.points`, each with its own `deliveryKey`.
+Its answer shows as the verb's result with the reason of a `skipped` or `failed` one; only `delivered` ends the channel's mark.
 It replaces nothing on a card: no task owns it. It is listed only while a channel is configured. The Master never presses it.
 #### Scenario: A test to a marked channel
 - **WHEN** `chat` is marked and the human sends it a test that answers `delivered` **THEN** the mark ends and no point is recorded as told
 #### Scenario: A test fails
-- **WHEN** the test answers `failed`
+- **WHEN** the test answers `failed` or `skipped`
 - **THEN** the verb shows its reason; marks and ledger stay as they were
+#### Scenario: A test send has its own key
+- **WHEN** the human sends two tests to `chat` **THEN** their `deliveryKey` values differ, so the second is not skipped for finding the first
 
 ### Requirement: A placeholder is declared once, in its sphere
 A placeholder SHALL be declared once with its name, sphere and read. A route's text, a route's `when:` and the model input

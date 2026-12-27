@@ -2,15 +2,12 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
 import dev.jagt.orchestrator.config.AssistantProperties;
+import dev.jagt.orchestrator.config.declared.DeclaredServers;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +15,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -209,17 +205,16 @@ class ReadOnlyTools {
   }
 
   private List<String> declared(String pinned) {
-    try {
-      String json = pinned.strip().startsWith("{") ? pinned : Files.readString(Path.of(pinned));
-      return List.copyOf(mapper.readTree(json).path("mcpServers").propertyNames());
-    } catch (IOException | InvalidPathException | JacksonException e) {
-      log.atWarn()
-          .setMessage("mcp config unreadable")
-          .addKeyValue("path", pinned)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "no mcp tool allowed")
-          .log();
-      return List.of();
+    Reading<List<String>> servers = DeclaredServers.of(pinned);
+    if (servers instanceof Reading.Read<List<String>>(List<String> names)) {
+      return names;
     }
+    log.atWarn()
+        .setMessage("mcp config unreadable")
+        .addKeyValue("path", pinned)
+        .addKeyValue("cause", servers.words())
+        .addKeyValue("effect", "no mcp tool allowed")
+        .log();
+    return List.of();
   }
 }

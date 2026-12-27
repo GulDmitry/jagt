@@ -94,7 +94,8 @@ class PointWatchMarkTest {
 
   @Test
   void keepsTheMarkWhenLaterDeliveryToTheChannelIsSkipped() {
-    driver.answering(new Delivery.Failed(false, "answer invalid"), new Delivery.Skipped());
+    driver.answering(
+        new Delivery.Failed(false, "answer invalid"), new Delivery.Skipped("already posted"));
     state.putTask("ABC-1", approved);
     watch.sweep();
     state.putTask("ABC-1", deployed);

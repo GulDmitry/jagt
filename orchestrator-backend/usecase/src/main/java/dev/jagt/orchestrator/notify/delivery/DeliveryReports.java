@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.notify.channel.ChannelPosts;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.port.reach.ReachNeed;
+import dev.jagt.orchestrator.service.OneLine;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -35,12 +36,13 @@ public class DeliveryReports {
         .log();
   }
 
-  void skipped(DeliveryRef ref) {
+  void skipped(DeliveryRef ref, String reason) {
     log.atInfo()
         .setMessage("notification skipped")
         .addKeyValue("channel", ref.channel())
         .addKeyValue("point", ref.point())
         .addKeyValue("task", ref.taskId())
+        .addKeyValue("reason", OneLine.clipped(reason))
         .log();
   }
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.notify.channel.ModelChannels.Resolved;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
@@ -26,7 +27,10 @@ class ModelChannelsPromptTest {
   void refusesPromptWhoseNameStartsWithNulCharacter() {
     when(paths.configFile()).thenReturn(root.resolve("jagt.yml"));
     ChannelDef chat = channelDef().withKind("model").withPrompt("\0chat.md").build();
-    ModelChannels channels = new TestModelChannelsBuilder(chat, paths, mcp).build();
+    ModelChannels channels =
+        new TestModelChannelsBuilder(
+                chat, paths, new ChannelServers(AssistantProperties.empty(), mcp))
+            .build();
 
     Resolved resolved = channels.of("chat");
 

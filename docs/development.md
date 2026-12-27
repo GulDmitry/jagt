@@ -25,8 +25,9 @@ java -jar build/libs/jagt-run.jar instance stop t1     # ends it, removes its fo
 ```
 
 - A copy lives in `~/.jagt/instances/<name>/` (data, `jagt.yml`, `pid`, `port`, `jagt.out`); `--in <folder>` moves it, for both commands.
-- Its `jagt.yml` opens no window, shows no banner, reads no tracker and posts to no code host; write more into that file after
-  `stop` and before `start` only when a test needs it.
+- Its `jagt.yml` opens no window, shows no banner, reads no tracker and posts to no code host.
+  `start` writes that file new and `stop` deletes it with the folder, so an edit between the two is lost.
+  A copy has no supported way to take more config.
 - Two copies run at once. One live process holds a repository at a time: a copy needs its own clone, or the live jagt stops first.
 
 ## Test suites
