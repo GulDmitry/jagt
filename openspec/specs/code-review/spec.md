@@ -162,7 +162,7 @@ SHIP SHALL wait while a request of the task owes a ledger draft on an open threa
 - **AND** nothing is posted, then or once ABC-42 has a request, and those blocks hold nobody
 #### Scenario: C2 The read fails, the reviewer is off or the diff is empty
 - **WHEN** the pre-ship read fails, `roles.code-reviewer.enabled` is `false` or the diff is empty
-- **THEN** SHIP is not held, and the ship goes on
+- **THEN** SHIP is not held, and the ship goes on; a failed read is logged and ledgered for its task and faults no job
 - **AND** the findings of a tree whose read failed, read later, are relayed to the session, never posted on the request
 #### Scenario: C3 An approved log-only plan on a bug ticket
 - **WHEN** bug ABC-42's approved plan is log-only and its diff adds only logging

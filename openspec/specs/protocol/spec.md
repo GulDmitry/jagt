@@ -78,7 +78,7 @@ the next ask: the identical question returns the identical answer. A verdict, pr
 - **WHEN** a paid call answers in prose, not the schema's object **THEN** it is asked once more at once, both calls billed; a failed call is not
 #### Scenario: A word outside the vocabulary
 - **WHEN** a review answers a verdict, or an acceptance row a status, that names none of the declared words
-- **THEN** it is asked once more, told the field, then failed with its cause on the card; an undeclared field is ignored
+- **THEN** it is asked once more, told the field, then failed with its cause on the card; an undeclared field or `failure: none` is ignored
 ### Requirement: Retries are bounded and end in a person
 `protocol/read/RetryPolicy` SHALL allow a paid read three attempts, spaced, under a budget. An exhausted policy answers with
 no facts, never a guess; reaching the human is the caller's (`AutoReviewScheduler`).

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.report.handback;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.BuildOutput;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.plan.BuildToolCrash;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -32,7 +33,8 @@ public class VerifyCommand {
     log.atInfo()
         .setMessage("verification run again")
         .addKeyValue("project", repo.project())
-        .addKeyValue("cause", BuildToolCrash.error(BuildOutput.tail(result)).orElse(""))
+        .addKeyValue(
+            "cause", Causes.named(BuildToolCrash.error(BuildOutput.tail(result)).orElse("")))
         .log();
     return once(repo, project, command);
   }

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.codereview.request;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
+import dev.jagt.orchestrator.service.Causes;
 
 /**
  * One fact the code reviewer learned of a request, appended once and never changed: what the
@@ -42,7 +43,12 @@ public sealed interface LedgerEntry {
   record Posted(String threadId, String noteKey) implements LedgerEntry {}
 
   /** The read of the change keyed {@code diffKey} failed. */
-  record Failed(String diffKey, String cause) implements LedgerEntry {}
+  record Failed(String diffKey, String cause) implements LedgerEntry {
+
+    public Failed {
+      cause = Causes.named(cause);
+    }
+  }
 
   /** The reactions the host showed under a note: likes, dislikes, resolution. */
   record Signalled(String noteKey, String counts) implements LedgerEntry {}

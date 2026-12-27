@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.protocol.NoCause;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
@@ -29,7 +30,7 @@ public final class RoundRead {
 
   private static Schema checkerSchema() {
     return Schema.answer()
-        .field("failure", "string", Need.REQUIRED, null)
+        .field("failure", "string", Need.REQUIRED, "empty when you could read; never the word none")
         .choice("verdict", VERDICTS, Need.REQUIRED, null)
         .records(
             "findings",
@@ -50,6 +51,11 @@ public final class RoundRead {
   /** {@code UNREAD} where the word is none of {@link #VERDICTS}. */
   public static Verdict verdictOf(String word) {
     return Verdict.ofWord(word);
+  }
+
+  /** Blank where the reader wrote that there is no failure, as models write {@code none}. */
+  public static String failureOf(String written) {
+    return NoCause.orBlank(written);
   }
 
   /** A blank word is words; any other names the move. */

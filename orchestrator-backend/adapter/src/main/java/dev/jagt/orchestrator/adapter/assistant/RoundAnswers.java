@@ -57,7 +57,7 @@ final class RoundAnswers {
             premises.add(
                 new Premise(p.path("claim").asString(""), p.path("provenBy").asString(""))));
     return new Judgement(
-        answer.path("failure").asString(""),
+        RoundRead.failureOf(answer.path("failure").asString("")),
         RoundRead.verdictOf(answer.path("verdict").asString("")),
         findings,
         answer.path("question").asString(""),

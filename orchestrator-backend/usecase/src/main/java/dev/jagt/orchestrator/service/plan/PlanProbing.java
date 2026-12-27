@@ -71,7 +71,7 @@ public class PlanProbing {
     log.atInfo()
         .setMessage("probe run again")
         .addKeyValue("cmd", probe.toString())
-        .addKeyValue("cause", BuildToolCrash.error(first.excerpt()).orElse(""))
+        .addKeyValue("cause", Causes.named(BuildToolCrash.error(first.excerpt()).orElse("")))
         .log();
     return attempt(worktree, probe, command, env);
   }
