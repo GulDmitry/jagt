@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.PendingStart;
+import java.io.UncheckedIOException;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,10 +27,16 @@ public class HeldStartResume {
     try {
       Launched launched = launcher.resumeStart(start.key());
       if (!launched.created() && launched.reason() != Launched.Reason.WAITING) {
-        keep(start, launched.message());
+        log.atWarn()
+            .setMessage("held start refused")
+            .addKeyValue("key", start.key())
+            .addKeyValue("cause", launched.message())
+            .addKeyValue("effect", KEPT)
+            .log();
+        return keep(start, launched.message()).orElseGet(JobOutcome::ran);
       }
       return JobOutcome.ran();
-    } catch (IllegalArgumentException | IllegalStateException failed) {
+    } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException failed) {
       String cause = Causes.of(failed);
       log.atWarn()
           .setMessage("held start threw")
@@ -36,18 +44,24 @@ public class HeldStartResume {
           .addKeyValue("cause", cause)
           .addKeyValue("effect", KEPT)
           .log();
-      starts.failed(start, cause);
+      keep(start, cause);
       return JobOutcome.faulted(cause);
     }
   }
 
-  private void keep(PendingStart start, String cause) {
-    log.atWarn()
-        .setMessage("held start refused")
-        .addKeyValue("key", start.key())
-        .addKeyValue("cause", cause)
-        .addKeyValue("effect", KEPT)
-        .log();
-    starts.failed(start, cause);
+  private Optional<JobOutcome> keep(PendingStart start, String cause) {
+    try {
+      starts.failed(start, cause);
+      return Optional.empty();
+    } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException unwritten) {
+      String unwrittenCause = Causes.of(unwritten);
+      log.atWarn()
+          .setMessage("held start not kept")
+          .addKeyValue("key", start.key())
+          .addKeyValue("cause", unwrittenCause)
+          .addKeyValue("effect", "the start stays held and the next start runs")
+          .log();
+      return Optional.of(JobOutcome.faulted(unwrittenCause));
+    }
   }
 }
