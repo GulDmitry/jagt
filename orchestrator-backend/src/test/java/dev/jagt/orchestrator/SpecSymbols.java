@@ -31,7 +31,10 @@ public final class SpecSymbols {
 
   public static List<String> missingFromMain() {
     Map<String, String> main =
-        typesIn(Stream.concat(SourceRoots.mainJavaFiles(), fitnessLibrarySources()));
+        typesIn(
+            Stream.concat(
+                Stream.concat(SourceRoots.mainJavaFiles(), fitnessLibrarySources()),
+                testFixtureSources()));
     Map<String, String> tests = typesIn(SourceRoots.javaFiles());
     return DocFiles.specs().stream()
         .flatMap(spec -> symbolsIn(spec).filter(symbol -> !found(symbol, main, tests)))
@@ -77,6 +80,10 @@ public final class SpecSymbols {
           || Files.exists(Path.of("../board/components/" + type + ".js"));
     }
     return member == null || Pattern.compile("\\b" + member + "\\b").matcher(source).find();
+  }
+
+  private static Stream<Path> testFixtureSources() {
+    return SourceRoots.javaFiles().filter(file -> file.toString().contains("/src/testFixtures/"));
   }
 
   private static Stream<Path> fitnessLibrarySources() {
