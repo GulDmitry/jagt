@@ -42,6 +42,13 @@ final class ServerFixtures {
         starter(Files.readString(shipped.resolve("jagt.server.yml.dist")), where));
   }
 
+  static void writeKeepingSessions(Path shipped, ServerHome.Place where, String password)
+      throws IOException {
+    write(shipped, where, password);
+    Path config = where.root().resolve("jagt.yml");
+    Files.writeString(config, swap(Files.readString(config), "onStop: end", "onStop: keep"));
+  }
+
   private static String starter(String dist, ServerHome.Place where) {
     String text =
         swap(
