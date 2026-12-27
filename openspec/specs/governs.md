@@ -29,6 +29,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | board | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/task/*` |
 | board-app | `board/**` |
 | board-app | `board/i18n/**` |
+| board-app | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/board/files/*` |
 | board-app | `contracts/**` |
 | board-app | `contracts/openapi.yaml` |
 | board-judgement | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/host/*` |
