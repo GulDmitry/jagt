@@ -87,7 +87,7 @@ Every other `app.css` class, once: what it is, its token, when it shows. <!-- ch
 | `.log-scroll`, `.log-lines`, `.log-head`, `.log-filter` | a log: its scroll box, its entries, what precedes the first entry or its empty note; a role log's text filter, matching any field of an entry | `--muted`, the control edge | a log is shown; the filter on a role's log |
 | `.under`, `.options` | the dock moved under the card's question; the answers the session offered, the pick `primary` | `--bg` | NEEDS INPUT |
 | `.report-head`, `.dialog-foot`, `.due` | a dialog's title bar with its close; its foot, the state slot then the submit; `.due` shows the settings foot, which holds its height hidden | `--panel`, `--line` | every dialog; `.due` the settings restart foot |
-| `.field`, `.field-row`, `.checkbox`, `.choice`, `.hint` | a form: a labelled input, inputs side by side, a labelled checkbox, a radio group of four options at most (`ui/choice.js`), a setting's default-or-set note | `--muted`, `--chip-bg`, `--accent` chosen | dialogs, the gear, settings |
+| `.field`, `.field-row`, `.checkbox`, `.choice`, `.hint` | a form: a labelled input, inputs side by side, a labelled checkbox, a radio group of four options at most (`ui/choice.js`), a setting's default, set or required note | `--muted`, `--chip-bg`, `--accent` chosen | dialogs, the gear, settings |
 | `.checks-list` | a new project's check lines, hidden when empty | — | adding a project |
 | `.jobs`, `.job-id`, `.jobs-table` | the Jobs report: its table, a job's id, the body holding it, which hides the plain text | `--line`, `--chip-bg`, `--mono` | the Jobs report |
 | `.muted` | secondary text | `--muted` | anywhere |

@@ -1,5 +1,6 @@
 package dev.jagt.gradle.testsfor;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,9 +62,13 @@ final class TestTasks {
         .filter(Task::byName)
         .flatMap(task ->
             task.crossed().entrySet().stream()
-                .filter(crossed -> path.startsWith(layout.inBackend(crossed.getKey())))
+                .filter(crossed -> path.startsWith(prefixOf(crossed.getKey())))
                 .map(crossed -> new Crossing(task.set(), crossed.getValue())))
         .toList();
+  }
+
+  private String prefixOf(String relativeToBackend) {
+    return Path.of(layout.inBackend(relativeToBackend)).normalize() + "/";
   }
 
   private static Task read(String block) {

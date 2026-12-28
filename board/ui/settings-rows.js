@@ -84,7 +84,7 @@ const choiceLine = (change, { setting, value }, name, hint) =>
     choice(
       setting.key,
       setting.options.map((option) => ({ label: option, value: option })),
-      String(value ?? setting.fallback),
+      String(value ?? ""),
       (picked) => change(setting, picked),
     ),
     hint,
@@ -98,12 +98,15 @@ const fieldLine = (change, { setting, value }, name, hint) => {
 };
 
 /** @param {View} view */
-const hintFor = ({ value }) =>
-  make(
+const hintFor = ({ setting, value }) => {
+  const keys = ["settings.set", "settings.default", "settings.required"];
+  const required = unset(value) && setting.kind === "CHOICE";
+  return make(
     "small",
     "hint",
-    t(["settings.set", "settings.default"][Number(unset(value))]),
+    t(keys[Number(unset(value)) + Number(required)]),
   );
+};
 
 /** @param {Change} change */
 export const row =

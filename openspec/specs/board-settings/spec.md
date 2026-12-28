@@ -40,10 +40,14 @@ The `jagt.yml` settings dialog SHALL keep its size and every field's position wh
 height when empty. A row's hint always takes one line: `default` while `jagt.yml` leaves the key out, `set` once it has a value.
 The row's hint repaints when a save succeeds.
 An unset field shows the default the server sends as its placeholder.
+A choice has no default: where `jagt.yml` leaves it out, no option is checked and its hint reads `required`.
 #### Scenario: A restart-bound setting is saved
 - **WHEN** the human changes a setting that needs a restart
 - **THEN** the dialog's size and every field's position stay the same
 - **AND** the row's hint reads `set`
+#### Scenario: A required choice is unset
+- **WHEN** `jagt.yml` leaves `tracker.mode` out
+- **THEN** no option of its choice is checked and its hint reads `required`
 
 ### Requirement: Dialog buttons keep their padding from the border and the separator
 Every button row of the `jagt.yml` settings dialog and its project form SHALL keep the dialog's padding from its border, in both themes.

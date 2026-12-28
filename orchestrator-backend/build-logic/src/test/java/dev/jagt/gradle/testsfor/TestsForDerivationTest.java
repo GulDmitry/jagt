@@ -171,6 +171,65 @@ class TestsForDerivationTest {
   }
 
   @Test
+  @Tag("scenario:test-selection/a-change-to-a-class-under-flow-or-to-a-board-asset")
+  void listsEveryBoardSuiteWhenOneBoardAssetChanges(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("board/ui/settings-rows.js", "export const row = 1;")
+            .file(
+                "orchestrator-backend/src/boardTest/java/b/AlphaBoardTest.java",
+                "class AlphaBoardTest {}")
+            .file(
+                "orchestrator-backend/src/boardTest/java/b/BetaBoardTest.java",
+                "class BetaBoardTest {}")
+            .file(
+                "orchestrator-backend/build-logic/src/main/groovy/suites.gradle",
+                "tasks.register('boardTest', Test) {\n"
+                    + "    ext.testsForByName = true\n"
+                    + "    ext.testsForCrossing = ['../board/': 'Test']\n"
+                    + "    testClassesDirs = sourceSets.boardTest.output.classesDirs\n"
+                    + "}\n")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("board/ui/settings-rows.js"));
+
+    assertThat(plan.lines())
+        .contains(
+            GRADLE
+                + "900 ./gradlew :boardTest --tests '*AlphaBoardTest' --tests '*BetaBoardTest'");
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-change-to-a-class-under-flow-or-to-a-board-asset")
+  void listsEveryBoardSuiteWhenOneClassUnderTheChartChanges(@TempDir Path repo) throws Exception {
+    String status = "orchestrator-backend/core/src/main/java/c/flow/Status.java";
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(status, "final class Status {}")
+            .file(
+                "orchestrator-backend/build.gradle",
+                "dependencies { implementation project(':core') }")
+            .file(
+                "orchestrator-backend/src/boardTest/java/b/AlphaBoardTest.java",
+                "class AlphaBoardTest {}")
+            .file(
+                "orchestrator-backend/build-logic/src/main/groovy/suites.gradle",
+                "tasks.register('boardTest', Test) {\n"
+                    + "    ext.testsForByName = true\n"
+                    + "    ext.testsForCrossing = ['core/src/main/java/c/flow/': 'Test']\n"
+                    + "    testClassesDirs = sourceSets.boardTest.output.classesDirs\n"
+                    + "}\n")
+            .settings()
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(status));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :boardTest --tests '*AlphaBoardTest'");
+  }
+
+  @Test
   @Tag("scenario:test-selection/a-source-set-or-a-module-appears")
   void compilesAndTestsTheModuleWhenItsLockfileChanges(@TempDir Path repo) throws Exception {
     TestsFor testsFor =

@@ -40,12 +40,10 @@ final class TestsNaming {
   }
 
   List<String> crossing(String path, TestTasks.Crossing crossing) {
-    return layout
-        .locate(path)
-        .map(at -> repo.filesIn(directories(at.module(), unit -> javaOf(unit, crossing.set()))))
-        .map(files ->
-            files.stream().filter(file -> file.endsWith(crossing.suffix() + ".java")).toList())
-        .orElse(List.of());
+    String module = layout.locate(path).map(Layout.Located::module).orElse(Layout.ROOT);
+    return repo.filesIn(directories(module, unit -> javaOf(unit, crossing.set()))).stream()
+        .filter(file -> file.endsWith(crossing.suffix() + ".java"))
+        .toList();
   }
 
   private Stream<String> javaOf(String unit, String set) {

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.StateService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -296,6 +297,30 @@ class BoardSettingsTest extends BoardPageContext {
           .isChecked();
       assertThat(getPage().locator("#settings-body [data-key='roles.master.mode'] .hint"))
           .hasText("set");
+    }
+
+    @Test
+    @Tag("scenario:board-settings/a-required-choice-is-unset")
+    void requiredChoiceIsUnsetShowsNoOptionCheckedAndReadsRequired() {
+      openLiveBoard();
+      getPage()
+          .route(
+              "**/api/settings",
+              route ->
+                  route.fulfill(
+                      new Route.FulfillOptions()
+                          .setContentType("application/json")
+                          .setBody(
+                              "[{\"setting\":{\"key\":\"tracker.mode\",\"section\":\"tracker\","
+                                  + "\"kind\":\"CHOICE\",\"options\":[\"off\",\"take\"],"
+                                  + "\"fallback\":null,\"restart\":false},\"value\":null}]")));
+      getPage().locator("#gear").click();
+      getPage().locator("#gear-settings").click();
+
+      assertThat(getPage().locator("#settings-body [data-key='tracker.mode'] input:checked"))
+          .hasCount(0);
+      assertThat(getPage().locator("#settings-body [data-key='tracker.mode'] .hint"))
+          .hasText("required");
     }
 
     @Test

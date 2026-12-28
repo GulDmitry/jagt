@@ -117,6 +117,8 @@ tasks.register('playwrightChromium', JavaExec) {
 tasks.register('boardTest', Test) {
     description = 'Drives the web board in a headless Chromium.'
     group = 'verification'
+    ext.testsForByName = true
+    ext.testsForCrossing = ['core/src/main/java/dev/jagt/orchestrator/flow/': 'Test', '../board/': 'Test']  // the board draws every status the chart decides, and its assets name no test class
     testClassesDirs = sourceSets.boardTest.output.classesDirs
     classpath = sourceSets.boardTest.runtimeClasspath
     useJUnitPlatform()

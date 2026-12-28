@@ -43,6 +43,7 @@
   "settings.add": "Add a project",
   "settings.edit": "Edit",
   "settings.default": "default",
+  "settings.required": "required",
   "settings.set": "set",
   "settings.none": "none",
   "settings.unread": "The settings cannot be read: {cause}",
