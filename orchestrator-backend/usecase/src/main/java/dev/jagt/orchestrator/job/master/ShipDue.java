@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,7 +39,10 @@ class ShipDue {
       return Optional.of(ShipResult.FINDINGS_AWAITING);
     }
     if (content.shippedAsItStands(task) || !hasContent(task)) {
-      return Optional.of(ShipResult.HOLDS_EVERYTHING);
+      return Optional.of(
+          task.placement().recorded() instanceof RecordedRequest.Recorded
+              ? ShipResult.HOLDS_EVERYTHING
+              : ShipResult.NOTHING_NEW);
     }
     return stops.mayShip(taskId) ? Optional.empty() : Optional.of(ShipResult.LOOP_STOPPED);
   }

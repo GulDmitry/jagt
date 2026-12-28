@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.conflict;
+package dev.jagt.orchestrator.job.merged;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
@@ -13,13 +13,14 @@ import org.springframework.stereotype.Service;
 
 /**
  * Reads again every request git found merged and the host did not, so a reset base or a reverted
- * merge ends it.
+ * merge ends it, and records the request a handed-back branch has where none is recorded.
  */
 @Service
 @RequiredArgsConstructor
 public class MergedReadJob implements TaskJob {
 
   private final MergedRequests merged;
+  private final UnrecordedRequests unrecorded;
 
   @Override
   public String id() {
@@ -29,7 +30,7 @@ public class MergedReadJob implements TaskJob {
   @Override
   public String describe() {
     return "read again the requests git found merged, and let ship and auto-review resume where the"
-        + " merge is gone";
+        + " merge is gone; record the request a pushed branch has where none is recorded";
   }
 
   @Override
@@ -54,6 +55,7 @@ public class MergedReadJob implements TaskJob {
     if (foundByGit(task)) {
       merged.refresh(taskId);
     }
+    unrecorded.record(taskId, task);
     return JobOutcome.ran();
   }
 

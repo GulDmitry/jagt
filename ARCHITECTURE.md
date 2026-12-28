@@ -66,10 +66,9 @@ A model never decides legality; the machine never judges; no role asks what the 
 
 ## The rings
 
-Arrows point **inward only**: `adapter/` — the only place an OS is named, and where every vendor lives —
-implements the ports, and the use cases (`capability/` `command/` `job/` `notify/` `service/` `surface/`) use the
-centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the interfaces they declare. `port/` is
-*inside* that centre: the rules write those interfaces for their own needs, and `flow/` depends on them.
+Arrows point **inward only**: `adapter/` — the only place an OS is named, and where every vendor lives — implements the ports, and the use cases
+(`capability/` `command/` `job/` `notify/` `service/` `surface/`) use the centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the
+interfaces they declare. `port/` is *inside* that centre: the rules write those interfaces for their own needs, and `flow/` depends on them.
 
 `RingsFitness` asserts exactly this, on the bytecode through ArchUnit, on the text where bytecode is blind:
 
@@ -264,6 +263,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/deploy` | usecase | deploy checks, pipelines and infra retries |
 | `job/host` | usecase | jobs about the install: keep-awake, the running-jar watch and the newer-release check |
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
+| `job/merged` | usecase | the merged-request read, and the request a session opened that jagt never recorded |
 | `job/codereview` | usecase | the code reviewer: jobs, its model role, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions, what the session answered |
 | `job/codereview/request` | usecase | one request's read: ledger, subject, note poster, ship readiness |

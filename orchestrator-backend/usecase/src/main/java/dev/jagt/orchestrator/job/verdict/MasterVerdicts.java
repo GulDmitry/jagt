@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.observe.Writing;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
@@ -120,8 +121,8 @@ public class MasterVerdicts {
             .addKeyValue("cause", result.cause())
             .log());
     Acted held = Acted.unmoved().and(settled).and(noted.orElseGet(Writing.Written::new));
-    String request = task.placement().mrUrl();
-    if (result != ShipResult.HOLDS_EVERYTHING || request == null) {
+    if (result != ShipResult.HOLDS_EVERYTHING
+        || !(task.placement().recorded() instanceof RecordedRequest.Recorded request)) {
       return held;
     }
     claims.waitingOnItsRequest(taskId, request);

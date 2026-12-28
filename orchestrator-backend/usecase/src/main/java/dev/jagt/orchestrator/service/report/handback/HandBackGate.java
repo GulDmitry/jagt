@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.PartSessions;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.JagtDeliveries;
+import dev.jagt.orchestrator.service.delivery.ReportRequests;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
@@ -24,7 +24,7 @@ public class HandBackGate {
   private final HandBackDue due;
   private final ProtectedHandBack protectedPaths;
   private final PartSessions parts;
-  private final JagtDeliveries deliveries;
+  private final ReportRequests requests;
 
   /** The answer to a part's hand-back while other parts still run; empty once the task moves on. */
   public Optional<String> partEnded(AgentStatusMessage said, String taskId) {
@@ -59,9 +59,12 @@ public class HandBackGate {
     return handedBack;
   }
 
-  /** The report with the requests jagt opened itself, where a project ships by jagt. */
+  /**
+   * The report with the requests jagt opened itself, where a project ships by jagt, and those the
+   * host holds from the task's branch, where the session ships and named none.
+   */
   public AgentStatusMessage shipped(AgentStatusMessage said, String taskId) {
-    return deliveries.delivered(said, taskId);
+    return requests.carried(said, taskId);
   }
 
   public void landed(String taskId, TaskState task) {

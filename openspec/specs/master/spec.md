@@ -46,9 +46,9 @@ task once (`MasterDeployJob`). It SHALL deploy nothing while checks nobody ran s
 - **THEN** it deploys, never reverts, unless `mine: [deploy]`; unset is `mine: [scope, plan, replan, deploy, revert]`, `[]` hands it the press
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev, or ends with the outcome NOTHING
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
-- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
+- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted, a request recorded
 - **THEN** it waits on the request's checks (`CI_POLLING`), the next read lands `REVIEWED`, the Master deploys; unpushed or uncommitted work is due
-- **WHEN** its pre-ship read is pending, or the replies drafted are held for you
+- **WHEN** its pre-ship read is pending, the replies drafted are held for you, or nothing is new and no request is recorded
 - **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; a standing cause logs once
 - **WHEN** the Master presses `ship` on ABC-42 at `VERIFYING` **THEN** `FlowRules` declines it until the run passed; your own `ship` goes through
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green

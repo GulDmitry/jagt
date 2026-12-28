@@ -82,6 +82,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | git | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/conflict/*` |
+| git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/merged/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/gate/git/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
