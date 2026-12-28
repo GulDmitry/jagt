@@ -67,7 +67,7 @@ final class MasterModeFlowTest extends FlowWorldModel {
         .judges(
             judgement()
                 .withFindings(
-                    List.of(new Finding("", "keep v2 beside v3", "decided", "advice", "", "")))
+                    List.of(new Finding("", "keep v2 beside v3", "decided", "unguarded", "", "")))
                 .build());
     world.opensTheTask();
 
