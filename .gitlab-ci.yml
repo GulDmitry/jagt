@@ -56,6 +56,7 @@ audit:
         paths:
           - "**/gradle.lockfile"
           - "**/buildscript-gradle.lockfile"
+          - "**/settings-gradle.lockfile"
           - orchestrator-backend/gradle/libs.versions.toml
           - orchestrator-backend/gradle/verification-metadata.xml
           - board/package-lock.json

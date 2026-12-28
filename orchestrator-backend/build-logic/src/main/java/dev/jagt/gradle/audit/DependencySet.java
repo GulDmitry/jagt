@@ -10,7 +10,7 @@ public final class DependencySet {
 
   private static final Pattern FILES =
       Pattern.compile(
-          "(^|/)(buildscript-)?gradle\\.lockfile$"
+          "(^|/)((buildscript|settings)-)?gradle\\.lockfile$"
               + "|(^|/)gradle/libs\\.versions\\.toml$"
               + "|(^|/)gradle/verification-metadata\\.xml$"
               + "|(^|/)package-lock\\.json$");
