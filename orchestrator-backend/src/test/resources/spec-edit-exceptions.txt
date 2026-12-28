@@ -1,26 +1,11 @@
-01168a1a82b33c3a23cf9e191012a279428159f4 edited a spec body directly before the rule test existed
-15a1bfbac258acd7afc40d1996d1308896a5f7ff edited a spec body directly before the rule test existed
-27e408d4d3164c3292e684230f71490cffab7864 edited a spec body directly before the rule test existed
-35fcfea2a15a57cec0feff9e2df28b4562a82b2a edited a spec body directly before the rule test existed
-3dc73577c47e1802b08dec71fa5046fa61310616 edited a spec body directly before the rule test existed
-483f07aa9920fbb8066cd817fccd5ca67582d4f1 edited a spec body directly before the rule test existed
-4d31899d863c1d5defe7355649f81ce22c78e0f3 edited a spec body directly before the rule test existed
-53391b2230602b8b3d597df51be4861eefa157d3 edited a spec body directly before the rule test existed
-55c381f7deceeb555c21edcb1045b087160f5b8b edited a spec body directly before the rule test existed
-5d07bb3aa400e8f5289b9ab3549df14f93101a6f edited a spec body directly before the rule test existed
-76d6ffed9417dcef6abfc146cbf42058025aaaee compressed a page by blank lines alone; its delta is archived as 2026-12-23-jagt-847-page
-7d5fd3e4d5399deb3ee2d90b6d566af103f972da edited a spec body directly before the rule test existed
-7d75acd0451c22f3b3d3a45584375c632fb3be76 edited a spec body directly before the rule test existed
-9b2808af8530f19f07b2630e5feeb2ba7cfef098 edited a spec body directly before the rule test existed
-9dc0a22e28a1e2ff375649cd222dee5002d5580e edited a spec body directly before the rule test existed
-9f4690aea21f9a5b0b42853096a197fecb7260bf edited a spec body directly before the rule test existed
-c70bc74dabeed0e45190bff9a3f622a40e26b64b edited a spec body directly before the rule test existed
-ca7c12b286c806e23d904a3926108db3d262eb3a edited a spec body directly before the rule test existed
-d0b8ea5fbd6b0cd25910b8c12326453a28d789fc edited a spec body directly before the rule test existed
-d4da4d02a4be37b550cfae38135df876cfad172f edited a spec body without its archived change, which the next commit archives (pushed history stays)
-e837d7466bae11adc424a22968325eebecdd1f8b edited a spec body directly before the rule test existed
-ee1754842f1d738dfacbee2c5abfd9a1ff17e993 edited a spec body directly before the rule test existed
-fabd0e4b156be9361c16e306171d50416f7d86df edited a spec body directly before the rule test existed
-fdfe7741a11a9d7e06d356483a0f4e131d9816df edited a spec body directly before the rule test existed
-033482cdb974bd983a6ed747ca4ed62b24fda806 edited a spec body directly (a 500-character limit fix) with no archived change; pushed history stays
-94920803d79eb9492dc486932f3f85af6605420a moved a requirement between two specs directly (a page-lines limit fix) with no archived change; pushed history stays
+0082082c372e474afc4157f6478318e963e74e4e edited a spec body directly before the rule test existed
+2156f336833b8e1657959fadb1f0143691962204 edited a spec body directly before the rule test existed
+25e06687723cea5c6cf5b780daa50d0f35cc48c6 edited a spec body directly (a 500-character limit fix) with no archived change; pushed history stays
+3c58fc963f50cea64a85e2f8c4a1c2d8018d981a edited a spec body directly before the rule test existed
+42a140fb0c1b8ed4d3653042186cd1e160b189e4 edited a spec body directly before the rule test existed
+6ccd2ea92a666aa388a734c7c87b6dd777b1797d edited a spec body directly before the rule test existed
+6ec5bc2fbf9a221bc28bd5db862abd13e6656750 edited a spec body directly before the rule test existed
+7b25f96a883b9d8fef4cd8d22ef6832a17898aa5 moved a requirement between two specs directly (a page-lines limit fix) with no archived change; pushed history stays
+affb4d2dfd46593728fa94ea03c84fc52371b3d1 edited a spec body directly before the rule test existed
+c620d4f5724648fedd27a8487ed2caa2eaab6d38 edited a spec body directly before the rule test existed
+cb9a907209560da3a5f248f764347b8ccb1b64a2 edited a spec body without its archived change, which the next commit archives (pushed history stays)

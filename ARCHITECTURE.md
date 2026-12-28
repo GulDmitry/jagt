@@ -1,5 +1,4 @@
 # Architecture
-
 The map: **what kinds of thing jagt has, and where a new one goes.** Rules: [`AGENTS.md`](AGENTS.md); behaviour: [`openspec/specs/`](openspec/specs/).
 
 Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives, **not** the root: `flow/` is
@@ -498,6 +497,6 @@ Nine Gradle modules under `orchestrator-backend/`, the compiler holding the depe
 - Seven suites stay out of `check`: `e2eTest` (git + tmux, real worktrees), `standTest` (docker, kind), `boardTest` (a real browser),
   `linuxDriverTest` (Linux binaries, container), `promptEval`, `roleEval` and `docsEval` (the assistant's CLI, tokens).
 - `spotlessCheck` (google-java-format, every source set) is in `check`; `build-logic/` and `fitness/` are included builds, one plugin per concern.
-- **A bean has one constructor**, the one a test calls too: what varies — a clock, a pool, a policy, a host fact — is
-  a collaborator that `RuntimeWiring` or `adapter/host/SystemHost` supplies (`constructors-called-from-main`).
-- `config/` keeps what the human wrote and the edge resolves a binary where it spawns it, so no use case names `adapter/host/Executables`.
+- **A bean has one constructor**, the one a test calls too: what varies (a clock, a pool, a policy, a host fact) is a collaborator
+  `RuntimeWiring` or `adapter/host/SystemHost` supplies (`constructors-called-from-main`).
+  `config/` keeps what the human wrote; the edge resolves a binary, so no use case names `adapter/host/Executables`.

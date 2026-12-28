@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
@@ -45,14 +46,15 @@ class BoardOverflowTest extends BoardPageContext {
             alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT)
                 .work(wb ->
                     wb.deployment(
-                        new Deployment(
-                            1,
-                            List.of(
-                                Deployment.Target.of("alpha", "dev")
-                                    .withMerge("abc1234")
-                                    .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
-                            0,
-                            null)))
+                            new Deployment(
+                                1,
+                                List.of(
+                                    Deployment.Target.of("alpha", "dev")
+                                        .withMerge("abc1234")
+                                        .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
+                                0,
+                                null))
+                        .master(Master.defaults().withLeft("revert the conflict")))
                 .build());
 
     openLiveBoard();

@@ -82,12 +82,16 @@ class BoardStopKindsTest extends BoardPageContext {
   }
 
   @Test
-  void failedRunAndPlanWaitingForYouWearDifferentMarksEachWithItsLegendRow() {
+  void brokenStopAndPlanWaitingForYouWearDifferentMarksEachWithItsLegendRow() {
     getState()
         .putTask(
             "ABC-42",
-            alphaTask("ABC-42", TaskStatus.CI_FAILED)
+            alphaTask("ABC-42", TaskStatus.CI_POLLING)
                 .repos(List.of(alphaRepo("ABC-42").withMrUrl("https://host.example/mr/7")))
+                .work(wb ->
+                    wb.stop(
+                        new TaskStop(
+                            TaskStop.Trigger.CHECKS, 1_700_000_000_000L, "no pipeline read")))
                 .build());
     getState()
         .putTask(

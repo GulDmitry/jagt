@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.ticket.Keeps;
 import java.util.Objects;
 import org.junit.jupiter.api.Nested;
@@ -31,7 +32,12 @@ class BoardWorkspaceTest extends BoardPageContext {
     @Test
     void taskWaitingOnTheHumanKeepsItsPlaceInItsProjectGroup() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-2",
+              alphaTask("ABC-2", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       openLiveBoard();
       assertThat(getPage().locator("#tasks .group.project .alias"))
           .hasText(new String[] {"a1", "a2"});
@@ -58,7 +64,12 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     void theTabsTitleCountsTheTasksWaitingOnTheHuman() {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openBoard();
 
@@ -101,11 +112,12 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     @Tag("scenario:board-workspace/a-shelved-task-gets-news")
-    void shelfHeaderWearsTheMarkOfShelvedTaskWhoseChecksFailed() {
+    void shelfHeaderWearsTheMarkOfShelvedTaskWaitingOnTheHuman() {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_FAILED)
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
                   .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
                   .build());
       openLiveBoard();
@@ -159,9 +171,19 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     void theNextKeyOpensTheNextTaskWaitingOnTheHuman() {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-      getState().putTask("ABC-3", alphaTask("ABC-3", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-3",
+              alphaTask("ABC-3", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       openBoard();
       assertThat(getPage().locator("#pane article .alias")).hasText("a1");
 

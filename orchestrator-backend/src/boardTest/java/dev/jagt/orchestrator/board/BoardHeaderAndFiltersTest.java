@@ -609,7 +609,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void theTabIconKeepsTheLatestColourWhenAnEarlierIconReadFinishesLast(Page page) {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       List<Route> iconReads = new java.util.ArrayList<>();
       page.route(
           "**/favicon.svg",
@@ -638,7 +643,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void theTabIconTakesTheNextColourFromTheIconItAlreadyRead(Page page) {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
           .hasAttribute("href", Pattern.compile("^data:image/svg"));
