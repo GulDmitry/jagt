@@ -97,7 +97,7 @@ const head = [
     approved: false,
     ask: "NEEDS YOU",
     attention: "REQUIRED",
-    detail: "PROBLEM: 2 tests fail in ThemeToggleTest",
+    detail: "PROBLEM: 2 tests fail",
     detailKind: "PROBLEM",
     hint: "checks failed",
     id: "ABC-70",

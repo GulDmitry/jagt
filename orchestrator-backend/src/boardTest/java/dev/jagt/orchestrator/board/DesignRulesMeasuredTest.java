@@ -127,6 +127,8 @@ class DesignRulesMeasuredTest extends BoardPageContext {
         "space-card-padding-10|article|''|paddingTop|10px",
         "space-card-padding-side-10|article|''|paddingLeft|10px",
         "space-meta-gap-8|.meta|''|columnGap|8px",
+        "space-tool-overflow-0|article [data-group=tool] > .overflow|''|paddingTop|0px",
+        "space-tool-overflow-summary-2|[data-group=tool] .overflow > summary|''|paddingTop|2px",
         "card-edge-3px-you|article.you|''|borderLeftWidth|3px",
         "card-edge-3px-agent|article.agent|''|borderLeftWidth|3px",
         "card-edge-3px-ci|article.ci|''|borderLeftWidth|3px",

@@ -340,7 +340,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .ticket(tb -> tb.title("Refund webhook retries with backoff"))
+                  .ticket(tb -> tb.title("Refund webhook retries"))
                   .work(wb -> wb.stop(stop).master(Master.defaults().withAskedStop(stop.key())))
                   .build());
       openBoard();
