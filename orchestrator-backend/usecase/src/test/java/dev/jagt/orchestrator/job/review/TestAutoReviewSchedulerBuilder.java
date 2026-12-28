@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.job.TestPollingTaskBuilder.pollingTask;
 import static dev.jagt.orchestrator.service.journal.TestStopLogBuilder.stopLog;
 import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 
+import dev.jagt.orchestrator.config.review.AutoReviewConfig;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -37,8 +38,7 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
   }
 
   public ConfigFile enabledConfig() {
-    return ConfigFile.defaults()
-        .withAutoReview(ConfigFile.AutoReviewConfig.defaults().withEnabled(true));
+    return ConfigFile.defaults().withAutoReview(AutoReviewConfig.defaults().withEnabled(true));
   }
 
   public SweepResult pendingSweep() {

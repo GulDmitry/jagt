@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -51,8 +52,7 @@ class MasterReviewJobWritingTest {
     reviews.write("ABC-1", back, bareMasterReview().withRound(5).build(), "");
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("act", null, null, null, null)));
   }
 
   @Test

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -28,7 +29,7 @@ class RoleYieldsTest {
 
   @Test
   void doesNotYieldWhereTheRoleIsOff() {
-    ConfigFile.RoleConfig off = ConfigFile.RoleConfig.defaults().withEnabled(false);
+    RoleConfig off = RoleConfig.defaults().withEnabled(false);
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withCodeHost("github").withRoles(Map.of("poster", off)));
 

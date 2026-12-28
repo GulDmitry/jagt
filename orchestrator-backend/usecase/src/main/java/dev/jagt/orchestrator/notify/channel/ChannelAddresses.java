@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.notify.channel;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import java.util.List;
 
 /** The one place a channel as written in {@code jagt.yml} becomes the address a driver gets. */

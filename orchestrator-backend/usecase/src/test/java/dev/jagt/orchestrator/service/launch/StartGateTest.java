@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.SessionsConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -41,7 +42,7 @@ class StartGateTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withSessions(
-                    new ConfigFile.Sessions(null, null, null, null, null, null, sessionMegabytes)));
+                    new SessionsConfig(null, null, null, null, null, null, sessionMegabytes)));
     FakeHost host =
         FakeHost.machine().withMemory(limitMegabytes * MEGABYTE, usedMegabytes * MEGABYTE);
 
@@ -54,7 +55,7 @@ class StartGateTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
+                .withSessions(new SessionsConfig(null, null, null, null, null, null, 2048)));
 
     assertThat(new StartGate(_ -> null, config, FakeHost.machine(), clock).shortage()).isEmpty();
   }
@@ -72,7 +73,7 @@ class StartGateTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2500)));
+                .withSessions(new SessionsConfig(null, null, null, null, null, null, 2500)));
     FakeHost host = FakeHost.machine().withMemory(2000 * MEGABYTE, 0);
 
     Optional<String> blocked =
@@ -86,7 +87,7 @@ class StartGateTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2500)));
+                .withSessions(new SessionsConfig(null, null, null, null, null, null, 2500)));
     FakeHost host = FakeHost.machine().withMemory(2000 * MEGABYTE, 0);
 
     Optional<String> blocked =
@@ -103,7 +104,7 @@ class StartGateTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
+                .withSessions(new SessionsConfig(null, null, null, null, null, null, 2048)));
     FakeHost host = FakeHost.machine().withMemory(limitMegabytes * MEGABYTE, 0);
     StartGate gate = new StartGate(_ -> null, config, host, clock);
     gate.blocked(Optional.of(task));
@@ -118,7 +119,7 @@ class StartGateTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withSessions(new ConfigFile.Sessions(null, null, null, null, null, null, 2048)));
+                .withSessions(new SessionsConfig(null, null, null, null, null, null, 2048)));
     FakeHost host = FakeHost.machine().withMemory(3000 * MEGABYTE, 0);
     StartGate refusing = new StartGate(_ -> "credential check fails", config, host, clock);
     refusing.blocked(Optional.of(task));

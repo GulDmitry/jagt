@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Objects;
@@ -24,7 +24,7 @@ public class MasterQuestionReplies {
   private final MasterAsker asker;
   private final MasterAnswers answers;
 
-  public JobOutcome reply(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public JobOutcome reply(String taskId, TaskState task, ArbiterConfig config) {
     return switch (reaction.of(task, config, answers.answersOverThisTree(task))) {
       case Reaction.LeaveToHuman left -> {
         log.atInfo()

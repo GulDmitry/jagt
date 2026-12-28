@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.worktree.briefing;
 
-import dev.jagt.orchestrator.service.AutoplanConfig;
-import dev.jagt.orchestrator.service.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.service.OriginContext;
-import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;

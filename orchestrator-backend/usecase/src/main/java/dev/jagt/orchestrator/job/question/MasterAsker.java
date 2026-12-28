@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.verdict.Acted;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
@@ -90,7 +90,7 @@ class MasterAsker {
   }
 
   /** Ends {@code task}'s stop on a step no one held where {@code config}'s mine now keeps it. */
-  void owned(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  void owned(String taskId, TaskState task, ArbiterConfig config) {
     TaskStop stop = task.work().stop();
     if (stop != null
         && stop.trigger() == TaskStop.Trigger.UNOWNED
@@ -122,7 +122,7 @@ class MasterAsker {
       String taskId,
       TaskState task,
       String question,
-      ConfigFile.ArbiterConfig config,
+      ArbiterConfig config,
       boolean stuck,
       Optional<String> read) {}
 }

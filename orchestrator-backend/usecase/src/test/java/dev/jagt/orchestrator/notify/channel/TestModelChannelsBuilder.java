@@ -2,10 +2,10 @@ package dev.jagt.orchestrator.notify.channel;
 
 import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedConfigService;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import java.util.Map;
 
 public record TestModelChannelsBuilder(

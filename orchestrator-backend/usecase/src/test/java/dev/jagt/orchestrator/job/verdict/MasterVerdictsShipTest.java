@@ -11,8 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -33,8 +33,8 @@ class MasterVerdictsShipTest {
 
   private MasterShip ship;
   private AgentStatusReports statusReports;
-  private ConfigFile.ArbiterConfig acting;
-  private ConfigFile.ArbiterConfig judging;
+  private ArbiterConfig acting;
+  private ArbiterConfig judging;
   private MasterVerdict ready;
   private TaskState reviewPending;
   private StateService state;
@@ -75,7 +75,7 @@ class MasterVerdictsShipTest {
   @Test
   void shipsNothingWhereTheHumanKeptThatStep() throws Exception {
     state.putTask("ABC-1", reviewPending);
-    var kept = new ConfigFile.ArbiterConfig("act", null, null, List.of("ship"), null);
+    var kept = new ArbiterConfig("act", null, null, List.of("ship"), null);
 
     boolean moved = verdicts.act("ABC-1", reviewPending, ready, kept).didMove();
 

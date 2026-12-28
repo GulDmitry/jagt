@@ -7,11 +7,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.DeployConfig;
+import dev.jagt.orchestrator.config.review.ReviewingConfig;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskProject;
@@ -111,7 +112,7 @@ class RoundOutcomeTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withReviewing(
-                      new ConfigFile.Reviewing(
+                      new ReviewingConfig(
                           null, null, null, new DeployConfig(null, requireApproval))));
 
       var result =

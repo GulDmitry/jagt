@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
-import dev.jagt.orchestrator.service.ConfigFile.AgentConfig.Cadence;
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AgentConfig.Cadence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

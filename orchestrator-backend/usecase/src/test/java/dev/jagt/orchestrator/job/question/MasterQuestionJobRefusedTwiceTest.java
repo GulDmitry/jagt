@@ -11,10 +11,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.verdict.Acted;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
@@ -39,7 +39,7 @@ class MasterQuestionJobRefusedTwiceTest {
     PanelAnswer panel = mock(PanelAnswer.class);
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
-    ConfigFile.ArbiterConfig arbiter = masterQuestionJob().config().arbiter();
+    ArbiterConfig arbiter = masterQuestionJob().config().arbiter();
     PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
     when(panel.answer("ABC-1", asking, "keep v2?", arbiter, false)).thenReturn(deploy);
     when(panel.answerAgain(

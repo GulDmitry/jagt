@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -39,8 +40,8 @@ class AgentStatusReportsAnswersTest {
 
   private final TaskState inProgress = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
-  private final ConfigFile.ArbiterConfig actMaster =
-      new ConfigFile.ArbiterConfig(
+  private final ArbiterConfig actMaster =
+      new ArbiterConfig(
           "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
 
   @TempDir private Path root;

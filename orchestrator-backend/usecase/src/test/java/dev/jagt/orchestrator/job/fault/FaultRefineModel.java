@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.job.refine.RefineCursors;
 import dev.jagt.orchestrator.job.refine.RefineJob;
 import dev.jagt.orchestrator.job.refine.RefineProposals;
@@ -21,7 +22,6 @@ import dev.jagt.orchestrator.job.refine.source.StopsSource;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.RoleConfig;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;

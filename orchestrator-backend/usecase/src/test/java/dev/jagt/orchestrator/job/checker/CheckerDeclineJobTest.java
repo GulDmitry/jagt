@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
@@ -93,8 +93,7 @@ class CheckerDeclineJobTest {
         .thenReturn(
             checkerCheckJob()
                 .config()
-                .withArbiter(
-                    new ConfigFile.ArbiterConfig("act", null, null, List.of("answer"), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of("answer"), null)));
     records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.DISPUTED, "");
 
     job.run("ABC-42", declinedDeploy().withReportedAt(new FakeClock().millis() + 1000).build());

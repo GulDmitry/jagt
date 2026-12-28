@@ -1,13 +1,13 @@
 package dev.jagt.orchestrator.notify.template;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.role.Points;
 import dev.jagt.orchestrator.port.channel.ChannelKind;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.task.stop.StopReason;
 import java.util.ArrayList;

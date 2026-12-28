@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.notify.channel;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.channel.ChannelDriver.Fault;
 import dev.jagt.orchestrator.port.channel.ModelSettings;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.text.Blank;

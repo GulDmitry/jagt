@@ -13,8 +13,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -35,7 +35,7 @@ class MasterVerdictsTest {
   private SessionRelay sessions;
   private MasterShip ship;
   private MasterDecisions decisions;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private MasterVerdict guardInverted;
   private TaskState reviewPending;
   private StateService state;

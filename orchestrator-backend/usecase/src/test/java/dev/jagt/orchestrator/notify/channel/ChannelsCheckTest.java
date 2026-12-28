@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.role.Points;
 import dev.jagt.orchestrator.notify.template.RouteProblems;
@@ -16,8 +18,6 @@ import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;

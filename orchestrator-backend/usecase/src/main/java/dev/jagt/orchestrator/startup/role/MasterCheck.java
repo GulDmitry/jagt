@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.startup.role;
 
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -38,7 +39,7 @@ public class MasterCheck implements StartupCheck {
   @Override
   public List<Problem> problems() {
     ConfigFile config = configService.load();
-    ConfigFile.ArbiterConfig master = config.arbiter();
+    ArbiterConfig master = config.arbiter();
     List<Problem> problems = new ArrayList<>();
     boolean written = master.mode() != null && !master.mode().isBlank();
     refuseUnset(config, problems);
@@ -92,7 +93,7 @@ public class MasterCheck implements StartupCheck {
    * is none, as YAML reads an unquoted {@code off}.
    */
   private static void refuseUnset(ConfigFile config, List<Problem> problems) {
-    ConfigFile.ArbiterConfig master = config.arbiter();
+    ArbiterConfig master = config.arbiter();
     if (blank(config.tracker().mode())) {
       problems.add(
           new Problem(
@@ -124,8 +125,7 @@ public class MasterCheck implements StartupCheck {
     return mode == null || mode.isBlank();
   }
 
-  private void refuseUnnamedWaits(
-      ConfigFile config, ConfigFile.ArbiterConfig master, List<Problem> problems) {
+  private void refuseUnnamedWaits(ConfigFile config, ArbiterConfig master, List<Problem> problems) {
     if (config.deploy().requireApprovalOrDefault() && master.may(MasterRight.APPROVE)) {
       problems.add(
           new Problem(
@@ -150,7 +150,7 @@ public class MasterCheck implements StartupCheck {
    * than half-run.
    */
   private static void refuseHalfAutomatedLoop(
-      ConfigFile config, ConfigFile.ArbiterConfig master, List<Problem> problems) {
+      ConfigFile config, ArbiterConfig master, List<Problem> problems) {
     if (master.may(MasterRight.REPLY) && !config.codeReview().postReviewRepliesOrDefault()) {
       problems.add(
           new Problem(

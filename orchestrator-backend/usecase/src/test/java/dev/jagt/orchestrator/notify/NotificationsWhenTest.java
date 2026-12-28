@@ -7,13 +7,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.notify.channel.ChannelPosts;
 import dev.jagt.orchestrator.notify.channel.DroppedChannels;
 import dev.jagt.orchestrator.notify.route.Messages;
 import dev.jagt.orchestrator.notify.route.Routes;
 import dev.jagt.orchestrator.port.TaskStore;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import java.util.List;

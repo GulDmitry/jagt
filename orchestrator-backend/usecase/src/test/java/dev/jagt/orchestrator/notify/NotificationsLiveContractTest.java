@@ -5,6 +5,8 @@ import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedC
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.notify.channel.ChannelPosts;
 import dev.jagt.orchestrator.notify.channel.DroppedChannels;
 import dev.jagt.orchestrator.notify.route.Messages;
@@ -15,8 +17,6 @@ import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;

@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -38,8 +39,7 @@ class CheckerWorkspaceTest {
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null))));
+            ConfigFile.defaults().withRoles(Map.of("acceptance", new RoleConfig(true, null))));
     workspace =
         new CheckerWorkspace(
             role,

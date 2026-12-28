@@ -4,6 +4,8 @@ import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedC
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.StopDef;
 import dev.jagt.orchestrator.notify.route.Routes.Routed;
 import dev.jagt.orchestrator.notify.template.Placeholders;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
@@ -11,8 +13,6 @@ import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.StopDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.log.BoardUrl;

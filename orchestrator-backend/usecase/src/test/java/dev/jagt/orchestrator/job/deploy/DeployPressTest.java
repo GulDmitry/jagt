@@ -8,12 +8,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.DeployConfig;
+import dev.jagt.orchestrator.config.review.ReviewingConfig;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -42,7 +43,7 @@ class DeployPressTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
+                    new ReviewingConfig(null, null, null, new DeployConfig(true, null))));
     press = new DeployPress(config, commands, state);
   }
 

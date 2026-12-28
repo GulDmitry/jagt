@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.review;
 
+import dev.jagt.orchestrator.config.review.AutoReviewConfig;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;

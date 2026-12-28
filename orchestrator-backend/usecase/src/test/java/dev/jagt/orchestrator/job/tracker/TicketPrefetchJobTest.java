@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -49,8 +50,7 @@ class TicketPrefetchJobTest {
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("act", null, null, null, null)));
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-42"))
         .thenReturn(Billed.read(new TicketCopy("Summary: accept v3 calls", ""), TokenUsage.NONE));
 
@@ -70,8 +70,7 @@ class TicketPrefetchJobTest {
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("act", null, null, null, null)));
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-43"))
         .thenReturn(Billed.unreadable());
 
@@ -92,8 +91,7 @@ class TicketPrefetchJobTest {
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     job.runOn(tasks);
 
@@ -110,8 +108,7 @@ class TicketPrefetchJobTest {
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("act", null, null, null, null)));
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-45"))
         .thenReturn(Billed.read(new TicketCopy("Summary: accept v3 calls", ""), TokenUsage.NONE));
     job.runOn(tasks);

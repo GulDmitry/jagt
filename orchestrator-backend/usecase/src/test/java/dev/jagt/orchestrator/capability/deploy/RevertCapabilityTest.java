@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -43,7 +44,7 @@ class RevertCapabilityTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(kept), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of(kept), null)));
     when(reverts.revert("ABC-42"))
         .thenReturn(new Outcome(ending, "revert ended", null, AgentReport.PLAIN, null));
 

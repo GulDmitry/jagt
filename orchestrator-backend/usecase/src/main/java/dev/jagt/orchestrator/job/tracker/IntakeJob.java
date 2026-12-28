@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;

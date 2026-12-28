@@ -9,12 +9,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
+import dev.jagt.orchestrator.config.outside.TrackerConfig.Intake;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.view.RoundState;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig.Intake;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.StateService;

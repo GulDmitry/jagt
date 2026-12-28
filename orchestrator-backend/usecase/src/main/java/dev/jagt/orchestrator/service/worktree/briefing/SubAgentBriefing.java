@@ -2,10 +2,10 @@ package dev.jagt.orchestrator.service.worktree.briefing;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.service.AutoplanConfig;
-import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.DiagnoseConfig;
-import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -109,7 +109,7 @@ public class SubAgentBriefing {
         + BriefingSentences.visualizeSentence(visualize)
         + BriefingSentences.diagnoseSentence(diagnose)
         + BriefingSentences.judgementSentence(
-            ConfigFile.AgentConfig.defaults()
+            AgentConfig.defaults()
                 .withAutoplan(autoplan)
                 .withVisualize(visualize)
                 .withDiagnose(diagnose)

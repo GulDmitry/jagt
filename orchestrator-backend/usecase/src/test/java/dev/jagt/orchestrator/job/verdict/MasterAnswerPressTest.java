@@ -8,11 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.MasterCases;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -29,8 +29,8 @@ class MasterAnswerPressTest {
   private final MasterAnswerPress answers = new MasterAnswerPress(ship, masterCases);
   private final TaskState task =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-  private final ConfigFile.ArbiterConfig acting =
-      new ConfigFile.ArbiterConfig(
+  private final ArbiterConfig acting =
+      new ArbiterConfig(
           "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
 
   @Test
@@ -46,8 +46,7 @@ class MasterAnswerPressTest {
 
   @Test
   void deploysWhereTheAnswerIsDeployTheMasterHolds() {
-    ConfigFile.ArbiterConfig holdingDeploy =
-        new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
+    ArbiterConfig holdingDeploy = new ArbiterConfig("act", null, null, List.of(), null);
     when(ship.standing(task)).thenReturn(Optional.of("tree"));
     when(ship.press("ABC-42", task, TaskAction.DEPLOY)).thenReturn(true);
 
@@ -82,8 +81,7 @@ class MasterAnswerPressTest {
 
   @Test
   void relaysWordsWhereTheHumanKeepsShip() {
-    ConfigFile.ArbiterConfig keepingShip =
-        new ConfigFile.ArbiterConfig("act", null, null, List.of("ship"), null);
+    ArbiterConfig keepingShip = new ArbiterConfig("act", null, null, List.of("ship"), null);
     when(ship.standing(task)).thenReturn(Optional.of("tree"));
 
     MasterAnswerPress.Result result =
@@ -139,9 +137,7 @@ class MasterAnswerPressTest {
 
     Optional<List<String>> allowed =
         answers.notAllowed(
-            task,
-            new Press.Move("deploy"),
-            new ConfigFile.ArbiterConfig("act", null, null, List.of(), null));
+            task, new Press.Move("deploy"), new ArbiterConfig("act", null, null, List.of(), null));
 
     assertThat(allowed).contains(List.of("ship"));
   }

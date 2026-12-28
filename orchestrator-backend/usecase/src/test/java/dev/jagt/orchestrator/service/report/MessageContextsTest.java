@@ -5,12 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
-import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -52,9 +53,7 @@ class MessageContextsTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withVisualize(new VisualizeConfig(true, null))));
+                .withAgent(AgentConfig.defaults().withVisualize(new VisualizeConfig(true, null))));
 
     MessageContext context = contexts.sessionContextFor("ABC-1");
     assertThat(context.switchesOn()).containsExactly("visualize");
@@ -93,9 +92,7 @@ class MessageContextsTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withVisualize(new VisualizeConfig(true, null))));
+                .withAgent(AgentConfig.defaults().withVisualize(new VisualizeConfig(true, null))));
 
     assertThat(contexts.sessionContextFor("ABC-1").firstReport()).isFalse();
   }
@@ -137,8 +134,7 @@ class MessageContextsTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withVisualize(new VisualizeConfig(true, "none"))));
+                    AgentConfig.defaults().withVisualize(new VisualizeConfig(true, "none"))));
     MessageContexts failing =
         new MessageContexts(
             state,

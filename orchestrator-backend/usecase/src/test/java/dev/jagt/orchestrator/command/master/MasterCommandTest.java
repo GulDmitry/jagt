@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -29,8 +30,7 @@ class MasterCommandTest {
       new OrchestratorPaths(
           OrchestratorProperties.defaults().withRoot("/root"), FakeHost.machine());
   private final MasterBriefs briefs = new MasterBriefs(paths, new SessionBrief(paths));
-  private ConfigFile.ArbiterConfig master =
-      new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+  private ArbiterConfig master = new ArbiterConfig("judge", null, null, null, null);
   private MasterRecord.Seen seen = new MasterRecord.Seen(0, 0, 0, 0, 0, 0);
   private MasterCommand command;
 
@@ -45,7 +45,7 @@ class MasterCommandTest {
   class MasterStatusText {
     @Test
     void saysHowToTurnItOnWhileTheMasterIsOff() {
-      master = new ConfigFile.ArbiterConfig("off", null, null, null, null);
+      master = new ArbiterConfig("off", null, null, null, null);
 
       String report = command.run("");
 
@@ -64,7 +64,7 @@ class MasterCommandTest {
 
     @Test
     void saysAnActingMasterPressesTheButtonYouWould() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+      master = new ArbiterConfig("act", null, null, null, null);
 
       String report = command.run("");
 
@@ -73,7 +73,7 @@ class MasterCommandTest {
 
     @Test
     void saysYouKeptNothingBeyondTheStepsNoMasterHolds() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
+      master = new ArbiterConfig("act", null, null, List.of(), null);
 
       String report = command.run("");
 
@@ -94,7 +94,7 @@ class MasterCommandTest {
 
     @Test
     void namesTheModelTheMasterWasGiven() {
-      master = new ConfigFile.ArbiterConfig("judge", null, "opus", null, null);
+      master = new ArbiterConfig("judge", null, "opus", null, null);
 
       String report = command.run("");
 
@@ -114,7 +114,7 @@ class MasterCommandTest {
   class MasterStepsAndRounds {
     @Test
     void listsTheStepsYouKeptForYourself() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, List.of("ship", "deploy"), null);
+      master = new ArbiterConfig("act", null, null, List.of("ship", "deploy"), null);
 
       String report = command.run("");
 

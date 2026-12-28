@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.task.ticket.TrackerEvent;
 import dev.jagt.orchestrator.task.ticket.TrackerEventWrite;
 import java.util.Optional;

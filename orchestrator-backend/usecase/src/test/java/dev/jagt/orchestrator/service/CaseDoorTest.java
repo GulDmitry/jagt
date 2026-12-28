@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.CaseDoor.Admission;
@@ -47,7 +48,7 @@ class CaseDoorTest {
                 taskStops()
                     .withRoot(root)
                     .withProfile(
-                        new ConfigFile.ArbiterConfig(
+                        new ArbiterConfig(
                                 "act",
                                 null,
                                 null,
@@ -103,8 +104,7 @@ class CaseDoorTest {
                   taskStops()
                       .withRoot(root)
                       .withProfile(
-                          new ConfigFile.ArbiterConfig("act", null, null, List.of(mine), null)
-                              .profile())
+                          new ArbiterConfig("act", null, null, List.of(mine), null).profile())
                       .doors(state, new FakeClock()),
                   new FakeClock());
 
@@ -202,8 +202,7 @@ class CaseDoorTest {
                   taskStops()
                       .withRoot(root)
                       .withProfile(
-                          new ConfigFile.ArbiterConfig("act", null, null, List.of("replan"), null)
-                              .profile())
+                          new ArbiterConfig("act", null, null, List.of("replan"), null).profile())
                       .doors(state, new FakeClock()),
                   new FakeClock());
 

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -135,7 +136,7 @@ class HeadlessClaudeTrackerAssistantTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withTracker(
-                      new ConfigFile.TrackerConfig(
+                      new TrackerConfig(
                           null,
                           null,
                           null,

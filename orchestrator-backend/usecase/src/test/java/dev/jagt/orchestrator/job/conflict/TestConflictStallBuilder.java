@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.TestTaskTurnsBuilder;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -18,7 +19,7 @@ public record TestConflictStallBuilder(String masterMode) {
 
   public ConfigFile config() {
     return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig(masterMode, null, null, List.of(), null));
+        .withArbiter(new ArbiterConfig(masterMode, null, null, List.of(), null));
   }
 
   public ConflictStall build(

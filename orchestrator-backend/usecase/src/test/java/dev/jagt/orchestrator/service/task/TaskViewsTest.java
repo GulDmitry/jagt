@@ -95,12 +95,10 @@ class TaskViewsTest {
           .thenReturn(
               ConfigFile.defaults()
                   .withArbiter(
-                      new ConfigFile.ArbiterConfig(
-                          "act",
-                          null,
-                          null,
-                          List.of("scope", "plan", "replan", "deploy", "revert"),
-                          null)));
+                      ConfigFile.defaults()
+                          .arbiter()
+                          .withMode("act")
+                          .withMine(List.of("scope", "plan", "replan", "deploy", "revert"))));
     }
 
     @Test
@@ -178,7 +176,8 @@ class TaskViewsTest {
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
+                  .withArbiter(
+                      ConfigFile.defaults().arbiter().withMode("judge").withMine(List.of())));
 
       assertThat(views.all()).singleElement().extracting("statusLabel").isEqualTo("master review");
     }

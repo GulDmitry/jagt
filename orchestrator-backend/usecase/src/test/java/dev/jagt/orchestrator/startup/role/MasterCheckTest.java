@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
@@ -15,8 +17,6 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
-import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.MasterBriefs;
@@ -36,7 +36,7 @@ class MasterCheckTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final ConfigFile tracked =
-      ConfigFile.defaults().withTracker(ConfigFile.TrackerConfig.defaults().withMode("off"));
+      ConfigFile.defaults().withTracker(ConfigFile.defaults().tracker().withMode("off"));
 
   @TempDir private Path root;
 
@@ -259,7 +259,7 @@ class MasterCheckTest {
       when(configService.load())
           .thenReturn(
               tracked
-                  .withAgent(ConfigFile.AgentConfig.defaults().withModels(List.of("gpt-5")))
+                  .withAgent(ConfigFile.defaults().agent().withModels(List.of("gpt-5")))
                   .withArbiter(
                       ArbiterConfig.defaults()
                           .withMode("judge")

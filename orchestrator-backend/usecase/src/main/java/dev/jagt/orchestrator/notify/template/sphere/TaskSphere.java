@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.notify.template.sphere;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.StopDef;
 import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.StopDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.task.TaskState;

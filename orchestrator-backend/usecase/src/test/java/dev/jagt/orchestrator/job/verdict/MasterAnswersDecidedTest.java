@@ -12,8 +12,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
@@ -38,7 +38,7 @@ class MasterAnswersDecidedTest {
   private SessionRelay sessions;
   private MasterAnswerPress answerPress;
   private MasterDecisions decisions;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private TaskState reviewPending;
   private StateService state;
   private MasterAnswers answers;
@@ -48,7 +48,7 @@ class MasterAnswersDecidedTest {
     sessions = mock(SessionRelay.class);
     answerPress = mock(MasterAnswerPress.class);
     decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
-    acting = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    acting = new ArbiterConfig("act", null, null, null, null);
     state = stateService().withRoot(root).build();
     TestMasterAnswersBuilder round = masterAnswers().withRoot(root);
     SessionTyping typing = mock(SessionTyping.class);

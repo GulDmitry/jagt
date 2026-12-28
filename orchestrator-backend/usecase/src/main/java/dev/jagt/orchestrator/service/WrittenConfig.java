@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -79,7 +80,7 @@ final class WrittenConfig {
 
   /** A stopped act judges. */
   static ConfigFile halted(ConfigFile config, boolean halted) {
-    ConfigFile.ArbiterConfig master = config.arbiter();
+    ArbiterConfig master = config.arbiter();
     return config.withArbiter(
         master.acts() && halted ? master.withMode(MasterMode.JUDGE.id()) : master);
   }

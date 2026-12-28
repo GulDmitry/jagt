@@ -6,11 +6,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.notify.channel.ModelChannels.Resolved;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.channel.ChannelDriver.Fault;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

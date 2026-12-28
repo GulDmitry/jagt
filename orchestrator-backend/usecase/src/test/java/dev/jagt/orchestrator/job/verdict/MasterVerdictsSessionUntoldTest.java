@@ -9,8 +9,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -30,7 +30,7 @@ class MasterVerdictsSessionUntoldTest {
   @TempDir private Path root;
 
   private SessionRelay sessions;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private TaskState reviewPending;
   private StateService state;
   private MasterVerdicts verdicts;

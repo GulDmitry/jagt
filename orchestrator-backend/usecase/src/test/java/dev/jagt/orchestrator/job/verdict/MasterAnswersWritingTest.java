@@ -11,8 +11,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
@@ -35,7 +35,7 @@ class MasterAnswersWritingTest {
   @TempDir private Path root;
 
   private MasterDecisions decisions;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private TaskState reviewPending;
   private MasterAnswers answers;
 
@@ -43,7 +43,7 @@ class MasterAnswersWritingTest {
   void setUp() throws Exception {
     SessionRelay sessions = mock(SessionRelay.class);
     decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
-    acting = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    acting = new ArbiterConfig("act", null, null, null, null);
     StateService state = stateService().withRoot(root).build();
     TestMasterAnswersBuilder round = masterAnswers().withRoot(root);
     StepRelay relay = round.relay(state, sessions, mock(SessionTyping.class));

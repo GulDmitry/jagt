@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

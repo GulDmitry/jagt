@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.startup.config;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -83,8 +84,7 @@ public class ConfigSchema {
 
   private KeyShape shape() {
     KeyShape shape =
-        KeyShape.of(ConfigFile.class)
-            .mountedAt(List.of("roles", Arbiter.ID), ConfigFile.ArbiterConfig.class);
+        KeyShape.of(ConfigFile.class).mountedAt(List.of("roles", Arbiter.ID), ArbiterConfig.class);
     for (String bean : beans.getBeanNamesForAnnotation(ConfigurationProperties.class)) {
       ConfigurationProperties bound =
           beans.findAnnotationOnBean(bean, ConfigurationProperties.class);

@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterCases;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
@@ -33,11 +33,7 @@ public class MasterAnswerPress {
    * are no longer what {@code read} saw.
    */
   public Result press(
-      String taskId,
-      TaskState task,
-      Press move,
-      Optional<String> read,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, Press move, Optional<String> read, ArbiterConfig config) {
     Optional<TaskAction> held = config.profile().holds(move.id(), task);
     if (held.isEmpty() || read.isEmpty() || !read.equals(standing(task))) {
       return Result.WORDS;
@@ -49,8 +45,7 @@ public class MasterAnswerPress {
    * The moves the Master's cases allow at the task's status, where {@code move} is one it holds and
    * no case allows it there; empty otherwise.
    */
-  public Optional<List<String>> notAllowed(
-      TaskState task, Press move, ConfigFile.ArbiterConfig config) {
+  public Optional<List<String>> notAllowed(TaskState task, Press move, ArbiterConfig config) {
     Optional<TaskAction> held = config.profile().holds(move.id(), task);
     TaskStatus status = task.standing().status();
     CaseBook book = cases.book();

@@ -3,13 +3,14 @@ package dev.jagt.orchestrator.job.reconcile;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.config.review.DeployConfig;
+import dev.jagt.orchestrator.config.review.ReviewingConfig;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.deploy.DeployPress;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -37,7 +38,7 @@ class DeployEffectApprovalTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
+                    new ReviewingConfig(null, null, null, new DeployConfig(true, null))));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
@@ -66,7 +67,7 @@ class DeployEffectApprovalTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(false, null))));
+                    new ReviewingConfig(null, null, null, new DeployConfig(false, null))));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)

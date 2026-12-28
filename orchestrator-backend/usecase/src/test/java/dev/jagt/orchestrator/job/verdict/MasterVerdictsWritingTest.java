@@ -11,8 +11,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -35,7 +35,7 @@ class MasterVerdictsWritingTest {
   private final MasterDecisions decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
   private final MasterShip ship = mock(MasterShip.class);
 
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private TaskState reviewPending;
   private MasterVerdicts verdicts;
 
@@ -78,8 +78,7 @@ class MasterVerdictsWritingTest {
   @Tag("scenario:unattended-work/a-job-handles-a-failure-itself")
   void answersUnmovedAndUnwrittenWhereTheRoundCouldNotBeRecordedAndNothingWasShipped() {
     doReturn(new Writing.Unwritten("disk full")).when(decisions).returned(any(), anyLong(), any());
-    ConfigFile.ArbiterConfig judging =
-        new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+    ArbiterConfig judging = new ArbiterConfig("judge", null, null, null, null);
     MasterVerdict ready =
         new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
 

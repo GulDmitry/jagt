@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
@@ -77,9 +79,8 @@ class ShipDueMatrixTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, mine, null))
-                .withCodeReview(
-                    ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(postReplies)));
+                .withArbiter(new ArbiterConfig("act", null, null, mine, null))
+                .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(postReplies)));
     ReviewDrafts real = new ReviewDrafts(configService, new FakeCodeHost());
     TaskState task =
         TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();

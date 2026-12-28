@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -25,7 +26,7 @@ class MasterTurnEndNoteTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(
-                    new ConfigFile.ArbiterConfig(
+                    new ArbiterConfig(
                         "act",
                         null,
                         null,
@@ -44,7 +45,7 @@ class MasterTurnEndNoteTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(
-                    new ConfigFile.ArbiterConfig(
+                    new ArbiterConfig(
                         "act",
                         null,
                         null,
@@ -61,8 +62,7 @@ class MasterTurnEndNoteTest {
   void saysNothingWhereNoMasterReads() {
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     assertThat(
             new MasterTurnEndNote(config)
@@ -76,7 +76,7 @@ class MasterTurnEndNoteTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(
-                    new ConfigFile.ArbiterConfig(
+                    new ArbiterConfig(
                         "act",
                         null,
                         null,

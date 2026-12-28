@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.custom;
 
+import dev.jagt.orchestrator.config.outside.CustomJobConfig;
+import dev.jagt.orchestrator.config.outside.JobsConfig;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.job.JobSource;
 import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.CustomJobConfig;
-import dev.jagt.orchestrator.service.JobsConfig;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;

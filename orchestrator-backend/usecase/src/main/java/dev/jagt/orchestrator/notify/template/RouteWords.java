@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.notify.template;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

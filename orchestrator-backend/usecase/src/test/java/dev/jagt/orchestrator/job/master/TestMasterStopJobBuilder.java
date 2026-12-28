@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -45,8 +46,7 @@ public record TestMasterStopJobBuilder(
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig(mode, null, null, mine, null));
+    return ConfigFile.defaults().withArbiter(new ArbiterConfig(mode, null, null, mine, null));
   }
 
   public TaskState task() {

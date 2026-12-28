@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
@@ -31,7 +31,7 @@ public class PanelPlan {
    * One read, not one per role: a plan answers a single question, whether it does what the ticket
    * asks.
    */
-  public Writing plan(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing plan(String taskId, TaskState task, ArbiterConfig config) {
     Optional<String> brief = briefs.master(taskId, config);
     if (brief.isEmpty()) {
       return new Writing.Unwritten("the Master brief could not be read");

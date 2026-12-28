@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -33,9 +33,9 @@ class MasterPlanVerdictsKeptByHumanTest {
 
   private SessionRelay sessions;
   private MasterDecisions decisions;
-  private ConfigFile.ArbiterConfig acting;
-  private ConfigFile.ArbiterConfig actingNoKeepList;
-  private ConfigFile.ArbiterConfig keepingPlan;
+  private ArbiterConfig acting;
+  private ArbiterConfig actingNoKeepList;
+  private ArbiterConfig keepingPlan;
   private MasterVerdict planHolds;
   private StateService state;
   private MasterPlanVerdicts verdicts;
@@ -125,8 +125,7 @@ class MasterPlanVerdictsKeptByHumanTest {
             .gate(gb -> gb.planApproved(laterPlan))
             .build();
     state.putTask("ABC-1", planned);
-    ConfigFile.ArbiterConfig mine =
-        new ConfigFile.ArbiterConfig("act", null, null, List.of(first, later), null);
+    ArbiterConfig mine = new ArbiterConfig("act", null, null, List.of(first, later), null);
 
     assertThat(verdicts.holds("ABC-1", planned, planHolds, mine).didMove()).isEqualTo(moved);
   }

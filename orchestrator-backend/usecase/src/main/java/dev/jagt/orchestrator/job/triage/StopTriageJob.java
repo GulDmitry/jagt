@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.triage;
 
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.service.stop.StopLifts;
@@ -68,7 +68,7 @@ public class StopTriageJob implements TaskJob {
     if (stop == null || stop.triage() != null) {
       return JobOutcome.ran();
     }
-    ConfigFile.RoleConfig role = configService.load().role(ROLE);
+    RoleConfig role = configService.load().role(ROLE);
     if (!role.enabledOrDefault() || StopHold.of(task, profiles.at(task)) == StopHold.ARBITER) {
       return JobOutcome.ran();
     }

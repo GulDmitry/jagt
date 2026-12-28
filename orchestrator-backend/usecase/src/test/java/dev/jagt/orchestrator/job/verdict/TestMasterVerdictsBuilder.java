@@ -6,9 +6,9 @@ import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterCl
 import static dev.jagt.orchestrator.job.verdict.TestReviewPendingTaskBuilder.reviewPendingTask;
 import static dev.jagt.orchestrator.service.TestOwedStopsBuilder.owedStops;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
@@ -101,13 +101,13 @@ public record TestMasterVerdictsBuilder(Path root) {
         "");
   }
 
-  public ConfigFile.ArbiterConfig acting() {
-    return new ConfigFile.ArbiterConfig(
+  public ArbiterConfig acting() {
+    return new ArbiterConfig(
         "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
   }
 
-  public ConfigFile.ArbiterConfig judging() {
-    return new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null);
+  public ArbiterConfig judging() {
+    return new ArbiterConfig("judge", null, null, List.of(), null);
   }
 
   public TaskState reviewPending() {

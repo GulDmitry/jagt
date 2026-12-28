@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.port.assistant.EnvironmentProbe;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -27,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CheckerWaitJobTest {
 
   private static final ConfigFile ON =
-      ConfigFile.defaults().withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null)));
+      ConfigFile.defaults().withRoles(Map.of("acceptance", new RoleConfig(true, null)));
 
   @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);

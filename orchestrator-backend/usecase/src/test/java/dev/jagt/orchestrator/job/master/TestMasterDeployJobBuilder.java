@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.DeployConfig;
+import dev.jagt.orchestrator.config.review.ReviewingConfig;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.job.TestTaskTurnsBuilder;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -28,10 +30,10 @@ public record TestMasterDeployJobBuilder(
   public ConfigFile config() {
     return ConfigFile.defaults()
         .withReviewing(
-            new ConfigFile.Reviewing(
+            new ReviewingConfig(
                 null,
                 null,
-                new ConfigFile.ArbiterConfig(mode, null, null, mine, null),
+                new ArbiterConfig(mode, null, null, mine, null),
                 new DeployConfig(null, requireApproval)));
   }
 

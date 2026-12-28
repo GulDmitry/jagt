@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.StepPolicy;
@@ -75,7 +76,7 @@ public class MasterStopJob implements TaskJob {
       return JobOutcome.ran();
     }
     ConfigFile file = configService.load();
-    ConfigFile.ArbiterConfig config = file.arbiter();
+    ArbiterConfig config = file.arbiter();
     Arbiter.Profile profile = rounds.of(task, file).arbiter();
     TaskStop stop = Objects.requireNonNull(task.work().stop());
     if (StopHold.of(task, profile) != StopHold.ARBITER) {

@@ -1,7 +1,6 @@
 usecase/src/main/java/dev/jagt/orchestrator/service/AgentSessions.java
 usecase/src/main/java/dev/jagt/orchestrator/service/AgentWindows.java
 usecase/src/main/java/dev/jagt/orchestrator/service/ArchiveConfig.java
-usecase/src/main/java/dev/jagt/orchestrator/service/AutoplanConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/BuildOutput.java
 usecase/src/main/java/dev/jagt/orchestrator/service/CaseDoor.java
 usecase/src/main/java/dev/jagt/orchestrator/service/Causes.java
@@ -13,9 +12,6 @@ usecase/src/main/java/dev/jagt/orchestrator/service/ConfigRanges.java
 usecase/src/main/java/dev/jagt/orchestrator/service/ConfigReach.java
 usecase/src/main/java/dev/jagt/orchestrator/service/ConfigService.java
 usecase/src/main/java/dev/jagt/orchestrator/service/ConfiguredIntakeCadence.java
-usecase/src/main/java/dev/jagt/orchestrator/service/CustomJobConfig.java
-usecase/src/main/java/dev/jagt/orchestrator/service/DeployConfig.java
-usecase/src/main/java/dev/jagt/orchestrator/service/DiagnoseConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/DraftReads.java
 usecase/src/main/java/dev/jagt/orchestrator/service/FailingLocations.java
 usecase/src/main/java/dev/jagt/orchestrator/service/FreshReason.java
@@ -26,7 +22,6 @@ usecase/src/main/java/dev/jagt/orchestrator/service/HandBack.java
 usecase/src/main/java/dev/jagt/orchestrator/service/HandBackDue.java
 usecase/src/main/java/dev/jagt/orchestrator/service/HumanInWindow.java
 usecase/src/main/java/dev/jagt/orchestrator/service/IntakeCadence.java
-usecase/src/main/java/dev/jagt/orchestrator/service/JobsConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/KeptNumbers.java
 usecase/src/main/java/dev/jagt/orchestrator/service/NewTaskWorktrees.java
 usecase/src/main/java/dev/jagt/orchestrator/service/NextMove.java
@@ -73,9 +68,7 @@ usecase/src/main/java/dev/jagt/orchestrator/service/ThreadOrigin.java
 usecase/src/main/java/dev/jagt/orchestrator/service/TrackerEventConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/Verification.java
 usecase/src/main/java/dev/jagt/orchestrator/service/VerificationOwed.java
-usecase/src/main/java/dev/jagt/orchestrator/service/VisualizeConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/WindowStates.java
-usecase/src/main/java/dev/jagt/orchestrator/service/WorktreeConfig.java
 usecase/src/main/java/dev/jagt/orchestrator/service/WorktreeHolders.java
 usecase/src/main/java/dev/jagt/orchestrator/service/WorktreeProvisioning.java
 usecase/src/main/java/dev/jagt/orchestrator/service/WorktreeSandbox.java

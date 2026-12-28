@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.observe.Writing;
@@ -43,7 +43,7 @@ public class PanelReview {
    * Writes the round's review file; unwritten where the brief could not be read, and nothing was
    * asked.
    */
-  public Writing review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing review(String taskId, TaskState task, ArbiterConfig config) {
     Optional<String> masters = briefs.master(taskId, config);
     if (masters.isEmpty()) {
       return new Writing.Unwritten("the Master brief could not be read");

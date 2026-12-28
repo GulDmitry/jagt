@@ -4,13 +4,13 @@ import static dev.jagt.orchestrator.notify.TestChannelDefBuilder.channelDef;
 import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedConfigService;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
 import dev.jagt.orchestrator.notify.channel.DroppedChannels;
 import dev.jagt.orchestrator.notify.route.Routes;
 import dev.jagt.orchestrator.port.channel.ChannelDriver.Delivery;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeChannelDriver;
 import dev.jagt.orchestrator.testing.FakeReach;

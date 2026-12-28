@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.task.TaskState;
@@ -184,9 +186,7 @@ class TaskProvisioningTest {
       when(config.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withAgent(
-                      ConfigFile.AgentConfig.defaults()
-                          .withAutoplan(new AutoplanConfig(true, null))));
+                  .withAgent(AgentConfig.defaults().withAutoplan(new AutoplanConfig(true, null))));
 
       provisioning.initializeTask(NewTask.builder("ABC-1", "proj").mode("auto").build());
 

@@ -10,11 +10,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -37,8 +37,7 @@ class PanelReviewQuoteTest {
   private final ChargedReviews reviews = mock(ChargedReviews.class);
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
   private final MasterBriefs briefs = mock(MasterBriefs.class);
-  private final ConfigFile.ArbiterConfig judge =
-      new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+  private final ArbiterConfig judge = new ArbiterConfig("judge", null, null, null, null);
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
 

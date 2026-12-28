@@ -64,13 +64,7 @@ class SessionLaunchTest {
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withSelection(
-                            new ConfigFile.AgentConfig.Models(
-                                null, List.of(new Rung("codex", "gpt", "")), null))));
+        .thenReturn(agentConfig().withLadder(List.of(new Rung("codex", "gpt", ""))).build());
 
     Rung rung = open.prepare("ABC-42", Path.of("/wt"), null);
 

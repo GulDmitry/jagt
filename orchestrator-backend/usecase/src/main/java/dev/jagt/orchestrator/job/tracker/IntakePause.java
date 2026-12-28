@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.flow.view.Owner;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.NextMove;
 import dev.jagt.orchestrator.service.StateService;
 import lombok.RequiredArgsConstructor;

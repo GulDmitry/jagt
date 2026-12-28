@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterReaction;
@@ -38,13 +38,12 @@ class MasterPlanVerdicts {
   private final MasterDecisions decisions;
   private final PlanApproval approval;
 
-  Acted holds(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  Acted holds(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     return OriginContext.as(ActionOrigin.MASTER, () -> decided(taskId, task, verdict, config));
   }
 
   private Acted decided(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     Reaction reaction =
         MasterReaction.react(
             task, verdict.kind(), config, decisions.settled(task, verdict.round()));

@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.SessionsConfig;
+import dev.jagt.orchestrator.config.session.WorktreeConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.WorktreeConfig;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -51,7 +52,7 @@ class OrphanScanTest {
                         new ProjectConfig(
                             root.resolve("demo-repo").toString(), "origin/main", "dev", List.of())))
                 .withSessions(
-                    new ConfigFile.Sessions(
+                    new SessionsConfig(
                         null,
                         new WorktreeConfig(List.of("**/.env", "**/*.pem")),
                         null,

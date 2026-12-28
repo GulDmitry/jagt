@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service;
+package dev.jagt.orchestrator.config.outside;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;

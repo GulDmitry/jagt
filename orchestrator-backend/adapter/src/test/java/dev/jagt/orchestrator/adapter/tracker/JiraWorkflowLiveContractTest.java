@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.adapter.tracker;
 
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 

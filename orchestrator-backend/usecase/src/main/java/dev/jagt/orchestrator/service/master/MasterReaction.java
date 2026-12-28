@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.StandInStatuses;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -33,7 +33,7 @@ public final class MasterReaction {
    * The reaction to a verdict of {@code kind} on {@code task}, whose round is or is not settled.
    */
   public static Reaction react(
-      TaskState task, ReviewKind kind, ConfigFile.ArbiterConfig config, boolean settled) {
+      TaskState task, ReviewKind kind, ArbiterConfig config, boolean settled) {
     return react(
         Heard.of(kind), Stage.of(task), Holder.of(task, config), Standing.of(task, settled));
   }
@@ -44,12 +44,12 @@ public final class MasterReaction {
   }
 
   /** Whether the human gave the Master the answer right. */
-  public static boolean answers(ConfigFile.ArbiterConfig config) {
+  public static boolean answers(ArbiterConfig config) {
     return config.may(MasterRight.ANSWER);
   }
 
   /** A ready ship held on drafts no human keeps waits on no one, so the task stops. */
-  public static Reaction notShipped(ShipResult result, ConfigFile.ArbiterConfig config) {
+  public static Reaction notShipped(ShipResult result, ArbiterConfig config) {
     return result == ShipResult.DRAFTS_HELD && config.may(MasterRight.REPLY)
         ? new Reaction.StopUnowned(MasterRight.REPLY, result.cause())
         : new Reaction.Wait();
@@ -142,7 +142,7 @@ public final class MasterReaction {
   public record Holder(
       boolean ships, boolean approvesPlan, boolean keepsPlanGate, boolean answers) {
 
-    public static Holder of(TaskState task, ConfigFile.ArbiterConfig config) {
+    public static Holder of(TaskState task, ArbiterConfig config) {
       return new Holder(
           config.may(MasterRight.SHIP),
           config.mayApprovePlan(task),
@@ -177,7 +177,7 @@ public final class MasterReaction {
       return this == REPOSITORY || this == PLAN_GATE;
     }
 
-    public static Withheld of(TaskState task, ConfigFile.ArbiterConfig config) {
+    public static Withheld of(TaskState task, ArbiterConfig config) {
       if (task.standing().report() == AgentReport.PERMISSION) {
         return PERMISSION;
       }

@@ -9,9 +9,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
@@ -34,7 +34,7 @@ class MasterVerdictsQuestionTest {
   @TempDir private Path root;
 
   private MasterShip ship;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private TaskState reviewPending;
   private StateService state;
   private StepRelay relay;

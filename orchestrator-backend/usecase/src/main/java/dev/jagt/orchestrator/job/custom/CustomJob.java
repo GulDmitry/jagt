@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.custom;
 
+import dev.jagt.orchestrator.config.outside.CustomJobConfig;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
-import dev.jagt.orchestrator.service.CustomJobConfig;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;

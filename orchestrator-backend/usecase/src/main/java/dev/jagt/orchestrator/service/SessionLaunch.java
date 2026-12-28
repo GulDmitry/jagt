@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.config.session.AgentConfig;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
@@ -79,10 +80,7 @@ public class SessionLaunch {
 
   /** The rung whose model the notes name, else the one its type routes to, else the first. */
   private static int startRung(
-      ConfigFile.AgentConfig agent,
-      List<Rung> rungs,
-      Optional<String> noted,
-      Optional<TaskState> task) {
+      AgentConfig agent, List<Rung> rungs, Optional<String> noted, Optional<TaskState> task) {
     if (rungs.isEmpty()) {
       return 0;
     }

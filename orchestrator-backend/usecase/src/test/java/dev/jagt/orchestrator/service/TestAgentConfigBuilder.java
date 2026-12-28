@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.config.session.AgentConfig;
 import dev.jagt.orchestrator.port.agent.Rung;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,6 @@ public record TestAgentConfigBuilder(List<Rung> ladder, Map<String, Integer> rou
   public ConfigFile build() {
     return ConfigFile.defaults()
         .withAgent(
-            ConfigFile.AgentConfig.defaults()
-                .withSelection(new ConfigFile.AgentConfig.Models(null, ladder, routes)));
+            AgentConfig.defaults().withSelection(new AgentConfig.Models(null, ladder, routes)));
   }
 }

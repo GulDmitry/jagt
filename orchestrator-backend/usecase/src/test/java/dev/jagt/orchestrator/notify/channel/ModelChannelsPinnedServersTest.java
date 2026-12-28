@@ -6,10 +6,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.channel.ChannelDriver.Fault;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.io.IOException;

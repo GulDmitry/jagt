@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Move;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.master.MasterReaction;
 import dev.jagt.orchestrator.service.master.MasterReaction.Heard;
 import dev.jagt.orchestrator.service.master.MasterReaction.Holder;
@@ -24,7 +24,7 @@ public class MasterQuestionReaction {
   private final TaskTurns turns;
 
   /** The reaction to {@code task}'s question, the Master having answered {@code answersGiven}. */
-  public Reaction of(TaskState task, ConfigFile.ArbiterConfig config, int answersGiven) {
+  public Reaction of(TaskState task, ArbiterConfig config, int answersGiven) {
     boolean waitsOnTheMaster =
         Move.asking(task.standing().status(), task.standing().report())
             && turns.next(task, config.profile()) == Turn.Holder.Fixed.ARBITER;

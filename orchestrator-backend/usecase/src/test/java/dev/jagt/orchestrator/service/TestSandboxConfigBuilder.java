@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.ConfigFile.SandboxConfig;
+import dev.jagt.orchestrator.config.declared.SandboxConfig;
 import java.util.List;
 import lombok.With;
 import org.jspecify.annotations.Nullable;

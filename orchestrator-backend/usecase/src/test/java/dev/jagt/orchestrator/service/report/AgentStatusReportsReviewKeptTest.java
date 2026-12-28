@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -32,8 +33,7 @@ class AgentStatusReportsReviewKeptTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(
-                    new ConfigFile.ArbiterConfig("act", null, null, List.of("review"), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of("review"), null)));
     StateService state = TestStateServiceBuilder.stateService().withRoot(root).build();
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     AgentStatusReports reports =

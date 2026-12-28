@@ -4,9 +4,10 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.session.SessionsConfig;
+import dev.jagt.orchestrator.config.session.WorktreeConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.WorktreeConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
@@ -42,7 +43,7 @@ public record TestOrphanScanBuilder(Path root) {
   public ConfigFile config() throws IOException {
     return projects()
         .withSessions(
-            new ConfigFile.Sessions(
+            new SessionsConfig(
                 null, new WorktreeConfig(List.of("**/.env")), null, null, null, null, null));
   }
 }

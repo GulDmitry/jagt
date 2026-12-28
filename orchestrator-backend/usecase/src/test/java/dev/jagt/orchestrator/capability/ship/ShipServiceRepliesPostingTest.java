@@ -9,11 +9,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -51,8 +52,7 @@ class ShipServiceRepliesPostingTest {
     when(world.config().load())
         .thenReturn(
             ShipWorldModel.configured()
-                .withCodeReview(
-                    ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false)));
+                .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(false)));
 
     Outcome outcome = world.ships().ship("ABC-42");
 
@@ -108,7 +108,7 @@ class ShipServiceRepliesPostingTest {
           .thenReturn(
               ShipWorldModel.configured()
                   .withArbiter(
-                      ConfigFile.ArbiterConfig.defaults()
+                      ArbiterConfig.defaults()
                           .withMode("act")
                           .withMine(List.of("scope", "plan", "replan", "deploy", "revert"))));
     }

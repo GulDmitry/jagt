@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

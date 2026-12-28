@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -34,7 +34,7 @@ class MasterPlanVerdictsHoldsTest {
 
   private SessionRelay sessions;
   private ApprovedPlan plan;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private MasterVerdict planHolds;
   private StateService state;
   private MasterPlanVerdicts verdicts;

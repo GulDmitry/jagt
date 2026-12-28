@@ -11,10 +11,10 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -41,8 +41,7 @@ class PanelReviewTest {
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
   private final RoleYields yields = mock(RoleYields.class);
   private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
-  private final ConfigFile.ArbiterConfig act =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  private final ArbiterConfig act = new ArbiterConfig("act", null, null, null, null);
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
 

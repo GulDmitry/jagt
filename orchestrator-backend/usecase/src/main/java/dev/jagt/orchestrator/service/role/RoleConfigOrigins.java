@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.role;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleOptions;
-import dev.jagt.orchestrator.service.ConfigFile.RoleConfig;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.io.IOException;
 import java.nio.file.Files;

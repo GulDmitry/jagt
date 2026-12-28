@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.startup.config;
 
+import dev.jagt.orchestrator.config.outside.CustomJobConfig;
+import dev.jagt.orchestrator.config.outside.JobsConfig;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.CustomJobConfig;
-import dev.jagt.orchestrator.service.JobsConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;

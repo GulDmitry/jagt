@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.notify;
 
 import static dev.jagt.orchestrator.notify.TestChannelDefBuilder.channelDef;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import java.util.List;
 import java.util.Map;
 

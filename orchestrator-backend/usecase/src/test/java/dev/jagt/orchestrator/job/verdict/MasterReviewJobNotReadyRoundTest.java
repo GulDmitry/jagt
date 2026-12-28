@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -61,8 +62,8 @@ class MasterReviewJobNotReadyRoundTest {
   @Test
   void actsOnTheVerdictWrittenAboutTheRoundInsteadOfAskingAgain() {
     reviews.write("ABC-1", back, bareMasterReview().withRound(5).build(), "");
-    ConfigFile.ArbiterConfig master =
-        new ConfigFile.ArbiterConfig(
+    ArbiterConfig master =
+        new ArbiterConfig(
             "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
     TaskState written = state.task("ABC-1").orElseThrow();
@@ -79,8 +80,7 @@ class MasterReviewJobNotReadyRoundTest {
   void endsTheRunForTheRunnerWhenVerdictFindsTheTaskMovedOn() {
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("judge", null, null, null, null)));
     when(verdicts.act(anyString(), any(), any(), any())).thenThrow(new TaskMovedOn("ABC-1"));
     reviews.write("ABC-1", back, bareMasterReview().withRound(5).build(), "");
     TaskState written = state.task("ABC-1").orElseThrow();
@@ -93,8 +93,8 @@ class MasterReviewJobNotReadyRoundTest {
   @Test
   void asksAgainWhenTheOnlyVerdictWasAskedAboutAnEarlierHandBack() {
     reviews.write("ABC-1", back, bareMasterReview().withRound(3).build(), "");
-    ConfigFile.ArbiterConfig master =
-        new ConfigFile.ArbiterConfig(
+    ArbiterConfig master =
+        new ArbiterConfig(
             "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
 

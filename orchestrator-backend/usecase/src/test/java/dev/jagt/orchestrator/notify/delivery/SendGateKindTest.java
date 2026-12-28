@@ -5,13 +5,13 @@ import static dev.jagt.orchestrator.service.TestFixedConfigServiceBuilder.fixedC
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
 import dev.jagt.orchestrator.notify.channel.DroppedChannels;
 import dev.jagt.orchestrator.notify.point.PointStands;
 import dev.jagt.orchestrator.notify.route.Messages;
 import dev.jagt.orchestrator.notify.route.Routes;
 import dev.jagt.orchestrator.port.TaskStore;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

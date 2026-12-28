@@ -2,13 +2,13 @@ package dev.jagt.orchestrator.job.fault;
 
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.config.outside.CustomJobConfig;
 import dev.jagt.orchestrator.job.custom.CustomJob;
 import dev.jagt.orchestrator.job.custom.CustomJobRuns;
 import dev.jagt.orchestrator.job.tracker.event.TrackerPostJob;
 import dev.jagt.orchestrator.job.tracker.event.TrackerPosts;
 import dev.jagt.orchestrator.job.tracker.event.TrackerWriter;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
-import dev.jagt.orchestrator.service.CustomJobConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.AssistantsModel;
 import dev.jagt.orchestrator.testing.FakeJobFaults;

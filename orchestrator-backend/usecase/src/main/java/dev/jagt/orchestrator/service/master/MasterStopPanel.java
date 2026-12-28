@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -32,8 +32,7 @@ public class MasterStopPanel {
   private final MasterBriefs briefs;
 
   /** Empty where nothing usable came back, which leaves the stop to the human. */
-  public Optional<MasterStopAnswer> ask(
-      String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Optional<MasterStopAnswer> ask(String taskId, TaskState task, ArbiterConfig config) {
     TaskStop stop = task.work().stop();
     Optional<String> brief = briefs.master(taskId, config);
     if (stop == null || brief.isEmpty()) {
@@ -51,7 +50,7 @@ public class MasterStopPanel {
   }
 
   private Optional<String> issue(
-      String taskId, List<Path> worktrees, ConfigFile.ArbiterConfig config, String prompt) {
+      String taskId, List<Path> worktrees, ArbiterConfig config, String prompt) {
     Judgement judged =
         reviews.review(
             taskId,

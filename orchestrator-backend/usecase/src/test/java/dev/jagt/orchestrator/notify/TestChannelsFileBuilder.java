@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.notify;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
-import dev.jagt.orchestrator.service.ConfigFile.RoleConfig;
 import java.util.List;
 import java.util.Map;
 import lombok.With;

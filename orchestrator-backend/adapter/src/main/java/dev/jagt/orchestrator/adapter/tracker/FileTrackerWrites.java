@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.tracker;
 
 import dev.jagt.orchestrator.adapter.tracker.MarkdownEdits.Box;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import dev.jagt.orchestrator.task.usage.TokenUsage;

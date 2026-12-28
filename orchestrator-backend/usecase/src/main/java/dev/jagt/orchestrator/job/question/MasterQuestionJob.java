@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterReaction;
@@ -47,7 +47,7 @@ public class MasterQuestionJob implements BackgroundJob {
 
   @Override
   public JobOutcome run() {
-    ConfigFile.ArbiterConfig config = configService.load().arbiter();
+    ArbiterConfig config = configService.load().arbiter();
     if (!MasterReaction.answers(config)) {
       stateService.tasks().forEach((taskId, task) -> asker.owned(taskId, task, config));
       return JobOutcome.skipped("the Master does not answer");

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -33,7 +33,7 @@ class MasterPlanVerdictsTest {
   @TempDir private Path root;
 
   private SessionRelay sessions;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private MasterVerdict planHolds;
   private StateService state;
   private MasterPlanVerdicts verdicts;
@@ -65,7 +65,7 @@ class MasterPlanVerdictsTest {
                 "ABC-1",
                 read,
                 new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 0, ""),
-                new ConfigFile.ArbiterConfig("act", null, null, List.of(), null)))
+                new ArbiterConfig("act", null, null, List.of(), null)))
         .isInstanceOf(TaskMovedOn.class);
 
     verify(sessions, never()).writeTaskContext(anyString(), anyString());

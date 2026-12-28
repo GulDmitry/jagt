@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.TestTaskTurnsBuilder;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -24,8 +25,7 @@ public record TestMasterQuestionJobBuilder(@Nullable List<String> mine) {
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, mine, null));
+    return ConfigFile.defaults().withArbiter(new ArbiterConfig("act", null, null, mine, null));
   }
 
   public MasterQuestionJob build(StateService state, PanelAnswer panel, MasterAnswers answers) {

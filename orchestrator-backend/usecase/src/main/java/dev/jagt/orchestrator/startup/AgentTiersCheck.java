@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.startup;
 
+import dev.jagt.orchestrator.config.session.AgentConfig;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.CliDriver;
 import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.session.CliDrivers;
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ public class AgentTiersCheck implements StartupCheck {
   @Override
   public List<Problem> problems() {
     List<Problem> problems = new ArrayList<>();
-    ConfigFile.AgentConfig agent = configService.load().agent();
+    AgentConfig agent = configService.load().agent();
     List<Rung> rungs = agent.tiersFor(agentRuntime);
     List<String> clis = clis();
     for (int n = 0; n < rungs.size(); n++) {

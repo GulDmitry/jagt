@@ -5,13 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.LoopBreakerConfig;
+import dev.jagt.orchestrator.config.declared.SandboxConfig;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.AutoReviewConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.SessionsConfig;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.Rung;
-import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
-import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -63,29 +69,25 @@ class ConfigFileTest {
     @Test
     void keepsTheMrTitlePatternTheHumanWroteAndFallsBackWhereItIsBlank() {
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
+              CodeReviewConfig.defaults()
                   .withMrTitlePattern("[{ticket}] {title}")
                   .mrTitlePatternOrDefault())
           .isEqualTo("[{ticket}] {title}");
-      assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withMrTitlePattern(" ")
-                  .mrTitlePatternOrDefault())
+      assertThat(CodeReviewConfig.defaults().withMrTitlePattern(" ").mrTitlePatternOrDefault())
           .isEqualTo("{ticket} {title}");
     }
 
     @Test
     void keepsTheAutoplanAndSandboxSectionsTheHumanWroteAndDefaultsTheOthers() {
       AutoplanConfig autoplan = new AutoplanConfig(null, 12);
-      ConfigFile.SandboxConfig sandbox = ConfigFile.SandboxConfig.defaults().withEnabled(false);
+      SandboxConfig sandbox = SandboxConfig.defaults().withEnabled(false);
 
       AgentConfig agent = AgentConfig.defaults().withAutoplan(autoplan).withSandbox(sandbox);
 
       assertThat(agent.autoplanOrDefault()).isEqualTo(autoplan);
       assertThat(agent.sandboxOrDefault()).isEqualTo(sandbox);
       assertThat(AgentConfig.defaults().autoplanOrDefault()).isEqualTo(AutoplanConfig.defaults());
-      assertThat(AgentConfig.defaults().sandboxOrDefault())
-          .isEqualTo(ConfigFile.SandboxConfig.defaults());
+      assertThat(AgentConfig.defaults().sandboxOrDefault()).isEqualTo(SandboxConfig.defaults());
     }
 
     @Test
@@ -192,10 +194,7 @@ class ConfigFileTest {
         value = {"null,24", "1,1", "48,48"},
         nullValues = "null")
     void resolvesHowManyHoursAnAutoReviewWindowStaysOpen(Integer configured, int expected) {
-      assertThat(
-              ConfigFile.AutoReviewConfig.defaults()
-                  .withWindowHours(configured)
-                  .windowHoursOrDefault())
+      assertThat(AutoReviewConfig.defaults().withWindowHours(configured).windowHoursOrDefault())
           .isEqualTo(expected);
     }
 
@@ -205,9 +204,7 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheShortestWaitBetweenTwoAutoReviewPolls(Integer configured, int expected) {
       assertThat(
-              ConfigFile.AutoReviewConfig.defaults()
-                  .withMinMinutes(configured)
-                  .minIntervalMinutesOrDefault())
+              AutoReviewConfig.defaults().withMinMinutes(configured).minIntervalMinutesOrDefault())
           .isEqualTo(expected);
     }
 
@@ -217,8 +214,8 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheLongestWaitOnRequestOnlyReviewerMovesNeverBelowTheLongestPoll(
         Integer max, Integer waiting, int expected) {
-      ConfigFile.AutoReviewConfig review =
-          ConfigFile.AutoReviewConfig.defaults().withMaxMinutes(max).withWaitMaxMinutes(waiting);
+      AutoReviewConfig review =
+          AutoReviewConfig.defaults().withMaxMinutes(max).withWaitMaxMinutes(waiting);
 
       assertThat(review.waitingMaxIntervalMinutesOrDefault()).isEqualTo(expected);
     }
@@ -229,141 +226,9 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheLongestWaitBetweenTwoAutoReviewPollsNeverBelowTheShortest(
         Integer min, Integer max, int expected) {
-      ConfigFile.AutoReviewConfig review =
-          ConfigFile.AutoReviewConfig.defaults().withMinMinutes(min).withMaxMinutes(max);
+      AutoReviewConfig review = AutoReviewConfig.defaults().withMinMinutes(min).withMaxMinutes(max);
 
       assertThat(review.maxIntervalMinutesOrDefault()).isEqualTo(expected);
-    }
-  }
-
-  @Nested
-  class TrackerEvents {
-    @Test
-    void readsTheTransitionTheCommentAndTheModeOfConfiguredEvent() {
-      ConfigFile config =
-          new JsonMapper()
-              .readValue(
-                  """
-                  {"tracker":{"events":{"requestOpened":{"transition":"In Review",\
-                  "comment":"Opened: {link}","mode":"post"}}}}\
-                  """,
-                  ConfigFile.class);
-
-      assertThat(config.tracker().events())
-          .containsExactly(
-              Map.entry(
-                  "requestOpened",
-                  new ConfigFile.TrackerConfig.Event("In Review", "Opened: {link}", "post")));
-    }
-
-    @Test
-    void holdsNoEventWhereNobodyConfiguredOne() {
-
-      assertThat(ConfigFile.TrackerConfig.defaults().events()).isNull();
-    }
-  }
-
-  @Nested
-  class TrackerPolling {
-    @ParameterizedTest
-    @CsvSource(
-        value = {"null,10", "1,1", "5,5"},
-        nullValues = "null")
-    void resolvesHowOftenTheTrackerIsPolled(Integer configured, int expected) {
-      assertThat(
-              ConfigFile.TrackerConfig.defaults()
-                  .withEveryMinutes(configured)
-                  .everyMinutesOrDefault())
-          .isEqualTo(expected);
-    }
-
-    @Test
-    void readsNoCriteriaFieldWhereNoneIsConfigured() {
-      assertThat(ConfigFile.TrackerConfig.defaults().criteriaFieldOrBlank()).isEmpty();
-    }
-
-    @Test
-    void namesTheConfiguredCriteriaFieldWithoutItsSurroundingSpaces() {
-      ConfigFile.TrackerConfig tracker =
-          new ConfigFile.TrackerConfig(
-              null,
-              null,
-              null,
-              null,
-              null,
-              null,
-              null,
-              null,
-              " Acceptance Criteria ",
-              null,
-              null,
-              null,
-              null);
-
-      assertThat(tracker.criteriaFieldOrBlank()).isEqualTo("Acceptance Criteria");
-    }
-
-    @Test
-    void takesWorkFromEveryTrackerProjectWhereNoneIsNamed() {
-      assertThat(ConfigFile.TrackerConfig.defaults().projectsOrAll()).isEmpty();
-    }
-
-    @Test
-    void takesWorkOnlyFromTheTrackerProjectsNamedLeavingOutBlankOnes() {
-      ConfigFile.TrackerConfig tracker =
-          ConfigFile.TrackerConfig.defaults()
-              .withProjects(java.util.Arrays.asList("ABC", " ", null, " XYZ "));
-
-      assertThat(tracker.projectsOrAll()).containsExactly("ABC", "XYZ");
-    }
-
-    @Test
-    void readsTheIntakeCapBesideTrackerProjects() {
-      ConfigFile config =
-          new JsonMapper()
-              .readValue(
-                  "{\"tracker\":{\"projects\":[\"ABC\"],\"intake\":{\"maxYours\":3}}}",
-                  ConfigFile.class);
-
-      assertThat(config.tracker().projectsOrAll()).containsExactly("ABC");
-      assertThat(config.tracker().maxYours()).isEqualTo(3);
-    }
-
-    @Test
-    void readsTheTakeScreenBesideTheIntakeCap() {
-      ConfigFile config =
-          new JsonMapper()
-              .readValue(
-                  """
-                  {"tracker":{"screen":{"refusePatterns":["iban"],\
-                  "allowedAttachmentTypes":["png"]}}}\
-                  """,
-                  ConfigFile.class);
-
-      TicketScreen screen = config.tracker().screenOrEmpty();
-
-      assertThat(screen.refusePatterns()).containsExactly("iban");
-      assertThat(screen.allowedTypes()).containsExactly("png");
-    }
-
-    @Test
-    void readsTheScreenAsEmptyWhereOnlyOneOfItsTwoListsIsSet() {
-      ConfigFile config =
-          new JsonMapper()
-              .readValue(
-                  "{\"tracker\":{\"screen\":{\"refusePatterns\":[\"iban\"]}}}", ConfigFile.class);
-
-      assertThat(config.tracker().screenOrEmpty().allowedTypes()).isEmpty();
-    }
-
-    @Test
-    void screensNothingWhereTheTrackerHasNoScreen() {
-      assertThat(ConfigFile.TrackerConfig.defaults().screenOrEmpty().isEmpty()).isTrue();
-    }
-
-    @Test
-    void capsIntakeOnNothingWhereMaxYoursIsUnset() {
-      assertThat(ConfigFile.TrackerConfig.defaults().maxYours()).isNull();
     }
   }
 
@@ -382,7 +247,7 @@ class ConfigFileTest {
         value = {"null,20", "1,1", "7,7"},
         nullValues = "null")
     void resolvesHowManyUnattendedMovesTaskMayMakeAnHour(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withPerHour(configured).perHourOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withPerHour(configured).perHourOrDefault())
           .isEqualTo(expected);
     }
 
@@ -407,7 +272,7 @@ class ConfigFileTest {
         value = {"null,3", "1,1", "19,19"},
         nullValues = "null")
     void resolvesHowManyRoundsOfOneStepMayRunBeforeTheTaskStops(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withRounds(configured).roundsOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withRounds(configured).roundsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -418,9 +283,7 @@ class ConfigFileTest {
     void resolvesHowManyRoundsRunningMayResolveNoThreadBeforeTheTaskStops(
         Integer configured, int expected) {
       assertThat(
-              ConfigFile.LoopBreakerConfig.defaults()
-                  .withStalledRounds(configured)
-                  .stalledRoundsOrDefault())
+              LoopBreakerConfig.defaults().withStalledRounds(configured).stalledRoundsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -429,7 +292,7 @@ class ConfigFileTest {
         value = {"null,4", "1,1", "9,9"},
         nullValues = "null")
     void resolvesHowManyShipsMayGoRoundBeforeTheTaskStops(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withShips(configured).shipsOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withShips(configured).shipsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -450,8 +313,7 @@ class ConfigFileTest {
     void resolvesHowManyTasksMayBeOpen(Integer configured, int expected) {
       assertThat(
               ConfigFile.defaults()
-                  .withSessions(
-                      new ConfigFile.Sessions(null, null, null, null, null, configured, null))
+                  .withSessions(new SessionsConfig(null, null, null, null, null, configured, null))
                   .maxTasksOrDefault())
           .isEqualTo(expected);
     }
@@ -461,24 +323,19 @@ class ConfigFileTest {
   class ReplyPosting {
     @Test
     void postsEveryDraftedReplyUnlessTheHumanSwitchedPostingOffOrFilteredByAuthor() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().shipPostsEveryDraft()).isTrue();
-      assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withPostReviewReplies(false)
-                  .shipPostsEveryDraft())
+      assertThat(CodeReviewConfig.defaults().shipPostsEveryDraft()).isTrue();
+      assertThat(CodeReviewConfig.defaults().withPostReviewReplies(false).shipPostsEveryDraft())
           .isFalse();
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withReplyAuthors(List.of("alice"))
-                  .shipPostsEveryDraft())
+              CodeReviewConfig.defaults().withReplyAuthors(List.of("alice")).shipPostsEveryDraft())
           .isFalse();
     }
 
     @Test
     void repliesToEveryThreadAuthorWhereNoFilterIsWritten() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
+      assertThat(CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
+              CodeReviewConfig.defaults()
                   .withReplyAuthors(List.of("alice"))
                   .reviewReplyAuthorsOrEmpty())
           .containsExactly("alice");
@@ -486,28 +343,20 @@ class ConfigFileTest {
 
     @Test
     void sharedReviewBotsAreEmptyWhereNoneIsWrittenAndTheWrittenOnesElse() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
-      assertThat(
-              new ConfigFile.CodeReviewConfig(null, null, null, List.of("scanner"))
-                  .reviewBotsOrEmpty())
+      assertThat(CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
+      assertThat(new CodeReviewConfig(null, null, null, List.of("scanner")).reviewBotsOrEmpty())
           .containsExactly("scanner");
     }
   }
 
   @Nested
-  class JudgingAndVisualize {
+  class Judging {
     @Test
     void judgesByTheBriefTheHumanNamedAndOtherwiseByTheShippedOne() {
       assertThat(ArbiterConfig.defaults().withBrief("my-brief.md").briefOrDefault())
           .isEqualTo("my-brief.md");
       assertThat(ArbiterConfig.defaults().withBrief(" ").briefOrDefault())
           .isEqualTo("roles/master/brief.md");
-    }
-
-    @Test
-    void visualizeIsOffUnlessTheHumanTurnedItOn() {
-      assertThat(AgentConfig.defaults().visualizeOrDefault().enabledOrDefault()).isFalse();
-      assertThat(new VisualizeConfig(true, null).enabledOrDefault()).isTrue();
     }
   }
 

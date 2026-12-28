@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
@@ -41,7 +41,7 @@ class ConflictStallUnownedTest {
         .thenReturn(
             conflictStall()
                 .config()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(kept), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of(kept), null)));
     when(clock.millis()).thenReturn(1_000L, 1_201_000L, 2_401_000L);
 
     stall.watch("ABC-42", conflict);

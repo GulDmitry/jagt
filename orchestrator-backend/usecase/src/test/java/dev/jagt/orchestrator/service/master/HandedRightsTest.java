@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -77,8 +78,7 @@ class HandedRightsTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(
-                    new ConfigFile.ArbiterConfig("act", null, null, List.of("deploy"), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of("deploy"), null)));
 
     assertThatThrownBy(() -> rights.run("ABC-1 replan")).isInstanceOf(Refusal.class);
   }

@@ -55,7 +55,7 @@ class HumanWaitRecorderTest {
     state = stateService().withRoot(root).build(context::publishEvent);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults().withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("off")));
+            ConfigFile.defaults().withArbiter(ConfigFile.defaults().arbiter().withMode("off")));
     context.registerBean(
         HumanWaitRecorder.class,
         () ->

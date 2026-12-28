@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -38,7 +39,7 @@ class MasterReviewJobTest {
   private MasterPanel panel;
   private StateService state;
   private MasterReviewJob job;
-  private ConfigFile.ArbiterConfig master;
+  private ArbiterConfig master;
   private TaskState back;
   private TaskState planned;
 
@@ -50,7 +51,7 @@ class MasterReviewJobTest {
     state = stateService().withRoot(root).build();
     MasterReview reviews = new MasterReview(new ReviewSeal(state));
     job = new MasterReviewJob(state, config, panel, reviews, verdicts);
-    master = new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null);
+    master = new ArbiterConfig("judge", null, null, List.of(), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
     back =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
@@ -65,8 +66,7 @@ class MasterReviewJobTest {
         "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     job.run();
 
@@ -130,8 +130,8 @@ class MasterReviewJobTest {
   @Test
   void asksNothingAgainOfPlanWhoseQuestionWasAskedOverTheSameInputs() {
     state.putTask("ABC-1", planned);
-    ConfigFile.ArbiterConfig acting =
-        new ConfigFile.ArbiterConfig(
+    ArbiterConfig acting =
+        new ArbiterConfig(
             "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(acting));
     when(panel.planAsked("ABC-1", planned)).thenReturn(true);
@@ -148,7 +148,7 @@ class MasterReviewJobTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
+                .withArbiter(new ArbiterConfig("judge", null, null, List.of(), null)));
 
     job.run();
 

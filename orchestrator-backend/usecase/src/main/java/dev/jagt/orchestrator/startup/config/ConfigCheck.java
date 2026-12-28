@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.startup.config;
 
 import dev.jagt.orchestrator.config.ProjectProblems;
+import dev.jagt.orchestrator.config.declared.ViewerConfig;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
@@ -10,7 +11,6 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.ViewerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;

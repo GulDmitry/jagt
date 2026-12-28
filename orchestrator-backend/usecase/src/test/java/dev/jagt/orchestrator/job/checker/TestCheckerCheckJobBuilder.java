@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.config.role.RoleFiles;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
@@ -20,8 +21,7 @@ public record TestCheckerCheckJobBuilder(Path roleFile) {
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null)));
+    return ConfigFile.defaults().withRoles(Map.of("acceptance", new RoleConfig(true, null)));
   }
 
   public CheckerCheckJob build(

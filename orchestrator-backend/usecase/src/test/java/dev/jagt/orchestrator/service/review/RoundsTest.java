@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -45,7 +46,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
+                .withArbiter(new ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isTrue();
   }
@@ -57,8 +58,7 @@ class RoundsTest {
     var round =
         rounds.of(
             task,
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     assertThat(round.arbiterReading()).isFalse();
   }
@@ -77,7 +77,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
+                .withArbiter(new ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isFalse();
   }
@@ -96,7 +96,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
+                .withArbiter(new ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isTrue();
   }
@@ -112,8 +112,7 @@ class RoundsTest {
                 0);
     when(configService.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     assertThat(rounds.judged(task)).isFalse();
   }
@@ -140,7 +139,7 @@ class RoundsTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(
-                    new ConfigFile.ArbiterConfig(
+                    new ArbiterConfig(
                         "act",
                         null,
                         null,

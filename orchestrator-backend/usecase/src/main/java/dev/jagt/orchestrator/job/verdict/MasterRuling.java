@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.master.MasterReaction;
 import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -17,8 +17,7 @@ public class MasterRuling {
   private final MasterPlanVerdicts plans;
 
   /** Whether the verdict moved anything, and how the records it kept were written. */
-  public Acted act(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  public Acted act(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     Reaction reaction = MasterReaction.react(task, verdict.kind(), config, false);
     return plansOf(reaction)
         ? plans.holds(taskId, task, verdict, config)

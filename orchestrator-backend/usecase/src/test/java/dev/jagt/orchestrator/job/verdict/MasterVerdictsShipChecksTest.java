@@ -9,8 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -31,7 +31,7 @@ class MasterVerdictsShipChecksTest {
 
   private MasterShip ship;
   private AgentStatusReports statusReports;
-  private ConfigFile.ArbiterConfig acting;
+  private ArbiterConfig acting;
   private MasterVerdict ready;
   private StateService state;
   private MasterVerdicts verdicts;

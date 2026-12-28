@@ -247,6 +247,9 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `config/source` | usecase | `jagt.yml` read and resolved: `${VAR}`, `${file:}`, `JAGT__` overrides, the environment and files it reads |
 | `config/declared` | usecase | the records declaring, for the schema, the keys only the environment reads |
 | `config/source/keys` | usecase | the keys `jagt.yml` renamed or retired |
+| `config/session` | usecase | the `jagt.yml` sections of how a session runs: agent, roles, worktree, autoplan, visualize, diagnose |
+| `config/review` | usecase | the `jagt.yml` sections of review and verdict: code review, auto-review, the Master's arbiter, deploy |
+| `config/outside` | usecase | the `jagt.yml` sections of what jagt reaches or tells outside: tracker, notifications, custom jobs |
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
 | `config/role/brief` | usecase | a role's session cases and session brief |

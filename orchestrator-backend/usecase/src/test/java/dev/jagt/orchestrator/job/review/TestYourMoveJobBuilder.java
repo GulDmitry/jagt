@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import static dev.jagt.orchestrator.service.plan.TestStackOrderBuilder.stackOrder;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
@@ -31,8 +32,7 @@ public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig(mode, null, null, mine, null));
+    return ConfigFile.defaults().withArbiter(new ArbiterConfig(mode, null, null, mine, null));
   }
 
   public YourMoveJob build(

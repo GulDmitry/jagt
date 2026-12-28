@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.tracker.event;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TrackerEventConfig;
 import dev.jagt.orchestrator.task.TaskState;

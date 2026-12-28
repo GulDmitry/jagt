@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.OwedStops;
@@ -53,13 +53,11 @@ public class MasterVerdicts {
    * Answers whether the verdict moved anything, so a caller can say so without reading the file
    * again, and how the records it kept were written.
    */
-  public Acted act(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  public Acted act(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     return OriginContext.as(ActionOrigin.MASTER, () -> judged(taskId, task, verdict, config));
   }
 
-  private Acted judged(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  private Acted judged(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     Reaction reaction =
         MasterReaction.react(
             task, verdict.kind(), config, decisions.settled(task, verdict.round()));
@@ -90,7 +88,7 @@ public class MasterVerdicts {
       TaskState task,
       MasterVerdict verdict,
       Reaction.Press press,
-      ConfigFile.ArbiterConfig config) {
+      ArbiterConfig config) {
     return switch (press.verb()) {
       case SHIP -> ready(taskId, task, verdict, config);
       case APPROVE_PLAN -> Acted.unmoved();
@@ -113,8 +111,7 @@ public class MasterVerdicts {
     return Acted.unmoved().and(settled);
   }
 
-  private Acted ready(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  private Acted ready(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     Writing settled = decisions.returned(task, verdict.round(), List.of());
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
@@ -138,7 +135,7 @@ public class MasterVerdicts {
     return new Acted(true, held.written());
   }
 
-  private void heldForNoOne(String taskId, ShipResult result, ConfigFile.ArbiterConfig config) {
+  private void heldForNoOne(String taskId, ShipResult result, ArbiterConfig config) {
     if (MasterReaction.notShipped(result, config) instanceof Reaction.StopUnowned unowned) {
       owed.owe(
           taskId, StepPolicy.StopRow.UNOWNED.due(unowned.right().keptByNoOne(unowned.reason())));

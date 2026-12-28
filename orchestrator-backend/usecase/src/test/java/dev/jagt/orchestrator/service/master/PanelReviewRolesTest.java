@@ -12,10 +12,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -42,8 +42,7 @@ class PanelReviewRolesTest {
   private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
-  private final ConfigFile.ArbiterConfig judge =
-      new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+  private final ArbiterConfig judge = new ArbiterConfig("judge", null, null, null, null);
 
   private PanelReview panel;
   private TaskState reviewPending;

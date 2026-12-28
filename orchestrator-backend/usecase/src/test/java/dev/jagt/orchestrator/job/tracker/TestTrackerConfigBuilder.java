@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig.Event;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig.Screen;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
+import dev.jagt.orchestrator.config.outside.TrackerConfig.Event;
+import dev.jagt.orchestrator.config.outside.TrackerConfig.Screen;
 import java.util.Map;
 import lombok.With;
 import org.jspecify.annotations.Nullable;

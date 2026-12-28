@@ -5,9 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -234,8 +235,7 @@ class ReviewDraftsTest {
       when(config.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withCodeReview(
-                      ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false)));
+                  .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(false)));
       Files.setLastModifiedTime(
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
@@ -311,7 +311,7 @@ class ReviewDraftsTest {
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(), null)));
+                  .withArbiter(new ArbiterConfig("act", null, null, List.of(), null)));
 
       boolean held =
           new ReviewDrafts(configService, host)
@@ -338,9 +338,8 @@ class ReviewDraftsTest {
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, mine, null))
-                  .withCodeReview(
-                      new ConfigFile.CodeReviewConfig(null, postReplies, authors, null)));
+                  .withArbiter(new ArbiterConfig("act", null, null, mine, null))
+                  .withCodeReview(new CodeReviewConfig(null, postReplies, authors, null)));
 
       boolean held =
           new ReviewDrafts(configService, host)

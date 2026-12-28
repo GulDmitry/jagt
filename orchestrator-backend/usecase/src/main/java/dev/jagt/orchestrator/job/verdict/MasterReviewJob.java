@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobOutcome;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
@@ -64,7 +64,7 @@ public class MasterReviewJob implements BackgroundJob {
 
   @Override
   public JobOutcome run() {
-    ConfigFile.ArbiterConfig config = configService.load().arbiter();
+    ArbiterConfig config = configService.load().arbiter();
     if (!config.running()) {
       return JobOutcome.skipped("the Master is not running");
     }
@@ -79,8 +79,7 @@ public class MasterReviewJob implements BackgroundJob {
     return JobOutcome.settled(acted);
   }
 
-  private JobOutcome asked(
-      Map<String, Optional<MasterVerdict>> read, ConfigFile.ArbiterConfig config) {
+  private JobOutcome asked(Map<String, Optional<MasterVerdict>> read, ArbiterConfig config) {
     return stateService.tasks().entrySet().stream()
         .filter(entry ->
             reaction(
@@ -97,8 +96,7 @@ public class MasterReviewJob implements BackgroundJob {
         .orElseGet(JobOutcome::ran);
   }
 
-  private static Reaction reaction(
-      TaskState task, ConfigFile.ArbiterConfig config, boolean judged) {
+  private static Reaction reaction(TaskState task, ArbiterConfig config, boolean judged) {
     boolean readable =
         MasterReaction.reads(task) && config.profile().reads(task.standing().status());
     return MasterReaction.react(
@@ -112,7 +110,7 @@ public class MasterReviewJob implements BackgroundJob {
       String taskId,
       TaskState task,
       Map<String, Optional<MasterVerdict>> read,
-      ConfigFile.ArbiterConfig config) {
+      ArbiterConfig config) {
     if (!MasterReaction.reads(task)) {
       return JobOutcome.ran();
     }
@@ -128,7 +126,7 @@ public class MasterReviewJob implements BackgroundJob {
                 .orElseGet(JobOutcome::ran)));
   }
 
-  private Writing ask(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  private Writing ask(String taskId, TaskState task, ArbiterConfig config) {
     return Stage.of(task) == Stage.PLAN
         ? panel.plan(taskId, task, config)
         : panel.review(taskId, task, config);

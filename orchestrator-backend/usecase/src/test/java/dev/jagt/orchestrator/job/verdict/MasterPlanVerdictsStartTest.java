@@ -9,8 +9,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -33,8 +33,8 @@ class MasterPlanVerdictsStartTest {
   @TempDir private Path root;
 
   private SessionRelay sessions;
-  private ConfigFile.ArbiterConfig acting;
-  private ConfigFile.ArbiterConfig actingNoKeepList;
+  private ArbiterConfig acting;
+  private ArbiterConfig actingNoKeepList;
   private MasterVerdict planHolds;
   private StateService state;
   private MasterPlanVerdicts verdicts;

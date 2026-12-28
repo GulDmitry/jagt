@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.notify.route;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.notify.channel.ChannelAddresses;
 import dev.jagt.orchestrator.notify.channel.DroppedChannels;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.time.Duration;
 import java.util.ArrayList;

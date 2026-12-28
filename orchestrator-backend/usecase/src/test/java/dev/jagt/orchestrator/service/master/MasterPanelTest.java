@@ -8,7 +8,7 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -33,8 +33,7 @@ class MasterPanelTest {
 
   private final PanelPlan planning = mock(PanelPlan.class);
   private final UnansweredFindings findings = mock(UnansweredFindings.class);
-  private final ConfigFile.ArbiterConfig act =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  private final ArbiterConfig act = new ArbiterConfig("act", null, null, null, null);
 
   private StateService state;
   private MasterPanel panel;

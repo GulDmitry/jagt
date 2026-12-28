@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.ShipResult;
@@ -34,7 +34,7 @@ class MasterVerdictsDraftsHeldTest {
     TaskState reviewPending = round.reviewPending();
     state.putTask("ABC-42", reviewPending);
     when(ship.ship("ABC-42", reviewPending)).thenReturn(ShipResult.DRAFTS_HELD);
-    var mine = new ConfigFile.ArbiterConfig("act", null, null, List.of(kept), null);
+    var mine = new ArbiterConfig("act", null, null, List.of(kept), null);
 
     round
         .verdicts(state, mock(), mock(), ship, new MasterDecisions(mock()), mock())

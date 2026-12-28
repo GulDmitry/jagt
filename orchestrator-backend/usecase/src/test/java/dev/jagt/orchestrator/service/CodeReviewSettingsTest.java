@@ -6,6 +6,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,7 +99,7 @@ class CodeReviewSettingsTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withRoles(Map.of("code-reviewer", new ConfigFile.RoleConfig(configured, null))));
+                .withRoles(Map.of("code-reviewer", new RoleConfig(configured, null))));
 
     CodeReviewSettings.Settings read =
         new CodeReviewSettings(configService, paths, AssistantProperties.empty()).load();
@@ -113,8 +115,7 @@ class CodeReviewSettingsTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(
-                    ConfigFile.ArbiterConfig.defaults().withMode("act").withMine(List.of(kept))));
+                .withArbiter(ArbiterConfig.defaults().withMode("act").withMine(List.of(kept))));
 
     boolean held =
         new CodeReviewSettings(configService, paths, AssistantProperties.empty())

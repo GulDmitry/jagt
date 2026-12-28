@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.outside.CustomJobConfig;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
@@ -16,7 +17,6 @@ import dev.jagt.orchestrator.port.assistant.RoutingAssistant.JobReport;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
-import dev.jagt.orchestrator.service.CustomJobConfig;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeJobFaults;

@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.FlowReports;
@@ -49,7 +50,7 @@ class JudgeRoundEffectOwedStopsTest {
         reconcileEffects(state).build(List.of(new JudgeRoundEffect(claims, state)), stops);
     Reconciliations reconciler = flowReports().reconciliations(state, clock);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(5));
-    ConfigFile.ArbiterConfig arbiter = ConfigFile.defaults().arbiter();
+    ArbiterConfig arbiter = ConfigFile.defaults().arbiter();
 
     Decision owed =
         reconciler.reconcile("ABC-42", budgets, arbiter.profile(), () -> false).decision();

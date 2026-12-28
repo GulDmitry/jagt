@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
@@ -49,7 +49,7 @@ public class MasterAnswers {
       String question,
       PanelDecision decision,
       Optional<String> read,
-      ConfigFile.ArbiterConfig config) {
+      ArbiterConfig config) {
     MasterAnswerPress.Result result =
         OriginContext.as(
             ActionOrigin.MASTER,
@@ -77,7 +77,7 @@ public class MasterAnswers {
 
   /** The moves its cases allow, where the decision pressed one no case allows at the status. */
   public Optional<List<String>> notAllowed(
-      TaskState task, PanelDecision decision, ConfigFile.ArbiterConfig config) {
+      TaskState task, PanelDecision decision, ArbiterConfig config) {
     return answerPress.notAllowed(task, decision.press(), config);
   }
 

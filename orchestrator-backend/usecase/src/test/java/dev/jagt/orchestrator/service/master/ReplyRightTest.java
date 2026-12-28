@@ -6,9 +6,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
@@ -89,7 +89,7 @@ class ReplyRightTest {
       ActionOrigin origin, String mine, boolean posted) {
     ConfigFile config =
         ConfigFile.defaults()
-            .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(mine), null));
+            .withArbiter(new ArbiterConfig("act", null, null, List.of(mine), null));
 
     boolean posts = OriginContext.as(origin, () -> right.postsPersonReplies(config));
 

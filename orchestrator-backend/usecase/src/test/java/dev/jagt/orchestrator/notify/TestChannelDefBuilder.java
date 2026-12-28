@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.notify;
 
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.ChannelDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
 import java.util.List;
 import lombok.With;
 import org.jspecify.annotations.Nullable;

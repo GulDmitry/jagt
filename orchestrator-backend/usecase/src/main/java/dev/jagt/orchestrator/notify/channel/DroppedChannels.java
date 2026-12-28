@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.notify.channel;
 
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
 import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.core.env.Environment;

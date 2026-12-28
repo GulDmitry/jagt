@@ -103,6 +103,8 @@ public final class RoleModules {
               "protocol.debug.RecordTail",
               "service.WrittenConfig",
               "service.ConfigFile",
+              "config.review.ArbiterConfig",
+              "config.review.ReviewingConfig",
               "config.source.ConfigSource",
               "flow.Move",
               "flow.Turns",
