@@ -75,6 +75,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | engineering | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/realwork/live/*` |
 | engineering | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/*` |
 | engineering | `scripts/guards/read-first.sh` |
+| engineering | `scripts/guards/test/vulnerability-scan.bats` |
 | fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/*` |
 | fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/baseline/*` |
 | fitness | `orchestrator-backend/fitness/gradle-plugin/src/main/java/fitness/gradle/*` |
