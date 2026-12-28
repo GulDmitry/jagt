@@ -7,6 +7,7 @@ A CI red on a tree the local gate recorded green is a defect in the local run. E
 
 | date | run | tree | class | fix |
 |------|-----|------|-------|-----|
+| 2026-12-28 | 52215561115 | bb21bdeb0 | font: boardTest is in no local batch line, and a task's targeted boardTest runs on macOS, whose `system-ui` sets narrower than the CI image's DejaVu Sans; `cardsNeverGrowTaller` and `rowBadgeEndsInEllipsisBeforeRowTitleDoes` were tuned to macOS metrics with no slack (a wrapped detail, a title 0px from clipping) and first ran on Linux here | the tool row's ⋯ overflow takes the tool sizing; the row case and the style book's broken card hold text that fits in either font; the class closes once the batch runs boardTest in the CI image (`scripts/linux-suite.sh boardTest`), open |
 | 2026-11-26 | 45750010433 | df7be30d8 | load, cause unproven: the Master stall flow's `awaitRun("master-answer")` (the 5 min `WAIT_CEILING`) timed out in e2eTest on a 4-CPU runner shared with boardTest; the log kept only the exception, the artifacts expired, and no local run reproduced it | the awaits name their job and phase, so the next red says which one stood |
 | 2026-11-26 | 45763481027 | d7aecc588 | timing: boardTest's context let `TicketPrefetchJob`'s 5 s tick reach the `claude` CLI on a card with a ticket URL; the local run ended the test inside one tick | `BoardPageContext` stubs `TicketTexts` |
 | 2026-11-26 | 45750010424 | df7be30d8 | no twin: CodeQL has no local run, and its java/redos found a nested quantifier in `SpecSymbols`'s regex | JAGT-326 |

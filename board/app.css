@@ -1510,7 +1510,8 @@ main {
   gap: 4px;
 }
 
-.actions[data-group="tool"] > :not(.primary) {
+.actions[data-group="tool"] > :not(.primary, .overflow),
+.actions[data-group="tool"] > .overflow > summary {
   font-size: 11px;
   padding: 2px 7px;
   color: var(--muted);
