@@ -119,7 +119,10 @@ public final class FixedBugCommits {
 
   static List<Commit> sinceLastRelease() {
     String release =
-        RepositoryGit.output("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").strip();
+        RepositoryGit.output("tag", "--list", "v*", "--sort=-v:refname")
+            .lines()
+            .findFirst()
+            .orElseThrow();
     return parse(
         RepositoryGit.output(
             "log",
