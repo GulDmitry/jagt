@@ -112,7 +112,7 @@ final class MasterVerificationFlowTest extends FlowWorldModel {
     assertThat(
             Objects.requireNonNull(
                     flow.awaits().awaitTask(taskState -> taskState.work().stopped()).work().stop())
-                .trigger())
+                .liftsAs())
         .isEqualTo(TaskStop.Trigger.ROUNDS);
     flow.awaits().awaitMasterStop();
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.VERIFYING);
