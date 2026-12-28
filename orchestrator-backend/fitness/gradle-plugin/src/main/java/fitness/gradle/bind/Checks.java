@@ -85,7 +85,7 @@ final class Checks {
 
   private static void followMerged(Task task, Merged merged) {
     task.dependsOn(merged.report());
-    task.onlyIf(merged.wholeBuild());
+    task.onlyIf(MergedReport.SKIP_REASON, merged.wholeBuild());
     task.mustRunAfter(
         merged.modules().stream()
             .map(module -> module.getTasks().named("jacocoTestReport"))
