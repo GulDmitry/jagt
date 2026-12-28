@@ -52,10 +52,13 @@ public class ConfigCheck implements StartupCheck {
     try {
       config = configService.loadAsWritten();
     } catch (ConfigSource.Unreadable unreadable) {
-      return List.of(new Problem(CONFIG_FILE, String.valueOf(unreadable.getMessage())));
+      List<Problem> problems = new ArrayList<>(badValues());
+      problems.add(new Problem(CONFIG_FILE, String.valueOf(unreadable.getMessage())));
+      return problems;
     }
     List<Problem> problems = new ArrayList<>(retiredKeys());
     problems.addAll(unknownKeys());
+    problems.addAll(badValues());
     problems.addAll(viewerProblems(config));
     problems.addAll(ConfigFileProblems.numbers(config));
     problems.addAll(ConfigFileProblems.diagramCheck(config));
@@ -82,6 +85,13 @@ public class ConfigCheck implements StartupCheck {
             new Problem(
                 key.path(),
                 key.sentence() + " Fix its name or remove it from " + paths.configFile() + "."))
+        .toList();
+  }
+
+  private List<Problem> badValues() {
+    return schema.badValues(configService.writtenSection()).stream()
+        .map(bad ->
+            new Problem(bad.path(), bad.sentence() + " Fix it in " + paths.configFile() + "."))
         .toList();
   }
 

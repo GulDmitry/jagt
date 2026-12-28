@@ -33,35 +33,51 @@ public class ConfigSchema {
    * excepted: a retired key has its own reason.
    */
   public List<UnknownKey> unknown(@Nullable Object section) {
-    List<UnknownKey> unknown = new ArrayList<>();
-    walk(ROOT, section, shape(), unknown);
-    return unknown.stream().filter(key -> !retired(key.path())).toList();
+    return walked(section).unknown().stream().filter(key -> !retired(key.path())).toList();
+  }
+
+  /**
+   * Each value an enum key holds that names none of its constants, an empty or null one included: a
+   * binder reads a blank enum as unset and runs the default in silence.
+   */
+  public List<BadValue> badValues(@Nullable Object section) {
+    return List.copyOf(walked(section).bad());
+  }
+
+  private Found walked(@Nullable Object section) {
+    Found found = new Found(new ArrayList<>(), new ArrayList<>());
+    walk(ROOT, section, shape(), found);
+    return found;
   }
 
   private static boolean retired(String path) {
     return RetiredKeys.reasons().containsKey(path.substring(ROOT.length() + 1));
   }
 
-  private static void walk(
-      String path, @Nullable Object written, KeyShape shape, List<UnknownKey> found) {
+  private static void walk(String path, @Nullable Object written, KeyShape shape, Found found) {
     if (written instanceof Map<?, ?> keys) {
       keys.forEach((name, value) -> walkKey(path, String.valueOf(name), value, shape, found));
     } else if (written instanceof List<?> items) {
       for (int index = 0; index < items.size(); index++) {
         walk(path + "[" + index + "]", items.get(index), shape.element(), found);
       }
+    } else {
+      shape
+          .enumType()
+          .flatMap(type -> BadValue.of(path, written, type))
+          .ifPresent(found.bad()::add);
     }
   }
 
   private static void walkKey(
-      String path, String key, @Nullable Object value, KeyShape shape, List<UnknownKey> found) {
+      String path, String key, @Nullable Object value, KeyShape shape, Found found) {
     Optional<KeyShape> below = shape.child(key);
     if (below.isPresent()) {
       walk(path + "." + key, value, below.get(), found);
     } else if (value != null) {
       String nearest =
           NearestKey.among(key, shape.names()).map(near -> path + "." + near).orElse(null);
-      found.add(new UnknownKey(path + "." + key, nearest));
+      found.unknown().add(new UnknownKey(path + "." + key, nearest));
     }
   }
 
@@ -92,4 +108,6 @@ public class ConfigSchema {
     }
     return camel.toString();
   }
+
+  private record Found(List<UnknownKey> unknown, List<BadValue> bad) {}
 }

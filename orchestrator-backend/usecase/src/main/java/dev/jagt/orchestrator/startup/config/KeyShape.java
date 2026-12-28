@@ -63,6 +63,11 @@ record KeyShape(List<Type> types, Map<String, KeyShape> mounted) {
     return types.stream().flatMap(type -> anyKey(type).stream()).findFirst();
   }
 
+  /** The enum a value here names, where a record types this key as one. */
+  Optional<Class<?>> enumType() {
+    return types.stream().<Class<?>>map(KeyShape::raw).filter(Class::isEnum).findFirst();
+  }
+
   KeyShape element() {
     for (Type type : types) {
       Class<?> raw = raw(type);
