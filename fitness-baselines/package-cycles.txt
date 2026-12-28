@@ -2,7 +2,6 @@ cycle: dev.jagt.orchestrator.adapter.agent <-> dev.jagt.orchestrator.adapter.age
 cycle: dev.jagt.orchestrator.adapter.codehost <-> dev.jagt.orchestrator.adapter.codehost.cli <-> dev.jagt.orchestrator.adapter.codehost.offline
 cycle: dev.jagt.orchestrator.config <-> dev.jagt.orchestrator.config.path <-> dev.jagt.orchestrator.config.role
 cycle: dev.jagt.orchestrator.flow <-> dev.jagt.orchestrator.flow.capability <-> dev.jagt.orchestrator.flow.deploy <-> dev.jagt.orchestrator.flow.role <-> dev.jagt.orchestrator.flow.session <-> dev.jagt.orchestrator.flow.view
-cycle: dev.jagt.orchestrator.job <-> dev.jagt.orchestrator.job.deploy
 cycle: dev.jagt.orchestrator.job.master <-> dev.jagt.orchestrator.job.verdict
 cycle: dev.jagt.orchestrator.port.agent <-> dev.jagt.orchestrator.port.agent.role
 cycle: dev.jagt.orchestrator.protocol <-> dev.jagt.orchestrator.protocol.message <-> dev.jagt.orchestrator.protocol.plan

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.reconcile;
+package dev.jagt.orchestrator.job.reconcile.turn;
 
 import static dev.jagt.orchestrator.job.reconcile.TestReconcileEffectsBuilder.reconcileEffects;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
@@ -111,23 +111,18 @@ class SessionTurnEffectTest {
             .withRound(
                 r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
     TaskStops stops = mock(TaskStops.class);
-    ReconcileEffects effects =
-        reconcileEffects(state)
-            .build(
-                List.of(
-                    new SessionTurnEffect(
-                        new SilentTurnRelay(relay, stepStanding, state),
-                        activity,
-                        sessions,
-                        state)),
-                stops);
-
-    effects.apply(
-        "ABC-42",
-        new Decision.Stop(
-            new ProgressStep.SessionTurn(),
-            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")),
-        0);
+    reconcileEffects(state)
+        .build(
+            List.of(
+                new SessionTurnEffect(
+                    new SilentTurnRelay(relay, stepStanding, state), activity, sessions, state)),
+            stops)
+        .apply(
+            "ABC-42",
+            new Decision.Stop(
+                new ProgressStep.SessionTurn(),
+                new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")),
+            0);
 
     verify(stops)
         .stop("ABC-42", TaskStop.Trigger.SILENT, "session silent: review round 1a2b3c4d untaken");

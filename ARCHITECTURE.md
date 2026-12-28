@@ -271,6 +271,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/question` | usecase | the question a session stopped on, answered by the Master or stopped unowned |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |
+| `job/reconcile/turn` | usecase | the effect of a silent session turn and the relay that nudges it |
 | `job/reconcile/usage` | usecase | what the usage limits say of a task: its rate-limit stop and end, and its budget stop |
 | `job/reconcile/verification` | usecase | the verifying step's effect and the stop on a failure repeated on one tree |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |

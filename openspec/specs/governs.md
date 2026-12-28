@@ -56,6 +56,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | cold-prompts | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/session/*` |
 | cold-prompts | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/session/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
+| cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/turn/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/declared/*` |
@@ -191,6 +192,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | runtime | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/session/*` |
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/idlesession/*` |
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
+| runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/turn/*` |
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | runtime | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/turn/*` |
@@ -229,6 +231,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | task-flow | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/deploy/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/conflict/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
+| task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/turn/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | task-flow | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/journal/*` |
@@ -242,6 +245,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | task-stops | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/stop/StopReason.java` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/*` |
+| task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/turn/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | task-stops | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/triage/*` |
