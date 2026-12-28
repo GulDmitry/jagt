@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HostMoves;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -71,7 +72,7 @@ public class RoundRecord {
                                 current, new ChecksUnread(now, facts.pipeline().failure())),
                             facts.request().approved())
                         .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt())),
-                    tip));
+                    new PushedTips(tip)));
   }
 
   private boolean movedPast(String taskId, Generation readAt) {
@@ -111,7 +112,7 @@ public class RoundRecord {
       return;
     }
     Optional<TaskState> before = stateService.task(taskId);
-    String read = orUnknown(facts.pipeline().status());
+    String read = Pipeline.of(orUnknown(facts.pipeline().status())).said();
     int unresolved =
         facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
     if (checksChanged(before, facts, tip, read) || requestFactsChanged(before, facts, unresolved)) {
@@ -162,6 +163,8 @@ public class RoundRecord {
       String tip,
       Listed listed) {
     HostMoves hosts = reducer.hosts();
+    PushedTips pushed = new PushedTips(tip);
+    Pipeline verdict = Pipeline.of(listed.read());
     return reducer
         .turns()
         .observed(
@@ -172,7 +175,7 @@ public class RoundRecord {
                     .threadsRead(
                         hosts.approvalRead(
                             hosts.checksRead(
-                                hosts.headSeen(current, tip), listed.read(), tip, listed.failing()),
+                                hosts.headSeen(current, pushed), verdict, pushed, listed.failing()),
                             facts.request().approved()),
                         listed.unresolved())
                     .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt()))

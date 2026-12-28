@@ -8,6 +8,8 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -185,25 +187,41 @@ class TaskChartRegionsTest {
         arguments(
             "ARMED",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SENT),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                true,
+                false,
+                InfraPhase.SENT),
             "SENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SPENT),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                true,
+                false,
+                InfraPhase.SPENT),
             "SPENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.NONE),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                true,
+                false,
+                InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.SENT),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                false,
+                false,
+                InfraPhase.SENT),
             "ARMED",
             List.of()));
   }
@@ -441,25 +459,37 @@ class TaskChartRegionsTest {
             "NONE",
             "IN_PROGRESS",
             new HostMove.ChecksRead(
-                new Generation(Generation.Kind.HEAD, ""), "ok", "t", false, List.of()),
+                new Generation(Generation.Kind.HEAD, ""),
+                Pipeline.GREEN,
+                new PushedTips("a"),
+                false,
+                List.of()),
             "STALE",
-            List.of(new TaskEffect.ReadsChecks("ok", "t"))),
+            List.of(new TaskEffect.ReadsChecks(Pipeline.GREEN, new PushedTips("a")))),
         arguments(
             "checks",
             "NONE",
             "IN_PROGRESS",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                false,
+                false,
+                InfraPhase.NONE),
             "NONE",
-            List.of(new TaskEffect.SeesHead("t"))),
+            List.of(new TaskEffect.SeesHead(new PushedTips("a")))),
         arguments(
             "checks",
             "STALE",
             "IN_PROGRESS",
             new HostMove.HeadSeen(
-                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
+                new Generation(Generation.Kind.HEAD, ""),
+                new PushedTips("a"),
+                false,
+                false,
+                InfraPhase.NONE),
             "READ",
-            List.of(new TaskEffect.SeesHead("t"))),
+            List.of(new TaskEffect.SeesHead(new PushedTips("a")))),
         arguments(
             "approval",
             "UNREAD",

@@ -175,8 +175,8 @@ class ReconcilerRetriesAndStopsTest {
                         store.held(),
                         new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
                         60_000),
-                "running",
-                "aaa",
+                dev.jagt.orchestrator.flow.deploy.Pipeline.RUNNING,
+                new dev.jagt.orchestrator.port.codehost.PushedTips("aaa"),
                 List.of()));
     reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 

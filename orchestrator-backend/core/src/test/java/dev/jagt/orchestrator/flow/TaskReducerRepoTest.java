@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -146,9 +148,14 @@ class TaskReducerRepoTest {
     @Test
     void newHeadMakesTheChecksReadOnTheOldOneStale() {
       TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
-      TaskState read = HOSTS.checksRead(HOSTS.headSeen(task, "t1"), "failed", "t1", List.of());
+      TaskState read =
+          HOSTS.checksRead(
+              HOSTS.headSeen(task, new PushedTips("a1")),
+              Pipeline.RED,
+              new PushedTips("a1"),
+              List.of());
 
-      TaskState moved = HOSTS.headSeen(read, "t2");
+      TaskState moved = HOSTS.headSeen(read, new PushedTips("a2"));
 
       assertThat(read.checks().read()).isEqualTo("failed");
       assertThat(moved.checks().read()).isNull();
@@ -179,7 +186,7 @@ class TaskReducerRepoTest {
               .build()
               .withChecks(c -> c.toBuilder().headTip("aaa").infraRetries(List.of(armed)).build());
 
-      TaskState moved = HOSTS.headSeen(read, "bbb");
+      TaskState moved = HOSTS.headSeen(read, new PushedTips("bbb"));
 
       assertThat(read.checks().infraRetries()).containsExactly(armed);
       assertThat(moved.checks().infraRetries()).isEmpty();
@@ -201,7 +208,7 @@ class TaskReducerRepoTest {
               .build()
               .withChecks(c -> c.toBuilder().headTip("aaa").infraRetries(List.of(armed)).build());
 
-      TaskState again = HOSTS.headSeen(read, "aaa");
+      TaskState again = HOSTS.headSeen(read, new PushedTips("aaa"));
 
       assertThat(again.checks().infraRetries()).containsExactly(armed);
     }

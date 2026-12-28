@@ -3,8 +3,10 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -144,18 +146,22 @@ final class TaskReducerArbitraries {
             Arbitraries.just(new TaskMove.TrustNarrowed(Set.of("a"))),
             Arbitraries.just(new TaskMove.RepoAsked("registry")),
             Arbitraries.just(new TaskMove.RepoUnasked()),
-            Arbitraries.of("t1", "t2")
+            Arbitraries.of("a1", "a2")
                 .map(tip ->
                     new HostMove.HeadSeen(
                         new Generation(Generation.Kind.HEAD, ""),
-                        tip,
+                        new PushedTips(tip),
                         true,
                         false,
                         InfraPhase.NONE)),
-            Arbitraries.of("t1", "t2")
+            Arbitraries.of("a1", "a2")
                 .map(tip ->
                     new HostMove.ChecksRead(
-                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false, List.of())),
+                        new Generation(Generation.Kind.HEAD, ""),
+                        Pipeline.RED,
+                        new PushedTips(tip),
+                        false,
+                        List.of())),
             Arbitraries.just(
                 new HostMove.InfraArmed(
                     InfraRetry.armed(

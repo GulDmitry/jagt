@@ -7,6 +7,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.statechart.Macrostep;
@@ -236,7 +238,11 @@ class TaskChartLandingsTest {
                     true,
                     false),
                 new HostMove.ChecksRead(
-                    new Generation(Generation.Kind.HEAD, ""), "success", "aaa", true, List.of()));
+                    new Generation(Generation.Kind.HEAD, ""),
+                    Pipeline.GREEN,
+                    new PushedTips("aaa"),
+                    true,
+                    List.of()));
 
     assertThat(stepped.configuration().toPlain())
         .containsEntry("checks", "READ")

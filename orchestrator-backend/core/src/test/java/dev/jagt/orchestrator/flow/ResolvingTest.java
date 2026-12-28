@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -68,9 +70,13 @@ class ResolvingTest {
     Generation readAt = Resolving.round(task);
 
     TaskMove resolved =
-        Resolving.resolved(task, new HostMove.ChecksRead(readAt, "success", tip, false, List.of()));
+        Resolving.resolved(
+            task,
+            new HostMove.ChecksRead(readAt, Pipeline.GREEN, new PushedTips(tip), false, List.of()));
 
     assertThat(resolved)
-        .isEqualTo(new HostMove.ChecksRead(readAt, "success", tip, onHead, List.of()));
+        .isEqualTo(
+            new HostMove.ChecksRead(
+                readAt, Pipeline.GREEN, new PushedTips(tip), onHead, List.of()));
   }
 }

@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -61,7 +63,8 @@ class HostReadBeatTest {
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
 
-    TaskState listed = REDUCER.hosts().checksRead(unread, "running", "aaa", List.of());
+    TaskState listed =
+        REDUCER.hosts().checksRead(unread, Pipeline.RUNNING, new PushedTips("aaa"), List.of());
 
     assertThat(listed.standing().beats()).doesNotContainKey("HOST_READ");
   }

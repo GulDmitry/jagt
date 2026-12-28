@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Reported;
@@ -206,6 +207,6 @@ public class AgentStatusReports {
                         .observed(
                             task,
                             Generation.of(Generation.Kind.HEAD, started.orElseThrow()),
-                            seen -> reducer.hosts().headSeen(seen, tip))));
+                            seen -> reducer.hosts().headSeen(seen, new PushedTips(tip)))));
   }
 }

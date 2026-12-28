@@ -42,6 +42,26 @@ class RedChecksSourceTest {
   }
 
   @Test
+  @Tag("scenario:refine/red-checks-are-recorded")
+  void collectsFailedReadJournalledAsTheVerdictName() throws IOException {
+    Files.createDirectories(data.resolve("records"));
+    Files.writeString(
+        data.resolve("records/moves.jsonl"),
+        """
+        {"alias":"ABC-42","move":{"type":"ChecksRead","hostStatus":"RED","tip":"api=a1b2","onHead":true},"at":200}
+        {"alias":"ABC-43","move":{"type":"ChecksRead","hostStatus":"GREEN","tip":"api=a1b2","onHead":true},"at":300}
+        """);
+    RedChecksSource source =
+        new RedChecksSource(
+            new RecordLines(new JsonMapper()), new RecordPaths(new Layout(data, null)));
+
+    List<RefineItem> read = source.since(0);
+
+    assertThat(read)
+        .containsExactly(new RefineItem("red-checks", 200, "ABC-42", "red on head", "api=a1b2"));
+  }
+
+  @Test
   @Tag("scenario:refine/a-red-check-names-its-failing-jobs")
   void leadsTheSubjectWithTheFailedJobsWhereTheMoveNamesThem() throws IOException {
     Files.createDirectories(data.resolve("records"));

@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.observe.JobName;
@@ -55,7 +57,7 @@ public final class HostMoves {
   }
 
   /** {@code task} that has seen {@code tip} pushed, where it is not the head it already had. */
-  public TaskState headSeen(TaskState task, String tip) {
+  public TaskState headSeen(TaskState task, PushedTips tip) {
     return engine.step(
         task,
         Resolving.resolved(
@@ -67,7 +69,7 @@ public final class HostMoves {
    * to read them; {@code failing} names the checks that failed, none where none was read.
    */
   public TaskState checksRead(
-      TaskState task, String hostStatus, String tip, List<JobName> failing) {
+      TaskState task, Pipeline hostStatus, PushedTips tip, List<JobName> failing) {
     return HostReadBeat.listed(
         engine.step(
             task,

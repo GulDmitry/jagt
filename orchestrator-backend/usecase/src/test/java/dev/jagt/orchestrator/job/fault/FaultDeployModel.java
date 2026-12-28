@@ -9,7 +9,7 @@ final class FaultDeployModel {
   private boolean resumeDue;
 
   void pushed() {
-    tip = tip + "+";
+    tip = tip + "a";
   }
 
   String tip() {

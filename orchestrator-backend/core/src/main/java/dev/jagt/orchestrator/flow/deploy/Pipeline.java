@@ -35,6 +35,17 @@ public enum Pipeline {
     return severity;
   }
 
+  /** The word {@link #of} reads back as this verdict. */
+  public String said() {
+    return switch (this) {
+      case RED -> "failed";
+      case RUNNING -> "running";
+      case UNKNOWN -> "unknown";
+      case NONE -> "none";
+      case GREEN -> "success";
+    };
+  }
+
   public static Pipeline of(@Nullable String said) {
     if (said == null || said.isBlank()) {
       return UNKNOWN;

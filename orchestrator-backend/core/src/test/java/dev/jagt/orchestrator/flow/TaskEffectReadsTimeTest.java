@@ -69,8 +69,10 @@ class TaskEffectReadsTimeTest {
         new TaskEffect.PassesChecker("acceptance", "abc"),
         new TaskEffect.SendsCheckerRound("acceptance", "digest", "- row"),
         new TaskEffect.DeclinesRound("acceptance"),
-        new TaskEffect.SeesHead("tip"),
-        new TaskEffect.ReadsChecks("failed", "tip"),
+        new TaskEffect.SeesHead(new dev.jagt.orchestrator.port.codehost.PushedTips("a1b2")),
+        new TaskEffect.ReadsChecks(
+            dev.jagt.orchestrator.flow.deploy.Pipeline.RED,
+            new dev.jagt.orchestrator.port.codehost.PushedTips("a1b2")),
         new TaskEffect.FailsToReadChecks(new ChecksUnread(5, "timeout")),
         new TaskEffect.ReadsApproval(true),
         new TaskEffect.ArmsInfra(InfraRetry.armed(5, "proj", "https://ci/1", "build", "oom", 1, 2)),

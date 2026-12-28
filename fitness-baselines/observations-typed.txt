@@ -1,3 +1,0 @@
-ChecksRead.hostStatus
-ChecksRead.tip
-HeadSeen.tip
