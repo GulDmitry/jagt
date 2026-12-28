@@ -5,6 +5,7 @@ services:
         jar: ${JAGT_JAR_DIR}
     environment:
       ORCHESTRATOR_AGENT_CLI: stub
+      ORCHESTRATOR_CLAUDE_COMMAND: /stub/stub-agent.sh
       ORCHESTRATOR_CONFIG_FILE: /fixtures/jagt.yml
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
       ORCHESTRATOR_STUB_SCRIPT: /stub/stub-agent.sh
