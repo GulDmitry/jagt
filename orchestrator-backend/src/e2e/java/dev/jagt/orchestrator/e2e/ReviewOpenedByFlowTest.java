@@ -34,7 +34,7 @@ final class ReviewOpenedByFlowTest extends FlowWorldModel {
   @Autowired
   ReviewOpenedByFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach

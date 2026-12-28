@@ -40,7 +40,7 @@ final class MasterStalledFlowTest extends FlowWorldModel {
   MasterStalledFlowTest(Clock clock, ApplicationContext context, @LocalServerPort int port) {
     super();
     this.clock = clock;
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach

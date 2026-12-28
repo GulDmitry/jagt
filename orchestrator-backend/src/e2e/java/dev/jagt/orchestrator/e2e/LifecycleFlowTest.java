@@ -36,7 +36,7 @@ final class LifecycleFlowTest extends FlowWorldModel {
   @Autowired
   LifecycleFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new LifecycleWorldModel(context, workspace(), port);
+    world = new LifecycleWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach

@@ -33,7 +33,7 @@ final class MasterRoundFlowTest extends FlowWorldModel {
   @Autowired
   MasterRoundFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach

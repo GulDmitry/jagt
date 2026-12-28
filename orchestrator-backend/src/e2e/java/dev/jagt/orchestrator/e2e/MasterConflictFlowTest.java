@@ -35,7 +35,7 @@ final class MasterConflictFlowTest extends FlowWorldModel {
   @Autowired
   MasterConflictFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach

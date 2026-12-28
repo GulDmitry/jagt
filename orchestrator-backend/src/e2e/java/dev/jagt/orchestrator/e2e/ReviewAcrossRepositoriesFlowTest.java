@@ -33,7 +33,7 @@ final class ReviewAcrossRepositoriesFlowTest extends FlowWorldModel {
   @Autowired
   ReviewAcrossRepositoriesFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
     codeHost = context.getBean(CodeHost.class);
   }
 

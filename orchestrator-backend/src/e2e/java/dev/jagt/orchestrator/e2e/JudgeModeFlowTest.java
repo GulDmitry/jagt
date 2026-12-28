@@ -48,7 +48,7 @@ class JudgeModeFlowTest extends FlowWorldModel {
       TaskProvisioning provisioning, ApplicationContext context, @LocalServerPort int port) {
     super();
     this.provisioning = provisioning;
-    this.flow = FlowHarness.forTask(context, WORKSPACE, TASK, port);
+    this.flow = FlowHarness.forTask(context, workspace(context), TASK, port);
   }
 
   @BeforeEach

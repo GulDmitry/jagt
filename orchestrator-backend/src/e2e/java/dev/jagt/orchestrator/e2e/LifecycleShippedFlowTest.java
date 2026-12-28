@@ -37,7 +37,7 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
   @Autowired
   LifecycleShippedFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new LifecycleWorldModel(context, workspace(), port);
+    world = new LifecycleWorldModel(context, workspace(context), port);
     codeHost = context.getBean(CodeHost.class);
   }
 

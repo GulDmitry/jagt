@@ -32,7 +32,7 @@ final class MasterModeFlowTest extends FlowWorldModel {
   @Autowired
   MasterModeFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @AfterEach
