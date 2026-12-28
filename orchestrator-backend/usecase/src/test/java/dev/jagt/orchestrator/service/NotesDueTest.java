@@ -5,20 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class NotesDueTest {
 
   private static final long NOW = 10_000_000_000L;
-  private final NotesDue due = new NotesDue(Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC));
+  private final NotesDue due = new NotesDue(new FakeClock(Instant.ofEpochMilli(NOW)));
 
   @Test
   void asksForNewNotesWhenTheyAreOlderThanTheIntervalAtTheTurnsEnd(@TempDir Path worktree)

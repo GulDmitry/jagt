@@ -14,6 +14,13 @@ class PipelineTest {
     assertThat(Pipeline.of(said)).isEqualTo(verdict);
   }
 
+  @ParameterizedTest
+  @CsvSource({"GREEN,success", "RED,failed", "RUNNING,running", "NONE,none", "UNKNOWN,unknown"})
+  void saysEachVerdictInTheWordItIsReadBackFrom(Pipeline verdict, String said) {
+    assertThat(verdict.said()).isEqualTo(said);
+    assertThat(Pipeline.of(verdict.said())).isEqualTo(verdict);
+  }
+
   @Test
   void refusesToReadFinishedRunAsPassedOne() {
     assertThat(Pipeline.of("COMPLETED")).isEqualTo(Pipeline.UNKNOWN);

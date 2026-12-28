@@ -92,7 +92,7 @@ class RoundRecordChecksTest {
                 "http://mr/1",
                 new ReviewFacts(
                     w.reads().open(),
-                    new ReviewFacts.Pipeline("SUCCEEDED", "", ""),
+                    new ReviewFacts.Pipeline("success", "", ""),
                     w.reads().noDiscussion()),
                 RoundIds.forTree("t1"),
                 "",
@@ -100,7 +100,7 @@ class RoundRecordChecksTest {
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     TaskState after = stamped.getValue().apply(w.reducer(), w.polling());
-    assertThat(after.checks().pipelineStatus()).isEqualTo("SUCCEEDED");
+    assertThat(after.checks().pipelineStatus()).isEqualTo("success");
   }
 
   @Test
@@ -185,7 +185,7 @@ class RoundRecordChecksTest {
                 w.reads().approved(),
                 new ReviewFacts.Pipeline("success", "", ""),
                 w.reads().noDiscussion()),
-            "tip-1",
+            "a1",
             w.reads().readAt());
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());

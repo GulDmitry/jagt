@@ -11,9 +11,8 @@ import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.GitDistrust;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import lombok.With;
@@ -44,7 +43,7 @@ public record TestPressEngineBuilder(
             origin,
             _ -> Optional.empty(),
             _ -> Facts.Reach.defaults()),
-        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+        new FakeClock(Instant.EPOCH),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }
 

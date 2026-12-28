@@ -9,10 +9,9 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.turn.StepBeat;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -52,8 +51,7 @@ class ReconcilerInfraRerunTest {
                             2))));
     Reconciliations reconciliations =
         new Reconciliations(
-            new FakeReducingStore(chart, armed),
-            Clock.fixed(Instant.ofEpochMilli(2_000), ZoneOffset.UTC));
+            new FakeReducingStore(chart, armed), new FakeClock(Instant.ofEpochMilli(2_000)));
 
     Decision decided =
         reconciliations

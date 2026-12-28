@@ -11,10 +11,8 @@ import dev.jagt.orchestrator.surface.mcp.McpTools;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +50,7 @@ class WholeApplicationBudgetsTest extends WholeApplication {
             mapper,
             new BuildProperties(buildEntries),
             state,
-            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+            new FakeClock(),
             List.copyOf(context().getBeansOfType(McpTools.class).values()));
 
     String answer =

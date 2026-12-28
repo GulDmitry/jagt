@@ -94,6 +94,9 @@ final class CopyStart {
   private boolean answers(Process child, int port) throws InterruptedException {
     Instant deadline = clock.instant().plus(READY);
     while (clock.instant().isBefore(deadline)) {
+      if (Thread.interrupted()) {
+        throw new InterruptedException("copy start interrupted");
+      }
       if (status(port) == HttpURLConnection.HTTP_OK) {
         return true;
       }

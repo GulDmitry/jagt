@@ -13,12 +13,12 @@ import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Tag;
@@ -27,8 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class UsageLimitsJobTest {
 
-  private static final Clock CLOCK =
-      Clock.fixed(Instant.parse("2026-10-10T12:00:00Z"), ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(Instant.parse("2026-10-10T12:00:00Z"));
 
   @Test
   void tellsTheHumanWhenWindowCrossesThreshold(@TempDir Path root) {
@@ -45,7 +44,7 @@ class UsageLimitsJobTest {
             notifications,
             UsageLimitsProperties.defaults(),
             new UsageAlerts(List.of(80, 95), List.of(), root.resolve("usage-alerts")),
-            CLOCK)
+            clock)
         .run();
 
     verify(notifications)
@@ -73,7 +72,7 @@ class UsageLimitsJobTest {
                 notifications,
                 UsageLimitsProperties.defaults(),
                 new UsageAlerts(List.of(80, 95), List.of(), blocker.resolve("usage-alerts")),
-                CLOCK)
+                clock)
             .run();
 
     assertThat(outcome).isInstanceOf(JobOutcome.Faulted.class);
@@ -90,7 +89,7 @@ class UsageLimitsJobTest {
             notifications,
             UsageLimitsProperties.defaults(),
             new UsageAlerts(List.of(80, 95), List.of(), root.resolve("usage-alerts")),
-            CLOCK)
+            clock)
         .run();
 
     verify(notifications, never()).send(any());

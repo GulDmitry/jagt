@@ -14,10 +14,8 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,8 +34,6 @@ class DeployPipelinesRetryTest {
   private static final String REMOTE = "https://git.example.invalid/shop/web.git";
   private static final String SHA = "0123456789abcdef";
   private static final String URL = "https://git.example.invalid/shop/web/-/pipelines/7";
-  private static final Clock CLOCK =
-      Clock.fixed(Instant.parse("2026-11-04T12:00:00Z"), ZoneOffset.UTC);
 
   @TempDir private Path root;
 
@@ -50,7 +46,7 @@ class DeployPipelinesRetryTest {
   @BeforeEach
   void redOnTheCode() {
     state = stateService().withRoot(root).build();
-    deploys = deployPipelines().build(pipelines, causes, fixes, state, CLOCK);
+    deploys = deployPipelines().build(pipelines, causes, fixes, state, new FakeClock());
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
         .thenReturn(new Reading.Read<>(new CommitPipeline("failed", URL)));
     Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))

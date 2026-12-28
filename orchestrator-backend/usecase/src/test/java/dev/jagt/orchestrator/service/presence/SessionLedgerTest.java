@@ -15,8 +15,8 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,7 +35,7 @@ class SessionLedgerTest {
 
   @Test
   void writesTheSignOnTheTask() {
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(7_000), ZoneOffset.UTC);
+    Clock clock = new FakeClock(Instant.ofEpochMilli(7_000));
 
     new SessionLedger(state, clock)
         .record(
@@ -79,9 +79,12 @@ class SessionLedgerTest {
     SessionSign.Asked ask =
         new SessionSign.Asked("waiting on the trust dialog", SessionSign.Asked.Channel.SCREEN);
 
-    new SessionLedger(state, Clock.fixed(Instant.ofEpochMilli(7_000), ZoneOffset.UTC))
+    FakeClock clock = new FakeClock(Instant.ofEpochMilli(7_000));
+
+    new SessionLedger(state, clock)
         .sign("ABC-1", new Generation(Generation.Kind.SESSION_START, "0"), ask);
-    new SessionLedger(state, Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC))
+    clock.advance(Duration.ofSeconds(2));
+    new SessionLedger(state, clock)
         .sign("ABC-1", new Generation(Generation.Kind.SESSION_START, "0"), ask);
 
     assertThat(state.task("ABC-1").orElseThrow().work().session().askedAt()).isEqualTo(7_000);

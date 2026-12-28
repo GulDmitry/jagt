@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -26,7 +27,8 @@ final class ChartMoveUniverseModel {
           Map.entry(Double.class, List.<Object>of(1.0)),
           Map.entry(Map.class, List.<Object>of(Map.of())),
           Map.entry(List.class, List.<Object>of(List.of())),
-          Map.entry(Set.class, List.<Object>of(Set.of())));
+          Map.entry(Set.class, List.<Object>of(Set.of())),
+          Map.entry(PushedTips.class, List.<Object>of(new PushedTips("a"))));
 
   private static final Set<String> CHART_BLIND =
       Set.of("TaskStop.request", "TaskStop.triage", "TaskStop.retypedFrom");
@@ -77,7 +79,7 @@ final class ChartMoveUniverseModel {
           .flatMap(permitted -> candidates(permitted, false, name).stream())
           .toList();
     }
-    if (type.isRecord()) {
+    if (type.isRecord() && !SCALARS.containsKey(type)) {
       return records(type);
     }
     return SCALARS.getOrDefault(type, List.of());

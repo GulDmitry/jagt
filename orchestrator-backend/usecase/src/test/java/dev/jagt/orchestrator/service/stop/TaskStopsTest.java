@@ -14,12 +14,12 @@ import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TaskStopsTest {
 
-  private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(Instant.ofEpochMilli(100_000_000));
 
   private final TaskState polling =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();

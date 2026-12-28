@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import lombok.With;
 
 /** The reports of one store, run on the built-in chart by a clock that stands still. */
@@ -14,7 +14,7 @@ public record TestFlowReportsBuilder(long millis) {
   }
 
   private Clock clock() {
-    return Clock.fixed(Instant.ofEpochMilli(millis), ZoneOffset.UTC);
+    return new FakeClock(Instant.ofEpochMilli(millis));
   }
 
   public FlowReports build(ReducingStore store) {

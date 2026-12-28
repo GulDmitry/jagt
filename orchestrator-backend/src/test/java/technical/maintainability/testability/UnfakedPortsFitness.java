@@ -11,8 +11,6 @@ import java.util.Set;
 
 public final class UnfakedPortsFitness implements Fitness {
 
-  private static final String PORTS = "dev.jagt.orchestrator.port";
-
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
     Set<String> answered = SimulatedWorldSources.imported();
@@ -28,6 +26,6 @@ public final class UnfakedPortsFitness implements Fitness {
   private static boolean isPort(JavaClass type) {
     return type.isInterface()
         && type.getEnclosingClass().isEmpty()
-        && type.getPackageName().startsWith(PORTS);
+        && type.getPackageName().startsWith(SourceRoots.PORT_PACKAGE);
   }
 }

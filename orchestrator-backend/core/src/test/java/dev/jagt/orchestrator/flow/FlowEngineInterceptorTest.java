@@ -21,9 +21,9 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 
 class FlowEngineInterceptorTest {
 
-  private static final Clock CLOCK = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
+  private static final Clock CLOCK = new FakeClock(Instant.EPOCH);
 
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 

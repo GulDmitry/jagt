@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.observe.JobName;
 import dev.jagt.orchestrator.task.observe.ProjectName;
@@ -51,7 +53,7 @@ public sealed interface HostMove extends TaskMove {
    * where the infra region stands once an armed re-run is gone.
    */
   record HeadSeen(
-      Generation readAt, String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
+      Generation readAt, PushedTips tip, boolean moved, boolean staleReads, InfraPhase unarmed)
       implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
@@ -60,7 +62,7 @@ public sealed interface HostMove extends TaskMove {
    * it: it is the record's.
    */
   record ChecksRead(
-      Generation readAt, String hostStatus, String tip, boolean onHead, List<JobName> failing)
+      Generation readAt, Pipeline hostStatus, PushedTips tip, boolean onHead, List<JobName> failing)
       implements TaskMove.Observed, HostMove, TaskMove.Resolvable {
 
     public ChecksRead {

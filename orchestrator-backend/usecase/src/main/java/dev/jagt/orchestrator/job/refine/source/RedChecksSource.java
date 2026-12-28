@@ -35,7 +35,7 @@ class RedChecksSource implements RefineSource {
     boolean redOnHead =
         READ.equals(move.path("type").asString(""))
             && move.path("onHead").asBoolean(false)
-            && Pipeline.of(move.path("hostStatus").asString("")) == Pipeline.RED;
+            && isRed(move.path("hostStatus").asString(""));
     return redOnHead
         ? Optional.of(
             new RefineItem(
@@ -45,6 +45,10 @@ class RedChecksSource implements RefineSource {
                 subject(move.path("failing")),
                 move.path("tip").asString("")))
         : Optional.empty();
+  }
+
+  private static boolean isRed(String hostStatus) {
+    return Pipeline.RED.name().equals(hostStatus) || Pipeline.of(hostStatus) == Pipeline.RED;
   }
 
   private static String subject(JsonNode failing) {

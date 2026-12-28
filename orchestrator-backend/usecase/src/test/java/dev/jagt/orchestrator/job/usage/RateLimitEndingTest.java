@@ -13,10 +13,10 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,7 +46,7 @@ class RateLimitEndingTest {
       double percentUsed,
       Long resetOffset,
       boolean stands) {
-    Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    Clock clock = new FakeClock(NOW);
     StateService state = stateService().withRoot(root).build();
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     state.putTask(
@@ -97,7 +97,7 @@ class RateLimitEndingTest {
       })
   void namesTheSilenceStopAfterTheLimitAndItsResetWhereTheTurnFailedOnIt(
       String cause, Long resetOffset, TaskStop.Trigger trigger, String evidence) {
-    Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    Clock clock = new FakeClock(NOW);
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",

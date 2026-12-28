@@ -18,12 +18,12 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -53,7 +53,7 @@ class FinishedArtifactsTest {
             .ticket(tb -> tb.alias("a1").title("a thing"))
             .build();
     state.putTask("ABC-42", task);
-    Clock clock = Clock.fixed(Instant.parse("2026-10-28T10:15:30Z"), ZoneOffset.UTC);
+    Clock clock = new FakeClock(Instant.parse("2026-10-28T10:15:30Z"));
     artifacts =
         new FinishedArtifacts(
             state,
@@ -162,8 +162,8 @@ class FinishedArtifactsTest {
   void keepsEverySnapshotOfTaskDoneTwiceTheSameDay() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
     Files.writeString(worktree.resolve("plan.md"), "the first plan");
-    Clock morning = Clock.fixed(Instant.parse("2026-10-28T09:00:00Z"), ZoneOffset.UTC);
-    Clock afternoon = Clock.fixed(Instant.parse("2026-10-28T15:00:00Z"), ZoneOffset.UTC);
+    Clock morning = new FakeClock(Instant.parse("2026-10-28T09:00:00Z"));
+    Clock afternoon = new FakeClock(Instant.parse("2026-10-28T15:00:00Z"));
     new FinishedArtifacts(
             state,
             new JsonMapper(),

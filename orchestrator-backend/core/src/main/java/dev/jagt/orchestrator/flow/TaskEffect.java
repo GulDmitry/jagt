@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -179,9 +181,9 @@ sealed interface TaskEffect {
     }
   }
 
-  record SeesHead(String tip) implements TaskEffect {}
+  record SeesHead(PushedTips tip) implements TaskEffect {}
 
-  record ReadsChecks(String hostStatus, String tip) implements TaskEffect {}
+  record ReadsChecks(Pipeline hostStatus, PushedTips tip) implements TaskEffect {}
 
   record FailsToReadChecks(dev.jagt.orchestrator.task.deploy.ChecksUnread read)
       implements TaskEffect {}

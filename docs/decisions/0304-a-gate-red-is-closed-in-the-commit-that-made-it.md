@@ -19,7 +19,8 @@ Accepted 2026-12-22. Its first decision line is replaced by [0354](0354-the-test
 
 - `testsFor` derives the fitness blocks to run from each `fitness.yml` row's globs.
   A changed file a row covers names that row's block; a hand list is never added.
-- Every `Fake*` runs the abstract contract test its real adapter runs; a row ratchets the count of uncovered fakes, falling only.
+- Every `Fake*` of a `port/` interface runs the abstract contract test its real adapter runs; a row ratchets the count
+  of uncovered fakes, falling only. A fake of a listener, command or test-only interface has no real adapter to share a contract with.
 - One virtual clock is the only `Clock` in test wiring; a row ratchets the count of others, falling only.
 - Every CI step has a local twin in `scripts/ci-local.sh`; a row ratchets the count of steps without one, falling only.
 - Each part lands as its own task; this record is the first.

@@ -6,9 +6,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,7 @@ class StatsReportTest {
     when(usage.render(tasks)).thenReturn("spend");
     when(cycleTimes.render(tasks, 2_000_000L)).thenReturn("cycle");
     when(delivery.render()).thenReturn("delivery");
-    Clock asked = Clock.fixed(Instant.ofEpochMilli(2_000_000L), ZoneOffset.UTC);
+    Clock asked = new FakeClock(Instant.ofEpochMilli(2_000_000L));
 
     String report = new StatsReport(stateService, usage, cycleTimes, delivery, asked).render();
 

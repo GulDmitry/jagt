@@ -8,10 +8,10 @@ import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 
 record UsageStatsWorldModel(
@@ -22,7 +22,7 @@ record UsageStatsWorldModel(
     StateService state = stateService().withRoot(root).build();
     UsageTracker tracker = new UsageTracker(state, mock(UsageLedger.class));
     UsageLimits limits = new UsageLimits(Optional.empty());
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC);
+    Clock clock = new FakeClock(Instant.ofEpochMilli(now));
     return new UsageStatsWorldModel(
         finished,
         state,

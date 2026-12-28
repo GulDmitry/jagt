@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 public final class SourceRoots {
 
   public static final String BASE_PACKAGE = "dev.jagt.orchestrator";
+  public static final String PORT_PACKAGE = BASE_PACKAGE + ".port";
   public static final String BASE_PATH = BASE_PACKAGE.replace('.', '/');
 
   private static final Path BACKEND = Path.of(".");

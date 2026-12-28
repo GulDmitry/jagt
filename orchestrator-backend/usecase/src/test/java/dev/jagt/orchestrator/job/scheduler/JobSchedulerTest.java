@@ -12,10 +12,8 @@ import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.Trigger;
@@ -65,9 +63,7 @@ class JobSchedulerTest {
     when(world.job().every()).thenReturn(Duration.ofMinutes(1));
     JobScheduler fixed =
         world.scheduling(
-            Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
-            new JobFaultBook(),
-            world.job());
+            new FakeClock(Instant.ofEpochMilli(1_000)), new JobFaultBook(), world.job());
     fixed.start();
     verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 

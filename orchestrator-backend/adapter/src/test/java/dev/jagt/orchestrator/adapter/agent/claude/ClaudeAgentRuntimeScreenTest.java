@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.adapter.agent.claude.TestClaudeRuntimeBuilde
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.testing.FakeClock;
-import java.time.Clock;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -236,10 +235,7 @@ class ClaudeAgentRuntimeScreenTest {
     void judgesConversationColdOnlyPastNonZeroCacheLifetime(
         long idleMillis, long lifetimeMillis, boolean cold) {
       var runtime =
-          claudeRuntime()
-              .build(
-                  Clock.fixed(
-                      java.time.Instant.ofEpochMilli(1_000_000_000L), java.time.ZoneOffset.UTC));
+          claudeRuntime().build(new FakeClock(java.time.Instant.ofEpochMilli(1_000_000_000L)));
 
       boolean past =
           runtime

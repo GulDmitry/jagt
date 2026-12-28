@@ -132,9 +132,9 @@ final class Applying {
                   task.work().roleOrNone(sends.role()).withRound(sends.digest(), sends.rows())));
       case TaskEffect.DeclinesRound declines ->
           declined(task, declines.role(), message, event, now);
-      case TaskEffect.SeesHead sees -> task.withChecks(c -> c.withHead(sees.tip()));
+      case TaskEffect.SeesHead sees -> task.withChecks(c -> c.withHead(sees.tip().value()));
       case TaskEffect.ReadsChecks reads ->
-          task.withChecks(c -> c.withChecksRead(reads.hostStatus(), reads.tip()));
+          task.withChecks(c -> c.withChecksRead(reads.hostStatus().said(), reads.tip().value()));
       case TaskEffect.FailsToReadChecks fails ->
           task.withChecks(c -> c.withChecksUnread(fails.read()));
       case TaskEffect.ReadsApproval reads -> task.withRound(r -> r.withApproved(reads.approved()));

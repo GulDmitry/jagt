@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
@@ -105,8 +107,8 @@ class TaskReducerTurnAndDoorsProperties {
         task -> REDUCER.hosts().mergedByGit(task, "api", true),
         task -> REDUCER.hosts().mergedByGit(task, "api", false),
         task -> REDUCER.hosts().mergedByHost(task, "api"),
-        task -> REDUCER.hosts().headSeen(task, "t1"),
-        task -> REDUCER.hosts().checksRead(task, "failed", "t1", List.of()),
+        task -> REDUCER.hosts().headSeen(task, new PushedTips("a1")),
+        task -> REDUCER.hosts().checksRead(task, Pipeline.RED, new PushedTips("a1"), List.of()),
         task -> REDUCER.hosts().checksUnread(task, new ChecksUnread(500, "no listing")),
         task -> REDUCER.hosts().approvalRead(task, true),
         task ->

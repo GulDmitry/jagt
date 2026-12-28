@@ -10,9 +10,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -92,7 +90,7 @@ class McpProtocolServiceCallerTest {
             mapper,
             TestBuildPropertiesBuilder.buildProperties().build(),
             state,
-            Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC),
+            new FakeClock(Instant.ofEpochMilli(100_000)),
             List.of());
 
     protocol.handle(
@@ -144,7 +142,7 @@ class McpProtocolServiceCallerTest {
             mapper,
             TestBuildPropertiesBuilder.buildProperties().build(),
             state,
-            Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC),
+            new FakeClock(Instant.ofEpochMilli(100_000)),
             List.of());
 
     protocol.handle(

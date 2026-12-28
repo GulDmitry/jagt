@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -30,12 +29,12 @@ public final class HotSpots {
 
   private final Path root;
   private final Git git;
-  private final Clock clock;
+  private final Instant now;
 
-  public HotSpots(Path root, Git git, Clock clock) {
+  public HotSpots(Path root, Git git, Instant now) {
     this.root = root;
     this.git = git;
-    this.clock = clock;
+    this.now = now;
   }
 
   /** Fails when a class holds more fix commits than the ceiling, or the top count fell below it. */
@@ -80,7 +79,7 @@ public final class HotSpots {
   }
 
   private Stream<Spot> spots() {
-    Instant since = clock.instant().minus(WINDOW);
+    Instant since = now.minus(WINDOW);
     requireHistory(since);
     List<String> log =
         git.lines(

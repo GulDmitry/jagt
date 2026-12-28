@@ -17,9 +17,7 @@ import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +70,7 @@ class AutoReviewSchedulerPollBookkeepingTest {
     state.putTask(
         "ABC-1",
         pollingTask().withMrCreatedAt(999_998_200_000L).withLastPolledAt(999_998_200_000L).build());
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000_000_000_000L), ZoneOffset.UTC);
+    FakeClock clock = new FakeClock(Instant.ofEpochMilli(1_000_000_000_000L));
 
     autoReviewScheduler().withRoot(root).build(state, sweep, Runnable::run, clock).run();
 

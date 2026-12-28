@@ -10,11 +10,10 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,8 +53,7 @@ class InfraRetriesTest {
   @BeforeEach
   void startsWithAnEmptyState() {
     state = stateService().withRoot(dir).build();
-    retries =
-        new InfraRetries(state, InfraWaitProperties.defaults(), Clock.fixed(NOW, ZoneOffset.UTC));
+    retries = new InfraRetries(state, InfraWaitProperties.defaults(), new FakeClock(NOW));
   }
 
   @Nested
@@ -154,8 +152,7 @@ class InfraRetriesTest {
     void armsNothingWhereNoWaitIsConfigured() {
       state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
       InfraRetries none =
-          new InfraRetries(
-              state, new InfraWaitProperties(List.of()), Clock.fixed(NOW, ZoneOffset.UTC));
+          new InfraRetries(state, new InfraWaitProperties(List.of()), new FakeClock(NOW));
 
       Optional<InfraRetry> armed =
           none.arm(
@@ -176,9 +173,7 @@ class InfraRetriesTest {
               .withChecks(c -> c.withInfraRetries(List.of(SENT_FIRST))));
       InfraRetries single =
           new InfraRetries(
-              state,
-              new InfraWaitProperties(List.of(Duration.ofMinutes(7))),
-              Clock.fixed(NOW, ZoneOffset.UTC));
+              state, new InfraWaitProperties(List.of(Duration.ofMinutes(7))), new FakeClock(NOW));
 
       Optional<InfraRetry> armed =
           single.arm(

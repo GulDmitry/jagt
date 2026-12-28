@@ -12,17 +12,15 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TurnEndVerdictsTreeTest {
 
   private final TurnTree turnTree = mock(TurnTree.class);
-  private final NotesDue notes =
-      new NotesDue(Clock.fixed(Instant.ofEpochMilli(10_000_000_000L), ZoneOffset.UTC));
+  private final NotesDue notes = new NotesDue(new FakeClock(Instant.ofEpochMilli(10_000_000_000L)));
   private final TaskState task =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
           .ticket(tb -> tb.alias("a1"))

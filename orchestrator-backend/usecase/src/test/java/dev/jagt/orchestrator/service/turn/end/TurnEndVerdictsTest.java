@@ -16,12 +16,11 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -38,8 +37,7 @@ class TurnEndVerdictsTest {
   private final ConfigService config = mock(ConfigService.class);
   private final TurnTree turnTree = mock(TurnTree.class);
   private final List<RoleTurnEndNote> noRoleNotes = List.of();
-  private final NotesDue notes =
-      new NotesDue(Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC));
+  private final NotesDue notes = new NotesDue(new FakeClock(Instant.ofEpochMilli(NOW)));
 
   @Nested
   class TurnEndSendRules {

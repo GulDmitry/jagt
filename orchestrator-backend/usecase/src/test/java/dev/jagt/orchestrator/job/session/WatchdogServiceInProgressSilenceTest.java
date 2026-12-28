@@ -16,9 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,8 +79,7 @@ class WatchdogServiceInProgressSilenceTest {
 
   @Test
   void endsGoneVerdictOnTheCardWhenTheWorktreeCallsMcp() {
-    WatchdogService atTenThousand =
-        world.watchdogAt(Clock.fixed(Instant.ofEpochMilli(10_000), ZoneOffset.UTC));
+    WatchdogService atTenThousand = world.watchdogAt(new FakeClock(Instant.ofEpochMilli(10_000)));
     world.signed("ABC-1", new SessionSign.Ended("boom"), 5_000);
 
     atTenThousand.run();

@@ -9,9 +9,8 @@ import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 
 final class ReconcilerLandingModel {
@@ -33,7 +32,7 @@ final class ReconcilerLandingModel {
     this.reconciler = reconciler;
     this.steps = steps;
     store = new FakeReducingStore(chart, TaskStateBuilder.of(null, null, TaskStatus.NEW).build());
-    reconciliations = new Reconciliations(store, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+    reconciliations = new Reconciliations(store, new FakeClock(Instant.EPOCH));
   }
 
   ReconcilerWorldModel landed(ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {

@@ -30,8 +30,8 @@ final class Resolving {
           new HostMove.HeadSeen(
               seen.readAt(),
               seen.tip(),
-              !seen.tip().isBlank() && !seen.tip().equals(task.checks().headTip()),
-              task.withChecks(c -> c.withHead(seen.tip()))
+              !seen.tip().unread() && !seen.tip().value().equals(task.checks().headTip()),
+              task.withChecks(c -> c.withHead(seen.tip().value()))
                   .checks()
                   .readsStaleOn(task.checks().checksTip()),
               unarmed(task));
@@ -104,7 +104,7 @@ final class Resolving {
               read.readAt(),
               read.hostStatus(),
               read.tip(),
-              !task.checks().readsStaleOn(read.tip()),
+              !task.checks().readsStaleOn(read.tip().value()),
               read.failing());
       case null -> throw new IllegalArgumentException("move");
     };

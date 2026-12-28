@@ -25,7 +25,7 @@ plugins {
 }
 
 group = 'dev.jagt'
-version = '0.31.0'
+version = '0.31.1'
 description = 'Local orchestration of AI coding-agent CLI sessions across isolated Git worktrees'
 
 dependencies {
@@ -38,6 +38,7 @@ dependencies {
     testImplementation libs.archunit
     testImplementation libs.jgrapht.core
     testImplementation 'fitness:junit'
+    testImplementation testFixtures(project(':core'))
     testImplementation libs.json.schema.validator
     testImplementation libs.jsonschema.generator
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

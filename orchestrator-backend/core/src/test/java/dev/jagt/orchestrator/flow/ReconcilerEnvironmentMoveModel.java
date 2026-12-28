@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
@@ -101,8 +102,10 @@ interface ReconcilerEnvironmentMoveModel {
   static List<ReconcilerEnvironmentMoveModel> late(ReconcilerWorldModel at) {
     return at.chart().get(REQUEST) == RequestPhase.OPEN
         ? Stream.<TaskMove.Observed>of(
-                new HostMove.ChecksRead(ON_THE_HEAD, "success", "tip", true, List.of()),
-                new HostMove.ChecksRead(ON_THE_HEAD, "failed", "tip", true, List.of()),
+                new HostMove.ChecksRead(
+                    ON_THE_HEAD, Pipeline.GREEN, new PushedTips("a1b2"), true, List.of()),
+                new HostMove.ChecksRead(
+                    ON_THE_HEAD, Pipeline.RED, new PushedTips("a1b2"), true, List.of()),
                 new HostMove.ApprovalRead(ON_THE_HEAD, true),
                 new HostMove.ChecksUnread(ON_THE_HEAD, new ChecksUnread(0, "down")))
             .<ReconcilerEnvironmentMoveModel>map(LateRead::new)
@@ -196,7 +199,8 @@ interface ReconcilerEnvironmentMoveModel {
           .stepped(
               run,
               at,
-              new HostMove.ChecksRead(ON_THE_HEAD, word(worst), "tip", true, List.of()),
+              new HostMove.ChecksRead(
+                  ON_THE_HEAD, Pipeline.of(word(worst)), new PushedTips("a1b2"), true, List.of()),
               ActionOrigin.CODE_HOST)
           .withChecks(worst);
     }

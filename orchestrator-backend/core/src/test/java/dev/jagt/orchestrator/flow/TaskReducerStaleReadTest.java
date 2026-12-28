@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.port.codehost.PushedTips;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,7 +56,8 @@ class TaskReducerStaleReadTest {
         new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
     TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
 
-    Generation head = Generation.of(Generation.Kind.HEAD, reducer.hosts().headSeen(task, "abc"));
+    Generation head =
+        Generation.of(Generation.Kind.HEAD, reducer.hosts().headSeen(task, new PushedTips("abc")));
 
     assertThat(head).isEqualTo(new Generation(Generation.Kind.HEAD, "abc"));
   }

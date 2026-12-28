@@ -9,11 +9,9 @@ import dev.jagt.orchestrator.adapter.linux.LinuxKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.AfterEach;
@@ -33,10 +31,7 @@ class LinuxKittyTerminalDriverLinuxTest {
   private final ProcessRunner runner = new ProcessRunner(new ChildProcesses());
   private final LinuxKittyTerminalDriver driver =
       new LinuxKittyTerminalDriver(
-          runner,
-          new KittyProperties("kitty", ""),
-          Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
-          new SystemHost());
+          runner, new KittyProperties("kitty", ""), new FakeClock(), new SystemHost());
 
   @AfterEach
   void leaveNoWindowsOrSessionsBehind() {

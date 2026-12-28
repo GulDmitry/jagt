@@ -9,10 +9,8 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +20,7 @@ class AliveStampTest {
   @Test
   void theNextStartReadsTheLastStampThisProcessWrote(@TempDir Path root) {
     AliveFile file = new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths());
-    new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
+    new AliveStamp(file, new FakeClock(Instant.parse("2026-11-05T07:00:00Z"))).run();
 
     long lastAlive = new AliveStamp(file, new FakeClock()).lastAliveBefore();
 
@@ -43,9 +41,9 @@ class AliveStampTest {
   void aRestartAppendsTheStretchFromTheLastStampOnItsFirstRunOnly(@TempDir Path root)
       throws Exception {
     AliveFile file = new AliveFile(orchestratorPaths().withRoot(root).build().markerPaths());
-    new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
+    new AliveStamp(file, new FakeClock(Instant.parse("2026-11-05T07:00:00Z"))).run();
     AliveStamp restarted =
-        new AliveStamp(file, Clock.fixed(Instant.parse("2026-11-05T09:30:00Z"), ZoneOffset.UTC));
+        new AliveStamp(file, new FakeClock(Instant.parse("2026-11-05T09:30:00Z")));
 
     restarted.run();
     String afterFirstRun = Files.readString(root.resolve("downtimes"));

@@ -188,7 +188,7 @@ class RoundRecordTest {
               openRequest,
               new ReviewFacts.Pipeline("success", "", ""),
               new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of(), 0)),
-          "tip-1",
+          "a1",
           readAt);
 
       verify(stateService).reduce(eq("ABC-1"), stamped.capture());

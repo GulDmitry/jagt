@@ -21,9 +21,8 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -54,7 +53,7 @@ record ToolGateWorldModel(
         configService,
         new AgentToolGateController(
             stateService,
-            Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC),
+            new FakeClock(Instant.ofEpochMilli(100_000)),
             configService,
             envelope,
             new GateRefusals(
