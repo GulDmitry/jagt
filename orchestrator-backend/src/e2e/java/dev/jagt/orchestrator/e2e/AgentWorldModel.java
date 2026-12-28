@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.e2e.TestReviewFactsBuilder.reviewFacts;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -13,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.springframework.context.ApplicationContext;
 
@@ -41,6 +43,8 @@ final class AgentWorldModel {
     pushesTheRound();
     when(context.getBean(Assistants.class).codeHost().readReview(paths.request()))
         .thenReturn(Billed.read(reviewFacts().build(), TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReads(
+        context.getBean(CodeHost.class), paths.request(), List.of(), List.of());
     agentReports(
         "CI_POLLING", "review request up", ", \"reviewRequestUrl\": \"" + paths.request() + "\"");
   }

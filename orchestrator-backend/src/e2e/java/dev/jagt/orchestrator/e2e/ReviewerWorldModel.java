@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -37,6 +38,8 @@ final class ReviewerWorldModel {
   void sweepsRound(ReviewFacts round) throws IOException, InterruptedException {
     when(context.getBean(Assistants.class).codeHost().readReview(paths.request()))
         .thenReturn(Billed.read(round, TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReadsRound(
+        context.getBean(CodeHost.class), paths.request(), round);
     agent.act("sweep");
     awaits.awaitRun("reconcile");
   }

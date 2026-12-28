@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import lombok.Getter;
 import org.springframework.context.ApplicationContext;
 
@@ -63,7 +62,6 @@ public final class MasterWorldModel {
   }
 
   void theSessionWasHandedTheConflict() throws IOException, InterruptedException {
-    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().request(), List.of(), List.of());
     theMasterShippedTheRoundAndItsRequestIsUp();
     RepositoryWorldModel.commitOnDeployBranch(
         flow.paths().repo(), "widget.txt", "someone else's line\n");

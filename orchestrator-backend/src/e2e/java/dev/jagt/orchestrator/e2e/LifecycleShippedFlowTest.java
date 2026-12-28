@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Billed;
@@ -24,18 +25,20 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
-@MockitoSpyBean(types = Clock.class)
+@MockitoSpyBean(types = {Clock.class, CodeHost.class})
 final class LifecycleShippedFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
   private final LifecycleWorldModel world;
+  private final CodeHost codeHost;
 
   @Autowired
   LifecycleShippedFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
     world = new LifecycleWorldModel(context, workspace(), port);
+    codeHost = context.getBean(CodeHost.class);
   }
 
   @BeforeEach
@@ -85,10 +88,12 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
     FlowHarness flow = world.getFlow();
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(Billed.read(round, TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReadsRound(codeHost, flow.paths().request(), round);
     flow.agent().act("sweep");
     flow.agent().agentReports("IN_PROGRESS", "retrying the pipeline", "");
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(Billed.read(retried, TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReadsRound(codeHost, flow.paths().request(), retried);
     flow.agent().act("sweep");
 
     flow.awaits().awaitRun("reconcile");

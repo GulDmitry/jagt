@@ -9,12 +9,21 @@ import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.task.observe.HostId;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.observe.RoundIds;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import java.util.Optional;
 
 final class HostThreadsWorldModel {
 
   private HostThreadsWorldModel() {}
+
+  static void theHostReadsRound(CodeHost codeHost, String request, ReviewFacts round) {
+    theHostReads(
+        codeHost,
+        request,
+        round.discussion().threads(),
+        "failed".equals(round.pipeline().status()) ? List.of("job-1") : List.of());
+  }
 
   static void theHostReads(
       CodeHost codeHost, String request, List<String> threads, List<String> failingJobs) {
