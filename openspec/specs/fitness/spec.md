@@ -167,10 +167,10 @@ The `ToolFailureException` names the tool, the exit code and the error stream. T
 - **THEN** the check measures the findings it printed
 
 ### Requirement: The merged coverage report reads only the modules this build runs
-The report behind `test-reach` SHALL read only modules whose `test` task is in the task graph, their execution data and classes.
+The report behind `test-reach` SHALL read only modules whose `test` task is in the graph, and run only when each measured module's is.
 #### Scenario: Data left by an earlier run
-- **WHEN** a filtered `:core:test` ran earlier and the gate now runs the tests of other modules
-- **THEN** the merged report holds no class of a module whose `test` task is not in the build
+- **WHEN** an earlier run left data **THEN** the report holds no class of a module whose `test` task is outside the build
+- **WHEN** only some measured modules' `test` tasks run **THEN** the report and the reach checks are skipped, naming why
 
 ### Requirement: A CI job runs one gate task
 Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which `ci-local.sh` runs too; a version read is the one other Gradle line.
