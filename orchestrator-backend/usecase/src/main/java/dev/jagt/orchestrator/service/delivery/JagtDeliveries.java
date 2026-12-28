@@ -16,14 +16,14 @@ import org.springframework.stereotype.Component;
 /**
  * Where a project ships by jagt, a session's hand-back to CI polling is met by jagt's own push and
  * request: the message leaves carrying the links, so the report lands as if the session opened
- * them.
+ * them. A report owing a verification run pushes nothing and waits at VERIFYING.
  */
 @Component
 @RequiredArgsConstructor
 public class JagtDeliveries {
 
   private final StateService stateService;
-  private final ShipModes modes;
+  private final PushClearance clearance;
   private final BranchPublication publication;
   private final CodeHost host;
   private final RequestTexts texts;
@@ -39,7 +39,7 @@ public class JagtDeliveries {
     for (TaskRepo repo : task.repos()) {
       String project = Objects.requireNonNull(repo.project());
       String worktree = Objects.requireNonNull(repo.worktreePath());
-      if (modes.jagtShips(project) && publication.carries(task, repo)) {
+      if (clearance.jagtPushes(task, project) && publication.carries(task, repo)) {
         links.put(project, opened(task, taskId, project, worktree));
       }
     }

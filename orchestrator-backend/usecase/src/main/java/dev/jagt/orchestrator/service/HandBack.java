@@ -54,10 +54,7 @@ public class HandBack {
 
   /** Whether this hand-back still owes jagt a verification run, which holds it at VERIFYING. */
   public boolean verificationOwed(TaskState task) {
-    return !task.gate().probes().isEmpty()
-        || task.repos().stream()
-            .anyMatch(
-                repo -> VerificationOwed.owed(configService.load().projects().get(repo.project())));
+    return VerificationOwed.owed(task, configService.load().projects());
   }
 
   public PlanProbes.Read planProbes(TaskState task) {

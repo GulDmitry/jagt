@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.gate;
 
 import dev.jagt.orchestrator.port.codehost.CodeHostCommands;
+import dev.jagt.orchestrator.service.delivery.PushHold;
 import dev.jagt.orchestrator.service.gate.git.GitConfigWrites;
 import dev.jagt.orchestrator.service.gate.git.GitPushes;
 import dev.jagt.orchestrator.service.gate.git.GitWords;
@@ -66,10 +67,10 @@ public final class ToolGate {
   }
 
   /**
-   * Why a push or a code-host write is refused where jagt pushes the branch and opens the request
-   * itself, or empty when the line holds neither.
+   * Why a push or a code-host write is refused while the session's push is held, or empty when the
+   * line holds neither.
    */
-  public Optional<String> jagtShipRefusal(@Nullable String line) {
+  public Optional<String> heldRefusal(@Nullable String line, PushHold hold) {
     if (line == null) {
       return Optional.empty();
     }
@@ -78,12 +79,7 @@ public final class ToolGate {
     boolean pushes =
         segments.stream().anyMatch(segment -> GitWords.subcommandIn(segment, "push").isPresent());
     boolean writes = segments.stream().anyMatch(hostCli::writes) || hostCli.writes(command);
-    return pushes || writes
-        ? Optional.of(
-            "jagt refuses a push or a code-host write from here: ship.by is jagt for this task."
-                + " Commit, then report CI_POLLING with no request URL; jagt pushes the branch"
-                + " and opens the request.")
-        : Optional.empty();
+    return pushes || writes ? Optional.of(hold.reason()) : Optional.empty();
   }
 
   /** Why the line is refused, or empty when it is allowed. */

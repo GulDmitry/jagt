@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.gate;
 
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.ShipModes;
+import dev.jagt.orchestrator.service.delivery.PushClearance;
 import dev.jagt.orchestrator.service.plan.PlanFirst;
 import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,12 +23,14 @@ public class GateRefusals {
   private final StateService stateService;
   private final ToolGate toolGate;
   private final ProtectedPaths protectedPaths;
-  private final ShipModes shipModes;
+  private final PushClearance clearance;
 
   public Optional<String> shell(
       @Nullable String command, @Nullable String taskBranch, int port, Remote remote) {
-    return shippedByJagt(taskBranch)
-        .flatMap(_ -> toolGate.jagtShipRefusal(command))
+    return Optional.ofNullable(taskBranch)
+        .flatMap(stateService::task)
+        .flatMap(clearance::sessionHold)
+        .flatMap(hold -> toolGate.heldRefusal(command, hold))
         .or(() -> toolGate.refusal(command, taskBranch, port, remote))
         .map(reason -> {
           stateService.reduce(
@@ -37,12 +39,6 @@ public class GateRefusals {
           log.atInfo().setMessage("session line refused").addKeyValue("task", taskBranch).log();
           return reason;
         });
-  }
-
-  private Optional<TaskState> shippedByJagt(@Nullable String taskBranch) {
-    return taskBranch == null
-        ? Optional.empty()
-        : stateService.task(taskBranch).filter(shipModes::jagtShipsAll);
   }
 
   public Optional<String> write(String taskId, TaskState owner, @Nullable String file) {

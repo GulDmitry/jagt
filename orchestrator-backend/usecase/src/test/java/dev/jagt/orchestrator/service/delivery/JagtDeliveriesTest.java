@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -27,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class JagtDeliveriesTest {
 
-  private final ShipModes modes = mock(ShipModes.class);
+  private final PushClearance clearance = mock(PushClearance.class);
   private final BranchPublication publication = mock(BranchPublication.class);
   private final CodeHost host = mock(CodeHost.class);
   private final RequestTexts texts = mock(RequestTexts.class);
@@ -41,7 +42,7 @@ class JagtDeliveriesTest {
   void taskInProgress() {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    deliveries = new JagtDeliveries(state, modes, publication, host, texts);
+    deliveries = new JagtDeliveries(state, clearance, publication, host, texts);
     when(publication.carries(any(), any())).thenReturn(true);
     when(publication.publish("proj", "/wt", "ABC-42")).thenReturn("git@host:acme/shop.git");
     when(texts.draft(any(), anyString(), anyString(), anyString())).thenReturn(draft);
@@ -50,7 +51,7 @@ class JagtDeliveriesTest {
   @Test
   @Tag("scenario:git/ship-by-jagt")
   void linksTheRequestJagtOpenedWhereTheProjectShipsByJagt() {
-    when(modes.jagtShips("proj")).thenReturn(true);
+    when(clearance.jagtPushes(any(), eq("proj"))).thenReturn(true);
     when(host.openRequest("proj", "git@host:acme/shop.git", draft))
         .thenReturn(new Answer<>(Optional.of("https://host/mr/7"), TokenUsage.NONE));
     AgentStatusMessage said = new AgentStatusMessage("CI_POLLING", "shipped", null, null, Map.of());
@@ -63,7 +64,7 @@ class JagtDeliveriesTest {
 
   @Test
   void leavesTheReportAsItIsWhereTheSessionShips() {
-    when(modes.jagtShips("proj")).thenReturn(false);
+    when(clearance.jagtPushes(any(), eq("proj"))).thenReturn(false);
     AgentStatusMessage said =
         new AgentStatusMessage("CI_POLLING", "shipped", null, "https://host/mr/1", Map.of());
 
@@ -82,7 +83,7 @@ class JagtDeliveriesTest {
   @Test
   @Tag("scenario:git/ship-by-jagt")
   void refusesTheReportWhereTheHostAnswersWithBlankAddress() {
-    when(modes.jagtShips("proj")).thenReturn(true);
+    when(clearance.jagtPushes(any(), eq("proj"))).thenReturn(true);
     when(host.openRequest(anyString(), anyString(), any()))
         .thenReturn(new Answer<>(Optional.of(" "), TokenUsage.NONE));
     AgentStatusMessage said = new AgentStatusMessage("CI_POLLING", "shipped", null, null, Map.of());
@@ -95,7 +96,7 @@ class JagtDeliveriesTest {
   @Test
   @Tag("scenario:git/ship-by-jagt")
   void refusesTheReportWithTheHostsWordsWhereTheHostOpensNoRequest() {
-    when(modes.jagtShips("proj")).thenReturn(true);
+    when(clearance.jagtPushes(any(), eq("proj"))).thenReturn(true);
     when(host.openRequest(anyString(), anyString(), any()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "403 forbidden"));
     AgentStatusMessage said = new AgentStatusMessage("CI_POLLING", "shipped", null, null, Map.of());

@@ -57,6 +57,29 @@ class VerificationGateProperties {
     assertThat(landed).contains(TaskStatus.CI_POLLING);
   }
 
+  @Property(generation = GenerationMode.EXHAUSTIVE)
+  void pushOwesVerificationBeforeTheCodeWheneverTheProjectOwesRun(
+      @ForAll("beforeVerification") TaskStatus from) {
+    assertThat(new ReportRules(CHART).pushOwesVerification(from, true)).isTrue();
+  }
+
+  @Example
+  void pushOwesNothingWhereTheProjectOwesNoRun() {
+    assertThat(new ReportRules(CHART).pushOwesVerification(TaskStatus.IN_PROGRESS, false))
+        .isFalse();
+  }
+
+  @Example
+  void pushWaitsWhileVerificationRuns() {
+    assertThat(new ReportRules(CHART).pushOwesVerification(TaskStatus.VERIFYING, true)).isTrue();
+  }
+
+  @Example
+  void pushGoesAfterPassedRunHandedBack() {
+    assertThat(new ReportRules(CHART).pushOwesVerification(TaskStatus.REVIEW_PENDING, true))
+        .isFalse();
+  }
+
   @Example
   void roundAfterVerificationIsNotVerifiedAgain() {
     Optional<TaskStatus> landed =
