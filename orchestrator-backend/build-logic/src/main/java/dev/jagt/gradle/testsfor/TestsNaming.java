@@ -39,6 +39,19 @@ final class TestsNaming {
         .orElse(List.of());
   }
 
+  List<String> crossing(String path, TestTasks.Crossing crossing) {
+    return layout
+        .locate(path)
+        .map(at -> repo.filesIn(directories(at.module(), unit -> javaOf(unit, crossing.set()))))
+        .map(files ->
+            files.stream().filter(file -> file.endsWith(crossing.suffix() + ".java")).toList())
+        .orElse(List.of());
+  }
+
+  private Stream<String> javaOf(String unit, String set) {
+    return Stream.of(layout.setDirectory(new Layout.Located(unit, set)) + "/java");
+  }
+
   private Stream<String> testsOf(String unit) {
     return Stream.of(layout.testDirectory(unit));
   }

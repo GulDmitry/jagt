@@ -225,6 +225,7 @@ tasks.register('e2eTest', Test) {
     description = 'Runs the end-to-end task-flow matrix (needs git + tmux; creates and removes throwaway worktrees).'
     group = 'verification'
     ext.testsForByName = true
+    ext.testsForCrossing = ['core/src/main/java/dev/jagt/orchestrator/flow/': 'FlowTest']  // every flow drives the task chart, naming none of its classes
     testClassesDirs = sourceSets.e2e.output.classesDirs
     classpath = sourceSets.e2e.runtimeClasspath
     useJUnitPlatform()

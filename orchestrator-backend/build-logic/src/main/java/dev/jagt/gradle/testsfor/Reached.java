@@ -20,8 +20,15 @@ final class Reached {
   }
 
   void take(String path) {
-    reaches.testsReaching(path).forEach(file -> layout.locate(file).ifPresent(at -> run(file, at)));
-    naming.beyond(path).forEach(file -> layout.locate(file).ifPresent(at -> run(file, at)));
+    reaches.testsReaching(path).forEach(this::located);
+    naming.beyond(path).forEach(this::located);
+    testTasks.crossing(path).stream()
+        .flatMap(crossing -> naming.crossing(path, crossing).stream())
+        .forEach(this::located);
+  }
+
+  private void located(String file) {
+    layout.locate(file).ifPresent(at -> run(file, at));
   }
 
   private void named(Located at, String type) {
