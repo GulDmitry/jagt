@@ -18,4 +18,18 @@ class TestsForCoverageTest {
   void everyTestImportingTheChangedMainClassRuns() {
     assertThat(RealRepoModel.testsLeftOutWhenTheClassTheyImportChanges()).isEmpty();
   }
+
+  @Test
+  @Tag("scenario:test-selection/a-test-reads-a-new-folder")
+  void everyRootRuleTestRunsWhenMainClassUnderItsPathLiteralChanges() {
+    assertThat(RealRepoModel.rootRuleTestsLeftOutWhenOneMainClassUnderEachPathLiteralChanges())
+        .isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:test-selection/a-flow-names-a-changed-main-class")
+  void everyEndToEndFlowRunsWhenMainClassItNamesChanges() {
+    assertThat(RealRepoModel.e2eSuitesLeftOutWhenOneMainClassPerPackageTheyNameChanges())
+        .isEmpty();
+  }
 }

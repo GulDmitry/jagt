@@ -23,6 +23,7 @@ Governs: `orchestrator-backend/build-logic/src/test/resources/unreached-paths.tx
 #### Scenario: A test reads a new folder
 - **WHEN** a test names a path in a literal **THEN** a change under it runs that test; its helpers' literals count
 - **AND** a test that lists the tracked files runs for a path its regex literals match
+- **AND** `TestsForCoverageTest` fails naming a root rule test left out when a main class under its path literal changes
 #### Scenario: A large data file sits in the checkout
 - **WHEN** an untracked file over 1 MiB holds a word a test names **THEN** no scan finds the file and none reads it into memory; `RepoTest` pins it
 
@@ -50,6 +51,7 @@ Governs: `orchestrator-backend/build-logic/src/main/java/dev/jagt/gradle/testsfo
 #### Scenario: A flow names a changed main class
 - **WHEN** a main class changes and an `e2e` suite names it **THEN** `testsFor` prints `:e2eTest --tests '*<Flow>'` for that suite and for no other
 - **AND** a source set whose task is not marked is named as a `batch:` line
+- **AND** `TestsForCoverageTest` fails naming an e2e suite left out when a main class it names changes
 
 ### Requirement: Every end-to-end flow runs when a path they all cross changes
 A path changed under a prefix in `ext.testsForCrossing`, relative to the backend, SHALL name each suite of its set with that prefix's suffix.
