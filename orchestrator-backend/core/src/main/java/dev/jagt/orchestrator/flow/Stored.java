@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.flow.role.RoundLead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -12,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The stored facts a decision reads: the chart, the last pipeline reads, the beats, whether the
- * last listed read counted every thread resolved, and any stop fact the row still owes.
+ * last listed read counted every thread resolved, any stop fact the row still owes, and the right a
+ * read round leads to.
  */
 record Stored(
     Configuration chart,
@@ -20,7 +22,8 @@ record Stored(
     Pipeline deploy,
     Map<ProgressStep, Beat> beats,
     boolean resolved,
-    @Nullable TaskStop pendingStop) {
+    @Nullable TaskStop pendingStop,
+    RoundLead lead) {
 
   private static @Nullable StepBeat storedBeat(ProgressStep step, TaskState task) {
     StepBeat stored = task.standing().beats().get(step.id());
@@ -57,6 +60,7 @@ record Stored(
         redDeploy(task.work().deploymentOrNone()) ? Pipeline.RED : Pipeline.UNKNOWN,
         beats,
         task.checks().resolved(),
-        task.standing().pendingStop());
+        task.standing().pendingStop(),
+        RoundLead.of(task));
   }
 }

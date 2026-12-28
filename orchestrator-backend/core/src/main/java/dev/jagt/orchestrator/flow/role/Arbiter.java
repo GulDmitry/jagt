@@ -121,7 +121,7 @@ public final class Arbiter {
     }
 
     private static MasterRight planRight(TaskState task) {
-      return task.gate().planApproved() ? MasterRight.REPLAN : MasterRight.PLAN;
+      return RoundLead.planRight(task);
     }
 
     /**
@@ -133,7 +133,14 @@ public final class Arbiter {
     }
 
     public Profile at(TaskState task) {
-      return at(MasterPhase.of(task));
+      return at(MasterPhase.of(task), RoundLead.of(task));
+    }
+
+    /** A round read keeps the Master's rights where it holds the move that round leads to. */
+    public Profile at(MasterPhase phase, RoundLead lead) {
+      return phase == MasterPhase.READ && mode == MasterMode.ACT && !lead.keeps(mine)
+          ? this
+          : at(phase);
     }
 
     /** The Master runs and has read the plan or round in front. */

@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
 
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
+import dev.jagt.orchestrator.flow.role.RoundLead;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.HashMap;
 import java.util.List;
@@ -35,7 +36,8 @@ final class ReconcilerFlightModel {
     if (world.deployReds() > 0) {
       beats.put(deploy, new Beat(deploy, 0, lastAt, last.attempts(), world.deployReds()));
     }
-    return new Stored(world.chart(), world.checks(), world.deploy(), beats, true, null);
+    return new Stored(
+        world.chart(), world.checks(), world.deploy(), beats, true, null, RoundLead.SHIP);
   }
 
   ReconcilerWorldModel reflight(ReconcilerWorldModel world) {

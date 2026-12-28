@@ -84,7 +84,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
         chart.get(REPORT),
         chart.get(STOP) == StopKind.NONE ? StopHold.NONE : StopHold.HUMAN,
         checkers(chart),
-        profile.at(chart.get(MasterRegion.REGION)),
+        profile.at(chart.get(MasterRegion.REGION), task.lead()),
         facts(task));
   }
 

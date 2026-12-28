@@ -33,6 +33,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class ReconcilerHostReadsTest {
 
+  private static final dev.jagt.orchestrator.flow.role.RoundLead SHIP =
+      dev.jagt.orchestrator.flow.role.RoundLead.SHIP;
+
   private final TaskChart chart = new TaskChart(Composition.builtIn());
   private final Reconciler reconciler =
       new Reconciler(
@@ -191,7 +194,7 @@ class ReconcilerHostReadsTest {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(regions);
     Stored task =
-        new Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true, null);
+        new Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true, null, SHIP);
 
     Decision decided = reconciler.decide(task, now);
 
@@ -209,7 +212,8 @@ class ReconcilerHostReadsTest {
             Pipeline.UNKNOWN,
             Map.of(),
             true,
-            null);
+            null,
+            SHIP);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
@@ -225,7 +229,8 @@ class ReconcilerHostReadsTest {
             Pipeline.UNKNOWN,
             Map.of(),
             true,
-            null);
+            null,
+            SHIP);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
