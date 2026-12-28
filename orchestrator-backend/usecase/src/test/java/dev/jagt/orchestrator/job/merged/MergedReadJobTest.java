@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.conflict;
+package dev.jagt.orchestrator.job.merged;
 
 import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,7 +61,8 @@ class MergedReadJobTest {
                 requestLabelling().build(),
                 branchPosition,
                 new OwedRequests(state, config, mock(WorktreeChanges.class)),
-                mock(RepoDeparture.class)))
+                mock(RepoDeparture.class)),
+            mock(UnrecordedRequests.class))
         .runOn(state.tasks());
 
     assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isFalse();
@@ -76,7 +77,7 @@ class MergedReadJobTest {
             .build()
             .withRepos(r -> r.withMerged("proj", true));
 
-    new MergedReadJob(merged).runOn(Map.of("ABC-42", done));
+    new MergedReadJob(merged, mock(UnrecordedRequests.class)).runOn(Map.of("ABC-42", done));
 
     verifyNoInteractions(merged);
   }

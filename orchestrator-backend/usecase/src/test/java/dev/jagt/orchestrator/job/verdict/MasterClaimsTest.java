@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -47,7 +48,8 @@ class MasterClaimsTest {
                         .withMrUrl("https://gitlab.example/g/p/-/merge_requests/7")))
             .build());
 
-    claims.waitingOnItsRequest("ABC-1", "https://gitlab.example/g/p/-/merge_requests/7");
+    claims.waitingOnItsRequest(
+        "ABC-1", new RecordedRequest.Recorded("https://gitlab.example/g/p/-/merge_requests/7"));
 
     TaskState landed = state.task("ABC-1").orElseThrow();
     assertThat(landed.standing().status()).isEqualTo(TaskStatus.CI_POLLING);

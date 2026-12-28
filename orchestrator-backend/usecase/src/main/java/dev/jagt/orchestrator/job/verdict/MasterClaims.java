@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,10 @@ class MasterClaims {
         opened -> reports.undoClaim(taskId, read, opened));
   }
 
-  void waitingOnItsRequest(String taskId, String request) {
+  void waitingOnItsRequest(String taskId, RecordedRequest.Recorded request) {
     statusReports.report(
         ReportLandings.readyOnShippedRequest(),
-        "reviewer: ready; request holds everything: " + request,
+        "reviewer: ready; request holds everything: " + request.url(),
         taskId);
   }
 

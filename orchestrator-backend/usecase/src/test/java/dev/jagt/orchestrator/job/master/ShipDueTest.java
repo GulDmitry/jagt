@@ -13,6 +13,8 @@ import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -55,12 +57,29 @@ class ShipDueTest {
   class NotDueRules {
     @Test
     void isNotDueForHandBackWhoseBranchIsPushedUnchangedAndDraftsNothing() {
-      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task =
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .repos(
+                  List.of(
+                      TaskRepo.of("demo", "/wt")
+                          .withMrUrl("https://gitlab.example.invalid/g/p/-/merge_requests/3")))
+              .build();
       when(stops.mayShip("ABC-42")).thenReturn(true);
 
       assertThat(
               new ShipDue(drafts, stops, content, findings, authors).notDueBecause("ABC-42", task))
           .contains(ShipResult.HOLDS_EVERYTHING);
+    }
+
+    @Test
+    void namesNoRequestWhereNoneIsRecordedThoughTheBranchIsShippedAsItStands() {
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(content.shippedAsItStands(task)).thenReturn(true);
+      when(stops.mayShip("ABC-42")).thenReturn(true);
+
+      assertThat(
+              new ShipDue(drafts, stops, content, findings, authors).notDueBecause("ABC-42", task))
+          .contains(ShipResult.NOTHING_NEW);
     }
 
     @Test
@@ -111,7 +130,13 @@ class ShipDueTest {
 
     @Test
     void shipPressedOnThisVeryContentIsNotDueAgain() {
-      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task =
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .repos(
+                  List.of(
+                      TaskRepo.of("demo", "/wt")
+                          .withMrUrl("https://gitlab.example.invalid/g/p/-/merge_requests/3")))
+              .build();
       when(content.anythingNew(task)).thenReturn(true);
       when(content.shippedAsItStands(task)).thenReturn(true);
       when(stops.mayShip("ABC-42")).thenReturn(true);

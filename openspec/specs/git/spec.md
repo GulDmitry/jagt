@@ -60,9 +60,8 @@ agent's. A ship approves ONE commit: only the next relay replaces `task_context.
 - **WHEN** one more change after a ship: instruct the session **THEN** back uncommitted for review; only a new `ship` lands it
 ### Requirement: Ship hands the work to the agent
 `ship` SHALL send ONE `ShipService` instruction for every repository holding work (changed in its worktree or ahead of
-its target): commit, push, open or update a request against its own target, every link in one `update_agent_status`
-(`reviewRequests`; a bare url only for a one-repository task). jagt calls no host and writes no git, but where a project
-ships by jagt (below); the task waits in SHIPPING.
+its target): commit, push, open or update a request against its own target, every link in one `update_agent_status` (`reviewRequests`;
+a bare url only for a one-repository task). jagt calls no host and writes no git, but where a project ships by jagt (below); SHIPPING waits.
 #### Scenario: Ship
 - **WHEN** `ship ABC-42` **THEN** a commit, push and request per repository onto its base
 - **AND** where `codeHost` is `none`, a push alone: the session reports REVIEW_PENDING and `deploy` is next; with no `remote`, neither
@@ -87,8 +86,7 @@ A session that rebased onto a new base on the human's or the Master's word SHALL
 jagt records it (`TaskRetarget`) only once origin has the branch and every worktree's HEAD holds it.
 A ship SHALL refuse, relaying nothing, when HEAD holds commits of a remote branch its target lacks, other than the task's own.
 #### Scenario: A task stacked on another
-- **WHEN** ABC-42's session rebases onto `ABC-41` and calls `retarget_task` with it
-- **THEN** ship targets `ABC-41`, and the diff is read against it
+- **WHEN** ABC-42's session rebases onto `ABC-41` and calls `retarget_task` with it **THEN** ship targets `ABC-41`, and the diff is read against it
 #### Scenario: A base the worktree does not stand on
 - **WHEN** `retarget_task` names a branch origin lacks, or one HEAD does not hold **THEN** it is refused and the base stays
 #### Scenario: A HEAD standing on an unrecorded base
@@ -117,8 +115,7 @@ call but a read, however wrapped (quoted as data, it runs); a line naming the bo
 It refuses a push and a host write while every repository of the task [ships by jagt](#requirement-jagt-ships-where-a-project-says-so).
 #### Scenario: Skipping the hook
 - **WHEN** a push line holds `--no-verify`, `git -c`, `core.hooksPath`, `alias.`, `GIT_CONFIG*`, `env -i`, `sh -c` or
-  `eval`, however quoted; a git line holds `$'…'` or `$"…"`
-- **THEN** refused
+  `eval`, however quoted; a git line holds `$'…'` or `$"…"` **THEN** refused
 - **WHEN** the base moved on, the branch was rebased and the refused line held `--force-with-lease=<b>:<sha>`
 - **THEN** its advice repeats that lease, alone on its line, which clears the request's conflict
 - **WHEN** a session pushes or writes to the host, all repositories shipping by jagt or a run owed **THEN** refused naming `ship.by`, `REVIEW_PENDING`
@@ -148,10 +145,9 @@ while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN w
 - **WHEN** the link is on a second host whose group and project match the remote's
 - **THEN** `remove-repo` fails naming the other host, and no host CLI runs
 ### Requirement: A repository's change is one snapshot
-`WorktreeChanges.snapshot` SHALL read a repository's change once, as a `RepoChange`:
-`Read` when git answered (`holdsWork`, `holdsChange`, `newToShip` and `uncommitted` answer from it), `Unreadable` with its cause when git failed.
-A caller decides `Unreadable` by name: `ship` refuses one, relaying nothing;
-only the uncommitted-diff check reads it as clean, since a failed probe must not invert a report.
+`WorktreeChanges.snapshot` SHALL read a repository's change once, as a `RepoChange`: `Read` when git answered (`holdsWork`, `holdsChange`,
+`newToShip` and `uncommitted` answer from it), `Unreadable` with its cause when git failed. A caller decides `Unreadable` by name: `ship`
+refuses one, relaying nothing; only the uncommitted-diff check reads it as clean, since a failed probe must not invert a report.
 #### Scenario: Git fails for a repository
 - **WHEN** git fails for a worktree **THEN** its snapshot is `Unreadable`; `ship` names the project and records no SHIPPING step
 - **AND** the merged-request sweep keeps the repository as holding work, and the owed-request read names it unread
@@ -176,10 +172,9 @@ A deploy landed SHALL be reverted on its landed targets only. A hostless track h
 - **WHEN** jagt creates a request, !571 merges unasked of change, or ABC-42 stops on SHIPS **THEN** each adds its event's labels
 - **WHEN** a round asked a change before !571 merged, or ABC-42 is paused **THEN** no label is added
 ### Requirement: Jagt ships where a project says so
-Where `projects.<p>.ship.by` is `jagt` (default `session`), the session SHALL only commit and report; jagt pushes the task's branch and
-opens or updates the request through `CodeHost.openRequest`, then links it as the session would. An owed verification run holds both.
-A push refused as non-fast-forward SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last.
-Any other refusal SHALL fail the report with the cause.
+Where `projects.<p>.ship.by` is `jagt` (default `session`), the session SHALL only commit and report; jagt pushes the task branch and opens or updates
+the request through `CodeHost.openRequest`, then links it like the session. An owed verification run holds both. A push refused as non-fast-forward
+SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last; any other refusal SHALL fail the report with the cause.
 #### Scenario: Ship by jagt
 - **WHEN** `ship ABC-42` with `ship.by: jagt` **THEN** the session commits and reports; jagt pushes `ABC-42` and opens the request
 - **WHEN** the push or the host refuses **THEN** the report is refused with the cause and the task stays SHIPPING
@@ -197,3 +192,9 @@ A tip neither names SHALL stay blank, logged at WARN `pushed tip unread` with it
 #### Scenario: A pushed tip by URL, or unread
 - **WHEN** ABC-42's branch was pushed by URL, no tracking ref **THEN** its pushed tip is the commit the remote holds
 - **WHEN** neither ref nor remote reads **THEN** one WARN `pushed tip unread` names the cause; the sweep says `nothing unresolved, pushed tip unread`
+### Requirement: A request is found by its branch
+Where none is recorded, jagt SHALL record the host's open request from the task's branch, read by name on a hand-back and every 5 minutes.
+Where the session ships, a pushed hand-back the host holds none for SHALL be refused, naming `reviewRequestUrl`.
+#### Scenario: A request opened with an MCP tool
+- **WHEN** ABC-42's session pushes, opens !3823 with an MCP tool and hands back naming none **THEN** jagt records !3823
+- **WHEN** the host holds none from the pushed branch **THEN** the hand-back is refused; an unread host lets it land

@@ -41,6 +41,14 @@ public record Repos(List<TaskRepo> all) {
         : all.stream().map(TaskRepo::mrUrl).filter(Objects::nonNull).findFirst().orElse(null);
   }
 
+  /** The request {@link #mrUrl()} names, or none where no repository holds one. */
+  public RecordedRequest recorded() {
+    String url = mrUrl();
+    return url == null || url.isBlank()
+        ? new RecordedRequest.None()
+        : new RecordedRequest.Recorded(url);
+  }
+
   public List<String> projects() {
     return all.stream().map(TaskRepo::project).filter(p -> p != null && !p.isBlank()).toList();
   }
@@ -131,5 +139,15 @@ public record Repos(List<TaskRepo> all) {
     reordered.remove(holder);
     reordered.add(0, holder);
     return List.copyOf(reordered);
+  }
+
+  /** Whether jagt has recorded a request for a task: only a recorded one may be reasoned from. */
+  public sealed interface RecordedRequest {
+
+    /** The request jagt recorded, at {@code url}. */
+    record Recorded(String url) implements RecordedRequest {}
+
+    /** No request is recorded, whatever a session said of one. */
+    record None() implements RecordedRequest {}
   }
 }

@@ -117,7 +117,14 @@ class MasterVerdictsShipTest {
   @ParameterizedTest
   @EnumSource(
       value = ShipResult.class,
-      names = {"REFUSED", "MERGED", "DRAFTS_HELD", "FINDINGS_AWAITING", "LOOP_STOPPED"})
+      names = {
+        "REFUSED",
+        "MERGED",
+        "DRAFTS_HELD",
+        "NOTHING_NEW",
+        "FINDINGS_AWAITING",
+        "LOOP_STOPPED"
+      })
   void staysWhereItIsForAnyOtherCauseTheShipIsNotDue(ShipResult cause) throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(cause);

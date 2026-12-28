@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.PartSessions;
-import dev.jagt.orchestrator.service.delivery.JagtDeliveries;
+import dev.jagt.orchestrator.service.delivery.ReportRequests;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class HandBackGatePartsTest {
             mock(HandBackDue.class),
             mock(ProtectedHandBack.class),
             parts,
-            mock(JagtDeliveries.class));
+            mock(ReportRequests.class));
   }
 
   @Test

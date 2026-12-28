@@ -11,7 +11,6 @@ job dev.jagt.orchestrator.job.codereview.BotAnswerJob
 job dev.jagt.orchestrator.job.codereview.CodeReviewJob
 job dev.jagt.orchestrator.job.codereview.signals.ReviewSignalsJob
 job dev.jagt.orchestrator.job.conflict.DeployConflictJob
-job dev.jagt.orchestrator.job.conflict.MergedReadJob
 job dev.jagt.orchestrator.job.custom.CustomJob
 job dev.jagt.orchestrator.job.deploy.DeployCheckJob
 job dev.jagt.orchestrator.job.host.KeepAwakeJob
@@ -22,6 +21,7 @@ job dev.jagt.orchestrator.job.housekeeping.WorktreeOrphanScanner
 job dev.jagt.orchestrator.job.master.MasterDeployJob
 job dev.jagt.orchestrator.job.master.MasterRepoJob
 job dev.jagt.orchestrator.job.master.MasterStopJob
+job dev.jagt.orchestrator.job.merged.MergedReadJob
 job dev.jagt.orchestrator.job.reconcile.ReconcileJob
 job dev.jagt.orchestrator.job.refine.RefineJob
 job dev.jagt.orchestrator.job.review.AutoReviewScheduler
