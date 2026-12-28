@@ -662,6 +662,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void theHoverGoesWhenItsSourceLosesItsText(Page page) {
       page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("#title")).hasAttribute("data-tip", Pattern.compile(".+"));
       page.locator("#title").dispatchEvent("pointerover");
       assertThat(page.locator("#tip")).isVisible();
       page.locator("#title").evaluate("title => title.removeAttribute('data-tip')");
