@@ -31,7 +31,7 @@ final class MasterDeployFlowTest extends FlowWorldModel {
   @Autowired
   MasterDeployFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach
