@@ -60,6 +60,9 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/usage/*` |
 | cold-prompts | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/reconcile/verification/*` |
 | config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/declared/*` |
+| config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/outside/*` |
+| config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/review/*` |
+| config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/session/*` |
 | config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/startup/config/*` |
 | config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/source/keys/*` |
 | cost-per-accepted | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/usage/*` |
@@ -273,8 +276,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/scheduler/JobCadence.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/session/held/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/verdict/Acted.java` |
-| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/CustomJobConfig.java` |
-| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/JobsConfig.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/outside/CustomJobConfig.java` |
+| unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/outside/JobsConfig.java` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/launch/routing/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/review/*` |
 | unattended-work | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/startup/config/CustomJobProblems.java` |
