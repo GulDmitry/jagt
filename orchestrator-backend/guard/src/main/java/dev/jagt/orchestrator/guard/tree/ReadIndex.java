@@ -26,7 +26,9 @@ public final class ReadIndex {
   private static final int CHUNK = 8 * 1024 * 1024;
   private static final String MARKER = "\"file_path\"";
   private static final Pattern READ =
-      Pattern.compile("\\{[^{}\\n]*\"file_path\": ?\"([^\"]*)\"[^{}\\n]*\\}");
+      Pattern.compile(
+          "\"name\": ?\"Read\", ?\"input\": ?"
+              + "(\\{[^{}\\n]*\"file_path\": ?\"([^\"]*)\"[^{}\\n]*\\})");
 
   private final Path state;
 
@@ -114,11 +116,12 @@ public final class ReadIndex {
       }
       Matcher read = READ.matcher(line);
       while (read.find()) {
-        boolean ranged = read.group().contains("\"offset\"") || read.group().contains("\"limit\"");
+        boolean ranged =
+            read.group(1).contains("\"offset\"") || read.group(1).contains("\"limit\"");
         if (!ranged) {
           gained.add(
               new String(
-                  read.group(1).getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8));
+                  read.group(2).getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8));
         }
       }
     }

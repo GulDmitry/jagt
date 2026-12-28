@@ -9,6 +9,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Refuses an edit of a file a path-scoped rule covers until the session, or an agent of it, has
@@ -58,7 +59,9 @@ public final class ReadFirst implements CommandCheck {
       }
       List<String> done = reads.wholeReads(transcript);
       List<String> missing = docs.stream().filter(doc -> !wasRead(file, doc, done)).toList();
-      return missing.isEmpty() ? Verdict.pass() : Verdict.refuse(refusal(file.relative(), missing));
+      return missing.isEmpty()
+          ? Verdict.pass()
+          : Verdict.refuse(refusal(file.relative(), file.tree().root(), missing));
     } catch (IOException e) {
       throw new UncheckedIOException("cannot read the session index of " + transcript, e);
     }
@@ -74,11 +77,11 @@ public final class ReadFirst implements CommandCheck {
                 && read.get().relative().equals(doc));
   }
 
-  private static String refusal(String relative, List<String> missing) {
+  private static String refusal(String relative, Path root, List<String> missing) {
     return "Refused: a path-scoped rule covers "
         + relative
         + "; Read first: "
-        + String.join(" ", missing)
+        + missing.stream().map(doc -> root.resolve(doc).toString()).collect(Collectors.joining(" "))
         + " (AGENTS.md, Read before you plan or change).";
   }
 }

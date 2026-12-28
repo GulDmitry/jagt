@@ -28,13 +28,13 @@ edit() {
 
 # bats test_tags=exit:0
 @test "an edit a rule covers passes once the session read the rule's doc" {
-  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 0 ]
 }
 
 @test "a read by one of the session's agents counts as read" {
-  printf '{"input":{"file_path": "%s/docs/flow.md"}}\n' "$R" >"$T/session/subagents/agent-1.jsonl"
+  printf '{"name":"Read","input":{"file_path": "%s/docs/flow.md"}}\n' "$R" >"$T/session/subagents/agent-1.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 0 ]
 }
@@ -56,26 +56,26 @@ edit() {
 
 # bats test_tags=exit:2
 @test "an edit a rule covers is refused when the session read only the first lines of the doc" {
-  printf '{"input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 2 ]
 }
 
 @test "an edit a rule covers is refused when the session read the doc from an offset" {
-  printf '{"input":{"offset":40,"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"offset":40,"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 2 ]
 }
 
 @test "a whole read of the doc passes though a ranged read of it came first" {
-  printf '{"input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
-  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md","limit":5}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 0 ]
 }
 
 @test "two reads on one transcript line count by their own input" {
-  printf '{"content":[{"input":{"file_path":"%s/docs/flow.md","limit":5}},{"input":{"file_path":"%s/docs/other.md"}}]}\n' "$R" "$R" >>"$T/session.jsonl"
+  printf '{"content":[{"name":"Read","input":{"file_path":"%s/docs/flow.md","limit":5}},{"name":"Read","input":{"file_path":"%s/docs/other.md"}}]}\n' "$R" "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 2 ]
 }
@@ -90,7 +90,7 @@ worktree() {
 # bats test_tags=exit:0
 @test "an edit in a worktree passes once the session read the doc's copy in that worktree" {
   worktree
-  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$W" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$W" >>"$T/session.jsonl"
   run edit "$W/src/Flow.java"
   [ "$status" -eq 0 ]
 }
@@ -98,7 +98,7 @@ worktree() {
 # bats test_tags=exit:2
 @test "an edit in a worktree is refused when the session read only the main checkout's copy of the doc" {
   worktree
-  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   run edit "$W/src/Flow.java"
   [ "$status" -eq 2 ]
   [[ "$output" == Refused:*docs/flow.md* ]] || false
@@ -130,7 +130,7 @@ now() {
   yes "{\"type\":\"user\",\"text\":\"$(head -c 4000 /dev/zero | tr '\0' x)\"}" | head -c 500000000 >"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 2 ]
-  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   start=$(now)
   run edit "$R/src/Flow.java"
   elapsed=$(($(now) - start))
@@ -144,10 +144,27 @@ now() {
 }
 
 @test "a read written in two halves counts once its line is complete" {
-  printf '{"input":{"file_path":"%s/docs/fl' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Read","input":{"file_path":"%s/docs/fl' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 2 ]
   printf 'ow.md"}}\n' >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"
   [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:2
+@test "an edit in a worktree is refused naming the absolute path of the doc in that worktree" {
+  worktree
+  printf '{"name":"Read","input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$W/src/Flow.java"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Read first: /"*"/.claude/worktrees/agent-x/docs/flow.md "* ]] || false
+}
+
+# bats test_tags=exit:2
+@test "an edit is refused when the session only edited or wrote the doc" {
+  printf '{"name":"Edit","input":{"file_path":"%s/docs/flow.md","old_string":"a","new_string":"b"}}\n' "$R" >>"$T/session.jsonl"
+  printf '{"name":"Write","input":{"file_path":"%s/docs/flow.md","content":"c"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
 }

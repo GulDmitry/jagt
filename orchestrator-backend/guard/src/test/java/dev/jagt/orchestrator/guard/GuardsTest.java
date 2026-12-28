@@ -243,8 +243,8 @@ class GuardsTest {
       delimiterString = " ⇒ ",
       textBlock =
           """
-          read-record-by-tree ⇒ main/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Read first: docs/flow.md
-          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ src/Flow.java ⇒ Read first: docs/flow.md
+          read-record-by-tree ⇒ main/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ /worktrees/agent/docs/flow.md (AGENTS.md
+          read-record-by-tree ⇒ other/a ⇒ other/b ⇒ src/Flow.java ⇒ /worktrees/agent/docs/flow.md (AGENTS.md
           read-record-by-tree ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Pass[]
           read-record-by-tree ⇒ main/docs/flow.md ⇒ main/.claude/worktrees/agent/docs/flow.md ⇒ src/Flow.java ⇒ Pass[]
           read-record-by-tree ⇒ link/docs/flow.md ⇒ other/a ⇒ src/Flow.java ⇒ Pass[]
@@ -280,7 +280,10 @@ class GuardsTest {
     Path transcript = tmp.resolve("session.jsonl");
     Files.writeString(
         transcript,
-        "{\"input\":{\"file_path\":\"%s\"}}\n{\"input\":{\"file_path\":\"%s\"}}\n"
+        """
+        {"name":"Read","input":{"file_path":"%s"}}
+        {"name":"Read","input":{"file_path":"%s"}}
+        """
             .formatted(tmp.resolve(first), tmp.resolve(second)));
     CommandCheck judge =
         new Guards(tmp, tmp.resolve("state")).named("read-first", List.of()).orElseThrow();

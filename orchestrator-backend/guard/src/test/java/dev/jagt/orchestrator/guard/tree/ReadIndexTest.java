@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,7 +16,7 @@ class ReadIndexTest {
   @Test
   void countsEachReadOnceWhateverTheNumberOfCalls(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/one.md\"}}\n");
+    Files.writeString(transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/one.md\"}}\n");
 
     new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
     var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
@@ -26,10 +27,12 @@ class ReadIndexTest {
   @Test
   void addsOnlyTheReadsGainedSinceTheLastCall(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/one.md\"}}\n");
+    Files.writeString(transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/one.md\"}}\n");
     new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
     Files.writeString(
-        transcript, "{\"input\":{\"file_path\":\"/a/two.md\"}}\n", StandardOpenOption.APPEND);
+        transcript,
+        "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/two.md\"}}\n",
+        StandardOpenOption.APPEND);
 
     var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
 
@@ -39,7 +42,7 @@ class ReadIndexTest {
   @Test
   void leavesTheLineBeingWrittenUntilItsNewlineArrives(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/one.md\"}}");
+    Files.writeString(transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/one.md\"}}");
     var unfinished = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
     Files.writeString(transcript, "\n", StandardOpenOption.APPEND);
 
@@ -52,9 +55,10 @@ class ReadIndexTest {
   @Test
   void startsOverWhenTheTranscriptIsReplacedByShorterOne(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/a-long-name.md\"}}\n");
+    Files.writeString(
+        transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/a-long-name.md\"}}\n");
     new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/b.md\"}}\n");
+    Files.writeString(transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/b.md\"}}\n");
 
     var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
 
@@ -67,14 +71,14 @@ class ReadIndexTest {
     Files.writeString(
         transcript,
         """
-        {"input":{"file_path":"/a/ranged.md","limit":5}}
-        {"input":{"file_path":"/a/offset.md","offset":5}}
-        {"input":{"file_path":"/a/main.md"}}
+        {"name":"Read","input":{"file_path":"/a/ranged.md","limit":5}}
+        {"name":"Read","input":{"file_path":"/a/offset.md","offset":5}}
+        {"name":"Read","input":{"file_path":"/a/main.md"}}
         """);
     Files.createDirectories(tmp.resolve("session/subagents"));
     Files.writeString(
         tmp.resolve("session/subagents/agent-1.jsonl"),
-        "{\"input\":{\"file_path\":\"/a/agent.md\"}}\n");
+        "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/agent.md\"}}\n");
 
     var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
 
@@ -85,7 +89,7 @@ class ReadIndexTest {
   void leavesTheLineBeingWrittenAfterAnEmptyLineUntilItsNewlineArrives(@TempDir Path tmp)
       throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "\n{\"input\":{\"file_path\":\"/a/one.md\"}}");
+    Files.writeString(transcript, "\n{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/one.md\"}}");
     new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
     Files.writeString(transcript, "\n", StandardOpenOption.APPEND);
 
@@ -94,10 +98,27 @@ class ReadIndexTest {
     assertThat(reads).containsExactly("/a/one.md");
   }
 
+  @Tag("scenario:guards/an-edit-of-the-doc-is-no-read")
+  @Test
+  void countsNoEditOrWriteInputAsRead(@TempDir Path tmp) throws IOException {
+    Path transcript = tmp.resolve("session.jsonl");
+    Files.writeString(
+        transcript,
+        """
+        {"name":"Edit","input":{"file_path":"/a/edited.md","old_string":"a","new_string":"b"}}
+        {"name":"Write","input":{"file_path":"/a/written.md","content":"c"}}
+        {"name":"Read","input":{"file_path":"/a/read.md"}}
+        """);
+
+    var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
+
+    assertThat(reads).containsExactly("/a/read.md");
+  }
+
   @Test
   void ignoresAnOffsetLineHoldingNoNumber(@TempDir Path tmp) throws IOException {
     Path transcript = tmp.resolve("session.jsonl");
-    Files.writeString(transcript, "{\"input\":{\"file_path\":\"/a/one.md\"}}\n");
+    Files.writeString(transcript, "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/one.md\"}}\n");
     Files.createDirectories(tmp.resolve("state"));
     Files.writeString(tmp.resolve("state/session.jsonl.offsets"), "\tnowhere\n");
 
@@ -112,7 +133,9 @@ class ReadIndexTest {
     String filler = "x".repeat(chunk - 11) + "\n";
     Path transcript = tmp.resolve("session.jsonl");
     Files.writeString(
-        transcript, filler + "{\"file_path\":\"/a/straddle.md\"}\n", StandardCharsets.ISO_8859_1);
+        transcript,
+        filler + "{\"name\":\"Read\",\"input\":{\"file_path\":\"/a/straddle.md\"}}\n",
+        StandardCharsets.ISO_8859_1);
 
     var reads = new ReadIndex(tmp.resolve("state")).wholeReads(transcript);
 
