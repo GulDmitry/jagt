@@ -23,7 +23,7 @@ public abstract class HotSpotsTask extends DefaultTask {
   @TaskAction
   void verify() {
     Path root = getRepository().get().getAsFile().toPath().getParent();
-    List<HotSpots.Spot> top = new HotSpots(root, new Git(root), Clock.systemUTC()).top();
+    List<HotSpots.Spot> top = new HotSpots(root, new Git(root), Clock.systemUTC().instant()).top();
     top.forEach(spot -> getLogger().quiet(spot.line()));
     HotSpots.enforce(top, getMax().get());
   }

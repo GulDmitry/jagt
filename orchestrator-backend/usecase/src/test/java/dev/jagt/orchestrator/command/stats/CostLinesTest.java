@@ -10,10 +10,10 @@ import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class CostLinesTest {
       new SubscriptionUsage.Window("week", 40.0, Optional.of(NOW.plus(Duration.ofDays(3))));
 
   private final FinishedTasks finished = mock(FinishedTasks.class);
-  private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(NOW);
 
   @Test
   void showsMedianAndNinetiethPercentileAsShareOfTheWeekWhereTheWindowAndItsSpendAreRead() {

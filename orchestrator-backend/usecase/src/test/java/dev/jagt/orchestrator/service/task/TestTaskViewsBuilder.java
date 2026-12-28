@@ -12,9 +12,8 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.SessionRoles;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import lombok.With;
 
@@ -41,7 +40,7 @@ public record TestTaskViewsBuilder(
             screens,
             roles,
             results),
-        Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
+        new FakeClock(Instant.parse("2026-10-23T10:00:00Z")),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }
 }

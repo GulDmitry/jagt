@@ -82,6 +82,6 @@ public final class ReadFirst implements CommandCheck {
         + relative
         + "; Read first: "
         + missing.stream().map(doc -> root.resolve(doc).toString()).collect(Collectors.joining(" "))
-        + " (AGENTS.md, Read before you plan or change).";
+        + " (AGENTS.md, Read before you plan or change), each whole: no offset or limit.";
   }
 }

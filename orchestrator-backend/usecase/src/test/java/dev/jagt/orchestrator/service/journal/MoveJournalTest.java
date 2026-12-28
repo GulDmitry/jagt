@@ -10,13 +10,13 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HostMove;
 import dev.jagt.orchestrator.flow.TaskMove;
 import dev.jagt.orchestrator.task.turn.Turn;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MoveJournalTest {
 
   private final ObjectMapper mapper = new JsonMapper();
-  private final Clock clock = Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(Instant.ofEpochMilli(9_000));
 
   @Test
   void aLineReadsBackAsTheSameMoveWhetherNestedOrHostRead(@TempDir Path root) throws IOException {

@@ -4,6 +4,7 @@
 ./boardTest
 ./core/main
 ./core/test
+./core/testFixtures
 ./e2e
 ./evalSupport
 ./guard/main

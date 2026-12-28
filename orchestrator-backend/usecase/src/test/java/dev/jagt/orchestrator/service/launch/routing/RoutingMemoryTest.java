@@ -9,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
@@ -51,7 +50,7 @@ class RoutingMemoryTest {
 
     @Test
     void mergesSecondWordingIntoTheRuleItRepeatsKeepingBothCounts() throws IOException {
-      Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
+      Clock frozen = new FakeClock(Instant.parse("2026-10-07T00:00:00Z"));
       RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
       memory.remember("quote import", "api");
@@ -184,7 +183,7 @@ class RoutingMemoryTest {
   class RuleRetirement {
     @Test
     void keepsTheRuleItRetiredWithTheDateItStoppedBeingTrue() throws IOException {
-      Clock frozen = Clock.fixed(Instant.parse("2026-09-29T00:00:00Z"), ZoneOffset.UTC);
+      Clock frozen = new FakeClock(Instant.parse("2026-09-29T00:00:00Z"));
       RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
 
       memory.remember("ABC items about quote import", "sc");
@@ -196,7 +195,7 @@ class RoutingMemoryTest {
 
     @Test
     void retiresRuleOutOfUseKeepingItDated() throws IOException {
-      Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
+      Clock frozen = new FakeClock(Instant.parse("2026-10-07T00:00:00Z"));
       RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
 
@@ -226,7 +225,7 @@ class RoutingMemoryTest {
 
     @Test
     void keepsEveryRetiredRuleAcrossLaterWrites() throws IOException {
-      Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
+      Clock frozen = new FakeClock(Instant.parse("2026-10-07T00:00:00Z"));
       RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
       memory.retire("quote import -> api");

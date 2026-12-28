@@ -18,11 +18,10 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +47,7 @@ class HumanWaitRecorderTest {
           .work(wb -> wb.waits(List.of(new HumanWait(1_000, 0, HumanWait.Why.QUESTION))))
           .build();
   private StateService state;
-  private Clock clock = Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC);
+  private FakeClock clock = new FakeClock(Instant.ofEpochMilli(9_000));
 
   @BeforeEach
   void registersTheRecorderOverTheTempState() {
@@ -70,7 +69,7 @@ class HumanWaitRecorderTest {
   @Test
   void recordsTheIntervalQuestionHoldsTheHumanAndLogsItOnceTheSessionIsAnswered() {
     try (FakeLogCapture log = new FakeLogCapture(HumanWaitRecorder.class)) {
-      clock = Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC);
+      clock = new FakeClock(Instant.ofEpochMilli(5_000));
       context.refresh();
       state.putTask("ABC-77", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 

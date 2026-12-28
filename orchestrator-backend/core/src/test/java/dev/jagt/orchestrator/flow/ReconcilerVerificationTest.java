@@ -7,10 +7,9 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.StepBeat;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -24,10 +23,9 @@ class ReconcilerVerificationTest {
   @Test
   void verificationSilentTwiceHandsBackToTheHumanAsVerifiedLand() {
     FakeReducingStore store = new FakeReducingStore(chart, started);
-    Reconciliations first =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+    Reconciliations first = new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)));
     Reconciliations second =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(120_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(120_000)));
 
     Decision retried =
         first.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
@@ -44,7 +42,7 @@ class ReconcilerVerificationTest {
     FakeReducingStore store =
         new FakeReducingStore(chart, VerificationBeat.started(started, 30_000));
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)));
 
     Decision decided =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
@@ -60,7 +58,7 @@ class ReconcilerVerificationTest {
             .withStanding(s -> s.withBeat("SESSION_TURN", new StepBeat(0, 0, 1, 0, "0")));
     FakeReducingStore store = new FakeReducingStore(chart, idleSession);
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)));
 
     Decision decided =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
@@ -72,7 +70,7 @@ class ReconcilerVerificationTest {
   void failureRepeatingTheOneRelayedIsRepeatedWhereTheVerificationStillStands() {
     FakeReducingStore store = new FakeReducingStore(chart, VerificationBeat.repeated(started));
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(1_000)));
 
     Decision decided =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
@@ -85,7 +83,7 @@ class ReconcilerVerificationTest {
     TaskState unstarted = TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build();
     FakeReducingStore store = new FakeReducingStore(chart, unstarted);
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(600_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(600_000)));
 
     Decision decided =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
@@ -101,7 +99,7 @@ class ReconcilerVerificationTest {
             .withStanding(s -> s.withStatus(TaskStatus.VERIFYING, null, false, 200));
     FakeReducingStore store = new FakeReducingStore(chart, earlier);
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(600_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(600_000)));
 
     Decision decided =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();

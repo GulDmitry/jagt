@@ -8,7 +8,16 @@ import java.time.ZoneOffset;
 
 public final class FakeClock extends Clock {
 
-  private Instant now = Instant.parse("2026-10-23T10:00:00Z");
+  private Instant now;
+
+  public FakeClock() {
+    this(Instant.parse("2026-10-23T10:00:00Z"));
+  }
+
+  public FakeClock(Instant start) {
+    super();
+    now = start;
+  }
 
   public void advance(Duration by) {
     now = now.plus(by);

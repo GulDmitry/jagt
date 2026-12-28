@@ -6,11 +6,10 @@ import dev.jagt.orchestrator.config.AssistantTurnCaps;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeIntakeCadence;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Map;
 import lombok.With;
 
@@ -36,9 +35,7 @@ public record TestHeadlessClaudeBuilder(
         new AssistantProcess(
             runner,
             new AssistantBreaker(
-                breaker,
-                Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
-                new ReachLedger()),
+                breaker, new FakeClock(Instant.parse("2026-10-23T10:00:00Z")), new ReachLedger()),
             FakeHost.machine(),
             new HeadlessReplies(usage)),
         claude,

@@ -5,10 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.agent.hook.ClaudeSettingsJson;
 import dev.jagt.orchestrator.testing.FakeClock;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -58,7 +56,7 @@ class ClaudeAgentRuntimeCompactionTest {
 
   @Test
   void isNotPastTheCacheLifetimeAtTheMomentItsLastActivityExactlyFillsIt() {
-    var runtime = claudeRuntime().build(Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC));
+    var runtime = claudeRuntime().build(new FakeClock(Instant.ofEpochMilli(1_000L)));
 
     assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofSeconds(1))).isFalse();
     assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofMillis(999L))).isTrue();

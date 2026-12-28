@@ -12,6 +12,7 @@ dependencies {
     // itself — the config is re-read on every access, which Spring's own one-shot binding cannot do.
     implementation 'org.yaml:snakeyaml'
     implementation libs.commons.io
+    testFixturesApi testFixtures(project(':core'))
     testFixturesImplementation platform(libs.spring.boot.dependencies)
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter'
     testFixturesCompileOnly platform(libs.spring.boot.dependencies)

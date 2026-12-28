@@ -5,9 +5,8 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import lombok.With;
 
@@ -31,7 +30,7 @@ public record TestFlowEngineBuilder(String finding, boolean approvalRequired) {
             () -> ActionOrigin.BOARD,
             _ -> Optional.of(finding).filter(text -> !text.isEmpty()),
             _ -> Facts.Reach.defaults().withRequireApproval(approvalRequired)),
-        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+        new FakeClock(Instant.EPOCH),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }
 }

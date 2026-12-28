@@ -18,10 +18,9 @@ import dev.jagt.orchestrator.service.usage.AgentSpendReader;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,7 +77,7 @@ class SessionSignsTest {
             ::sessionStartedOver);
     SessionSigns signs =
         new SessionSigns(
-            new SessionLedger(state, Clock.fixed(Instant.ofEpochMilli(7_000), ZoneOffset.UTC)),
+            new SessionLedger(state, new FakeClock(Instant.ofEpochMilli(7_000))),
             watchdog,
             agentSpend);
 

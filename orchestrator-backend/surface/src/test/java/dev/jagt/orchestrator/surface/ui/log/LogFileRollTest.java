@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.surface.ui.log;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -13,9 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -27,8 +26,7 @@ import org.springframework.mock.env.MockEnvironment;
 class LogFileRollTest {
 
   private final LogFileRoll roll =
-      new LogFileRoll(
-          Clock.fixed(Instant.parse("2026-11-10T12:00:00Z"), ZoneOffset.UTC), System.err);
+      new LogFileRoll(new FakeClock(Instant.parse("2026-11-10T12:00:00Z")), System.err);
   private int freePort;
 
   @BeforeEach
@@ -225,7 +223,7 @@ class LogFileRollTest {
       ByteArrayOutputStream err = new ByteArrayOutputStream();
       boolean rolled =
           new LogFileRoll(
-                  Clock.fixed(Instant.parse("2026-11-10T12:00:00Z"), ZoneOffset.UTC),
+                  new FakeClock(Instant.parse("2026-11-10T12:00:00Z")),
                   new PrintStream(err, true, StandardCharsets.UTF_8))
               .apply(
                   new MockEnvironment()

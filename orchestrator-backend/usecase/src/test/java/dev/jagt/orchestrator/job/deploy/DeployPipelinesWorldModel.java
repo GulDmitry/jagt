@@ -7,9 +7,8 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.task.TaskState;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.mockito.Mockito;
 
 record DeployPipelinesWorldModel(
@@ -27,7 +26,7 @@ record DeployPipelinesWorldModel(
                 causes,
                 Mockito.mock(DeployFixWorktrees.class),
                 stateService().build(),
-                Clock.fixed(now, ZoneOffset.UTC)),
+                new FakeClock(now)),
         deployedTask().build());
   }
 }

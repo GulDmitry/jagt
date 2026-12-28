@@ -80,13 +80,13 @@ technical:
       collaborator-owners: { fitness: CollaboratorOwnersFitness, governs: count, max: 0 }
       classes-per-package: { fitness: PackageCeilingFitness, governs: size, max: 10, decision: "0166" }
       package-exceptions-over-ceiling: { fitness: PackageExceptionsFitness, governs: size, min: 17, decision: "0166" }
-      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 104, decision: "0362" }
+      dependency-lines-in-build-gradle: { fitness: DependencyLinesFitness, governs: count, max: 108, decision: "0388" }
     analysability:
       linter-inventory: { fitness: LinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a linter rule's row in gradle/linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
       board-linter-inventory: { fitness: BoardLinterInventoryFitness, governs: count, max: 0, decision: "0278", hint: "a board linter rule's row in gradle/board-linters.tsv missing or contradicting its config (docs/rules/style/linters.md)" }
       ci-jobs: { baseline: true, fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { baseline: true, fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
-      source-sets: { baseline: true, fitness: SourceSetsFitness, governs: count, max: 30, decision: "0362" }
+      source-sets: { baseline: true, fitness: SourceSetsFitness, governs: count, max: 31, decision: "0388" }
       start-triggers: { baseline: true, fitness: StartTriggersFitness, governs: count, max: 65, decision: "0329", hint: "held-starts is a job of its own: a held start runs with no task present" }
       thread-starts: { fitness: ThreadStartsFitness, governs: count, max: 18, decision: "0268", hint: "a thread or an executor is started in a job or in a class holding an @EventListener, never beside them; the floor only falls" }
       task-statuses: { baseline: true, fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
@@ -204,8 +204,8 @@ technical:
       instance-state-of-components: { baseline: true, fitness: InstanceStateFitness, governs: count, max: 36 }
       design-rule-measured: { fitness: DesignRuleChecksFitness, governs: count, max: 0, hint: "every paragraph, bullet and table of the three design docs ends in <!-- check: id --> naming a test method, a CSV row id, a fitness row or a linter rule that exists, or <!-- check: none: reason -->" }
       design-rule-unmeasured: { engine: scan, glob: "../docs/rules/design.md,../docs/rules/design-elements.md,../docs/rules/design/ux.md", per: match, regex: "(<!-- check: none)", governs: count, max: 14, hint: "a design rule judged by a human and measured by no check: the number only falls; measure one and lower it" }
-      fakes-have-contract: { baseline: true, fitness: FakesHaveContractFitness, governs: count, max: 39, decision: "0304", hint: "a Fake* implementing an interface is used by a concrete subclass of an abstract *ContractTest, the test its real adapter runs; the floor only falls" }
-      virtual-clock: { baseline: true, fitness: VirtualClockFitness, governs: count, max: 75, decision: "0304", hint: "a test class builds no Clock of its own (Clock.fixed, offset, tick, a Clock subclass): it takes the virtual FakeClock; the floor only falls" }
+      fakes-have-contract: { baseline: true, fitness: FakesHaveContractFitness, governs: count, max: 13, decision: "0304", hint: "a Fake* implementing a port/ interface is used by a concrete subclass of an abstract *ContractTest, the test its real adapter runs; the floor only falls" }
+      virtual-clock: { baseline: true, fitness: VirtualClockFitness, governs: count, max: 0, decision: "0304", hint: "a test class builds no Clock of its own (Clock.fixed, offset, tick, a Clock subclass): it takes the virtual FakeClock; the floor only falls" }
       jobs-outside-simulation: { fitness: SimulatedWorldFitness, governs: count, max: 0, decision: "0315", hint: "a BackgroundJob or a TaskCapability the simulated world of job/fault imports nowhere: build it there, so every invariant holds over it; the count only falls" }
       ports-unfaked-in-simulation: { fitness: UnfakedPortsFitness, governs: count, max: 0, decision: "0315", hint: "a port of port/ the simulated world of job/fault answers with no Fake* held by a *ContractTest: write its fake and contract; the count only falls" }
       divergence-twins: { baseline: true, fitness: CiStepTwinsFitness, governs: count, max: 2, decision: "0304", hint: "a ci.yml, codeql.yml or base-image.yml step running a suite job, a Gradle task or a script has its twin in ci-local.sh, linux-suite.sh or codeql-local.sh; the floor only falls" }

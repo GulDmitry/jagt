@@ -16,18 +16,18 @@ import dev.jagt.orchestrator.port.agent.mcp.RequiredMcpServers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ClaudeMcpReachTest {
 
-  private final Clock clock = Clock.fixed(Instant.parse("2026-11-25T10:00:00Z"), ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(Instant.parse("2026-11-25T10:00:00Z"));
 
   @Test
   void theStandingMarkClearsOnTheNextRereadOnceTheServerIsBack() {

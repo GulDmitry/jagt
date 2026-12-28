@@ -25,8 +25,6 @@ import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.concurrent.Executor;
 import lombok.With;
 
@@ -102,7 +100,7 @@ public record TestAutoReviewSchedulerBuilder(Path root) {
                     ConfigFile.defaults()::loopBreakerOrDefault,
                     new StopAnnouncements(stopLog(root).build(), requestLabelling().build())),
                 state,
-                Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
+                new FakeClock(),
                 new FlowRules(new TaskChart(Composition.builtIn()))),
             executor,
             state,

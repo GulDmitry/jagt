@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import dev.jagt.orchestrator.MainClasses;
+import dev.jagt.orchestrator.SourceRoots;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
@@ -19,8 +20,6 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 public final class PortReadsFitness implements Fitness {
-
-  private static final String PORTS = "dev.jagt.orchestrator.port";
 
   private static final Set<String> UNTYPED_ANSWERS =
       Set.of(
@@ -89,7 +88,7 @@ public final class PortReadsFitness implements Fitness {
     return Measurement.of(
         failures(
             MainClasses.CODE.stream()
-                .filter(type -> type.getPackageName().startsWith(PORTS))
+                .filter(type -> type.getPackageName().startsWith(SourceRoots.PORT_PACKAGE))
                 .toList()));
   }
 

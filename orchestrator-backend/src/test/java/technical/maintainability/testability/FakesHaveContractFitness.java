@@ -16,12 +16,13 @@ public final class FakesHaveContractFitness implements Fitness {
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
-    return Measurement.of(uncovered(SourceRoots.ALL));
+    return Measurement.of(uncovered(SourceRoots.ALL, SourceRoots.PORT_PACKAGE));
   }
 
-  static List<String> uncovered(Collection<JavaClass> classes) {
+  static List<String> uncovered(Collection<JavaClass> classes, String ports) {
     return classes.stream()
         .filter(FakesHaveContractFitness::isFake)
+        .filter(fake -> fakesPort(fake, ports))
         .filter(fake -> !isContractHeld(classes, fake))
         .map(JavaClass::getName)
         .sorted()
@@ -45,6 +46,11 @@ public final class FakesHaveContractFitness implements Fitness {
     return type.getSimpleName().startsWith("Fake")
         && !type.getSimpleName().endsWith("Test")
         && !type.getAllRawInterfaces().isEmpty();
+  }
+
+  private static boolean fakesPort(JavaClass fake, String ports) {
+    return fake.getAllRawInterfaces().stream()
+        .anyMatch(type -> type.getPackageName().startsWith(ports));
   }
 
   private static boolean runsContract(JavaClass type) {

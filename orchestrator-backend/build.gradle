@@ -38,6 +38,7 @@ dependencies {
     testImplementation libs.archunit
     testImplementation libs.jgrapht.core
     testImplementation 'fitness:junit'
+    testImplementation testFixtures(project(':core'))
     testImplementation libs.json.schema.validator
     testImplementation libs.jsonschema.generator
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

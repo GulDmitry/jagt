@@ -5,9 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.gradle.exec.Git;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
@@ -29,7 +27,7 @@ class HotSpotsTest {
         .commit(HOT, RECENT, FIX);
 
     List<HotSpots.Spot> top =
-        new HotSpots(root, new Git(root), Clock.fixed(NOW, ZoneOffset.UTC)).top();
+        new HotSpots(root, new Git(root), NOW).top();
 
     assertThatThrownBy(() -> HotSpots.enforce(top, 2))
         .isInstanceOf(GradleException.class)
@@ -41,7 +39,7 @@ class HotSpotsTest {
     TestHistoryBuilder.in(root).commit(HOT, RECENT, FIX);
 
     List<HotSpots.Spot> top =
-        new HotSpots(root, new Git(root), Clock.fixed(NOW, ZoneOffset.UTC)).top();
+        new HotSpots(root, new Git(root), NOW).top();
 
     assertThatThrownBy(() -> HotSpots.enforce(top, 2))
         .isInstanceOf(GradleException.class)
@@ -55,7 +53,7 @@ class HotSpotsTest {
     Path shallow = clones.resolve("shallow");
     source.shallowCloneTo(shallow);
 
-    HotSpots hotSpots = new HotSpots(shallow, new Git(shallow), Clock.fixed(NOW, ZoneOffset.UTC));
+    HotSpots hotSpots = new HotSpots(shallow, new Git(shallow), NOW);
 
     assertThatThrownBy(hotSpots::top)
         .isInstanceOf(GradleException.class)
@@ -75,7 +73,7 @@ class HotSpotsTest {
         .commit(wide, RECENT, "test fix\n\nDefect-family: L");
 
     List<HotSpots.Spot> top =
-        new HotSpots(root, new Git(root), Clock.fixed(NOW, ZoneOffset.UTC)).topByFamilies();
+        new HotSpots(root, new Git(root), NOW).topByFamilies();
 
     assertThat(top).extracting(HotSpots.Spot::name).containsExactly("Wide", "Hot");
     assertThat(top.getFirst().familyLines()).containsExactly("Wide A", "Wide B", "Wide C");
@@ -91,7 +89,7 @@ class HotSpotsTest {
         .commit("m/src/main/java/a/Cold.java", RECENT, "feature");
 
     List<HotSpots.Spot> top =
-        new HotSpots(root, new Git(root), Clock.fixed(NOW, ZoneOffset.UTC)).top();
+        new HotSpots(root, new Git(root), NOW).top();
 
     assertThat(top).extracting(HotSpots.Spot::line).containsExactly("Hot 1 3");
   }

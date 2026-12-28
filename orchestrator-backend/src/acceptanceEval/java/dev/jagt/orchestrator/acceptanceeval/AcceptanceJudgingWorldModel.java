@@ -18,12 +18,10 @@ import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.role.RoleKit;
 import dev.jagt.orchestrator.service.role.RoleKits;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,10 +42,7 @@ final class AcceptanceJudgingWorldModel {
     RoleKit acceptance = kits.find(Checkers.ACCEPTANCE).orElseThrow();
     prompts =
         new CheckerPrompts(
-            acceptance.definition(),
-            acceptance.files(),
-            mock(TicketTexts.class),
-            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+            acceptance.definition(), acceptance.files(), mock(TicketTexts.class), new FakeClock());
     checkerFlows = readers.flows(acceptance);
     acceptanceRole = acceptance.definition();
   }

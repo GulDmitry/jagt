@@ -20,6 +20,12 @@ class TestsForCoverageTest {
   }
 
   @Test
+  @Tag("scenario:test-selection/a-test-source-or-a-shared-test-class-changes")
+  void everyTestRunsWhenItOrSharedTestClassItUsesChanges() {
+    assertThat(RealRepoModel.testsLeftOutWhenTestSourceOrSharedTestClassChanges()).isEmpty();
+  }
+
+  @Test
   @Tag("scenario:test-selection/a-test-reads-a-new-folder")
   void everyRootRuleTestRunsWhenMainClassUnderItsPathLiteralChanges() {
     assertThat(RealRepoModel.rootRuleTestsLeftOutWhenOneMainClassUnderEachPathLiteralChanges())

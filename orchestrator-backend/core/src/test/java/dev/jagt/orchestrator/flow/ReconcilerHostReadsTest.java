@@ -17,10 +17,9 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.Turn;
-import java.time.Clock;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -246,10 +245,10 @@ class ReconcilerHostReadsTest {
                     sb -> sb.beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1"))))
                 .build());
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
-    new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC))
+    new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)))
         .reconcile("ABC-42", budgets.withReachLost(true), Arbiter.Profile.OFF, () -> false);
     Reconciliations reached =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(119_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(119_000)));
 
     Decision decided =
         reached.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();

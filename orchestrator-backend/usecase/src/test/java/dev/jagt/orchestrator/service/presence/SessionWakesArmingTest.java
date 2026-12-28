@@ -19,10 +19,10 @@ import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,9 +50,9 @@ class SessionWakesArmingTest {
     state = stateService().withRoot(dir).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     checkers = new Checkers(new TaskChart(Composition.builtIn()));
-    atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
+    atStop = new FakeClock(STOPPED);
     wakesAtStop = sessionWakes().build(state, atStop);
-    wakesAtReset = sessionWakes().build(state, Clock.fixed(RESET, ZoneOffset.UTC));
+    wakesAtReset = sessionWakes().build(state, new FakeClock(RESET));
     limitWakes = usageLimitWakes().withReset(RESET).build(wakesAtStop, atStop);
   }
 

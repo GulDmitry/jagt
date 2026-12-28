@@ -18,12 +18,12 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -58,7 +58,7 @@ class StepRelayDoorTest {
 
   private final SessionRelay sessions = mock(SessionRelay.class);
   private final SessionTyping typing = mock(SessionTyping.class);
-  private final Clock fixed = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC);
+  private final Clock fixed = new FakeClock(Instant.ofEpochMilli(1_000));
   private StateService state;
   private StepStanding stepStanding;
   private StepRelay relay;

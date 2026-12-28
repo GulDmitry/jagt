@@ -4,14 +4,13 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,8 +22,7 @@ class UsageEndpointTest {
 
   private final UsageEndpoint endpoint =
       new UsageEndpoint(
-          HttpClient.newHttpClient(),
-          Clock.fixed(Instant.parse("2026-10-10T12:00:00Z"), ZoneOffset.UTC));
+          HttpClient.newHttpClient(), new FakeClock(Instant.parse("2026-10-10T12:00:00Z")));
 
   @ParameterizedTest
   @CsvSource({"600, 2026-10-10T12:10:00Z", "0, 2026-10-10T12:05:00Z", "30, 2026-10-10T12:05:00Z"})

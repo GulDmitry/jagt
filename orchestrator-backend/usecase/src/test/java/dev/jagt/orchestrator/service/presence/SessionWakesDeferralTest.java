@@ -13,10 +13,10 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +39,8 @@ class SessionWakesDeferralTest {
   void startsOneRunningTaskUnderTheTempState() {
     state = stateService().withRoot(dir).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    atReset = Clock.fixed(RESET, ZoneOffset.UTC);
-    Clock atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
+    atReset = new FakeClock(RESET);
+    Clock atStop = new FakeClock(STOPPED);
     wakesAtStop = sessionWakes().build(state, atStop);
     wakesAtReset = sessionWakes().build(state, atReset);
     limitWakes = usageLimitWakes().withReset(RESET).build(wakesAtStop, atStop);
@@ -85,7 +85,7 @@ class SessionWakesDeferralTest {
   void doesNotWakeSessionTwiceAcrossRestart() {
     limitWakes.arm("ABC-42", state.task("ABC-42").orElseThrow());
     wakesAtReset.takeDue(_ -> false);
-    Clock later = Clock.fixed(RESET.plusSeconds(60), ZoneOffset.UTC);
+    Clock later = new FakeClock(RESET.plusSeconds(60));
     StateService restarted = stateService().withRoot(dir).build();
 
     List<SessionWakes.Due> afterRestart =

@@ -61,6 +61,12 @@ edit() {
   [ "$status" -eq 2 ]
 }
 
+# bats test_tags=exit:2
+@test "a refusal says each doc is read whole, with no offset or limit" {
+  run edit "$R/src/Flow.java"
+  [[ "$output" == *"each whole: no offset or limit."* ]] || false
+}
+
 @test "an edit a rule covers is refused when the session read the doc from an offset" {
   printf '{"name":"Read","input":{"offset":40,"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
   run edit "$R/src/Flow.java"

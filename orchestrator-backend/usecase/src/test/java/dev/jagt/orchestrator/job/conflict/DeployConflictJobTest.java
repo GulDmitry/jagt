@@ -18,9 +18,6 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -105,11 +102,7 @@ class DeployConflictJobTest {
 
   @Test
   void readsTheHostOnceMinuteAndTheWorktreeEveryPass() {
-    DeployConflictJob job =
-        new DeployConflictJob(
-            List.of(request, staged),
-            state,
-            Clock.fixed(Instant.parse("2026-11-09T10:00:00Z"), ZoneOffset.UTC));
+    DeployConflictJob job = new DeployConflictJob(List.of(request, staged), state, new FakeClock());
 
     job.runOn(Map.of("ABC-42", conflicted));
     job.runOn(Map.of("ABC-42", conflicted));
@@ -120,11 +113,7 @@ class DeployConflictJobTest {
 
   @Test
   void taskConflictingAgainRightAfterItsConflictEndedReadsTheHostInTheFirstPass() {
-    DeployConflictJob job =
-        new DeployConflictJob(
-            List.of(request, staged),
-            state,
-            Clock.fixed(Instant.parse("2026-11-09T10:00:00Z"), ZoneOffset.UTC));
+    DeployConflictJob job = new DeployConflictJob(List.of(request, staged), state, new FakeClock());
 
     job.runOn(Map.of("ABC-42", conflicted));
     job.runOn(Map.of("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build()));

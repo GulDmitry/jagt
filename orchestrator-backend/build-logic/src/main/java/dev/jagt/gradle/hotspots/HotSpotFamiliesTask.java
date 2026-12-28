@@ -29,7 +29,7 @@ public abstract class HotSpotFamiliesTask extends DefaultTask {
   void write() {
     Path root = getRepository().get().getAsFile().toPath().getParent();
     List<String> lines =
-        new HotSpots(root, new Git(root), Clock.systemUTC())
+        new HotSpots(root, new Git(root), Clock.systemUTC().instant())
             .topByFamilies().stream().limit(1).flatMap(HotSpots.Spot::familyLines).toList();
     Path report = getReport().get().getAsFile().toPath();
     try {

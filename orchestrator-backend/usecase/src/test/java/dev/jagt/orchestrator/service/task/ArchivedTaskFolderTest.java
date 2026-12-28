@@ -3,17 +3,17 @@ package dev.jagt.orchestrator.service.task;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ArchivedTaskFolderTest {
 
-  private final Clock clock = Clock.fixed(Instant.parse("2026-11-17T10:15:30Z"), ZoneOffset.UTC);
+  private final Clock clock = new FakeClock(Instant.parse("2026-11-17T10:15:30Z"));
 
   @TempDir private Path root;
 

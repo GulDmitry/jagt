@@ -1,6 +1,7 @@
 plugins {
     id 'java-library'
     id 'jagt.property-tests'
+    id 'java-test-fixtures'
 }
 
 // No Spring, deliberately: the records and the rules are exercised without a container, and the build is what
@@ -9,6 +10,8 @@ dependencies {
     api 'com.fasterxml.jackson.core:jackson-annotations'
     implementation 'tools.jackson.core:jackson-databind'
     implementation project(':statechart')
+    testFixturesImplementation platform(libs.spring.boot.dependencies)
+    testFixturesCompileOnly 'org.jspecify:jspecify'
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.assertj:assertj-core'
     testImplementation libs.jqwik

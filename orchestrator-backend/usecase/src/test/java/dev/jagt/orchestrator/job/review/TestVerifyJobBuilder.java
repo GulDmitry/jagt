@@ -7,10 +7,9 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import lombok.With;
 
@@ -26,12 +25,7 @@ public record TestVerifyJobBuilder(Path root) {
       Verification verification,
       AgentStatusReports statusReports,
       StepRelay relay) {
-    return build(
-        state,
-        verification,
-        statusReports,
-        relay,
-        Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC));
+    return build(state, verification, statusReports, relay, new FakeClock());
   }
 
   public VerifyJob build(

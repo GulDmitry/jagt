@@ -5,19 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class BoardStopTest {
 
-  private final Clock clock = Clock.fixed(Instant.ofEpochMilli(7_000), ZoneOffset.UTC);
+  private final FakeClock clock = new FakeClock(Instant.ofEpochMilli(7_000));
 
   @Test
   void startsStoppedWhereTheStopWasStandingAtTheLastRestart(@TempDir Path root) {
@@ -35,9 +35,9 @@ class BoardStopTest {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
     new BoardStop(paths.markerPaths(), clock).engage();
 
-    boolean engaged =
-        new BoardStop(paths.markerPaths(), Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC))
-            .engage();
+    clock.advance(Duration.ofSeconds(2));
+
+    boolean engaged = new BoardStop(paths.markerPaths(), clock).engage();
 
     assertThat(engaged).isFalse();
     assertThat(new BoardStop(paths.markerPaths(), clock).standing())

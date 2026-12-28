@@ -11,12 +11,14 @@ import technical.maintainability.testability.FakeShelves.ShelfRun;
 
 class FakesHaveContractFitnessTest {
 
+  private static final String SHELF_PORTS = "technical.maintainability.testability";
+
   @Test
   void countsOnlyTheFakeNoContractRunUses() {
     var classes =
         new ClassFileImporter().importClasses(FakeShelf.class, FakeCrate.class, ShelfRun.class);
 
-    assertThat(FakesHaveContractFitness.uncovered(classes))
+    assertThat(FakesHaveContractFitness.uncovered(classes, SHELF_PORTS))
         .containsExactly(FakeCrate.class.getName());
   }
 
@@ -24,6 +26,13 @@ class FakesHaveContractFitnessTest {
   void skipsFakeThatImplementsNoInterface() {
     var classes = new ClassFileImporter().importClasses(FakeLoose.class);
 
-    assertThat(FakesHaveContractFitness.uncovered(classes)).isEmpty();
+    assertThat(FakesHaveContractFitness.uncovered(classes, SHELF_PORTS)).isEmpty();
+  }
+
+  @Test
+  void skipsFakeWhoseInterfaceIsNoPort() {
+    var classes = new ClassFileImporter().importClasses(FakeCrate.class);
+
+    assertThat(FakesHaveContractFitness.uncovered(classes, "dev.jagt.orchestrator.port")).isEmpty();
   }
 }

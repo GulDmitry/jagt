@@ -17,10 +17,8 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
@@ -39,9 +37,7 @@ class JobSchedulerRunNowTest {
     doReturn(waiting).when(world.scheduler()).schedule(any(Runnable.class), any(Trigger.class));
     JobScheduler fixed =
         world.scheduling(
-            Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC),
-            new JobFaultBook(),
-            world.job());
+            new FakeClock(Instant.ofEpochMilli(5_000)), new JobFaultBook(), world.job());
     fixed.start();
 
     fixed.runNow("poll-reviews");

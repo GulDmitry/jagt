@@ -16,10 +16,10 @@ import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -112,7 +112,7 @@ class ReconcilerRetriesAndStopsTest {
           return true;
         });
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)));
 
     Reconciliations.Reconciled reconciled =
         reconciliations.reconcile(
@@ -133,7 +133,7 @@ class ReconcilerRetriesAndStopsTest {
             TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1"))))
                 .build());
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
+    Clock clock = new FakeClock(Instant.ofEpochMilli(60_000));
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
     new Reconciliations(store, clock)
         .reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
@@ -159,7 +159,7 @@ class ReconcilerRetriesAndStopsTest {
                         .withChecks(c -> c.toBuilder().headTip("aaa").unresolvedThreads(0).build()),
                     new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
     Reconciliations reconciliations =
-        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
+        new Reconciliations(store, new FakeClock(Instant.ofEpochMilli(60_000)));
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
 
     Decision unread =

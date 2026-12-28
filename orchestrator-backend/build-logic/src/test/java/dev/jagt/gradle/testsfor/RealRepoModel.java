@@ -29,6 +29,8 @@ final class RealRepoModel {
       Pattern.compile("(.*)/src/main/java/.+/(\\w+)\\.java");
   private static final Pattern E2E_FILE =
       Pattern.compile(".*/src/e2e/java/.+/(\\w+Test)\\.java");
+  private static final Pattern TEST_SOURCE_FILE =
+      Pattern.compile("(.*)/src/(?:test|testFixtures)/java/.+/(\\w+)\\.java");
   private static final Pattern TEST_FILE =
       Pattern.compile("(.*)/src/test/java/.+/(\\w+)\\.java");
 
@@ -49,6 +51,14 @@ final class RealRepoModel {
   }
 
   static List<String> testsLeftOutWhenTheClassTheyImportChanges() {
+    return testsLeftOutWhenClassChanges(MAIN_FILE, false);
+  }
+
+  static List<String> testsLeftOutWhenTestSourceOrSharedTestClassChanges() {
+    return testsLeftOutWhenClassChanges(TEST_SOURCE_FILE, true);
+  }
+
+  private static List<String> testsLeftOutWhenClassChanges(Pattern changed, boolean selfRuns) {
     List<String> files =
         new Git(TOP).lines("ls-files", "--", "*.java").stream()
             .filter(file -> Files.isRegularFile(TOP.resolve(file)))
@@ -68,9 +78,12 @@ final class RealRepoModel {
     TestsFor testsFor = TestsFor.in(BACKEND, new Timeout("timeout"));
     List<String> left = new ArrayList<>();
     for (String file : files) {
-      Matcher main = MAIN_FILE.matcher(file);
+      Matcher main = changed.matcher(file);
       if (main.matches()) {
         Set<Suite> users = usersOf(file, main.group(2), importing, samePackage);
+        if (selfRuns) {
+          suites.stream().filter(suite -> suite.file().equals(file)).forEach(users::add);
+        }
         List<String> lines = testsFor.plan(List.of(file)).lines();
         users.stream()
             .filter(suite -> !runs(lines, suite))
@@ -212,6 +225,7 @@ final class RealRepoModel {
     samePackage.getOrDefault(packageName, List.of()).stream()
         .filter(suite -> word.matcher(suite.text()).find())
         .forEach(users::add);
+    users.removeIf(suite -> suite.type().equals(type));
     return users;
   }
 

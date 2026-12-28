@@ -3,18 +3,18 @@ package dev.jagt.orchestrator.service.presence;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DowntimeRecordTest {
 
-  private static final Clock NOW = Clock.fixed(Instant.ofEpochMilli(10_000_000), ZoneOffset.UTC);
+  private static final Clock NOW = new FakeClock(Instant.ofEpochMilli(10_000_000));
 
   @Test
   void countsOnlyTheShareOfEachStretchInsideTheSpan(@TempDir Path root) throws IOException {

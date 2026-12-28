@@ -5,9 +5,9 @@ import static dev.jagt.orchestrator.service.usage.TestUsageLimitsBuilder.usageLi
 
 import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 
 public record TestRateLimitEndingBuilder(StateService state) {
 
@@ -16,7 +16,7 @@ public record TestRateLimitEndingBuilder(StateService state) {
   }
 
   public RateLimitEnding build() {
-    Clock clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
+    Clock clock = new FakeClock(Instant.EPOCH);
     return new RateLimitEnding(
         usageLimits().build(),
         new AgentWords() {},

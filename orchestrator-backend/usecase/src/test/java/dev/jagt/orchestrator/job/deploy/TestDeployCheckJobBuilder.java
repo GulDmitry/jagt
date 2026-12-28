@@ -6,10 +6,9 @@ import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepDoors;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import lombok.With;
 
 @With
@@ -21,7 +20,7 @@ public record TestDeployCheckJobBuilder(Path root) {
 
   public DeployCheckJob build(
       StateService state, ConfigService config, StepDoors steps, DeployPipelines pipelines) {
-    Clock clock = Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC);
+    Clock clock = new FakeClock();
     return new DeployCheckJob(
         config,
         steps,

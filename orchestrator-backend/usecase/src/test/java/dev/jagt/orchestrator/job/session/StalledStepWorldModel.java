@@ -19,11 +19,10 @@ import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import lombok.Getter;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,10 +52,9 @@ public final class StalledStepWorldModel {
                     new StopLog(new JsonMapper(), paths.recordPaths()),
                     requestLabelling().build())),
             state,
-            Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC),
+            new FakeClock(Instant.ofEpochMilli(100_000_000)),
             new FlowRules(new TaskChart(Composition.builtIn())));
-    endings =
-        new StopEndings(state, Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC));
+    endings = new StopEndings(state, new FakeClock(Instant.ofEpochMilli(100_000_000)));
     stops.stop("ABC-42", TaskStop.Trigger.SILENT, "the step could not be told to the session");
   }
 }
