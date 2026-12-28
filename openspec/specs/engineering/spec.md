@@ -56,7 +56,7 @@ Governs: `openspec/specs/**`, `docs/rules/**`, `docs/decisions/**`
 #### Scenario: A document outgrows its budget
 - **WHEN** a decision passes 50 lines, a rule 100 or a page 200 **THEN** `decision-lines`, `rule-lines` or `page-lines` fails naming it
 #### Scenario: A link is broken
-- **WHEN** a tracked page's link, an anchor or a code `../` path literal reaches nothing **THEN** `DocLinksTest` or `RepositoryPathLiteralsTest` fails
+- **WHEN** a link, an anchor or a code `../` literal (not `build/`) reaches nothing **THEN** `DocLinksTest` or `RepositoryPathLiteralsTest` fails
 
 ### Requirement: A decision and a feature each have a home
 An architectural decision SHALL have its record, a spec capability its `docs/features.md` line, and a spec its purpose.

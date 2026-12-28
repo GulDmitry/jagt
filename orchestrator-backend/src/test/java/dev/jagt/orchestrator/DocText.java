@@ -75,6 +75,7 @@ final class DocText {
         .matcher(DocFiles.read(source))
         .results()
         .map(literal -> literal.group(1))
+        .filter(literal -> !isBuiltOutput(module.resolve(literal).normalize()))
         .filter(literal -> {
           Path target = module.resolve(literal).normalize();
           Path folder = target.getParent();
@@ -84,6 +85,10 @@ final class DocText {
               && !Files.exists(target);
         })
         .toList();
+  }
+
+  private static boolean isBuiltOutput(Path target) {
+    return List.of(target.toString().split("/")).contains("build");
   }
 
   static String withoutCodeBlocks(Path document) {
