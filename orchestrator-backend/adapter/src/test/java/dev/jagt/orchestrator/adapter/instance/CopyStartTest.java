@@ -67,6 +67,24 @@ class CopyStartTest {
   }
 
   @Test
+  void writesTheConfigThatRunsTheCopyWithoutMasterSoStartFindsEveryRequiredChoice(
+      @TempDir Path parent) throws Exception {
+    Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
+    CopyFolder folder = new CopyFolder(parent.resolve("t1"));
+    Instance copy = Instance.of("t1");
+
+    new CopyStart(new ChildProcesses(), jar, stop, new FakeClock()).start(copy, folder);
+
+    try {
+      assertThat(folder.config())
+          .content()
+          .contains("roles:\n    master:\n      mode: \"off\"\n      mine: []");
+    } finally {
+      stop.stop(copy, folder);
+    }
+  }
+
+  @Test
   void takesFreshPortForEachCopy(@TempDir Path parent) throws Exception {
     Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
     CopyFolder first = new CopyFolder(parent.resolve("t1"));

@@ -40,6 +40,10 @@ final class CopyStart {
         onStop: end
         tracker:
           mode: off
+        roles:
+          master:
+            mode: "off"
+            mine: []
       """;
 
   private final ChildProcesses processes;
