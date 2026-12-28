@@ -95,7 +95,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
   }
 
   @Test
-  void taskWaitingOnTheHumanThatBrokeWearsRedBadgeAndItsHistoryReadsInWords() {
+  void taskWhoseChecksFailedIsTheSessionsTurnWhereTheMasterActsAndItsHistoryReadsInWords() {
     getState()
         .putTask(
             "ABC-1",
@@ -104,7 +104,7 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
                 .build());
     openBoard();
 
-    assertThat(getPage().locator("#tasks .row .badge.problem")).hasCount(1);
+    assertThat(getPage().locator("#tasks .row .badge.problem")).hasCount(0);
     assertThat(getPage().locator("#pane .history")).containsText("checks failed");
   }
 

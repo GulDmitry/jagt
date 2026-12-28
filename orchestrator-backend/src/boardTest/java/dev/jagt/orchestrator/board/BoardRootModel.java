@@ -56,6 +56,7 @@ final class BoardRootModel {
           autoReview: {enabled: true}
           roles:
             code-reviewer: {enabled: false}
+            master: {mode: act, mine: [scope, plan, replan, deploy, revert]}
         """
             .formatted(folder.resolve("beta"), folder.resolve("alpha")));
     Files.move(written, folder.resolve("jagt.yml"), StandardCopyOption.ATOMIC_MOVE);

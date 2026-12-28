@@ -301,9 +301,10 @@ class BoardCardTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", getBreakable().nowMillis()));
+                  .withStatus(TaskStatus.REVERTED, "reverted", getBreakable().nowMillis()));
 
-      assertThat(getPage().locator("#tip")).containsText("resolve the conflict");
+      assertThat(getPage().locator("#tip"))
+          .containsText("the deploy was reverted: ship a fix, or done to close");
     }
 
     @Test
@@ -404,7 +405,9 @@ class BoardCardTest extends BoardPageContext {
     void interruptsForBlockedTaskAndOnlyOffersTheNextMoveForOneThatCanWait() {
       getState()
           .putTask(
-              "ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).repos(List.of(requested)).build());
+              "ABC-1",
+              stoppedOnShips(alphaTask("ABC-1", TaskStatus.CI_POLLING).repos(List.of(requested)))
+                  .build());
       getState()
           .putTask(
               "ABC-2",
@@ -416,7 +419,7 @@ class BoardCardTest extends BoardPageContext {
       openLiveBoard();
 
       assertThat(getPage().locator("#tasks .row .badge"))
-          .hasText(new String[] {"relay the failed checks", "you can deploy it"});
+          .hasText(new String[] {"lift the stop — ships with no new note", "you can deploy it"});
       assertThat(getPage().locator("#waiting")).hasText("1 need your action");
       assertThat(getPage().locator("#tasks .group.project .alias"))
           .hasText(new String[] {"a1", "a2"});

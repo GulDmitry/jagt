@@ -281,7 +281,7 @@ class BoardSettingsTest extends BoardPageContext {
   @Nested
   class DefaultsDisplay {
     @Test
-    void masterModeShowsItsDefaultCheckedAndMarkedWhileJagtYmlLeavesItOut() {
+    void masterModeShowsTheModeJagtYmlWritesCheckedAndMarkedSet() {
       openLiveBoard();
       getPage().locator("#gear").click();
       getPage().locator("#gear-settings").click();
@@ -295,7 +295,7 @@ class BoardSettingsTest extends BoardPageContext {
               getPage().locator("#settings-body [data-key='roles.master.mode'] input[value=act]"))
           .isChecked();
       assertThat(getPage().locator("#settings-body [data-key='roles.master.mode'] .hint"))
-          .hasText("default");
+          .hasText("set");
     }
 
     @Test

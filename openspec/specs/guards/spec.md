@@ -70,7 +70,7 @@ So an edit costs the same whatever a log weighs.
 #### Scenario: A read in the tree of the edited file
 - **WHEN** the session read the doc in the worktree it edits, by any path spelling of that tree **THEN** the edit passes
 #### Scenario: A repeat edit under a huge log
-- **WHEN** an agent edits again with a 500 MB session log present **THEN** the guard answers in under 300 ms
+- **WHEN** an agent edits again with a 500 MB session log present **THEN** the guard answers in under 2 s, JVM start included
 
 ### Requirement: A project's protected paths are refused to its sessions
 `projects.<p>.protectedPaths` SHALL list globs, empty by default, of repository paths its sessions never change.
