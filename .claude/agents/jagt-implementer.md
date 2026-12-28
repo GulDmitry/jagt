@@ -18,6 +18,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    add or grow has its kind, one responsibility and its collaborators named first; a linter or fitness finding is
    fixed by decomposing along responsibilities, never by a mechanical split or a suppression.
 3. Before touching a test file, load the unit-testing skill your setup provides, if any; before a comment, the commenting skill.
+   A test name never holds two capitals in a row (`aNote`, never `ANote`: Checkstyle AbbreviationAsWordInName); a test
+   class near PMD's TooManyMethods or ExcessiveImports takes its new cases in a new class named for their case.
 4. As AGENTS.md says in "Read before you plan or change" and "Tests": a behaviour change carries its spec delta, a fixed bug
    its regression test and every trailer `FixedBugCommits` asks for ([`defect-investigation`](../../docs/defect-investigation.md)).
    You land outside `ship`, so no `SpecFold` archives your change: `openspec archive <change> --yes` in the same commit,
