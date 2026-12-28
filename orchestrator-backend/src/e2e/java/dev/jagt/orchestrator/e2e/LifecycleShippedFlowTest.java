@@ -149,16 +149,16 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#stopsAndLifts")
-  void reportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
+  void thirdReportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
     FlowHarness flow = world.getFlow();
+    String request = ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"";
     flow.reviewer().sweepsRound(round);
-    flow.agent()
-        .agentSays(
-            "CI_POLLING",
-            "pushed nothing",
-            ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"");
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.awaits().awaitRun("reconcile");
     boolean stoppedByReport = flow.awaits().task().work().stopped();
     TaskStatus statusStopped = flow.awaits().task().standing().status();
 

@@ -138,7 +138,7 @@ final class LifecycleRowsWorldModel {
   static Stream<Arguments> stopsAndLifts() {
     return Stream.of(
         Arguments.of(
-            "a round answered by a report that pushed nothing stops the task, a lift frees it",
+            "a third report answering a round with nothing pushed stops the task, a lift frees it",
             THREADS,
             THREADS,
             "",
