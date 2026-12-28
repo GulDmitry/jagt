@@ -74,3 +74,11 @@ A board a test starts as a copy SHALL end when the process that started it ends,
 #### Scenario: A process a test starts ends with its starter
 - **WHEN** the test JVM that started a board is killed or ends
 - **THEN** the board's process ends (`CopyStartLifetimeTest`)
+
+### Requirement: A copy runs no Master
+The copy's own `jagt.yml` SHALL set `roles.master.mode` to `off` and `roles.master.mine` to an empty list,
+so the start check finds every required choice.
+
+#### Scenario: A copy's config names every required choice
+- **WHEN** a copy is started
+- **THEN** its `jagt.yml` sets `roles.master.mode` to `off` and `roles.master.mine` to an empty list

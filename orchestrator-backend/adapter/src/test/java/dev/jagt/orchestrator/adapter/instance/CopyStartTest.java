@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,7 +49,8 @@ class CopyStartTest {
   }
 
   @Test
-  void writesTheConfigThatOpensNoWindowShowsNoBannerAndReachesNoTrackerOrCodeHost(
+  @Tag("scenario:instances/a-copy-s-config-names-every-required-choice")
+  void writesTheConfigThatOpensNoWindowShowsNoBannerReachesNoOutsideAndRunsNoMaster(
       @TempDir Path parent) throws Exception {
     Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
     CopyFolder folder = new CopyFolder(parent.resolve("t1"));
@@ -60,24 +62,7 @@ class CopyStartTest {
       assertThat(folder.config())
           .content()
           .contains("terminal: none", "notifier: none", "codeHost: none", "onStop: end")
-          .contains("mode: off");
-    } finally {
-      stop.stop(copy, folder);
-    }
-  }
-
-  @Test
-  void writesTheConfigThatRunsTheCopyWithoutMasterSoStartFindsEveryRequiredChoice(
-      @TempDir Path parent) throws Exception {
-    Path jar = FakeBoard.jar(parent.resolve("fake.jar"));
-    CopyFolder folder = new CopyFolder(parent.resolve("t1"));
-    Instance copy = Instance.of("t1");
-
-    new CopyStart(new ChildProcesses(), jar, stop, new FakeClock()).start(copy, folder);
-
-    try {
-      assertThat(folder.config())
-          .content()
+          .contains("mode: off")
           .contains("roles:\n    master:\n      mode: \"off\"\n      mine: []");
     } finally {
       stop.stop(copy, folder);

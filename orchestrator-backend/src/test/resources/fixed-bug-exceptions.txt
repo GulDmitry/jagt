@@ -21,6 +21,7 @@
 41e8d2ac2b7f1b5b97037e5b7582b4ae3c3b1e40 pushed before Spec and Class were trailers; no force-push rewrites it
 42a140fb0c1b8ed4d3653042186cd1e160b189e4 pushed before Spec and Class were trailers; no force-push rewrites it
 4ccb1f046679e239c94439ecb3c91699fecf36e3 landed with Defect-family and no Case, Class, Uncaught or Prevents trailer; later commits sit on it, so no rewrite
+523a9d7bf5562e894c6fd5ff08b7ab60527b0275 pushed with Case: new and no openspec file; its scenario instances/a-copy-s-config-names-every-required-choice landed after the 0.31.0 bump
 5d6539d021a7fbf1c85f936179ad3a42a009ae2c pushed before Spec and Class were trailers; no force-push rewrites it
 628bd79d615e89a7c5f0030439f3df6d75e239bb pushed before Spec and Class were trailers; no force-push rewrites it
 630886383f15940894875e0d15c961245765ba15 pushed before Spec and Class were trailers; no force-push rewrites it
