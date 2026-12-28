@@ -1,6 +1,6 @@
 # 0096 — The Master keeps a call per role
 
-[← decisions](README.md) · rule: [`master-brief.md.dist`](../../master-brief.md.dist) · measures 0091's rejected row
+[← decisions](README.md) · rule: [`brief.md.dist`](../../roles/master/brief.md.dist) · measures 0091's rejected row
 
 ## Status
 

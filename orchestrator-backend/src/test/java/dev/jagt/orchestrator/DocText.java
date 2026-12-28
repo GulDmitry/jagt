@@ -14,6 +14,8 @@ import java.util.stream.Stream;
 final class DocText {
 
   private static final Pattern LINK = Pattern.compile("]\\(([^)\\s#]+)[^)]*\\)");
+  private static final Pattern REPOSITORY_PATH =
+      Pattern.compile("\"((?:\\.\\./)+[\\w.-]+/[\\w./-]+)\"");
 
   private DocText() {}
 
@@ -64,6 +66,24 @@ final class DocText {
         Pattern.compile("(?ms)^##[ \\t]+Purpose[ \\t]*$(.*?)(?=^#{1,2}[ \\t])")
             .matcher(DocFiles.read(spec));
     return found.find() ? found.group(1).trim() : "";
+  }
+
+  static List<String> unreachedRepositoryPaths(Path source) {
+    String text = source.toString();
+    Path module = Path.of(text.contains("/src/") ? text.substring(0, text.indexOf("/src/")) : "..");
+    return REPOSITORY_PATH
+        .matcher(DocFiles.read(source))
+        .results()
+        .map(literal -> literal.group(1))
+        .filter(literal -> {
+          Path target = module.resolve(literal).normalize();
+          Path folder = target.getParent();
+          return folder != null
+              && !target.startsWith(Path.of("..", ".."))
+              && Files.isDirectory(folder)
+              && !Files.exists(target);
+        })
+        .toList();
   }
 
   static String withoutCodeBlocks(Path document) {

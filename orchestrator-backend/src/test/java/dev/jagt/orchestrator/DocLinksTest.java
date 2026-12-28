@@ -19,9 +19,9 @@ class DocLinksTest {
       Pattern.compile("]\\(([^)\\s#]*)#([^)\\s]+)[^)]*\\)");
 
   @Test
-  void everyRelativeLinkReachesFile() {
+  void everyRelativeLinkOfEveryTrackedPageReachesFile() {
     List<String> broken =
-        DocFiles.documents().stream()
+        TrackedSources.ending(".md").stream()
             .flatMap(document ->
                 DocText.relativeLinkTargets(document).stream()
                     .filter(target -> !Files.exists(document.resolveSibling(target)))
