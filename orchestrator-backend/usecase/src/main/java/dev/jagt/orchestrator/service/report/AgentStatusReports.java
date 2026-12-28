@@ -168,7 +168,17 @@ public class AgentStatusReports {
             ? "; verification runs first, and the arbiter reads this round once it passes; end your"
                 + " turn"
             : "; the arbiter reads this round next; end your turn";
-    return "Task " + taskId + " -> " + landed + said + (handBack.arbiterReads(landed) ? next : "");
+    String early =
+        landed == asked || StageStatuses.awaitsReview(asked)
+            ? ""
+            : ": a push or request goes only after a passed verification run";
+    return "Task "
+        + taskId
+        + " -> "
+        + landed
+        + early
+        + said
+        + (handBack.arbiterReads(landed) ? next : "");
   }
 
   /**

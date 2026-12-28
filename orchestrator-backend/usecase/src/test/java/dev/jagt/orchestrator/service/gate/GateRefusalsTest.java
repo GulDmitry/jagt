@@ -7,7 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.ShipModes;
+import dev.jagt.orchestrator.service.delivery.PushClearance;
+import dev.jagt.orchestrator.service.delivery.PushHold;
 import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -28,7 +29,7 @@ class GateRefusalsTest {
   @TempDir private Path root;
 
   private final ProtectedPaths protectedPaths = mock(ProtectedPaths.class);
-  private final ShipModes shipModes = mock(ShipModes.class);
+  private final PushClearance clearance = mock(PushClearance.class);
   private StateService state;
   private GateRefusals refusals;
 
@@ -36,7 +37,7 @@ class GateRefusalsTest {
   void holdsTaskWithOpenPlanGate() {
     state = stateService().withRoot(root).build();
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    refusals = new GateRefusals(state, new ToolGate(List.of()), protectedPaths, shipModes);
+    refusals = new GateRefusals(state, new ToolGate(List.of()), protectedPaths, clearance);
   }
 
   @Test
@@ -52,12 +53,25 @@ class GateRefusalsTest {
 
   @Test
   void refusesPushWhereJagtShipsTheTaskAndCountsIt() {
-    when(shipModes.jagtShipsAll(any())).thenReturn(true);
+    when(clearance.sessionHold(any())).thenReturn(Optional.of(PushHold.JAGT_SHIPS));
 
     Optional<String> reason =
         refusals.shell("git push origin ABC-42", "ABC-42", 8290, Remote.ORIGIN);
 
     assertThat(reason).hasValueSatisfying(why -> assertThat(why).contains("ship.by"));
+    assertThat(state.task("ABC-42").orElseThrow().gate().refusals())
+        .containsEntry(RefusalKind.SESSION_LINE, 1);
+  }
+
+  @Test
+  @Tag("scenario:git/skipping-the-hook")
+  void refusesPushBeforeVerificationPassedAndCountsIt() {
+    when(clearance.sessionHold(any())).thenReturn(Optional.of(PushHold.UNVERIFIED));
+
+    Optional<String> reason =
+        refusals.shell("git push origin ABC-42", "ABC-42", 8290, Remote.ORIGIN);
+
+    assertThat(reason).hasValueSatisfying(why -> assertThat(why).contains("REVIEW_PENDING"));
     assertThat(state.task("ABC-42").orElseThrow().gate().refusals())
         .containsEntry(RefusalKind.SESSION_LINE, 1);
   }

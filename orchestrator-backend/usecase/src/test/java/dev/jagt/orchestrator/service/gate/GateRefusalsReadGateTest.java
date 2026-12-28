@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.ShipModes;
+import dev.jagt.orchestrator.service.delivery.PushClearance;
 import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -31,7 +31,7 @@ class GateRefusalsReadGateTest {
           state,
           new ToolGate(List.of()),
           new ProtectedPaths(mock(ConfigService.class)),
-          new ShipModes(mock(ConfigService.class)));
+          mock(PushClearance.class));
 
   @Test
   void addsTheRefusedCallsToTheReadGateCountOfTheCanonicalTask() {

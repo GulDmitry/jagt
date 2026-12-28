@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -63,6 +64,19 @@ class AgentStatusReportsAnswersTest {
     String answer = reports.report(TaskStatus.REVIEW_PENDING, "done", "ABC-1");
 
     assertThat(answer).contains("VERIFYING");
+  }
+
+  @Test
+  @Tag("scenario:task-flow/a-verification-run")
+  void tellsTheSessionItsShipFromWorkWaitsOnVerificationBeforeAnyPush() {
+    state.putTask("ABC-1", inProgress);
+    when(configService.load()).thenReturn(verifying);
+
+    String answer = reports.report(TaskStatus.SHIPPING, "pushed", "ABC-1");
+
+    assertThat(answer)
+        .startsWith(
+            "Task ABC-1 -> VERIFYING: a push or request goes only after a passed verification run");
   }
 
   @Test

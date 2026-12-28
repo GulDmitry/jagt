@@ -121,7 +121,7 @@ It refuses a push and a host write while every repository of the task [ships by 
 - **THEN** refused
 - **WHEN** the base moved on, the branch was rebased and the refused line held `--force-with-lease=<b>:<sha>`
 - **THEN** its advice repeats that lease, alone on its line, which clears the request's conflict
-- **WHEN** every repository ships by jagt and a session runs `git push` or a host write **THEN** it is refused naming `ship.by`
+- **WHEN** a session pushes or writes to the host, all repositories shipping by jagt or a run owed **THEN** refused naming `ship.by`, `REVIEW_PENDING`
 ### Requirement: Repositories multiply worktrees, not agents
 `task/repo/TaskRepo` SHALL be a list, `repos.get(0)` running the session. Creation is all-or-nothing (`resolveRepos`),
 unwinding what was cut wherever it fails; a task's repositories are one scope (`findByWorktree`). A round is merged
@@ -177,7 +177,7 @@ A deploy landed SHALL be reverted on its landed targets only. A hostless track h
 - **WHEN** a round asked a change before !571 merged, or ABC-42 is paused **THEN** no label is added
 ### Requirement: Jagt ships where a project says so
 Where `projects.<p>.ship.by` is `jagt` (default `session`), the session SHALL only commit and report; jagt pushes the task's branch and
-opens or updates the request through `CodeHost.openRequest`, then links it as the session would.
+opens or updates the request through `CodeHost.openRequest`, then links it as the session would. An owed verification run holds both.
 A push refused as non-fast-forward SHALL repeat under `--force-with-lease=<ref>:<sha>`, `<sha>` the tip jagt pushed last.
 Any other refusal SHALL fail the report with the cause.
 #### Scenario: Ship by jagt

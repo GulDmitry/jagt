@@ -91,6 +91,15 @@ public final class ReportRules {
     return chart.land(from, new TaskMove.Reported(to, verificationOwed)).orElse(to);
   }
 
+  /**
+   * Whether a push from {@code from} would leave before a passed verification run: one is running,
+   * or the ship it leads to would wait at VERIFYING.
+   */
+  public boolean pushOwesVerification(TaskStatus from, boolean verificationOwed) {
+    return from == TaskStatus.VERIFYING
+        || reported(from, TaskStatus.SHIPPING, verificationOwed) == TaskStatus.VERIFYING;
+  }
+
   /** A verified hand-back reaches the human; a failed one goes back to its session. */
   public TaskStatus verified(boolean passed) {
     return chart.land(TaskStatus.VERIFYING, new TaskMove.Verified(passed)).orElseThrow();
