@@ -140,6 +140,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/read/*` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/*` |
 | protocol | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
+| protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/NoCause.java` |
 | protocol | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/protocol/ReportSections.java` |
 | protocol | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/ReportTemplates.java` |
 | readiness | `contracts/openapi.yaml` |
