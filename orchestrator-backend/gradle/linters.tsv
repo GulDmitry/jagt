@@ -93,7 +93,6 @@ checkstyle	UnnecessarySemicolonAfterTypeMemberDeclaration	owned	PMD UnnecessaryS
 checkstyle	UnnecessarySemicolonInEnumeration	owned	PMD UnnecessarySemicolon
 checkstyle	UnnecessarySemicolonInTryWithResources	owned	PMD UnnecessarySemicolon
 checkstyle	OuterTypeNumber	owned	Checkstyle OneTopLevelClass
-checkstyle	FileLength	owned	fitness row class-lines
 checkstyle	ImportOrder	owned	Checkstyle CustomImportOrder
 checkstyle	ModuleImportOrder	owned	Checkstyle CustomImportOrder
 checkstyle	ClassMemberImpliedModifier	contradicts	the opposite of PMD UnnecessaryModifier

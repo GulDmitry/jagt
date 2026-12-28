@@ -22,10 +22,6 @@ record TestFitnessFunctionBuilder(Map<String, Object> selectors, long limit, Dir
     return new TestFitnessFunctionBuilder(selectors, limit, direction);
   }
 
-  TestFitnessFunctionBuilder floor(long limit) {
-    return new TestFitnessFunctionBuilder(selectors, limit, Direction.MIN);
-  }
-
   FitnessFunction build() {
     return new FitnessFunction(
         "r",

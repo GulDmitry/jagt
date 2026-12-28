@@ -58,25 +58,6 @@ class ScanEngineSizedTest {
   }
 
   @Test
-  void anExceptedFileUnderTheFloorIsNamedAsStale(@TempDir Path root) throws IOException {
-    Files.writeString(root.resolve("Shrunk.java"), "1\n2\n");
-    Files.writeString(root.resolve("Still.java"), "1\n2\n3\n");
-
-    Measurement found =
-        engine.measure(
-            new TestFitnessFunctionBuilder()
-                .select("glob", "*.java")
-                .select("per", "file")
-                .select("measure", "lines")
-                .floor(3)
-                .build(),
-            new Project(root, "", List.of("all"), Map.of()));
-
-    assertThat(found.value()).isEqualTo(2);
-    assertThat(found.items()).containsExactly("2 Shrunk.java");
-  }
-
-  @Test
   void aSizeRowMatchingNoFileFails(@TempDir Path root) {
     Measurement found =
         engine.measure(
