@@ -63,9 +63,10 @@ final class ChartSurroundingsModel {
     Facts every =
         new Facts(
             new Facts.Delivery(true, true, true, true, true, true, true, () -> true),
-            new Facts.Hold(true, true, true, true, () -> true),
-            new Facts.Workspace(true, true, true, false, Optional::empty, Optional::empty),
-            new Facts.Reach(true, true, false, null));
+            new Facts.Hold(true, true, true, true, true, () -> true),
+            new Facts.Workspace(true, true, true, false, false, Optional::empty, Optional::empty),
+            new Facts.Reach(true, true, false, false, null, null, Facts.Host.defaults()),
+            new Facts.Posts(true));
     List<Facts> variants =
         List.of(
             none,
@@ -77,12 +78,19 @@ final class ChartSurroundingsModel {
             none.withDelivery(none.delivery().withShippedNoRequest(true)),
             none.withDelivery(none.delivery().withHasReviewRequest(true).withChecksGreen(true)),
             none.withDelivery(none.delivery().withMergedNow(() -> true)),
+            none.withHold(none.hold().withDeployWithheld(true)),
             none.withHold(none.hold().withStopped(true)),
             none.withHold(none.hold().withPlanClosed(true)),
             none.withHold(none.hold().withAgentLive(() -> true)),
             none.withWorkspace(none.workspace().withGitStateChanged(true)),
             none.withWorkspace(none.workspace().withRepoRequested(true)),
             none.withWorkspace(none.workspace().withSeveralRepos(true)),
+            new Facts(
+                none.delivery(),
+                none.hold(),
+                none.workspace(),
+                none.reach(),
+                new Facts.Posts(true)),
             none.withReach(none.reach().withScenarios(true)),
             none.withReach(none.reach().withShellEscape(true)));
     return variants.stream()

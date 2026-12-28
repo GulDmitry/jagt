@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -19,7 +20,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 class JobRunnerTest {
 
-  private final BackgroundJob job = mock(BackgroundJob.class);
+  private final BackgroundJob job = mock(BackgroundJob.class, CALLS_REAL_METHODS);
   private final BoardStop boardStop = mock(BoardStop.class);
   private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
   private final JobRun run =
@@ -36,10 +37,10 @@ class JobRunnerTest {
 
   @Test
   void announcesRunStartsWhileRunningAndRunEndsOnceStopped() {
-    List<Boolean> runningAtEachEvent = new ArrayList<>();
+    List<Boolean> runningAtEvents = new ArrayList<>();
     doAnswer(
             _ -> {
-              runningAtEachEvent.add(run.isRunning());
+              runningAtEvents.add(run.isRunning());
               return null;
             })
         .when(events)
@@ -47,16 +48,16 @@ class JobRunnerTest {
 
     runner.guarded(job, run).run();
 
-    assertThat(runningAtEachEvent).containsExactly(true, false);
+    assertThat(runningAtEvents).containsExactly(true, false);
   }
 
   @Test
   void announcesTheEndOfRunsThatThrew() {
     doThrow(new IllegalStateException("boom")).when(job).run();
-    List<Boolean> runningAtEachEvent = new ArrayList<>();
+    List<Boolean> runningAtEvents = new ArrayList<>();
     doAnswer(
             _ -> {
-              runningAtEachEvent.add(run.isRunning());
+              runningAtEvents.add(run.isRunning());
               return null;
             })
         .when(events)
@@ -64,7 +65,7 @@ class JobRunnerTest {
 
     runner.guarded(job, run).run();
 
-    assertThat(runningAtEachEvent).containsExactly(true, false);
+    assertThat(runningAtEvents).containsExactly(true, false);
   }
 
   @Test

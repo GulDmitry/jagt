@@ -23,6 +23,8 @@ public enum MasterRight {
   REPLY,
   /** Deciding what the ticket or the code leaves open, as the human would. */
   ANSWER,
+  /** Deciding what the ticket leaves open while the plan gate is closed. */
+  SCOPE,
   /** Telling a session its first plan holds and to start on it. */
   PLAN,
   /** Telling a session a plan after the first holds and to start on it. */
@@ -30,10 +32,45 @@ public enum MasterRight {
   /** Attaching the repository a session asked for to its task. */
   REPO,
   /** Lifting a stop that jagt's loop guards set. */
-  LIFT;
+  LIFT,
+  /**
+   * Passing the code review of a round a session handed back; a plan is read whatever this says.
+   */
+  REVIEW,
+  /** Approving a review request where the project requires an approval before the deploy. */
+  APPROVE,
+  /** Closing a deployed task. */
+  DONE,
+  /** Merging a request jagt opened for itself, outside any task. */
+  MERGE,
+  /** Settling an acceptance verdict the session disputes a second time. */
+  ACCEPT;
+
+  private static final String KEPT_BY_NO_ONE = "roles.master.mine keeps no ";
+
+  /**
+   * The rights a human hands over for one task: the plan gate's, which every plan decision reads.
+   */
+  public static List<MasterRight> handable() {
+    return List.of(SCOPE, PLAN, REPLAN);
+  }
 
   public String id() {
     return name().toLowerCase(Locale.ROOT);
+  }
+
+  /** The evidence of a stop no one holds: the key that would keep this right, and the cause. */
+  public String keptByNoOne(String cause) {
+    return KEPT_BY_NO_ONE + id() + ": " + cause;
+  }
+
+  /** The right a stop's evidence names as kept by no one; empty where it names none. */
+  public static Optional<MasterRight> namedIn(String evidence) {
+    if (!evidence.startsWith(KEPT_BY_NO_ONE)) {
+      return Optional.empty();
+    }
+    int end = evidence.indexOf(':', KEPT_BY_NO_ONE.length());
+    return of(evidence.substring(KEPT_BY_NO_ONE.length(), end < 0 ? evidence.length() : end));
   }
 
   public static List<String> ids() {

@@ -47,7 +47,7 @@ public class HandBackDue {
   }
 
   /** The newest relayed round whose threads the session has written no block for since. */
-  Optional<RoundTrail.Round> unanswered(TaskState task) {
+  public Optional<RoundTrail.Round> unanswered(TaskState task) {
     return task.round().trailOrNone().rounds().stream()
         .reduce((_, second) -> second)
         .filter(round -> round.threads() > 0)

@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.command.host;
 
+import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -59,15 +59,8 @@ public class LogTail {
     if (!file.toFile().isFile()) {
       return List.of();
     }
-    try (RandomAccessFile log = new RandomAccessFile(file.toFile(), "r")) {
-      long from = Math.max(0, log.length() - READ_BYTES);
-      byte[] bytes = new byte[(int) (log.length() - from)];
-      log.seek(from);
-      log.readFully(bytes);
-      List<String> all = new String(bytes, StandardCharsets.UTF_8).lines().toList();
-      List<String> whole = from > 0 ? all.subList(1, all.size()) : all;
-      return whole.subList(Math.max(0, whole.size() - LINES), whole.size());
-    }
+    List<String> all = ReadBounds.lastLines(file, READ_BYTES).lines().toList();
+    return ListTail.last(all, LINES);
   }
 
   private String readable(String line) {

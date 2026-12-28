@@ -168,54 +168,11 @@ final class StandLauncher {
   }
 
   ServerRun server(String scenario) throws IOException {
-    teardown.take();
-    boolean begun = false;
-    try {
-      ServerRun run = beginServer(scenario);
-      begun = true;
-      return run;
-    } finally {
-      if (!begun) {
-        teardown.release();
-      }
-    }
+    return servers().server(scenario, ServerFixtures::write);
   }
 
-  private ServerRun beginServer(String scenario) throws IOException {
-    engine.preconditions().ready();
-    Path root = place.newRoot();
-    StandMarker marker = engine.topology().mark(StandMarker.started(scenario), root).writeTo(root);
-    try {
-      int port = engine.topology().hostPort();
-      String password = UUID.randomUUID().toString();
-      ServerFixtures.write(
-          place.repo(),
-          new ServerFixtures.Where(
-              root,
-              engine.topology().inside(root),
-              engine.topology().insidePort(port),
-              engine.topology().image()),
-          password);
-      Files.createDirectories(root.resolve("tmux"));
-      Files.createDirectories(root.resolve("home"));
-      StandShell.run(root, List.of("chmod", "-R", "a+rwX", root.toString()));
-      JagtEngine jagt = engine.start(root, port, password);
-      return new ServerRun(
-          root,
-          marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root),
-          jagt,
-          teardown);
-    } catch (StandFailure | UncheckedIOException e) {
-      marker.withOutcome(StandMarker.FAILED).writeTo(root);
-      throw new StandFailure(
-          "server run "
-              + scenario
-              + " did not start; kept "
-              + root
-              + ", evidence in "
-              + evidence(root, scenario),
-          e);
-    }
+  ServerLauncher servers() {
+    return new ServerLauncher(engine, teardown, place);
   }
 
   private static Path evidence(Path root, String scenario) {

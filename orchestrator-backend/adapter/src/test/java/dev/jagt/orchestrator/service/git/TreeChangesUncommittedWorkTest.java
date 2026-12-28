@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 class TreeChangesUncommittedWorkTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final TreeChanges treeChanges = new TreeChanges(commands, agent);

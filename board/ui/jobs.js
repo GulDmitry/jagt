@@ -1,7 +1,5 @@
 import { api, refusal } from "../core/api.js";
-import { JobsTable } from "../components/JobsTable.js";
-import { html } from "../components/html.js";
-import { render } from "preact";
+import { paintJobs } from "./jobspaint.js";
 import { toast } from "./toast.js";
 
 export const node = () => {
@@ -10,9 +8,7 @@ export const node = () => {
   });
   const paint = () =>
     api("/api/jobs")
-      .then((jobs) =>
-        render(html`<${JobsTable} jobs=${jobs} now=${Date.now()} />`, holder),
-      )
+      .then((jobs) => paintJobs(holder, jobs))
       .catch((error) => toast(refusal(error), true));
   holder.addEventListener("reread", paint);
   holder.onclick = async (event) => {

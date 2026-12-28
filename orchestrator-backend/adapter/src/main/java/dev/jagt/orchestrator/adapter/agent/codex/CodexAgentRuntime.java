@@ -10,15 +10,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 /**
  * Codex reads {@code AGENTS.md} natively, so there is no alias to create; it reaches jagt through a
  * stdio bridge, which is why it needs Node.
  */
-@Component
-@ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "codex")
 @RequiredArgsConstructor
 public class CodexAgentRuntime implements AgentRuntime, StartupCheck {
 
@@ -43,6 +39,11 @@ public class CodexAgentRuntime implements AgentRuntime, StartupCheck {
               "orchestrator.agent.cli=codex needs node on PATH — it spawns the bridge itself."));
     }
     return problems;
+  }
+
+  @Override
+  public String cli() {
+    return "codex";
   }
 
   @Override

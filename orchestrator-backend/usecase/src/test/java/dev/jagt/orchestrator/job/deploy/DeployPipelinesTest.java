@@ -3,17 +3,15 @@ package dev.jagt.orchestrator.job.deploy;
 import static dev.jagt.orchestrator.job.TestDeployedTaskBuilder.deployedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,11 +46,9 @@ class DeployPipelinesTest {
   void deployStandsOnceThePipelineOnItsCommitIsGreen() {
     Mockito.when(world.pipelines().onCommit("shop", REMOTE, SHA))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new CommitPipeline(
-                        "success", "https://git.example.invalid/shop/web/-/pipelines/7")),
-                TokenUsage.NONE));
+            new Reading.Read<>(
+                new CommitPipeline(
+                    "success", "https://git.example.invalid/shop/web/-/pipelines/7")));
 
     DeployPipelines.Reading reading = world.deploys().read("ABC-42", world.deployed());
 
@@ -69,7 +65,7 @@ class DeployPipelinesTest {
                     Deployment.Target.of("shop", "dev").withMerge(SHA).withFix("f1x0123456789")))
             .build();
     Mockito.when(world.pipelines().onCommit("shop", REMOTE, "f1x0123456789"))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("success", "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("success", "")));
 
     DeployPipelines.Reading reading = world.deploys().read("ABC-42", fixed);
 
@@ -89,7 +85,7 @@ class DeployPipelinesTest {
                         .withPushedAt(NOW.minusSeconds(minutes * 60).toEpochMilli())))
             .build();
     Mockito.when(world.pipelines().onCommit("shop", REMOTE, SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("none", "")));
 
     DeployPipelines.Reading reading = world.deploys().read("ABC-42", pushed);
 
@@ -112,7 +108,7 @@ class DeployPipelinesTest {
                                     .withPushedAt(NOW.minusSeconds(11 * 60).toEpochMilli())))))
             .build();
     Mockito.when(world.pipelines().onCommit("shop", REMOTE, SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("none", "")));
 
     DeployPipelines.Reading reading = world.deploys().read("ABC-42", pushed);
 
@@ -122,7 +118,7 @@ class DeployPipelinesTest {
   @Test
   void deployStandsWhereTheRepositoryHasNoCodeHostAddress() {
     Mockito.when(world.pipelines().onCommit("shop", REMOTE, SHA))
-        .thenReturn(new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(CommitPipeline.unhosted()));
 
     DeployPipelines.Reading reading = world.deploys().read("ABC-42", world.deployed());
 

@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.service.usage;
 
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.text.FileSnapshot;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,6 +43,7 @@ public class UsageLedger {
   private final ObjectMapper mapper;
   private final Path file;
   private final Clock clock;
+  private final FileSnapshot<Rows> held = new FileSnapshot<>();
 
   public UsageLedger(ObjectMapper mapper, RecordPaths records, Clock clock) {
     this.mapper = mapper;
@@ -48,38 +51,37 @@ public class UsageLedger {
     this.clock = clock;
   }
 
-  /** A line it cannot parse is written back as it was, and an unreadable file is left untouched. */
+  /**
+   * A line it cannot parse is written back as it was, and an unreadable file is left untouched. The
+   * file is parsed once and again only after something else changed it.
+   */
   public synchronized void add(AssistantCallKind kind, TokenUsage usage) {
     try {
-      List<String> kept = new ArrayList<>();
+      Rows rows = Files.isRegularFile(file) ? held.read(file, this::load) : Rows.NONE;
       Map<String, Spend> periods = new LinkedHashMap<>();
       LocalDate today = LocalDate.now(clock);
-      for (String line :
-          Files.isRegularFile(file)
-              ? Files.readAllLines(file, StandardCharsets.UTF_8).stream()
-                  .filter(line -> !line.isBlank())
-                  .toList()
-              : List.<String>of()) {
-        parsed(line)
-            .ifPresentOrElse(
-                spend ->
-                    fold(
-                        periods,
-                        period(start(spend.period()), today),
-                        spend.kind(),
-                        spend.usage(),
-                        spend.maxCallCostUsd()),
-                () -> kept.add(line));
-      }
+      rows.spends()
+          .forEach(spend ->
+              fold(
+                  periods,
+                  period(start(spend.period()), today),
+                  spend.kind(),
+                  spend.usage(),
+                  spend.maxCallCostUsd()));
       fold(periods, today.toString(), kind, usage, usage.costUsd());
-      periods.values().forEach(spend -> kept.add(mapper.writeValueAsString(written(spend))));
-      AtomicFiles.write(
-          file,
-          kept.stream()
-              .map(line -> line + "\n")
-              .collect(Collectors.joining())
-              .getBytes(StandardCharsets.UTF_8));
-    } catch (IOException | JacksonException | DateTimeException e) {
+      List<String> lines = new ArrayList<>(rows.unreadable());
+      for (Spend spend : periods.values()) {
+        lines.add(mapper.writeValueAsString(written(spend)));
+      }
+      KeptRecords.write(
+              file,
+              lines.stream()
+                  .map(line -> line + "\n")
+                  .collect(Collectors.joining())
+                  .getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write " + file);
+      held.remember(file, new Rows(rows.unreadable(), List.copyOf(periods.values())));
+    } catch (IOException | UncheckedIOException | JacksonException | DateTimeException e) {
       log.atWarn()
           .setMessage("usage not recorded")
           .addKeyValue("kind", kind)
@@ -87,6 +89,17 @@ public class UsageLedger {
           .addKeyValue("effect", "day total short")
           .log();
     }
+  }
+
+  private Rows load(Path path) throws IOException {
+    List<String> unreadable = new ArrayList<>();
+    List<Spend> spends = new ArrayList<>();
+    for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+      if (!line.isBlank()) {
+        parsed(line).ifPresentOrElse(spends::add, () -> unreadable.add(line));
+      }
+    }
+    return new Rows(List.copyOf(unreadable), List.copyOf(spends));
   }
 
   private static void fold(
@@ -159,4 +172,9 @@ public class UsageLedger {
    */
   public record Spend(
       String period, AssistantCallKind kind, TokenUsage usage, double maxCallCostUsd) {}
+
+  private record Rows(List<String> unreadable, List<Spend> spends) {
+
+    static final Rows NONE = new Rows(List.of(), List.of());
+  }
 }

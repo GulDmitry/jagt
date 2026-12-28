@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import dev.jagt.orchestrator.protocol.debug.RecordTail;
 import dev.jagt.orchestrator.service.log.DebugReads;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.role.RoleLog;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class LogReads {
 
   static final String APPENDER = "RECENT";
+  static final int MAX_CHARS = 200_000;
 
   private final LoggerContext context;
   private final Environment environment;
@@ -25,6 +27,10 @@ public class LogReads {
   private final List<RoleLog> roleLogs;
 
   public String read(RecordTail request) {
+    return ReadBounds.newest(unbounded(request), MAX_CHARS);
+  }
+
+  private String unbounded(RecordTail request) {
     int lines = request.count();
     String record = request.record();
     return switch (record) {

@@ -38,8 +38,9 @@ public final class FlowRules {
    * Why a press the chart does not offer is declined by what the press itself reads; empty where
    * none of those says no.
    */
-  public Optional<Decline> declined(TaskAction action, Facts facts, @Nullable ActionOrigin origin) {
-    return TaskOffers.declined(action, new ChartFacts(false, Map.of(), facts, origin));
+  public Optional<Decline> declined(
+      TaskStatus status, TaskAction action, Facts facts, @Nullable ActionOrigin origin) {
+    return TaskOffers.declined(status, action, new ChartFacts(false, Map.of(), facts, origin));
   }
 
   /**

@@ -19,12 +19,24 @@ public class WorktreeDisposal {
   private final GitCommands git;
   private final HostMachine host;
   private final WorktreeRemoval removal;
+  private final WorktreeTeardown teardown;
 
   /**
+   * Runs the repository's teardown first, outside the repository lock it may hold for minutes.
    * Deletes {@code branchToDelete} too when non-null. Best-effort: failures are logged, not thrown.
    */
-  public void removeWorktree(Path projectPath, Path worktreePath, @Nullable String branchToDelete) {
+  public void removeWorktree(
+      Path projectPath, Path worktreePath, @Nullable String branchToDelete, Teardown ending) {
+    teardown.run(ending, worktreePath);
     git.locked(projectPath, () -> removeUnderLock(projectPath, worktreePath, branchToDelete));
+  }
+
+  /**
+   * Of a directory a prior run left where a worktree is to be cut: what its commands began ends
+   * before the cut clears it.
+   */
+  public void teardownLeftover(Teardown ending, Path worktreePath) {
+    teardown.run(ending, worktreePath);
   }
 
   private void removeUnderLock(

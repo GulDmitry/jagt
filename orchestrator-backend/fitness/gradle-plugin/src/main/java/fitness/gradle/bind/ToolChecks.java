@@ -4,9 +4,11 @@ import fitness.core.FitnessFunction;
 import fitness.gradle.check.CheckstyleCheck;
 import fitness.gradle.check.RunMeasured;
 import fitness.gradle.check.VulnerabilityCheck;
+import fitness.gradle.report.ReportedItemsCheck;
 import java.io.File;
 import java.util.Collection;
 import java.util.List;
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.plugins.quality.Checkstyle;
 import org.gradle.api.tasks.TaskCollection;
@@ -22,6 +24,24 @@ final class ToolChecks {
         CheckRegistration.register(
             root, VulnerabilityCheck.class, "fitnessVulnerabilities", function);
     check.configure(task -> task.getExecutable().set(function.selectors().get("tool").toString()));
+    return check;
+  }
+
+  /** A row whose items are the lines of the report file one named task writes. */
+  static TaskProvider<ReportedItemsCheck> reported(Project root, FitnessFunction function) {
+    Object task = function.selectors().get("task");
+    Object glob = function.selectors().get("glob");
+    if (task == null || glob == null || root.getTasks().findByName(task.toString()) == null) {
+      throw new GradleException(
+          "fitness: " + function.id() + " names no reporting task and file: " + task + ", " + glob);
+    }
+    TaskProvider<ReportedItemsCheck> check =
+        CheckRegistration.register(
+            root, ReportedItemsCheck.class, "fitness-" + function.id(), function);
+    check.configure(measure -> {
+      measure.dependsOn(task.toString());
+      measure.getReport().set(root.getLayout().getProjectDirectory().file(glob.toString()));
+    });
     return check;
   }
 

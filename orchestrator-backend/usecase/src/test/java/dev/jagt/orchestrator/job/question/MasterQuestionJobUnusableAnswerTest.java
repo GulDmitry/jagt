@@ -1,0 +1,86 @@
+package dev.jagt.orchestrator.job.question;
+
+import static dev.jagt.orchestrator.job.TestMasterAnswerTaskBuilder.askingTask;
+import static dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder.masterQuestionJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.job.verdict.Acted;
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelRefused;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class MasterQuestionJobUnusableAnswerTest {
+
+  @TempDir private Path root;
+
+  private StateService state;
+  private PanelAnswer panel;
+  private MasterAnswers answers;
+  private MasterQuestionJob job;
+
+  @BeforeEach
+  void setUp() {
+    state = stateService().withRoot(root).build();
+    panel = mock(PanelAnswer.class);
+    answers = mock(MasterAnswers.class);
+    job = masterQuestionJob().build(state, panel, answers);
+  }
+
+  @Test
+  void asksTheMasterAgainToldTheMovesItsCasesAllowWhereItsPressNoCaseAllowedAndStopsNothing() {
+    TaskState asking = askingTask().build();
+    state.putTask("ABC-1", asking);
+    ArbiterConfig arbiter = masterQuestionJob().config().arbiter();
+    PanelDecision deploy = new PanelDecision("deploy it", "", new Press.Move("deploy"));
+    PanelDecision ship = new PanelDecision("ship it", "", new Press.Move("ship"));
+    when(panel.answer("ABC-1", asking, "keep v2?", arbiter, false)).thenReturn(deploy);
+    when(panel.answerAgain(
+            "ABC-1", asking, "keep v2?", arbiter, new PanelRefused(false, List.of("ship"))))
+        .thenReturn(ship);
+    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(deploy), any(), any()))
+        .thenReturn(new Acted(false, new Writing.Written()));
+    when(answers.decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any()))
+        .thenReturn(new Acted(true, new Writing.Written()));
+    when(answers.notAllowed(asking, deploy, arbiter)).thenReturn(Optional.of(List.of("ship")));
+
+    job.run();
+
+    verify(answers).decided(eq("ABC-1"), any(), anyString(), eq(ship), any(), any());
+    assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isFalse();
+  }
+
+  @Test
+  void asksThePanelOnceAboutQuestionWhoseAnswerTheSessionRefused() {
+    TaskState asking = askingTask().build();
+    state.putTask("ABC-1", asking);
+    when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
+        .thenReturn(new PanelDecision("keep v2", "", Press.NONE));
+    when(answers.decided(anyString(), any(), anyString(), any(), any(), any()))
+        .thenReturn(new Acted(false, new Writing.Written()));
+    job.run();
+    job.run();
+
+    verify(panel, times(1)).answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean());
+  }
+}

@@ -1,37 +1,20 @@
 import { bothNames } from "./format.js";
 
 /**
- * @typedef {{ id: string, label: string, group?: string, hint?: string, key?: string, primary?: boolean, again?: boolean, apart?: boolean, onRow?: boolean, readOnly?: boolean }} Action
- * @typedef {{ status: string, at: number, label?: string, why?: string, origin?: string, role?: string }} Step
- * @typedef {{ project: string, reviewRequestUrl?: string }} TaskRepo
- * @typedef {{ state?: string, note?: string, label?: string, nextPollAt: number }} Watch
- * @typedef {{
- *   id: string, alias?: string, title?: string, project: string, repos?: TaskRepo[], phase?: string,
- *   confirmations?: Record<string, string>, repliesWrittenAt?: number,
- *   owner: string, attention: string, ask?: string, hint?: string, detail?: string, detailKind?: string,
- *   tier?: string, ticketUrl?: string, status?: string, statusLabel: string, statusSince: number,
- *   actions?: Action[], history?: Step[], switches?: Record<string, string>,
- *   stop?: { kind?: string, reason?: string, evidence?: string, next?: string, at: number, triage?: string },
- *   reviewRequestUrl?: string, requestOpenedAt?: number, approved?: boolean | null,
- *   pipeline: string, pipelineSaid?: string, pipelineUnread?: boolean,
- *   autoReview?: Watch | null, waiting?: string, unverified?: string[], deployed?: boolean, flagged?: boolean
- * }} CardTask
- */
-
-/**
- * @typedef {CardTask} Task
- * @typedef {{ id: string, part?: string, aliases?: string[], takesTask?: boolean, takesProject?: boolean, hint?: string, report?: boolean, aboutOneTask?: boolean, confirmation?: string }} Verb
- * @typedef {{ id: string, hint: string }} BranchStrategy
- * @typedef {{ id: string, label: string }} Phase
- * @typedef {{ said: string, fix: string[], retryAt?: number }} Reach
- * @typedef {{ failing: string[], count: number, nextRunAt?: number }} Jobs
- * @typedef {{ key: string, verb: string | null, kind: "NOTE" | "PAUSED" | "STALLED" | "BAD", at: number | null, detail?: string }} Chip
- * @typedef {{ summary: string | null, enabled: boolean }} AutoReview
- * @typedef {{
- *   tasks: Task[], projects: string[], autoReview: AutoReview, jobs: Jobs | null, chips: Chip[], roleLogs: string[],
- *   assistant: null, reach: Reach[], verbs: Verb[], branchStrategies: BranchStrategy[],
- *   phases: Phase[], offers: Record<string, string[]>
- * }} Data
+ * @typedef {import("../shapes.d.ts").Action} Action
+ * @typedef {import("../shapes.d.ts").Step} Step
+ * @typedef {import("../shapes.d.ts").TaskRepo} TaskRepo
+ * @typedef {import("../shapes.d.ts").Watch} Watch
+ * @typedef {import("../shapes.d.ts").CardTask} CardTask
+ * @typedef {import("../shapes.d.ts").Task} Task
+ * @typedef {import("../shapes.d.ts").Verb} Verb
+ * @typedef {import("../shapes.d.ts").BranchStrategy} BranchStrategy
+ * @typedef {import("../shapes.d.ts").Phase} Phase
+ * @typedef {import("../shapes.d.ts").Reach} Reach
+ * @typedef {import("../shapes.d.ts").Jobs} Jobs
+ * @typedef {import("../shapes.d.ts").Chip} Chip
+ * @typedef {import("../shapes.d.ts").AutoReview} AutoReview
+ * @typedef {import("../shapes.d.ts").Data} Data
  */
 
 /** @type {Data} */
@@ -73,7 +56,7 @@ export const offerFor = (task, part) =>
 export const taskFor = (name) =>
   data.tasks.find((task) => task.id === name || (task.alias || "") === name);
 
-// An empty reference names no task: the loose lookup above would hand it the first task without an alias.
+// An empty reference names no task: the loose lookup would hand it the first alias-less task.
 /** @param {string} ref */
 export const nameOf = (ref) => {
   if (!ref) {

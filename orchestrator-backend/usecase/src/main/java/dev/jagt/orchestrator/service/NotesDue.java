@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class NotesDue {
 
+  public static final int MAX_CHARS = TaskNotes.MAX_CHARS;
+
   private final Clock clock;
 
   /**

@@ -1,33 +1,30 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
  * Stamps every minute that jagt is alive, and keeps the stamp the previous process left: when jagt
- * went down.
+ * went down. Its first run appends that stretch, down to now, to the downtimes file; so does a
+ * later run that finds the stamp far older than its interval, as after a sleep.
  */
 @Service
-@Slf4j
 public class AliveStamp implements BackgroundJob {
 
-  private final Path file;
+  private static final Duration INTERVAL = DowntimeRecord.STAMP_INTERVAL;
+
+  private final AliveFile file;
   private final Clock clock;
   private final long lastAliveBefore;
 
-  public AliveStamp(MarkerPaths markers, Clock clock) {
-    this.file = markers.alive();
+  public AliveStamp(AliveFile file, Clock clock) {
+    this.file = file;
     this.clock = clock;
-    this.lastAliveBefore = read(file);
+    this.lastAliveBefore = file.read();
   }
 
   @Override
@@ -42,7 +39,7 @@ public class AliveStamp implements BackgroundJob {
 
   @Override
   public Duration every() {
-    return Duration.ofMinutes(1);
+    return INTERVAL;
   }
 
   /**
@@ -54,33 +51,22 @@ public class AliveStamp implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
+    long previous = file.read();
+    long now = clock.millis();
     try {
-      Files.writeString(file, clock.instant().toString());
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("alive stamp not written")
-          .addKeyValue("path", file)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "the next start reads jagt down since the last stamp written")
-          .log();
+      noteDowntime(previous, now);
+    } finally {
+      file.stamp(clock.instant());
     }
+    return JobOutcome.ran();
   }
 
-  private static long read(Path file) {
-    if (!Files.isRegularFile(file)) {
-      return 0;
-    }
-    try {
-      return Instant.parse(Files.readString(file).strip()).toEpochMilli();
-    } catch (IOException | DateTimeParseException e) {
-      log.atWarn()
-          .setMessage("alive stamp unread")
-          .addKeyValue("path", file)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "this start reads no last alive stamp")
-          .log();
-      return 0;
+  private void noteDowntime(long previous, long now) {
+    if (lastAliveBefore > 0 && previous == lastAliveBefore) {
+      file.appendDowntime(lastAliveBefore, now);
+    } else if (previous > 0 && now - previous > DowntimeRecord.GAP_LIMIT.toMillis()) {
+      file.appendDowntime(previous, now);
     }
   }
 }

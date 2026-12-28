@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.port.PortFailure;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +28,7 @@ class JobSchedulerCatalogTest {
     "TRACKER,the tracker",
     "HOUSEKEEPING,housekeeping"
   })
-  void reportsWhomJobWorksForByTheLabelOfWhatItDeclares(BackgroundJob.Serves serves, String label) {
+  void reportsWhomJobWorksForByTheLabelOfWhatItDeclares(ScheduledJob.Serves serves, String label) {
     when(world.job().serves()).thenReturn(serves);
 
     assertThat(world.jobs().statuses(1_000))

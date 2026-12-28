@@ -9,12 +9,14 @@ import dev.jagt.orchestrator.flow.repo.GitPhase;
 import dev.jagt.orchestrator.flow.repo.RepoPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Map;
 import java.util.function.BiFunction;
@@ -31,7 +33,12 @@ record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watche
   static Phases at(TaskStatus lifecycle, PlanGate plan) {
     return new Phases(
         new Progress(
-            lifecycle, StopKind.NONE, plan, AgentReport.PLAIN, TurnKind.CLOSED, SessionPhase.NONE),
+            lifecycle,
+            StopKind.NONE,
+            plan,
+            AgentReport.PLAIN,
+            TurnKind.CLOSED,
+            Liveness.phase(Session.defaults())),
         new Delivery(DeployPhase.NONE, GitPhase.UNREAD, RepoPhase.NONE, RequestPhase.NONE),
         new Gates(ChecksPhase.NONE, ApprovalPhase.UNREAD, InfraPhase.NONE),
         new Watchers(Map.of(), Map.of(), MasterPhase.STANDS_IN, false));
@@ -45,7 +52,7 @@ record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watche
             task.gate().planGate(),
             task.standing().report(),
             TurnKind.of(task.work().turnOrNone()),
-            SessionPhase.of(task.work().session())),
+            Liveness.phase(task.work().session())),
         new Delivery(
             DeployPhase.of(task.work().deployment()),
             GitPhase.of(task.gate().gitTrust()),

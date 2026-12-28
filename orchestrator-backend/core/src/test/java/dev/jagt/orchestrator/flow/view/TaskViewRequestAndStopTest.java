@@ -13,10 +13,12 @@ import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
+import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class TaskViewRequestAndStopTest {
@@ -46,7 +48,7 @@ class TaskViewRequestAndStopTest {
   void carriesTheRequestAgeAndTheApprovalOnlyWhileRequestIsOpen() {
     TaskState open =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-            .mrUrl("http://host/mr/1")
+            .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://host/mr/1")))
             .round(rb -> rb.requestOpenedAt(1_700_000_000_000L).approved(true))
             .build();
     TaskState none =
@@ -84,13 +86,30 @@ class TaskViewRequestAndStopTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("api", "/wt").withMrUrl("http://host/mr/1")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             null,
             Map.of("api", "dev"));
 
     assertThat(view.owner()).isEqualTo(Owner.CI);
+  }
+
+  @Test
+  @Tag("scenario:session-host/a-long-command")
+  void namesTheCommandInFlightAsPartOfTheAgentWorking() {
+    TaskState running =
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.session(
+                    Session.defaults().withMovedAt(1).withCommand(new Session.Command("make", 5))))
+            .build();
+
+    TaskView view =
+        TaskView.of(
+            rules, "ABC-1", running, RoundState.NONE, AutoReviewWatch.none(), Map.of("api", "dev"));
+
+    assertThat(view.statusLabel()).isEqualTo("agent working, running a command");
   }
 
   @Test
@@ -170,6 +189,7 @@ class TaskViewRequestAndStopTest {
   void carriesTheStopsReasonEvidenceAdviceAndTimeWhereJagtStoppedTheTask() {
     TaskState stopped =
         TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
+            .ticket(ticket -> ticket.title("Export the audit trail"))
             .work(wb ->
                 wb.stop(
                     new TaskStop(
@@ -188,6 +208,8 @@ class TaskViewRequestAndStopTest {
             Map.of("api", "dev"));
 
     assertThat(view.ask()).isEqualTo("lift the stop — ships with no new note");
+    assertThat(view.title()).isEqualTo("Export the audit trail");
+    assertThat(view.asking().hint()).doesNotContain("ships with no new note");
     assertThat(view.stop())
         .isEqualTo(
             new TaskView.Stop(

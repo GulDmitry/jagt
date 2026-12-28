@@ -1,9 +1,13 @@
 package dev.jagt.orchestrator;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -53,6 +57,41 @@ final class DecisionRecords {
     return Stream.concat(unknown, unquorumed);
   }
 
+  static Stream<String> exceptionTableMismatches(Path record, String fitnessYml) {
+    String number = numberOf(record);
+    Map<String, Set<String>> table = new TreeMap<>();
+    Pattern.compile("(?m)^\\| `([a-z0-9-]+)` \\| `(\\w+)` \\|")
+        .matcher(DocFiles.read(record))
+        .results()
+        .forEach(
+            cell -> table.computeIfAbsent(cell.group(1), _ -> new TreeSet<>()).add(cell.group(2)));
+    Map<String, Set<String>> rows = new TreeMap<>();
+    Pattern.compile("(?m)^\\s*([a-z0-9-]+): \\{(.*exception: \"" + number + "\".*)$")
+        .matcher(fitnessYml)
+        .results()
+        .forEach(row -> rows.put(row.group(1), exceptList(row.group(2))));
+    return Stream.concat(table.keySet().stream(), rows.keySet().stream())
+        .distinct()
+        .filter(id -> !table.getOrDefault(id, Set.of()).equals(rows.getOrDefault(id, Set.of())))
+        .map(id ->
+            number
+                + " row "
+                + id
+                + ": table "
+                + table.getOrDefault(id, Set.of())
+                + ", fitness.yml "
+                + rows.getOrDefault(id, Set.of()));
+  }
+
+  private static Set<String> exceptList(String row) {
+    Matcher except = Pattern.compile("\\bexcept: (?:\"([^\"]*)\"|([^,\\s}]*))").matcher(row);
+    return except.find()
+        ? Arrays.stream((except.group(1) != null ? except.group(1) : except.group(2)).split(","))
+            .map(String::trim)
+            .collect(Collectors.toCollection(TreeSet::new))
+        : new TreeSet<>();
+  }
+
   private static boolean grantsException(String status) {
     return Pattern.compile("(?m)^Exception\\b").matcher(status).find();
   }
@@ -61,7 +100,11 @@ final class DecisionRecords {
     boolean owner =
         Pattern.compile("(?m)^Owner approved \\d{4}-\\d{2}-\\d{2}\\b").matcher(status).find();
     boolean reviewer =
-        Pattern.compile("(?m)^Reviewer agreed \\d{4}-\\d{2}-\\d{2}, \\S").matcher(status).find();
+        Pattern.compile(
+                "(?m)^Reviewer agreed \\d{4}-\\d{2}-\\d{2}, "
+                    + "(?!.*(?i:\\b(?:agent|claude|model|none|no reviewer|own)\\b))\\S")
+            .matcher(status)
+            .find();
     return Stream.of(
             owner ? null : number + " grants an exception without the owner's approval",
             reviewer ? null : number + " grants an exception without a reviewer's agreement")

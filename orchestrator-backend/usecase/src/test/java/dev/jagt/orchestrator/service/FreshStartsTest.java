@@ -10,14 +10,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
-import java.util.Optional;
+import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -35,8 +38,8 @@ class FreshStartsTest {
   private final AtomicBoolean humanTyping = new AtomicBoolean(true);
   private final AtomicBoolean ownTurnOpen = new AtomicBoolean(false);
   private final AtomicBoolean windowUnreadable = new AtomicBoolean(false);
-  private final AtomicReference<WindowScreen.WindowState> window =
-      new AtomicReference<>(WindowScreen.WindowState.AGENT_RUNNING);
+  private final AtomicReference<Reading<WindowScreen.WindowState>> window =
+      new AtomicReference<>(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {
@@ -51,21 +54,24 @@ class FreshStartsTest {
     when(host.screen().taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {
           if (windowUnreadable.get()) {
-            throw new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out");
+            return new Reading.Unreadable<>(Observation.Cause.FAILED);
           }
           return window.get();
         });
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("typed"));
     when(host.roles().screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
     when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
-        .thenAnswer(_ -> ownTurnOpen.get());
+        .thenAnswer(_ -> new Reading.Read<>(ownTurnOpen.get()));
+    when(host.roles().transcript().pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
   }
 
   @Test
   void freshStartTellsTheCallerItWaitsWhereTheHumanHasUnsentInput() {
     String answer = relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-    assertThat(answer).contains("starts when they are done");
+    assertThat(answer)
+        .contains("the human is in the agent's window")
+        .contains("starts when that ends");
   }
 
   @Test
@@ -77,7 +83,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
 
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
   }
 
   @Test
@@ -87,10 +93,11 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -105,7 +112,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
 
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
   }
 
   @Test
@@ -120,18 +127,20 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
   void freshStartOpensOnceTheHumansWindowIsGone() {
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
-    window.set(WindowScreen.WindowState.MISSING);
+    window.set(new Reading.Gone<>());
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -143,12 +152,13 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     ownTurnOpen.set(false);
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -157,7 +167,8 @@ class FreshStartsTest {
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 
   @Test
@@ -168,12 +179,13 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
     verify(host.tasks(), never())
-        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
+        .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), any());
     windowUnreadable.set(false);
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(host.tasks())
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
   }
 }

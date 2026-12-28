@@ -1,4 +1,7 @@
 case: unprovable-no-login
+covers:
+- "`question` holds what only a human can answer"
+- "A `question` stands only behind an `unprovable` row"
 ticket:
   key: ABC-103
   title: Insurer sees a new status filter on the offers page

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -49,6 +50,21 @@ class DeployConflictJobTest {
     state = stateService().withRoot(root).build();
     Mockito.when(request.ending()).thenReturn(ConflictEnding.REQUEST_CLOSED);
     Mockito.when(staged.ending()).thenReturn(ConflictEnding.STAGED_FIX);
+    Mockito.when(request.read(Mockito.any(), Mockito.any()))
+        .thenReturn(ConflictRead.Result.unchanged());
+    Mockito.when(staged.read(Mockito.any(), Mockito.any()))
+        .thenReturn(ConflictRead.Result.unchanged());
+  }
+
+  @Test
+  void faultsWithTheCauseOfReadThatCouldNotBeMade() {
+    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(ConflictRead.Result.failed("down"));
+
+    JobOutcome outcome =
+        new DeployConflictJob(List.of(request, staged), state, new FakeClock())
+            .run("ABC-42", conflicted);
+
+    assertThat(outcome).isEqualTo(JobOutcome.faulted("down"));
   }
 
   @Test
@@ -120,7 +136,7 @@ class DeployConflictJobTest {
   @Test
   void readThatEndedTheConflictLeavesTheReadsAfterItUnread() {
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
-    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
+    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(ConflictRead.Result.of(true));
 
     new DeployConflictJob(List.of(request, staged), state, new FakeClock())
         .run("ABC-42", conflicted);
@@ -133,7 +149,7 @@ class DeployConflictJobTest {
     TaskState told =
         conflicted.withStanding(s -> s.withLastChangeWhy("its request was called gone"));
     state.putTask("ABC-42", told);
-    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
+    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(ConflictRead.Result.of(true));
 
     new DeployConflictJob(List.of(request, staged), state, new FakeClock())
         .run("ABC-42", conflicted);

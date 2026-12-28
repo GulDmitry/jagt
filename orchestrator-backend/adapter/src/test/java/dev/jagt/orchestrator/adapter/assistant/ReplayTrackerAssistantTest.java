@@ -1,11 +1,17 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -23,9 +29,9 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"exists":true,"key":"ABC-1","title":"Fix the widget"}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
     assertThat(answer.facts().orElseThrow().title()).isEqualTo("Fix the widget");
   }
@@ -34,12 +40,12 @@ class ReplayTrackerAssistantTest {
   void replayHasNoTicketWhereTheRunNeverReadOneAndDiverges(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     ReplayTrackerAssistant assistant = new ReplayTrackerAssistant(new RecordedReads(recording));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(recording.diverged()).isTrue();
   }
 
@@ -53,12 +59,25 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"failure":"tracker unreachable"}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
+    Billed<TicketFacts> answer = assistant.readTicket("ABC-1", List.of());
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(answer.failure()).isEqualTo("tracker unreachable");
+  }
+
+  @Test
+  void replayWritesNothingToTheTrackerBecauseRecordingsHoldNoWrite(@TempDir Path root)
+      throws Exception {
+    Path file = root.resolve("recording.jsonl");
+    Files.writeString(file, "\n");
+    ReplayTrackerAssistant assistant =
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
+
+    Answer<Boolean> answer = assistant.write("ABC-1", new TrackerWrite("Done", "note"));
+
+    assertThat(answer).isEqualTo(Answer.unavailable());
   }
 
   @Test
@@ -70,11 +89,11 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_TEXT","ref":"ABC-1","answer":{"text":"  Greet World.  "}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<String> answer = assistant.readTicketText("ABC-1");
+    Billed<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
-    assertThat(answer.facts()).contains("Greet World.");
+    assertThat(answer.facts().map(TicketCopy::text)).contains("Greet World.");
   }
 
   @Test
@@ -86,11 +105,11 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"TICKET_TEXT","ref":"ABC-1","answer":{"text":"   "}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<String> answer = assistant.readTicketText("ABC-1");
+    Billed<TicketCopy> answer = assistant.readTicketText("ABC-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -102,9 +121,9 @@ class ReplayTrackerAssistantTest {
         {"type":"read","kind":"INTAKE","ref":"assignee = me","answer":{"keys":["ABC-1"," ABC-2 ",""]}}
         """);
     ReplayTrackerAssistant assistant =
-        new ReplayTrackerAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayTrackerAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<List<String>> answer = assistant.findCandidates("another query");
+    Billed<List<String>> answer = assistant.findCandidates("another query");
 
     assertThat(answer.facts().orElseThrow()).containsExactly("ABC-1", "ABC-2");
   }

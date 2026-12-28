@@ -1,23 +1,20 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
-import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.Specs;
-import java.io.File;
+import dev.jagt.orchestrator.service.OneLine;
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -25,24 +22,18 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.MissingNode;
 
+@Slf4j
 @Component
 public class OpenSpec implements Specs {
 
-  private static final String BINARY = "openspec";
   private static final String HOME = "openspec";
-  private static final Duration LIMIT = Duration.ofMinutes(2);
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
-  private final Processes processes;
-  private final String binary;
+  private final OpenSpecCli cli;
 
-  private final HostMachine host;
-
-  public OpenSpec(Processes processes, HostMachine host) {
-    this.processes = processes;
-    this.host = host;
-    this.binary = host.resolve(BINARY);
+  public OpenSpec(OpenSpecCli cli) {
+    this.cli = cli;
   }
 
   @Override
@@ -60,11 +51,12 @@ public class OpenSpec implements Specs {
       if (open.isEmpty()) {
         return ChangeFolders.archived(home.changes(), change)
             ? Optional.empty()
-            : Optional.of(howToOpen(home, change));
+            : Optional.of(home.howToOpen(change));
       }
+      cli.requireSupported(home.directory());
       String refused =
           open.stream()
-              .map(name -> refusal(home, name))
+              .map(name -> refusal(home, name).or(() -> archiveRefusal(home, name)))
               .flatMap(Optional::stream)
               .collect(Collectors.joining("\n"));
       return refused.isEmpty() ? Optional.empty() : Optional.of(refused);
@@ -86,27 +78,63 @@ public class OpenSpec implements Specs {
     if (home.misnamed()) {
       throw new PortFailure(home.misnamedRefusal());
     }
-    for (String name : ChangeFolders.open(home.changes(), changeName(taskId))) {
+    List<String> open = ChangeFolders.open(home.changes(), changeName(taskId));
+    if (!open.isEmpty()) {
+      cli.requireSupported(home.directory());
+    }
+    for (String name : open) {
       refusal(home, name)
           .ifPresent(refused -> {
             throw new PortFailure(refused);
           });
-      run(home, List.of("archive", name, "-y")).expectSuccess("openspec archive " + name);
+      OpenSpecCli.ArchiveReport report =
+          OpenSpecCli.ArchiveReport.of(cli.run(home.directory(), archive(name)));
+      report
+          .refusal()
+          .ifPresent(refused -> {
+            throw new PortFailure(home.header(name, "cannot be archived") + refused);
+          });
+      report
+          .warnings()
+          .forEach(warning ->
+              log.atWarn()
+                  .setMessage("archive warned")
+                  .addKeyValue("ref", name)
+                  .addKeyValue("said", OneLine.clipped(warning))
+                  .log());
     }
+  }
+
+  private static List<String> archive(String name) {
+    return List.of("archive", name, "-y", "--json");
   }
 
   static String changeName(String taskId) {
     return taskId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
   }
 
-  /**
-   * `archive -y` folds a change it never validated; a delta it would refuse is an INFO issue at
-   * exit 0, so any issue refuses.
-   */
   private Optional<String> refusal(Home home, String name) {
+    return proposalRefusal(home, name).or(() -> validatorRefusal(home, name));
+  }
+
+  private static Optional<String> proposalRefusal(Home home, String name) {
+    return Files.isRegularFile(home.changes().resolve(name).resolve("proposal.md"))
+        ? Optional.empty()
+        : Optional.of(
+            home.header(name, "holds no proposal.md")
+                + "write it as `openspec instructions proposal --change "
+                + name
+                + "` says");
+  }
+
+  /**
+   * `archive -y` validates without `--strict`, so a warning passes it; a delta it cannot apply is
+   * an INFO issue of the validator at exit 0. Any issue refuses.
+   */
+  private Optional<String> validatorRefusal(Home home, String name) {
     Processes.Result result =
-        run(
-            home,
+        cli.run(
+            home.directory(),
             List.of(
                 "validate", name, "--type", "change", "--strict", "--no-interactive", "--json"));
     JsonNode item;
@@ -116,7 +144,7 @@ public class OpenSpec implements Specs {
       item = MissingNode.getInstance();
     }
     if (item.isMissingNode()) {
-      return Optional.of(refusalHeader(home, name) + raw(result));
+      return Optional.of(home.header(name, "does not validate") + OpenSpecCli.raw(result));
     }
     List<String> issues = new ArrayList<>();
     for (JsonNode issue : item.path("issues")) {
@@ -131,59 +159,19 @@ public class OpenSpec implements Specs {
       return Optional.empty();
     }
     return Optional.of(
-        refusalHeader(home, name) + (issues.isEmpty() ? raw(result) : String.join("\n", issues)));
+        home.header(name, "does not validate")
+            + (issues.isEmpty() ? OpenSpecCli.raw(result) : String.join("\n", issues)));
   }
 
-  private static String raw(Processes.Result result) {
-    return (result.stdout() + "\n" + result.stderr()).strip();
-  }
-
-  private static String refusalHeader(Home home, String name) {
-    return home.shown()
-        + "/changes/"
-        + name
-        + " does not validate — fix every line and hand back again:\n";
-  }
-
-  private Processes.Result run(Home home, List<String> arguments) {
-    if (Executables.unresolved(binary)) {
-      throw new PortFailure(
-          "this repository keeps openspec/ and jagt finds no `openspec` CLI: install it (npm i -g"
-              + " @fission-ai/openspec) — ask the human, this is not yours to fix");
+  /** Archive checks the merged spec and retirement, which the validator leaves to it. */
+  private Optional<String> archiveRefusal(Home home, String name) {
+    try (ChangeFolders.Trial trial = ChangeFolders.Trial.of(home.folder(), name)) {
+      return OpenSpecCli.ArchiveReport.of(cli.run(trial.directory(), archive(name)))
+          .refusal()
+          .map(refused -> home.header(name, "cannot be archived") + refused);
+    } catch (IOException e) {
+      throw new PortFailure("could not try archiving " + name + ": " + e.getMessage(), e);
     }
-    return processes.run(
-        home.directory(),
-        LIMIT,
-        environment(),
-        Stream.concat(Stream.of(binary), arguments.stream()).toList());
-  }
-
-  /**
-   * The CLI is a `#!/usr/bin/env node` script, and an install puts node beside it rather than on
-   * jagt's PATH.
-   */
-  private Map<String, String> environment() {
-    String inherited = host.env("PATH").orElse(null);
-    String path =
-        Path.of(binary).getParent() + (inherited == null ? "" : File.pathSeparator + inherited);
-    return Map.of("OPENSPEC_TELEMETRY", "0", "PATH", path);
-  }
-
-  private static String howToOpen(Home home, String change) {
-    return "this repository records its behaviour in "
-        + home.shown()
-        + "/specs, and your hand-back carries no change: in "
-        + home.directory()
-        + " run `openspec new change "
-        + change
-        + "`, read `openspec instructions specs --change "
-        + change
-        + "` for the delta format and rules, then write its delta under "
-        + home.shown()
-        + "/changes/"
-        + change
-        + "/specs/, or set"
-        + " `skip_specs: true` in its .openspec.yaml when no behaviour changes";
   }
 
   /** The CLI reads the specs only from an `openspec` folder of the directory it runs in. */
@@ -208,6 +196,32 @@ public class OpenSpec implements Specs {
 
     Path directory() {
       return Objects.requireNonNull(folder.getParent());
+    }
+
+    String header(String name, String problem) {
+      return shown
+          + "/changes/"
+          + name
+          + " "
+          + problem
+          + " — fix every line and hand back again:\n";
+    }
+
+    String howToOpen(String change) {
+      return "this repository records its behaviour in "
+          + shown
+          + "/specs, and your hand-back carries no change: where no behaviour changes, set"
+          + " `skip_specs: true` in the .openspec.yaml of the change `openspec new change "
+          + change
+          + "` opens in "
+          + directory()
+          + "; else write that change's delta under "
+          + shown
+          + "/changes/"
+          + change
+          + "/specs/, its format and rules in `openspec instructions specs --change "
+          + change
+          + "`";
     }
 
     Path changes() {

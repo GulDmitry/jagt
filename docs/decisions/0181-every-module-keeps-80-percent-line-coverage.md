@@ -5,7 +5,7 @@ Rule: [`testing`](../rules/testing.md)
 
 ## Status
 
-Accepted 2026-11-16, owner's choice.
+Accepted 2026-11-16, owner's choice. Amended by [0293](0293-the-turbo-pace-runs-no-property-coverage-or-mutant.md): the turbo pace measures none.
 
 ## Context
 

@@ -3,10 +3,11 @@ package dev.jagt.orchestrator.job.host;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.CurrentPointer;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.release.Releases;
+import dev.jagt.orchestrator.testing.FakeCurrentPointer;
+import dev.jagt.orchestrator.testing.FakeReleaseFeed;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +17,7 @@ public final class ReleaseCheckWorldModel {
 
   private final HostMachine host = mock(HostMachine.class);
   private final Reach reach = mock(Reach.class);
-  private final Releases releases = new Releases(mock(CurrentPointer.class));
+  private final Releases releases = new Releases(new FakeCurrentPointer());
   private final AutoUpgrade autoUpgrade = mock(AutoUpgrade.class);
 
   public Path runningFrom(Path root, String version) throws IOException {

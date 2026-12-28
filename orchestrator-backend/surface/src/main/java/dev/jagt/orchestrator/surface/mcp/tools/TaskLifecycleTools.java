@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.protocol.NewTaskMessage;
 import dev.jagt.orchestrator.protocol.message.NoArguments;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
+import dev.jagt.orchestrator.service.reach.LostReaches;
 import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.surface.mcp.Audience;
 import dev.jagt.orchestrator.surface.mcp.Effect;
@@ -22,6 +23,7 @@ public class TaskLifecycleTools implements McpTools {
   private final TaskProvisioning provisioning;
   private final TaskViews taskViews;
   private final ConfigService configService;
+  private final LostReaches lostReaches;
 
   @Override
   public void declare(McpToolRegistry tools) {
@@ -50,10 +52,11 @@ public class TaskLifecycleTools implements McpTools {
         Effect.REPORTS,
         NoArguments.schema(
             "Every task, one per line: its id, status, title, last message, each worktree with its"
-                + " review request, its alias and the verbs legal for it now."),
+                + " review request, its alias and the verbs legal for it now, then each lost reach"
+                + " with the tasks it holds."),
         NoArguments.class,
         (_, _) -> MessageContext.NONE,
-        (_, _) -> taskViews.listing());
+        (_, _) -> taskViews.listing() + lostReaches.section());
 
     tools.tool(
         "list_projects",

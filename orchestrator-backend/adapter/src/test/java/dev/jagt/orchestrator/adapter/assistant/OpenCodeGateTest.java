@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.agent.TestHookEndpointBuilder.hookEndpoint;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -7,7 +8,7 @@ import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -21,9 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 class OpenCodeGateTest {
 
   private final ReadScopes scopes = new ReadScopes();
-  private final HookEndpoint hooks =
-      new HookEndpoint(
-          "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent");
+  private final HookEndpoint hooks = hookEndpoint().build();
   private final ReadOnlyTools tools =
       new ReadOnlyTools(mock(McpHealth.class), AssistantProperties.empty(), scopes, hooks);
 

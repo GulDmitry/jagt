@@ -1,10 +1,13 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
@@ -13,6 +16,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,44 +44,47 @@ public class BotAnswers {
   private final SubjectCheckout checkout;
   private final NotePoster poster;
 
-  public void answer(Subject subject, CodeReviewSettings.Settings settings, String model) {
-    if (ledger.row(subject.url()).map(row -> row.spentUp(settings.maxCostUsd())).orElse(false)) {
-      return;
+  public JobOutcome answer(Subject subject, CodeReviewSettings.Settings settings, String model) {
+    RequestLedger request = ledger.request(subject.url());
+    if (request.spentUp(settings.maxCostUsd())) {
+      return JobOutcome.ran();
     }
-    Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
+    Billed<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
-      panel.unread(read);
-      return;
+      return ReviewReads.unread(read);
     }
     Map<String, List<RequestNote>> threads = new LinkedHashMap<>();
     read.facts()
         .get()
         .forEach(note -> threads.computeIfAbsent(note.thread(), _ -> new ArrayList<>()).add(note));
+    List<JobOutcome> outcomes = new ArrayList<>();
     threads.forEach((thread, inThread) -> {
-      if (due(subject, thread, inThread)) {
-        reply(subject, thread, inThread, model);
+      if (due(request, thread, inThread)) {
+        if (!request.drafted(thread)) {
+          panel.record(subject, List.of(new LedgerEntry.Drafted(thread, AuthorKind.BOT)));
+        }
+        outcomes.add(reply(subject, thread, inThread, model));
       }
     });
+    return JobOutcome.settled(outcomes);
   }
 
-  private boolean due(Subject subject, String thread, List<RequestNote> inThread) {
+  private static boolean due(RequestLedger request, String thread, List<RequestNote> inThread) {
     RequestNote newest = inThread.getLast();
-    int answered =
-        ledger.row(subject.url()).map(row -> row.answers().getOrDefault(thread, 0)).orElse(0);
     return newest.kind() == AuthorKind.BOT
         && newest.resolution() != Resolution.RESOLVED
-        && answered < PER_THREAD;
+        && request.answers(thread) < PER_THREAD;
   }
 
-  private void reply(Subject subject, String thread, List<RequestNote> inThread, String model) {
-    Answer<RequestChange> change = notes.change(subject.project(), subject.url());
+  private JobOutcome reply(
+      Subject subject, String thread, List<RequestNote> inThread, String model) {
+    Billed<RequestChange> change = notes.change(subject.project(), subject.url());
     if (change.facts().isEmpty()) {
-      panel.unread(change);
-      return;
+      return ReviewReads.unread(change);
     }
     Optional<SubjectCheckout.Open> opened = checkout.open(subject, change.facts().get().headSha());
     if (opened.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     try (SubjectCheckout.Open open = opened.get()) {
       Judgement judged = panel.answer(subject, inThread, open.path(), model);
@@ -89,34 +96,22 @@ public class BotAnswers {
             .addKeyValue("cause", judged.failure().isBlank() ? "no answer" : judged.failure())
             .addKeyValue("effect", "the note is answered on the next read")
             .log();
-        return;
+        return ReviewReads.outcomeOf(judged);
       }
       RequestNote newest = inThread.getLast();
-      String key = NotePoster.digest(subject.url(), "answer", newest.id());
-      NotePoster.Outcome outcome =
+      String key = Digests.of(subject.url(), "answer", newest.id());
+      NotePoster.Posting posting =
           poster.post(
               subject,
-              change.facts().get().headSha(),
-              key,
-              "",
-              judged.findings().getFirst().issue(),
-              newest.id(),
-              NoteAnchor.NONE);
-      if (outcome == NotePoster.Outcome.POSTED) {
-        counted(subject, thread);
-      }
+              new NotePoster.Note(
+                  change.facts().get().headSha(),
+                  key,
+                  thread,
+                  judged.findings().getFirst().issue(),
+                  newest.id(),
+                  NoteAnchor.NONE));
+      panel.record(subject, posting.entries());
+      return JobOutcome.ran();
     }
-  }
-
-  private void counted(Subject subject, String thread) {
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> {
-          Map<String, Integer> answers = new LinkedHashMap<>(row.answers());
-          answers.merge(thread, 1, Integer::sum);
-          return row.withAnswers(answers);
-        });
   }
 }

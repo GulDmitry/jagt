@@ -50,7 +50,7 @@ public class Settings {
           Setting.of(REVIEW, "infraWait.backoff", Kind.LIST)
               .defaulting(minutes(InfraWaitProperties.defaults().backoff()))
               .needingRestart(),
-          Setting.choice(TRACKER, "tracker.mode", "off", "off", "take", "close", "both"),
+          Setting.choice(TRACKER, "tracker.mode", "off", "take", "close", "both"),
           Setting.of(TRACKER, "tracker.assignee", Kind.TEXT),
           Setting.of(TRACKER, "tracker.startStatus", Kind.TEXT),
           Setting.of(TRACKER, "tracker.doneStatus", Kind.TEXT),

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -14,7 +15,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import tools.jackson.databind.JsonNode;
 
 final class WrittenConfig {
 
@@ -78,16 +78,9 @@ final class WrittenConfig {
     return merged;
   }
 
-  /**
-   * Unset, the Master acts where the runtime reads the human's words, else is off; a stopped act
-   * judges.
-   */
-  static ConfigFile arbiterByDefault(ConfigFile config, boolean readsHumanWords, boolean halted) {
-    ConfigFile.ArbiterConfig written = config.arbiter();
-    ConfigFile.ArbiterConfig master =
-        written.mode() != null && !written.mode().isBlank()
-            ? written
-            : written.withMode((readsHumanWords ? MasterMode.ACT : MasterMode.OFF).id());
+  /** A stopped act judges. */
+  static ConfigFile halted(ConfigFile config, boolean halted) {
+    ArbiterConfig master = config.arbiter();
     return config.withArbiter(
         master.acts() && halted ? master.withMode(MasterMode.JUDGE.id()) : master);
   }
@@ -100,21 +93,5 @@ final class WrittenConfig {
     return node instanceof Map<?, ?> keys
         ? keys.keySet().stream().map(String::valueOf).collect(Collectors.toUnmodifiableSet())
         : Set.of();
-  }
-
-  static void collectUnread(String path, JsonNode written, JsonNode read, List<String> unread) {
-    for (Map.Entry<String, JsonNode> entry : written.properties()) {
-      JsonNode value = entry.getValue();
-      String key = path + "." + entry.getKey();
-      JsonNode kept = read.path(entry.getKey());
-      if (value.isNull()) {
-        continue;
-      }
-      if (kept.isMissingNode()) {
-        unread.add(key);
-      } else if (value.isObject() && kept.isObject()) {
-        collectUnread(key, value, kept, unread);
-      }
-    }
   }
 }

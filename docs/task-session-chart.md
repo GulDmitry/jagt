@@ -98,21 +98,27 @@ stateDiagram-v2
     %% data live deploy
     %% data agent live
     %% data git changed
+    %% data post drafted
     %% data stopped
     %% data repo requested
     %% data several repos
     %% data request merged
+    %% data nothing to ship
     %% data shipped without request
     %% data revert conflict
     %% data scenarios ready
     %% data checks green
     %% data approval required
+    %% data undeployable
+    %% data terminal chosen
+    %% data editor chosen
     %% data shell escape
     %% data git distrusted
     %% data merged now
     %% data plan held
     %% data findings held
     %% data stop held
+    %% data verification owed
     %% data ticked
     %% data redOnHead
     %% data resolved

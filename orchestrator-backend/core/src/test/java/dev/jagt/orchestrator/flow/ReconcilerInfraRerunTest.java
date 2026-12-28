@@ -37,8 +37,10 @@ class ReconcilerInfraRerunTest {
   void armedRerunFallenDueIsRetriedUnlessJagtsOwnReachIsLost(boolean reachLost, Decision expected) {
     TaskState armed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-            .checks(c ->
-                c.infraRetries(
+            .standing(sb -> sb.beats(Map.of("INFRA_RERUN", new StepBeat(1_000, 1_000, 0, 0, "p1"))))
+            .build()
+            .withChecks(c ->
+                c.withInfraRetries(
                     List.of(
                         InfraRetry.armed(
                             1_000,
@@ -47,9 +49,7 @@ class ReconcilerInfraRerunTest {
                             "unit-tests",
                             "api_failure",
                             1,
-                            2))))
-            .standing(sb -> sb.beats(Map.of("INFRA_RERUN", new StepBeat(1_000, 1_000, 0, 0, "p1"))))
-            .build();
+                            2))));
     Reconciliations reconciliations =
         new Reconciliations(
             new FakeReducingStore(chart, armed),

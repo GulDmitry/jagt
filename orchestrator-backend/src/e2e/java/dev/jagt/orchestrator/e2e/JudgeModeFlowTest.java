@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -31,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@MockitoSpyBean(types = Clock.class)
+@MockitoSpyBean(types = {Clock.class, CodeHost.class})
 class JudgeModeFlowTest extends FlowWorldModel {
 
   private static final String TASK = "ABC-7";
@@ -47,14 +48,16 @@ class JudgeModeFlowTest extends FlowWorldModel {
       TaskProvisioning provisioning, ApplicationContext context, @LocalServerPort int port) {
     super();
     this.provisioning = provisioning;
-    this.flow = FlowHarness.forTask(context, WORKSPACE, TASK, port);
+    this.flow = FlowHarness.forTask(context, workspace(context), TASK, port);
   }
 
   @BeforeEach
   void oneProjectAndTheMasterInJudge() throws Exception {
     ConfigWorldModel.writeConfig(flow.paths().configFile(), flow.paths().repo(), "shared", false);
     Files.writeString(
-        flow.paths().configFile(), "  master: { mode: \"judge\" }\n", StandardOpenOption.APPEND);
+        flow.paths().configFile(),
+        "  master: { mode: \"judge\", mine: [] }\n",
+        StandardOpenOption.APPEND);
   }
 
   @AfterEach

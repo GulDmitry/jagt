@@ -1,19 +1,22 @@
 package dev.jagt.orchestrator.notify.template;
 
+import dev.jagt.orchestrator.config.outside.NotificationsConfig;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.ChannelDef;
+import dev.jagt.orchestrator.config.outside.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.role.Points;
+import dev.jagt.orchestrator.port.channel.ChannelKind;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig;
-import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.RouteDef;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
+import dev.jagt.orchestrator.task.stop.StopReason;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,9 +27,11 @@ public class RouteProblems {
   private static final String POINTS = NOTIFICATIONS + "points.";
 
   private final InstalledRoles roles;
+  private final Placeholders placeholders;
 
-  public RouteProblems(InstalledRoles roles) {
+  public RouteProblems(InstalledRoles roles, Placeholders placeholders) {
     this.roles = roles;
+    this.placeholders = placeholders;
   }
 
   public List<Problem> of(NotificationsConfig notifications) {
@@ -35,7 +40,17 @@ public class RouteProblems {
         .routeDefs()
         .forEach((id, routes) ->
             routes.forEach(route -> problems.addAll(routeProblems(notifications, id, route))));
+    notifications.stopDefs().keySet().stream()
+        .filter(key -> StopReason.ofId(key).isEmpty())
+        .sorted()
+        .forEach(key -> problems.add(unknownReason(key)));
     return problems;
+  }
+
+  private static Problem unknownReason(String key) {
+    String path = NOTIFICATIONS + "stops." + key;
+    List<String> reasons = Arrays.stream(StopReason.values()).map(StopReason::id).toList();
+    return new Problem(path, path + " names no stop reason; the reasons are " + reasons);
   }
 
   public Problem droppedNote(
@@ -83,39 +98,17 @@ public class RouteProblems {
                   + "', which orchestrator.notifications.channels does not declare; it declares "
                   + notifications.channelDefs().keySet()));
     }
-    if (route.text() == null || route.text().isBlank()) {
+    if (!isModel(notifications, route) && (route.text() == null || route.text().isBlank())) {
       problems.add(new Problem(key, key + " routes to '" + route.channel() + "' with no text"));
     }
-    problems.addAll(templateProblems(key, point, route.title()));
-    problems.addAll(templateProblems(key, point, route.text()));
+    problems.addAll(RouteWords.problems(placeholders, key, point, route));
     return problems;
   }
 
-  private static List<Problem> templateProblems(
-      String key, Optional<Point> point, @Nullable String template) {
-    if (template == null) {
-      return List.of();
-    }
-    List<Problem> problems = new ArrayList<>();
-    for (String unknown : MessageTemplate.unknownIn(template)) {
-      problems.add(
-          new Problem(
-              key,
-              key
-                  + " uses the placeholder {"
-                  + unknown
-                  + "}; the placeholders are "
-                  + MessageTemplate.PLACEHOLDERS));
-    }
-    if (point.filter(Point::raised).isPresent()) {
-      for (String ofTask : MessageTemplate.ofTaskIn(template)) {
-        problems.add(
-            new Problem(
-                key,
-                key + " uses {" + ofTask + "}, but " + point.get().id() + " stands from no task"));
-      }
-    }
-    return problems;
+  private static boolean isModel(NotificationsConfig notifications, RouteDef route) {
+    String name = route.channel();
+    ChannelDef channel = name == null ? null : notifications.channelDefs().get(name);
+    return channel != null && ChannelKind.MODEL.equals(channel.kind());
   }
 
   private Optional<Point> pointOf(String id) {

@@ -17,7 +17,7 @@ public record TestFinishedTaskBuilder(
 
   public FinishedTask build() {
     return new FinishedTask(
-        new FinishedTask.Identity(id, null, null, List.of(), null),
+        new FinishedTask.Identity(id, null, null, List.of(), null, null),
         finishedAt,
         spend,
         new FinishedTask.Course(
@@ -26,7 +26,10 @@ public record TestFinishedTaskBuilder(
             null,
             Map.of(),
             List.of(),
-            null),
-        List.of());
+            null,
+            null,
+            Map.of()),
+        List.of(),
+        FinishedTask.Stamp.none());
   }
 }

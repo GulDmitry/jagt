@@ -1,6 +1,10 @@
 package dev.jagt.orchestrator.service.gate;
 
 import dev.jagt.orchestrator.port.codehost.CodeHostCommands;
+import dev.jagt.orchestrator.service.delivery.PushHold;
+import dev.jagt.orchestrator.service.gate.git.GitConfigWrites;
+import dev.jagt.orchestrator.service.gate.git.GitPushes;
+import dev.jagt.orchestrator.service.gate.git.GitWords;
 import dev.jagt.orchestrator.service.gate.hostcli.HostCliLine;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.util.List;
@@ -16,11 +20,11 @@ import org.springframework.stereotype.Service;
  * The shell lines a task may be refused: a line reaching the board or the Master's token, a write
  * to the code host past the push, {@code $'…'} or {@code $"…"} on a git or code-host CLI line, a
  * push that could switch off the hook, a push naming no branch or one not the task's own, a delete
- * of the branch its review request is built on, and a force without the lease, and a worktree cut
- * by the session itself. Detaching a worktree's upstream removes the DEFAULT target and nothing
- * else, so an explicit {@code git push origin dev} still needs refusing. This is a gate on a few
- * lines, not a permission layer. What is read is the command LINE, so a push assembled at runtime
- * is not seen.
+ * of the branch its review request is built on, a force without the lease, a worktree cut by the
+ * session itself, a git config write, and a shell loop that sleeps. Detaching a worktree's upstream
+ * removes the DEFAULT target and nothing else, so an explicit {@code git push origin dev} still
+ * needs refusing. This is a gate on a few lines, not a permission layer. What is read is the
+ * command LINE, so a push assembled at runtime is not seen.
  */
 @Service
 public final class ToolGate {
@@ -58,14 +62,33 @@ public final class ToolGate {
     return Pattern.compile("(?i):0*%d\\b|master-token|mcp_client\\.js".formatted(port));
   }
 
+  private static String commandOf(String line) {
+    return line.replace("\\\n", " ").replace("\\", "").replace("''", "").replace("\"\"", "");
+  }
+
+  /**
+   * Why a push or a code-host write is refused while the session's push is held, or empty when the
+   * line holds neither.
+   */
+  public Optional<String> heldRefusal(@Nullable String line, PushHold hold) {
+    if (line == null) {
+      return Optional.empty();
+    }
+    String command = commandOf(line);
+    List<String> segments = List.of(GitWords.SEPARATORS.split(command));
+    boolean pushes =
+        segments.stream().anyMatch(segment -> GitWords.subcommandIn(segment, "push").isPresent());
+    boolean writes = segments.stream().anyMatch(hostCli::writes) || hostCli.writes(command);
+    return pushes || writes ? Optional.of(hold.reason()) : Optional.empty();
+  }
+
   /** Why the line is refused, or empty when it is allowed. */
   public Optional<String> refusal(
       @Nullable String line, @Nullable String taskBranch, int boardPort, Remote remote) {
     if (line == null || taskBranch == null || taskBranch.isBlank()) {
       return Optional.empty();
     }
-    String command =
-        line.replace("\\\n", " ").replace("\\", "").replace("''", "").replace("\"\"", "");
+    String command = commandOf(line);
     String unquotedLine = GitWords.QUOTING.matcher(line).replaceAll("");
     String branch = taskBranch;
     return Stream.<Supplier<Optional<String>>>of(
@@ -74,6 +97,8 @@ public final class ToolGate {
             () -> readsUnquoted(line, unquotedLine),
             () -> skipsPrePush(command, branch, remote),
             () -> cutsWorktree(command),
+            () -> GitConfigWrites.refusal(command),
+            () -> PollLoops.refusal(line),
             () -> GitPushes.pushRefusal(line, command, branch))
         .map(Supplier::get)
         .flatMap(Optional::stream)

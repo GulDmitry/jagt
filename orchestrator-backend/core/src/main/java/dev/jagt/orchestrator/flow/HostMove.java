@@ -2,10 +2,13 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.JobName;
+import dev.jagt.orchestrator.task.observe.ProjectName;
+import java.util.List;
 import java.util.Map;
 
 /** What a read of the host, git or the infrastructure says of a task's requests and checks. */
-sealed interface HostMove extends TaskMove {
+public sealed interface HostMove extends TaskMove {
 
   /**
    * What a repository leaving does to a deploy standing in conflict: nothing, the task lands on the
@@ -26,21 +29,21 @@ sealed interface HostMove extends TaskMove {
    */
   record RequestLinked(
       Map<String, String> byProject, String url, boolean newRound, boolean relinks, boolean opens)
-      implements HostMove {}
+      implements HostMove, TaskMove.Resolvable {}
 
   /**
    * What git found of whether a repository's request is merged into its target; {@code completes}
    * where every repository's request is then merged.
    */
-  record MergedByGit(Generation readAt, String project, boolean merged, boolean completes)
-      implements TaskMove.Observed, HostMove {}
+  record MergedByGit(Generation readAt, ProjectName project, boolean merged, boolean completes)
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * The host's word that a repository's request is merged; {@code completes} as in {@link
    * MergedByGit}.
    */
-  record MergedByHost(Generation readAt, String project, boolean completes)
-      implements TaskMove.Observed, HostMove {}
+  record MergedByHost(Generation readAt, ProjectName project, boolean completes)
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * The newest commit a read saw pushed; {@code moved} where it is not the head the task already
@@ -49,14 +52,21 @@ sealed interface HostMove extends TaskMove {
    */
   record HeadSeen(
       Generation readAt, String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
-      implements TaskMove.Observed, HostMove {}
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {}
 
   /**
    * What a read listed of the checks on {@code tip}, {@code onHead} where that is the head the task
-   * has seen.
+   * has seen; {@code failing} names the jobs that failed, none where none was read. No status reads
+   * it: it is the record's.
    */
-  record ChecksRead(Generation readAt, String hostStatus, String tip, boolean onHead)
-      implements TaskMove.Observed, HostMove {}
+  record ChecksRead(
+      Generation readAt, String hostStatus, String tip, boolean onHead, List<JobName> failing)
+      implements TaskMove.Observed, HostMove, TaskMove.Resolvable {
+
+    public ChecksRead {
+      failing = failing == null ? List.of() : List.copyOf(failing);
+    }
+  }
 
   /** A round that could not list the checks. */
   record ChecksUnread(Generation readAt, dev.jagt.orchestrator.task.deploy.ChecksUnread read)
@@ -72,7 +82,7 @@ sealed interface HostMove extends TaskMove {
    * The armed re-run forgotten, and the sent ones too where {@code all}; {@code unarmed} as in
    * {@link HeadSeen}.
    */
-  record InfraCleared(boolean all, InfraPhase unarmed) implements HostMove {}
+  record InfraCleared(boolean all, InfraPhase unarmed) implements HostMove, TaskMove.Resolvable {}
 
   /** The re-run sent. */
   record InfraSent(InfraRetry retry) implements HostMove {}

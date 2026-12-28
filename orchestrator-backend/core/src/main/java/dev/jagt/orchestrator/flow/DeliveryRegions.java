@@ -107,6 +107,7 @@ final class DeliveryRegions {
       deployed(chart, at, "read", at, DeployStep.ReadOn.class::isInstance);
       deployed(chart, at, "read green", at, DeployStep.Green.class::isInstance);
       deployed(chart, at, "retried", at, DeployStep.Retried.class::isInstance);
+      deployed(chart, at, "red read", at, DeployStep.RedRead.class::isInstance);
     }
   }
 

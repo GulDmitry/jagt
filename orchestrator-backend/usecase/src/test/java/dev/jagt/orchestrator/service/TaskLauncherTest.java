@@ -9,17 +9,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.StartGate;
 import dev.jagt.orchestrator.service.launch.TaskLaunches;
+import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,14 +29,19 @@ class TaskLauncherTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final TaskLaunches launches = mock(TaskLaunches.class);
   private final TaskLauncher launcher =
-      new TaskLauncher(configService, launches, mock(TaskResume.class), mock(PendingStarts.class));
+      new TaskLauncher(
+          configService,
+          launches,
+          mock(TaskResume.class),
+          mock(PendingStarts.class),
+          mock(StartGate.class));
 
   private final ConfigFile groupA =
       ConfigFile.defaults()
           .withProjects(
               Map.of("group-a", new ProjectConfig("/p", "origin/main", "dev", List.of())));
-  private final Answer<TicketFacts> read =
-      new Answer<>(Optional.of(TicketFacts.defaults().withKey("ABC-42")), TokenUsage.NONE);
+  private final Billed<TicketFacts> read =
+      Billed.read(TicketFacts.defaults().withKey("ABC-42"), TokenUsage.NONE);
 
   @Nested
   class MultiProjectTasks {

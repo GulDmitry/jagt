@@ -90,8 +90,7 @@ final class KindCluster {
   }
 
   void usage() {
-    StandShell.Result peak =
-        exec("sh", "-c", "cat /sys/fs/cgroup/memory.peak; grep usage_usec /sys/fs/cgroup/cpu.stat");
+    StandShell.Result peak = exec("sh", "-c", StandHostReads.cgroupPeakScript());
     if (peak.exit() == 0) {
       console.line(
           "stand pod " + name() + " memory.peak and cpu: " + peak.output().replace('\n', ' '));

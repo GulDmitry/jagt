@@ -3,16 +3,20 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.service.relay.InstructedStarts;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.instruction.Instruction.Placement;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.text.Blank;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -36,7 +40,7 @@ public class TaskProvisioning {
   private final ConfigService configService;
   private final StateService stateService;
   private final NewTaskWorktrees worktrees;
-  private final AgentSessions agentSessions;
+  private final InstructedStarts starts;
   private final Clock clock;
 
   /** The git remote a project's branches are shared through. */
@@ -44,12 +48,13 @@ public class TaskProvisioning {
     return configService.project(projectKey).gitRemote();
   }
 
-  public String initializeTask(NewTask request) {
-    if (request.projectKeys().isEmpty()) {
-      return initializeUnplaced(request);
+  public String initializeTask(NewTask requested) {
+    if (requested.projectKeys().isEmpty()) {
+      return initializeUnplaced(requested);
     }
-    String taskId = request.taskId();
     ConfigFile config = configService.load();
+    NewTask request = TaskOpening.withMarkedBase(requested, config);
+    String taskId = request.taskId();
     LaunchMode launch = AgentSessions.launchMode(request.mode());
     BranchStrategy strategy = BranchStrategy.of(request.branchStrategy());
     List<NewRepo> repos;
@@ -156,31 +161,37 @@ public class TaskProvisioning {
                 ticket
                     .alias(alias)
                     .title(request.title())
-                    .ticketUrl(
-                        request.ticketUrl() == null || request.ticketUrl().isBlank()
-                            ? null
-                            : request.ticketUrl())
+                    .ticketUrl(Blank.toNull(request.ticketUrl()))
+                    .trackerType(Blank.toNull(request.trackerType()))
                     .baseBranch(baseBranch)
                     .openedBy(OriginContext.current()))
             .round(round -> round.autoReview(config.autoReview().enabledOrDefault()))
             .gate(gate -> gate.gitTrust(trust))
             .build();
     TaskReducer reducer = stateService.reducer();
+    String opening = Blank.toNull(request.instructions());
+    TaskState instructed =
+        opening == null
+            ? born
+            : reducer
+                .books()
+                .instructions()
+                .added(born, opening, Placement.STANDING, clock.millis());
     stateService.putTask(
         request.taskId(),
         reducer
             .gates()
             .planAsked(
-                autoplan(config) || born.ticket().openedOutside()
-                    ? reducer.gates().autoplanned(born)
-                    : born,
+                plansFirst(request, config, born)
+                    ? reducer.gates().autoplanned(instructed)
+                    : instructed,
                 AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
 
   private String started(
       String taskId, String alias, Path folder, LaunchMode launch, String created, String result) {
     try {
-      agentSessions.startAgent(taskId, alias, folder, launch);
+      starts.start(taskId, alias, folder, launch);
     } catch (IllegalStateException
         | IllegalArgumentException
         | UncheckedIOException
@@ -201,8 +212,12 @@ public class TaskProvisioning {
             : "");
   }
 
-  private static boolean autoplan(ConfigFile config) {
-    return config.agent().autoplanOrDefault().enabledOrDefault();
+  private static boolean plansFirst(NewTask request, ConfigFile config, TaskState born) {
+    String key = request.projectKey();
+    ProjectConfig project = key == null ? null : config.projects().get(key);
+    boolean designApproved = project != null && project.approvesDesignOf(request.labels());
+    return !designApproved
+        && (config.agent().autoplanOrDefault().enabledOrDefault() || born.ticket().openedOutside());
   }
 
   private static String alsoIn(List<NewRepo> repos) {

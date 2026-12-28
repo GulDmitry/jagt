@@ -151,7 +151,7 @@ public class FlowEngine {
     TaskState written =
         next.isPresent()
             ? reducer.reduce(task, new TaskMove.Ran(action, outcome.kind()), line, true, at)
-            : reducer.stayed(task, line, true, at);
+            : Reduction.stayed(task, line, true, at);
     return outcome.stamp() == null
         ? written
         : reducer.turns().stamped(written, outcome.stampMeans());
@@ -172,16 +172,20 @@ public class FlowEngine {
             .withAgentLive(() -> sources.agentLive(taskId))
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())
-            .withPlanClosed(task.gate().planGate().closed()),
+            .withPlanClosed(task.gate().planGate().closed())
+            .withDeployWithheld(task.ticket().withholds(TaskAction.DEPLOY.id())),
         Facts.Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())
             .withRepoRequested(task.work().asksForRepository())
-            .withSeveralRepos(task.repos().size() > 1),
-        Facts.Reach.defaults()
+            .withSeveralRepos(task.repos().size() > 1)
+            .withNothingToShip(Facts.nothingToShip(task)),
+        sources
+            .configured()
+            .of(task)
             .withScenarios(
                 capabilities.of(TaskAction.SCENARIOS).map(TaskCapability::offered).orElse(false))
             .withShellEscape(
-                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false))
-            .withRequireApproval(sources.requireApproval().getAsBoolean()));
+                capabilities.of(TaskAction.RUN).map(TaskCapability::offered).orElse(false)),
+        Facts.Posts.defaults().withDrafted(task.ticket().hasDraft()));
   }
 }

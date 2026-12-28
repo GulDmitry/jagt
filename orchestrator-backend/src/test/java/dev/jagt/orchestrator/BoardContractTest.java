@@ -10,9 +10,13 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.view.Attention;
 import dev.jagt.orchestrator.flow.view.DashboardLine;
 import dev.jagt.orchestrator.flow.view.Owner;
+import dev.jagt.orchestrator.flow.view.PartView;
 import dev.jagt.orchestrator.flow.view.Phase;
+import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -44,7 +48,7 @@ class BoardContractTest {
     TaskView view =
         new TaskView(
             new TaskView.Identity(
-                "t-1", "alias", "demo", "A title", "https://example.test/ABC-42", "high"),
+                "t-1", "alias", "demo", "A title", "https://example.test/ABC-42", "high", 0),
             new TaskView.Standing(
                 TaskStatus.IN_PROGRESS,
                 "agent working",
@@ -67,7 +71,7 @@ class BoardContractTest {
                         "hint",
                         "s",
                         new TaskView.ActionView.Emphasis(true, false, true),
-                        new TaskView.ActionView.Placement("main", true, false))),
+                        new TaskView.ActionView.Placement("main", true, false, false))),
                 Map.of("ship", "Sure?"),
                 "detail",
                 DashboardLine.Kind.NOTE,
@@ -75,9 +79,32 @@ class BoardContractTest {
                 List.of("lint")),
             new TaskView.Request(
                 "https://example.test/pr/1", 4L, true, Pipeline.GREEN, "success", false),
-            new TaskView.Replies(false, 5L, AutoReviewWatch.watching(6L), Map.of("a", "yes")),
+            new TaskView.Replies(
+                false,
+                5L,
+                List.of(new RoundState.DraftedBlock("7", "ana", "fixed")),
+                AutoReviewWatch.watching(6L),
+                Map.of("a", "yes")),
             new TaskView.Delivery(
-                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")), true));
+                List.of(new TaskView.RepoView("demo", "https://example.test/pr/1")),
+                true,
+                true,
+                List.of(new PartView("p1", "demo", PartRun.State.RUNNING)),
+                List.of("deploy")),
+            new TaskView.Rights(List.of("replan"), List.of("plan")),
+            new TaskView.Live(
+                7L,
+                "Reading the spec",
+                true,
+                List.of("3", "5"),
+                "5",
+                List.of(
+                    new TaskView.RoleResult(
+                        "acceptance",
+                        AcceptanceEnding.NOT_MET,
+                        "demo@0123456789abcdef",
+                        "https://dev.example.test",
+                        8L))));
 
     String json = new JsonMapper().writeValueAsString(view);
 

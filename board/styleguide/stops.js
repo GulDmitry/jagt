@@ -1,4 +1,4 @@
-import { card, ordinal, tools, verb } from "./cardKit.js";
+import { MOMENT, card, lift, ordinal, tools, verb } from "./cardKit.js";
 import { when } from "../components/html.js";
 
 const STOPS = [
@@ -45,12 +45,6 @@ const STOPS = [
     "jagt nudged it and handed it to a fresh session; ask it where it stands",
   ],
   [
-    "UNDELIVERED",
-    "BROKEN",
-    "a step never landed",
-    "Check that the session's window is running",
-  ],
-  [
     "UNCHANGED_FAILURE",
     "GUARD",
     "same failure again",
@@ -69,6 +63,12 @@ const STOPS = [
     "Bring up what the session named: its next report clears it",
   ],
   [
+    "NOT_REPRODUCIBLE",
+    "GUARD",
+    "the bug is not reproducible",
+    "Read what the session tried: give it what it lacked, or close the task",
+  ],
+  [
     "ACCEPTANCE_FAILED",
     "GUARD",
     "the acceptance check failed",
@@ -78,7 +78,7 @@ const STOPS = [
     "BASE_RED",
     "GUARD",
     "the base is red",
-    "Wait until the base compiles, then lift: a lift before it fails the same way",
+    "Wait until the base compiles: the next green run of the verify command ends the stop",
   ],
   [
     "ACCEPTANCE_UNREAD",
@@ -92,6 +92,36 @@ const STOPS = [
     "deploy pipeline cannot be read",
     "Check that the code host's CLI can list the deploy commit's pipelines",
   ],
+  [
+    "USAGE_LIMIT",
+    "GUARD",
+    "usage limit reached",
+    "The reset ends the stop; usageLimits.wakeOnReset in jagt.yml wakes the session then",
+  ],
+  [
+    "FRESH_STARTS",
+    "GUARD",
+    "too many fresh sessions",
+    "The task outgrew its sessions: split it, or raise agent.freshStartCap",
+  ],
+  [
+    "PROTECTED_PATH",
+    "GUARD",
+    "a protected path changed",
+    "Read the change to it: accept it, or send the session back to undo it",
+  ],
+  [
+    "BUDGET",
+    "GUARD",
+    "task budget spent",
+    "Raise the limit the evidence names in jagt.yml and restart jagt, or close the task: a lift under the same limit stops it again",
+  ],
+  [
+    "UNOWNED",
+    "GUARD",
+    "no one holds this step",
+    "Make the step yourself, or keep the right the evidence names in roles.master.mine",
+  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 
@@ -100,11 +130,7 @@ const FIRST_ID = 200;
 export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
   const paused = kind === "PAUSE";
   return card(`${trigger} (${kind}): ${reason}`, {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: `p${ordinal(at)}`,
     ask: when(
       paused,
@@ -121,7 +147,7 @@ export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
     owner: "YOU",
     status: "IN_PROGRESS",
     statusLabel: when(paused, "‖ paused", "agent working"),
-    stop: { at: Date.now(), evidence: reason, kind, next, reason },
-    title: `A task stopped: ${reason}`,
+    stop: { at: MOMENT, evidence: reason, kind, next, reason },
+    title: "Export the audit trail as CSV",
   });
 });

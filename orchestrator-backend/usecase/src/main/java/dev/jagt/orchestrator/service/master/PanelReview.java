@@ -1,14 +1,14 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
-import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import java.nio.file.Path;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,16 +40,18 @@ public class PanelReview {
   }
 
   /**
-   * Writes the round's review file; false where the brief could not be read, and nothing was asked.
+   * Writes the round's review file; unwritten where the brief could not be read, and nothing was
+   * asked.
    */
-  public boolean review(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+  public Writing review(String taskId, TaskState task, ArbiterConfig config) {
     Optional<String> masters = briefs.master(taskId, config);
     if (masters.isEmpty()) {
-      return false;
+      return new Writing.Unwritten("the Master brief could not be read");
     }
     String inputs = sources.fingerprints().inputs(taskId, task).orElse("");
-    if (sources.fingerprints().carried(taskId, task, inputs)) {
-      return true;
+    Optional<Writing> carried = sources.fingerprints().carried(taskId, task, inputs);
+    if (carried.isPresent()) {
+      return carried.get();
     }
     Optional<String> diffRead = sources.quotes().ownDiff(task);
     log.atInfo()
@@ -60,7 +62,6 @@ public class PanelReview {
         .addKeyValue("fingerprint", sources.fingerprints().fingerprint(task, inputs))
         .log();
     String brief = masters.get();
-    List<Path> worktrees = RoundSources.worktrees(task);
     List<PanelRole> named = RoleTable.roles(brief, briefs.author());
     Optional<List<String>> changed =
         named.stream().allMatch(role -> role.applies().isEmpty())
@@ -74,46 +75,38 @@ public class PanelReview {
     List<PanelRole> roles = applying.isEmpty() ? named : applying;
     String shared =
         MasterPrompts.shared(
-            brief, briefs.author(), config.may(MasterRight.ANSWER), reviews.loadsMcpServer());
+            brief, briefs.author(), config.may(MasterRight.ANSWER), sources.ticket().now());
+    String scope = sources.scope().of(task);
+    Map<String, String> heads = sources.quotes().heads(task);
     Optional<QuotedRound> read = sources.quotes().round(taskId, task);
     List<Judgement> judgements = new ArrayList<>();
     if (read.isEmpty()) {
       roles.forEach(_ -> judgements.add(Judgement.failed(HUMAN_UNREAD)));
     } else {
-      // Rules and format after the quote was tried 2026-10-18: same verdicts, $2.05 against $2.02
-      // on the master eval.
-      String round = shared + "\n\n" + MasterPrompts.quote(taskId, task, read.get());
       List<RoundReviewer.Round> rounds =
-          roles.stream()
-              .map(role ->
-                  new RoundReviewer.Round(
-                      round,
-                      MasterPrompts.prompt(role),
-                      worktrees,
-                      role.modelOr(config.modelOrInherited()),
-                      RoundReviewer.Round.Reader.DECIDER,
-                      AssistantCallKind.MASTER_REVIEW))
-              .toList();
+          PanelRounds.of(shared, scope, taskId, task, read.get(), roles, config.modelOrInherited());
       try {
         judgements.addAll(RoleReads.ask(reviews, taskId, rounds));
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
-        return false;
+        return new Writing.Unwritten("the read was interrupted");
       }
     }
     List<RoleRead> reads = MasterVerdictFile.reads(roles, judgements);
     boolean allRead = judgements.stream().allMatch(judgement -> judgement.failure().isBlank());
     StoredReview review = StoredReview.of(task, allRead ? diffRead.orElse("") : "", inputs, reads);
-    return stored.write(
-        taskId,
-        task,
-        review,
-        MasterVerdictFile.of(
+    Writing reviewed = allRead ? sources.reviewed().reviewed(task, heads) : new Writing.Written();
+    return reviewed.and(
+        stored.write(
             taskId,
-            reads,
-            named.stream()
-                .filter(role -> !roles.contains(role))
-                .map(role -> skipped(role, yields.yields(role.unless(), task)))
-                .toList()));
+            task,
+            review,
+            MasterVerdictFile.of(
+                taskId,
+                reads,
+                named.stream()
+                    .filter(role -> !roles.contains(role))
+                    .map(role -> skipped(role, yields.yields(role.unless(), task)))
+                    .toList())));
   }
 }

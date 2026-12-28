@@ -2,9 +2,11 @@ package dev.jagt.gradle.testsfor;
 
 import java.util.Arrays;
 import java.util.List;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
@@ -14,6 +16,9 @@ import org.gradle.api.tasks.options.Option;
 
 @UntrackedTask(because = "reads the working tree and prints a selection")
 public abstract class TestsForTask extends DefaultTask {
+
+  @Inject
+  protected abstract ProviderFactory getProviders();
 
   @Internal
   public abstract DirectoryProperty getBackend();
@@ -27,24 +32,21 @@ public abstract class TestsForTask extends DefaultTask {
   @Option(option = "base", description = "The branch the change is measured against.")
   public abstract Property<String> getBase();
 
-  @Input
-  @Option(option = "jobs", description = "Print the CI jobs the change reaches, not the lines.")
-  public abstract Property<Boolean> getJobs();
-
   @TaskAction
   void print() {
-    TestsFor testsFor = TestsFor.in(getBackend().get().getAsFile().toPath());
+    Timeout timeout = Timeout.on(getProviders().environmentVariable("PATH").getOrElse(""));
+    TestsFor testsFor = TestsFor.in(getBackend().get().getAsFile().toPath(), timeout);
+    if (timeout.missing()) {
+      getLogger().error("tests-for: no timeout or gtimeout on PATH; lines print without a limit");
+    }
     List<String> paths =
         getPaths().isPresent()
             ? testsFor.resolve(Arrays.asList(getPaths().get().split(",")), getBase().get())
             : testsFor.changedAgainst(getBase().get());
-    if (getJobs().get()) {
-      getLogger().quiet(String.join(" ", testsFor.ciJobs(paths)));
-      return;
-    }
     TestsFor.Plan plan = testsFor.plan(paths);
-    plan.dropped().forEach(note -> getLogger().error(note));
     plan.lines().forEach(line -> getLogger().quiet(line));
-    plan.reads().forEach(file -> getLogger().quiet("read: " + file));
+    plan.unreached().forEach(path -> getLogger().error("tests-for: no suite reaches " + path));
+    plan.batch().forEach(suite -> getLogger().quiet("batch: " + suite));
+    testsFor.reads(paths).forEach(file -> getLogger().quiet("read: " + file));
   }
 }

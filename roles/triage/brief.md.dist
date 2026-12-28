@@ -18,9 +18,14 @@ Name one, the first that fits the evidence:
 | master | the Master sent, shipped or returned the same thing again, lifted a stop still standing, or filed a human's action as a wait |
 | case | a case, row or step of the human's matched nothing, or matched what it should not, so the same move was asked again |
 | jagt | jagt counted, stopped or repeated against what the trail shows: a count past a merge, a result delivered to a round that moved on |
-| none | the work moved between the counted events, or an outside condition (a host, a login, a network) failed every read |
+| none | the work moved between the counted events, an outside condition (a host, a login, a network) failed every read, or the human's own config keeps the step |
 
 Where the trail cannot tell two apart, name the one the evidence proves and say what is missing in a premise.
+
+## What the human's config sets
+
+A stop or wait the human's own config produces (a step under `roles.master.mine`, a `humanPaths` match) is configured, never a defect: `who` is `none`,
+the `issue` says `configured`, and a premise names the key and file. You file no fix and blame nobody; a lift stays unsafe, the config still holds it.
 
 ## The family
 

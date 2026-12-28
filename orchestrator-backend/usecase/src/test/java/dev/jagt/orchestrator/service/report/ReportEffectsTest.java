@@ -54,7 +54,7 @@ class ReportEffectsTest {
     state = stateService().withRoot(dir).build();
     realStops = taskStops().withRoot(dir).build(state, clock);
     StopDoors real = taskStops().withRoot(dir).doors(state, clock);
-    stopDoors = new StopDoors(stops, real.endings(), real.lifts(), real.rounds());
+    stopDoors = new StopDoors(stops, real.endings(), real.lifts(), real.rounds(), real.owed());
     turns = new TurnDoors(taskTurns().build(state, clock), new TurnMarks(state));
     effects =
         new ReportEffects(
@@ -105,7 +105,7 @@ class ReportEffectsTest {
   }
 
   @Test
-  void stopsTheTaskWithTheSessionsWordsOnceEveryWaitWasSpent() {
+  void owesTheWaitStopWithTheSessionsWordsOnceEveryWaitWasSpent() {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -115,7 +115,10 @@ class ReportEffectsTest {
 
     effects.after(waits, "ABC-42");
 
-    verify(stops).stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");
+    assertThat(state.task("ABC-42").orElseThrow().standing().pendingStop())
+        .extracting(TaskStop::trigger, TaskStop::evidence)
+        .containsExactly(TaskStop.Trigger.WAIT, "db down: ping db.internal");
+    verify(stops, never()).stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");
   }
 
   @Test

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
+import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -19,6 +19,8 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +33,8 @@ class SessionProbePollingTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
   }
 
   @Nested
@@ -39,13 +42,14 @@ class SessionProbePollingTest {
     @Test
     void asksNoPrintWhileTheFreeSignsAreFresh() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString()))
+          .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_900_000L))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
+          sessionProbe().build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class));
 
       SessionSign.Read read = probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -56,7 +60,8 @@ class SessionProbePollingTest {
     @Test
     void asksNoPrintWhileFailureStands() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString()))
+          .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(1_000L))
@@ -66,7 +71,7 @@ class SessionProbePollingTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null))))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
+          sessionProbe().build(mock(ConfigService.class), sessions, mock(DowntimeRecord.class));
 
       probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -82,7 +87,7 @@ class SessionProbePollingTest {
       when(config.load())
           .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
 
-      Duration every = new SessionProbe(config, running, mock(AgentTranscript.class)).every();
+      Duration every = sessionProbe().build(config, running, mock(DowntimeRecord.class)).every();
 
       assertThat(every).isEqualTo(Duration.ofMinutes(10));
     }
@@ -98,7 +103,8 @@ class SessionProbePollingTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, running, mock(AgentTranscript.class))
+          sessionProbe()
+              .build(config, running, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.staleAfter()).isEqualTo(300_000);
@@ -109,15 +115,13 @@ class SessionProbePollingTest {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(sessions.windowState(anyString()))
-          .thenThrow(
-              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build();
-      SessionProbe probe = new SessionProbe(config, sessions, mock(AgentTranscript.class));
+      SessionProbe probe = sessionProbe().build(config, sessions, mock(DowntimeRecord.class));
 
       assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
           .isInstanceOf(WindowsUnreadable.class);

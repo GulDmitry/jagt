@@ -7,17 +7,15 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.RepliesInstruction;
-import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
+import dev.jagt.orchestrator.task.ticket.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -31,8 +29,8 @@ public class ShipService {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final StepRelay relay;
-  private final WorktreeChanges changes;
+  private final StepDoors doors;
+  private final ShipReview review;
   private final RepliesInstruction replyInstruction;
 
   /** One ship at a time per task: two clicks in a row would relay the same instruction twice. */
@@ -53,35 +51,38 @@ public class ShipService {
   private Outcome shipExclusively(String taskId) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     ConfigFile config = configService.load();
-    String title =
-        task.ticket().ticketUrl() == null
-            ? null
-            : ReviewRequestTitle.expand(
-                config.codeReview().mrTitlePatternOrDefault(), taskId, task.ticket().title());
-
-    List<ShipTarget> targets = targets(task, config);
-    List<ShipTarget> carrying = targets.stream().filter(this::carries).toList();
-    if (carrying.isEmpty()) {
-      return Outcome.nothing(
-          "ship " + taskId + ": nothing to ship — no repository of this task holds" + " work");
+    ShipReview.Review found = review.of(taskId, task, config);
+    Outcome refusal = found.refusal();
+    if (refusal != null) {
+      return refusal;
+    }
+    List<ShipTarget> carrying = found.carrying();
+    String title = requestTitle(task, config, taskId);
+    if (!doors
+        .relay()
+        .write(
+            taskId,
+            Step.SHIP,
+            ShipFacts.of(
+                title,
+                taskId,
+                carrying,
+                found.targets().size() > 1,
+                repliesStep(taskId, config),
+                review.description(task, config)),
+            SessionStanding.of(task))) {
+      return notSent(taskId, task);
     }
     List<String> idle =
-        targets.stream()
+        found.targets().stream()
             .filter(target -> !carrying.contains(target))
             .map(ShipTarget::project)
             .toList();
-    if (!relay.write(
-        taskId,
-        Step.SHIP,
-        ShipFacts.of(title, taskId, carrying, targets.size() > 1, repliesStep(taskId, config)),
-        SessionStanding.of(task))) {
-      return Outcome.nothing(
-          "ship "
-              + taskId
-              + ": no case sends ship at "
-              + task.standing().status()
-              + ", so the session was not told; see misses.jsonl");
-    }
+    return relayed(taskId, config, carrying, idle);
+  }
+
+  private static Outcome relayed(
+      String taskId, ConfigFile config, List<ShipTarget> carrying, List<String> idle) {
     boolean requests = carrying.stream().anyMatch(ShipTarget::hosted);
     return Outcome.relayed(
         "ship "
@@ -95,27 +96,31 @@ public class ShipService {
         "shipping");
   }
 
-  /**
-   * One already in review stays in whatever it holds: a later commit and the drafted replies both
-   * go there.
-   */
-  private boolean carries(ShipTarget target) {
-    return target.hasRequest()
-        || changes.holdsWork(target.project(), target.worktreePath(), target.targetBranch());
+  private Outcome notSent(String taskId, TaskState task) {
+    return doors
+        .standing()
+        .waitingOn(taskId, Step.SHIP)
+        .map(reach ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": waits on "
+                    + reach
+                    + "; it runs again once a read through that seam succeeds"))
+        .orElseGet(() ->
+            Outcome.nothing(
+                "ship "
+                    + taskId
+                    + ": no case sends ship at "
+                    + task.standing().status()
+                    + ", so the session was not told; see misses.jsonl"));
   }
 
-  private List<ShipTarget> targets(TaskState task, ConfigFile config) {
-    return task.repos().stream()
-        .map(repo ->
-            new ShipTarget(
-                Objects.requireNonNull(repo.project()),
-                Objects.requireNonNull(repo.worktreePath()),
-                TargetBranch.of(
-                    task, configService.project(Objects.requireNonNull(repo.project()))),
-                repo.hasReviewRequest(),
-                !config.hasNoCodeHost(repo.project()),
-                !configService.project(repo.project()).gitRemote().local()))
-        .toList();
+  private static @Nullable String requestTitle(TaskState task, ConfigFile config, String taskId) {
+    return task.ticket().ticketUrl() == null
+        ? null
+        : ReviewRequestTitle.expand(
+            config.codeReview().mrTitlePatternOrDefault(), taskId, task.ticket().title());
   }
 
   private String repliesStep(String taskId, ConfigFile config) {

@@ -1,10 +1,13 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordedReads;
 import dev.jagt.orchestrator.adapter.replay.Recording;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.nio.file.Files;
@@ -23,9 +26,9 @@ class ReplayCodeHostAssistantTest {
         {"type":"read","kind":"MR_READ","ref":"mr-1","answer":{"exists":true,"sourceBranch":"abc-1","targetBranch":"main","title":"Fix"}}
         """);
     ReplayCodeHostAssistant assistant =
-        new ReplayCodeHostAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<MergeRequestFacts> answer = assistant.readMergeRequest("mr-1");
+    Billed<MergeRequestFacts> answer = assistant.readMergeRequest("mr-1");
 
     assertThat(answer.facts().orElseThrow().sourceBranch()).isEqualTo("abc-1");
   }
@@ -39,9 +42,9 @@ class ReplayCodeHostAssistantTest {
         {"type":"read","kind":"REVIEW_SWEEP","ref":"mr-1","answer":{"exists":true,"approved":true,"pipelineStatus":"success"}}
         """);
     ReplayCodeHostAssistant assistant =
-        new ReplayCodeHostAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
     assertThat(answer.facts().orElseThrow().request().approved()).isTrue();
   }
@@ -50,12 +53,12 @@ class ReplayCodeHostAssistantTest {
   void replayHasNoReviewWhereTheRunNeverSweptAndDiverges(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
     ReplayCodeHostAssistant assistant = new ReplayCodeHostAssistant(new RecordedReads(recording));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(recording.diverged()).isTrue();
   }
 
@@ -69,11 +72,11 @@ class ReplayCodeHostAssistantTest {
         {"type":"read","kind":"REVIEW_SWEEP","ref":"mr-1","answer":{"failure":"host unreachable"}}
         """);
     ReplayCodeHostAssistant assistant =
-        new ReplayCodeHostAssistant(new RecordedReads(new Recording(file.toString())));
+        new ReplayCodeHostAssistant(new RecordedReads(recording().withFile(file).build()));
 
-    Answer<ReviewFacts> answer = assistant.readReview("mr-1");
+    Billed<ReviewFacts> answer = assistant.readReview("mr-1");
 
-    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.reading()).isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
     assertThat(answer.failure()).isEqualTo("host unreachable");
   }
 }

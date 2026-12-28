@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.stand;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import tools.jackson.databind.JsonNode;
 
 public final class HumanStub {
@@ -16,9 +17,9 @@ public final class HumanStub {
     this.mode = mode;
   }
 
-  public void take(JsonNode board, StandBoard verbs, Timeline timeline) {
+  public void take(JsonNode board, StandBoard verbs, Consumer<String> note) {
     for (JsonNode task : board.path("tasks")) {
-      press(task, verbs, timeline);
+      press(task, verbs, note);
     }
   }
 
@@ -46,12 +47,12 @@ public final class HumanStub {
         + action.path("id").asString();
   }
 
-  private void press(JsonNode task, StandBoard verbs, Timeline timeline) {
+  private void press(JsonNode task, StandBoard verbs, Consumer<String> note) {
     String id = task.path("id").asString();
     for (JsonNode action : task.path("actions")) {
       String verb = action.path("id").asString();
       if (wouldPress(task, action) && pressed.add(turn(task, action))) {
-        timeline.note(
+        note.accept(
             "human pressed "
                 + verb
                 + " on "

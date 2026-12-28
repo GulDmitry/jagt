@@ -5,7 +5,7 @@ on [0162](0162-a-check-holds-for-all-code.md), [0180](0180-each-spheres-industry
 
 ## Status
 
-Accepted 2026-11-22.
+Superseded by [0387](0387-checkstyle-filelength-gates-every-file-at-800-lines.md); accepted 2026-11-22.
 
 ## Context
 

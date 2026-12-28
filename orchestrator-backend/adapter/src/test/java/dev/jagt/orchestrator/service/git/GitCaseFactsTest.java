@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.capability.deploy.GitCaseFacts;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +16,7 @@ class GitCaseFactsTest {
 
   @Test
   void listsOnlyTheMergesNamingTheTaskNewestFirst(@TempDir Path dir) throws Exception {
-    try (var runner = new ProcessRunner()) {
+    try (var runner = new ProcessRunner(new ChildProcesses())) {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "dev");
       for (String merged : List.of("ABC-1 first", "ABC-2 other", "ABC-1 second")) {

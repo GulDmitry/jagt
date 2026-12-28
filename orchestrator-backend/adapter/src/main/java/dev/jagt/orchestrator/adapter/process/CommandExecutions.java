@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.process;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import java.io.IOException;
@@ -21,25 +22,21 @@ public final class CommandExecutions {
   private final ChildProcesses children;
   private final AtomicBoolean closing;
 
-  public static void inDirectory(ProcessBuilder builder, @Nullable Path workingDir) {
-    if (workingDir != null) {
-      builder.directory(workingDir.toFile());
-      builder.environment().put("PWD", workingDir.toAbsolutePath().toString());
-    }
-  }
-
   public Processes.Result execute(
       @Nullable Path workingDir,
       Duration timeout,
       Map<String, String> env,
       @Nullable String stdin,
+      int maxStdoutChars,
       List<String> command) {
     Process process = null;
     try {
-      ProcessBuilder builder = new ProcessBuilder(command);
-      inDirectory(builder, workingDir);
-      builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
-      builder.environment().putAll(env);
+      ProcessBuilder builder =
+          StartEnvironment.defaults()
+              .withWorkingDir(workingDir)
+              .with("GIT_OPTIONAL_LOCKS", "0")
+              .with(env)
+              .builder(command);
       // /dev/null so no subprocess steals the console's stdin, and a CLI waiting on it gets instant
       // EOF.
       if (stdin == null) {
@@ -50,7 +47,7 @@ public final class CommandExecutions {
         feed(process, stdin);
       }
       // Drain both streams before waitFor to avoid pipe-buffer deadlock on chatty commands.
-      StringBuilder stdout = new StringBuilder();
+      BoundedText stdout = new BoundedText(maxStdoutChars);
       StringBuilder stderr = new StringBuilder();
       Thread outThread = Thread.startVirtualThread(new OutputDrain(process.inputReader(), stdout));
       Thread errThread = Thread.startVirtualThread(new OutputDrain(process.errorReader(), stderr));
@@ -59,7 +56,9 @@ public final class CommandExecutions {
       errThread.join(2_000);
       requireNotStopped(process, command);
       return new Processes.Result(
-          process.exitValue(), stdout.toString().trim(), stderr.toString().trim());
+          stdout.cut() ? 0 : process.exitValue(),
+          stdout.toString().trim(),
+          stderr.toString().trim());
     } catch (IOException e) {
       throw new Processes.CommandFailed("Failed to start command: " + String.join(" ", command), e);
     } catch (InterruptedException e) {

@@ -15,7 +15,7 @@ Work in a full jagt checkout: the image builds from it with Gradle, a download o
    `htpasswd -nBC 10 "" | cut -d: -f2` prints the bcrypt hash (`htpasswd` is on macOS already; Debian and Ubuntu: `apt install apache2-utils`).
 2. **Fill `.env`.** `cp examples/server.env .env`, then put the hash in single quotes after `JAGT_PASSWORD_HASH=` (compose reads a bare `$`).
    `JAGT_PUBLIC_URL` stays `http://localhost:8290`; for another host port set `JAGT_PORT=9000` and the URL to
-   `http://localhost:9000`, or the board answers 403.
+   `http://localhost:9000`, or the board answers 403. An empty value replaces a placeholder's default: empty `JAGT_AUTH_MODE` refuses the start.
 3. **Name your project in `jagt.server.yml.dist`** before the first build: the image bakes it as `/data/jagt.yml`'s seed; a `jagt.yml` is not read.
    Replace the placeholder `url: https://example.com/team/repo.git`, which cannot clone, with a repository the bot can read, and its `baseBranch`.
    A server project has a `url` and no `path`: jagt clones it to `/data/projects/<name>`.
@@ -24,7 +24,7 @@ Work in a full jagt checkout: the image builds from it with Gradle, a download o
    A failed clone does not hold readiness (step 5): the board's head names the cause; jagt retries every minute.
    Later starts ignore the `.dist`: edit `/data/jagt.yml` instead (`docker compose cp jagt:/data/jagt.yml .`, edit, copy back, restart).
 4. **Give the image an agent.** The compose image holds no agent CLI, so a task cannot start on it.
-   Uncomment the Node block and your agent CLI's block in `examples/agent-image.Dockerfile`, then build `jagt-base` first and layer it:
+   Uncomment the Node, agent CLI and OpenSpec blocks in `examples/agent-image.Dockerfile`, then build `jagt-base` first and layer it:
    ```sh
    docker build -t jagt-base .
    echo 'services: {jagt: {build: {context: ., dockerfile: examples/agent-image.Dockerfile, args: {BASE: jagt-base}}}}' > docker-compose.override.yml
@@ -55,7 +55,7 @@ The image keeps `jagt.yml` at `/data/jagt.yml` on the volume, so a board edit su
 else `jagt.server.yml.dist`, there. `JAGT_CONFIG_FROM_IMAGE=true` copies the image's file over it each start: new keys apply, board edits are lost.
 
 - `jagt.server.yml.dist` opens no terminal window, needs no kitty, notifier, editor or keep-awake, and logs to the console.
-  Each key is described in `jagt.desktop.yml.dist` under the same name, and nowhere else.
+  Each key is described in [`docs/configuration.md`](configuration.md) under the same name, and nowhere else.
 - One file per environment: keep `jagt.stage.yml` and `jagt.prod.yml` and set `ORCHESTRATOR_CONFIG_FILE=/etc/jagt/jagt.prod.yml`;
   jagt reads that file alone, no profile or overlay involved.
 - `agent.sandbox.enabled` stays `false` in a pod: the container is the fence. A session still reaches the Master token
@@ -153,8 +153,8 @@ a service account without a token, one optional PVC, Secrets
 
 | knob | where | default |
 |------|-------|---------|
-| JVM options | `JAGT_JAVA_OPTIONS`, jagt's JVM alone | heap `-Xmx512m`, serial GC, exit on out-of-memory, dump to `/data/dumps` |
-| memory, CPU | `resources` | 2Gi requested, 4Gi limit, 1 CPU requested, 4 limited, small ephemeral storage (estimates) |
+| JVM options | `JAGT_JAVA_OPTIONS`, jagt's JVM alone | heap `-Xmx512m`, serial GC, exit on out-of-memory, dump to `/data/dumps`, `--sun-misc-unsafe-memory-access=allow` (GraalJS's `truffle-api` warns without it) |
+| memory, CPU | `resources`, `sessionMemoryMegabytes` | 2Gi requested, 4Gi limit, 1 CPU requested, 4 limited, small ephemeral storage (estimates); a session is 2500 MB, an estimate (a CLI 250 MB, a language server up to 2.7 GB): it starts only while the limit less its use fits it, else its card names the wait; an idle session ends at its turn's end |
 | temporary files, caches | `TMPDIR`, `XDG_CACHE_HOME` | unset; with a tight ephemeral-storage quota set them under `/data`, and each start creates them |
 | shutdown | `terminationGracePeriodSeconds` | 60: preStop 5 s, `spring.lifecycle.timeout-per-shutdown-phase` 20 s twice |
 | probes | `/actuator/health/liveness`, `/actuator/health/readiness` | startup 5 min; liveness is the application's own state alone, 6 misses of 10 s, as a restart ends every session and only a hung JVM warrants one; readiness holds only while a clone runs (see step 5 above) |
@@ -185,7 +185,7 @@ The board is the person's view and needs a browser login: it has no view of the 
 
 | question | command |
 |----------|---------|
-| what is stuck, what is every task doing | `list_tasks`; with a login, `GET /state` |
+| what is stuck, what is every task doing, which seam is lost | `list_tasks`, ending with each lost reach and the tasks it holds; with a login, `GET /state` |
 | why a task stopped | `read_record` `stops`, then `stops-reviewed`; the cause of a failure is in `backend-log` |
 | what jagt itself did or failed at | `read_record` `backend-log`, `master-log` (under `logging: console` the two are what stdout carried) |
 | what a session said and did | `read_transcript` with the task id |

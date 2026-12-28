@@ -5,7 +5,6 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.master.TestMasterReviewBuilder.masterReview;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -60,13 +60,13 @@ class RoundFingerprintsTest {
     @CsvSource(
         delimiter = ';',
         value = {
-          "git config changed;git config changed;keep v2;true",
-          "git config changed;;keep v2;false",
-          "git config changed;git config changed;use v3;false",
-          "'';git config changed;keep v2;false"
+          "QUESTION;git config changed;keep v2;true",
+          "QUESTION;;keep v2;false",
+          "QUESTION;git config changed;use v3;false",
+          "READY;git config changed;keep v2;false"
         })
     void asksThePlanAgainOnlyWhereTheGitDistrustOrWhatTheHumanSaidMovedSinceTheQuestion(
-        String failed, String parkedNow, String saidNow, boolean asked) {
+        Verdict verdict, String parkedNow, String saidNow, boolean asked) {
       TaskState planned =
           TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
               .ticket(tb -> tb.alias("a1"))
@@ -88,7 +88,7 @@ class RoundFingerprintsTest {
                   new RoleRead(
                       "planner",
                       new Judgement(
-                          failed, Verdict.READY, List.of(), "", List.of(), "", Press.NONE)))),
+                          "", verdict, List.of(), "which route", List.of(), "", Press.NONE)))),
           "");
       TaskState now =
           state
@@ -170,9 +170,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isTrue();
+      assertThat(carried).isPresent();
       task = state.task("a1").orElseThrow();
       assertThat(MasterPhase.of(task)).isEqualTo(MasterPhase.READ);
     }
@@ -184,9 +184,9 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("def456"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
       assertThat(MasterPhase.of(task)).isEqualTo(MasterPhase.STANDS_IN);
     }
 
@@ -197,14 +197,14 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @Test
     void readsTheRoundAnewWhenTheHumanSaidSomethingNewOverTheSameDiffAndKind() {
-      when(facts.ask(eq("ABC-1"), any())).thenReturn("Summary");
+      when(facts.request(any())).thenReturn("Brief");
       when(facts.notes(any())).thenReturn("");
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2")));
@@ -214,15 +214,15 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2", "drop v1")));
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @Test
     void readsTheRoundAnewWhenTheSessionsNotesChangedOverTheSameDiffAndKind() {
-      when(facts.ask(eq("ABC-1"), any())).thenReturn("Summary");
+      when(facts.request(any())).thenReturn("Summary");
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of()));
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
       when(facts.notes(any())).thenReturn("");
@@ -232,10 +232,10 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.notes(any())).thenReturn("disputed: the guard is right");
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
 
     @ParameterizedTest
@@ -262,68 +262,78 @@ class RoundFingerprintsTest {
       TaskState task = state.task("a1").orElseThrow();
       when(facts.ticket("ABC-1")).thenReturn(Optional.ofNullable(ticketNow));
 
-      boolean carried =
+      Optional<Writing> carried =
           fingerprints.carried("a1", task, fingerprints.inputs("ABC-1", task).orElseThrow());
 
-      assertThat(carried).isEqualTo(expected);
+      assertThat(carried.isPresent()).isEqualTo(expected);
     }
   }
 
   @Nested
   class HandBackKind {
-    @Test
-    void keepsNotReadyVerdictWhenTheSessionHandedBackTheSameOwnDiffAndKind() {
-      TaskState handedBack =
+    private TaskState handedBack;
+
+    @BeforeEach
+    void handBack() {
+      handedBack =
           TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .standing(sb -> sb.report(AgentReport.NO_CHANGES).lastActiveAt(5_000))
               .ticket(tb -> tb.alias("a1"))
               .build();
       state.putTask("a1", handedBack);
+      when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
+    }
+
+    @Test
+    void keepsNotReadyVerdictWhenTheSessionHandedBackTheSameOwnDiffAndKind() {
+      var notReady =
+          new Judgement(
+              "",
+              Verdict.NOT_READY,
+              List.of(new Finding("Foo.java", "drops v2", "", "wrong", "", "missing")),
+              "",
+              List.of(),
+              "",
+              Press.NONE);
       reviews.write(
           "a1",
           handedBack,
-          new StoredReview(
-              1_000,
-              "abc123",
-              "NO_CHANGES",
-              "in1",
-              List.of(
-                  new RoleRead(
-                      "acceptance",
-                      new Judgement(
-                          "",
-                          Verdict.NOT_READY,
-                          List.of(new Finding("Foo.java", "drops v2", "", "wrong", "", "missing")),
-                          "",
-                          List.of(),
-                          "",
-                          Press.NONE)))),
+          masterReview().withKind("NO_CHANGES").withJudgement(notReady).build(),
           "");
       TaskState task = state.task("a1").orElseThrow();
-      when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isTrue();
+      assertThat(carried).isPresent();
       task = state.task("a1").orElseThrow();
       assertThat(reviews.of(task).orElseThrow().kind()).isEqualTo(ReviewKind.NOT_READY);
     }
 
     @Test
+    void readsTheRoundAnewWhereTheStoredVerdictWasQuestion() {
+      var question =
+          new Judgement(
+              "", Verdict.QUESTION, List.of(), "which branch?", List.of(), "", Press.NONE);
+      reviews.write(
+          "a1",
+          handedBack,
+          masterReview().withKind("NO_CHANGES").withJudgement(question).build(),
+          "");
+      TaskState task = state.task("a1").orElseThrow();
+
+      var carried = fingerprints.carried("a1", task, "in1");
+
+      assertThat(carried).isEmpty();
+    }
+
+    @Test
     void readsTheRoundAnewWhenTheHandBackIsOfAnotherKind() {
-      TaskState handedBack =
-          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .standing(sb -> sb.report(AgentReport.NO_CHANGES).lastActiveAt(5_000))
-              .ticket(tb -> tb.alias("a1"))
-              .build();
-      state.putTask("a1", handedBack);
       reviews.write("a1", handedBack, masterReview().build(), "");
       TaskState task = state.task("a1").orElseThrow();
-      when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
-      boolean carried = fingerprints.carried("a1", task, "in1");
+      var carried = fingerprints.carried("a1", task, "in1");
 
-      assertThat(carried).isFalse();
+      assertThat(carried).isEmpty();
     }
   }
 }

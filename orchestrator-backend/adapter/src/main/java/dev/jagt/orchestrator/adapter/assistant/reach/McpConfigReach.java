@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.nio.file.Files;
@@ -40,12 +41,13 @@ public class McpConfigReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     read("claude.mcpConfig", claude.mcpConfig());
     read("assistant.mcpConfig", assistant.mcpConfig());
     assistant
         .mcpConfigByKind()
         .forEach((kind, file) -> read("assistant.mcpConfigByKind." + kind, file));
+    return JobOutcome.ran();
   }
 
   private void read(String key, String value) {

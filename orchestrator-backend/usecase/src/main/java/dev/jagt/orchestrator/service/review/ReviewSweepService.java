@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.service.RoundOutcome;
-import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.round.RoundOutcome;
+import dev.jagt.orchestrator.service.round.RoundReading;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
@@ -41,14 +41,7 @@ public class ReviewSweepService {
           switch (reading.read(taskId)) {
             case null -> throw new IllegalArgumentException("reading.read");
             case RoundReading.Refused refused -> refused.result();
-            case RoundReading.Round round ->
-                outcome.settle(
-                    taskId,
-                    round.project(),
-                    round.mrUrl(),
-                    round.facts(),
-                    round.tip(),
-                    round.readAt());
+            case RoundReading.Round round -> outcome.settle(round);
           };
       String alias =
           stateService.task(taskId).map(taskState -> taskState.ticket().alias()).orElse(null);

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
+import static dev.jagt.orchestrator.config.path.TestInstancePropertiesBuilder.instanceProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -31,7 +33,9 @@ import tools.jackson.databind.json.JsonMapper;
 class DataFolderStartTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
+
+  private static final LaunchProperties UNSET = new LaunchProperties(null, null, null, null);
 
   private final Processes processes = mock(Processes.class);
 
@@ -46,7 +50,7 @@ class DataFolderStartTest {
               .withRoot(root.toString())
               .withData(root.resolve("vault").toString());
 
-      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, "")
+      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, UNSET)
           .prepare();
 
       assertThat(root.resolve("vault/jagt")).isDirectory();
@@ -83,7 +87,7 @@ class DataFolderStartTest {
                   .withData(root.resolve("vault").toString()),
               FakeHost.machine());
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       StateService resumed = new StateService(new JsonMapper(), paths.layout(), REDUCER, _ -> {});
       assertThat(resumed.task("ABC-1"))
@@ -113,7 +117,9 @@ class DataFolderStartTest {
                   .withData(root.resolve("data").toString()),
               FakeHost.machine());
 
-      new DataFolderStart(paths, processes, previous.toString()).prepare();
+      new DataFolderStart(
+              paths, processes, new LaunchProperties(null, null, null, previous.toString()))
+          .prepare();
 
       assertThat(root.resolve("data/jagt/state.json")).hasContent("tasks");
       assertThat(root.resolve("data/records/finished.jsonl")).hasContent("f");
@@ -122,6 +128,29 @@ class DataFolderStartTest {
       assertThat(previous.resolve("state.json")).doesNotExist();
       assertThat(previous.resolve("worktrees/api/ABC-1")).isDirectory();
       assertThat(previous.resolve("scratch/ABC-2")).isDirectory();
+    }
+
+    @Test
+    void leavesOlderStateInThePreviousDefaultDataFolderWhereItIsWhenTheInstanceIsCopy()
+        throws Exception {
+      Path previous = Files.createDirectories(root.resolve("home/.jagt"));
+      Files.writeString(previous.resolve("state.json"), "tasks");
+      OrchestratorPaths paths =
+          new OrchestratorPaths(
+              instanceProperties()
+                  .withRoot(root.toString())
+                  .withInstance("t1")
+                  .withData(root.resolve("data").toString())
+                  .build(),
+              FakeHost.machine());
+
+      new DataFolderStart(
+              paths, processes, new LaunchProperties(null, null, null, previous.toString()))
+          .prepare();
+
+      assertThat(previous.resolve("state.json")).hasContent("tasks");
+      assertThat(root.resolve("data/jagt/state.json")).doesNotExist();
+      assertThat(root.resolve("data/tasks")).isDirectory();
     }
 
     @Test
@@ -134,7 +163,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()).withData(data.toString()),
               FakeHost.machine());
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       assertThat(data.resolve("jagt/state.json")).hasContent("tasks");
       assertThat(data.resolve("records/stops.jsonl")).hasContent("s");
@@ -154,7 +183,7 @@ class DataFolderStartTest {
       OlderPlacement placement =
           new OlderPlacement("plugin-folder", paths.markerPaths().beside("plugin-folder"));
 
-      new DataFolderStart(paths, processes, "", placement).prepare();
+      new DataFolderStart(paths, processes, UNSET, placement).prepare();
 
       assertThat(data.resolve("jagt/plugin-folder/index.js")).hasContent("old");
       assertThat(data.resolve("plugin-folder")).doesNotExist();
@@ -177,7 +206,7 @@ class DataFolderStartTest {
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       assertThat(root.resolve("data/records/finished.jsonl")).hasContent("f");
       assertThat(root.resolve("data/records/stops.jsonl.1")).hasContent("s");
@@ -202,7 +231,7 @@ class DataFolderStartTest {
               .withRoot(root.toString())
               .withData(root.resolve("vault").toString());
 
-      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, "")
+      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, UNSET)
           .prepare();
 
       assertThat(root.resolve("vault/jagt/state.json")).hasContent("current");
@@ -218,7 +247,7 @@ class DataFolderStartTest {
               .withData(root.resolve("vault").toString())
               .withStateFile(root.resolve("state.json").toString());
 
-      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, "")
+      new DataFolderStart(new OrchestratorPaths(properties, FakeHost.machine()), processes, UNSET)
           .prepare();
 
       assertThat(root.resolve("state.json")).hasContent("old");
@@ -231,7 +260,7 @@ class DataFolderStartTest {
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       assertThat(root.resolve("finished.jsonl")).hasContent("f");
       assertThat(root.resolve("data/records/finished.jsonl")).doesNotExist();
@@ -247,7 +276,9 @@ class DataFolderStartTest {
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
-      new DataFolderStart(paths, processes, previous.toString()).prepare();
+      new DataFolderStart(
+              paths, processes, new LaunchProperties(null, null, null, previous.toString()))
+          .prepare();
 
       assertThat(root.resolve("data/records/misses.jsonl")).hasContent("root");
       assertThat(previous.resolve("finished.jsonl")).hasContent("previous");
@@ -265,7 +296,7 @@ class DataFolderStartTest {
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       assertThat(root.resolve("data/records/misses.jsonl")).hasContent("current");
       assertThat(root.resolve("misses.jsonl")).hasContent("old");
@@ -279,10 +310,10 @@ class DataFolderStartTest {
       OrchestratorPaths paths =
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
       Files.writeString(root.resolve("misses.jsonl"), "new at the root");
 
-      new DataFolderStart(paths, processes, "").prepare();
+      new DataFolderStart(paths, processes, UNSET).prepare();
 
       assertThat(root.resolve("data/records/misses.jsonl")).hasContent("m");
       assertThat(root.resolve("misses.jsonl")).hasContent("new at the root");
@@ -300,7 +331,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events())
             .extracting(ILoggingEvent::getMessage)
@@ -321,7 +352,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events())
             .filteredOn(event -> event.getLevel() == Level.WARN)
@@ -348,7 +379,7 @@ class DataFolderStartTest {
               FakeHost.machine().withHome(home));
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events())
             .filteredOn(event -> event.getLevel() == Level.WARN)
@@ -375,7 +406,7 @@ class DataFolderStartTest {
               FakeHost.machine().withHome(home));
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events()).filteredOn(event -> event.getLevel() == Level.WARN).isEmpty();
       }
@@ -411,7 +442,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events()).extracting(ILoggingEvent::getLevel).doesNotContain(Level.WARN);
       }
@@ -439,7 +470,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
       try (FakeLogCapture log = new FakeLogCapture(DataFolderStart.class)) {
-        new DataFolderStart(paths, processes, "").prepare();
+        new DataFolderStart(paths, processes, UNSET).prepare();
 
         assertThat(log.events())
             .extracting(ILoggingEvent::getMessage)

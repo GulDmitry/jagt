@@ -9,10 +9,7 @@ import java.util.HexFormat;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * The marks a turn carries on its task: the Master's, the ship's tree and the refused reply's
- * close.
- */
+/** The marks a turn carries on its task: the Master's and the ship's tree. */
 @Component
 @RequiredArgsConstructor
 public class TurnMarks {
@@ -21,14 +18,6 @@ public class TurnMarks {
   public static final String PRESSED_SHIP = "press:ship";
 
   private final StateService stateService;
-
-  /**
-   * A reply refused stops its task first, and a stopped task's turn is the human's whatever the
-   * Master's profile.
-   */
-  public void refused(String taskId) {
-    stateService.reduce(stateService.canonicalTaskId(taskId), TaskTurns::closed);
-  }
 
   public void left(String taskId, String step) {
     stateService.reduce(
@@ -55,16 +44,17 @@ public class TurnMarks {
   }
 
   public void mark(String taskId, String step, String value) {
-    stateService.updateTask(
-        stateService.canonicalTaskId(taskId), task -> task.withWork(w -> w.withMark(step, value)));
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.books().marked(task, step, value));
   }
 
   /** The tree a ship was pressed on, kept on the ship's own step as a digest. */
   public void shippedOn(String taskId, String tree) {
     String digest = HexFormat.of().formatHex(sha256(tree));
-    stateService.updateTask(
+    stateService.reduce(
         stateService.canonicalTaskId(taskId),
-        task -> task.withStanding(s -> s.withLastShipTree(digest)));
+        (reducer, task) -> reducer.books().shipTreeKept(task, digest));
   }
 
   private static byte[] sha256(String text) {
@@ -76,8 +66,9 @@ public class TurnMarks {
   }
 
   public void unmark(String taskId, String step) {
-    stateService.updateTask(
-        stateService.canonicalTaskId(taskId), task -> task.withWork(w -> w.withoutMark(step)));
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.books().unmarked(task, step));
   }
 
   /** The question standing on the task, as the Master's {@code unanswered} mark records it. */

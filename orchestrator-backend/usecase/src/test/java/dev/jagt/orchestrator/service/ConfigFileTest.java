@@ -5,13 +5,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.LoopBreakerConfig;
+import dev.jagt.orchestrator.config.declared.SandboxConfig;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.AutoReviewConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.SessionsConfig;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -36,7 +45,7 @@ class ConfigFileTest {
           """
           {
             "viewer": { "session": "alt", "viewMode": "tab-per-task", "keepViewer": false },
-            "agent": { "model": "acme-model" }
+            "agent": { "tiers": [ { "cli": "claude", "model": "sonnet", "effort": "medium" } ] }
           }
           """;
 
@@ -45,7 +54,8 @@ class ConfigFileTest {
       assertThat(config.viewer().session()).isEqualTo("alt");
       assertThat(config.viewer().sharedView()).isFalse();
       assertThat(config.viewer().keepViewerOrDefault()).isFalse();
-      assertThat(config.agent().modelOrInherited()).isEqualTo("acme-model");
+      assertThat(config.agent().selection().tiers())
+          .containsExactly(new Rung("claude", "sonnet", "medium"));
     }
 
     @Test
@@ -59,29 +69,25 @@ class ConfigFileTest {
     @Test
     void keepsTheMrTitlePatternTheHumanWroteAndFallsBackWhereItIsBlank() {
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
+              CodeReviewConfig.defaults()
                   .withMrTitlePattern("[{ticket}] {title}")
                   .mrTitlePatternOrDefault())
           .isEqualTo("[{ticket}] {title}");
-      assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withMrTitlePattern(" ")
-                  .mrTitlePatternOrDefault())
+      assertThat(CodeReviewConfig.defaults().withMrTitlePattern(" ").mrTitlePatternOrDefault())
           .isEqualTo("{ticket} {title}");
     }
 
     @Test
     void keepsTheAutoplanAndSandboxSectionsTheHumanWroteAndDefaultsTheOthers() {
       AutoplanConfig autoplan = new AutoplanConfig(null, 12);
-      ConfigFile.SandboxConfig sandbox = ConfigFile.SandboxConfig.defaults().withEnabled(false);
+      SandboxConfig sandbox = SandboxConfig.defaults().withEnabled(false);
 
       AgentConfig agent = AgentConfig.defaults().withAutoplan(autoplan).withSandbox(sandbox);
 
       assertThat(agent.autoplanOrDefault()).isEqualTo(autoplan);
       assertThat(agent.sandboxOrDefault()).isEqualTo(sandbox);
       assertThat(AgentConfig.defaults().autoplanOrDefault()).isEqualTo(AutoplanConfig.defaults());
-      assertThat(AgentConfig.defaults().sandboxOrDefault())
-          .isEqualTo(ConfigFile.SandboxConfig.defaults());
+      assertThat(AgentConfig.defaults().sandboxOrDefault()).isEqualTo(SandboxConfig.defaults());
     }
 
     @Test
@@ -99,32 +105,54 @@ class ConfigFileTest {
   @Nested
   class TierAndModelChoice {
     @Test
-    void takesTheTiersTheAgentOffersWhenNoneAreWritten() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
-      when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+    void startsTypeOnItsRoutedRungEvenWhenItIsTheLast() {
+      AgentConfig written =
+          AgentConfig.defaults()
+              .withSelection(new AgentConfig.Models(null, null, java.util.Map.of("chore", 2)));
 
-      assertThat(AgentConfig.defaults().tiersFor(runtime)).containsExactly("sonnet", "opus");
+      assertThat(written.startRungFor("chore", 2)).isEqualTo(1);
     }
 
     @Test
-    void keepsWrittenTiersTheAgentAcceptsAndDropsTheRest() {
+    void takesTheTiersTheAgentOffersWhenNoneAreWritten() {
       AgentRuntime runtime = mock(AgentRuntime.class);
       when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
+
+      assertThat(AgentConfig.defaults().tiersFor(runtime))
+          .containsExactly(new Rung("claude", "sonnet", "medium"));
+    }
+
+    @Test
+    void takesTheWrittenTiersInPlaceOfTheAgentsOwn() {
+      AgentRuntime runtime = mock(AgentRuntime.class);
+      when(runtime.models()).thenReturn(List.of("opus", "sonnet"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
       AgentConfig written =
           AgentConfig.defaults()
-              .withSelection(new AgentConfig.Models(null, null, List.of("opus", "ghost")));
+              .withSelection(
+                  new AgentConfig.Models(null, List.of(new Rung("claude", "opus", "high")), null));
 
-      assertThat(written.tiersFor(runtime)).containsExactly("opus");
+      assertThat(written.tiersFor(runtime)).containsExactly(new Rung("claude", "opus", "high"));
     }
 
     @Test
     void offersNoTierWhenTheAgentCannotBeToldModel() {
       AgentRuntime runtime = mock(AgentRuntime.class);
-      when(runtime.tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(runtime.tiers()).thenReturn(List.of(new Rung("claude", "sonnet", "medium")));
 
       assertThat(AgentConfig.defaults().tiersFor(runtime)).isEmpty();
+    }
+
+    @Test
+    void keepsTheWrittenLadderWhenTheRunningCliListsNoModels() {
+      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentConfig written =
+          AgentConfig.defaults()
+              .withSelection(
+                  new AgentConfig.Models(null, List.of(new Rung("codex", "gpt", "")), null));
+
+      assertThat(written.tiersFor(runtime)).containsExactly(new Rung("codex", "gpt", ""));
     }
 
     @Test
@@ -154,9 +182,8 @@ class ConfigFileTest {
     }
 
     @Test
-    void keepsBothPlansAndTheDeployTheHumansWhenNoStepIsNamedAsTheirs() {
-      assertThat(ArbiterConfig.defaults().mineOrDefault())
-          .containsExactly("plan", "replan", "deploy", "revert");
+    void keepsEveryStepTheHumansWhenMineIsUnset() {
+      assertThat(ArbiterConfig.defaults().withMode("act").may(MasterRight.SHIP)).isFalse();
     }
   }
 
@@ -167,10 +194,7 @@ class ConfigFileTest {
         value = {"null,24", "1,1", "48,48"},
         nullValues = "null")
     void resolvesHowManyHoursAnAutoReviewWindowStaysOpen(Integer configured, int expected) {
-      assertThat(
-              ConfigFile.AutoReviewConfig.defaults()
-                  .withWindowHours(configured)
-                  .windowHoursOrDefault())
+      assertThat(AutoReviewConfig.defaults().withWindowHours(configured).windowHoursOrDefault())
           .isEqualTo(expected);
     }
 
@@ -180,9 +204,7 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheShortestWaitBetweenTwoAutoReviewPolls(Integer configured, int expected) {
       assertThat(
-              ConfigFile.AutoReviewConfig.defaults()
-                  .withMinMinutes(configured)
-                  .minIntervalMinutesOrDefault())
+              AutoReviewConfig.defaults().withMinMinutes(configured).minIntervalMinutesOrDefault())
           .isEqualTo(expected);
     }
 
@@ -192,8 +214,8 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheLongestWaitOnRequestOnlyReviewerMovesNeverBelowTheLongestPoll(
         Integer max, Integer waiting, int expected) {
-      ConfigFile.AutoReviewConfig review =
-          ConfigFile.AutoReviewConfig.defaults().withMaxMinutes(max).withWaitMaxMinutes(waiting);
+      AutoReviewConfig review =
+          AutoReviewConfig.defaults().withMaxMinutes(max).withWaitMaxMinutes(waiting);
 
       assertThat(review.waitingMaxIntervalMinutesOrDefault()).isEqualTo(expected);
     }
@@ -204,39 +226,9 @@ class ConfigFileTest {
         nullValues = "null")
     void resolvesTheLongestWaitBetweenTwoAutoReviewPollsNeverBelowTheShortest(
         Integer min, Integer max, int expected) {
-      ConfigFile.AutoReviewConfig review =
-          ConfigFile.AutoReviewConfig.defaults().withMinMinutes(min).withMaxMinutes(max);
+      AutoReviewConfig review = AutoReviewConfig.defaults().withMinMinutes(min).withMaxMinutes(max);
 
       assertThat(review.maxIntervalMinutesOrDefault()).isEqualTo(expected);
-    }
-  }
-
-  @Nested
-  class TrackerPolling {
-    @ParameterizedTest
-    @CsvSource(
-        value = {"null,10", "1,1", "5,5"},
-        nullValues = "null")
-    void resolvesHowOftenTheTrackerIsPolled(Integer configured, int expected) {
-      assertThat(
-              ConfigFile.TrackerConfig.defaults()
-                  .withEveryMinutes(configured)
-                  .everyMinutesOrDefault())
-          .isEqualTo(expected);
-    }
-
-    @Test
-    void takesWorkFromEveryTrackerProjectWhereNoneIsNamed() {
-      assertThat(ConfigFile.TrackerConfig.defaults().projectsOrAll()).isEmpty();
-    }
-
-    @Test
-    void takesWorkOnlyFromTheTrackerProjectsNamedLeavingOutBlankOnes() {
-      ConfigFile.TrackerConfig tracker =
-          ConfigFile.TrackerConfig.defaults()
-              .withProjects(java.util.Arrays.asList("ABC", " ", null, " XYZ "));
-
-      assertThat(tracker.projectsOrAll()).containsExactly("ABC", "XYZ");
     }
   }
 
@@ -255,7 +247,7 @@ class ConfigFileTest {
         value = {"null,20", "1,1", "7,7"},
         nullValues = "null")
     void resolvesHowManyUnattendedMovesTaskMayMakeAnHour(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withPerHour(configured).perHourOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withPerHour(configured).perHourOrDefault())
           .isEqualTo(expected);
     }
 
@@ -264,7 +256,7 @@ class ConfigFileTest {
         value = {"null,20971520", "1,1048576", "5,5242880"},
         nullValues = "null")
     void resolvesHowManyBytesTheArchiveMayHold(Integer configured, long expected) {
-      assertThat(new ArchiveConfig(configured).maxBytesOrDefault()).isEqualTo(expected);
+      assertThat(new ArchiveConfig(configured, null).maxBytesOrDefault()).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -280,7 +272,7 @@ class ConfigFileTest {
         value = {"null,3", "1,1", "19,19"},
         nullValues = "null")
     void resolvesHowManyRoundsOfOneStepMayRunBeforeTheTaskStops(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withRounds(configured).roundsOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withRounds(configured).roundsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -291,9 +283,7 @@ class ConfigFileTest {
     void resolvesHowManyRoundsRunningMayResolveNoThreadBeforeTheTaskStops(
         Integer configured, int expected) {
       assertThat(
-              ConfigFile.LoopBreakerConfig.defaults()
-                  .withStalledRounds(configured)
-                  .stalledRoundsOrDefault())
+              LoopBreakerConfig.defaults().withStalledRounds(configured).stalledRoundsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -302,7 +292,7 @@ class ConfigFileTest {
         value = {"null,4", "1,1", "9,9"},
         nullValues = "null")
     void resolvesHowManyShipsMayGoRoundBeforeTheTaskStops(Integer configured, int expected) {
-      assertThat(ConfigFile.LoopBreakerConfig.defaults().withShips(configured).shipsOrDefault())
+      assertThat(LoopBreakerConfig.defaults().withShips(configured).shipsOrDefault())
           .isEqualTo(expected);
     }
 
@@ -323,7 +313,7 @@ class ConfigFileTest {
     void resolvesHowManyTasksMayBeOpen(Integer configured, int expected) {
       assertThat(
               ConfigFile.defaults()
-                  .withSessions(new ConfigFile.Sessions(null, null, null, null, null, configured))
+                  .withSessions(new SessionsConfig(null, null, null, null, null, configured, null))
                   .maxTasksOrDefault())
           .isEqualTo(expected);
     }
@@ -333,34 +323,19 @@ class ConfigFileTest {
   class ReplyPosting {
     @Test
     void postsEveryDraftedReplyUnlessTheHumanSwitchedPostingOffOrFilteredByAuthor() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().shipPostsEveryDraft()).isTrue();
-      assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withPostReviewReplies(false)
-                  .shipPostsEveryDraft())
+      assertThat(CodeReviewConfig.defaults().shipPostsEveryDraft()).isTrue();
+      assertThat(CodeReviewConfig.defaults().withPostReviewReplies(false).shipPostsEveryDraft())
           .isFalse();
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
-                  .withReplyAuthors(List.of("alice"))
-                  .shipPostsEveryDraft())
+              CodeReviewConfig.defaults().withReplyAuthors(List.of("alice")).shipPostsEveryDraft())
           .isFalse();
-    }
-
-    @Test
-    void repliesToPeopleWaitForTheHumanUnlessWhereTheHumanSwitchedItOn() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().repliesToPeopleUnaskedOrDefault())
-          .isFalse();
-      assertThat(
-              new ConfigFile.CodeReviewConfig(null, null, null, true, null)
-                  .repliesToPeopleUnaskedOrDefault())
-          .isTrue();
     }
 
     @Test
     void repliesToEveryThreadAuthorWhereNoFilterIsWritten() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
+      assertThat(CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
       assertThat(
-              ConfigFile.CodeReviewConfig.defaults()
+              CodeReviewConfig.defaults()
                   .withReplyAuthors(List.of("alice"))
                   .reviewReplyAuthorsOrEmpty())
           .containsExactly("alice");
@@ -368,28 +343,20 @@ class ConfigFileTest {
 
     @Test
     void sharedReviewBotsAreEmptyWhereNoneIsWrittenAndTheWrittenOnesElse() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
-      assertThat(
-              new ConfigFile.CodeReviewConfig(null, null, null, null, List.of("scanner"))
-                  .reviewBotsOrEmpty())
+      assertThat(CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
+      assertThat(new CodeReviewConfig(null, null, null, List.of("scanner")).reviewBotsOrEmpty())
           .containsExactly("scanner");
     }
   }
 
   @Nested
-  class JudgingAndVisualize {
+  class Judging {
     @Test
     void judgesByTheBriefTheHumanNamedAndOtherwiseByTheShippedOne() {
       assertThat(ArbiterConfig.defaults().withBrief("my-brief.md").briefOrDefault())
           .isEqualTo("my-brief.md");
       assertThat(ArbiterConfig.defaults().withBrief(" ").briefOrDefault())
           .isEqualTo("roles/master/brief.md");
-    }
-
-    @Test
-    void visualizeIsOffUnlessTheHumanTurnedItOn() {
-      assertThat(AgentConfig.defaults().visualizeOrDefault().enabledOrDefault()).isFalse();
-      assertThat(new VisualizeConfig(true).enabledOrDefault()).isTrue();
     }
   }
 
@@ -403,6 +370,17 @@ class ConfigFileTest {
     }
 
     @ParameterizedTest
+    @CsvSource({",150000", "80000,80000", "0,0"})
+    void resolvesHowMuchContextSessionMayHoldBeforePromptGoesToFreshOne(
+        Integer written, int expected) {
+      AgentConfig agent =
+          AgentConfig.defaults()
+              .withCadence(
+                  new AgentConfig.Cadence(null, null, null, null, null, null, written, null));
+      assertThat(agent.contextLimitOrDefault()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
     @CsvSource({",PT30M", "10m,PT10M", "0,PT0S"})
     void resolvesHowStaleTheNotesMayGetAtTurnEnd(String written, Duration expected) {
       assertThat(AgentConfig.defaults().withNotesEvery(written).notesEveryOrDefault())
@@ -410,11 +388,22 @@ class ConfigFileTest {
     }
 
     @ParameterizedTest
+    @CsvSource({",PT1H", "20m,PT20M", "0,PT0S", "nonsense,PT1H"})
+    void resolvesHowLongCommandRunsWithNoSignBeforeItIsQuiet(String written, Duration expected) {
+      AgentConfig agent =
+          AgentConfig.defaults()
+              .withCadence(
+                  new AgentConfig.Cadence(null, null, null, null, null, written, null, null));
+      assertThat(agent.commandHangOrDefault()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
     @CsvSource({",PT0.7S", "2s,PT2S", "0,PT0S", "nonsense,PT0.7S"})
     void resolvesHowLongNudgeSitsBeforeEnterIsPressedAgain(String written, Duration expected) {
       AgentConfig agent =
           AgentConfig.defaults()
-              .withCadence(new AgentConfig.Cadence(null, null, null, written, null));
+              .withCadence(
+                  new AgentConfig.Cadence(null, null, null, written, null, null, null, null));
       assertThat(agent.submitWaitOrDefault()).isEqualTo(expected);
     }
 
@@ -423,7 +412,8 @@ class ConfigFileTest {
     void resolvesHowOftenNudgeLooksAtWindowTheHumanTypesIn(String written, Duration expected) {
       AgentConfig agent =
           AgentConfig.defaults()
-              .withCadence(new AgentConfig.Cadence(null, null, null, null, written));
+              .withCadence(
+                  new AgentConfig.Cadence(null, null, null, null, written, null, null, null));
       assertThat(agent.draftPollOrDefault()).isEqualTo(expected);
     }
   }
@@ -452,21 +442,29 @@ class ConfigFileTest {
                       "demo",
                       new dev.jagt.orchestrator.task.repo.ProjectConfig(
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Repository(
-                              "/repo", List.of(), null, List.of(), null, null, null),
+                              "/repo", List.of(), null, List.of(), List.of(), null, null, null),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.Branches(
-                              "origin/main", "dev", null),
+                              "origin/main", "dev", null, Map.of()),
                           new dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost(
                               own,
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Naming.NONE,
+                              List.of(),
+                              List.of(),
+                              List.of(),
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Writes.NONE,
+                              List.of(),
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Review.NONE),
+                          new dev.jagt.orchestrator.task.repo.ProjectConfig.Verify(
+                              List.of(), null, List.of()),
+                          new dev.jagt.orchestrator.task.repo.ProjectConfig.Setup(
+                              List.of(),
                               null,
                               List.of(),
                               List.of(),
+                              null,
+                              dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies.NONE,
                               List.of(),
-                              List.of(),
-                              List.of(),
-                              dev.jagt.orchestrator.task.repo.ProjectConfig.Review.NONE),
-                          new dev.jagt.orchestrator.task.repo.ProjectConfig.Verify(List.of(), null),
-                          new dev.jagt.orchestrator.task.repo.ProjectConfig.Setup(
-                              List.of(), null, List.of(), List.of()))));
+                              null))));
 
       assertThat(config.hasNoCodeHost("demo")).isEqualTo(none);
     }

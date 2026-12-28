@@ -1,5 +1,11 @@
 rootProject.name = 'fitness'
 
+dependencyResolutionManagement {
+    versionCatalogs {
+        libs { from(files('../gradle/libs.versions.toml')) }
+    }
+}
+
 include 'core'
 include 'engine-archunit'
 include 'engine-scan'

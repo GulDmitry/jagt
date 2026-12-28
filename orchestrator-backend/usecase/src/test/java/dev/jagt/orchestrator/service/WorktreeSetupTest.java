@@ -10,18 +10,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.declared.RunProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import dev.jagt.orchestrator.service.git.WorktreeCommand;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -35,7 +38,7 @@ class WorktreeSetupTest {
   private final ConfigService config = mock(ConfigService.class);
   private final SubAgentBriefing briefing = mock(SubAgentBriefing.class);
   private final Processes processes = mock(Processes.class);
-  private final WorktreeContainers containers = mock(WorktreeContainers.class);
+  private final FakeWorktreeContainers containers = new FakeWorktreeContainers();
   private WorktreeSetup setup;
   private Path project;
   private Path worktree;
@@ -60,8 +63,14 @@ class WorktreeSetupTest {
             roles,
             paths,
             config,
-            new FreshWorktree(briefing, processes, containers),
-            new WorktreeProvisioning(roles, paths, config, FakeHost.machine(), List.of()));
+            new FreshWorktree(
+                briefing, new WorktreeCommand(processes), containers, mock(ProjectInstall.class)),
+            new WorktreeProvisioning(
+                roles,
+                paths,
+                config,
+                FakeHost.machine(),
+                new RunProperties(List.of(), null, null, null)));
     project = Files.createDirectories(root.resolve("repo"));
     worktree = Files.createDirectories(root.resolve("ABC-1-repo"));
     knowledge = worktree.resolve("AGENTS.md");
@@ -126,7 +135,6 @@ class WorktreeSetupTest {
 
       setup.fill(request, repo, List.of(repo));
 
-      assertThat(worktree.resolve("task_context.md")).hasContent("Implement ABC-1.");
       assertThat(worktree.resolve("task_request.md")).hasContent("Implement ABC-1.");
       assertThat(knowledge).hasContent("the briefing");
     }
@@ -138,7 +146,6 @@ class WorktreeSetupTest {
 
       setup.fill(request, notPrimary, List.of(notPrimary));
 
-      assertThat(worktree.resolve("task_context.md")).doesNotExist();
       assertThat(worktree.resolve("task_request.md")).doesNotExist();
     }
 
@@ -148,7 +155,7 @@ class WorktreeSetupTest {
 
       setup.fill(request, repo, List.of(repo));
 
-      assertThat(worktree.resolve("task_context.md")).doesNotExist();
+      assertThat(worktree.resolve("task_request.md")).doesNotExist();
     }
 
     @Test
@@ -195,7 +202,7 @@ class WorktreeSetupTest {
       assertThat(session).isEqualTo(folder);
       assertThat(folder.resolve(".git")).doesNotExist();
       assertThat(folder.resolve("AGENTS.md")).hasContent("the scratch briefing");
-      assertThat(folder.resolve("task_context.md")).hasContent("Plan ABC-1.");
+      assertThat(folder.resolve("task_request.md")).hasContent("Plan ABC-1.");
     }
   }
 
@@ -224,14 +231,14 @@ class WorktreeSetupTest {
 
       setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
-      verify(containers).writeStackName(registryWorktree);
+      assertThat(containers.recorded().named()).containsOnlyOnce(registryWorktree);
     }
 
     @Test
     void namesTheStackOfTheWorktreeItCutsForTheTask() throws Exception {
       setup.fill(NewTask.builder("ABC-1", "repo").build(), repo, List.of(repo));
 
-      verify(containers).writeStackName(worktree);
+      assertThat(containers.recorded().named()).containsExactly(worktree);
     }
   }
 
@@ -267,12 +274,13 @@ class WorktreeSetupTest {
                       List.of(),
                       null,
                       List.of(),
+                      List.of(),
                       null,
                       localFiles.toString(),
                       null),
-                  new ProjectConfig.Branches("origin/main", null, null),
+                  new ProjectConfig.Branches("origin/main", null, null, Map.of()),
                   ProjectConfig.CodeHost.defaults(),
-                  new ProjectConfig.Verify(List.of(), null),
+                  new ProjectConfig.Verify(List.of(), null, List.of()),
                   ProjectConfig.Setup.NONE),
               project,
               worktree,
@@ -318,7 +326,14 @@ class WorktreeSetupTest {
                   .withPath(project.toString())
                   .withSetup(
                       new ProjectConfig.Setup(
-                          List.of("seed", "{worktree}"), null, List.of(), List.of()))
+                          List.of("seed", "{worktree}"),
+                          null,
+                          List.of(),
+                          List.of(),
+                          null,
+                          Dependencies.NONE,
+                          List.of(),
+                          null))
                   .build(),
               project,
               worktree,

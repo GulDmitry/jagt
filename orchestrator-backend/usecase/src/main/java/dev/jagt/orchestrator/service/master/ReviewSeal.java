@@ -1,11 +1,14 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.text.Blank;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -17,40 +20,46 @@ public class ReviewSeal {
 
   private final StateService state;
 
-  void reconcile(String taskId, TaskState task, Path file, byte[] bytes) {
+  /** How the seal was brought in line with the file: gone where the task left the state. */
+  Writing reconcile(String taskId, TaskState task, Path file, byte[] bytes) {
     String fingerprint = JagtJson.fingerprint(bytes);
     Master sealed = task.work().arbiterOrNone();
     if (!fingerprint.equals(sealed.seal())) {
-      clearSeal(taskId, task);
-      return;
+      return clearSeal(taskId, task);
     }
     Optional<StoredReview> parsed = JagtJson.parse(file, bytes, StoredReview.class);
     if (parsed.isEmpty()) {
-      clearSeal(taskId, task);
-      return;
+      return clearSeal(taskId, task);
     }
-    parsed
-        .filter(read -> read.round() != sealed.sealedRound())
-        .ifPresent(read ->
-            state.reduce(
-                taskId,
-                (reducer, current) ->
-                    sealedAs(current, fingerprint)
-                            && current.work().arbiterOrNone().sealedRound() != read.round()
-                        ? reducer.standIn().arbiterSealed(current, fingerprint, read.round())
-                        : current));
+    long round = parsed.get().round();
+    if (round == sealed.sealedRound()) {
+      return new Writing.Written();
+    }
+    return reduced(
+        taskId,
+        (reducer, current) ->
+            sealedAs(current, fingerprint) && current.work().arbiterOrNone().sealedRound() != round
+                ? reducer.standIn().arbiterSealed(current, fingerprint, round)
+                : current);
   }
 
-  void clearSeal(String taskId, TaskState task) {
+  Writing clearSeal(String taskId, TaskState task) {
     String held = task.work().arbiterOrNone().seal();
-    if (!held.isEmpty()) {
-      state.reduce(
-          taskId,
-          (reducer, current) ->
-              current.work().arbiterOrNone().seal().equals(held)
-                  ? reducer.standIn().arbiterVerdictGone(current)
-                  : current);
+    if (held.isEmpty()) {
+      return new Writing.Written();
     }
+    return reduced(
+        taskId,
+        (reducer, current) ->
+            current.work().arbiterOrNone().seal().equals(held)
+                ? reducer.standIn().arbiterVerdictGone(current)
+                : current);
+  }
+
+  private Writing reduced(String taskId, BiFunction<TaskReducer, TaskState, TaskState> update) {
+    return state.reduce(taskId, update)
+        ? new Writing.Written()
+        : new Writing.Gone("task " + taskId);
   }
 
   private static boolean sealedAs(TaskState task, String fingerprint) {
@@ -61,7 +70,7 @@ public class ReviewSeal {
    * The fingerprint is recorded before the file lands, so a reader never meets a verdict without
    * its seal.
    */
-  synchronized boolean store(String taskId, TaskState task, StoredReview review) {
+  synchronized Writing store(String taskId, TaskState task, StoredReview review) {
     return JagtJson.serialise(review)
         .map(bytes -> {
           String fingerprint = JagtJson.fingerprint(bytes);
@@ -73,7 +82,7 @@ public class ReviewSeal {
               JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterReview.STORED),
               bytes);
         })
-        .orElse(false);
+        .orElseGet(() -> new Writing.Unwritten("the review could not be serialised"));
   }
 
   static @Nullable Path storedFile(TaskState task) {

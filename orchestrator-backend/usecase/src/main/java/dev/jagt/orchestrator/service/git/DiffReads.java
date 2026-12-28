@@ -19,42 +19,76 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DiffReads {
 
+  /** The most any one git read holds in memory. */
+  public static final int MAX_READ = 100_000;
+
   private final GitCommands git;
   private final AgentFiles agentRuntime;
+  private final BoundedGit bounded;
 
   /**
-   * Everything the worktree changed since it left its base, committed and not; new files by name.
+   * Everything the worktree changed since it left its base, committed and not, its patch read up to
+   * {@code maxChars}; new files by name.
    */
-  public String changesSince(Path projectPath, Path worktree, String baseBranch) {
-    List<String> generated = WorktreeFiles.generated(agentRuntime);
+  public Changes changesSince(Path projectPath, Path worktree, String baseBranch, int maxChars) {
     return git.locked(
-        projectPath, () -> diffWithNewFiles(projectPath, worktree, baseBranch, generated));
+        projectPath,
+        () -> changesFrom(worktree, mergeBase(projectPath, worktree, baseBranch), maxChars));
   }
 
-  private String diffWithNewFiles(
-      Path projectPath, Path worktree, String baseBranch, List<String> generated) {
-    String diff =
-        git.run(
-                worktree,
-                List.of(
-                    "git",
-                    "diff",
-                    "--no-color",
-                    "--no-ext-diff",
-                    mergeBase(projectPath, worktree, baseBranch)))
+  /**
+   * What the worktree changed since {@code base}, committed and not, its patch read up to {@code
+   * maxChars}; new files by name. The caller holds the repository's lock.
+   */
+  Changes changesFrom(Path worktree, String base, int maxChars) {
+    List<String> generated = WorktreeFiles.generated(agentRuntime);
+    String patch =
+        bounded
+            .run(worktree, maxChars, List.of("git", "diff", "--no-color", "--no-ext-diff", base))
             .expectSuccess("git diff in " + worktree)
             .stdout();
-    List<String> added =
-        TreeChanges.branchNames(
-                git.run(worktree, List.of("git", "ls-files", "--others", "--exclude-standard"))
-                    .expectSuccess("git ls-files in " + worktree)
+    boolean cut = patch.length() >= maxChars;
+    Totals totals =
+        cut
+            ? Totals.ofShortstat(
+                git.run(worktree, List.of("git", "diff", "--shortstat", base))
+                    .expectSuccess("git diff --shortstat in " + worktree)
                     .stdout())
-            .stream()
-            .filter(path -> !generated.contains(path))
-            .toList();
-    return added.isEmpty()
-        ? diff
-        : diff + "New files, not in the diff: " + String.join(", ", added) + "\n";
+            : Totals.NONE;
+    List<String> complete = untracked(worktree, maxChars, generated);
+    return new Changes(patch, cut, totals, complete);
+  }
+
+  private List<String> untracked(Path worktree, int maxChars, List<String> generated) {
+    String listed =
+        bounded
+            .run(worktree, maxChars, List.of("git", "ls-files", "--others", "--exclude-standard"))
+            .expectSuccess("git ls-files in " + worktree)
+            .stdout();
+    List<String> named = TreeChanges.branchNames(listed);
+    List<String> complete =
+        listed.length() >= maxChars ? named.subList(0, named.size() - 1) : named;
+    return complete.stream().filter(path -> !generated.contains(path)).toList();
+  }
+
+  /**
+   * Names everything the worktree changed since its base, whole patch included however large: moves
+   * with any edit to it, stays the same when it is committed.
+   */
+  public String fingerprintSince(Path projectPath, Path worktree, String baseBranch) {
+    List<String> generated = WorktreeFiles.generated(agentRuntime);
+    return git.locked(
+        projectPath,
+        () ->
+            bounded.digest(
+                    worktree,
+                    List.of(
+                        "git",
+                        "diff",
+                        "--no-color",
+                        "--no-ext-diff",
+                        mergeBase(projectPath, worktree, baseBranch)))
+                + untracked(worktree, MAX_READ, generated));
   }
 
   /** The commits since the worktree left its base at origin, one line each, newest first. */
@@ -113,9 +147,12 @@ public class DiffReads {
     if (untracked) {
       return Optional.empty();
     }
+    String base = mergeBase(projectPath, worktree, baseBranch);
     String diff =
-        git.run(
+        bounded
+            .run(
                 worktree,
+                MAX_READ,
                 List.of(
                     "git",
                     "diff",
@@ -124,15 +161,21 @@ public class DiffReads {
                     "--no-textconv",
                     "--no-renames",
                     "-U0",
-                    mergeBase(projectPath, worktree, baseBranch)))
+                    base))
             .expectSuccess("git diff in " + worktree)
             .stdout();
+    String totals =
+        diff.length() >= MAX_READ
+            ? git.run(worktree, List.of("git", "diff", "--shortstat", base))
+                .expectSuccess("git diff --shortstat in " + worktree)
+                .stdout()
+            : "";
     String stable =
         diff.lines()
             .filter(line -> !line.startsWith("index "))
             .map(line -> line.startsWith("@@") ? "@@" : line)
             .collect(Collectors.joining("\n"));
-    return Optional.of(HexFormat.of().formatHex(sha256(stable)));
+    return Optional.of(HexFormat.of().formatHex(sha256(stable + totals)));
   }
 
   private static byte[] sha256(String text) {

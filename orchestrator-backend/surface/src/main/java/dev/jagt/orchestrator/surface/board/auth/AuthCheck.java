@@ -28,11 +28,21 @@ public class AuthCheck implements StartupCheck {
 
   @Override
   public List<Problem> problems() {
-    return switch (auth.mode()) {
-      case NONE -> openBoard();
-      case PASSWORD -> password();
-      case OIDC -> oidcSetup();
-    };
+    return auth.parsedMode()
+        .map(mode ->
+            switch (mode) {
+              case NONE -> openBoard();
+              case PASSWORD -> password();
+              case OIDC -> oidcSetup();
+            })
+        .orElseGet(this::unknownMode);
+  }
+
+  private List<Problem> unknownMode() {
+    String shown = auth.mode().isBlank() ? "empty" : "'" + auth.mode() + "'";
+    return List.of(
+        new Problem(
+            KEY + ".mode", "orchestrator.auth.mode is " + shown + ": use password, oidc or none."));
   }
 
   private List<Problem> openBoard() {
@@ -64,7 +74,7 @@ public class AuthCheck implements StartupCheck {
           new Problem(
               KEY + ".passwordHash",
               "orchestrator.auth is 'password' and orchestrator.auth.passwordHash is not a bcrypt"
-                  + " hash."));
+                  + " hash. Make one with: htpasswd -nBC 10 \"\" | cut -d: -f2"));
     }
     return List.of();
   }

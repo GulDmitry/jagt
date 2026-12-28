@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.master.Master;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -62,7 +63,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .tabs button[data-tab=round] .badge")).hasCount(0);
     Files.writeString(replies, "## thread 1\nFIXED - Renamed it again.\n");
     Files.setLastModifiedTime(
-        replies, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 60_000));
+        replies, java.nio.file.attribute.FileTime.fromMillis(getBreakable().nowMillis() + 60_000));
     getState()
         .putTask(
             "ABC-5",
@@ -70,7 +71,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
                 .task("ABC-5")
                 .orElseThrow()
                 .withStatus(
-                    TaskStatus.REVIEW_PENDING, "answered again", System.currentTimeMillis()));
+                    TaskStatus.REVIEW_PENDING, "answered again", getBreakable().nowMillis()));
 
     assertThat(getPage().locator("#pane .tabs button[data-tab=round] .badge.required"))
         .hasText("new");
@@ -208,7 +209,12 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
   void clickingTheMarkOfOneTaskWaitingForItsPlanOpensThePlanInTheArtifactsTab() throws Exception {
     Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-8-alpha"));
     Files.writeString(worktree.resolve("plan.md"), "# The plan\n");
-    getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.PLAN_PENDING).build());
+    getState()
+        .putTask(
+            "ABC-8",
+            alphaTask("ABC-8", TaskStatus.PLAN_PENDING)
+                .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                .build());
     getState().putTask("ABC-9", alphaTask("ABC-9", TaskStatus.REVIEWED).build());
     openBoard();
 
@@ -217,6 +223,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .tabs button[data-tab=artifacts]"))
         .hasAttribute("aria-selected", "true");
     assertThat(getPage().locator("#pane .doc h1")).hasText("The plan");
-    assertThat(getPage().locator("article .badge:not([data-file])")).hasCount(1);
+    assertThat(getPage().locator("button.pick[data-select=ABC-9] .badge:not([data-file])"))
+        .hasCount(1);
   }
 }

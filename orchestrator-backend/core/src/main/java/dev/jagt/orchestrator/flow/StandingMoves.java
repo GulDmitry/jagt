@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.StopTriage;
@@ -29,27 +29,23 @@ public final class StandingMoves {
     return engine.step(task, new TaskMove.StopSet(stop), now);
   }
 
+  /**
+   * {@code task} with the stop keyed {@code key}, where it still stands, re-typed {@code stop} and
+   * still lifted as the stop it replaces.
+   */
+  public TaskState retyped(TaskState task, String key, TaskStop stop, long now) {
+    TaskStop standing = task.work().stop();
+    return standing != null && standing.key().equals(key)
+        ? engine.step(task, new TaskMove.StopRetyped(standing.retypedAs(stop)), now)
+        : task;
+  }
+
   /** {@code task} with {@code read} on its stop, where that stop is the one keyed {@code key}. */
   public TaskState triaged(TaskState task, String key, StopTriage read) {
     TaskStop stop = task.work().stop();
     return stop != null && stop.triage() == null && stop.key().equals(key)
-        ? task.withWork(w -> w.withStop(stop.withTriage(read)))
+        ? engine.step(task, new TaskMove.StopTriaged(key, read))
         : task;
-  }
-
-  /** {@code task} whose verification run starts at {@code now}: its deadline counts afresh. */
-  public TaskState verificationStarted(TaskState task, long now) {
-    return VerificationBeat.started(task, now);
-  }
-
-  /** {@code task} whose verification failed again on the tree it already failed on. */
-  public TaskState verificationRepeated(TaskState task) {
-    return VerificationBeat.repeated(task);
-  }
-
-  /** {@code task} whose verification reads start afresh, a lift having ended the stop they set. */
-  public TaskState verificationLifted(TaskState task) {
-    return VerificationBeat.cleared(task);
   }
 
   /** {@code task} with its stop lifted and its session due on the next model tier. */
@@ -102,7 +98,7 @@ public final class StandingMoves {
         pushed && !task.checks().unread() && Pipeline.of(task.checks().read()) == Pipeline.RED;
     Turn turn = task.work().turnOrNone();
     TaskState settled =
-        turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
+        turn.open() && Silence.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? engine.step(task, new TaskMove.TurnClosed(), now)
             : task;
     boolean redOnDeploy = task.work().deploymentOrNone().heldByRedPipeline();
@@ -114,37 +110,37 @@ public final class StandingMoves {
             redOnDeploy,
             false,
             Facts.deployLive(task));
-    List<TaskEffect> effects = engine.effectsOf(settled, tick);
-    if (TickLandings.landsOnTheRequest(effects, task) && unshipped.getAsBoolean()) {
-      effects = engine.effectsOf(settled, TickLandings.withUnshipped(tick));
-    }
+    List<TaskEffect> effects =
+        engine.landing(settled, askedUnshipped(settled, task, tick, unshipped), now);
     return effects.isEmpty()
         ? task
         : Reduction.applied(
             settled, effects, lineOf.apply(TickLandings.landedOn(effects, task)), false, now);
   }
 
-  /** What the steps {@code task} has in flight call for, over its stored facts alone. */
-  Decision decided(TaskState task, Arbiter.Profile profile, Budgets budgets, long now) {
-    return new Reconciler(engine.chart(), profile, budgets)
-        .decide(Stored.of(engine.chart(), task), now);
+  private TaskMove askedUnshipped(
+      TaskState settled, TaskState task, TaskMove.Ticked tick, BooleanSupplier unshipped) {
+    List<TaskEffect> probe = engine.chart().effects(Phases.of(settled), tick);
+    return TickLandings.landsOnTheRequest(probe, task) && unshipped.getAsBoolean()
+        ? TickLandings.withUnshipped(tick)
+        : tick;
   }
 
   /**
-   * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
-   * restart of jagt does not spend it again; any other decision leaves it as it is.
+   * What the steps {@code task} has in flight call for, over its stored facts alone, and where a
+   * task they leave staying stands with no clock, session or stop accounting for it.
    */
-  TaskState attempted(TaskState task, Decision decision, long now) {
-    Optional<ProgressStep> spending =
-        switch (decision) {
-          case Decision.Retry retry -> Optional.of(retry.step());
-          case Decision.Restart restart -> Optional.of(restart.step());
-          case null, default -> Optional.empty();
-        };
-    return spending
-        .flatMap(step ->
-            Optional.ofNullable(task.standing().beats().get(step.id()))
-                .map(beat -> task.withStanding(s -> s.withBeat(step.id(), beat.attempted(now)))))
-        .orElse(task);
+  Reading decided(TaskState task, Arbiter.Profile profile, Budgets budgets, long now) {
+    Stored stored = Stored.of(engine.chart(), task);
+    Reconciler reconciler = new Reconciler(engine.chart(), profile, budgets);
+    Decision decision = reconciler.decide(stored, now);
+    return new Reading(
+        decision,
+        decision instanceof Decision.Stay
+            ? new Stucks(reconciler, budgets).read(stored, task, now)
+            : Optional.empty());
   }
+
+  /** A decision over a task's steps in flight, and the stuck standing it leaves. */
+  record Reading(Decision decision, Optional<Stuck> stuck) {}
 }

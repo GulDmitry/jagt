@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -20,7 +21,9 @@ public record TestRelayedRoundTaskBuilder(Path worktree) {
         .round(rb ->
             rb.trail(
                 RoundTrail.none()
-                    .withRound(new RoundTrail.Round(1_000, 2, "unit-tests", "a", "t1 note_1"))))
+                    .withRound(
+                        new RoundTrail.Round(
+                            1_000, 2, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")))))
         .build();
   }
 
@@ -32,7 +35,9 @@ public record TestRelayedRoundTaskBuilder(Path worktree) {
         .round(rb ->
             rb.trail(
                 RoundTrail.none()
-                    .withRound(new RoundTrail.Round(1_000, 2, "unit-tests", "a", "t1 note_1"))))
+                    .withRound(
+                        new RoundTrail.Round(
+                            1_000, 2, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")))))
         .build();
   }
 }

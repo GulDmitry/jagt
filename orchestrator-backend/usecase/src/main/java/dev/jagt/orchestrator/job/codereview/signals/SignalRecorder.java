@@ -1,15 +1,17 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import dev.jagt.orchestrator.job.codereview.CodeReviewPanel;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
-import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
-import dev.jagt.orchestrator.job.codereview.request.ReviewResolutions;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.Resolution;
+import dev.jagt.orchestrator.service.review.ReplyBlocks;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -31,19 +33,19 @@ class SignalRecorder {
 
   private static final int MAX_REASON = 500;
 
-  private final ReviewLedger ledger;
   private final ReviewStats stats;
   private final CodeReviewPanel panel;
   private final ReviewResolutions resolutions;
 
   void record(
-      LedgerRow row,
+      RequestLedger row,
       Map<String, RequestNote> ours,
       Map<String, RequestNote> replies,
       Map<String, Reaction> read) {
-    Map<String, String> counts = new LinkedHashMap<>(row.counts());
+    Map<String, String> counts = row.counts();
+    List<LedgerEntry> signalled = new ArrayList<>();
     Map<String, String> answered = resolutions.answered(row);
-    String noteBrief = NotePoster.digest(panel.brief());
+    String noteBrief = Digests.of(panel.brief());
     for (Map.Entry<String, RequestNote> entry : ours.entrySet()) {
       String id = entry.getKey();
       RequestNote note = entry.getValue();
@@ -53,17 +55,27 @@ class SignalRecorder {
       }
       String resolution =
           answered.getOrDefault(
-              ReviewResolutions.number(id),
+              ReplyBlocks.number(id),
               note.resolution() == Resolution.RESOLVED ? "fixed" : "unknown");
       String reason = reason(note, reaction, replies.values(), read);
       String now = state(reaction, resolution, reason);
       if (!now.equals(counts.get(id))) {
         ReviewStats.Rating rating = rating(reaction, resolution, reason);
         stats.append(row.url(), id, kind(note), rating, brief(note, noteBrief));
-        counts.put(id, now);
+        signalled.add(new LedgerEntry.Signalled(id, now));
       }
     }
-    ledger.update(row.url(), row.project(), row.taskId(), standing -> standing.withCounts(counts));
+    panel.record(row.holder(), signalled);
+  }
+
+  /** The request is over: one entry says which way. */
+  void ended(RequestLedger row, String cause) {
+    panel.record(row.holder(), List.of(new LedgerEntry.Ended(cause)));
+  }
+
+  /** The request is met: its ledger exists from now on. */
+  void opened(RequestLedger row) {
+    panel.open(row.holder());
   }
 
   private static ReviewStats.Rating rating(Reaction reaction, String resolution, String reason) {
@@ -74,7 +86,7 @@ class SignalRecorder {
     String counted = reaction.likes() + "/" + reaction.dislikes() + "/" + resolution;
     return reason.isEmpty() || UNKNOWN.equals(reason)
         ? counted
-        : counted + "/" + NotePoster.digest(reason);
+        : counted + "/" + Digests.of(reason);
   }
 
   private static String kind(RequestNote note) {

@@ -5,7 +5,11 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import dev.jagt.orchestrator.task.ticket.TrackerWrite;
+import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,62 +34,92 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "orchestrator.tracker.workflow", havingValue = FileWorkflow.ID)
 public class FileTrackerAssistant implements TrackerAssistant {
 
+  private static final String LINK = "file://";
+
   private final TrackerAssistant elsewhere;
   private final ConfigService configService;
+  private final FileTrackerWrites writes;
 
   @Override
-  public Answer<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
-    if (!isKey(ticketRef)) {
+  public Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
       return elsewhere.readTicket(ticketRef, corrections);
     }
     Path file = file();
     return items(file)
         .map(items ->
-            MarkdownItems.find(items, ticketRef)
+            MarkdownItems.find(items, key.get())
                 .map(item -> fact(item, file))
                 .orElseGet(() -> elsewhere.readTicket(ticketRef, corrections)))
-        .orElseGet(Answer::unavailable);
+        .orElseGet(Billed::unreadable);
   }
 
   @Override
-  public Answer<String> readTicketText(String ticketRef) {
-    if (!isKey(ticketRef)) {
+  public Billed<TicketCopy> readTicketText(String ticketRef) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
       return elsewhere.readTicketText(ticketRef);
     }
     return items(file())
         .map(items ->
-            MarkdownItems.find(items, ticketRef)
-                .map(item -> new Answer<>(Optional.of(item.text()), TokenUsage.NONE))
+            MarkdownItems.find(items, key.get())
+                .map(item -> Billed.read(copy(item), TokenUsage.NONE))
                 .orElseGet(() -> elsewhere.readTicketText(ticketRef)))
-        .orElseGet(Answer::unavailable);
+        .orElseGet(Billed::unreadable);
   }
 
   @Override
-  public Answer<List<String>> findCandidates(String query) {
+  public Billed<List<String>> findCandidates(String query) {
     return items(file())
-        .map(items ->
-            new Answer<>(Optional.of(items.stream().map(Item::key).toList()), TokenUsage.NONE))
-        .orElseGet(Answer::unavailable);
+        .map(items -> Billed.read(items.stream().map(Item::key).toList(), TokenUsage.NONE))
+        .orElseGet(Billed::unreadable);
+  }
+
+  @Override
+  public Answer<Boolean> write(String ticketRef, TrackerWrite write) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
+      return elsewhere.write(ticketRef, write);
+    }
+    return writes.write(key.get(), write).orElseGet(() -> elsewhere.write(ticketRef, write));
+  }
+
+  private static TicketCopy copy(Item item) {
+    return new TicketCopy(item.text(), Turn.digestOf(item.text()));
   }
 
   private static boolean isKey(String ref) {
     return ref != null && MarkdownItems.KEY.matcher(ref.strip().toUpperCase(Locale.ROOT)).matches();
   }
 
-  private Path file() {
-    String configured = configService.load().tracker().file();
-    return Path.of(configured == null ? "" : configured).toAbsolutePath().normalize();
+  /** The item's key, named bare or by the {@code file://} link this file gives it. */
+  private Optional<String> keyOf(String ref) {
+    if (isKey(ref)) {
+      return Optional.of(ref);
+    }
+    if (ref == null || !ref.startsWith(LINK)) {
+      return Optional.empty();
+    }
+    String own = LINK + file() + "#";
+    return ref.startsWith(own) && isKey(ref.substring(own.length()))
+        ? Optional.of(ref.substring(own.length()))
+        : Optional.empty();
   }
 
-  private static Answer<TicketFacts> fact(Item item, Path file) {
+  private Path file() {
+    return FileWorkflow.file(configService);
+  }
+
+  private static Billed<TicketFacts> fact(Item item, Path file) {
     TicketFacts facts =
         TicketFacts.defaults()
             .withExists(true)
             .withKey(item.key())
             .withTitle(item.title())
             .withTrackerStatus(item.status())
-            .withUrl("file://" + file + "#" + item.key());
-    return new Answer<>(Optional.of(facts), TokenUsage.NONE);
+            .withUrl(LINK + file + "#" + item.key());
+    return Billed.read(facts, TokenUsage.NONE);
   }
 
   private static Optional<List<Item>> items(Path file) {

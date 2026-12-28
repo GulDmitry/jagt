@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeProcesses;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -24,7 +25,10 @@ class WorktreeRemovalTest {
     WorktreeProcesses reaper = mock(WorktreeProcesses.class);
     WorktreeRemoval removal =
         new WorktreeRemoval(
-            new GitCommands(mock(Processes.class), _ -> java.util.Optional.empty()),
+            new GitCommands(
+                mock(Processes.class),
+                _ -> java.util.Optional.empty(),
+                new TransportReach(new ReachLedger(), mock(Processes.class))),
             reaper,
             new NoWorktreeContainers());
 

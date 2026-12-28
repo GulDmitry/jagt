@@ -25,7 +25,7 @@ class ClaudeCredentialsTest {
     @Test
     void takesTheAccessTokenOfStoredSubscriptionLogin() {
       var credential =
-          ClaudeCredentials.parse(
+          StoredLogin.parse(
               """
               {"claudeAiOauth": {"accessToken": "tok-abc", "expiresAt": 1791900000000}}
               """,
@@ -103,7 +103,7 @@ class ClaudeCredentialsTest {
     @Test
     void answersFailedNamingTheRefreshWhenTheTokenExpired() {
       var credential =
-          ClaudeCredentials.parse(
+          StoredLogin.parse(
               """
               {"claudeAiOauth": {"accessToken": "tok-abc", "expiresAt": 1700000000000}}
               """,
@@ -117,14 +117,14 @@ class ClaudeCredentialsTest {
 
     @Test
     void answersNoSubscriptionWhereTheLoginHoldsNoOauthToken() {
-      var credential = ClaudeCredentials.parse("{\"primaryApiKey\": \"key-abc\"}", NOW);
+      var credential = StoredLogin.parse("{\"primaryApiKey\": \"key-abc\"}", NOW);
 
       assertThat(credential).isEqualTo(new OauthCredential.None());
     }
 
     @Test
     void neverQuotesTheStoredLoginWhenItIsNotJson() {
-      var credential = ClaudeCredentials.parse("tok-abc-not-json", NOW);
+      var credential = StoredLogin.parse("tok-abc-not-json", NOW);
 
       assertThat(credential).isEqualTo(new OauthCredential.Failed("stored login is not JSON"));
     }
@@ -155,7 +155,7 @@ class ClaudeCredentialsTest {
     @Test
     void answersFailedWhenTheLoginCarriesNoAccessToken() {
       var credential =
-          ClaudeCredentials.parse("{\"claudeAiOauth\": {\"expiresAt\": 1791900000000}}", NOW);
+          StoredLogin.parse("{\"claudeAiOauth\": {\"expiresAt\": 1791900000000}}", NOW);
 
       assertThat(credential)
           .isEqualTo(new OauthCredential.Failed("stored login carries no access token"));

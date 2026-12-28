@@ -17,12 +17,14 @@ final class RoleCases {
 
   static <T> List<T> of(String role, Function<String, T> parse) {
     Path folder = Path.of("..", "roles", System.getProperty(ROLE, role));
-    List<String> prefixes =
-        Stream.of(System.getProperty(PREFIXES, "").split(","))
-            .map(String::strip)
-            .filter(prefix -> !prefix.isEmpty())
-            .toList();
-    return in(parse, prefixes, folder.resolve("eval"), folder.resolve("eval.local"));
+    return in(parse, prefixes(), folder.resolve("eval"), folder.resolve("eval.local"));
+  }
+
+  static List<String> prefixes() {
+    return Stream.of(System.getProperty(PREFIXES, "").split(","))
+        .map(String::strip)
+        .filter(prefix -> !prefix.isEmpty())
+        .toList();
   }
 
   static <T> List<T> in(Function<String, T> parse, List<String> prefixes, Path... directories) {
@@ -34,7 +36,7 @@ final class RoleCases {
             .toList();
     if (!unmatched.isEmpty()) {
       throw new IllegalArgumentException(
-          "-ProleCases " + unmatched + " match no eval case file (<prefix>-*.yml)");
+          "eval.cases " + unmatched + " match no eval case file (<prefix>-*.yml)");
     }
     return all.stream()
         .filter(file -> prefixes.isEmpty() || prefixes.stream().anyMatch(p -> named(file, p)))

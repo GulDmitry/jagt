@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -9,6 +10,8 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -56,6 +59,26 @@ class LsofWorktreeProcessesTest {
     new LsofWorktreeProcesses(runner).reap(real);
 
     assertThat(held.waitFor(10, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  void reapKillsChildOfReapedProcessWhoseWorkingDirectoryIsElsewhere(@TempDir Path worktree)
+      throws Exception {
+    Path real = worktree.toRealPath();
+    Process parent =
+        new ProcessBuilder("sh", "-c", "sleep 60 & echo $!; wait").directory(real.toFile()).start();
+    long childPid =
+        Long.parseLong(
+            new BufferedReader(new InputStreamReader(parent.getInputStream(), UTF_8)).readLine());
+    ProcessHandle child = ProcessHandle.of(childPid).orElseThrow();
+    Processes runner = mock(Processes.class);
+    when(runner.run(isNull(), any(Duration.class), any()))
+        .thenReturn(new Processes.Result(0, "p" + parent.pid() + "\ncsh\nfcwd\nn" + real, ""));
+
+    new LsofWorktreeProcesses(runner).reap(real);
+
+    assertThat(child.onExit().get(10, TimeUnit.SECONDS)).isNotNull();
+    assertThat(child.isAlive()).isFalse();
   }
 
   @Test

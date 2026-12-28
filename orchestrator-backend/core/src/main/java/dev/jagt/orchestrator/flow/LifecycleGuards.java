@@ -18,13 +18,15 @@ import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.flow.session.TurnKind;
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.statechart.Active;
 import dev.jagt.statechart.DataId;
+import java.util.Map;
+import java.util.function.Predicate;
 
 final class LifecycleGuards {
 
@@ -35,6 +37,25 @@ final class LifecycleGuards {
   static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
 
   static final DataId<Fact> UNSHIPPED = new DataId<>("unshipped", Fact.class);
+
+  private static final Map<TaskStatus, Predicate<Active>> CONCLUDES =
+      ClosedTable.over(
+          TaskStatus.class,
+          Map.ofEntries(
+              Map.entry(TaskStatus.APPROVED, active -> settled(active) && approved(active)),
+              Map.entry(TaskStatus.REVIEWED, active -> settled(active) && !approved(active)),
+              Map.entry(TaskStatus.NEW, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.PLAN_PENDING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.IN_PROGRESS, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.VERIFYING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.REVIEW_PENDING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.SHIPPING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.CI_POLLING, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.CI_FAILED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DEPLOY_CONFLICT, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DEPLOYED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.REVERTED, LifecycleGuards::redRead),
+              Map.entry(TaskStatus.DONE, LifecycleGuards::redRead)));
 
   private LifecycleGuards() {}
 
@@ -52,15 +73,14 @@ final class LifecycleGuards {
   }
 
   static boolean concludes(Active active, TaskStatus to) {
-    return switch (to) {
-      case APPROVED -> settled(active) && approved(active);
-      case REVIEWED -> settled(active) && !approved(active);
-      default ->
-          read(active)
-              && active.state(STOP) == StopKind.NONE
-              && active.datum(RED) == Fact.YES
-              && active.state(INFRA) != InfraPhase.ARMED;
-    };
+    return ClosedTable.row(CONCLUDES, to).test(active);
+  }
+
+  private static boolean redRead(Active active) {
+    return read(active)
+        && active.state(STOP) == StopKind.NONE
+        && active.datum(RED) == Fact.YES
+        && active.state(INFRA) != InfraPhase.ARMED;
   }
 
   private static boolean approved(Active active) {
@@ -82,7 +102,7 @@ final class LifecycleGuards {
     return active.state(STOP) == StopKind.NONE
         && active.state(PLAN) == PlanGate.OPEN
         && active.state(TURN) == TurnKind.CLOSED
-        && active.state(SESSION) != SessionPhase.WORKING;
+        && !active.state(SESSION).working();
   }
 
   private static boolean shippedGreen(Active active) {

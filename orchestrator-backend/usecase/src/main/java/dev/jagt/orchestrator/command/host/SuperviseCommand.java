@@ -27,6 +27,11 @@ public class SuperviseCommand implements GlobalCommand {
   }
 
   @Override
+  public boolean available() {
+    return supervisor.present();
+  }
+
+  @Override
   public String hint() {
     return "have the machine keep the staged jar running";
   }

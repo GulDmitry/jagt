@@ -12,7 +12,6 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -46,7 +45,6 @@ class ConfigWriterTest {
     config =
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
-            mock(AgentTranscript.class),
             mock(ActStops.class),
             new Checkers(new TaskChart(Composition.builtIn())),
             kept);

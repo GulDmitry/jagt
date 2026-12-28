@@ -2,6 +2,7 @@ import * as store from "../core/store.js";
 import { closest, within } from "../core/dom.js";
 import { fitted, named } from "./controlname.js";
 import { api } from "../core/api.js";
+import { now } from "../core/clock.js";
 
 const BATCH = 50;
 const FIRST = 0;
@@ -38,7 +39,7 @@ export const note = (name, taskId) => {
     return;
   }
   state.queue.push({
-    at: Date.now(),
+    at: now(),
     control,
     status: (taskId && store.taskById(taskId)?.status) || null,
   });
@@ -66,7 +67,7 @@ export const watch = (tasks, failing) => {
   if (!tasks.length) {
     return;
   }
-  const now = new Set(
+  const required = new Set(
     tasks
       .filter((task) => task.attention === "REQUIRED")
       .map((task) => task.id),
@@ -74,10 +75,10 @@ export const watch = (tasks, failing) => {
   const before = state.required;
   if (before && state.sighting) {
     tasks
-      .filter((task) => now.has(task.id) && !before.has(task.id))
+      .filter((task) => required.has(task.id) && !before.has(task.id))
       .forEach((task) => note("shown:required", task.id));
   }
-  state.required = now;
+  state.required = required;
 };
 
 document.addEventListener(

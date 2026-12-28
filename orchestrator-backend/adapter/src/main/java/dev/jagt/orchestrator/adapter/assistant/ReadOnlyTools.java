@@ -2,23 +2,19 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.config.declared.DeclaredServers;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -29,26 +25,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 @Slf4j
 class ReadOnlyTools {
-
-  /**
-   * An allow glob needs the literal server before it, so a read is allowed by its verb, server by
-   * server. {@code query} is none: a database server's query runs SQL.
-   */
-  private static final List<String> READ_VERBS =
-      List.of(
-          "get",
-          "list",
-          "search",
-          "read",
-          "fetch",
-          "find",
-          "describe",
-          "lookup",
-          "whoami",
-          "discover");
-
-  /** A read named by what it returns, not by a verb. */
-  private static final List<String> READ_NOUNS = List.of("discussions", "notes");
 
   /**
    * Behind the fence, a second line: a write the human allowed everywhere is denied by its verb.
@@ -136,8 +112,6 @@ class ReadOnlyTools {
                               + "*")))
           .toList();
 
-  private static final Pattern BARE_SERVER = Pattern.compile("mcp__(?!.*__)[^*]+");
-
   private final McpHealth mcp;
   private final AssistantProperties assistant;
   private final ReadScopes scopes;
@@ -146,10 +120,11 @@ class ReadOnlyTools {
 
   /**
    * Every call of the run under {@code fence} is put to jagt first: a hook's deny beats any allow
-   * rule.
+   * rule; a run of a kind told to answer now does so on the call reaching its count.
    */
-  List<String> fence(String fence, ReadScope scope) {
-    open(fence, scope);
+  List<String> fence(String fence, ReadScope scope, AssistantCallKind kind) {
+    scopes.open(fence, scope.withWrites(TrackerWriteFence.refusedFor(kind, MCP_WRITES)));
+    kind.answerNowAfterCalls().ifPresent(calls -> scopes.answerNowAfter(fence, calls));
     return List.of(
         "--settings",
         mapper.writeValueAsString(
@@ -159,17 +134,19 @@ class ReadOnlyTools {
                 "hooks",
                 Map.of(
                     "PreToolUse",
-                    List.of(
-                        Map.of(
-                            "hooks",
-                            List.of(
-                                Map.of(
-                                    "type",
-                                    "command",
-                                    "command",
-                                    hooks.readGateCommand(fence),
-                                    "timeout",
-                                    10))))))));
+                    hookOf(hooks.readGateCommand(fence)),
+                    "PostToolUse",
+                    hookOf(hooks.readResultCommand(fence))))));
+  }
+
+  private static List<Map<String, Object>> hookOf(String command) {
+    return List.of(
+        Map.of("hooks", List.of(Map.of("type", "command", "command", command, "timeout", 10))));
+  }
+
+  /** Size of the tool results the run under {@code fence} received, asked before {@link #lift}. */
+  int resultChars(String fence) {
+    return new ResultSizes(hooks.resultFile(fence)).total();
   }
 
   void open(String fence, ReadScope scope) {
@@ -181,9 +158,9 @@ class ReadOnlyTools {
     return scopes.heard(fence);
   }
 
-  /** Whether the fence refused a call of the run, asked before {@link #lift} forgets it. */
-  boolean refused(String fence) {
-    return scopes.refused(fence);
+  /** How many calls the fence refused, asked before {@link #lift} forgets them. */
+  int refusals(String fence) {
+    return scopes.refusals(fence);
   }
 
   /**
@@ -191,57 +168,53 @@ class ReadOnlyTools {
    * unsaid.
    */
   Optional<String> lift(String fence) {
+    new ResultSizes(hooks.resultFile(fence)).discard();
     return scopes.close(fence) ? Optional.empty() : Optional.of("no call reached the read gate");
   }
 
   /**
    * The read-shaped tools of every server this kind of call loads, and the human's own list beside
-   * them.
+   * them; a custom job's and a channel delivery's call is allowed only the tools its own entry
+   * lists.
    */
   List<String> allowed(AssistantCallKind kind) {
+    if (kind == AssistantCallKind.CUSTOM_JOB || kind == AssistantCallKind.CHANNEL_DELIVERY) {
+      return List.of();
+    }
     String pinned = assistant.mcpConfigFor(kind);
-    List<String> servers = pinned.isBlank() ? mcp.servers().orElse(List.of()) : declared(pinned);
+    List<String> servers = pinned.isBlank() ? listed() : declared(pinned);
     return Stream.concat(
             servers.stream()
                 .map(name -> "mcp__" + name.replaceAll("[^A-Za-z0-9_-]", "_"))
-                .flatMap(ReadOnlyTools::readsOf),
-            named(assistant.allowedTools()).stream())
+                .flatMap(McpReads::readsOf),
+            McpReads.named(assistant.allowedTools()).stream())
         .toList();
   }
 
-  /**
-   * A bare server the human names is its reads; only a tool or a glob named in full widens past
-   * them.
-   */
-  static List<String> named(List<String> tools) {
-    return tools.stream()
-        .flatMap(tool -> BARE_SERVER.matcher(tool).matches() ? readsOf(tool) : Stream.of(tool))
-        .toList();
-  }
-
-  /** The MCP tools among the human's allowed ones, a bare server as its reads. */
-  static List<String> mcpNamed(List<String> allowed) {
-    return named(allowed.stream().filter(tool -> tool.startsWith("mcp__")).toList());
-  }
-
-  private static Stream<String> readsOf(String server) {
-    return Stream.concat(
-        READ_VERBS.stream().map(verb -> server + "__" + verb + "*"),
-        READ_NOUNS.stream().map(noun -> server + "__*" + noun + "*"));
+  private List<String> listed() {
+    Reading<List<String>> servers = mcp.servers();
+    if (servers instanceof Reading.Read<List<String>>(List<String> names)) {
+      return names;
+    }
+    log.atWarn()
+        .setMessage("mcp servers unreadable")
+        .addKeyValue("cause", servers.words())
+        .addKeyValue("effect", "no mcp tool allowed")
+        .log();
+    return List.of();
   }
 
   private List<String> declared(String pinned) {
-    try {
-      String json = pinned.strip().startsWith("{") ? pinned : Files.readString(Path.of(pinned));
-      return List.copyOf(mapper.readTree(json).path("mcpServers").propertyNames());
-    } catch (IOException | InvalidPathException | JacksonException e) {
-      log.atWarn()
-          .setMessage("mcp config unreadable")
-          .addKeyValue("path", pinned)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "no mcp tool allowed")
-          .log();
-      return List.of();
+    Reading<List<String>> servers = DeclaredServers.of(pinned);
+    if (servers instanceof Reading.Read<List<String>>(List<String> names)) {
+      return names;
     }
+    log.atWarn()
+        .setMessage("mcp config unreadable")
+        .addKeyValue("path", pinned)
+        .addKeyValue("cause", servers.words())
+        .addKeyValue("effect", "no mcp tool allowed")
+        .log();
+    return List.of();
   }
 }

@@ -48,4 +48,62 @@ class SessionTransitionLogTest {
       }
     }
   }
+
+  @Test
+  void logsSessionGoneWithItsCauseWhenAliveSessionEnds() {
+    try (FakeLogCapture log = new FakeLogCapture(SessionTransitionLog.class)) {
+      try (var context = new AnnotationConfigApplicationContext()) {
+        context.registerBean(SessionTransitionLog.class);
+        context.refresh();
+        TaskState alive = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+        TaskState gone =
+            alive.withWork(w ->
+                w.withSession(
+                    alive
+                        .work()
+                        .session()
+                        .withHalt(
+                            new Session.Halt(Session.Halt.Kind.GONE, 2_000, "window closed"))));
+
+        context.publishEvent(new StateWritten(Map.of("ABC-1", alive), Map.of("ABC-1", gone)));
+
+        assertThat(log.events())
+            .filteredOn(event -> "session gone".equals(event.getMessage()))
+            .hasSize(1)
+            .flatExtracting(ILoggingEvent::getKeyValuePairs)
+            .extracting(pair -> pair.key + "=" + pair.value)
+            .containsExactly("task=ABC-1", "cause=window closed");
+      }
+    }
+  }
+
+  @Test
+  void logsNothingWhereSessionWasGoneAlready() {
+    try (FakeLogCapture log = new FakeLogCapture(SessionTransitionLog.class)) {
+      try (var context = new AnnotationConfigApplicationContext()) {
+        context.registerBean(SessionTransitionLog.class);
+        context.refresh();
+        TaskState before =
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                .build()
+                .withWork(w ->
+                    w.withSession(
+                        Session.defaults()
+                            .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 1_000, "a"))));
+        TaskState after =
+            before.withWork(w ->
+                w.withSession(
+                    before
+                        .work()
+                        .session()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 2_000, "b"))));
+
+        context.publishEvent(new StateWritten(Map.of("ABC-1", before), Map.of("ABC-1", after)));
+
+        assertThat(log.events())
+            .filteredOn(event -> "session gone".equals(event.getMessage()))
+            .isEmpty();
+      }
+    }
+  }
 }

@@ -10,6 +10,9 @@ public interface ToolGateEnvelope {
   /** The body that makes the session read {@code reason} instead of running the call. */
   Map<String, Object> denial(String reason);
 
+  /** The body that lets the call run and puts {@code context} before the session's next turn. */
+  Map<String, Object> advice(String context);
+
   enum Kind {
     /** Runs a command line. */
     SHELL,

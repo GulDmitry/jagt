@@ -1,0 +1,5 @@
+case: a-new-kind
+row: "a **kind** of thing no rule covers"
+task: Add a kind of thing the project has no rule for yet.
+opens:
+  - ARCHITECTURE.md

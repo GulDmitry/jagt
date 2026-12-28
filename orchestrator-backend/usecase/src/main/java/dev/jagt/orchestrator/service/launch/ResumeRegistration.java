@@ -2,14 +2,14 @@ package dev.jagt.orchestrator.service.launch;
 
 import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.Remote;
-import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
+import dev.jagt.orchestrator.task.ticket.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +37,7 @@ public class ResumeRegistration {
     boolean untitled = bare == null || bare.isBlank();
     // No request carries the ticket's LINK, so a ticket-keyed branch is read like `do` reads one.
     boolean asksTheTracker = workflow.isItemKey(taskId);
-    Answer<TicketFacts> ticket = asksTheTracker ? tickets.read(taskId) : Answer.unavailable();
+    Billed<TicketFacts> ticket = asksTheTracker ? tickets.read(taskId) : Billed.unreadable();
     // An answer about another item titles another card: the branch already fixed which one this is.
     TicketFacts named =
         ticket
@@ -57,6 +57,7 @@ public class ResumeRegistration {
             // The request's own words where it has any: they are what the reviewer was shown.
             .title(titleOf(untitled, named, bare))
             .ticketUrl(named == null ? null : named.url())
+            .trackerType(named == null ? null : named.type())
             // The open request's OWN target, the host matching source AND target.
             .baseBranch(targetBranch)
             .build());
@@ -74,7 +75,7 @@ public class ResumeRegistration {
             + "; CI_POLLING — `sweep` or `deploy`.");
   }
 
-  private static Launched refuse(String taskId, Answer<TicketFacts> ticket) {
+  private static Launched refuse(String taskId, Billed<TicketFacts> ticket) {
     String other = ticket.facts().filter(TicketFacts::usable).map(TicketFacts::key).orElse(null);
     log.atWarn()
         .setMessage("resume refused")

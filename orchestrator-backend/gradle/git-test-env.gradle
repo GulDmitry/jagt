@@ -1,0 +1,9 @@
+// `git bisect run` and `git rebase --exec` export GIT_DIR: a fixture's `git init` and `git config` would then write the
+// enclosing repository's shared config. A test fork sees its own repositories and no user or system git config.
+tasks.withType(Test).configureEach { task ->
+    ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX'].each {
+        task.environment.remove(it)
+    }
+    task.environment 'GIT_CONFIG_GLOBAL', '/dev/null'
+    task.environment 'GIT_CONFIG_NOSYSTEM', '1'
+}

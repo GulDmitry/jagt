@@ -1,14 +1,17 @@
 package dev.jagt.orchestrator.e2e;
 
+import static dev.jagt.orchestrator.e2e.TestNewTaskBuilder.newTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,7 +19,6 @@ import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +40,7 @@ final class ReviewAndDeployFlowTest extends FlowWorldModel {
   @Autowired
   ReviewAndDeployFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach
@@ -83,18 +85,69 @@ final class ReviewAndDeployFlowTest extends FlowWorldModel {
   }
 
   @Test
+  void closesTheTaskWhenSessionHandsBackWithNothingToShip() throws Exception {
+    FlowHarness flow = world.getFlow();
+    world
+        .getProvisioning()
+        .initializeTask(
+            newTask()
+                .withTask(ReviewWorldModel.TASK)
+                .withProjects(List.of("proj"))
+                .withInstructions("Check the plan")
+                .build());
+
+    Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "nothing to change\n");
+    flow.agent().agentReports("REVIEW_PENDING", "plan needed no change", "");
+
+    TaskView card =
+        world.getViews().all().stream()
+            .filter(view -> ReviewWorldModel.TASK.equals(view.id()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(flow.awaits().task().standing().report()).isEqualTo(AgentReport.NO_CHANGES);
+    assertThat(card.detail()).contains("done closes the task");
+    assertThat(card.actions()).extracting(TaskView.ActionView::id).doesNotContain("ship");
+  }
+
+  @Test
+  void keepsShipWhenSessionClaimsNoChangesOverCommitTheTargetLacks() throws Exception {
+    FlowHarness flow = world.getFlow();
+    world
+        .getProvisioning()
+        .initializeTask(
+            newTask()
+                .withTask(ReviewWorldModel.TASK)
+                .withProjects(List.of("proj"))
+                .withInstructions("Check the plan")
+                .build());
+    Files.writeString(flow.paths().worktree().resolve("widget.txt"), "api side\n");
+    RepositoryWorldModel.git(flow.paths().worktree(), "add", "widget.txt");
+    RepositoryWorldModel.git(flow.paths().worktree(), "commit", "-q", "-m", "api side");
+
+    Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "api side done\n");
+    flow.agent().agentReports("REVIEW_PENDING", "nothing to do", ", \"outcome\": \"no_changes\"");
+
+    TaskView card =
+        world.getViews().all().stream()
+            .filter(view -> ReviewWorldModel.TASK.equals(view.id()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(flow.awaits().task().standing().report()).isEqualTo(AgentReport.PLAIN);
+    assertThat(card.actions()).extracting(TaskView.ActionView::id).contains("ship");
+  }
+
+  @Test
   void resumeAdoptsAnOpenRequestOnTheBranchThatIsAlreadyThere() throws Exception {
     FlowHarness flow = world.getFlow();
     RepositoryWorldModel.git(flow.paths().repo(), "branch", ReviewWorldModel.TASK, "main");
     when(assistants.codeHost().readMergeRequest(flow.paths().request()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new MergeRequestFacts(
-                        true,
-                        ReviewWorldModel.TASK,
-                        "main",
-                        ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE)),
+            Billed.read(
+                new MergeRequestFacts(
+                    true,
+                    ReviewWorldModel.TASK,
+                    "main",
+                    ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE),
                 TokenUsage.NONE));
     world.theTrackerKnowsTheTicket(assistants);
 

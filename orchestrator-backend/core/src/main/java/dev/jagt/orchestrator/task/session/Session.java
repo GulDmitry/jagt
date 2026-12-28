@@ -32,7 +32,7 @@ public record Session(
     @With @JsonUnwrapped Start start) {
 
   public static Session defaults() {
-    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null));
+    return new Session(0, 0, 0, null, 0, null, 0, new Start(0, null, null, null, null, 0, 0, null));
   }
 
   public boolean hasStampedAsk() {
@@ -47,12 +47,21 @@ public record Session(
     return start.window();
   }
 
+  /** The command the agent ran as the last read found it; null while it ran none. */
+  public @Nullable Command command() {
+    return start.command();
+  }
+
+  public Session withCommand(@Nullable Command command) {
+    return withStart(start.withCommand(command));
+  }
+
   public Session withGeneration(int generation) {
-    return withStart(new Start(generation, start.window(), start.tier()));
+    return withStart(start.withGeneration(generation));
   }
 
   public Session withWindow(@Nullable Window window) {
-    return withStart(new Start(start.generation(), window, start.tier()));
+    return withStart(start.withWindow(window));
   }
 
   public @Nullable ModelTier tier() {
@@ -60,7 +69,38 @@ public record Session(
   }
 
   public Session withTier(@Nullable ModelTier tier) {
-    return withStart(new Start(start.generation(), start.window(), tier));
+    return withStart(start.withTier(tier));
+  }
+
+  /** The CLI the session runs in; null where none was recorded, which is the running CLI. */
+  public @Nullable String cli() {
+    return start.cli();
+  }
+
+  public Session withCli(@Nullable String cli) {
+    return withStart(start.withCli(cli));
+  }
+
+  /** The rung the session started on; null where none was recorded. */
+  public @Nullable StartRung rung() {
+    return start.rung();
+  }
+
+  public Session withRung(@Nullable StartRung rung) {
+    return withStart(start.withRung(rung));
+  }
+
+  /** Sessions started fresh for the context limit, and when the last one started. */
+  public int freshStarts() {
+    return start.freshStarts();
+  }
+
+  public long freshStartAt() {
+    return start.freshStartAt();
+  }
+
+  public Session withFreshStarts(int count, long at) {
+    return withStart(start.withFreshStarts(count).withFreshStartAt(at));
   }
 
   /**
@@ -70,6 +110,7 @@ public record Session(
   public static Session startedOver(Session previous) {
     return defaults()
         .withGeneration(previous.generation() + 1)
+        .withFreshStarts(previous.freshStarts(), previous.freshStartAt())
         .withWindow(new Window(Window.State.UNREAD, 0, 0));
   }
 
@@ -115,13 +156,38 @@ public record Session(
     return Math.max(Math.max(movedAt, quietSince), halt == null ? 0 : halt.at());
   }
 
+  /** The quiet ended and a failed or gone halt cleared; an idle halt stays. */
+  public Session calmed() {
+    return withQuietSince(0).withHalt(halt != null && halt.kind() == Halt.Kind.IDLE ? halt : null);
+  }
+
   /**
-   * Which start of the session this is, what the last read of its window made of it, and the model
-   * tier it runs on.
+   * Which start of the session this is, what the last read of its window made of it, the model tier
+   * it runs on, the CLI it runs in and the command it was running.
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Start(int generation, @Nullable Window window, @Nullable ModelTier tier) {}
+  @With
+  public record Start(
+      int generation,
+      @Nullable Window window,
+      @Nullable ModelTier tier,
+      @Nullable String cli,
+      @Nullable StartRung rung,
+      @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
+          int freshStarts,
+      @JsonInclude(JsonInclude.Include.NON_DEFAULT) @JsonSetter(nulls = Nulls.AS_EMPTY)
+          long freshStartAt,
+      @Nullable Command command) {}
+
+  /** A tool in flight: the executable only, never its arguments, and its start in epoch millis. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Command(String executable, long startedAt) {}
+
+  /** The index of the rung in {@code agent.tiers}, and the model that rung ran. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record StartRung(int index, String model) {}
 
   /** How a session stopped, when, and why in the words a human reads. */
   @JsonIgnoreProperties(ignoreUnknown = true)

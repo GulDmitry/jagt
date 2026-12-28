@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
+import dev.jagt.orchestrator.service.round.UnansweredFindings;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,20 +38,16 @@ class ShipDue {
     if (!findings.awaiting(taskId).isEmpty()) {
       return Optional.of(ShipResult.FINDINGS_AWAITING);
     }
-    if (shippedAsItStands(task) || !hasContent(task)) {
-      return Optional.of(ShipResult.HOLDS_EVERYTHING);
+    if (content.shippedAsItStands(task) || !hasContent(task)) {
+      return Optional.of(
+          task.placement().recorded() instanceof RecordedRequest.Recorded
+              ? ShipResult.HOLDS_EVERYTHING
+              : ShipResult.NOTHING_NEW);
     }
     return stops.mayShip(taskId) ? Optional.empty() : Optional.of(ShipResult.LOOP_STOPPED);
   }
 
   private boolean hasContent(TaskState task) {
     return content.anythingNew(task) || drafts.drafted(task);
-  }
-
-  private boolean shippedAsItStands(TaskState task) {
-    return content
-        .of(task)
-        .filter(shipped -> task.work().turnOrNone().marked(TurnMarks.PRESSED_SHIP, shipped))
-        .isPresent();
   }
 }

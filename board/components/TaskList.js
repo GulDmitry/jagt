@@ -1,7 +1,7 @@
-import { badgeClass, marked, statusClass } from "./facts.js";
 import { html, when } from "./html.js";
-import { pickFacts, quickClass, rowClass, stoppedLine } from "./rows.js";
-import { duration } from "../core/format.js";
+import { pickFacts, quickClass, rowClass, shows, stoppedLine } from "./rows.js";
+import { RowFacts } from "./RowFacts.js";
+import { badgeClass } from "./facts.js";
 import { t } from "../core/i18n.js";
 
 export { grouped } from "./rows.js";
@@ -11,27 +11,6 @@ export { grouped } from "./rows.js";
  * @typedef {import("../core/store.js").Action} Action
  * @typedef {import("./rows.js").Group} Group
  */
-
-/** @param {{ task: CardTask }} props */
-const Badge = ({ task }) =>
-  html`<span class=${badgeClass(task)}>${task.ask}</span>`;
-
-/** @param {{ task: CardTask, stopped: string | null, project?: boolean, now: number }} props */
-const RowFacts = ({ task, stopped, project, now }) =>
-  html`<span class="row-line row-facts">
-    <span class=${statusClass(task, stopped)} data-tip=${stopped || null}
-      >${task.statusLabel}${" "}
-      <span class="age">${duration(now - task.statusSince)}</span></span
-    >
-    ${when(project, html`<span>${task.project}</span>`)}
-    ${when(
-      marked(task),
-      html`<span
-        class=${`checks ${task.pipeline.toLowerCase()}`}
-        aria-hidden="true"
-      ></span>`,
-    )}
-  </span>`;
 
 /** @param {{ task: CardTask, selected: boolean, changed: boolean, stopped: string | null, project?: boolean, now: number }} props */
 const Pick = ({ task, selected, changed, stopped, project, now }) =>
@@ -47,7 +26,10 @@ const Pick = ({ task, selected, changed, stopped, project, now }) =>
       <span class=${when(changed, "row-title changed", "row-title")}
         >${task.title || task.id}</span
       >
-      ${when(task.ask, html`<${Badge} task=${task} />`)}
+      ${when(
+        shows(task),
+        html`<span class=${badgeClass(task)}>${task.ask}</span>`,
+      )}
     </span>
     <${RowFacts}
       task=${task}
@@ -104,13 +86,18 @@ const Row = ({ task, selected, changed, project, now }) => {
 };
 
 /** @param {Group & { selected?: string | null, changed: (task: CardTask) => boolean, now: number }} props */
-const Group = ({ name, kind, tasks, named, selected, changed, now }) =>
-  html`<section class=${`group ${kind}`} aria-label=${name}>
+const Group = ({ name, kind, tasks, selected, changed, now }) => {
+  const shelf = kind === "shelf";
+  const Frame = when(shelf, "details", "section");
+  const Head = when(shelf, "summary", "h2");
+  const news = shelf && tasks.find(shows);
+  return html`<${Frame} class=${`group ${kind}`} aria-label=${name} open=${shelf && tasks.some((task) => task.id === selected)}>
     ${when(
       name,
-      html`<h2 class="group-head">
+      html`<${Head} class="group-head">
         ${name} <span class="count">${tasks.length}</span>
-      </h2>`,
+        ${news && html`<span class=${badgeClass(news)}>●</span>`}
+      </${Head}>`,
     )}
     ${tasks.map(
       (task) =>
@@ -119,11 +106,11 @@ const Group = ({ name, kind, tasks, named, selected, changed, now }) =>
           task=${task}
           selected=${task.id === selected}
           changed=${changed(task)}
-          project=${named}
           now=${now}
         />`,
     )}
-  </section>`;
+  </${Frame}>`;
+};
 
 /** @param {{ groups: Group[], selected?: string | null, changed: (task: CardTask) => boolean, now: number, keys?: string }} props */
 export const TaskList = ({ groups, selected, changed, now, keys }) =>

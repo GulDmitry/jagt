@@ -2,11 +2,13 @@ package dev.jagt.orchestrator.service.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -14,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -117,12 +120,13 @@ class UsageLedgerTest {
   }
 
   @Test
-  void keepsLineItCannotReadRatherThanDroppingIt() throws Exception {
+  void keepsLineItCannotReadRatherThanDroppingItOnEveryCall() throws Exception {
     Files.createDirectories(root.resolve("records"));
     Files.writeString(
         root.resolve("records/usage-by-day.jsonl"),
         "{\"period\":\"2026-09-01\",\"kind\":\"GONE_KIND\"}\n");
 
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
     ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
 
     assertThat(Files.readAllLines(root.resolve("records/usage-by-day.jsonl")))
@@ -153,5 +157,41 @@ class UsageLedgerTest {
         .singleElement()
         .asString()
         .contains("\"unpricedCalls\":2");
+  }
+
+  @Test
+  void foldsTheEditMadeToTheFileBetweenTwoCalls() throws Exception {
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
+    Files.writeString(
+        root.resolve("records/usage-by-day.jsonl"),
+        """
+        {"period":"2026-10-12","kind":"ROUTE","usage":{"calls":5,"inputTokens":300,"cachedInputTokens":0,"outputTokens":0,"costUsd":0.5,"coldStarts":0,"warmStarts":0}}
+        """);
+
+    ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.07));
+
+    assertThat(Files.readAllLines(root.resolve("records/usage-by-day.jsonl")))
+        .hasSize(2)
+        .first()
+        .asString()
+        .contains("\"period\":\"2026-10-12\"", "\"calls\":5");
+  }
+
+  @Nested
+  class Unwritten {
+
+    @Test
+    void warnsAndGoesOnWhereTheLedgerCannotBeWritten() throws Exception {
+      Files.createDirectories(root.resolve("records/usage-by-day.jsonl"));
+
+      try (FakeLogCapture log = new FakeLogCapture(UsageLedger.class)) {
+        ledger.add(AssistantCallKind.ROUTE, TokenUsage.ofCall(1_000, 0, 10, 0.01));
+
+        assertThat(log.events())
+            .singleElement()
+            .extracting(ILoggingEvent::getFormattedMessage)
+            .isEqualTo("usage not recorded");
+      }
+    }
   }
 }

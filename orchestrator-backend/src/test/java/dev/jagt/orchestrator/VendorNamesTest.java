@@ -25,11 +25,6 @@ class VendorNamesTest {
               JOB + "host/RunningJarWatch.java gradlew",
               "names jagt's own build tool; iteration 2"),
           Map.entry(
-              SERVICE + "WorktreeSandbox.java gradle",
-              "build tools' cache directories; iteration 2"),
-          Map.entry(
-              SERVICE + "WorktreeSandbox.java npm", "build tools' cache directories; iteration 2"),
-          Map.entry(
               SERVICE + "worktree/WorktreeNoise.java gradle",
               "a build tool's directory; iteration 2"));
 

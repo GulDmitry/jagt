@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
+import dev.jagt.orchestrator.adapter.host.ProcessTable;
+import dev.jagt.orchestrator.adapter.host.RunningProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeProcesses;
 import dev.jagt.orchestrator.service.OneLine;
@@ -9,6 +11,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -49,7 +52,7 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
     // cwd-under-worktree is the precise selector: a daemon left alive repopulates the directory
     // after
     // it is deleted.
-    var lsof = processRunner.run(null, TIMEOUT, List.of("lsof", "-d", "cwd", "-Fpcn"));
+    var lsof = processRunner.run(null, TIMEOUT, ProcessTable.workingDirectories());
     // lsof reports the REAL path (macOS /var -> /private/var), so canonicalize or the comparison
     // silently
     // misses. A dir already gone has nothing to reap, so the plain absolute path will do.
@@ -63,12 +66,18 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
     if (reaped.isEmpty()) {
       return;
     }
-    for (Reapable r : reaped) {
-      ProcessHandle.of(Long.parseLong(r.pid())).ifPresent(ProcessHandle::destroyForcibly);
-    }
+    // A child may hold another cwd, and once its parent dies it is orphaned beyond finding.
+    List<ProcessHandle> doomed =
+        reaped.stream()
+            .flatMap(r -> RunningProcesses.handle(Long.parseLong(r.pid())).stream())
+            .flatMap(handle -> Stream.concat(Stream.of(handle), handle.descendants()))
+            .distinct()
+            .toList();
+    doomed.forEach(ProcessHandle::destroyForcibly);
     log.atInfo()
         .setMessage("worktree processes reaped")
         .addKeyValue("path", worktree)
+        .addKeyValue("processes", doomed.size())
         .addKeyValue(
             "cmd",
             OneLine.clipped(String.join(",", reaped.stream().map(Reapable::command).toList())))

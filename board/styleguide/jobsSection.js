@@ -1,4 +1,5 @@
 import { JobsTable } from "../components/JobsTable.js";
+import { MOMENT } from "./cardKit.js";
 import { ProjectChecks } from "../components/ProjectChecks.js";
 import { State } from "./State.js";
 import { html } from "../components/html.js";
@@ -11,13 +12,13 @@ const FIFTY_MINUTES = 3000000;
 
 export const jobsSection = html`<section aria-label="Jobs">
   <h2>Jobs</h2>
-  <main><${State} name="one failed, one never run, one running, one whose last run passed"><div class="jobs-table"><${JobsTable} now=${Date.now()} jobs=${[
+  <main><${State} name="one failed, one never run, one running, one whose last run passed"><div class="jobs-table"><${JobsTable} now=${MOMENT} jobs=${[
     {
       describe: "runs the project’s verify command",
       id: "verify",
       lastError: "exit 1: 2 tests fail",
-      lastStartedAt: Date.now() - SIX_MINUTES,
-      nextRunAt: Date.now() + SOON,
+      lastStartedAt: MOMENT - SIX_MINUTES,
+      nextRunAt: MOMENT + SOON,
       running: false,
       serves: "your tasks",
     },
@@ -26,7 +27,7 @@ export const jobsSection = html`<section aria-label="Jobs">
       id: "intake",
       lastError: null,
       lastStartedAt: null,
-      nextRunAt: Date.now() + NINE_MINUTES,
+      nextRunAt: MOMENT + NINE_MINUTES,
       running: false,
       serves: "the tracker",
     },
@@ -34,7 +35,7 @@ export const jobsSection = html`<section aria-label="Jobs">
       describe: "reads the subscription’s limits",
       id: "usage",
       lastError: null,
-      lastStartedAt: Date.now(),
+      lastStartedAt: MOMENT,
       nextRunAt: null,
       running: true,
       serves: "housekeeping",
@@ -43,8 +44,8 @@ export const jobsSection = html`<section aria-label="Jobs">
       describe: "removes the worktrees of closed tasks",
       id: "cleanup",
       lastError: null,
-      lastStartedAt: Date.now() - TEN_MINUTES,
-      nextRunAt: Date.now() + FIFTY_MINUTES,
+      lastStartedAt: MOMENT - TEN_MINUTES,
+      nextRunAt: MOMENT + FIFTY_MINUTES,
       running: false,
       serves: "housekeeping",
     },

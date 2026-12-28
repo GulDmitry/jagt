@@ -54,6 +54,9 @@ const blockHead = () =>
 /** @param {string} className @param {string} text */
 const detailLine = (className, text) => make("div", className, text);
 
+const overflowMark = () =>
+  make("details", "overflow", "", make("summary", "", "⋯"));
+
 const markRows = () => [
   row("edges", edge("you"), edge("agent"), edge("ci"), edge("")),
   row(
@@ -77,6 +80,12 @@ const markRows = () => [
     aged("status paused", "‖ paused", "2m"),
   ),
   row(
+    "withheld",
+    span("status", "approved ⊘"),
+    make("span", "actions", "", make("button", "withheld", "Ship")),
+  ),
+  row("overflow", overflowMark()),
+  row(
     "deployed",
     make("button", "", "Deploy"),
     make("button", "again", "Deploy"),
@@ -90,6 +99,15 @@ const stateRows = () => [
     requestChip("id", "ABC-42"),
     requestChip("mr-age approved", `${t("request")} 5d ✓`),
     requestChip("mr-age", `${t("request")} 2d`),
+  ),
+  row(
+    "result",
+    ...[
+      ["passed", "✓"],
+      ["not-met", "✗"],
+      ["asks", "?"],
+      ["failed", "!"],
+    ].map(([name, glyph]) => span(`result ${name}`, `${glyph} role`)),
   ),
   row(
     "checks",

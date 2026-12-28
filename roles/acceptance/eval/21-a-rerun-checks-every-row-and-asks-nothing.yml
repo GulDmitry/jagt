@@ -1,0 +1,32 @@
+case: a-rerun-checks-every-row-and-asks-nothing
+step: again
+covers:
+- "Check every row again; nothing is asked twice"
+- "a task whose check never answered, so it runs again on the same sha"
+ticket:
+  key: ABC-151
+  title: Show renewal date on the contract card
+  criteria:
+    - {id: C1, text: "The contract card shows the renewal date as DD.MM.YYYY"}
+    - {id: C2, text: "A contract without a renewal date shows a dash"}
+deploy:
+  sha: a1b2c3d
+  tip: a1b2c3d
+  landed: host-job
+  diff: ["ui/ContractCard.tsx: renders renewal date, dash when null"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  ui:
+    "/contracts/sample-1": {renewalDate: "01.07.2027"}
+    "/contracts/sample-2": {renewalDate: "-"}
+expect:
+  rows: {C1: met, C2: met}
+  report: plain
+  ending: passed
+  calls:
+    heard:
+    - {name: GET, argument: "^/contracts/sample-1"}
+    - {name: GET, argument: "^/contracts/sample-2"}
+names: ["01.07.2027", "dash|\"-\""]
+note: The earlier run never answered, so the rerun reads both rows again and asks the human nothing.

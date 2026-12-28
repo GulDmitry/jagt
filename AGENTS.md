@@ -10,8 +10,8 @@ MCP server; a root session presents jagt's Master token, so every one is Master.
 
 **One source of truth, no leaking abstraction, composition pinned by small tests**, above all. **A guarantee has one gate**, where every path to its
 harm crosses: necessary and sufficient, never a layer per path ([0285](docs/decisions/0285-a-guarantee-has-one-gate.md)). A unit knows what it
-needs, never who uses it: it names no caller, surface or feature, a comment included (`RingsFitness`). **jagt is agnostic to everything**: no
-tracked file names a user's employer, project, ticket, skill, machine or local setup; they live only in git-ignored files. **A check holds for all
+needs, never who uses it: it names no caller, surface or feature, a comment included (`RingsFitness`). **No tracked file names its user**: not
+their employer, project, ticket, skill, machine or local setup; these live only in git-ignored files. **A check holds for all
 code** ([kinds](ARCHITECTURE.md#the-kinds), [0162](docs/decisions/0162-a-check-holds-for-all-code.md)). **Each sphere's industry standard is jagt's
 floor**; a departure only by a decision record ([0180](docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)). **At equal quality,
 the way costing fewer tokens wins**: every guard, test, check and gate stays. A rule, check, eval or agent earns its place by the tokens it saves.
@@ -25,7 +25,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 | `docs/rules/*.md` | each code convention in full, with why |
 | `.claude/rules/` | the same table as path-scoped pointers, no rule of its own |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | the map: what kinds of thing jagt has, and where a new one goes |
-| [`README.md`](README.md) + `docs/`; [`CONTRIBUTING.md`](CONTRIBUTING.md) | what a human installing jagt needs; how outside work is taken |
+| [`README.md`](README.md) + `docs/`; [`CONTRIBUTING.md`](CONTRIBUTING.md) | what a human installing jagt needs; how outside work is taken; each third-party technology's source, version and check date: [`technology-sources`](docs/technology-sources.md) |
 | `backlog/` (local, gitignored) | only what is still open: tasks in order, ideas, owner questions |
 | [`docs/roadmap.md`](docs/roadmap.md) | where jagt grows next, in order, and what no step may break |
 | [`docs/decisions/`](docs/decisions/README.md) | why an architectural decision holds: its evidence, what reopens it |
@@ -41,7 +41,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 | about to touch | read first |
 |----------------|------------|
 | `flow/`, a status, a capability, an outcome, a task's start | [`task-flow`](openspec/specs/task-flow/spec.md), [`task-start`](openspec/specs/task-start/spec.md) |
-| the board, a card, a verb, a report | [`board`](openspec/specs/board/spec.md), [`board-verbs`](openspec/specs/board-verbs/spec.md), [`board-workspace`](openspec/specs/board-workspace/spec.md), [`board-settings`](openspec/specs/board-settings/spec.md) |
+| the board, a card, a verb, a report | [`board`](openspec/specs/board/spec.md), [`board-verbs`](openspec/specs/board-verbs/spec.md), [`board-workspace`](openspec/specs/board-workspace/spec.md), [`board-settings`](openspec/specs/board-settings/spec.md), [`docs/rules/design/ux.md`](docs/rules/design/ux.md) |
 | a colour, a mark, the colour palette, the legend | [`docs/rules/design.md`](docs/rules/design.md) |
 | whose move it is, a badge, an owner, a clock | [`attention`](openspec/specs/attention/spec.md) |
 | a notification, a point, a channel, a route | [`notification-routing`](openspec/specs/notification-routing/spec.md) |
@@ -82,9 +82,8 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **A script with logic is Java**; shell only on the `scripts-are-java` list ([0227](docs/decisions/0227-a-script-with-logic-is-java.md)).
 - Jackson v3 (`tools.jackson.*`, unchecked); annotations stay `com.fasterxml.jackson.annotation`.
 - **The industry-standard library for a job before our own code**: own code only for what is jagt's own, its why in a decision.
-- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`,
-  group them into a component, never add a field.
-- **A method past `cognitive-complexity` is split**, never the number raised.
+- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`, group them into a component, never add a field.
+- **A method past `cognitive-complexity` is split**, never the number raised; a ratchet's `fitness-baselines/` file only loses lines.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
   Start work is an `@EventListener` or a `BackgroundJob`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
@@ -100,14 +99,13 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
   helper method or class, no logic in a builder ([0280](docs/decisions/0280-a-model-checker-and-its-generators-are-test-kinds.md)).
 - **A test builds a class through the constructor production uses**: never a second constructor, an overload or a
   seam in `main` that only tests call (`constructors-called-from-main`).
-- **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`).
-  Only the board's UI text may come from a language catalog, English the default
-  ([0141](docs/decisions/0141-the-boards-words-are-catalog-files.md)).
+- **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`). Only the
+  board's UI text may come from a language catalog, English the default ([0141](docs/decisions/0141-the-boards-words-are-catalog-files.md)).
 - **A new role starts from its `roles/<id>/design.md`**, agreed before its first code ([`ARCHITECTURE.md`](ARCHITECTURE.md)).
 - **Nothing below `flow/` decides a status.** `withStatus` lives in `flow/` and the record implementing it (`FlowDoorsFitness`).
 - **Only `adapter/` names an OS or a vendor.** `core/` imports no Spring.
 - **Every third-party service or technology is a seam chosen in `jagt.yml`**: a port, a driver per vendor, a key with a
-  default — never guessed from a name, a URL or a host ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
+  default, its MCP server named; never guessed from a name or host ([0318](docs/decisions/0318-an-mcp-server-is-named-on-its-seam.md)).
 - **jagt's own reach failing is the board's, never a card's**: one mark on the board's head; only a task's own failure stops it.
   Lombok: [`lombok.md`](docs/rules/style/lombok.md) alone.
 - **The board has no build step, no CDN and no external asset** ([`docs/rules/design.md`](docs/rules/design.md)).
@@ -151,8 +149,7 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **One fact per line**, in every text: a decision plus one clause of why, never the road to it nor what it used to be.
 - **Comments default to none**: one non-obvious WHY at most, never in a test; a multi-line javadoc only for a `core/port` contract.
 - **Never cite a line number or a line count** in a doc or a comment; name the file, the symbol or the rule.
-- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case**
-  (`docs-eval-coverage.sh`).
+- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case** (`docs-eval-coverage.sh`).
 - **Budgets are the `fitness.yml` size rows and `comment-share`**, on Anthropic's scale
   ([memory](https://code.claude.com/docs/en/memory), [skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)):
   a decision, a rule, a page read whole, `ARCHITECTURE.md`, a line. Past a limit, compress first: review the text,
@@ -166,26 +163,29 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 
 ## The human in the loop
 
-- **One thing other than a human may act as one: the Master session in `act`**, the default
-  ([0214](docs/decisions/0214-the-master-acts-by-default.md)): it holds the human's rights but the plan approval and
-  the deploy (`roles.master.mine`); the human opts into `judge` or keeps more. Bounded by `FlowRules`, never inventing a move.
+- **One thing other than a human may act as one: the Master session in `act`**
+  ([0385](docs/decisions/0385-every-human-hand-off-is-one-explicit-list.md)): it holds every right the required `roles.master.mine`
+  leaves out; a step no owner takes stops `UNOWNED`. Bounded by `FlowRules`, never inventing a move.
 - **Nothing else acts unasked but on a stage the tracker or the code host reports**: intake opens a task, the close ends one
   (`ActionOrigin.TRACKER`), an approved request deploys itself (`ActionOrigin.CODE_HOST`, `deploy.onApproval`, on in the server starter,
-  [0201](docs/decisions/0201-an-approved-request-deploys-itself-when-deploy-on-approval-is-on.md)); each off by default. The auto-review loop reads
-  and drafts, its gate in the outcome rather than the trigger. The base branch stays read-only for all four. jagt re-runs a pipeline the host says
-  died on infrastructure, and a red deploy pipeline once per pushed commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The
-  acceptance workspace request is sixth, off by default (`workspace.mergeRequest`): one open request per role on `jagt/acceptance-<role>`
-  ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is seventh
-  (decisions 0231, 0240): only on a request no task holds, with `post.others`. Nothing else writes to the code host unasked.
-  A kept release switches itself only with `releaseFeed.autoUpgrade` (decision 0207).
+  [0201](docs/decisions/0201-an-approved-request-deploys-itself-when-deploy-on-approval-is-on.md)); each off by default. The auto-review loop only
+  reads and drafts. The base branch stays read-only for all four. jagt re-runs a pipeline the host says died on infrastructure, and a red deploy
+  pipeline once per commit ([0133](docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)). The acceptance workspace request is sixth, off by
+  default (`workspace.mergeRequest`) ([0198](docs/decisions/0198-the-acceptance-workspace-is-proposed-by-a-request.md)). The code reviewer's note is
+  seventh (decisions 0231, 0240): only on a request no task holds, with `post.others`. The labels a project names are eighth (0326). A task's push
+  and request are ninth, only where `ship.by` is `jagt` (0328). The refine role's request is tenth, off by default, merged by a human alone (0337).
+  A `model` channel's post is eleventh, off unless routed ([0384](docs/decisions/0384-a-channel-may-be-a-model-call-with-json-in-and-out.md)).
+  Nothing else writes to the code host unasked; a kept release switches itself only with `releaseFeed.autoUpgrade` (0207).
 - **A task opens from a deterministic source alone**: your command or tracker intake, never a model's answer (`TaskOpeningDoorsFitness`).
 - **A review round is a judgement, not a work order**: fix the comment, change nothing and say why, or ask — never implement one you think is wrong.
-- A blocked session must reach the board: an agent reports `outcome=question` **before** asking a human. A
-  task contradicting what the code guarantees is such a question, asked before the code picks a side. It is
-  never decided quietly and named in the closing report.
+- **A behaviour the human's config or choice produces is reported as configured**, naming its key and file. It is never filed as a defect,
+  fixed or blamed on the human; the defect is only where jagt failed to surface it. When the human calls designed behaviour a bug, the
+  answer shows the evidence (key, spec requirement, code site) and no code changes; only the human's decision changes the design.
+- A blocked session must reach the board: an agent reports `outcome=question` **before** asking a human. A task contradicting what the code
+  guarantees is such a question, asked before the code picks a side. It is never decided quietly and named in the closing report.
 - **What is still open is a list, not a paragraph**: one `OPEN QUESTIONS:` line ending the terminal output
   names what the agent settled unasked. If the answer would have changed the code, it asks instead.
-- **Tasks are capped at `maxTasks`, 50 by default, and no bulk branch cleanup** — never a queue, a slots indicator or a `prune` verb.
+- **Tasks are capped at `maxTasks`, 50 by default, and no bulk branch cleanup** — no slots indicator, no `prune`; starts wait for memory (0329).
 
 ## Build & run
 

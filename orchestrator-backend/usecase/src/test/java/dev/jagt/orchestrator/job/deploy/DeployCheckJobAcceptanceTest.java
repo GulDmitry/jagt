@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -44,7 +45,7 @@ class DeployCheckJobAcceptanceTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of())))
-                .withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null))));
+                .withRoles(Map.of("acceptance", new RoleConfig(true, null))));
     when(config.anyCheckerEnabled()).thenReturn(true);
     when(pipelines.read(eq("ABC-42"), any()))
         .thenReturn(new DeployPipelines.Reading(DeployPipelines.Kind.GREEN, "", "", "", List.of()));

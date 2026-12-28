@@ -1,11 +1,20 @@
 package dev.jagt.orchestrator.job.fault;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.service.round.RoundReading;
+import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.HostId;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 final class FaultTicksModel {
@@ -21,6 +30,15 @@ final class FaultTicksModel {
     this.services = services;
     this.ports = ports;
     this.tick = tick;
+    doAnswer(_ -> swept()).when(ports.getCapabilities().getSweep()).sweep(anyString());
+  }
+
+  void polled() {
+    job("autoreview", services.current().jobs().polled().autoReview()::run);
+  }
+
+  void movedOn() {
+    job("your-move", services.current().jobs().polled().yourMove()::run);
   }
 
   void ticked() {
@@ -35,7 +53,14 @@ final class FaultTicksModel {
     job(jobs.reconcile().id(), () -> jobs.reconcile().runOn(stack.state().tasks()));
     job(jobs.deploy().id(), () -> jobs.deploy().runOn(stack.state().tasks()));
     job(jobs.close().id(), jobs.close()::run);
+    job(jobs.outward().trackerPosts().id(), jobs.outward().trackerPosts()::run);
     job(jobs.points().id(), jobs.points()::run);
+    job(jobs.outward().custom().id(), jobs.outward().custom()::run);
+    job(services.refine().id(), services.refine()::run);
+  }
+
+  void hostRead() {
+    job("auto-review", this::swept);
   }
 
   void late() {
@@ -57,25 +82,27 @@ final class FaultTicksModel {
     }
   }
 
-  private void swept() {
+  private SweepResult swept() {
     FaultReadModel read = scene.checks().takeLate().orElseGet(this::read);
     FaultTraceModel trace = scene.trace();
     if (read.facts().facts().isEmpty()) {
       trace.add(trace.stamp("auto-review") + " unread: " + read.facts().failure());
-      return;
+      return new SweepResult(SweepResult.Kind.UNREADABLE, "unread");
     }
     SweepResult result =
         services
             .current()
             .outcome()
             .settle(
-                scene.task().id(),
-                scene.task().project(),
-                scene.task().request(),
-                read.facts().facts().get(),
-                read.tip(),
-                read.at());
+                new RoundReading.Round(
+                    new TaskProject(scene.task().id(), scene.task().project()),
+                    scene.task().request(),
+                    read.facts().facts().get(),
+                    new RoundIds.Read(List.of(), Optional.of(new HostId(read.tip())), List.of()),
+                    read.tip(),
+                    read.at()));
     trace.add(trace.stamp("auto-review") + " " + result.kind());
+    return result;
   }
 
   private FaultReadModel read() {
@@ -83,7 +110,10 @@ final class FaultTicksModel {
     Generation at =
         Generation.of(Generation.Kind.HEAD, stack.state().task(scene.task().id()).orElseThrow());
     return new FaultReadModel(
-        stack.round().read(scene.task().id(), scene.task().project(), scene.task().request()),
+        stack
+            .round()
+            .read(
+                new TaskProject(scene.task().id(), scene.task().project()), scene.task().request()),
         scene.deploy().tip(),
         at);
   }

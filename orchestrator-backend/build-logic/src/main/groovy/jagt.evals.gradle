@@ -1,15 +1,17 @@
 // One harness per kind of role, each over `roles/<id>/eval/*.yml`: a checker reads its brief against deploys, the
-// arbiter against rounds, triage against stops, the code reviewer against diffs, the session against the turns of its steps. -Prole=<id> picks the role; -ProleBrief and -ProleModel read another brief or
+// arbiter against rounds, triage against stops, the code reviewer against diffs, the session against the turns of its steps,
+// refine against the classes whose change it writes. -Prole=<id> picks the role; -ProleBrief and -ProleModel read another brief or
 // model against the same cases, to compare cost. -ProleCli=opencode reads at -PopencodeEndpoint on -ProleModel,
 // keyed by the variable -PopencodeApiKeyEnv names.
-def evalRole = (project.findProperty('role') ?: 'acceptance').toString()
+def evalRole = (providers.gradleProperty('role').orNull ?: 'acceptance').toString()
 def evalIsArbiter = evalRole == 'master'
 def evalIsTriage = evalRole == 'triage'
 def evalIsReviewer = evalRole == 'code-reviewer'
 def evalIsSession = evalRole == 'session'
+def evalIsRefine = evalRole == 'refine'
 def evalSet = evalIsArbiter ? sourceSets.masterEval : evalIsTriage ? sourceSets.triageEval
-        : evalIsReviewer || evalIsSession ? sourceSets.roleReadEval : sourceSets.acceptanceEval
-def evalCli = (project.findProperty('roleCli') ?: 'claude').toString()
+        : evalIsReviewer || evalIsSession || evalIsRefine ? sourceSets.roleReadEval : sourceSets.acceptanceEval
+def evalCli = (providers.gradleProperty('roleCli').orNull ?: 'claude').toString()
 def evalOnOpenCode = evalCli == 'opencode'
 tasks.register('roleEval', Test) {
     description = 'Reads a role\'s shipped brief against cases whose verdict is known, -Prole=<id> (spends tokens, minutes).'
@@ -18,10 +20,10 @@ tasks.register('roleEval', Test) {
     classpath = evalSet.runtimeClasspath
     useJUnitPlatform()
     String harness = evalIsArbiter ? 'master' : evalIsTriage ? 'triage' : evalIsReviewer ? 'codeReview'
-            : evalIsSession ? 'session' : 'acceptance'
+            : evalIsSession ? 'session' : evalIsRefine ? 'refine' : 'acceptance'
     String testClass = evalIsArbiter ? 'MasterVerdictEvalShard' : 'AcceptanceVerdictEvalShard'
     // A review is one task per tick, so cases go in parallel only across JVMs: one per shard class, each a full context.
-    int shards = evalIsTriage || evalIsReviewer || evalIsSession ? 1 : (project.findProperty('evalShards') ?: (evalIsArbiter ? '6' : '3')) as int
+    int shards = evalIsTriage || evalIsReviewer || evalIsSession || evalIsRefine ? 1 : (providers.gradleProperty('evalShards').orNull ?: (evalIsArbiter ? '6' : '3')) as int
     if (shards < 1 || shards > 6) {
         throw new GradleException("-PevalShards ${shards} must be between 1 and 6, the shard classes there are.")
     }
@@ -42,36 +44,41 @@ tasks.register('roleEval', Test) {
             includeTestsMatching '*CodeReviewEvalTest'
         } else if (evalIsSession) {
             includeTestsMatching '*SessionTurnEvalTest'
+        } else if (evalIsRefine) {
+            includeTestsMatching '*RefineChangeEvalTest'
         } else {
             (0..<shards).each { includeTestsMatching "*${testClass}${it}Test" }
         }
     }
     ['evalRuns': 'eval.runs', 'evalPasses': 'eval.passes'].each { property, key ->
-        if (project.hasProperty(property)) {
-            systemProperty key, project.property(property)
+        if (providers.gradleProperty(property).present) {
+            systemProperty key, providers.gradleProperty(property).get()
         }
     }
-    if (project.hasProperty('roleCases')) {
-        systemProperty 'eval.cases', project.property('roleCases')
+    if (providers.gradleProperty('roleCases').present) {
+        systemProperty 'eval.cases', providers.gradleProperty('roleCases').get()
     }
     def brief = file("../roles/${evalRole}/brief.md.dist")
-    systemProperty "${harness}Eval.brief", project.findProperty('roleBrief') ?: brief.path
-    if (project.hasProperty('roleModel')) {
-        systemProperty "${harness}Eval.model", project.property('roleModel')
+    systemProperty "${harness}Eval.brief", providers.gradleProperty('roleBrief').orNull ?: brief.path
+    if (providers.gradleProperty('roleModel').present) {
+        systemProperty "${harness}Eval.model", providers.gradleProperty('roleModel').get()
+    }
+    if (evalIsReviewer && providers.gradleProperty('coldRead').present) {
+        systemProperty 'codeReviewEval.coldRead', providers.gradleProperty('coldRead').get()
     }
     if (evalOnOpenCode) {
-        systemProperty 'orchestrator.opencode.endpoint', project.findProperty('opencodeEndpoint') ?: ''
-        systemProperty 'orchestrator.opencode.model', project.findProperty('roleModel') ?: ''
-        systemProperty 'orchestrator.opencode.apiKeyEnv', project.findProperty('opencodeApiKeyEnv') ?: ''
+        systemProperty 'orchestrator.opencode.endpoint', providers.gradleProperty('opencodeEndpoint').orNull ?: ''
+        systemProperty 'orchestrator.opencode.model', providers.gradleProperty('roleModel').orNull ?: ''
+        systemProperty 'orchestrator.opencode.apiKeyEnv', providers.gradleProperty('opencodeApiKeyEnv').orNull ?: ''
         systemProperty "orchestrator.opencode.reads.${evalIsTriage ? 'master' : evalRole}", ''
     }
     Map<String, String> retired = ['masterBrief': '-Prole=master -ProleBrief', 'masterModel': '-Prole=master -ProleModel',
                                    'acceptanceBrief': '-Prole=acceptance -ProleBrief', 'acceptanceModel': '-Prole=acceptance -ProleModel',
                                    'masterShards': '-PevalShards', 'acceptanceShards': '-PevalShards'].findAll { name, use ->
-        project.hasProperty(name)
+        providers.gradleProperty(name).present
     }
-    boolean roleNamed = project.hasProperty('role')
-    boolean openCodeNamed = project.findProperty('opencodeEndpoint') && project.findProperty('roleModel')
+    boolean roleNamed = providers.gradleProperty('role').present
+    boolean openCodeNamed = providers.gradleProperty('opencodeEndpoint').orNull && providers.gradleProperty('roleModel').orNull
     File evalCases = file("../roles/${evalRole}/eval")
     doFirst {
         if (retired) {
@@ -97,9 +104,8 @@ tasks.register('roleEval', Test) {
     // Gated on CAPABILITY, and it names what is missing rather than failing every case on it.
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = []
-        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
-            if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                    .any { dir -> dir && new File(dir, binary).canExecute() }) {
+        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession || evalIsRefine ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
+            if (dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
         }
@@ -122,18 +128,18 @@ tasks.register('promptEval', Test) {
     useJUnitPlatform()
     // -PlocalEndpoint and -PlocalModel read the rows through assistant.local (0135) instead of the cloud; -PlocalTimeout and
     // -PlocalApiKeyEnv, the variable holding a keyed endpoint's key, are optional.
-    String localEndpoint = (project.findProperty('localEndpoint') ?: '').toString()
-    String localModel = (project.findProperty('localModel') ?: '').toString()
+    String localEndpoint = (providers.gradleProperty('localEndpoint').orNull ?: '').toString()
+    String localModel = (providers.gradleProperty('localModel').orNull ?: '').toString()
     boolean onLocal = !localEndpoint.isEmpty() || !localModel.isEmpty()
     // The rows are independent calls, so they run side by side; one local server queues them past the per-row timeout,
     // so local rows run one at a time. -PevalParallelism sizes the pool.
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
     systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
     systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
-    systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', project.findProperty('evalParallelism') ?: (onLocal ? '1' : '6')
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', providers.gradleProperty('evalParallelism').orNull ?: (onLocal ? '1' : '6')
     ['evalRuns': 'eval.runs', 'evalPasses': 'eval.passes'].each { property, key ->
-        if (project.hasProperty(property)) {
-            systemProperty key, project.property(property)
+        if (providers.gradleProperty(property).present) {
+            systemProperty key, providers.gradleProperty(property).get()
         }
     }
     if (onLocal) {
@@ -141,11 +147,11 @@ tasks.register('promptEval', Test) {
         systemProperty 'orchestrator.assistant.local.model', localModel
         systemProperty 'orchestrator.assistant.local.kinds', 'COMMAND_MAP'
         systemProperty 'eval.local', 'true'
-        if (project.hasProperty('localTimeout')) {
-            systemProperty 'orchestrator.assistant.local.timeout', project.property('localTimeout')
+        if (providers.gradleProperty('localTimeout').present) {
+            systemProperty 'orchestrator.assistant.local.timeout', providers.gradleProperty('localTimeout').get()
         }
-        if (project.hasProperty('localApiKeyEnv')) {
-            systemProperty 'orchestrator.assistant.local.apiKeyEnv', project.property('localApiKeyEnv')
+        if (providers.gradleProperty('localApiKeyEnv').present) {
+            systemProperty 'orchestrator.assistant.local.apiKeyEnv', providers.gradleProperty('localApiKeyEnv').get()
         }
     }
     // Gated on what answers, and it names what is missing rather than failing every row on it.
@@ -166,8 +172,7 @@ tasks.register('promptEval', Test) {
                     missing << "an endpoint answering at ${localEndpoint} (${unreachable.class.simpleName})"
                 }
             }
-        } else if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                .any { dir -> dir && new File(dir, 'claude').canExecute() }) {
+        } else if (dev.jagt.gradle.exec.BinaryOnPath.onPath('claude', System.getenv('PATH')).isEmpty()) {
             missing << 'claude on PATH (the rows are answered by the assistant configured in jagt.yml, through its own CLI)'
         }
         if (missing) {
@@ -182,15 +187,48 @@ tasks.register('promptEval', Test) {
 tasks.named('promptEval') {
     systemProperty 'eval.suite', 'promptEval'
     systemProperty 'eval.stats', file('eval-stats.jsonl').absolutePath
-    systemProperty 'eval.model', project.hasProperty('localModel') ? "local/${project.property('localModel')}" : 'default'
+    systemProperty 'eval.model', providers.gradleProperty('localModel').present ? "local/${providers.gradleProperty('localModel').get()}" : 'default'
     systemProperty 'eval.brief.file', file('adapter/src/main/java/dev/jagt/orchestrator/adapter/assistant/HeadlessClaudeCommandAssistant.java').path
 }
 // `acceptanceEval` is a new stats key: the trend recorded as `qaEval` does not carry over.
 tasks.named('roleEval') {
     systemProperty 'eval.suite', evalIsArbiter ? 'masterEval' : evalIsTriage ? 'triageEval' : evalIsReviewer ? 'codeReviewEval'
-            : evalIsSession ? 'sessionEval' : 'acceptanceEval'
+            : evalIsSession ? 'sessionEval' : evalIsRefine ? 'refineEval' : 'acceptanceEval'
     systemProperty 'eval.stats', file('eval-stats.jsonl').absolutePath
-    systemProperty 'eval.model', (evalOnOpenCode ? 'opencode/' : '') + (project.findProperty('roleModel') ?: 'default')
-    systemProperty 'eval.brief.file', project.findProperty('roleBrief')
+    systemProperty 'eval.model', (evalOnOpenCode ? 'opencode/' : '') + (providers.gradleProperty('roleModel').orNull ?: 'default')
+    systemProperty 'eval.brief.file', providers.gradleProperty('roleBrief').orNull
             ?: file("../roles/${evalRole}/brief.md.dist").path
+}
+
+tasks.register('docsEval', Test) {
+    description = 'Opens a clone\'s docs for one typical task per AGENTS.md read-first row through the lightest model (spends tokens).'
+    group = 'verification'
+    testClassesDirs = sourceSets.roleReadEval.output.classesDirs
+    classpath = sourceSets.roleReadEval.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching '*DocsNavigationEvalTest'
+    }
+    testLogging.exceptionFormat = 'full'
+    ['evalRuns': 'eval.runs', 'evalPasses': 'eval.passes', 'docsCases': 'eval.cases'].each { property, key ->
+        if (providers.gradleProperty(property).present) {
+            systemProperty key, providers.gradleProperty(property).get()
+        }
+    }
+    systemProperty 'eval.suite', 'docsEval'
+    systemProperty 'eval.stats', file('eval-stats.jsonl').absolutePath
+    String docsModel = providers.gradleProperty('docsModel').orNull ?: 'haiku'
+    systemProperty 'docsEval.model', docsModel
+    systemProperty 'eval.model', docsModel
+    systemProperty 'eval.brief.file', file('../AGENTS.md').path
+    onlyIf { task -> // skip, naming what is missing, rather than fail every case
+        List<String> missing = ['claude', 'git'].findAll { binary ->
+            dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()
+        }
+        if (missing) {
+            task.logger.lifecycle("Skipping docsEval — missing: ${missing.join(', ')}.")
+        }
+        missing.isEmpty()
+    }
+    shouldRunAfter tasks.named('test')
 }

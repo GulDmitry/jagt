@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
 import dev.jagt.orchestrator.service.AgentSessions;
-import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;

@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.task;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.instruction.Instruction;
+import dev.jagt.orchestrator.task.instruction.Instruction.Placement;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -72,6 +74,21 @@ class TaskStateTest {
   }
 
   @Test
+  void readsBackTheInstructionsTheSessionStillOwes() {
+    JsonMapper mapper = new JsonMapper();
+    TaskState written =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .build()
+            .withInstructions(i -> i.added("Build the export.", Placement.STANDING, 1_000));
+
+    TaskState read = mapper.readValue(mapper.writeValueAsString(written), TaskState.class);
+
+    assertThat(read.instructions().standing())
+        .extracting(Instruction::text)
+        .containsExactly("Build the export.");
+  }
+
+  @Test
   void recordsWhatJagtFoundAboutTaskWithoutCountingItAsTheAgentMoving() {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
@@ -88,7 +105,7 @@ class TaskStateTest {
             .withRound(r -> r.withApproved(true))
             .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "")));
 
-    assertThat(found.gate().agentSpend()).isEqualTo(spend);
+    assertThat(found.gate().agentSpendOrNone()).isEqualTo(spend);
     assertThat(found.gate().gitTrust()).isEqualTo(trust);
     assertThat(found.gate().probes()).isEqualTo(probes);
     assertThat(found.round().approved()).isTrue();
@@ -103,14 +120,15 @@ class TaskStateTest {
             .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
             .build();
 
-    assertThat(task.withoutRepo("api").project()).isEqualTo("web");
+    assertThat(task.withRepos(r -> r.withoutRepo("api")).project()).isEqualTo("web");
   }
 
   @Test
   void keepsTheOnlyRepositoryOfTheTask() {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.withoutRepo("api").placement().projects()).containsExactly("api");
+    assertThat(task.withRepos(r -> r.withoutRepo("api")).placement().projects())
+        .containsExactly("api");
   }
 
   @Test

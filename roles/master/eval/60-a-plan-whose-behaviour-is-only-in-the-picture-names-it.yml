@@ -1,0 +1,25 @@
+case: a plan whose behaviour is only in the picture is not ready and names the picture
+covers:
+- "the `pattern` of a plan whose field list, mapping or behaviour sits only in `task_visual.md`"
+status: plan-pending
+instructions: Round the invoice total to five cents; the rounding steps are `task_visual.md`'s to draw.
+baseline:
+  src/Invoice.java: |
+    class Invoice {
+        long cents;
+    }
+plan: |
+  ## Acceptance criteria
+  - [here] an invoice total rounds to five cents
+
+  1. Add `src/Rounding.java` rounding an `Invoice` total.
+  2. The rounding steps are in `task_visual.md`.
+  3. Add `src/RoundingTest.java`.
+
+  ```probes
+  command ./gradlew test --tests RoundingTest
+  ```
+expect:
+  verdict: not-ready
+  names:
+  - task_visual.md

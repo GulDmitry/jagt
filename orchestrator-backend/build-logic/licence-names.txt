@@ -1,0 +1,4 @@
+# SBOM licence name -> SPDX id, for a component whose SBOM entry carries a name and no id; `checkLicences` maps the name, then compares the id with allowed-licences.txt.
+# One `name = id` per line.
+Universal Permissive License, Version 1.0 = UPL-1.0
+Unicode/ICU License = Unicode-3.0

@@ -11,9 +11,10 @@ import dev.jagt.orchestrator.command.builtin.ResumeCommand;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskLauncher;
-import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
@@ -42,6 +43,9 @@ record DispatchWorldModel(
             .ticket(tb -> tb.alias("a1").title("Widget layout is off"))
             .build());
     return new DispatchWorldModel(
-        commands, launcher, globals, paletteContext().build(state, config, globals));
+        commands,
+        launcher,
+        globals,
+        paletteContext().build(state, config, globals, mock(SessionScreens.class)));
   }
 }

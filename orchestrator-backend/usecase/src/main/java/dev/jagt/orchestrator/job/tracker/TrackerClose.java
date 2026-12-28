@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ public class TrackerClose {
   }
 
   public boolean closes(String taskId, TaskState task) {
-    Answer<TicketFacts> read = tickets.read(taskId);
+    Billed<TicketFacts> read = tickets.read(taskId);
     tickets.charge(taskId, read.usage());
     Optional<TicketFacts> facts = read.facts().filter(TicketFacts::usable);
     if (facts.isEmpty() || facts.get().trackerStatus().isBlank()) {
@@ -51,24 +52,33 @@ public class TrackerClose {
   }
 
   private boolean worktreeCanGo(String taskId, TaskState task) {
-    Optional<Boolean> uncommitted = changes.uncommitted(task);
-    if (uncommitted.isEmpty()) {
-      log.atWarn()
-          .setMessage("close held back")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", "git could not say whether the worktree holds uncommitted work")
-          .log();
-      return false;
-    }
-    if (uncommitted.get()) {
-      log.atWarn()
-          .setMessage("close held back")
-          .addKeyValue("task", taskId)
-          .addKeyValue(
-              "cause", "the worktree holds work nobody has committed, and closing deletes it")
-          .log();
-      return false;
-    }
-    return true;
+    Optional<String> cause =
+        changes.snapshot(task).values().stream()
+            .flatMap(change -> heldBy(change).stream())
+            .findFirst();
+    cause.ifPresent(held ->
+        log.atWarn()
+            .setMessage("close held back")
+            .addKeyValue("task", taskId)
+            .addKeyValue("cause", held)
+            .log());
+    return cause.isEmpty();
+  }
+
+  private static Optional<String> heldBy(RepoChange change) {
+    return switch (change) {
+      case RepoChange.Read read when read.uncommitted() ->
+          Optional.of(
+              "the worktree of "
+                  + read.project().value()
+                  + " holds work nobody has committed, and closing deletes it");
+      case RepoChange.Read _ -> Optional.empty();
+      case RepoChange.Unreadable unreadable ->
+          Optional.of(
+              "git could not say whether the worktree of "
+                  + unreadable.project().value()
+                  + " holds uncommitted work");
+      case null -> throw new IllegalStateException("no snapshot");
+    };
   }
 }

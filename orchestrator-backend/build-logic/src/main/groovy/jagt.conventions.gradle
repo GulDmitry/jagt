@@ -4,13 +4,13 @@ allprojects {
     apply plugin: 'java'
     apply plugin: 'net.ltgt.errorprone'
 
-    // Versions come from gradle.properties, which every project reads on its own. The centre is IN here: a
+    // Versions come from gradle/libs.versions.toml. The centre is IN here: a
     // ring pinned below the versions the jar ships would have its tests pass against a library nothing runs.
     dependencies {
-        implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+        implementation platform(rootProject.libs.spring.boot.dependencies)
         implementation 'org.jspecify:jspecify'
-        errorprone "com.google.errorprone:error_prone_core:${errorProneVersion}"
-        errorprone "com.uber.nullaway:nullaway:${nullAwayVersion}"
+        errorprone rootProject.libs.errorprone.core
+        errorprone rootProject.libs.nullaway
     }
 
     // A tool writing its state relative to the working directory lands it in a resources folder, gitignored
@@ -28,7 +28,8 @@ allprojects {
 
     java {
         toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
+            languageVersion = providers.fileContents(rootProject.layout.projectDirectory.file('../.tool-versions')).asText
+                .map { JavaLanguageVersion.of((it =~ /(?m)^java\s+(\d+)/)[0][1]) }
         }
     }
 
@@ -60,7 +61,7 @@ allprojects {
     spotless {
         java {
             target(project == rootProject ? ['src/**/*.java', 'fitness/*/src/**/*.java'] : ['src/**/*.java'])  // 0162: the root also formats the fitness build
-            googleJavaFormat('2.0.0')
+            googleJavaFormat(rootProject.libs.versions.google.java.format.get())
         }
     }
     tasks.withType(JavaCompile).configureEach { dependsOn tasks.named('spotlessApply') }
@@ -69,7 +70,7 @@ allprojects {
     // 0143: the gate fails on a breach, so `test` waits for the check.
     apply plugin: 'checkstyle'
     checkstyle {
-        toolVersion = '14.4.0'
+        toolVersion = rootProject.libs.versions.checkstyle.get()
         configDirectory = rootProject.layout.projectDirectory.dir('gradle/checkstyle')
         ignoreFailures = providers.gradleProperty('lint.measure').isPresent()
         maxWarnings = providers.gradleProperty('lint.measure').isPresent() ? Integer.MAX_VALUE : 0
@@ -79,7 +80,7 @@ allprojects {
     // 0278: PMD is the third link of the linter chain, after jagt's rules and the compiler.
     apply plugin: 'pmd'
     pmd {
-        toolVersion = '7.29.0'
+        toolVersion = rootProject.libs.versions.pmd.get()
         ruleSets = []
         ruleSetFiles = rootProject.files('gradle/pmd/ruleset.xml')
         consoleOutput = false
@@ -88,16 +89,22 @@ allprojects {
     tasks.withType(Pmd).configureEach { reports { xml.required = true; html.required = false } }
 
     // 0181: line coverage of each module's own main code, measured by its own tests, gates `test`; its floor is a row in fitness.yml.
+    // `-Pquick` leaves it to the release gate.
     apply plugin: 'jacoco'
-    jacoco { toolVersion = '0.8.16' }
+    jacoco { toolVersion = rootProject.libs.versions.jacoco.get() }
     tasks.named('jacocoTestReport') { reports { xml.required = true } }
     def filteredRun = gradle.startParameter.taskNames.contains('--tests')
+    def quick = dev.jagt.gradle.quick.QuickRun.requested(providers)
     tasks.named('jacocoTestCoverageVerification') {
         onlyIf { !filteredRun }  // a `--tests` run executes part of the suite: its ratio proves nothing
         mustRunAfter tasks.named('jacocoTestReport')
     }
     tasks.named('test') {
-        finalizedBy tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification')
+        if (quick) {
+            jacoco.enabled = false
+        } else {
+            finalizedBy tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification')
+        }
     }
 
     ext.tmuxDirOf = { Task task ->
@@ -145,13 +152,17 @@ allprojects {
         task.environment 'CLAUDE_CONFIG_DIR', task.temporaryDir.absolutePath
     }
 
+    apply from: rootProject.file('gradle/git-test-env.gradle')
+
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
         maxHeapSize = '2g'
         systemProperty 'junit.platform.discovery.issue.severity.critical', 'WARNING'
         // Mockito's inline mock maker appends to the bootstrap classpath, which a shared archive warns about on every fork.
         jvmArgs '-Xshare:off'
-        // 50 tries per property in a run, 200 at the release gate (-PjqwikTries=200); pitest keeps its own 100.
+        // GraalJS loads a native library and reads field offsets through sun.misc.Unsafe; the JDK warns on both unless allowed.
+        jvmArgs '--enable-native-access=ALL-UNNAMED', '--sun-misc-unsafe-memory-access=allow'
+        // 50 tries per property in a run, 200 at the release gate (-PjqwikTries=200).
         systemProperty 'jqwik.tries.default', providers.gradleProperty('jqwikTries').getOrElse('50')
         // Never the developer's own log file: `activity` reads that file back, so a fixture task would come
         // out as work jagt did unattended. Relative on purpose too — an absolute path is a task input that
@@ -183,9 +194,9 @@ allprojects {
 // resolves outside the platform, so its version is named here.
 allprojects {
     dependencies {
-        compileOnly "org.projectlombok:lombok:${lombokVersion}"
-        annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
-        testCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-        testAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+        compileOnly rootProject.libs.lombok
+        annotationProcessor rootProject.libs.lombok
+        testCompileOnly rootProject.libs.lombok
+        testAnnotationProcessor rootProject.libs.lombok
     }
 }

@@ -10,9 +10,33 @@ dependencies {
     implementation 'org.junit.jupiter:junit-jupiter-params'
     implementation 'tools.jackson.core:jackson-databind'
     implementation 'org.springframework.security:spring-security-crypto'
-    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation testFixtures(project(':usecase')), 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.assertj:assertj-core'
     testImplementation 'org.mockito:mockito-core'
     testImplementation 'org.awaitility:awaitility'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Asked for by name: -Pcase=<id>, -Ptrack=server|desktop, -Pdry for the model-free run; without -Pdry it spends model tokens.
+tasks.register('realWorkRun', JavaExec) {
+    description = 'Runs one case of the real-work corpus on an example project in a throwaway home.'
+    group = 'verification'
+    def track = (providers.gradleProperty('track').orNull ?: 'server').toString()
+    def caseId = (providers.gradleProperty('case').orNull ?: 'A1').toString()
+    // The desktop starter runs on the machine itself, never in jagt's image.
+    def engine = track == 'desktop' ? 'host' : (providers.gradleProperty('engine').orNull ?: 'compose').toString()
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.jagt.orchestrator.stand.realwork.home.RealWorkRun'
+    args(caseId, track, providers.gradleProperty('dry').present ? 'dry' : 'live',
+            layout.buildDirectory.file("realwork/${caseId}-${track}.md").get().asFile.absolutePath,
+            providers.gradleProperty('limit').orElse('40').get())
+    systemProperty 'stand.engine', engine
+    systemProperty 'stand.jar', rootProject.file('build/libs/jagt-run.jar').absolutePath
+    systemProperty 'stand.repo', rootProject.file('..').absolutePath
+    // tmux binds a socket under the home, and a socket path holds 104 bytes.
+    systemProperty 'stand.base', providers.gradleProperty('base').orNull ?: '/tmp'
+    dependsOn ':stageJar'
+    if (engine != 'host') {
+        dependsOn 'standImage'
+    }
 }

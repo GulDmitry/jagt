@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
+import dev.jagt.orchestrator.adapter.process.WindowReads;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -31,12 +32,15 @@ public class HerdrWindowStream implements WindowStream {
   private final HerdrReads reads;
 
   @Override
-  public Optional<WindowView> open(
+  public Reading<WindowView> open(
       String session, String window, int columns, int rows, OutputSink sink) {
-    return reads.windows(session).stream()
-        .filter(listed -> listed.name().equals(window))
-        .findFirst()
-        .map(listed -> new Redrawn(session, listed.paneId(), sink));
+    return WindowReads.of(
+        "open",
+        () ->
+            reads.windows(session).stream()
+                .filter(listed -> listed.name().equals(window))
+                .findFirst()
+                .<WindowView>map(listed -> new Redrawn(session, listed.paneId(), sink)));
   }
 
   private final class Redrawn implements WindowView {

@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -46,7 +47,8 @@ public final class GitServicesModel {
   }
 
   public static GitCommands commands(Processes runner) {
-    return new GitCommands(runner, _ -> Optional.empty());
+    return new GitCommands(
+        runner, _ -> Optional.empty(), new TransportReach(new ReachLedger(), runner));
   }
 
   public static WorktreeRemoval removal(GitCommands commands, Processes runner) {
@@ -69,7 +71,11 @@ public final class GitServicesModel {
   }
 
   public static WorktreeDisposal disposal(GitCommands commands, Processes runner) {
-    return new WorktreeDisposal(commands, FakeHost.machine(), removal(commands, runner));
+    return new WorktreeDisposal(
+        commands,
+        FakeHost.machine(),
+        removal(commands, runner),
+        new WorktreeTeardown(new WorktreeCommand(runner)));
   }
 
   public static RepositoryReads reads(GitCommands commands, Processes runner) {

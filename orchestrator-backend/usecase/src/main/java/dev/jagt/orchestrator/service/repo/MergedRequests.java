@@ -1,19 +1,20 @@
 package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.port.MergedRefresh;
+import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
-import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Service;
 
 /**
@@ -26,7 +27,7 @@ import org.springframework.stereotype.Service;
 public class MergedRequests implements MergedRefresh {
 
   private final StateService stateService;
-  private final ConfigService configService;
+  private final RequestLabelling labelling;
   private final BranchPosition branchPosition;
   private final OwedRequests owed;
   private final RepoDeparture departure;
@@ -60,15 +61,25 @@ public class MergedRequests implements MergedRefresh {
     if (!task.placement().hasReviewRequest()) {
       return;
     }
+    Map<String, RepoChange> changes = owed.changes(task);
     TaskRepo primary = task.placement().primary();
-    if (!primary.hasReviewRequest() && !owed.holdsWork(task, primary)) {
+    if (!primary.hasReviewRequest() && !holdsWork(changes, primary)) {
       departure.yieldPrimary(taskId);
     }
     for (TaskRepo repo : task.repos()) {
-      if (!repo.hasReviewRequest() && !owed.holdsWork(task, repo)) {
+      if (!repo.hasReviewRequest() && !holdsWork(changes, repo)) {
         departure.leaveWorkless(taskId, repo, "it holds no work");
       }
     }
+  }
+
+  /** A repository git cannot read counts as holding work: none is left on ignorance. */
+  private static boolean holdsWork(Map<String, RepoChange> changes, TaskRepo repo) {
+    return switch (changes.get(repo.project())) {
+      case RepoChange.Read read -> read.holdsWork();
+      case RepoChange.Unreadable unreadable -> true;
+      case null -> throw new IllegalStateException("no snapshot of " + repo.project());
+    };
   }
 
   /**
@@ -96,7 +107,12 @@ public class MergedRequests implements MergedRefresh {
           .addKeyValue("project", project)
           .addKeyValue("by", "host")
           .log();
+      labelMerged(taskId, project);
     }
+  }
+
+  private void labelMerged(String taskId, String project) {
+    stateService.task(taskId).ifPresent(task -> labelling.merged(task, project));
   }
 
   /**
@@ -116,12 +132,18 @@ public class MergedRequests implements MergedRefresh {
                 .turns()
                 .observed(
                     current, readAt, seen -> reducer.hosts().mergedByGit(seen, project, merged)));
-    log.atInfo()
-        .setMessage(merged ? "request merged" : "request no longer merged")
+    LoggingEventBuilder event =
+        merged
+            ? log.atInfo().setMessage("request merged")
+            : log.atInfo().setMessage("request no longer merged");
+    event
         .addKeyValue("task", taskId)
         .addKeyValue("project", project)
         .addKeyValue("by", "git")
         .log();
+    if (merged) {
+      labelMerged(taskId, project);
+    }
   }
 
   private Optional<Boolean> mergedNow(String taskId, TaskState task, TaskRepo repo) {
@@ -131,7 +153,7 @@ public class MergedRequests implements MergedRefresh {
           branchPosition.mergedIntoTarget(
               owed.projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
-              TargetBranch.of(task, configService.project(project))));
+              owed.targetOf(task, project)));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       log.atWarn()
           .setMessage("merged read failed")

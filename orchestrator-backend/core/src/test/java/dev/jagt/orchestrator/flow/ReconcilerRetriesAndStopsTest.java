@@ -12,12 +12,15 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -38,8 +41,8 @@ class ReconcilerRetriesAndStopsTest {
         arguments(new ProgressStep.Verifying(), 1, 0),
         arguments(new ProgressStep.HostRead(), 0, 0),
         arguments(new ProgressStep.InfraRerun(), 2, 0),
-        arguments(new ProgressStep.JudgeRound(), 0, 0),
-        arguments(new ProgressStep.Deploy(), 0, 0));
+        arguments(new ProgressStep.JudgeRound(), 1, 0),
+        arguments(new ProgressStep.Deploy(), 1, 0));
   }
 
   @ParameterizedTest
@@ -58,6 +61,29 @@ class ReconcilerRetriesAndStopsTest {
         arguments(new ProgressStep.HostRead(), TaskStop.Trigger.CHECKS),
         arguments(new ProgressStep.InfraRerun(), TaskStop.Trigger.INFRA),
         arguments(new ProgressStep.Deploy(), TaskStop.Trigger.DEPLOY_UNREAD));
+  }
+
+  static Stream<Arguments> owed() {
+    return Stream.of(
+        arguments(TaskStop.Trigger.MISS),
+        arguments(TaskStop.Trigger.ACCEPTANCE_FAILED),
+        arguments(TaskStop.Trigger.ACCEPTANCE_UNREAD));
+  }
+
+  @ParameterizedTest
+  @MethodSource("owed")
+  void aStopFactIsWrittenByTheRowAsTheMissesAndAcceptanceStopsAre(TaskStop.Trigger trigger) {
+    TaskStop owed = new TaskStop(trigger, 5L, "the fact's own words");
+    TaskState task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.pending(new Standing.Pending(null, List.of(owed))))
+            .build();
+    Reconciler reconciler =
+        new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
+
+    Decision decided = reconciler.decide(Stored.of(chart, task), 60_000L);
+
+    assertThat(decided).isEqualTo(new Decision.Stop(new ProgressStep.JudgeRound(), owed));
   }
 
   @ParameterizedTest
@@ -81,7 +107,8 @@ class ReconcilerRetriesAndStopsTest {
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          written.set(write.apply(new TaskReducer(chart, _ -> {}, _ -> {}), silent));
+          written.set(
+              write.apply(new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {}), silent));
           return true;
         });
     Reconciliations reconciliations =
@@ -123,13 +150,13 @@ class ReconcilerRetriesAndStopsTest {
     FakeReducingStore store =
         new FakeReducingStore(
             chart,
-            new TaskReducer(chart, _ -> {}, _ -> {})
+            new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {})
                 .hosts()
                 .checksUnread(
                     TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                        .mrUrl("http://mr/1")
-                        .checks(cb -> cb.headTip("aaa").unresolvedThreads(0))
-                        .build(),
+                        .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                        .build()
+                        .withChecks(c -> c.toBuilder().headTip("aaa").unresolvedThreads(0).build()),
                     new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
     Reconciliations reconciliations =
         new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
@@ -137,7 +164,7 @@ class ReconcilerRetriesAndStopsTest {
 
     Decision unread =
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
-    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {}, _ -> {}, _ -> {});
     store.hold(
         reducer
             .hosts()
@@ -149,7 +176,8 @@ class ReconcilerRetriesAndStopsTest {
                         new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
                         60_000),
                 "running",
-                "aaa"));
+                "aaa",
+                List.of()));
     reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(unread)

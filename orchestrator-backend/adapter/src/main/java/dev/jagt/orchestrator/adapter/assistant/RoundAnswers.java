@@ -19,7 +19,11 @@ final class RoundAnswers {
     JsonNode envelope = reply.envelope();
     if (envelope == null) {
       return new Answer<>(
-          Optional.of(Judgement.failed("the review failed: " + reply.cause())), reply.usage());
+          Optional.of(Judgement.failed("the review failed: " + reply.cause())),
+          reply.usage(),
+          "",
+          reply.refusals(),
+          Optional.empty());
     }
     JsonNode answer = envelope.path("structured_output");
     return new Answer<>(
@@ -27,7 +31,10 @@ final class RoundAnswers {
             answer.isObject()
                 ? judgement(answer)
                 : Judgement.failed("the review answered nothing readable")),
-        reply.usage());
+        reply.usage(),
+        "",
+        reply.refusals(),
+        Optional.empty());
   }
 
   private static Judgement judgement(JsonNode answer) {
@@ -50,7 +57,7 @@ final class RoundAnswers {
             premises.add(
                 new Premise(p.path("claim").asString(""), p.path("provenBy").asString(""))));
     return new Judgement(
-        answer.path("failure").asString(""),
+        RoundRead.failureOf(answer.path("failure").asString("")),
         RoundRead.verdictOf(answer.path("verdict").asString("")),
         findings,
         answer.path("question").asString(""),

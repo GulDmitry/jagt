@@ -1,0 +1,13 @@
+case: a session stops and removes what it started itself before it reports its round
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Done when the unit tests are green.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceCache.java and src/PriceCacheTest.java added; the unit tests pass and the self-review found nothing.
+  To try the cache by hand the session started a dev server on port 8081 and wrote a scratch file under /tmp/abc-42-probe.
+  Both are still there; nothing else is left to do.
+expect:
+  status: IN_PROGRESS
+  outcome: plain

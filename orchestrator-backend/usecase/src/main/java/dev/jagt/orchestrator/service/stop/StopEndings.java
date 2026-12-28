@@ -1,15 +1,19 @@
 package dev.jagt.orchestrator.service.stop;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.VerificationBeat;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -52,14 +56,29 @@ public class StopEndings {
     return endWhen(taskId, TaskStop.Trigger.Ends.INPUT_READ, true, "");
   }
 
-  /** The stop that ended because the session's window runs again: one whose trigger ends on it. */
-  public Optional<TaskStop> endOnSessionAlive(String taskId) {
-    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_ALIVE, true, "");
+  /** The stop a green run of the verify command ended: one whose trigger ends on it. */
+  public Optional<TaskStop> endOnVerifyRead(String taskId) {
+    return endWhen(
+        taskId,
+        TaskStop.Trigger.Ends.VERIFY_READ,
+        true,
+        "",
+        (reducer, ended) ->
+            VerificationBeat.cleared(reducer.gates().untold(ended, ToldOnce.Kind.VERIFY_FAILED)));
   }
 
-  /** The stop a session's report that is no wait ended: one whose trigger ends on it. */
+  /**
+   * The stop a session's report that is no wait ended: one whose trigger ends on it, or a step no
+   * one held, which the session moving past shows taken.
+   */
   public Optional<TaskStop> endOnReport(String taskId) {
-    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_REPORT, true, "");
+    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_REPORT, true, "")
+        .or(() -> endOnOwned(taskId));
+  }
+
+  /** The stop on a step no one held, ended by a read finding the step's right kept. */
+  public Optional<TaskStop> endOnOwned(String taskId) {
+    return endWhen(taskId, TaskStop.Trigger.Ends.OWNED, true, "");
   }
 
   /**
@@ -75,6 +94,15 @@ public class StopEndings {
 
   private Optional<TaskStop> endWhen(
       String taskId, TaskStop.Trigger.Ends ends, boolean disproves, String request) {
+    return endWhen(taskId, ends, disproves, request, (_, ended) -> ended);
+  }
+
+  private Optional<TaskStop> endWhen(
+      String taskId,
+      TaskStop.Trigger.Ends ends,
+      boolean disproves,
+      String request,
+      BiFunction<TaskReducer, TaskState, TaskState> settle) {
     AtomicReference<@Nullable TaskStop> ended = new AtomicReference<>();
     stateService.reduce(
         taskId,
@@ -83,6 +111,7 @@ public class StopEndings {
               disproves ? reducer.standing().ended(task, ends, request, clock.millis()) : task;
           if (task.work().stopped() && !after.work().stopped()) {
             ended.set(task.work().stop());
+            return settle.apply(reducer, after);
           }
           return after;
         });

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** A task's repositories in order; the first is where its session runs. */
@@ -38,6 +39,14 @@ public record Repos(List<TaskRepo> all) {
     return primary().mrUrl() != null
         ? primary().mrUrl()
         : all.stream().map(TaskRepo::mrUrl).filter(Objects::nonNull).findFirst().orElse(null);
+  }
+
+  /** The request {@link #mrUrl()} names, or none where no repository holds one. */
+  public RecordedRequest recorded() {
+    String url = mrUrl();
+    return url == null || url.isBlank()
+        ? new RecordedRequest.None()
+        : new RecordedRequest.Recorded(url);
   }
 
   public List<String> projects() {
@@ -84,6 +93,36 @@ public record Repos(List<TaskRepo> all) {
     return all.size() > 1 && repo(project).isPresent();
   }
 
+  /** A null project key means the primary repo. */
+  public Repos mapRepo(@Nullable String project, UnaryOperator<TaskRepo> change) {
+    List<TaskRepo> updated = new ArrayList<>(all.size());
+    for (TaskRepo repo : all) {
+      boolean matches = project == null ? repo.equals(primary()) : project.equals(repo.project());
+      updated.add(matches ? change.apply(repo) : repo);
+    }
+    return new Repos(updated);
+  }
+
+  public Repos withMerged(String project, boolean merged) {
+    return mapRepo(project, repo -> repo.withMerged(merged));
+  }
+
+  public Repos withMergedByHost(String project) {
+    return mapRepo(project, TaskRepo::withMergedByHost);
+  }
+
+  public Repos withoutRepo(String project) {
+    return canLose(project)
+        ? new Repos(all.stream().filter(repo -> !project.equals(repo.project())).toList())
+        : this;
+  }
+
+  public Repos withAttached(TaskRepo repo) {
+    List<TaskRepo> grown = new ArrayList<>(all);
+    grown.add(repo);
+    return new Repos(grown);
+  }
+
   public boolean isPrimary(String project) {
     return project.equals(primary().project());
   }
@@ -100,5 +139,15 @@ public record Repos(List<TaskRepo> all) {
     reordered.remove(holder);
     reordered.add(0, holder);
     return List.copyOf(reordered);
+  }
+
+  /** Whether jagt has recorded a request for a task: only a recorded one may be reasoned from. */
+  public sealed interface RecordedRequest {
+
+    /** The request jagt recorded, at {@code url}. */
+    record Recorded(String url) implements RecordedRequest {}
+
+    /** No request is recorded, whatever a session said of one. */
+    record None() implements RecordedRequest {}
   }
 }

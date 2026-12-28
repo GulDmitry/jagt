@@ -54,8 +54,8 @@ public record Notification(
     /** An agent that should be working has gone quiet. */
     WATCHDOG,
     /**
-     * Nothing is wrong with the work — something on disk or in the install wants a human
-     * eventually.
+     * Nothing is wrong with the work — something on disk or in the install, or a job's summary,
+     * wants a human eventually.
      */
     HOUSEKEEPING,
     /** jagt itself cannot go on correctly until the human acts. */

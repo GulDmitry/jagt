@@ -35,7 +35,7 @@ final class ReviewHints {
   private static String noChangesHint(
       boolean hasReviewRequest, boolean draftedReplies, boolean polled) {
     if (!hasReviewRequest) {
-      return "no code changed this round; ship opens the review request";
+      return "no code changed this round; done closes the task";
     }
     if (draftedReplies) {
       return "no code changed; ship posts the drafted replies and nothing else";

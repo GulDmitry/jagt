@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.github;
 
-import dev.jagt.orchestrator.adapter.codehost.CodeHostDriver;
-import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
-import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostCliDriver;
+import dev.jagt.orchestrator.adapter.codehost.cli.TokenVariables;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.util.List;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * so an Enterprise host answers.
  */
 @Component
-public class GitHubCli implements CodeHostDriver {
+public class GitHubCli extends HostCliDriver {
 
   public static final String ID = "github";
 
@@ -24,21 +24,24 @@ public class GitHubCli implements CodeHostDriver {
   private final PipelineDriver pipelines;
   private final RequestDriver requests;
 
-  public GitHubCli(Processes processes, Reach reach) {
-    cli = cli(processes, reach);
+  public GitHubCli(Processes processes, Reach reach, HostMachine host) {
+    super();
+    cli = cli(processes, reach, host);
     pipelines = new GitHubPipelines(cli);
     requests = new GitHubRequests(cli);
   }
 
   /** The {@code gh} every driver of this host asks through. */
-  public static HostCli cli(Processes processes, Reach reach) {
+  public static HostCli cli(Processes processes, Reach reach, HostMachine host) {
     return new HostCli(
         processes,
         reach,
         "gh",
         hostname ->
             List.of(
-                "env", "GH_BROWSER=true", "gh", "auth", "login", "--hostname", hostname, "--web"));
+                "env", "GH_BROWSER=true", "gh", "auth", "login", "--hostname", hostname, "--web"),
+        TokenVariables.ofHost(
+            host, "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"));
   }
 
   @Override
@@ -57,7 +60,7 @@ public class GitHubCli implements CodeHostDriver {
   }
 
   @Override
-  public List<Problem> problems(HostSettings host) {
-    return cli.missing(host.selectedBy());
+  protected HostCli hostCli() {
+    return cli;
   }
 }

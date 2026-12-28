@@ -1,0 +1,12 @@
+github audit
+github heavy
+github install
+github pages
+github release
+github stand
+github test
+gitlab audit
+gitlab heavy
+gitlab release
+gitlab stand
+gitlab test

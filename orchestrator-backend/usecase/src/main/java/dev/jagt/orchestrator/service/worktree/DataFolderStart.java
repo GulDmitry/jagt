@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.worktree;
 
+import dev.jagt.orchestrator.config.declared.LaunchProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
+import dev.jagt.orchestrator.service.git.WorktreeList;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -13,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -37,12 +38,12 @@ public class DataFolderStart {
   public DataFolderStart(
       OrchestratorPaths paths,
       Processes processes,
-      @Value("${orchestrator.previous-data:}") String previousData,
+      LaunchProperties launch,
       OlderPlacement... placements) {
     this.paths = paths;
     this.processes = processes;
     this.placements = List.of(placements);
-    this.previousData = previousData;
+    previousData = launch.previousData() == null ? "" : launch.previousData();
   }
 
   @EventListener(ContextRefreshedEvent.class)
@@ -78,7 +79,7 @@ public class DataFolderStart {
   }
 
   private Optional<Path> olderFolder() {
-    if (Files.exists(paths.layout().stateFile())) {
+    if (!paths.instance().isLive() || Files.exists(paths.layout().stateFile())) {
       return Optional.empty();
     }
     List<Path> folders = new ArrayList<>(List.of(paths.layout().data()));
@@ -181,12 +182,12 @@ public class DataFolderStart {
 
   private void repairWorktrees(Path clone) {
     List<String> command = new ArrayList<>(List.of("git", "worktree", "repair"));
-    processes
-        .run(clone, GIT_TIMEOUT, List.of("git", "worktree", "list", "--porcelain"))
-        .stdout()
-        .lines()
-        .filter(line -> line.startsWith("worktree "))
-        .map(line -> Path.of(line.substring("worktree ".length())))
+    WorktreeList.parse(
+            processes
+                .run(clone, GIT_TIMEOUT, List.of("git", "worktree", "list", "--porcelain"))
+                .stdout())
+        .paths()
+        .stream()
         .filter(worktree -> !worktree.equals(clone) && Files.isDirectory(worktree))
         .forEach(worktree -> command.add(worktree.toString()));
     Processes.Result repair = processes.run(clone, GIT_TIMEOUT, command);

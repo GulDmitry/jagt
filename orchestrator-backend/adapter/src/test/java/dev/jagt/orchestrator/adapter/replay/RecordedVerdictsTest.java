@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.replay;
 
+import static dev.jagt.orchestrator.adapter.replay.TestRecordingBuilder.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -21,7 +22,7 @@ class RecordedVerdictsTest {
         {"type":"verdict","round":1,"role":"architect","judgement":{"failure":"","verdict":"not ready","findings":[],"question":"","premises":[],"newTask":""}}
         {"type":"verdict","round":1,"role":"QA","judgement":{"failure":"","verdict":"ready","findings":[],"question":"","premises":[],"newTask":""}}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read =
         verdicts.answer("<role>You are the QA of jagt's unattended reviewer</role>").orElseThrow();
@@ -37,7 +38,7 @@ class RecordedVerdictsTest {
         """
         {"type":"answer","question":"Keep the empty argument?","decision":"Greet World too."}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read =
         verdicts
@@ -56,7 +57,7 @@ class RecordedVerdictsTest {
   void endsTheReplayWhenTheMasterAnswersPastTheRecording(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
 
     new RecordedVerdicts(recording)
         .answer(RoundReviewer.QUESTION_LEAD + "\n<question>\nKeep it?\n</question>");
@@ -68,7 +69,7 @@ class RecordedVerdictsTest {
   void endsTheReplayWhenTheMasterReadsPastTheRecording(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
 
     new RecordedVerdicts(recording).answer("<role>You judge the plan of task ABC-1</role>");
 
@@ -85,7 +86,7 @@ class RecordedVerdictsTest {
         {"type":"verdict","round":1,"role":"architect","judgement":{"failure":"","verdict":"not ready","findings":[],"question":"","premises":[],"newTask":""}}
         {"type":"verdict","round":2,"role":"QA","judgement":{"failure":"","verdict":"ready","findings":[],"question":"","premises":[],"newTask":""}}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read =
         verdicts.answer("<role>You are the QA of jagt's unattended reviewer</role>").orElseThrow();
@@ -103,7 +104,7 @@ class RecordedVerdictsTest {
         {"type":"verdict","round":2,"role":"QA","judgement":{"failure":"","verdict":"ready","findings":[],"question":"","premises":[],"newTask":""}}
         {"type":"verdict","round":2,"role":"code-reviewer","judgement":{"failure":"","verdict":"not ready","findings":[],"question":"","premises":[],"newTask":""}}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read =
         verdicts
@@ -122,7 +123,7 @@ class RecordedVerdictsTest {
         {"type":"verdict","round":2,"role":"code-reviewer","judgement":{"failure":"","verdict":"not ready","findings":[],"question":"","premises":[],"newTask":""}}
         {"type":"verdict","round":2,"role":"QA","judgement":{"failure":"","verdict":"ready","findings":[],"question":"","premises":[],"newTask":""}}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read = verdicts.answer("<role>You judge the plan of task ABC-1</role>").orElseThrow();
 
@@ -137,7 +138,7 @@ class RecordedVerdictsTest {
         """
         {"type":"verdict","round":1,"role":"bot-answer","judgement":{"failure":"","verdict":"question","findings":[],"question":"","premises":[],"newTask":""}}
         """);
-    RecordedVerdicts verdicts = new RecordedVerdicts(new Recording(file.toString()));
+    RecordedVerdicts verdicts = new RecordedVerdicts(recording().withFile(file).build());
 
     Judgement read =
         verdicts.answer(RoundReviewer.ANSWER_LEAD + "https://h/a/b/pull/7. Answer").orElseThrow();
@@ -149,7 +150,7 @@ class RecordedVerdictsTest {
   void endsTheReplayWhenTheCodeReviewerReadsPastTheRecording(@TempDir Path root) throws Exception {
     Path file = root.resolve("recording.jsonl");
     Files.writeString(file, "\n");
-    Recording recording = new Recording(file.toString());
+    Recording recording = recording().withFile(file).build();
 
     new RecordedVerdicts(recording).answer(RoundReviewer.REVIEW_LEAD + "https://h/a/b/pull/7");
 

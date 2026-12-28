@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,14 +15,14 @@ public class RoundQuotes {
   private final RoundFacts facts;
   private final MasterDecisions decisions;
   private final NamedTickets named;
-  private final UnansweredFindings findings;
 
   Optional<QuotedRound> round(String taskId, TaskState task) {
     return facts
         .humanSaid(task)
         .map(said ->
             new QuotedRound(
-                facts.ask(taskId, task),
+                facts.request(task),
+                facts.ticket(taskId).orElse(""),
                 facts.diff(task),
                 decisions.of(task),
                 said,
@@ -34,19 +34,26 @@ public class RoundQuotes {
         .humanSaid(task)
         .map(said ->
             new QuotedRound(
-                facts.ask(taskId, task), "", decisions.of(task), said, facts.notes(task)));
+                facts.request(task),
+                facts.ticket(taskId).orElse(""),
+                "",
+                decisions.of(task),
+                said,
+                facts.notes(task)));
   }
 
   Optional<QuotedRound> question(TaskState task) {
-    return facts.humanSaid(task).map(said -> new QuotedRound("", "", decisions.of(task), said, ""));
+    return facts
+        .humanSaid(task)
+        .map(said -> new QuotedRound("", "", "", decisions.of(task), said, ""));
   }
 
   List<NamedTickets.Fact> named(String taskId, String question) {
     return named.of(taskId, question);
   }
 
-  boolean preShipPending(String taskId) {
-    return findings.awaiting(taskId).isPresent();
+  Map<String, String> heads(TaskState task) {
+    return facts.heads(task);
   }
 
   Optional<List<String>> paths(TaskState task) {

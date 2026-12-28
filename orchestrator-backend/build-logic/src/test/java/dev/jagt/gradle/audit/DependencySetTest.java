@@ -15,6 +15,7 @@ class DependencySetTest {
       strings = {
         "orchestrator-backend/adapter/gradle.lockfile",
         "orchestrator-backend/build-logic/buildscript-gradle.lockfile",
+        "orchestrator-backend/settings-gradle.lockfile",
         "orchestrator-backend/gradle/libs.versions.toml",
         "orchestrator-backend/gradle/verification-metadata.xml",
         "board/package-lock.json"

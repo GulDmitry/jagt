@@ -6,6 +6,7 @@
 
 Accepted 2026-11-01.
 Superseded in part by [0127](0127-mutants-run-with-every-test.md): the writer's run before each commit became a run with every test.
+Amended by [0293](0293-the-turbo-pace-runs-no-property-coverage-or-mutant.md): the turbo pace runs none.
 
 ## Context
 

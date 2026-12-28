@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.housekeeping;
 
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 
 @With
@@ -13,10 +14,10 @@ public record TestClonedProjectBuilder(String url, String path) {
 
   public ProjectConfig build() {
     return new ProjectConfig(
-        new ProjectConfig.Repository(path, List.of(), null, List.of(), url, null, null),
-        new ProjectConfig.Branches("origin/main", null, null),
+        new ProjectConfig.Repository(path, List.of(), null, List.of(), List.of(), url, null, null),
+        new ProjectConfig.Branches("origin/main", null, null, Map.of()),
         ProjectConfig.CodeHost.defaults(),
-        new ProjectConfig.Verify(List.of(), null),
-        new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+        new ProjectConfig.Verify(List.of(), null, List.of()),
+        ProjectConfig.Setup.NONE);
   }
 }

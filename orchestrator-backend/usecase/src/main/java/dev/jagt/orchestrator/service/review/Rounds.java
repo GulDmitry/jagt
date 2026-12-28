@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.reach.SessionHold;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.task.TaskState;
@@ -36,16 +36,19 @@ public class Rounds implements PhaseProfiles {
     Arbiter.Profile arbiter = config.arbiter().profile().at(task);
     boolean drafted = DraftFiles.pending(task, task.standing().status(), config.codeReview());
     return RoundState.of(task.standing().report(), drafted)
-        .withRepliesWrittenAt(drafted ? DraftFiles.writtenAt(task) : 0)
+        .withFile(
+            drafted
+                ? new RoundState.DraftedFile(DraftFiles.writtenAt(task), DraftBlocks.postable(task))
+                : RoundState.DraftedFile.NONE)
         .withArbiter(arbiter)
-        .withArbiterReading(
-            StandInStatuses.readByTheArbiter(task.standing().status()) && arbiter.running())
+        .withArbiterReading(arbiter.reads(task.standing().status()))
         .withCheckers(checkers.of(task))
         .withRequestless(requestless.stands(task))
         .withReach(
             offers
-                .facts()
+                .facts(task)
                 .withRequireApproval(config.deploy().requireApprovalOrDefault())
+                .withUndeployable(DeployTargets.undeployable(task, config.projects()))
                 .withSessionHeld(hold.held(task)));
   }
 

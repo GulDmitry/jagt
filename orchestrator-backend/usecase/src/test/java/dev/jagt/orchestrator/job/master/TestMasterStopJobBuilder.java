@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -35,7 +37,7 @@ public record TestMasterStopJobBuilder(
   public static TestMasterStopJobBuilder masterStopJob() {
     return new TestMasterStopJobBuilder(
         "act",
-        null,
+        List.of("scope", "plan", "replan", "deploy", "revert"),
         TaskStatus.IN_PROGRESS,
         new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"),
         Master.defaults(),
@@ -44,8 +46,7 @@ public record TestMasterStopJobBuilder(
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig(mode, null, null, mine, null));
+    return ConfigFile.defaults().withArbiter(new ArbiterConfig(mode, null, null, mine, null));
   }
 
   public TaskState task() {
@@ -72,7 +73,7 @@ public record TestMasterStopJobBuilder(
         new Rounds(
             configService,
             _ -> false,
-            new ReachOffers(() -> false, () -> false),
+            new ReachOffers(() -> false, () -> false, _ -> null, Facts.Host::defaults),
             _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))));
   }

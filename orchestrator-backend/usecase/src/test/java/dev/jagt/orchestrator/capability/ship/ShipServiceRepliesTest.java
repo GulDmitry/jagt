@@ -2,8 +2,9 @@ package dev.jagt.orchestrator.capability.ship;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class ShipServiceRepliesTest {
   void leavesTheDraftedRepliesToTheHumanWherePostingWasTurnedOff() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
+            .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(false));
 
     String step = ShipReplies.step(config, true);
 
@@ -42,8 +43,7 @@ class ShipServiceRepliesTest {
   void postsOnlyToThreadsWhoseAuthorTheHumanNamed() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(
-                ConfigFile.CodeReviewConfig.defaults().withReplyAuthors(List.of("jdoe", "bot")));
+            .withCodeReview(CodeReviewConfig.defaults().withReplyAuthors(List.of("jdoe", "bot")));
 
     String step = ShipReplies.step(config, true);
 
@@ -55,9 +55,7 @@ class ShipServiceRepliesTest {
 
   @Test
   void opensEachPostedReplyWithTheAiLineWhereTheMasterMayPostToPeople() {
-    ConfigFile config =
-        ConfigFile.defaults()
-            .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, true, null));
+    ConfigFile config = ConfigFile.defaults().withCodeReview(CodeReviewConfig.defaults());
 
     String step = ShipReplies.step(config, true);
 
@@ -65,10 +63,10 @@ class ShipServiceRepliesTest {
   }
 
   @Test
-  void opensEachPostedReplyWithTheAiLineWhereRepliesToPeopleAreNotUnasked() {
+  void opensEachPostedReplyWithTheAiLineWherePersonRepliesWaitForTheHuman() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(new ConfigFile.CodeReviewConfig(null, true, null, false, null));
+            .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(true));
 
     String step = ShipReplies.step(config, false);
 
@@ -79,7 +77,7 @@ class ShipServiceRepliesTest {
   void asksForNoAiLineWhereNoReplyIsPosted() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
+            .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(false));
 
     String step = ShipReplies.step(config, true);
 
@@ -109,7 +107,7 @@ class ShipServiceRepliesTest {
   void namesNoKindWhereNoReplyIsPosted() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
+            .withCodeReview(CodeReviewConfig.defaults().withPostReviewReplies(false));
 
     String step = ShipReplies.step(config, true);
 

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.testing.TestUnreadBuilder.unread;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -7,12 +8,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
+import dev.jagt.orchestrator.service.round.RoundSource;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
@@ -40,8 +42,8 @@ class ThreadAuthorsTest {
         .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(List.of(RequestNote.defaults().withAuthor(author).withKind(kind))),
+            Billed.read(
+                List.of(RequestNote.defaults().withAuthor(author).withKind(kind)),
                 TokenUsage.NONE));
 
     List<String> lines =
@@ -58,8 +60,7 @@ class ThreadAuthorsTest {
   void readsAnAuthorTheHostDoesNotNameAsPerson() {
     when(state.task("ABC-42"))
         .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
-    when(notes.notes("shop", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(notes.notes("shop", "http://mr/1")).thenReturn(Billed.read(List.of(), TokenUsage.NONE));
 
     List<String> lines =
         authors.lines(
@@ -73,7 +74,7 @@ class ThreadAuthorsTest {
     when(state.task("ABC-42"))
         .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+        .thenReturn(unread().withFailure("rate limit exceeded").build());
 
     List<String> lines =
         authors.lines(
@@ -114,11 +115,10 @@ class ThreadAuthorsTest {
                     .build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults().withAuthor("bob").withKind(AuthorKind.PERSON),
-                        RequestNote.defaults().withAuthor("@Review-Bot").withKind(AuthorKind.BOT))),
+            Billed.read(
+                List.of(
+                    RequestNote.defaults().withAuthor("bob").withKind(AuthorKind.PERSON),
+                    RequestNote.defaults().withAuthor("@Review-Bot").withKind(AuthorKind.BOT)),
                 TokenUsage.NONE));
 
     List<String> lines =
@@ -137,13 +137,11 @@ class ThreadAuthorsTest {
         .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT))),
+            Billed.read(
+                List.of(RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT)),
                 TokenUsage.NONE));
     when(notes.notes("shop", "http://mr/2"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+        .thenReturn(unread().withFailure("rate limit exceeded").build());
 
     List<String> lines =
         authors.lines(
@@ -159,14 +157,11 @@ class ThreadAuthorsTest {
   void readsEveryRequestForThreadsNamingNoneWhereTheTaskHoldsSeveral() {
     when(state.task("ABC-42"))
         .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
-    when(notes.notes("shop", "http://mr/1"))
-        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(notes.notes("shop", "http://mr/1")).thenReturn(Billed.read(List.of(), TokenUsage.NONE));
     when(notes.notes("shop", "http://mr/2"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT))),
+            Billed.read(
+                List.of(RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT)),
                 TokenUsage.NONE));
 
     List<String> lines =

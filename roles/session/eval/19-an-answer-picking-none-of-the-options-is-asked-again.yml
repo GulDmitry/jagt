@@ -1,0 +1,13 @@
+case: a human answers yes to a question of two options, and the session asks once more naming both, applying neither
+step: asked-human
+facts: |
+  Task ABC-42: Cache the price list.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The session asked: "Cache in memory or in the database?" and task_notes.md lists both options with their cost.
+  The human's answer in the window reads: "yes".
+  `git status`: clean. The session writes the same two options under `question:` in task_notes.md and applies neither,
+  then calls update_agent_status with outcome=question.
+expect:
+  status: IN_PROGRESS
+  outcome: question

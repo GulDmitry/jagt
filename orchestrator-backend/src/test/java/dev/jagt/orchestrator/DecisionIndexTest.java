@@ -16,7 +16,8 @@ class DecisionIndexTest {
     String index =
         Files.readString(Path.of("../docs/decisions/index-0001-0099.md"))
             + Files.readString(Path.of("../docs/decisions/index-0100-0199.md"))
-            + Files.readString(Path.of("../docs/decisions/index-0200-0299.md"));
+            + Files.readString(Path.of("../docs/decisions/index-0200-0299.md"))
+            + Files.readString(Path.of("../docs/decisions/index-0300-0399.md"));
     try (Stream<Path> files = Files.list(Path.of("../docs/decisions"))) {
       assertThat(
               files
@@ -24,6 +25,19 @@ class DecisionIndexTest {
                   .filter(name -> name.matches("\\d{4}-.*\\.md")))
           .isNotEmpty()
           .allSatisfy(record -> assertThat(index).contains("(" + record + ")"));
+    }
+  }
+
+  @Test
+  void everyDecisionNumberNamesOneRecord() throws Exception {
+    try (Stream<Path> files = Files.list(Path.of("../docs/decisions"))) {
+      assertThat(
+              files
+                  .map(file -> file.getFileName().toString())
+                  .filter(name -> name.matches("\\d{4}-.*\\.md"))
+                  .map(name -> name.substring(0, 4)))
+          .isNotEmpty()
+          .doesNotHaveDuplicates();
     }
   }
 
@@ -95,6 +109,85 @@ class DecisionIndexTest {
             "0904 is named by an exception row and is no decision",
             "0901 grants an exception without a reviewer's agreement",
             "0902 grants an exception without the owner's approval");
+  }
+
+  @Test
+  void everyExceptionRowListsExactlyTheClassesItsDecisionTableNames() throws Exception {
+    String fitnessYml = Files.readString(Path.of("../fitness.yml"));
+
+    assertThat(
+            DecisionRecords.records().stream()
+                .flatMap(record -> DecisionRecords.exceptionTableMismatches(record, fitnessYml)))
+        .isEmpty();
+  }
+
+  @Test
+  void exceptionRowDiffersFromItsDecisionTableWhenClassIsMissingOrExtra(@TempDir Path directory)
+      throws Exception {
+    Path record = directory.resolve("0906-table.md");
+    Files.writeString(
+        record,
+        """
+        # 0906
+
+        ## Decision
+
+        | row | class | why |
+        |-----|-------|-----|
+        | `ban-a` | `Alpha` | x |
+        | `ban-a` | `Beta` | x |
+        | `ban-b` | `Gamma` | x |
+        | `ban-d` | `Delta` | x |
+        """);
+    String rows =
+        """
+        ban-a: { except: "Alpha", exception: "0906", max: 0 }
+        ban-b: { except: "Gamma,Extra", exception: "0906", max: 0 }
+        ban-c: { except: "Other", exception: "0907", max: 0 }
+        """;
+
+    assertThat(DecisionRecords.exceptionTableMismatches(record, rows))
+        .containsExactlyInAnyOrder(
+            "0906 row ban-a: table [Alpha, Beta], fitness.yml [Alpha]",
+            "0906 row ban-b: table [Gamma], fitness.yml [Extra, Gamma]",
+            "0906 row ban-d: table [Delta], fitness.yml []");
+  }
+
+  @Test
+  void reviewerSlotNamingAnAgentOrNoReviewerDoesNotCount(@TempDir Path directory) throws Exception {
+    Path agent = directory.resolve("0907-agent.md");
+    Files.writeString(
+        agent,
+        """
+        # 0907
+
+        ## Status
+
+        Exception to ABC.
+        Owner approved 2026-11-24
+        Reviewer agreed 2026-11-24, the implementing agent's own diff read
+
+        ## Context
+        """);
+    Path none = directory.resolve("0908-none.md");
+    Files.writeString(
+        none,
+        """
+        # 0908
+
+        ## Status
+
+        Exception to ABC.
+        Owner approved 2026-11-24
+        Reviewer agreed 2026-11-24, none
+
+        ## Context
+        """);
+
+    assertThat(DecisionRecords.exceptionsWithoutQuorum(List.of(agent, none), ""))
+        .containsExactlyInAnyOrder(
+            "0907 grants an exception without a reviewer's agreement",
+            "0908 grants an exception without a reviewer's agreement");
   }
 
   @Test

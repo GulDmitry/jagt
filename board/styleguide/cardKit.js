@@ -3,15 +3,17 @@
  * @typedef {import("../core/store.js").Task} CardTask
  */
 
+import { now } from "../core/clock.js";
+
 const MINUTE = 60000;
-const now = Date.now();
+export const MOMENT = now();
 const FIRST_ORDINAL = 1;
 /** @param {number} at */
 export const ordinal = (at) => at + FIRST_ORDINAL;
 /** @param {{ minutes: number }} span */
-export const ago = (span) => now - span.minutes * MINUTE;
+export const ago = (span) => MOMENT - span.minutes * MINUTE;
 /** @param {{ minutes: number }} span */
-export const ahead = (span) => now + span.minutes * MINUTE;
+export const ahead = (span) => MOMENT + span.minutes * MINUTE;
 /**
  * @param {string} id
  * @param {string} label
@@ -27,11 +29,15 @@ export const verb = (id, label, group, extra) => ({
   label,
   ...extra,
 });
+export const lift = verb("lift", "Lift stop", "flow", {
+  hint: "lift the stop on this task: auto-review and the arbiter may move it again; a repeated failure restarts the session on the next model tier",
+  primary: true,
+});
 export const tools = [
-  verb("code", "Code", "tool", { key: "o" }),
-  verb("diff", "Diff", "tool", { key: "g" }),
+  verb("code", "Code", "tab"),
+  verb("diff", "Diff", "tab"),
   verb("focus", "Focus", "tool", { key: "f", onRow: true }),
-  verb("respawn", "Restart agent", "tool"),
+  verb("respawn", "Restart agent", "tool", { rare: true }),
 ];
 /**
  * @param {Partial<CardTask> & { id: string, statusLabel: string }} fields
@@ -62,7 +68,7 @@ export const card = (name, fields, extra) => ({
     blocked: new Set(),
     flagged: false,
     manyProjects: false,
-    now,
+    now: MOMENT,
     offers: [],
     task: task(fields),
     ...extra,

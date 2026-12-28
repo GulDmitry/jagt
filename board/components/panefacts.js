@@ -5,6 +5,10 @@
  */
 
 /** @param {import("../core/store.js").Task} task */
+export const editorVerb = (task) =>
+  (task.actions || []).find((action) => action.id === "code");
+
+/** @param {import("../core/store.js").Task} task */
 export const sessionVerbs = (task) =>
   (task.actions || []).filter((action) => action.id === "refresh");
 
@@ -41,5 +45,10 @@ export const dockOf = (tab, card, shown, peek) => {
     line: lineOf(session, card, peek),
     named,
     off: held === false,
+    under: Boolean(card.task.asking),
   };
 };
+
+/** @param {import("../core/store.js").Task} task */
+export const optionsOf = (task) =>
+  (task.options || []).map((text) => ({ picked: text === task.pick, text }));

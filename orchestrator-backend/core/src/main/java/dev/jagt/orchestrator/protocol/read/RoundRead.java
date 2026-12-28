@@ -5,9 +5,11 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.protocol.NoCause;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +30,7 @@ public final class RoundRead {
 
   private static Schema checkerSchema() {
     return Schema.answer()
-        .field("failure", "string", Need.REQUIRED, null)
+        .field("failure", "string", Need.REQUIRED, "empty when you could read; never the word none")
         .choice("verdict", VERDICTS, Need.REQUIRED, null)
         .records(
             "findings",
@@ -51,25 +53,35 @@ public final class RoundRead {
     return Verdict.ofWord(word);
   }
 
+  /** Blank where the reader wrote that there is no failure, as models write {@code none}. */
+  public static String failureOf(String written) {
+    return NoCause.orBlank(written);
+  }
+
   /** A blank word is words; any other names the move. */
   public static Press pressOf(String word) {
     return Press.ofId(word);
   }
 
   /** Empty means the answer can be acted on. */
-  public static List<Violation> violations(Judgement judged) {
+  public static List<Violation> violations(AssistantCallKind kind, Judgement judged) {
+    List<Violation> unread = vocabulary(judged);
+    return unread.isEmpty() && kind.heldToReplyRules() ? JudgementRule.refusals(judged) : unread;
+  }
+
+  private static List<Violation> vocabulary(Judgement judged) {
     return judged.verdict() == Verdict.UNREAD && judged.failure().isBlank()
         ? List.of(new Violation("verdict", "one of " + String.join(", ", VERDICTS)))
         : List.of();
   }
 
-  /** The judgement an answer still unread after its retries is: failed, naming the cause. */
-  public static Judgement closed(Judgement judged) {
-    List<Violation> unread = violations(judged);
+  /** The judgement an answer still refused after its retries is: failed, naming the cause. */
+  public static Judgement closed(AssistantCallKind kind, Judgement judged) {
+    List<Violation> unread = violations(kind, judged);
     return unread.isEmpty()
         ? judged
         : Judgement.failed(
-            "the review answered outside the vocabulary: "
+            "the review answer was refused: "
                 + String.join("; ", unread.stream().map(Violation::toString).toList()));
   }
 }

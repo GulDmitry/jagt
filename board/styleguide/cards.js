@@ -1,12 +1,14 @@
 import { ago, ahead, card, tools, verb } from "./cardKit.js";
 import { moreCards } from "./moreCards.js";
 
+export { MOMENT } from "./cardKit.js";
+
 const head = [
   card("your move: a question", {
     actions: [
       verb("done", "Done", "flow"),
       verb("focus", "Focus", "tool", { key: "f", onRow: true, primary: true }),
-      verb("code", "Code", "tool"),
+      verb("code", "Code", "tab"),
     ],
     alias: "a1",
     ask: "NEEDS INPUT",
@@ -95,7 +97,7 @@ const head = [
     approved: false,
     ask: "NEEDS YOU",
     attention: "REQUIRED",
-    detail: "PROBLEM: 2 tests fail in ThemeToggleTest",
+    detail: "PROBLEM: 2 tests fail",
     detailKind: "PROBLEM",
     hint: "checks failed",
     id: "ABC-70",

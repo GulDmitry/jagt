@@ -1,10 +1,8 @@
-import { byPhases, byText } from "./taskfilter.js";
+import { MINE, byPhases, byText } from "./taskfilter.js";
+import { byId } from "../core/dom.js";
 
-/** @typedef {import("../core/store.js").Task} Task */
-
-export const box = /** @type {HTMLInputElement} */ (
-  document.getElementById("filter")
-);
+/** @type {HTMLInputElement} */
+export const box = byId("filter");
 
 /** @type {Set<string>} */
 const phases = new Set();
@@ -33,6 +31,10 @@ export const clearText = () => {
   const had = box.value !== "";
   box.value = "";
   return had;
+};
+
+export const showMine = () => {
+  box.value = MINE;
 };
 
 export const clear = () => {

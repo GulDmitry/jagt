@@ -43,6 +43,11 @@
     <property name="message" value="Trailing whitespace is not allowed"/>
   </module>
 
+  <module name="FileLength">
+    <property name="fileExtensions" value="java"/>
+    <property name="max" value="800"/>
+  </module>
+
   <module name="LineLength">
     <property name="fileExtensions" value="java"/>
     <property name="max" value="100"/>

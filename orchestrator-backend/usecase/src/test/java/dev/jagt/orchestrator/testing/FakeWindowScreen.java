@@ -1,27 +1,39 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import java.util.Optional;
+import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.task.session.Session;
 
 public final class FakeWindowScreen implements WindowScreen {
 
-  @Override
-  public WindowState taskWindowState(String session, String taskId) {
-    return WindowState.AGENT_RUNNING;
+  private Reading<Session.Command> command = new Reading.Gone<>();
+
+  public void running(Session.Command running) {
+    command = new Reading.Read<>(running);
   }
 
   @Override
-  public Optional<String> screenOf(String session, String taskId) {
-    return Optional.of("");
+  public Reading<Session.Command> agentCommand(String session, String taskId, long sinceMillis) {
+    return command;
   }
 
   @Override
-  public Optional<String> exitTail(String session, String taskId) {
-    return Optional.empty();
+  public Reading<WindowState> taskWindowState(String session, String taskId) {
+    return new Reading.Read<>(WindowState.AGENT_RUNNING);
   }
 
   @Override
-  public long lastWindowActivityMillis(String session, String taskId) {
-    return 0;
+  public Reading<String> screenOf(String session, String taskId) {
+    return new Reading.Read<>("");
+  }
+
+  @Override
+  public Reading<String> exitTail(String session, String taskId) {
+    return new Reading.Gone<>();
+  }
+
+  @Override
+  public Reading<Long> lastWindowActivityMillis(String session, String taskId) {
+    return new Reading.Read<>(0L);
   }
 }

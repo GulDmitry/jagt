@@ -6,8 +6,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.util.List;
 import org.junit.jupiter.api.Test;

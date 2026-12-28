@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,6 +60,20 @@ class MasterBriefsTest {
 
     assertThat(briefs.master("ABC-1", new ArbiterConfig("act", "mine.md", null, null, null)))
         .isEmpty();
+  }
+
+  @Test
+  void readsTheBriefTheHumanNamedOverTheCopiedOne(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("roles/master"));
+    Files.writeString(root.resolve("roles/master/brief.md"), "judge by default");
+    Files.writeString(root.resolve("mine.md"), "judge my way");
+    OrchestratorPaths paths =
+        new OrchestratorPaths(
+            OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
+    MasterBriefs briefs = new MasterBriefs(paths, new SessionBrief(paths));
+
+    assertThat(briefs.master("ABC-1", new ArbiterConfig("act", "mine.md", null, null, null)))
+        .contains("judge my way");
   }
 
   @Test

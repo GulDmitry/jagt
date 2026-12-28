@@ -1,4 +1,4 @@
-import { broken, parse } from "../core/logline.js";
+import { broken, parse, read } from "../core/logline.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -74,4 +74,57 @@ test("onlyWarnAndErrorAreBroken whenLevelsAreAsked", () => {
     true,
     false,
   ]);
+});
+
+test("rowNamesItsTask whenTheBoardKeptTheTaskBesideTheMessage", () => {
+  const { entries } = read({
+    rows: [
+      {
+        about: { alias: "p3", task: "ABC-42" },
+        level: "ERROR",
+        message: "sweep: read failed",
+        time: "09:00:01",
+      },
+    ],
+    said: "",
+  });
+
+  const [{ about, text }] = entries;
+
+  assert.deepEqual(
+    [about, text],
+    [{ alias: "p3", task: "ABC-42" }, ["sweep: read failed"]],
+  );
+});
+
+test("rowNamesNoTask whenAServerLineStartsWithAngleBrackets", () => {
+  const { entries } = parse("09:00:01 INFO ⟨p3 ABC-42⟩ started");
+
+  const [{ about }] = entries;
+
+  assert.equal(about, null);
+});
+
+test("newestRowComesFirst whenTheBoardKeptRowsOldestFirst", () => {
+  const { entries } = read({
+    rows: [
+      { about: null, level: "INFO", message: "first", time: "09:00:01" },
+      { about: null, level: "INFO", message: "second", time: "09:00:02" },
+    ],
+    said: "",
+  });
+
+  assert.deepEqual(
+    entries.flatMap((entry) => entry.text),
+    ["second", "first"],
+  );
+});
+
+test("rowIsRead whenTheBoardKeptNoRows", () => {
+  const { entries } = read({ said: "09:00:01 INFO saved" });
+
+  assert.deepEqual(
+    entries.flatMap((entry) => entry.text),
+    ["saved"],
+  );
 });

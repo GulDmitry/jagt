@@ -27,7 +27,7 @@ class TaskViewTest {
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> watches() {
     return java.util.stream.Stream.of(
@@ -47,7 +47,7 @@ class TaskViewTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             watch,
@@ -108,6 +108,7 @@ class TaskViewTest {
             "project",
             "title",
             "tier",
+            "masterRefusals",
             "status",
             "statusLabel",
             "phase",
@@ -126,6 +127,9 @@ class TaskViewTest {
             "requestOpenedAt",
             "history",
             "deployed",
+            "shelved",
+            "parts",
+            "withheld",
             "autoReview",
             "pipeline",
             "pipelineSaid",
@@ -135,7 +139,16 @@ class TaskViewTest {
             "stop",
             "waiting",
             "unverified",
-            "repliesWrittenAt");
+            "repliesWrittenAt",
+            "draftedBlocks",
+            "handed",
+            "kept",
+            "coldAt",
+            "activity",
+            "asking",
+            "options",
+            "pick",
+            "roleResults");
   }
 
   @Test
@@ -162,6 +175,7 @@ class TaskViewTest {
             "again",
             "onRow",
             "apart",
+            "rare",
             "key");
   }
 
@@ -229,7 +243,7 @@ class TaskViewTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl(hostile)
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl(hostile)))
                 .ticket(tb -> tb.ticketUrl(hostile))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),

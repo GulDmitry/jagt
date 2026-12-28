@@ -30,7 +30,8 @@ No `branch.<name>.*` key is recorded: each names a ref or a remote, whose `remot
 ### Requirement: Git with the human's credentials waits for trust
 `ship`, `deploy`, `revert` and a Master read (`ChargedReviews`) SHALL compare the record with
 what git obeys now. A difference refuses, naming each key and file, and parks the task: `NEEDS YOU` on its card,
-`trust` its only move among those three. A state that cannot be read refuses without parking, with `git state of <task> could not be read: <why>`.
+`trust` its only move among those three. A state that cannot be read is `Unreadable` and refuses without parking, with
+`git state of <task> could not be read: <cause>`; the detail of the failure is logged.
 
 #### Scenario: A session sets a program
 - **WHEN** a session runs `git config core.fsmonitor /tmp/x` and you press Deploy
@@ -48,6 +49,10 @@ what git obeys now. A difference refuses, naming each key and file, and parks th
 - **WHEN** the board is projected, or a verb git does not gate is pressed
 - **THEN** git's state is not read
 
+#### Scenario: Git cannot be read
+- **WHEN** git fails while its state is read as you press Deploy
+- **THEN** refused with `git state of ABC-42 could not be read` and the cause, the task not parked
+
 ### Requirement: Only the human adopts a change
 `trust` SHALL record what git obeys now as the task's record and unpark it. It is offered only to a parked task and
 is the human's in every Master mode.
@@ -57,3 +62,27 @@ is the human's in every Master mode.
 - **THEN** its record is what git obeys now, and `deploy` is offered again
 - **WHEN** its session had asked you to trust it
 - **THEN** the session is told `answered`: retry what the git-state precondition refused
+
+### Requirement: A parked task is not read before its ship
+The code reviewer's pre-ship read SHALL NOT start for a parked task, record no entry for its tree and leave its job clean;
+the tree is read once the human trusts the task.
+
+#### Scenario: A task parked on its git state is not read
+- **WHEN** ABC-42's git config changed since it was trusted and its handed-back tree is unread
+- **THEN** no review starts, nothing is recorded and the code reviewer's job shows no fault
+
+### Requirement: A session writes no git config
+The `<hard_safety>` block SHALL forbid a `git config` write: its file is shared by every worktree.
+A commit finding no identity SHALL be a question.
+
+#### Scenario: A commit with no identity
+- **WHEN** ABC-42's commit fails for want of `user.email` **THEN** the session asks with `outcome=question` and runs no `git config`
+
+### Requirement: ToolGate refuses a git config write
+`ToolGate` SHALL refuse a `git config` write but one given `--worktree`: every other scope lands in a file the task's other worktrees share.
+A read of the config passes.
+
+#### Scenario: A session writes git config
+- **WHEN** a session runs `git config user.email a@b.c`, `git config --global user.name x` or `git config --unset core.fsmonitor`
+- **THEN** refused, the advice naming the host as the source of the commit identity and `outcome=question`
+- **WHEN** a session runs `git config --get user.email`, `git config --list` or `git config --worktree user.name x` **THEN** it passes

@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.master;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.stats.TokenFormat;
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.master.MasterBriefs;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -43,7 +43,7 @@ public class MasterCommand implements GlobalCommand {
 
   @Override
   public String run(String tail) {
-    ConfigFile.ArbiterConfig config = configService.load().arbiter();
+    ArbiterConfig config = configService.load().arbiter();
     MasterMode mode = config.modeOrDefault();
     if (mode == MasterMode.OFF) {
       return "master: off. To turn it on, set `orchestrator.roles.master.mode` to "
@@ -62,11 +62,10 @@ public class MasterCommand implements GlobalCommand {
             ? "inherited from the agent CLI"
             : config.modelOrInherited())
         + "\n  yours:     "
-        + (config.mineOrDefault().isEmpty()
+        + (config.kept().isEmpty()
             ? "nothing — every step but `sweep`, `revert` and `done`"
-            : String.join(", ", config.mineOrDefault()))
+            : String.join(", ", config.kept()))
         + judged()
-        + lesson()
         + spent();
   }
 
@@ -79,20 +78,6 @@ public class MasterCommand implements GlobalCommand {
         + String.format(java.util.Locale.ROOT, "%.2f", spent.costUsd())
         + " since jagt started, each"
         + " round also charged to its task";
-  }
-
-  private String lesson() {
-    return record
-        .latestDisagreement()
-        .map(differed ->
-            "\n  lesson:    "
-                + differed.task()
-                + (differed.passed()
-                    ? " passed, then you reverted it"
-                    : " failed, then you deployed it")
-                + " — to teach the Master, run /master-lesson with its master-review.md, what"
-                + " you said and why")
-        .orElse("");
   }
 
   /**

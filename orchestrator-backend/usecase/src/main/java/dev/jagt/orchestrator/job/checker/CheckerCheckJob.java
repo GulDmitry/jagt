@@ -6,7 +6,9 @@ import dev.jagt.orchestrator.flow.CheckerPhase;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
+import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.task.TaskState;
@@ -61,22 +63,22 @@ public class CheckerCheckJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     RoleOptions acceptance = settings.load();
     Optional<Deployment> open = openFor(task, acceptance);
     if (open.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     String digest = Objects.requireNonNull(open.get().askedDigest());
     if (records.settled(taskId, digest)) {
-      return;
+      return JobOutcome.ran();
     }
     Optional<String> missing = prompts.missingInput(taskId, task);
     if (missing.isPresent()) {
       if (!task.work().stopped()) {
         outcomes.unread(taskId, missing.get());
       }
-      return;
+      return JobOutcome.ran();
     }
     if (task.work().stopped()) {
       outcomes.inputsRead(taskId);
@@ -88,11 +90,16 @@ public class CheckerCheckJob implements TaskJob {
         CheckerPhase.of(task, settings.role().id()) == CheckerPhase.READING
             ? steps.againStep()
             : steps.checkStep();
-    Answer<AcceptanceVerdict> answer =
+    CheckedVerdict checked =
         reads.check(taskId, step, digest, prompts.accept(taskId, worktree, sha, acceptance, step));
+    Answer<AcceptanceVerdict> answer = checked.answer();
     AcceptanceVerdict verdict =
         answer.facts().orElse(AcceptanceVerdict.failed(sha, answer.failure()));
-    records.put(taskId, digest, sha, outcomes.apply(taskId, task, verdict));
+    records.put(
+        taskId, digest, sha, outcomes.apply(taskId, task, verdict), verdict.flows().environment());
+    return checked.workspaceFailure().isBlank()
+        ? JobOutcome.of(answer)
+        : JobOutcome.faulted(checked.workspaceFailure());
   }
 
   /**

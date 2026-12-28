@@ -68,13 +68,18 @@ class BoardApiControllerTest {
 
   @Test
   void runsCommandThatIsNotReportWithWhatWasTypedAfterIt() {
-    assertThat(api.execute("do", "a1").message()).isEqualTo("do report about a1");
+    assertThat(api.execute("do", "a1", null).message()).isEqualTo("do report about a1");
   }
 
   @Test
   void refusesToRunReportAsCommand() {
-    assertThatThrownBy(() -> api.execute("stats", null))
+    assertThatThrownBy(() -> api.execute("stats", null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("No command 'stats' to run");
+  }
+
+  @Test
+  void runsReportsSentWithBodiesAsPresses() {
+    assertThat(api.execute("stats", "a1", "{}").message()).isEqualTo("stats report about a1");
   }
 }

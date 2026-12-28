@@ -9,9 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -46,7 +49,7 @@ class SessionNudgesTest {
     void pressesEnterOnTheNudgeLeftUnsentInAnIdleSessionsInput() {
       state.putTask("ABC-1", inProgress);
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>(idle));
       when(host.roles().screen().draft(idle))
           .thenReturn(
               Optional.of(
@@ -60,7 +63,7 @@ class SessionNudgesTest {
     @Test
     void pressesNothingOnTheHumansOwnDraft() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("screen"));
       when(host.roles().screen().draft("screen"))
           .thenReturn(Optional.of("where is the merge request for the nudge"));
 
@@ -71,7 +74,7 @@ class SessionNudgesTest {
     @Test
     void pressesNothingWhileSessionsTurnIsRunning() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("screen"));
       when(host.roles().screen().working("screen")).thenReturn(true);
       when(host.roles().screen().draft("screen"))
           .thenReturn(
@@ -89,7 +92,7 @@ class SessionNudgesTest {
     })
     void takesAnInputAsTheNudgeOnlyWhenItIsAtLeastHalfOfIt(String draft, boolean pressed) {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("screen"));
       when(host.roles().screen().draft("screen")).thenReturn(Optional.of(draft));
       when(host.input().submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
 
@@ -99,7 +102,7 @@ class SessionNudgesTest {
     @Test
     void pressesNothingMoreWhereTheWindowRefusedTheEnter() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>("screen"));
       when(host.roles().screen().draft("screen"))
           .thenReturn(
               Optional.of(
@@ -113,7 +116,7 @@ class SessionNudgesTest {
     void pressesNothingWhereTheScreenCannotBeRead() {
       state.putTask("ABC-1", inProgress);
       when(host.screen().screenOf("jagt", "ABC-1"))
-          .thenThrow(new IllegalStateException("capture-pane failed"));
+          .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
       verify(host.input(), never()).submitTaskWindow(anyString(), anyString());
@@ -131,7 +134,7 @@ class SessionNudgesTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
-      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>(idle));
       when(host.roles().screen().draft(idle))
           .thenReturn(
               Optional.of(
@@ -143,7 +146,8 @@ class SessionNudgesTest {
 
       assertThat(pressed).isFalse();
       verify(host.input(), never()).submitTaskWindow(anyString(), anyString());
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks())
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
     }
   }
 }

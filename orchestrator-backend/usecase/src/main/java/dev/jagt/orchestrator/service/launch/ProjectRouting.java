@@ -5,6 +5,8 @@ import dev.jagt.orchestrator.protocol.ProjectRead;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.launch.routing.RoutingMemory;
+import dev.jagt.orchestrator.service.launch.routing.RoutingPrompts;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.launch.RoutingAnswer;
@@ -68,7 +70,8 @@ public class ProjectRouting {
 
   private Placement asked(
       TicketFacts item, Map<String, ProjectConfig> projects, RoutingQuestion question) {
-    Answer<RoutingAnswer> answer = assistants.routing().routeProject(question);
+    Answer<RoutingAnswer> answer =
+        assistants.routing().routeProject(question, RoutingPrompts.route(question));
     if (answer.facts().isEmpty()) {
       log.atWarn()
           .setMessage("project routing unreadable")
@@ -105,7 +108,10 @@ public class ProjectRouting {
     if (rules.isEmpty() || !routerPlacedElsewhere(ticketKey, project)) {
       return;
     }
-    Answer<String> answer = assistants.routing().staleRule(ticketKey, project, rules);
+    Answer<String> answer =
+        assistants
+            .routing()
+            .staleRule(ticketKey, rules, RoutingPrompts.staleRule(ticketKey, project, rules));
     if (answer.facts().isEmpty()) {
       log.atWarn()
           .setMessage("stale rule unreadable")
@@ -123,7 +129,7 @@ public class ProjectRouting {
           .setMessage("routing rule retired")
           .addKeyValue("ref", ticketKey)
           .addKeyValue("rule", stale)
-          .addKeyValue("placedIn", project)
+          .addKeyValue("project", project)
           .log();
     }
   }
@@ -162,7 +168,9 @@ public class ProjectRouting {
    * sees it.
    */
   private void mergeSecondWording() {
-    Optional<RulePair> pair = assistants.routing().sameRules(memory.rules()).facts();
+    List<String> rules = memory.rules();
+    Optional<RulePair> pair =
+        assistants.routing().sameRules(rules, RoutingPrompts.sameRules(rules)).facts();
     if (pair.isPresent() && memory.merge(pair.get().kept(), pair.get().duplicate())) {
       log.atInfo()
           .setMessage("routing rules merged")
@@ -212,7 +220,8 @@ public class ProjectRouting {
 
   private static Map<String, String> aboutEach(Map<String, ProjectConfig> projects) {
     Map<String, String> about = new LinkedHashMap<>();
-    projects.forEach((key, project) -> about.put(key, project.aboutOrPath()));
+    projects.forEach(
+        (key, project) -> about.put(key, ReadBounds.description(project.aboutOrPath())));
     return about;
   }
 

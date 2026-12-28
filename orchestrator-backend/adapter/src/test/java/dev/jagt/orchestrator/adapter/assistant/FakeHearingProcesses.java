@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -37,6 +38,11 @@ record FakeHearingProcesses(ReadScopes scopes, String tool, String detail, Resul
 
   @Override
   public Process start(@Nullable Path workingDir, List<String> command) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public Reading<Running> process(long pid) {
     throw new UnsupportedOperationException();
   }
 

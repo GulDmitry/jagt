@@ -17,6 +17,11 @@ export default [
     },
     plugins: { "import-x": importX },
     rules: {
+      "capitalized-comments": [
+        "error",
+        "always",
+        { ignorePattern: "scenario:" },
+      ],
       complexity: ["error", MAX_COMPLEXITY],
       "import-x/max-dependencies": ["error", { max: 5 }],
       "import-x/no-cycle": "error",

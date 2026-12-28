@@ -55,6 +55,23 @@ test("verbsGroupInOrderAndApartEndsTheRow whenGroupsAlternate", () => {
   );
 });
 
+test("noVerbIsDrawn whenItsGroupIsTheTabsOrTheSessions", () => {
+  const rows = actionRows(
+    task({
+      actions: [
+        { group: "tool", id: "focus" },
+        { group: "tab", id: "code" },
+        { group: "session", id: "run" },
+      ],
+    }),
+  );
+
+  assert.deepEqual(
+    rows.flatMap((row) => row.items.map((item) => item.action.id)),
+    ["focus"],
+  );
+});
+
 test("aProblemIsBroken whateverTheTierSays", () => {
   assert.equal(
     detailClass(task({ attention: "OPTIONAL", detailKind: "PROBLEM" })),
@@ -80,6 +97,29 @@ test("theTitleNamesTheTierAndSwitches whenBothAreSet", () => {
   const lines = titleLines(task({ switches: { alpha: "on" }, tier: "heavy" }));
 
   assert.deepEqual(lines, ["runs on heavy", "alpha: on"]);
+});
+
+test("theTitleCountsTheRefusedMasterReads whenSomeWereRefused", () => {
+  const lines = titleLines(task({ masterRefusals: 3 }));
+
+  assert.deepEqual(lines, ["card.master-refused.tip"]);
+});
+
+test("theTitleHasNoRefusalLine whenNoMasterReadWasRefused", () => {
+  assert.deepEqual(titleLines(task({ masterRefusals: 0 })), []);
+});
+
+test("theTitleNamesTheRightsTheHumanKeepsAndTheMasterHolds whenOneIsHanded", () => {
+  // scenario: board-workspace/a-card-names-the-rights-you-keep
+  const lines = titleLines(task({ handed: ["replan"], kept: ["plan"] }));
+
+  assert.deepEqual(lines, ["card.rights.kept.tip", "card.rights.handed.tip"]);
+});
+
+test("theTitleHasNoMasterHoldsLine whenNoRightIsHanded", () => {
+  const lines = titleLines(task({ handed: [], kept: ["plan", "replan"] }));
+
+  assert.deepEqual(lines, ["card.rights.kept.tip"]);
 });
 
 test("theBadgeTipListsHintAndStop whenTheTaskIsStopped", () => {

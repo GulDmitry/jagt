@@ -128,7 +128,7 @@ class BoardInteractionLogTest extends BoardPageContext {
               jobs.runNow("breakable");
               getPage()
                   .waitForCondition(
-                      () -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+                      () -> !jobs.summary(getBreakable().nowMillis()).failing().isEmpty());
               getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
             });
 

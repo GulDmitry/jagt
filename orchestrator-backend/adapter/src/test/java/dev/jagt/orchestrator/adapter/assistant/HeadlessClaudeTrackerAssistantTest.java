@@ -4,13 +4,19 @@ import static dev.jagt.orchestrator.adapter.assistant.TestHeadlessClaudeBuilder.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,9 +28,17 @@ class HeadlessClaudeTrackerAssistantTest {
   private final FakeProcesses runner =
       new FakeProcesses()
           .answering(new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
+  private final ConfigService configService = mock(ConfigService.class);
   private final HeadlessClaudeTrackerAssistant assistant =
       new HeadlessClaudeTrackerAssistant(
-          headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)));
+          headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)),
+          configService,
+          mock(HeadlessClaudeTrackerWrites.class));
+
+  @BeforeEach
+  void configuresNoCriteriaField() {
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+  }
 
   @Nested
   class TicketReading {
@@ -67,11 +81,87 @@ class HeadlessClaudeTrackerAssistantTest {
               0, "{\"structured_output\":{\"text\":\"  # Summary\\nbody  \"}}", ""),
           new Processes.Result(0, "{\"structured_output\":{\"text\":\"  \"}}", ""));
 
-      var copied = assistant.readTicketText("ABC-42").facts();
-      var empty = assistant.readTicketText("ABC-42").facts();
+      var copied = assistant.readTicketText("ABC-42").facts().map(TicketCopy::text);
+      var empty = assistant.readTicketText("ABC-42").facts().map(TicketCopy::text);
 
       assertThat(copied).contains("# Summary\nbody");
       assertThat(empty).isEmpty();
+    }
+
+    @Test
+    void carriesTheFingerprintTheModelCopiedAndAsksForIt() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"text":"# Summary","fingerprint":"c1,c2,2026-12-01"}}\
+              """,
+              ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.fingerprint()).isEqualTo("c1,c2,2026-12-01");
+      assertThat(String.join(" ", runner.command())).contains("Answer fingerprint with the id");
+    }
+
+    @Test
+    void carriesTheAttachmentTypesTheModelListedAndAsksForThem() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"structured_output":{"text":"# Summary","attachmentTypes":["png","xlsx"]}}\
+              """,
+              ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.attachmentTypes()).containsExactly("png", "xlsx");
+      assertThat(String.join(" ", runner.command())).contains("Answer attachmentTypes with");
+    }
+
+    @Test
+    void readsNoAttachmentTypesWhereTheModelListedNone() {
+      runner.answering(
+          new Processes.Result(0, "{\"structured_output\":{\"text\":\"# Summary\"}}", ""));
+
+      var copy = assistant.readTicketText("ABC-42").facts().orElseThrow();
+
+      assertThat(copy.attachmentTypes()).isEmpty();
+    }
+
+    @Test
+    void namesTheCustomFieldHoldingTheCriteriaWhenOneIsConfigured() {
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withTracker(
+                      new TrackerConfig(
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          null,
+                          "Acceptance Criteria",
+                          null,
+                          null,
+                          null,
+                          null)));
+
+      assistant.readTicketText("ABC-42");
+
+      assertThat(String.join(" ", runner.command()))
+          .contains("The acceptance criteria sit in the tracker field \"Acceptance Criteria\"");
+    }
+
+    @Test
+    void namesNoCriteriaFieldWhenNoneIsConfigured() {
+      assistant.readTicketText("ABC-42");
+
+      assertThat(String.join(" ", runner.command())).doesNotContain("tracker field");
     }
 
     @Test
@@ -89,7 +179,9 @@ class HeadlessClaudeTrackerAssistantTest {
       UsageTracker usage = mock(UsageTracker.class);
       var assistant =
           new HeadlessClaudeTrackerAssistant(
-              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)));
+              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)),
+              configService,
+              mock(HeadlessClaudeTrackerWrites.class));
 
       assistant.readTicketText("ABC-42");
 

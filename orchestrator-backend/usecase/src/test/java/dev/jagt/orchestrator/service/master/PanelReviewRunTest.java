@@ -11,14 +11,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,11 +35,9 @@ class PanelReviewRunTest {
 
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
-  private final ConfigFile.ArbiterConfig act =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
-  private final ConfigFile.ArbiterConfig judge =
-      new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final ArbiterConfig act = new ArbiterConfig("act", null, null, null, null);
+  private final ArbiterConfig judge = new ArbiterConfig("judge", null, null, null, null);
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
 
   @TempDir private Path worktree;
   @TempDir private Path stateRoot;
@@ -142,10 +141,10 @@ class PanelReviewRunTest {
           });
       Thread.currentThread().interrupt();
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
       assertThat(Thread.interrupted()).isTrue();
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       assertThat(worktree.resolve(MasterReview.FILE)).doesNotExist();
     }
   }

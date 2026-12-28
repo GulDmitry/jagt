@@ -21,6 +21,10 @@ final class Resolving {
    * against it.
    */
   static TaskMove resolved(TaskState task, TaskMove move) {
+    return move instanceof TaskMove.Resolvable flagged ? filled(task, flagged) : move;
+  }
+
+  private static TaskMove filled(TaskState task, TaskMove.Resolvable move) {
     return switch (move) {
       case HostMove.HeadSeen seen ->
           new HostMove.HeadSeen(
@@ -33,7 +37,7 @@ final class Resolving {
               unarmed(task));
       case HostMove.RequestLinked links -> {
         TaskState after =
-            Applying.linked(
+            Linking.linked(
                 task,
                 new TaskEffect.LinksRequests(links.byProject(), links.url(), links.newRound()),
                 0);
@@ -49,17 +53,19 @@ final class Resolving {
               merges.readAt(),
               merges.project(),
               merges.merged(),
-              RequestPhase.of(task.withMerged(merges.project(), merges.merged()))
+              RequestPhase.of(
+                      task.withRepos(r -> r.withMerged(merges.project().value(), merges.merged())))
                   == RequestPhase.MERGED);
       case HostMove.MergedByHost merges ->
           new HostMove.MergedByHost(
               merges.readAt(),
               merges.project(),
-              RequestPhase.of(task.withMergedByHost(merges.project())) == RequestPhase.MERGED);
+              RequestPhase.of(task.withRepos(r -> r.withMergedByHost(merges.project().value())))
+                  == RequestPhase.MERGED);
       case TaskMove.RepoLeft left ->
           new TaskMove.RepoLeft(
               left.project(),
-              RequestPhase.of(task.withoutRepo(left.project())),
+              RequestPhase.of(task.withRepos(r -> r.withoutRepo(left.project()))),
               dropOf(task, left.project()));
       case TaskMove.MasterNoted noted ->
           new TaskMove.MasterNoted(
@@ -98,8 +104,9 @@ final class Resolving {
               read.readAt(),
               read.hostStatus(),
               read.tip(),
-              !task.checks().readsStaleOn(read.tip()));
-      case null, default -> move;
+              !task.checks().readsStaleOn(read.tip()),
+              read.failing());
+      case null -> throw new IllegalArgumentException("move");
     };
   }
 
@@ -131,7 +138,7 @@ final class Resolving {
   }
 
   static InfraPhase unarmed(TaskState task) {
-    return InfraPhase.of(task.withInfraRetries(Applying.sent(task)));
+    return InfraPhase.of(task.withChecks(c -> c.withInfraRetries(Applying.sent(task))));
   }
 
   static Generation head(TaskState task) {

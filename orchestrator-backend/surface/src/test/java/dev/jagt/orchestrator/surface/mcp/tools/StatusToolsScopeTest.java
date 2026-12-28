@@ -56,7 +56,7 @@ class StatusToolsScopeTest {
   void letsAnAgentReportOnItsOwnTaskWithoutNamingIt() {
     AgentStatusReports statusReports = mock(AgentStatusReports.class);
     OwnStatusReports ownReports = mock(OwnStatusReports.class);
-    when(ownReports.contextFor(any())).thenReturn(MessageContext.NONE);
+    when(ownReports.contextFor(any(), any())).thenReturn(MessageContext.NONE);
     FakeToolRegistry registered = new FakeToolRegistry();
     new StatusTools(
             statusReports,

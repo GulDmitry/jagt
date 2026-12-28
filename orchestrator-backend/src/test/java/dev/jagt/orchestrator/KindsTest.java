@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 class KindsTest {
   private static final Set<String> USE_CASES =
       Set.of("capability", "command", "job", "notify", "startup", "service");
-  private static final Set<String> FACES = Set.of("JobScheduler", "Notifications", "PointWatch");
+  private static final Set<String> FACES =
+      Set.of("JobScheduler", "Notifications", "PointWatch", "SendProbe");
 
   @Test
   void serviceClassOneKindAloneReadsLivesInThatKind() {

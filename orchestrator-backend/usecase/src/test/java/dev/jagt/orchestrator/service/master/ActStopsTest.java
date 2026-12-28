@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.service.master.ActStop.Cause;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
@@ -24,7 +25,10 @@ class ActStopsTest {
     var paths = orchestratorPaths().withRoot(root).build();
     stops =
         new ActStops(
-            new MasterBrake(paths.markerPaths()),
+            new MasterBrake(
+                paths.markerPaths(),
+                new ActStrikeRecord(paths.markerPaths()),
+                mock(BrakeStops.class)),
             new BoardStop(paths.markerPaths(), new FakeClock()));
   }
 

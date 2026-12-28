@@ -5,26 +5,23 @@ import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.service.ConfigService;
 import java.util.List;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 /**
  * OpenCode reads {@code AGENTS.md} natively and reaches jagt as a remote MCP server carrying the
  * caller header; it has no sandbox.
  */
-@Component
-@ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "opencode")
 @RequiredArgsConstructor
 public class OpenCodeAgentRuntime implements AgentRuntime, StartupCheck {
 
   private static final String CLI_KEY = "orchestrator.agent.cli";
 
-  private final ConfigService config;
+  private final Supplier<ConfigService> config;
 
   @Override
   public List<Problem> problems() {
-    if (config.load().agent().sandboxOrDefault().enabledOrDefault()) {
+    if (config.get().load().agent().sandboxOrDefault().enabledOrDefault()) {
       return List.of(
           new Problem(
               CLI_KEY,
@@ -33,6 +30,11 @@ public class OpenCodeAgentRuntime implements AgentRuntime, StartupCheck {
                   + " orchestrator.agent.sandbox.enabled: false."));
     }
     return List.of();
+  }
+
+  @Override
+  public String cli() {
+    return "opencode";
   }
 
   @Override

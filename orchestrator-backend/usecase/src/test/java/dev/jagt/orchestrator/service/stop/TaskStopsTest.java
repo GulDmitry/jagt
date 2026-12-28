@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.StopDue;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -103,12 +104,12 @@ class TaskStopsTest {
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
-              .withMrUrl("https://host/mr/571", 1));
+              .withRequests(r -> r.withMrUrl("https://host/mr/571", 1)));
       state.putTask(
           "ABC-43",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
-              .withMrUrl("https://host/mr/572", 1));
+              .withRequests(r -> r.withMrUrl("https://host/mr/572", 1)));
 
       stops.stop("ABC-42", TaskStop.Trigger.SHIPS, "4 ships");
       stops.stop("ABC-43", TaskStop.Trigger.ROUNDS, "3 rounds");
@@ -171,10 +172,11 @@ class TaskStopsTest {
     @Test
     void answersTripWithTheStopItWroteAndLaterWithTheOneStanding() {
       state.putTask("ABC-42", polling);
+      StopDue due = new StopDue(TaskStop.Trigger.CHECKS, "3 reads could not list the checks");
       TaskStop first =
-          new TaskStop(TaskStop.Trigger.CHECKS, 5, "3 reads could not list the checks");
+          new TaskStop(TaskStop.Trigger.CHECKS, 100_000_000, "3 reads could not list the checks");
 
-      Optional<TaskStop> tripped = stops.trip("ABC-42", task -> task, _ -> Optional.of(first));
+      Optional<TaskStop> tripped = stops.trip("ABC-42", task -> task, _ -> Optional.of(due));
       Optional<TaskStop> standing = stops.trip("ABC-42", task -> task, _ -> Optional.empty());
 
       assertThat(tripped).contains(first);
@@ -223,8 +225,9 @@ class TaskStopsTest {
     void pausesStartedTaskOnTheHumansWordWithTheirReason() {
       state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
-      stops.pauseOnWord("ABC-42", "until the managers answer");
+      String answer = stops.pauseOnWord("ABC-42", "until the managers answer");
 
+      assertThat(answer).startsWith("pause ABC-42: nothing of jagt moves it");
       assertThat(state.task("ABC-42").orElseThrow().work().stop())
           .extracting(TaskStop::trigger, TaskStop::evidence)
           .containsExactly(TaskStop.Trigger.PAUSE, "until the managers answer");

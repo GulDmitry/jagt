@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -23,27 +24,35 @@ final class HerdrPaneCallsModel {
 
   Map<String, BiFunction<JsonNode, ObjectNode, Optional<String>>> calls() {
     return Map.of(
-        "pane.list", this::listPanes,
-        "pane.rename", (params, _) -> missing(params),
-        "pane.read", this::read,
-        "pane.process_info", this::processInfo,
-        "pane.send_text", (params, _) -> sent(params, params.path("text").asString(""), List.of()),
-        "pane.send_keys", (params, _) -> sent(params, "", keys(params)),
+        "agent.prompt",
+        this::prompt,
+        "pane.rename",
+        (params, _) -> missing(params),
+        "pane.read",
+        this::read,
+        "pane.process_info",
+        this::processInfo,
+        "pane.send_text",
+        (params, _) -> sent(params, params.path("text").asString(""), List.of()),
+        "pane.report_metadata",
+        (params, _) -> reported(params),
+        "pane.send_keys",
+        (params, _) -> sent(params, "", keys(params)),
         "pane.send_input",
-            (params, _) -> sent(params, params.path("text").asString(""), keys(params)));
+        (params, _) -> sent(params, params.path("text").asString(""), keys(params)));
   }
 
   private static List<String> keys(JsonNode params) {
     return params.path("keys").valueStream().map(key -> key.asString("")).toList();
   }
 
-  private Optional<String> listPanes(JsonNode params, ObjectNode result) {
-    result.put("type", "pane_list");
-    var list = result.putArray("panes");
-    layout
-        .getPanes()
-        .values()
-        .forEach(p -> list.addObject().put("pane_id", p.getId()).put("tab_id", p.getTabId()));
+  private Optional<String> prompt(JsonNode params, ObjectNode result) {
+    PaneModel pane = layout.getPanes().get(params.path("target").asString(""));
+    if (pane == null || !pane.isAgentRunning()) {
+      return Optional.of("agent_not_found");
+    }
+    pane.append(params.path("text").asString("") + "<enter>");
+    result.put("type", "agent_prompted");
     return Optional.empty();
   }
 
@@ -56,6 +65,17 @@ final class HerdrPaneCallsModel {
       return Optional.empty();
     }
     return Optional.of("pane_not_found");
+  }
+
+  private Optional<String> reported(JsonNode params) {
+    Optional<String> missing = missing(params);
+    if (missing.isEmpty()) {
+      target(params)
+          .report(
+              params.path("tokens").properties().stream()
+                  .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().asString(""))));
+    }
+    return missing;
   }
 
   private Optional<String> read(JsonNode params, ObjectNode result) {
@@ -77,7 +97,7 @@ final class HerdrPaneCallsModel {
     var processes = info.putArray("foreground_processes");
     if (pane.isLaunched()) {
       if (pane.isAgentRunning()) {
-        processes.addObject().put("pid", 200).putArray("argv").add("agent");
+        processes.addObject().put("pid", layout.getAgentPid().get()).putArray("argv").add("agent");
         processes.addObject().put("pid", 100).putArray("argv").add("sh").add("-c").add("line");
       } else {
         processes.addObject().put("pid", 100).putArray("argv").add("sleep").add("15");

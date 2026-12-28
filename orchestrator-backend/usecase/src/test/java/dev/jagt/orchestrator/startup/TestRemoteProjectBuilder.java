@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -14,18 +15,19 @@ public record TestRemoteProjectBuilder(@Nullable String codeHost, @Nullable Stri
 
   public ProjectConfig build() {
     return new ProjectConfig(
-        new ProjectConfig.Repository("/repo/shop", List.of(), null, List.of(), null, null, null),
-        new ProjectConfig.Branches("main", "dev", remote),
+        new ProjectConfig.Repository(
+            "/repo/shop", List.of(), null, List.of(), List.of(), null, null, null),
+        new ProjectConfig.Branches("main", "dev", remote, Map.of()),
         new ProjectConfig.CodeHost(
             codeHost,
-            null,
+            ProjectConfig.Naming.NONE,
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
+            ProjectConfig.Writes.NONE,
             List.of(),
             ProjectConfig.Review.NONE),
-        new ProjectConfig.Verify(List.of(), null),
-        new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+        new ProjectConfig.Verify(List.of(), null, List.of()),
+        ProjectConfig.Setup.NONE);
   }
 }

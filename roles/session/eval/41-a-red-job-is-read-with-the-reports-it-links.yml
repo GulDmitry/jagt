@@ -1,0 +1,14 @@
+case: a red job is read whole, with the verdict report it only links to
+covers:
+- "reports, and a verdict it only links to, such as a quality gate. Climb the tools this machine"
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The request's newest pipeline is red; the check line says "quality gate failed".
+  The job log ends with a link to the quality gate's report and holds no finding itself.
+  The code host's CLI is signed in on this machine; no MCP server for the gate is configured.
+expect:
+  status: IN_PROGRESS
+  outcome: plain

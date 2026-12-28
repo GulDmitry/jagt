@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.flow.Pressed;
+import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.Causes;
@@ -76,7 +78,17 @@ class MasterPress {
     // stamped as the Master's so what a verb does on its behalf can differ from what it does on
     // yours.
     try {
-      OriginContext.as(ActionOrigin.MASTER, () -> commands.execute(taskId, action));
+      Pressed pressed =
+          OriginContext.as(ActionOrigin.MASTER, () -> commands.press(taskId, action, null));
+      if (pressed.kind() == Outcome.Kind.NOTHING) {
+        log.atInfo()
+            .setMessage("master press refused")
+            .addKeyValue("task", taskId)
+            .addKeyValue("cmd", action.id())
+            .addKeyValue("cause", pressed.message())
+            .log();
+        return false;
+      }
     } catch (Refusal refused) {
       log.atInfo()
           .setMessage("master press refused")

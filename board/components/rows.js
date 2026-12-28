@@ -1,42 +1,38 @@
-import { marked, watchLine } from "./facts.js";
+import { classes, marked, paused, watchLine } from "./facts.js";
 import { t } from "../core/i18n.js";
 
 const SEVERAL = 1;
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
- * @typedef {import("../core/store.js").Action} Action
- * @typedef {{ name: string, kind: string, tasks: CardTask[], named?: boolean }} Group
+ * @typedef {{ name: string, kind: string, tasks: CardTask[] }} Group
  */
 
 /** @param {Action} action */
-export const quickClass = (action) => {
-  if (action.primary) {
-    return "row-verb primary";
-  }
-  return "row-verb";
-};
+export const quickClass = (action) =>
+  classes("row-verb", action.primary && "primary");
 
 /** @param {CardTask} task @param {number} now */
 export const stoppedLine = (task, now) => {
   const watch = watchLine(task.autoReview, now);
-  if (watch?.stalled) {
-    return watch.line;
-  }
-  return null;
+  return (watch?.stalled && watch.line) || null;
 };
+
+/** @param {CardTask} task */
+export const shows = (task) => task.ask && !paused(task);
+
+/** @param {CardTask} task @param {string | null} stopped */
+export const tip = (task, stopped) =>
+  [stopped, paused(task) && task.hint].filter(Boolean).join("\n\n");
 
 /** @param {CardTask} task @param {boolean} selected */
 export const rowClass = (task, selected) =>
-  [
+  classes(
     "row",
     task.owner.toLowerCase(),
     task.attention === "OPTIONAL" && "optional",
     selected && "selected",
     task.flagged && "flagged",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
 /** @param {CardTask} task @param {boolean} changed @param {string | null} stopped */
 export const pickFacts = (task, changed, stopped) =>
@@ -68,8 +64,8 @@ const projectsOf = (rest) => {
   return named;
 };
 
-/** @param {CardTask[]} rest @param {boolean} many @param {boolean} hasYours */
-const projectGroups = (rest, many, hasYours) => {
+/** @param {CardTask[]} rest @param {boolean} many */
+const projectGroups = (rest, many) => {
   if (many) {
     return projectsOf(rest).map((project) => ({
       kind: "project",
@@ -77,33 +73,20 @@ const projectGroups = (rest, many, hasYours) => {
       tasks: rest.filter((task) => (task.project || null) === project),
     }));
   }
-  let name = "";
-  if (hasYours) {
-    name = t("list.rest");
-  }
-  return [{ kind: "project", name, tasks: rest }];
+  return [{ kind: "project", name: "", tasks: rest }];
 };
 
 /** @param {CardTask[]} shown @param {boolean} many @param {(task: CardTask) => boolean} [flagged] */
 export const grouped = (shown, many, flagged = () => false) => {
-  const leading = shown.filter(flagged);
+  const shelved = shown.filter((task) => task.shelved);
+  const working = shown.filter((task) => !task.shelved);
+  const leading = working.filter(flagged);
   const ordered = [
     ...leading.map((task) => ({ ...task, flagged: true })),
-    ...shown.filter((task) => !leading.includes(task)),
+    ...working.filter((task) => !leading.includes(task)),
   ];
-  const yours = ordered.filter((task) => task.attention === "REQUIRED");
-  const rest = ordered.filter((task) => task.attention !== "REQUIRED");
-  /** @type {Group[]} */
-  const first = [];
-  if (yours.length) {
-    first.push({
-      kind: "yours",
-      name: t("list.yours"),
-      named: many,
-      tasks: yours,
-    });
-  }
-  return [...first, ...projectGroups(rest, many, Boolean(yours.length))].filter(
-    (group) => group.tasks.length,
-  );
+  return [
+    ...projectGroups(ordered, many),
+    { kind: "shelf", name: t("list.shelf"), tasks: shelved },
+  ].filter((group) => group.tasks.length);
 };

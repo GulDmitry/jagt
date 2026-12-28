@@ -1,40 +1,13 @@
 import { diffLineClass, switchLines } from "../core/format.js";
 import { html, when } from "./html.js";
-import { Report } from "./Report.js";
-import { reportParts } from "../core/reportparts.js";
 import { t } from "../core/i18n.js";
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
  * @typedef {{ names: string[], name?: string, html: string }} Doc
  * @typedef {{ project: string, base: string, diff?: string, cut?: boolean }} DiffRepo
  */
 
 const Loading = () => html`<p class="muted">${t("reading")}</p>`;
-
-/** @param {{ shown: string | null, offered: boolean }} props */
-const RoundBody = ({ shown, offered }) => {
-  if (!offered) {
-    return html`<p class="muted">${t("pane.nothing-drafted")}</p>`;
-  }
-  if (shown === null) {
-    return html`<pre class="screen">${t("reading")}</pre>`;
-  }
-  return html`<pre
-    class="screen"
-  ><${Report} parts=${reportParts(shown)}/></pre>`;
-};
-
-/** @param {{ shown: string | null, offered: boolean }} props */
-export const Round = ({ shown, offered }) =>
-  html`<section
-    class="round"
-    role="tabpanel"
-    id="panel-round"
-    aria-labelledby="tab-round"
-  >
-    <${RoundBody} shown=${shown} offered=${offered} />
-  </section>`;
 
 /** @param {{ task: CardTask, shown: Doc | null }} props */
 const ArtifactBody = ({ task, shown }) => {
@@ -114,3 +87,13 @@ export const Diff = ({ shown }) =>
   >
     <${DiffBody} shown=${shown} />
   </section>`;
+
+/** @param {{ task: CardTask, shown: import("./Pane.js").Reading | null }} props */
+export const CodePane = ({ task, shown }) => {
+  if (shown?.Code) {
+    return html`<${shown.Code} key=${task.id} task=${task} />`;
+  }
+  return html`<p class=${when(shown, "detail problem", "muted")}>
+    ${when(shown, shown?.failure, t("reading"))}
+  </p>`;
+};

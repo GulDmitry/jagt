@@ -16,6 +16,6 @@ class UserFiles implements WebMvcConfigurer {
   public void addResourceHandlers(ResourceHandlerRegistry registry) {
     registry
         .addResourceHandler("/user/i18n/**")
-        .addResourceLocations(paths.root().resolve("i18n").toUri().toString());
+        .addResourceLocations(FolderLocation.of(paths.root().resolve("i18n")));
   }
 }

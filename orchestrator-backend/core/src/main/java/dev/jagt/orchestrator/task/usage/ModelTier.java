@@ -2,29 +2,30 @@ package dev.jagt.orchestrator.task.usage;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The models a session may be moved up through, the one it started on first, and the rung it runs
- * on; the first may be blank, which is the agent CLI's own default.
+ * The rungs, as a person reads them, a session may be moved up through, the one it started on
+ * first, and the index of the one it runs on.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record ModelTier(List<String> models, int rung) {
+public record ModelTier(@JsonProperty("models") List<String> rungs, int rung) {
 
   public ModelTier {
-    models = List.copyOf(models);
-    rung = Math.max(0, Math.min(rung, models.size() - 1));
+    rungs = List.copyOf(rungs);
+    rung = Math.max(0, Math.min(rung, rungs.size() - 1));
   }
 
   /**
-   * The ladder above {@code start}: {@code start}, then every tier listed after it; a start no tier
-   * names stands in for the first. Null where no model is above.
+   * The ladder above {@code start}: {@code start}, then every rung listed after it; a start no rung
+   * names stands in for the first. Null where no rung is above.
    */
-  public static @Nullable ModelTier above(String start, List<String> tiers) {
-    int at = Math.max(0, tiers.indexOf(start));
-    List<String> above = tiers.subList(Math.min(at + 1, tiers.size()), tiers.size());
+  public static @Nullable ModelTier above(String start, List<String> ladder) {
+    int at = Math.max(0, ladder.indexOf(start));
+    List<String> above = ladder.subList(Math.min(at + 1, ladder.size()), ladder.size());
     return above.isEmpty()
         ? null
         : new ModelTier(Stream.concat(Stream.of(start), above.stream()).toList(), 0);
@@ -32,17 +33,17 @@ public record ModelTier(List<String> models, int rung) {
 
   @JsonIgnore
   public String current() {
-    return models.get(rung);
+    return rungs.get(rung);
   }
 
   @JsonIgnore
   public String configured() {
-    return models.getFirst();
+    return rungs.getFirst();
   }
 
   @JsonIgnore
   public boolean higher() {
-    return rung + 1 < models.size();
+    return rung + 1 < rungs.size();
   }
 
   @JsonIgnore
@@ -51,10 +52,10 @@ public record ModelTier(List<String> models, int rung) {
   }
 
   public ModelTier raise() {
-    return new ModelTier(models, rung + 1);
+    return new ModelTier(rungs, rung + 1);
   }
 
   public ModelTier lower() {
-    return new ModelTier(models, 0);
+    return new ModelTier(rungs, 0);
   }
 }

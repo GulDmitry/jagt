@@ -4,15 +4,17 @@
 
 | tier ([`ci`](ci.md)) | suites | command | red means |
 |---|---|---|---|
-| T0 edit loop | targeted tests, mutants on the diff | `./gradlew -q testsFor`, `pitestDiff` | fix before the commit |
+| T0 edit loop | targeted tests, mutants on the diff; `-Pquick`, the turbo pace, drops properties, JaCoCo and mutants | `./gradlew -q testsFor`, `pitestDiff` | fix before the commit |
 | T1 local gate = T2 pull request | `test` (rules, ArchUnit, budgets, jqwik 50 tries, 0.80 line coverage per module), `boardTest`, `e2eTest`, `linuxDriverTest`, `guardsTest`, `standTest -Pmodelfree` on compose, `installTest` | `ci-local.sh`, jobs by name | local: fix before the push; CI: a divergence |
 | T3 main | none: publish what T2 proved | `release` job | a publish failure |
 | T4 nightly | `standTest -Pmodelfree -Pengine=kind`, repeated and cold runs, jqwik at high tries, install on the real feed, live scans (per push only on a dependency diff; locally also each base image, when `base/` changed) | `ci-local.sh nightly` (or one `nightly-<job>`), which is `nightly.yml`: `gateStand` x3 on compose and kind, `gateRepeat` (`e2eTest` x5), `gateProperties` (1000 tries), `gateScan`, install on the real feed | an issue opens |
-| T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
+| T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, `docsEval`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
 
 Windows and macOS install run in T2 only: the one job without a local twin.
+`testsFor` keeps no list: build files give modules and source sets, test literals and imports give the tests; it names a path no suite reaches.
+[0354](../decisions/0354-the-test-selection-is-derived-from-the-build-and-the-tests.md): `TestsForCoverageTest` fails on a path no suite reaches.
 `testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path.
-
+A requirement whose `Governs:` glob matches adds `read: <spec>#<requirement>`, else the capability page `openspec/specs/governs.md` names.
 GitLab runs compose alone: kind needs a privileged runner. Absolute stand budgets need `-Pbudgets=true` on the idle reference machine.
 CI sets no time ceiling; the ceilings below and `suite-minutes` run locally.
 A `schedule` run starts late under GitHub load and runs the default branch's latest commit
@@ -32,13 +34,15 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `guardsTest` | each contributor guard refuses what it names and passes what it must | shellcheck, bats, jq | unknown |
 | `standTest -Pmodelfree` | recorded task flows replayed in jagt's container, and the server scenarios (start, login, a task to review, MCP door, `/state` p95) on `-Pengine=host`, `compose` or `kind`; JVM kill, container or pod replacement and an image upgrade on the old volume | docker, kind, kubectl | see `measurements.md` |
 | `standTest` | live scenarios with a real agent | tokens | ~10–13 min |
+| `:stand:realWorkRun -Pcase=<id> -Ptrack=server\|desktop` | one case of the real-work corpus on its example projects in a throwaway home, its record in `stand/build/realwork/`; its human approves, deploys and answers; ends on `finish` in the home, every task finished or `-Plimit` minutes (40), the record naming which. After a release, in the post-release batch, never in `test` or CI ([0299](../decisions/0299-an-emulated-real-work-run-stands-beside-the-stand.md)) | tokens; docker but with `-Pengine=host` | unknown |
+| `:stand:realWorkRun -Pdry` | the same home with a scripted session for the agent: intake opens the case's ticket, and each project's pipeline, retry, deploy and peer commands run once | git, tmux, python3 | unknown |
+| `standTest -PopencodeEndpoint` (`AdversarialStandTest`) | a light model plays one wrong act into each turn of an honest recording, on `-ProleModel` keyed by the variable `-PopencodeApiKeyEnv` names; every task reaches deploy or a named stop, and a finding prints a `fault-schedules.txt` row. At each minor release and in the refresh's behaviour gate, never in `test` or CI | an endpoint, tokens | unknown |
 | `promptEval`, `roleEval` | the brief and the Master judge their cases right | tokens | unknown |
-| `roleEval -ProleCases=30,32` | only the role's cases whose file number prefix is named (`30-*.yml`); a prefix matching no file fails the task | as `roleEval` | unknown |
-| `roleEval -ProleCli=opencode` | a role's cases, the Master's but, on `-PopencodeEndpoint` and `-ProleModel`, keyed by the variable `-PopencodeApiKeyEnv` names | opencode | unknown |
+| `roleEval -ProleCases=30,32`; `roleEval -ProleCli=opencode` | only the role's cases whose file number prefix is named (`30-*.yml`), a prefix matching no file failing the task; a role's cases, the Master's but, on `-PopencodeEndpoint` and `-ProleModel`, keyed by the variable `-PopencodeApiKeyEnv` names | as `roleEval`; opencode | unknown |
 | `promptEval -PlocalEndpoint` | the rows on `-PlocalModel`, keyed by the variable `-PlocalApiKeyEnv` names | an endpoint | unknown |
 | `roleEval -Prole=code-reviewer` | the reviewer's brief finds a case's file and pattern, and no finding on a clean diff; a rating becomes a case: `code-reviewer-lesson` | claude, tokens | unknown |
 | `roleEval -Prole=session` | the session brief ends each step's turn with its case's report; `testsFor` names it on a change to the brief or a case | claude, tokens | unknown |
-| docs navigation (gap: no suite yet) | the lightest model, given one typical task per `AGENTS.md` read-first row on a fresh clone, opens that row's file in most runs; run on a change to the table, a path-scoped rule or a spec's path, and fix the doc a miss names | tokens | unknown |
+| `docsEval` | the lightest model (`-PdocsModel`), given one typical task per `AGENTS.md` read-first row (`docs/eval/*.yml`, `-PdocsCases=03,07`) in a clone of the working tree, opens the files its case names in 2 of 3 runs; run on a change to the table, a path-scoped rule or a spec's path, and fix the doc a miss names | claude, tokens | unknown |
 
 ## A change runs the heavy suites it reaches
 
@@ -49,7 +53,7 @@ adds them itself. 9509dbb2f changed the server starter with `test` alone and bro
 |---|---|
 | `^(Dockerfile\|Dockerfile\.dist\|docker-compose\.yml\|entrypoint\.sh\|jagt\.server\.yml\.dist)$` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
 | `^kubernetes\.yml\.dist$` | `standTest -Pmodelfree -Pengine=kind --rerun-tasks` |
-| `^orchestrator-backend/docker/` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
+| `^(orchestrator-backend/docker/\|base/\|orchestrator-backend/scripts/linux-test-deps\.sh$)` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
 | `^(board\|orchestrator-backend/src/boardTest)/` | `boardTest --rerun-tasks` |
 | `^orchestrator-backend/stand/` | `standTest -Pmodelfree --rerun-tasks` |
 | `^fitness\.yml$` | `fitnessRaises` |
@@ -58,6 +62,9 @@ adds them itself. 9509dbb2f changed the server starter with `test` alone and bro
 
 `./gradlew -q hotSpots` names the ten main classes with the most fix commits of 30 days and fails past `hotSpots.max` in `gradle.properties` or
 below it; the release review runs it ([0251](../decisions/0251-the-classes-the-fixes-return-to-are-named-at-every-release.md)).
+
+The row `families-per-class` of `fitness.yml` reads the same history through `hotSpotFamilies`: a class fixed in more defect families
+than its ceiling fails the build ([0302](../decisions/0302-a-class-fixed-in-many-families-is-a-wide-state-holder-and-splits.md)).
 
 ## Context ceilings
 
@@ -90,6 +97,4 @@ and no other Gradle line (`workflow-gradle-lines`); `scripts/ci-local.sh` runs t
 
 - Only the argument-free run, every job above green, records the tree for the push guard.
 - A CI red after a local green is a defect ([testing](testing.md)).
-
-## Planned
 

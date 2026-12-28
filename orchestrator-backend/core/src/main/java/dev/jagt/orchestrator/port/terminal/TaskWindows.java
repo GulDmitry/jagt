@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.terminal;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +18,7 @@ public interface TaskWindows {
 
   /**
    * Starts a task's agent in its own window, replacing any window of the same name; a blank model
-   * is the default.
+   * or effort is the CLI's default.
    */
   void openTaskWindow(
       String session,
@@ -26,7 +27,7 @@ public interface TaskWindows {
       @Nullable String alias,
       Path worktreePath,
       LaunchMode mode,
-      String model);
+      Rung rung);
 
   /**
    * Re-enters a task's window after the session behind it was lost — a killed session server, a
@@ -39,6 +40,18 @@ public interface TaskWindows {
       String taskId,
       @Nullable String alias,
       Path worktreePath);
+
+  /**
+   * Shows the task's window live in a view holding only that project's tasks, where the host keeps
+   * such views; the view closes with the project's last window ({@link #killTaskWindows}).
+   */
+  default void groupTaskWindow(String session, String taskId, String project) {}
+
+  /**
+   * Shows the task's status and whose move it is beside its window, where the host has a sidebar; a
+   * task with no window shows nothing.
+   */
+  default void reportTaskState(String session, String taskId, String status, String move) {}
 
   /** Brings the task's window to whoever is attached; false when there is no such window. */
   boolean focusTaskWindow(String session, String dedicatedTitle, String taskId);

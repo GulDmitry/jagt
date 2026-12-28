@@ -5,7 +5,10 @@ import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.ReadBounds;
+import dev.jagt.orchestrator.service.log.RollingFile;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
+import dev.jagt.orchestrator.task.ticket.TicketScreen;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.HashSet;
@@ -31,6 +34,8 @@ public class IntakeHistory {
   private final FinishedTasks finished;
   private final Notifications notifications;
   private final MarkerPaths markers;
+  private static final String PAUSE = "";
+
   private final Set<String> told = ConcurrentHashMap.newKeySet();
   private final AtomicBoolean loaded = new AtomicBoolean();
 
@@ -42,13 +47,9 @@ public class IntakeHistory {
 
   /** Said once per key: a human reads it, and a second copy every poll is not a second fact. */
   public void turnAway(String key, String cause) {
-    if (loaded.compareAndSet(false, true)) {
-      told.addAll(kept());
-    }
-    if (!told.add(key)) {
+    if (!firstTelling(key)) {
       return;
     }
-    keep();
     log.atWarn()
         .setMessage("intake turned an item away")
         .addKeyValue("ref", key)
@@ -61,10 +62,62 @@ public class IntakeHistory {
             cause + " — start it with the board's `do " + key + " <project>`"));
   }
 
+  /**
+   * Said once per key, with its kind. The notice names the pattern or the attachment type that
+   * refused the ticket, never the text that matched.
+   */
+  public void refuse(String key, TicketScreen.Refusal refusal) {
+    if (!firstTelling(key)) {
+      return;
+    }
+    log.atWarn()
+        .setMessage("intake refused an item")
+        .addKeyValue("ref", key)
+        .addKeyValue("kind", refusal.kind().id())
+        .addKeyValue("value", refusal.detail())
+        .addKeyValue("effect", "ticket untouched")
+        .log();
+    notifications.send(
+        Notification.housekeeping(
+            Point.HOUSEKEEPING.id(), "intake refused " + key, refusal.reason()));
+  }
+
+  /** Said once per pause: the poll after it reads fewer tasks than {@code max} ends the pause. */
+  public void pauseOn(long yours, int max) {
+    if (!told.add(PAUSE)) {
+      return;
+    }
+    log.atInfo()
+        .setMessage("intake paused on the human's reviews")
+        .addKeyValue("yours", yours)
+        .addKeyValue("max", max)
+        .log();
+    notifications.send(
+        Notification.housekeeping(
+            Point.HOUSEKEEPING.id(),
+            "intake waits on your reviews",
+            yours + " open tasks wait on you; intake starts none until fewer than " + max));
+  }
+
+  public void pauseOff() {
+    told.remove(PAUSE);
+  }
+
+  private boolean firstTelling(String key) {
+    if (loaded.compareAndSet(false, true)) {
+      told.addAll(kept());
+    }
+    if (!told.add(key)) {
+      return false;
+    }
+    keep(key);
+    return true;
+  }
+
   private List<String> kept() {
     try {
       return Files.isRegularFile(markers.intakeTurnedAway())
-          ? Files.readAllLines(markers.intakeTurnedAway())
+          ? ReadBounds.recordLines(markers.intakeTurnedAway())
           : List.of();
     } catch (IOException e) {
       log.atWarn()
@@ -77,9 +130,9 @@ public class IntakeHistory {
     }
   }
 
-  private void keep() {
+  private void keep(String key) {
     try {
-      Files.writeString(markers.intakeTurnedAway(), String.join("\n", told) + "\n");
+      new RollingFile(markers.intakeTurnedAway()).append(key + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys not kept")

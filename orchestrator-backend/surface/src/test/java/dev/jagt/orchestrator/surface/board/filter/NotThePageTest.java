@@ -14,8 +14,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 class NotThePageTest {
 
-  private static final AuthProperties NONE =
-      new AuthProperties(AuthProperties.Mode.NONE, null, List.of());
+  private static final AuthProperties NONE = new AuthProperties("none", null, List.of());
 
   private final NotThePage refused = new NotThePage(NONE, new BoardUrl("8290", ""));
 
@@ -53,8 +52,7 @@ class NotThePageTest {
       request.setServerPort(80);
       request.setLocalPort(8290);
       request.addHeader("Origin", "ftp://jagt.example.test");
-      AuthProperties auth =
-          new AuthProperties(AuthProperties.Mode.NONE, null, List.of("jagt.example.test"));
+      AuthProperties auth = new AuthProperties("none", null, List.of("jagt.example.test"));
 
       assertThat(new NotThePage(auth, new BoardUrl("8290", "")).matches(request)).isTrue();
     }
@@ -65,7 +63,7 @@ class NotThePageTest {
       request.setServerName("evil.example");
       request.setServerPort(443);
       request.setLocalPort(8290);
-      AuthProperties auth = new AuthProperties(AuthProperties.Mode.PASSWORD, null, List.of());
+      AuthProperties auth = new AuthProperties("password", null, List.of());
 
       NotThePage door = new NotThePage(auth, new BoardUrl("8290", "https://jagt.example.com"));
 
@@ -106,8 +104,7 @@ class NotThePageTest {
       request.setServerPort(80);
       request.setLocalPort(8290);
       request.addHeader("Origin", "https://jagt.example.test");
-      AuthProperties auth =
-          new AuthProperties(AuthProperties.Mode.NONE, null, List.of("jagt.example.test"));
+      AuthProperties auth = new AuthProperties("none", null, List.of("jagt.example.test"));
 
       assertThat(new NotThePage(auth, new BoardUrl("8290", "")).matches(request)).isFalse();
     }
@@ -119,7 +116,7 @@ class NotThePageTest {
       request.setServerPort(443);
       request.setLocalPort(8290);
       request.addHeader("Origin", "https://jagt.example.com");
-      AuthProperties auth = new AuthProperties(AuthProperties.Mode.PASSWORD, null, List.of());
+      AuthProperties auth = new AuthProperties("password", null, List.of());
 
       NotThePage door = new NotThePage(auth, new BoardUrl("8290", "https://jagt.example.com"));
 

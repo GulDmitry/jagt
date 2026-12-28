@@ -9,11 +9,11 @@ A local green predicts a CI green. CI adds no check a local run lacks and takes 
 | tier | what belongs | command | runs | a red means |
 |---|---|---|---|---|
 | T0 edit loop | the files changed, mutants on the diff, 2 minutes at most | `./gradlew -q testsFor`, `pitestDiff` | the session, per change | fix before the commit |
-| T1 local run | a pull request's jobs in CI's image, by name, to reproduce one or a red ([0287](../decisions/0287-a-push-to-release-waits-on-no-local-gate.md)) | `ci-local.sh`, jobs by name | on demand | fix it |
+| T1 local run | a pull request's jobs in CI's image: the argument-free run gates opening the release request, jobs by name reproduce a red ([0287](../decisions/0287-a-push-to-release-waits-on-no-local-gate.md), [0289](../decisions/0289-the-release-request-opens-behind-one-local-run.md)) | `ci-local.sh`, jobs by name | before the release request opens; on demand | fix it |
 | T2 pull request | T1's commands, Windows and macOS install, CodeQL; a job timeout and no other limit | one `./gradlew` line or script per job | GitHub, per push to a request | a divergence when T1 was green |
 | T3 main | publish the tree T2 proved: the version read and tree equality with the request head | `release` job | GitHub, on a merge | a publish failure |
 | T4 nightly | what the default T1 run leaves out: long, repeated, cold, live | `nightly.yml` jobs, each with a local twin | GitHub, once a night | an issue opens (`nightly` label), the next green night closes it, never a rerun |
-| T5 weekly | base images, Scorecard, live stand, `promptEval`, `roleEval` | named workflows, `standTest` | schedule | a task opens before the release |
+| T5 weekly | base images, Scorecard, live stand, `promptEval`, `roleEval`, `docsEval` | named workflows, `standTest` | schedule | a task opens before the release |
 
 ## The stability policy
 
@@ -26,7 +26,10 @@ Each rule names its check; a rule with none is a gap (`rules-without-check`).
 3. **Every CI and nightly job has a local twin**, selectable by name: `ci-local.sh nightly-<job>`, or `nightly` for all.
    Windows install and the real-feed install are the exceptions: the first by a manual dispatch, the second by `install-macos`.
    `CiWorkflowTest`: each nightly job runs `scripts/linux-suite.sh nightly-…` and `gate()` holds its line; `linux-suite.bats`.
-4. **No push waits on a local run**: the request's CI checks a tree once ([0287](../decisions/0287-a-push-to-release-waits-on-no-local-gate.md)).
+4. **No push waits on a local run**, and no tree is checked twice: before the release request exists the argument-free `ci-local.sh` checks
+   origin/release's head and `release.sh` refuses to open the request without its `ci-local.ok` record; once the request is open its CI checks
+   each pushed tree, with no local run ([0287](../decisions/0287-a-push-to-release-waits-on-no-local-gate.md),
+   [0289](../decisions/0289-the-release-request-opens-behind-one-local-run.md)). `release.bats`.
    `ci-local.bats`: "a green run of a chosen job records nothing", "an option is refused before any run".
 5. **The CI image is one, pinned by digest**, used by CI and the local gate; no `ci.yml` job installs a package.
    `ci-image-pinned-by-digest`, `ci-no-package-install`, `CiWorkflowTest`.
@@ -41,7 +44,7 @@ Each rule names its check; a rule with none is a gap (`rules-without-check`).
    (`gateScan -Paudit.base`; `installTest` serves the runtime from loopback).
    The local `audit` also builds and scans each base image for amd64 (`baseImageScan`)
    when `base/` changed: base-images.yml's twin. `ci-per-push-reads-no-live-scan`, `CiWorkflowTest`.
-8. **A wait is a hang guard** from one shared constant, never a speed assert. `sleep-in-tests`, `ci-no-sleep`, `wait-literal-in-tests`.
+8. **A wait is a hang guard** from one shared constant, never a speed assert. `timing-in-tests`, `ci-no-sleep`, `wait-literal-in-tests`.
 9. **A rerun or retry never turns a CI red green.** `ci-no-retry`.
 10. **The nightly runs only what T1 does not**; no nightly job repeats a pull request job unchanged.
     `nightly-calls-no-pull-request-job`; `CiWorkflowTest`: no nightly job runs a line a pull-request job runs.

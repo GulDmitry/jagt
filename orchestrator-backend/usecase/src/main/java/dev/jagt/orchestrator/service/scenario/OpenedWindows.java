@@ -4,11 +4,12 @@ import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.presence.WindowFound;
 import dev.jagt.orchestrator.service.session.SessionWindow;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,7 +29,7 @@ public class OpenedWindows {
   public List<String> open() {
     String session = session();
     return candidates().stream()
-        .filter(name -> screens.taskWindowState(session, name) != WindowScreen.WindowState.MISSING)
+        .filter(name -> WindowFound.of(screens.taskWindowState(session, name)).isPresent())
         .toList();
   }
 
@@ -36,10 +37,10 @@ public class OpenedWindows {
     return new SessionWindow(session(), known(name));
   }
 
-  public Optional<String> screen(String name) {
+  public Reading<String> screen(String name) {
     return screens
         .screenOf(session(), known(name))
-        .map(shown -> AnsiEscapes.strip(shown).stripTrailing());
+        .then(shown -> new Reading.Read<>(AnsiEscapes.strip(shown).stripTrailing()));
   }
 
   public String say(String name, String line) {

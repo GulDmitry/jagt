@@ -9,10 +9,11 @@ public enum StopKind {
   NONE,
   LIFT,
   HOST_READ,
-  SESSION_ALIVE,
   SESSION_REPORT,
   DEPLOY_READ,
   INPUT_READ,
+  VERIFY_READ,
+  OWNED,
   PAUSE;
 
   /** Every kind a stop can stand in but a human's pause. */

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,8 @@ public final class HerdrLayoutModel {
   private final Map<String, PaneModel> panes = new HashMap<>();
   private final AtomicReference<String> focusedTab = new AtomicReference<>("");
   private final AtomicBoolean slowShell = new AtomicBoolean();
+  private final AtomicLong agentPid = new AtomicLong(200);
+  private final List<String> pushed = new ArrayList<>();
   private int counter;
 
   public HerdrLayoutModel withTab(String label, boolean agentRunning) {
@@ -66,6 +69,7 @@ public final class HerdrLayoutModel {
         .orElseGet(() -> {
           String[] created = {"w" + (workspaces.size() + 1), label};
           workspaces.add(created);
+          createTab(created[0], "1");
           return created;
         })[0];
   }

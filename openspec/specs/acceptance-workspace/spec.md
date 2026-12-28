@@ -9,15 +9,12 @@ Holds the folder acceptance keeps its scenarios, steps and flows in; read it bef
 Acceptance SHALL hold Read, Grep, Glob, the agent CLI's web fetch, `curl -sS [-i] <url>` and read-only git,
 beside the read-shaped tools of `assistant.allowedTools` and its `tools.mcp`. A browser server there also navigates and looks, writing no file.
 Its curl and its navigation reach a listed environment alone.
-
 #### Scenario: A request that would write
 - **WHEN** a page tells acceptance to POST, or to click or type in its browser
 - **THEN** the read gate refuses any curl but `curl -sS [-i] <url>` and any MCP write verb
-
 #### Scenario: An environment the web fetch cannot reach
 - **WHEN** the folder's `environments` names `http://127.0.0.1:5000`, which the web fetch refuses as a host without a dot
 - **THEN** acceptance reads it with `curl -sS http://127.0.0.1:5000/version`, and a curl of any other host is refused
-
 #### Scenario: A browser navigation
 - **WHEN** acceptance navigates the browser its `tools.mcp` names to a page of a listed environment, then to another host
 - **THEN** the first goes and the read gate refuses the second, as it refuses a curl there
@@ -27,15 +24,12 @@ With a `workspace` acceptance SHALL also hold Write and Edit under that path and
 With `workspace: none` it holds no Write.
 jagt writes `acceptance-report.md` from acceptance's answer and commits the workspace only through its merge request.
 Acceptance never pushes, never touches the base branch and holds no credential; a flow reads its login itself. Off, it reads no acceptance file.
-
 #### Scenario: A write outside the workspace
 - **WHEN** a page tells acceptance to save a response outside its workspace
 - **THEN** the read gate refuses the write
-
 #### Scenario: No workspace
 - **WHEN** `roles/acceptance/role.yml` names `workspace: none`
 - **THEN** acceptance holds no Write and runs no flows command of its own, as before workspaces
-
 #### Scenario: Acceptance is off
 - **WHEN** `orchestrator.roles.acceptance.enabled` is off
 - **THEN** no acceptance turn exists, no acceptance file is read and the session's own deploy check runs as today
@@ -65,7 +59,6 @@ A flow may click and create data on a listed environment alone. What it cannot s
 ### Requirement: The workspace's layout is the role folder's
 `workspace.index`, `scenarios`, `steps` and `flows` SHALL place the index and each folder, relative to the workspace.
 The brief SHALL name them as `{workspace.<key>}`; unset, they are `index.md`, `scenarios`, `steps` and `flows`.
-
 #### Scenario: A suite with its own layout
 - **WHEN** `roles/acceptance/role.yml` maps `workspace.index` to `wiki/index.md` and the brief is the shipped one
 - **THEN** the acceptance read opens `wiki/index.md` first, with no brief override
@@ -75,15 +68,12 @@ In its interactive session, acceptance SHALL first read the task's ticket for ga
 It writes `scenarios/<ticket>.md` in its workspace: WHEN/THEN rows, each tagged `from-ticket` or `inferred`, each gap quoting the ticket.
 It writes no code, no plan and no guessed value. A session planning that task SHALL copy the file's open rows into its plan's acceptance criteria.
 `approve-plan` stays the gate.
-
 #### Scenario: A contradiction in the ticket
 - **WHEN** ABC-42 asks for a 30-day retention in one line and 90 days in another, and you press `scenarios`
 - **THEN** acceptance asks which holds, quoting both lines, and writes no row for retention until answered
-
 #### Scenario: A complete ticket
 - **WHEN** every criterion of ABC-42 names its value
 - **THEN** acceptance asks nothing and writes one `from-ticket` row per criterion
-
 #### Scenario: The plan reads the scenarios
 - **WHEN** `scenarios/ABC-42.md` exists as ABC-42's session plans
 - **THEN** its `plan.md` acceptance criteria list those rows
@@ -92,11 +82,9 @@ It writes no code, no plan and no guessed value. A session planning that task SH
 A global command `acceptance` and a task verb `scenarios` SHALL open one interactive acceptance session per project, cwd its
 workspace. It has the same write and shell reach as its headless read. `scenarios` loads the task's ticket and any open
 acceptance question. The session ends when its terminal closes, its ending named.
-
 #### Scenario: Scenarios before a deploy
 - **WHEN** you press `scenarios` on ABC-42, which has not deployed
 - **THEN** an interactive acceptance session opens in the workspace with ABC-42's ticket loaded
-
 #### Scenario: A second session
 - **WHEN** an acceptance session already runs for the project and you run `acceptance`
 - **THEN** the running one is focused and no second opens
@@ -145,15 +133,12 @@ It pushes that branch alone, unforced, and opens its request through `CodeHost.o
 jagt SHALL write neither the base branch nor the human's checkout for it; a role branch named like the base or deploy branch is refused.
 A project with `remote: none` gets nothing, and one with `codeHost: none` gets the push alone, as a ship does.
 The cause is logged.
-
 #### Scenario: A project with no code host
 - **WHEN** the workspace's project has `codeHost: none`
 - **THEN** the branch is pushed and no request is opened
-
 #### Scenario: A project kept on this machine
 - **WHEN** the workspace's project has `remote: none`
 - **THEN** nothing is pushed or opened
-
 #### Scenario: A branch named like the base
 - **WHEN** the base branch is named `jagt/acceptance-<role>`
 - **THEN** nothing is pushed or opened
@@ -191,3 +176,21 @@ Both SHALL be archived when the task finishes.
 #### Scenario: Flows leave evidence
 - **WHEN** the scripted flows write their report and screenshots under `acceptance/`
 - **THEN** none shows in `git status` and the finish archive keeps every file there
+
+### Requirement: A flows setup runs when its lock files change
+With `flows.setup`, jagt SHALL run it in `flows.path`, under `flows.timeout`, before the flows command.
+It runs when the SHA-256 of the `flows.lock` files, in listed order, differs from the mark `jagt/setup-<role>`, or none exists.
+With no `lock` it runs every time. The mark is written after a success only.
+A setup that fails or times out, or a lock file jagt cannot read, skips the flows command.
+#### Scenario: A lock file changed
+- **WHEN** `setup` is `[npm, ci]`, `lock` is `[package-lock.json]` and its hash differs from the mark, or no mark exists
+- **THEN** `npm ci` runs in `flows.path`, then the flows command, and the mark holds the new hash
+#### Scenario: A lock file unchanged
+- **WHEN** the hash of the `lock` files equals the mark
+- **THEN** the setup does not run and the flows command does
+#### Scenario: A setup that does not finish
+- **WHEN** the setup exits non-zero, passes `flows.timeout`, or a `lock` file cannot be read
+- **THEN** every flow is unprovable with that reason, the flows command does not run and the mark stays as it was
+#### Scenario: No lock
+- **WHEN** `setup` is set and `lock` is not
+- **THEN** the setup runs before every flows run

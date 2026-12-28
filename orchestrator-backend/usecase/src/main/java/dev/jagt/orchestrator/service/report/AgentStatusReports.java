@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
@@ -14,6 +13,7 @@ import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.reply.ReportAnswers;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -120,7 +120,7 @@ public class AgentStatusReports {
         askedNow);
     ReportLog.replacedStop(taskId, current, stateService.task(taskId));
     refusals.onBoard(asked, taskId);
-    return answer(taskId, newStatus, landed, shortMessage);
+    return ReportAnswers.of(taskId, newStatus, landed, shortMessage, handBack.reader(landed));
   }
 
   /** A verification run's own verdict, which owes no further run. */
@@ -152,48 +152,45 @@ public class AgentStatusReports {
     return said.accepted(context).orElseThrow();
   }
 
-  private String answer(
-      String taskId, TaskStatus asked, TaskStatus landed, @Nullable String shortMessage) {
-    String said = shortMessage == null ? "" : " (" + shortMessage + ")";
-    if (landed != asked && !StageStatuses.awaitingVerification(landed)) {
-      return "Task "
-          + taskId
-          + " stays "
-          + landed
-          + ": that one is a human's to move on from. Your line"
-          + " was recorded"
-          + said;
-    }
-    String next =
-        StageStatuses.awaitingVerification(landed)
-            ? "; verification runs first, and the arbiter reads this round once it passes; end your"
-                + " turn"
-            : "; the arbiter reads this round next; end your turn";
-    return "Task "
-        + taskId
-        + " -> "
-        + landed
-        + said
-        + (StandInStatuses.headedForTheArbiter(landed) && handBack.arbiterReads() ? next : "");
-  }
-
   /**
-   * What this report means. NO_CHANGES is CHECKED: it is the one claim jagt can measure, and a
-   * round that edited files is a diff for the human to read.
+   * What this report means. NO_CHANGES is MEASURED: a round that holds work is a diff for the human
+   * to read, and a hand-back with nothing to ship changed nothing, whatever was claimed.
    */
   private AgentReport measured(Reported said, Optional<TaskState> task, String taskId) {
-    if (said.claimed() == AgentReport.NO_CHANGES
-        && task.filter(handBack::anyUncommitted).isPresent()) {
-      log.atInfo()
-          .setMessage("report overruled")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", task.get().ticket().alias())
-          .addKeyValue("cause", "uncommitted changes")
-          .addKeyValue("effect", "round recorded with a diff")
-          .log();
+    AgentReport claimed = said.claimed();
+    if (task.isEmpty()) {
+      return claimed;
+    }
+    TaskState state = task.get();
+    if (claimed == AgentReport.NO_CHANGES && holdsWork(said, state)) {
+      overruled(taskId, state, "work held", "round recorded with a diff");
       return AgentReport.PLAIN;
     }
-    return said.claimed();
+    if (claimed == AgentReport.PLAIN
+        && StageStatuses.awaitsReview(said.status())
+        && handBack.nothingToShip(state)) {
+      overruled(taskId, state, "nothing to ship", "round recorded as no changes");
+      return AgentReport.NO_CHANGES;
+    }
+    return claimed;
+  }
+
+  private boolean holdsWork(Reported said, TaskState task) {
+    boolean unshippedWork =
+        StageStatuses.awaitsReview(said.status())
+            && !task.placement().hasReviewRequest()
+            && !handBack.nothingToShip(task);
+    return handBack.anyUncommitted(task) || unshippedWork;
+  }
+
+  private static void overruled(String taskId, TaskState task, String cause, String effect) {
+    log.atInfo()
+        .setMessage("report overruled")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", cause)
+        .addKeyValue("effect", effect)
+        .log();
   }
 
   private void seeHead(String taskId) {

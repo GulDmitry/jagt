@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.process.DetachedLaunch;
 import dev.jagt.orchestrator.adapter.process.OutputDrain;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -36,7 +37,7 @@ class ProcessRunnerTest {
   class CommandInput {
     @Test
     void takesNoOptionalGitLockSoReadNeverBlocksAnAgentsCommit() {
-      try (var runner = new ProcessRunner()) {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
 
         String optionalLocks =
             runner
@@ -51,8 +52,32 @@ class ProcessRunnerTest {
     }
 
     @Test
+    void stopsReadingAtTheBoundAndReportsSuccessForTheEndItForced() {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+
+        Processes.Result result =
+            runner.runBounded(
+                null, Duration.ofSeconds(30), 10, List.of("sh", "-c", "yes abcdefghij"));
+
+        assertThat(result.stdout()).isEqualTo("abcdefghij");
+        assertThat(result.exitCode()).isZero();
+      }
+    }
+
+    @Test
+    void keepsWholeOutputUnderTheBound() {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+
+        Processes.Result result =
+            runner.runBounded(null, Duration.ofSeconds(5), 100, List.of("echo", "short"));
+
+        assertThat(result.stdout()).isEqualTo("short");
+      }
+    }
+
+    @Test
     void startsCommandWhoseInputAndOutputTheCallerHolds() throws Exception {
-      Process started = new ProcessRunner().start(null, List.of("cat"));
+      Process started = new ProcessRunner(new ChildProcesses()).start(null, List.of("cat"));
 
       started.getOutputStream().write("hello\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
       started.getOutputStream().close();
@@ -66,7 +91,7 @@ class ProcessRunnerTest {
     @Test
     void readsNothingFromTheConsoleWhenTheCommandWasGivenNoInput() {
       String stdinIsNull =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(
                   null,
                   Duration.ofSeconds(5),
@@ -83,7 +108,7 @@ class ProcessRunnerTest {
     @Test
     void feedsTheGivenInputToTheCommandAndClosesIt() {
       String echoed =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(null, Duration.ofSeconds(3), java.util.Map.of(), "{\"a\":1}", List.of("cat"))
               .stdout();
 
@@ -95,7 +120,7 @@ class ProcessRunnerTest {
   class CommandFolderAndEnvironment {
     @Test
     void startsCommandInTheFolderItWasGiven(@TempDir Path folder) throws Exception {
-      Process started = new ProcessRunner().start(folder, List.of("pwd", "-P"));
+      Process started = new ProcessRunner(new ChildProcesses()).start(folder, List.of("pwd", "-P"));
 
       String printed =
           new String(
@@ -107,7 +132,7 @@ class ProcessRunnerTest {
     @Test
     void setsPwdToTheFolderRunWasGiven(@TempDir Path folder) {
       String pwd =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(folder, Duration.ofSeconds(5), List.of("printenv", "PWD"))
               .stdout();
 
@@ -116,7 +141,8 @@ class ProcessRunnerTest {
 
     @Test
     void setsPwdToTheFolderStartWasGiven(@TempDir Path folder) throws Exception {
-      Process started = new ProcessRunner().start(folder, List.of("printenv", "PWD"));
+      Process started =
+          new ProcessRunner(new ChildProcesses()).start(folder, List.of("printenv", "PWD"));
 
       String pwd =
           new String(
@@ -128,7 +154,7 @@ class ProcessRunnerTest {
     @Test
     void keepsPwdTheCallerGaveExplicitly(@TempDir Path folder) {
       String pwd =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(
                   folder,
                   Duration.ofSeconds(5),
@@ -142,7 +168,7 @@ class ProcessRunnerTest {
     @Test
     void passesTheGivenEnvironmentToTheCommand() {
       String seen =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(
                   null,
                   Duration.ofSeconds(5),
@@ -155,7 +181,8 @@ class ProcessRunnerTest {
 
     @Test
     void runsTheCommandInTheDirectoryItWasGiven(@TempDir Path dir) throws Exception {
-      var result = new ProcessRunner().run(dir, Duration.ofSeconds(5), List.of("pwd"));
+      var result =
+          new ProcessRunner(new ChildProcesses()).run(dir, Duration.ofSeconds(5), List.of("pwd"));
 
       assertThat(Path.of(result.stdout()).toRealPath()).isEqualTo(dir.toRealPath());
     }
@@ -163,7 +190,7 @@ class ProcessRunnerTest {
     @Test
     void handsTheCommandTheEnvironmentItWasGiven() {
       var result =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(
                   null,
                   Duration.ofSeconds(5),
@@ -178,7 +205,7 @@ class ProcessRunnerTest {
   class AppInterruptHandling {
     @Test
     void launchesTheAppOutsideTheProcessGroupTheTerminalSendsInterruptTo() {
-      try (var runner = new ProcessRunner()) {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
         Process launched = runner.runDetached(null, List.of("sleep", "5"));
 
         try {
@@ -209,7 +236,7 @@ class ProcessRunnerTest {
 
     @Test
     void leavesTheAppKillableByPidSoTheWrapperIsNotWhatSurvives() {
-      try (var runner = new ProcessRunner()) {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
         Process launched = runner.runDetached(null, List.of("sleep", "5"));
 
         try {
@@ -234,8 +261,8 @@ class ProcessRunnerTest {
 
     @Test
     void tellsTheCallerItWasStoppedWithJagtWhenInterruptedWhileJagtCloses() {
-      try (var runner = new ProcessRunner()) {
-        runner.closes();
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+        runner.lifecycle().closes();
         Thread.currentThread().interrupt();
 
         Throwable ended =
@@ -248,7 +275,8 @@ class ProcessRunnerTest {
 
     @Test
     void leavesTheAppInterruptibleByItsOwnTooling() throws Exception {
-      Process launched = new ProcessRunner().runDetached(null, List.of("sleep", "5"));
+      Process launched =
+          new ProcessRunner(new ChildProcesses()).runDetached(null, List.of("sleep", "5"));
 
       try {
         Process kill = new ProcessBuilder("kill", "-INT", String.valueOf(launched.pid())).start();
@@ -285,7 +313,8 @@ class ProcessRunnerTest {
 
     @Test
     void handsTheAppBackWhileItIsStillRunningSoNothingWaitsOnTheEditor() {
-      Process launched = new ProcessRunner().runDetached(null, List.of("sleep", "30"));
+      Process launched =
+          new ProcessRunner(new ChildProcesses()).runDetached(null, List.of("sleep", "30"));
 
       try {
         assertThat(launched.isAlive()).isTrue();
@@ -299,8 +328,9 @@ class ProcessRunnerTest {
       Thread.currentThread().interrupt();
 
       Throwable ended =
-          catchThrowable(
-              () -> new ProcessRunner().run(null, Duration.ofSeconds(30), List.of("sleep", "30")));
+          catchThrowable(() ->
+              new ProcessRunner(new ChildProcesses())
+                  .run(null, Duration.ofSeconds(30), List.of("sleep", "30")));
 
       assertThat(ended)
           .isInstanceOf(IllegalStateException.class)
@@ -313,7 +343,8 @@ class ProcessRunnerTest {
       Thread.currentThread().interrupt();
 
       Throwable thrown =
-          catchThrowable(() -> new ProcessRunner().runDetached(null, List.of("sleep", "1")));
+          catchThrowable(() ->
+              new ProcessRunner(new ChildProcesses()).runDetached(null, List.of("sleep", "1")));
 
       assertThat(thrown)
           .isInstanceOf(IllegalStateException.class)
@@ -329,7 +360,7 @@ class ProcessRunnerTest {
       Path childPid = dir.resolve("pid");
 
       assertThatThrownBy(() ->
-              new ProcessRunner()
+              new ProcessRunner(new ChildProcesses())
                   .run(
                       null,
                       Duration.ofSeconds(5),
@@ -358,9 +389,9 @@ class ProcessRunnerTest {
 
     @Test
     void runsCommandsAgainWhenPausedContextStartsItAfterStopping() {
-      try (var runner = new ProcessRunner()) {
-        runner.stop();
-        runner.start();
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+        runner.lifecycle().stop();
+        runner.lifecycle().start();
 
         String printed =
             runner.run(null, Duration.ofSeconds(5), List.of("sh", "-c", "printf ok")).stdout();
@@ -371,8 +402,8 @@ class ProcessRunnerTest {
 
     @Test
     void stopsWithoutWaitingTheCommandThatStartsAfterJagtHasStopped() {
-      try (var runner = new ProcessRunner()) {
-        runner.stop();
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+        runner.lifecycle().stop();
 
         Throwable answered =
             catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("sleep", "30")));
@@ -383,29 +414,29 @@ class ProcessRunnerTest {
 
     @Test
     void stopsAfterTheSessionEndingsWhichStillRunCommandsThroughIt() {
-      try (var runner = new ProcessRunner()) {
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
 
-        assertThat(runner.getPhase())
+        assertThat(runner.lifecycle().getPhase())
             .isBetween(SmartLifecycle.DEFAULT_PHASE - 8192, SmartLifecycle.DEFAULT_PHASE - 3073);
       }
     }
 
     @Test
     void isRunningUntilItIsStopped() {
-      try (var runner = new ProcessRunner()) {
-        boolean before = runner.isRunning();
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+        boolean before = runner.lifecycle().isRunning();
 
-        runner.stop();
+        runner.lifecycle().stop();
 
         assertThat(before).isTrue();
-        assertThat(runner.isRunning()).isFalse();
+        assertThat(runner.lifecycle().isRunning()).isFalse();
       }
     }
 
     @Test
     void tellsTheCallerCommandEndingWhileJagtClosesWasStoppedWithItRatherThanAnswered() {
-      try (var runner = new ProcessRunner()) {
-        runner.closes();
+      try (var runner = new ProcessRunner(new ChildProcesses())) {
+        runner.lifecycle().closes();
 
         Throwable answered =
             catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("true")));
@@ -419,7 +450,8 @@ class ProcessRunnerTest {
   class LaunchEndAndFailure {
     @Test
     void refusesToStartCommandThatIsNotThere() {
-      assertThatThrownBy(() -> new ProcessRunner().start(null, List.of("jagt-no-such-binary")))
+      assertThatThrownBy(() ->
+              new ProcessRunner(new ChildProcesses()).start(null, List.of("jagt-no-such-binary")))
           .isInstanceOf(IllegalStateException.class);
     }
 
@@ -454,23 +486,39 @@ class ProcessRunnerTest {
     }
 
     @Test
+    void reportsTheLaunchWithTheLaunchedPid() {
+      try (FakeLogCapture log = new FakeLogCapture(DetachedLaunch.class)) {
+        Process launched =
+            new ProcessRunner(new ChildProcesses()).runDetached(null, List.of("sleep", "5"));
+        launched.destroy();
+
+        assertThat(log.events())
+            .filteredOn(event -> "process launched".equals(event.getMessage()))
+            .flatExtracting(ILoggingEvent::getKeyValuePairs)
+            .extracting(pair -> pair.key + "=" + pair.value)
+            .contains("pid=" + launched.pid());
+      }
+    }
+
+    @Test
     void namesTheLaunchThatCouldNotStartInsteadOfAnsweringWithProcess() {
-      assertThatThrownBy(
-              () -> new ProcessRunner().runDetached(null, List.of("jagt-no-such-binary")))
+      assertThatThrownBy(() ->
+              new ProcessRunner(new ChildProcesses())
+                  .runDetached(null, List.of("jagt-no-such-binary")))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("jagt-no-such-binary");
     }
 
     @Test
     void refusesAnEmptyCommandInsteadOfLaunchingNothing() {
-      assertThatThrownBy(() -> new ProcessRunner().runDetached(null, List.of()))
+      assertThatThrownBy(() -> new ProcessRunner(new ChildProcesses()).runDetached(null, List.of()))
           .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void answersTheExitCodeAndBothStreamsOfCommandThatFailed() {
       var result =
-          new ProcessRunner()
+          new ProcessRunner(new ChildProcesses())
               .run(
                   null,
                   Duration.ofSeconds(5),
@@ -484,21 +532,26 @@ class ProcessRunnerTest {
     @Test
     void namesTheCommandThatCouldNotStart() {
       assertThatThrownBy(() ->
-              new ProcessRunner().run(null, Duration.ofSeconds(5), List.of("jagt-no-such-binary")))
+              new ProcessRunner(new ChildProcesses())
+                  .run(null, Duration.ofSeconds(5), List.of("jagt-no-such-binary")))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("Failed to start command: jagt-no-such-binary");
     }
 
     @Test
     void namesTheLaunchWhoseWrapperExitedNonZeroAtOnce() {
-      assertThatThrownBy(() -> new ProcessRunner().runDetached(null, List.of("sh", "-c", "exit 3")))
+      assertThatThrownBy(() ->
+              new ProcessRunner(new ChildProcesses())
+                  .runDetached(null, List.of("sh", "-c", "exit 3")))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("(exit 3)");
     }
 
     @Test
     void handsBackLauncherThatHandedOffToRunningInstanceAndExitedZero() throws Exception {
-      Process launched = new ProcessRunner().runDetached(null, List.of("/bin/sh", "-c", "exit 0"));
+      Process launched =
+          new ProcessRunner(new ChildProcesses())
+              .runDetached(null, List.of("/bin/sh", "-c", "exit 0"));
 
       assertThat(launched.waitFor(5, TimeUnit.SECONDS)).isTrue();
       assertThat(launched.exitValue()).isZero();

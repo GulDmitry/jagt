@@ -20,7 +20,7 @@ Amended by [0192](0192-the-image-runs-as-an-arbitrary-uid-and-the-pod-is-quota-s
   reach every JVM a session starts (a build, a language server) and would cap their heaps too.
 - **A quarter of the memory for the heap**, the rest for the agent CLIs and the verify run; serial GC: a board needs no pause
   target, and it adds no collector threads beside a verify run; exit on out-of-memory so the restart policy acts, a heap dump
-  on the volume first.
+  on the volume first; `--sun-misc-unsafe-memory-access=allow`, so GraalJS's `truffle-api` starts without a warning.
 - **One flat `examples/kubernetes.yml`**: one copied file and one command; an organisation lists it under a kustomization's
   `resources:` when it wants an overlay.
 - **Restricted Pod Security Standard**: non-root fixed UID and GID, no privilege escalation, `drop: [ALL]`, seccomp

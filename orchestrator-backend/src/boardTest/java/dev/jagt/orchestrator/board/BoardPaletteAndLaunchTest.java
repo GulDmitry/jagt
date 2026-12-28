@@ -139,7 +139,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host/x/merge_requests/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host/x/merge_requests/7")))
                   .build());
       when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
           .thenReturn(new Pressed("sweep ABC-1: checks success", Outcome.Kind.OK));

@@ -63,6 +63,25 @@ class HotSpotsTest {
   }
 
   @Test
+  void ranksClassesByDistinctFamiliesNotByFixCommitsAndIgnoresFamilyL(@TempDir Path root)
+      throws Exception {
+    String wide = "m/src/main/java/a/Wide.java";
+    TestHistoryBuilder.in(root)
+        .commit(HOT, RECENT, FIX)
+        .commit(HOT, RECENT, FIX)
+        .commit(HOT, RECENT, FIX)
+        .commit(wide, RECENT, "fix\n\nDefect-family: B")
+        .commit(wide, RECENT, "fix\n\nDefect-family: C, A")
+        .commit(wide, RECENT, "test fix\n\nDefect-family: L");
+
+    List<HotSpots.Spot> top =
+        new HotSpots(root, new Git(root), Clock.fixed(NOW, ZoneOffset.UTC)).topByFamilies();
+
+    assertThat(top).extracting(HotSpots.Spot::name).containsExactly("Wide", "Hot");
+    assertThat(top.getFirst().familyLines()).containsExactly("Wide A", "Wide B", "Wide C");
+  }
+
+  @Test
   void countsOnlyMainSourceFixesOfTheWindowOtherThanFamilyL(@TempDir Path root) throws Exception {
     TestHistoryBuilder.in(root)
         .commit(HOT, Instant.parse("2026-09-01T00:00:00Z"), FIX)

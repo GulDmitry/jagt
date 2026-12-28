@@ -1,19 +1,17 @@
 package dev.jagt.orchestrator.service.turn;
 
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.ConfiguredReach;
 import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,15 +30,30 @@ public class TaskTurns {
   private final StateService stateService;
   private final Clock clock;
   private final Checkers checkers;
+  private final ConfiguredReach reach;
 
-  public Turn.Holder next(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
+  public Turn.Holder next(TaskState task, Arbiter.Profile profile) {
+    return holder(task, task.standing().report(), profile);
+  }
+
+  /** No open request of the task names a deploy branch: the one fact that refuses a deploy. */
+  public boolean undeployable(TaskState task) {
+    return reach.of(task).undeployable();
+  }
+
+  /** Whose turn it would be were the session to put a question here. */
+  public Turn.Holder asking(TaskState task, Arbiter.Profile profile) {
+    return holder(task, AgentReport.QUESTION, profile);
+  }
+
+  private Turn.Holder holder(TaskState task, AgentReport report, Arbiter.Profile profile) {
     return Turns.next(
         task.standing().status(),
-        task.standing().report(),
+        report,
         task.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
         checkers.of(task),
         profile,
-        Facts.projected(task).withReach(reach));
+        Facts.projected(task).withReach(reach.of(task)));
   }
 
   public Turn of(String taskId) {
@@ -50,16 +63,15 @@ public class TaskTurns {
         .orElse(Turn.none());
   }
 
-  public Optional<SessionStanding> standing(String taskId) {
-    return stateService.task(stateService.canonicalTaskId(taskId)).map(SessionStanding::of);
-  }
-
   public void opened(String taskId, String step, String digest, @Nullable TaskStatus checked) {
-    stateService.updateTask(stateService.canonicalTaskId(taskId), opening(step, digest));
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) ->
+            reducer.turns().relayed(task, step, digest, Turns.answeredBy(task), clock.millis()));
     if (checked != null) {
-      stateService.updateTask(
+      stateService.reduce(
           stateService.canonicalTaskId(taskId),
-          task -> task.withWork(w -> w.withMark(Turn.sentKey(step), checked.name())));
+          (reducer, task) -> reducer.books().marked(task, Turn.sentKey(step), checked.name()));
     }
     announced(taskId, step, checked);
   }
@@ -85,16 +97,7 @@ public class TaskTurns {
         stateService
             .reducer()
             .turns()
-            .relayed(task, step, digest, answeredBy(task), clock.millis());
-  }
-
-  private static String answeredBy(TaskState task) {
-    return Turn.digestOf(
-        task.standing().history().reversed().stream()
-            .filter(move -> move.origin() == ActionOrigin.MCP)
-            .findFirst()
-            .map(move -> move.status() + "\n" + (move.why() == null ? "" : move.why()))
-            .orElse(""));
+            .relayed(task, step, digest, Turns.answeredBy(task), clock.millis());
   }
 
   /**
@@ -122,10 +125,5 @@ public class TaskTurns {
             reducer
                 .deploys()
                 .checkerReadEnded(task, role, step, digest, task.standing().lastActiveAt()));
-  }
-
-  /** The turn the task's last report answered, passed to whoever holds it now. */
-  public static TaskState closed(TaskReducer reducer, TaskState task) {
-    return reducer.turns().turnClosed(task, task.standing().lastActiveAt());
   }
 }

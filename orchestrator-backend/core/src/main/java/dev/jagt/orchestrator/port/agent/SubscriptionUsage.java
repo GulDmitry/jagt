@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.port.agent;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,7 +25,22 @@ public interface SubscriptionUsage {
   /** {@code cause} names what stopped the read and never carries a credential. */
   record Unreadable(String cause) implements Answer {}
 
-  record Snapshot(List<Window> windows, Optional<Paid> paid) {}
+  record Snapshot(List<Window> windows, Optional<Paid> paid) {
+
+    /** The windows at their limit. */
+    public List<Window> exhausted() {
+      return windows.stream().filter(window -> window.percentUsed() >= 100).toList();
+    }
+
+    /** The latest reset of the windows at their limit; empty where none is, or one has no reset. */
+    public Optional<Instant> fullUntil() {
+      List<Window> full = exhausted();
+      if (full.isEmpty() || full.stream().anyMatch(window -> window.resetsAt().isEmpty())) {
+        return Optional.empty();
+      }
+      return full.stream().map(window -> window.resetsAt().get()).max(Comparator.naturalOrder());
+    }
+  }
 
   /**
    * {@code name} is {@code 5h}, {@code week} or {@code week-<model>}; a window may carry no reset

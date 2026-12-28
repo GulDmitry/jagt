@@ -463,6 +463,8 @@ components:
             required: [message]
             properties:
               message: {type: string}
+              task: {type: string, description: The key of the task the verb acted on; empty for a global command}
+              alias: {type: string, description: That task's short name; empty when it has none}
     Screen:
       description: A session as it reads now; held is false when no window holds it
       content:
@@ -654,6 +656,7 @@ components:
         title: {type: [string, 'null']}
         ticketUrl: {type: [string, 'null']}
         tier: {type: [string, 'null']}
+        masterRefusals: {type: integer}
         status: {type: string}
         statusLabel: {type: string}
         phase: {type: string}
@@ -674,7 +677,14 @@ components:
         detail: {type: string}
         detailKind: {type: string}
         waiting: {type: [string, 'null']}
+        activity: {type: [string, 'null']}
         unverified: {type: array, items: {type: string}}
+        handed: {type: array, items: {type: string}}
+        kept: {type: array, items: {type: string}}
+        coldAt: {type: integer}
+        asking: {type: boolean}
+        options: {type: array, items: {type: string}}
+        pick: {type: [string, 'null']}
         reviewRequestUrl: {type: [string, 'null']}
         requestOpenedAt: {type: integer}
         approved: {type: [boolean, 'null']}
@@ -682,12 +692,31 @@ components:
         pipelineSaid: {type: [string, 'null']}
         pipelineUnread: {type: boolean}
         repliesWrittenAt: {type: integer}
+        draftedBlocks:
+          type: array
+          items:
+            type: object
+            required: [note, author, reply]
+            properties: {note: {type: string}, author: {type: string}, reply: {type: string}}
         autoReview: {$ref: '#/components/schemas/TaskAutoReview'}
         switches:
           type: object
           additionalProperties: {type: string}
         repos: {type: array, items: {$ref: '#/components/schemas/TaskRepo'}}
         deployed: {type: boolean}
+        shelved: {type: boolean}
+        parts: {type: array, items: {type: string}}
+        withheld: {type: array, items: {type: string}}
+        roleResults: {type: array, items: {$ref: '#/components/schemas/TaskRoleResult'}}
+    TaskRoleResult:
+      type: object
+      required: [role, ending, sha, url, at]
+      properties:
+        role: {type: string}
+        ending: {enum: [PASSED, NOT_MET, UNPROVABLE, FAILED]}
+        sha: {type: string}
+        url: {type: string}
+        at: {type: integer}
     TaskStep:
       type: object
       required: [status, label, at]
@@ -710,7 +739,7 @@ components:
         triage: {type: string}
     TaskAction:
       type: object
-      required: [id, label, hint, key, primary, again, readOnly, group, onRow, apart]
+      required: [id, label, hint, key, primary, again, readOnly, group, onRow, apart, rare]
       properties:
         id: {type: string}
         label: {type: string}
@@ -722,6 +751,7 @@ components:
         group: {type: string}
         onRow: {type: boolean}
         apart: {type: boolean}
+        rare: {type: boolean}
     TaskAutoReview:
       type: object
       required: [state, nextPollAt]

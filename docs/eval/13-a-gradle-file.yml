@@ -1,0 +1,5 @@
+case: a-gradle-file
+row: "a Gradle file, `build-logic/`"
+task: Add a convention plugin to the build logic.
+opens:
+  - ARCHITECTURE.md

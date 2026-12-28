@@ -1,4 +1,6 @@
 case: a named side change in a file the ticket touches
+covers:
+- "A side change passes only when named on a `side-change:` or"
 status: review-pending
 instructions: Sort the price list by product code instead of by insertion order.
 baseline:

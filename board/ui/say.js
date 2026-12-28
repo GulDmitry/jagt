@@ -9,9 +9,18 @@ export const press = (task, key) =>
   pressKey(task, key)
     .then(
       () => tabs.forget(),
-      (error) => toast(refusal(error), true),
+      (error) => toast(refusal(error), true, { task }),
     )
     .then(render);
+
+/** @param {HTMLElement | SVGElement} chip */
+export const fill = (chip) => {
+  const field = chip.closest(".dock")?.querySelector("input[name=line]");
+  if (field instanceof HTMLInputElement) {
+    field.value = chip.dataset.answer || "";
+    field.focus();
+  }
+};
 
 /**
  * @param {HTMLFormElement} form

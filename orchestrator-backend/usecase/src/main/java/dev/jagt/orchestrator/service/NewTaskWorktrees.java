@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
+import dev.jagt.orchestrator.service.git.Teardown;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -80,14 +81,7 @@ public class NewTaskWorktrees {
     boolean placed = false;
     try {
       for (NewRepo repo : repos) {
-        worktreeGit
-            .creation()
-            .createWorktree(
-                repo.projectPath(),
-                repo.worktreePath(),
-                request.taskId(),
-                repo.baseBranch(),
-                Objects.requireNonNull(strategies.get(repo.project())));
+        cutOne(request, repo, Objects.requireNonNull(strategies.get(repo.project())));
         cut.add(repo);
         worktreeSetup.fill(request, repo, repos);
         worktreeSetup.setUp(request, repo);
@@ -150,14 +144,7 @@ public class NewTaskWorktrees {
     boolean allCut = false;
     try {
       for (NewRepo repo : repos) {
-        worktreeGit
-            .creation()
-            .createWorktree(
-                repo.projectPath(),
-                repo.worktreePath(),
-                request.taskId(),
-                repo.baseBranch(),
-                strategy);
+        cutOne(request, repo, strategy);
         cut.add(repo);
         worktreeSetup.fill(request, repo, repos);
       }
@@ -167,6 +154,20 @@ public class NewTaskWorktrees {
         unwind(request, cut, repos, strategy);
       }
     }
+  }
+
+  /**
+   * A directory a prior run left at the worktree's path ends what it began before it is cleared.
+   */
+  void cutOne(NewTask request, NewRepo repo, BranchStrategy strategy) {
+    worktreeGit
+        .disposal()
+        .teardownLeftover(
+            Teardown.of(repo.project(), request.taskId(), repo.config()), repo.worktreePath());
+    worktreeGit
+        .creation()
+        .createWorktree(
+            repo.projectPath(), repo.worktreePath(), request.taskId(), repo.baseBranch(), strategy);
   }
 
   /** The project's setup in every worktree {@link #cut} made. */
@@ -187,7 +188,11 @@ public class NewTaskWorktrees {
     cut.forEach(repo ->
         worktreeGit
             .disposal()
-            .removeWorktree(repo.projectPath(), repo.worktreePath(), branchToDelete));
+            .removeWorktree(
+                repo.projectPath(),
+                repo.worktreePath(),
+                branchToDelete,
+                Teardown.of(repo.project(), request.taskId(), repo.config())));
     // A resumed branch survives, so the repository jagt detached to free it must go back.
     if (branchToDelete == null) {
       repos.forEach(repo -> worktreeGit.freeing().reattach(repo.projectPath(), request.taskId()));

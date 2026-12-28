@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.command.builtin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.command.ReviewRepliesReport;
 import dev.jagt.orchestrator.flow.Composition;
@@ -32,12 +34,39 @@ class RepliesCommandTest {
             AutoReviewWatch.none(),
             Map.of());
 
-    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class)).offeredOn(card))
+    assertThat(
+            new RepliesCommand(mock(ReviewRepliesReport.class), mock(ReplyPosts.class))
+                .offeredOn(card))
         .isEqualTo(drafted);
   }
 
   @Test
+  void rendersTheDraftedRepliesWhereNoBodyIsSent() {
+    ReviewRepliesReport replies = mock(ReviewRepliesReport.class);
+    ReplyPosts posts = mock(ReplyPosts.class);
+    when(replies.render("ABC-1")).thenReturn("the drafted replies");
+
+    String answer = new RepliesCommand(replies, posts).run("ABC-1", " ");
+
+    assertThat(answer).isEqualTo("the drafted replies");
+    verifyNoInteractions(posts);
+  }
+
+  @Test
+  void postsThePickedBlocksWhereOneBodyIsSent() {
+    ReviewRepliesReport replies = mock(ReviewRepliesReport.class);
+    ReplyPosts posts = mock(ReplyPosts.class);
+    when(posts.press("ABC-1", "{\"21\":\"Done.\"}")).thenReturn("posted 1");
+
+    String answer = new RepliesCommand(replies, posts).run("ABC-1", "{\"21\":\"Done.\"}");
+
+    assertThat(answer).isEqualTo("posted 1");
+    verifyNoInteractions(replies);
+  }
+
+  @Test
   void feedsTheRoundTab() {
-    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class)).part()).isEqualTo("round");
+    assertThat(new RepliesCommand(mock(ReviewRepliesReport.class), mock(ReplyPosts.class)).part())
+        .isEqualTo("round");
   }
 }

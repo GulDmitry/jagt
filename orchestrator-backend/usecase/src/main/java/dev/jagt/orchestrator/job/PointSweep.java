@@ -32,7 +32,8 @@ public class PointSweep implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     watch.sweep();
+    return JobOutcome.ran();
   }
 }

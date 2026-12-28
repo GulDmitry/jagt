@@ -10,6 +10,7 @@ import fitness.core.Threshold;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import technical.maintainability.analysability.FakeFitness;
 
@@ -75,6 +76,18 @@ class FitnessLoaderAcceptsTest {
             Path.of("."));
 
     assertThat(config.functions().getFirst().selectors()).containsEntry("fitness", "FakeFitness");
+  }
+
+  @Tag("scenario:fitness/a-coded-fitness-function-leaves-a-file-out")
+  @Test
+  void aFitnessClassKeepsTheExceptListItsRowNames() {
+    FitnessConfig config =
+        loader.parse(
+            "schema: 1\ntechnical: { maintainability: { analysability: { own: { fitness: "
+                + "FakeFitness, governs: count, max: 0, except: 'Alpha,Beta' } } } }",
+            Path.of("."));
+
+    assertThat(config.functions().getFirst().selectors()).containsEntry("except", "Alpha,Beta");
   }
 
   @Test

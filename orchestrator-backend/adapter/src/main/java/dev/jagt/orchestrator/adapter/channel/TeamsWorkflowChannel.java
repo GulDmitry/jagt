@@ -48,7 +48,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   }
 
   @Override
-  public void deliver(ChannelAddress address, ChannelMessage message) {
+  public Delivery deliver(ChannelAddress address, ChannelMessage message) {
     String url = environment.getProperty(address.secretEnv());
     if (url == null || url.isBlank()) {
       throw new PortFailure("the environment variable " + address.secretEnv() + " is not set");
@@ -64,6 +64,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     if (status >= HttpURLConnection.HTTP_MULT_CHOICE) {
       throw new PortFailure("the teams webhook at " + target.getHost() + " answered " + status);
     }
+    return new Delivery.Delivered();
   }
 
   private static URI uriOf(String url, String variable) {

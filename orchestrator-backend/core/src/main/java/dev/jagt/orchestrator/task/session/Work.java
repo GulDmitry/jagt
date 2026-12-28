@@ -2,10 +2,10 @@ package dev.jagt.orchestrator.task.session;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.session.Session.StartRung;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
@@ -82,14 +82,9 @@ public record Work(
         && deployment.askedDigest().equals(roleOrNone(role).roundDigest());
   }
 
-  /** The role passed the change now live: its record names the tips it checked. */
-  public boolean passedBy(Standing standing, String role) {
-    return standing.status() == TaskStatus.DEPLOYED && passedOnTips(role);
-  }
-
   /** The conflict the task stands in now, as its deployment records it. */
   public Optional<Conflict> currentConflict(Standing standing) {
-    return standing.status() == TaskStatus.DEPLOY_CONFLICT
+    return standing.status().deployConflicted()
         ? Optional.ofNullable(deployment)
             .flatMap(Deployment::conflictedTarget)
             .map(target -> target.progress().conflict())
@@ -126,6 +121,11 @@ public record Work(
 
   public Work withRepoRequest(@Nullable String project) {
     return new Work(session, turn, waits, stop, project, deployment, roles, master);
+  }
+
+  /** A status move ends the session's quiet and clears a failed or gone halt. */
+  public Work afterMove() {
+    return toBuilder().session(session.calmed()).build();
   }
 
   public Work withMaster(Master changed) {
@@ -168,6 +168,21 @@ public record Work(
 
   public Work withTier(@Nullable ModelTier tier) {
     return toBuilder().session(session.withTier(tier)).build();
+  }
+
+  public Work withFreshStarts(int count, long at) {
+    return toBuilder().session(session.withFreshStarts(count, at)).build();
+  }
+
+  public Work withCli(@Nullable String cli) {
+    return toBuilder().session(session.withCli(cli)).build();
+  }
+
+  /**
+   * Routing is priced by the rung a task started on, so a later start, a lift included, keeps it.
+   */
+  public Work withFirstRung(@Nullable StartRung rung) {
+    return session.rung() != null ? this : toBuilder().session(session.withRung(rung)).build();
   }
 
   public Work withMark(String step, String value) {

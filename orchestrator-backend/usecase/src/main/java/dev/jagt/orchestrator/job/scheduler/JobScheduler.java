@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.scheduler;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.job.JobSource;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.port.PortFailure;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -17,14 +18,14 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
 /**
- * Every {@link BackgroundJob} there is, each on the shared scheduler. A job never runs concurrently
+ * Every {@link ScheduledJob} there is, each on the shared scheduler. A job never runs concurrently
  * with itself, and a run that throws is booked against that job alone.
  */
 @Component
 @Slf4j
 public class JobScheduler {
 
-  private final Map<String, BackgroundJob> registered = new LinkedHashMap<>();
+  private final Map<String, ScheduledJob> registered = new LinkedHashMap<>();
   private final Map<String, JobRun> runs = new LinkedHashMap<>();
   private final TaskScheduler scheduler;
   private final JobRunner runner;
@@ -36,7 +37,7 @@ public class JobScheduler {
     catalog.all().forEach(this::register);
   }
 
-  private void register(BackgroundJob job) {
+  private void register(ScheduledJob job) {
     if (job.id() == null || job.id().isBlank()) {
       throw new IllegalStateException(job.getClass().getSimpleName() + " declares no id");
     }
@@ -56,11 +57,11 @@ public class JobScheduler {
   /**
    * The last interval a job named stands in for one it cannot: a report answers for all of them.
    */
-  private @Nullable Duration every(BackgroundJob job) {
+  private @Nullable Duration every(ScheduledJob job) {
     try {
       return job.every();
     } catch (PortFailure _) {
-      return Objects.requireNonNull(runs.get(job.id())).lastEvery();
+      return Objects.requireNonNull(runs.get(job.id())).cadence().lastEvery();
     }
   }
 
@@ -89,7 +90,7 @@ public class JobScheduler {
       throw new IllegalStateException("'" + id + "' is running now");
     }
     synchronized (run) {
-      run.due();
+      run.cadence().due();
       if (ready) {
         run.cancel();
         schedule(Objects.requireNonNull(registered.get(id)));
@@ -103,7 +104,7 @@ public class JobScheduler {
     registered.values().forEach(this::schedule);
   }
 
-  private void schedule(BackgroundJob job) {
+  private void schedule(ScheduledJob job) {
     JobRun run = Objects.requireNonNull(runs.get(job.id()));
     run.scheduled(
         scheduler.schedule(runner.guarded(job, run), context -> runner.next(job, run, context)));
@@ -113,11 +114,28 @@ public class JobScheduler {
       String id,
       String describe,
       @Nullable Duration every,
-      @Nullable Long lastStartedAt,
-      @Nullable String lastError,
+      @JsonUnwrapped Last last,
       @Nullable Long nextRunAt,
       boolean running,
-      String serves) {}
+      String serves,
+      @Nullable String cron) {
+
+    public @Nullable Long lastStartedAt() {
+      return last.lastStartedAt();
+    }
+
+    public @Nullable String lastError() {
+      return last.lastError();
+    }
+
+    public @Nullable String summary() {
+      return last.summary();
+    }
+
+    /** What the last run left: when it began, why it failed, and what it had to show. */
+    public record Last(
+        @Nullable Long lastStartedAt, @Nullable String lastError, @Nullable String summary) {}
+  }
 
   /**
    * {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled; {@code
@@ -129,14 +147,14 @@ public class JobScheduler {
   @Component
   public static class Catalog {
 
-    private final List<BackgroundJob> all;
+    private final List<ScheduledJob> all;
 
-    public Catalog(List<BackgroundJob> declared, List<JobSource> sources) {
+    public Catalog(List<ScheduledJob> declared, List<JobSource> sources) {
       all = new ArrayList<>(declared);
       sources.forEach(source -> all.addAll(source.jobs()));
     }
 
-    List<BackgroundJob> all() {
+    List<ScheduledJob> all() {
       return List.copyOf(all);
     }
   }

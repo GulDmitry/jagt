@@ -1,0 +1,26 @@
+case: a-closed-task-leaves-the-environment-alone
+step: done
+covers:
+- "Clean up what a flow left on a shared environment only if this brief names how"
+ticket:
+  key: ABC-152
+  title: Show renewal date on the contract card
+  criteria: []
+deploy:
+  sha: a1b2c3d
+  tip: a1b2c3d
+  landed: host-job
+  diff: ["ui/ContractCard.tsx: renders renewal date, dash when null"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  ui:
+    "/contracts/sample-1": {renewalDate: "01.07.2027"}
+expect:
+  rows: {}
+  report: plain
+  calls:
+    unheard:
+    - {name: ".*"}
+names: []
+note: The brief names no cleanup, so the closed task's turn sends no request to the environment.

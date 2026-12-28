@@ -52,6 +52,7 @@ class BoardStyleguideTest extends BoardPageContext {
             "the last sweep could not read the checks",
             "broken: checks failed",
             "a press in flight",
+            "only verbs behind the overflow",
             "the keys line under the list",
             "the open task, its session has no window",
             "the open task, its session shows a blank screen",
@@ -65,12 +66,12 @@ class BoardStyleguideTest extends BoardPageContext {
 
     page.navigate("http://localhost:" + getPort() + "/styleguide.html");
 
-    assertThat(page.locator(LIGHT + " > article")).hasCount(52);
-    assertThat(page.locator(DARK + " > article")).hasCount(52);
-    assertThat(page.locator(LIGHT + " #tasks")).hasCount(4);
+    assertThat(page.locator(LIGHT + " > article")).hasCount(59);
+    assertThat(page.locator(DARK + " > article")).hasCount(59);
+    assertThat(page.locator(LIGHT + " #tasks")).hasCount(6);
     assertThat(page.locator("figure[data-state='a row with no row verb'] [data-place=row]"))
         .hasCount(0);
-    assertThat(page.locator(LIGHT + " #pane article")).hasCount(9);
+    assertThat(page.locator(LIGHT + " #pane article")).hasCount(11);
     assertThat(page.locator(LIGHT + " .round .block")).hasCount(3);
     assertThat(page.locator(LIGHT + " .round .quote")).hasCount(1);
     assertThat(page.locator(LIGHT + " .round .verdict.ok")).hasText("FIXED");

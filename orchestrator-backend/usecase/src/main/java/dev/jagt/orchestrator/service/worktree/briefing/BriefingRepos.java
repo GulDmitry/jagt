@@ -1,24 +1,52 @@
 package dev.jagt.orchestrator.service.worktree.briefing;
 
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class BriefingRepos {
 
+  private static final int OTHER_PROJECTS = 50;
+
   private BriefingRepos() {}
 
-  static String askable(Collection<String> projects, List<NewRepo> repos) {
+  static String askable(Map<String, ProjectConfig> projects, List<NewRepo> repos) {
     List<String> held = repos.stream().map(NewRepo::project).toList();
-    List<String> others = projects.stream().filter(key -> !held.contains(key)).toList();
+    List<Map.Entry<String, ProjectConfig>> unheld =
+        projects.entrySet().stream().filter(project -> !held.contains(project.getKey())).toList();
+    String others =
+        unheld.stream()
+                .limit(OTHER_PROJECTS)
+                .map(project -> "\n  - " + described(project.getKey(), project.getValue()))
+                .collect(Collectors.joining())
+            + (unheld.size() > OTHER_PROJECTS
+                ? "\n  - … " + (unheld.size() - OTHER_PROJECTS) + " more projects"
+                : "");
     return others.isEmpty()
         ? "No other project is configured: there is no repository to ask for."
-        : "Other projects, by key: "
-            + keys(others)
-            + ". Their code is reached by asking for one (hard_safety), never by a clone on disk.";
+        : "Other projects, with where each is read:"
+            + others
+            + "\n  Read any of them through git on its base branch (grep, show, log, ls-tree),"
+            + " never a checkout or a write there; a project your change touches is asked for"
+            + " with needsProject.";
+  }
+
+  private static String described(String key, ProjectConfig project) {
+    String about = project.about();
+    return "`"
+        + key
+        + "` — "
+        + (about == null || about.isBlank() ? "" : ReadBounds.description(about) + ", ")
+        + "read at "
+        + project.path()
+        + " on "
+        + project.baseBranch();
   }
 
   static String keys(Collection<String> projects) {

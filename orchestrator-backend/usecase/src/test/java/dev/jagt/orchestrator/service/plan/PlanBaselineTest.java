@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.plan;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -37,7 +39,8 @@ class PlanBaselineTest {
         new StateService(
             new JsonMapper(),
             paths.layout(),
-            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            new TaskReducer(
+                new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {}),
             _ -> {});
     state.putTask(
         "ABC-42", TaskStateBuilder.of("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
@@ -94,6 +97,14 @@ class PlanBaselineTest {
   @Test
   void readsNoPlanBeforeAnyWasApproved() {
     assertThat(baseline.approved("ABC-42")).isEmpty();
+  }
+
+  @Test
+  void keepFailsWhereTheApprovedPlanCannotBeWritten() throws Exception {
+    Files.writeString(worktree.resolve("plan.md"), "# Plan\n- a\n");
+    Files.createDirectories(orchestratorPaths().withRoot(root).build().planBaseline("ABC-42"));
+
+    assertThatThrownBy(() -> baseline.keep("ABC-42")).isInstanceOf(UncheckedIOException.class);
   }
 
   @Test

@@ -1,6 +1,5 @@
 package fitness.scan;
 
-import fitness.core.Direction;
 import fitness.core.FitnessConfigException;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
@@ -17,7 +16,6 @@ import fitness.scan.measure.Texts;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.LongStream;
 import org.jspecify.annotations.Nullable;
 
 final class Measures {
@@ -68,15 +66,13 @@ final class Measures {
     }
     List<Sized> sizes = sizing.sizes(function, project, files);
     long limit = function.threshold().limit();
-    boolean floor = function.threshold().direction() == Direction.MIN;
     List<String> flagged =
         sizes.stream()
-            .filter(unit -> floor ? unit.size() < limit : unit.size() > limit)
+            .filter(unit -> unit.size() > limit)
             .map(unit -> unit.size() + " " + unit.label())
             .sorted()
             .toList();
-    LongStream sizeValues = sizes.stream().mapToLong(Sized::size);
-    long value = floor ? sizeValues.min().orElse(limit) : sizeValues.max().orElse(0);
+    long value = sizes.stream().mapToLong(Sized::size).max().orElse(0);
     return new Measurement(value, flagged);
   }
 }

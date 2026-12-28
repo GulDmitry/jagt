@@ -3,18 +3,29 @@ package dev.jagt.orchestrator.stand;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class ServerRestartStandTest {
 
+  static Stream<Arguments> restarts() {
+    return Stream.of(
+        Arguments.of(
+            Restart.JVM, "got: remember this", (ServerHome) ServerFixtures::writeKeepingSessions),
+        Arguments.of(Restart.UNIT, "resumed: 1 lines", (ServerHome) ServerFixtures::write),
+        Arguments.of(Restart.UPGRADE, "resumed: 1 lines", (ServerHome) ServerFixtures::write));
+  }
+
   @ParameterizedTest
-  @CsvSource({"JVM,got: remember this", "UNIT,resumed: 1 lines", "UPGRADE,resumed: 1 lines"})
-  void taskAndConversationAreBackWhenJagtRestarts(Restart how, String shown) throws Exception {
-    try (ServerRun server = ServerRun.start("restart-" + how)) {
+  @MethodSource("restarts")
+  void taskAndConversationAreBackWhenJagtRestarts(Restart how, String shown, ServerHome home)
+      throws Exception {
+    try (ServerRun server = ServerRun.start("restart-" + how, home)) {
       server.board().create("my-project", "keep working");
       await()
           .atMost(WaitCeiling.LIMIT)

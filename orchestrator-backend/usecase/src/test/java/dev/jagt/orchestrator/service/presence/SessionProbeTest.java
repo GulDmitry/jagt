@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service.presence;
 
+import static dev.jagt.orchestrator.service.presence.TestSessionProbeBuilder.sessionProbe;
+import static dev.jagt.orchestrator.testing.TestSessionRolesBuilder.sessionRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -15,12 +17,11 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.util.Optional;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,8 @@ class SessionProbeTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString()))
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
   }
 
   @Nested
@@ -47,7 +49,7 @@ class SessionProbeTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(log.toString())));
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), running, mock(AgentTranscript.class));
+          sessionProbe().build(mock(ConfigService.class), running, mock(DowntimeRecord.class));
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -57,13 +59,19 @@ class SessionProbeTest {
       Path stale = Files.writeString(root.resolve("earlier.jsonl"), "{}");
       Files.setLastModifiedTime(stale, FileTime.fromMillis(9_000_000L));
       AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.lastSessionActivity(any())).thenReturn(OptionalLong.of(9_990_000L));
+      when(runtime.lastSessionActivity(any())).thenReturn(new Reading.Read<>(9_990_000L));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(stale.toString())));
-      SessionProbe probe = new SessionProbe(mock(ConfigService.class), running, runtime);
+      SessionProbe probe =
+          sessionProbe()
+              .build(
+                  mock(ConfigService.class),
+                  running,
+                  sessionRoles().withTranscript(runtime).build(),
+                  mock(DowntimeRecord.class));
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -72,60 +80,42 @@ class SessionProbeTest {
     void takesTerminalOutputIntoTheReadOnceEverythingCheaperReadsStale() {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
+      when(running.printedAt(anyString())).thenReturn(new Reading.Read<>(9_990_000L));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_700_000L))
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, sessions, mock(AgentTranscript.class))
+          sessionProbe()
+              .build(config, running, mock(DowntimeRecord.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
           .isEqualTo(
               new SessionSign.Read(
-                  Session.Window.State.RUNNING, 9_990_000L, 0, 9_700_000L, 300_000, null));
+                  Session.Window.State.RUNNING, 9_990_000L, 0, 9_700_000L, 300_000, null, null));
     }
 
     @Test
-    void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-      when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
+    void leavesTheTimeJagtWasDownOutOfTheSessionsSilence() {
+      ConfigService config = mock(ConfigService.class);
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      when(running.printedAt(anyString())).thenReturn(new Reading.Read<>(8_400_000L));
+      DowntimeRecord downtimes = mock(DowntimeRecord.class);
+      when(downtimes.overlap(1_000_000L, 8_500_000L)).thenReturn(7_300_000L);
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
+              .standing(sb -> sb.lastActiveAt(1_000_000L))
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
-              .read("ABC-1", task, 300_000, 10_000_000);
+          sessionProbe().build(config, running, downtimes).read("ABC-1", task, 300_000, 8_500_000);
 
       assertThat(read)
           .isEqualTo(
               new SessionSign.Read(
-                  Session.Window.State.DEAD_SHELL, 0, 0, 9_900_000L, 300_000, "Error: bad config"));
-    }
-
-    @Test
-    void readsMissingWindowAsMissingWithNoWords() {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
-      when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
-              .build();
-
-      SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
-              .read("ABC-1", task, 300_000, 10_000_000);
-
-      assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);
-      assertThat(read.exitTail()).isNull();
+                  Session.Window.State.RUNNING, 0, 0, 1_000_000L, 7_600_000L, null, null));
     }
   }
 }

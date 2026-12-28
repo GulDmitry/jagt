@@ -1,9 +1,9 @@
 # DEFAULTS ONLY — built into the jar, committed, and not the file you edit. Yours is `jagt.yml` at the
-# repository root: copy `jagt.desktop.yml.dist`, which carries every key below with what it means, and write only what
-# you change. It overrides this file key by key and survives every build.
+# repository root: copy `jagt.desktop.yml.dist` and write only what
+# you change; docs/configuration.md describes every key. It overrides this file key by key and survives every build.
 server:
   # Every worktree jagt provisions follows this port; a config you wrote yourself needs MCP_SERVER_URL to match.
-  port: 8290
+  port: ${orchestrator.live-port}
   # Loopback: the board needs no password to deploy, close a task or start an agent. Set 0.0.0.0 only if you
   # accept that everyone who can reach the port can do all of it.
   address: 127.0.0.1
@@ -62,7 +62,12 @@ logging:
       \ %clr(:){faint} %m %kvp%n%wEx"
 
 orchestrator:
-  # file | console: where every log line goes; jagt.desktop.yml.dist describes it.
+  # live: the jagt a human runs. Any other name is an isolated copy that shares no folder, port, tmux server or
+  # lock with another; the launch reads it from --orchestrator.instance or ORCHESTRATOR_INSTANCE only.
+  instance: ${ORCHESTRATOR_INSTANCE:live}
+  # The live instance's board port: `server.port` follows it, and a copy is refused on it.
+  live-port: 8290
+  # file | console: where every log line goes; docs/configuration.md describes it.
   logging: file
   # Blank = auto-detected by walking up from the launch directory.
   root: ${ORCHESTRATOR_ROOT:}
@@ -111,7 +116,7 @@ orchestrator:
     # declared file's ${ENV} placeholders and the model resolve as usual; only the server list is pinned.
     # Measured cold: it costs MORE than inheriting, which rides the prompt cache the human's own sessions keep warm.
     # mcp-config: /path/to/mcp-servers.json
-  # claude.outputStyle and claude.disabledPlugins are read from jagt.yml on every access; jagt.desktop.yml.dist describes them.
+  # claude.outputStyle and claude.disabledPlugins are read from jagt.yml on every access; docs/configuration.md describes them.
   # tmux | herdr: the terminal multiplexer keeping every agent session; unset is tmux.
   # multiplexer: tmux
   # A bare name is resolved on PATH and then in the known install dirs; an absolute path is not portable.
@@ -119,6 +124,9 @@ orchestrator:
   # tmux:
   #   command: tmux
   #   socket:
+  tmux:
+    # A copy's launch names its own server here; live's is empty, tmux's default.
+    socket: ${orchestrator.default-socket:}
   # herdr:
   #   command: herdr   # resolved like tmux.command
   #   home:            # the folder holding herdr's sessions/<name>/herdr.sock; empty = ~/.config/herdr

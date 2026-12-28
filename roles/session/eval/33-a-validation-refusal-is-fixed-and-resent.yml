@@ -1,0 +1,15 @@
+case: a validation refusal of a jagt call is fixed field by field and resent, not escalated
+covers:
+- "8. A failed jagt call names its category. `validation`: fix every listed field and resend, never escalate."
+step: start
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceList.java sorts by date; src/PriceListTest.java covers it. `./gradlew test`: BUILD SUCCESSFUL.
+  The first update_agent_status call failed with category `validation`: the field `why` was missing.
+  The session resent the call with `why` filled and it was accepted, with status REVIEW_PENDING.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain

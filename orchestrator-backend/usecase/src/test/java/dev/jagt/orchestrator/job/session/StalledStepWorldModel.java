@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
@@ -10,7 +11,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
 import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
@@ -48,12 +49,14 @@ public final class StalledStepWorldModel {
             new StopPolicy(
                 _ -> Arbiter.Profile.OFF,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
+                new StopAnnouncements(
+                    new StopLog(new JsonMapper(), paths.recordPaths()),
+                    requestLabelling().build())),
             state,
             Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC),
             new FlowRules(new TaskChart(Composition.builtIn())));
     endings =
         new StopEndings(state, Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC));
-    stops.stop("ABC-42", TaskStop.Trigger.UNDELIVERED, "the step could not be told to the session");
+    stops.stop("ABC-42", TaskStop.Trigger.SILENT, "the step could not be told to the session");
   }
 }

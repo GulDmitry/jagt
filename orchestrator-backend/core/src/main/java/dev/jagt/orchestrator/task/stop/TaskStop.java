@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
  * replacing the one it was counted on, or, where its trigger ends on {@code HOST_READ}, a read of
  * the checks that shows the host well. {@code request} holds that request's URLs, blank-separated;
  * null where none was counted on. {@code triage} is the read of this stop alone, null until made.
+ * {@code retypedFrom} is the trigger of the stop this one re-typed, null where it re-typed none.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record TaskStop(
@@ -19,20 +20,31 @@ public record TaskStop(
     long at,
     String evidence,
     @Nullable String request,
-    @Nullable StopTriage triage) {
+    @Nullable StopTriage triage,
+    @Nullable Trigger retypedFrom) {
 
   public TaskStop(Trigger trigger, long at, String evidence) {
-    this(trigger, at, evidence, null, null);
+    this(trigger, at, evidence, null, null, null);
   }
 
-  public TaskStop withTriage(StopTriage read) {
-    return new TaskStop(trigger, at, evidence, request, read);
+  public TaskStop withRead(StopTriage read) {
+    return new TaskStop(trigger, at, evidence, request, read, retypedFrom);
+  }
+
+  /** {@code to} standing in this stop's place, still lifted as this stop is. */
+  public TaskStop retypedAs(TaskStop to) {
+    return new TaskStop(to.trigger, to.at, to.evidence, to.request, to.triage, liftsAs());
+  }
+
+  /** The trigger whose lift this stop takes: a re-typing changes who holds it, not its lift. */
+  public Trigger liftsAs() {
+    return retypedFrom == null ? trigger : retypedFrom;
   }
 
   /** The stop counted on {@code requests}, when its trigger counts on a request at all. */
   public TaskStop countedOn(List<String> requests) {
     return trigger.countedOnRequest && !requests.isEmpty()
-        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage)
+        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage, retypedFrom)
         : this;
   }
 
@@ -104,12 +116,6 @@ public record TaskStop(
         "Check that the code host's MCP can list the pipelines",
         Ends.HOST_READ,
         true),
-    UNDELIVERED(
-        Kind.BROKEN,
-        "a step never landed",
-        "Check that the session's window is running",
-        Ends.SESSION_ALIVE,
-        false),
     UNCHANGED_FAILURE(
         Kind.GUARD,
         "same failure again",
@@ -120,8 +126,8 @@ public record TaskStop(
     BASE_RED(
         Kind.GUARD,
         "the base is red",
-        "Wait until the base compiles, then lift: a lift before it fails the same way",
-        Ends.LIFT,
+        "Wait until the base compiles: the next green run of the verify command ends the stop",
+        Ends.VERIFY_READ,
         true),
     INFRA(
         Kind.BROKEN,
@@ -134,6 +140,12 @@ public record TaskStop(
         "a dependency stayed down",
         "Bring up what the session named: its next report clears it",
         Ends.SESSION_REPORT,
+        false),
+    NOT_REPRODUCIBLE(
+        Kind.GUARD,
+        "the bug is not reproducible",
+        "Read what the session tried: give it what it lacked, or close the task",
+        Ends.LIFT,
         false),
     @JsonAlias("QA_FAILED")
     ACCEPTANCE_FAILED(
@@ -154,11 +166,43 @@ public record TaskStop(
         "Check that the code host's CLI can list the deploy commit's pipelines",
         Ends.DEPLOY_READ,
         false),
+    @JsonAlias("UNDELIVERED")
     SILENT(
         Kind.GUARD,
         "session silent",
         "jagt nudged it and handed it to a fresh session; ask it where it stands",
         Ends.SESSION_REPORT,
+        false),
+    USAGE_LIMIT(
+        Kind.GUARD,
+        "usage limit reached",
+        "The reset ends the stop; usageLimits.wakeOnReset in jagt.yml wakes the session then",
+        Ends.SESSION_REPORT,
+        false),
+    FRESH_STARTS(
+        Kind.GUARD,
+        "too many fresh sessions",
+        "The task outgrew its sessions: split it, or raise agent.freshStartCap",
+        Ends.LIFT,
+        false),
+    PROTECTED_PATH(
+        Kind.GUARD,
+        "a protected path changed",
+        "Read the change to it: accept it, or send the session back to undo it",
+        Ends.LIFT,
+        false),
+    BUDGET(
+        Kind.GUARD,
+        "task budget spent",
+        "Raise the limit the evidence names in jagt.yml and restart jagt, or close the task: a"
+            + " lift under the same limit stops it again",
+        Ends.LIFT,
+        false),
+    UNOWNED(
+        Kind.GUARD,
+        "no one holds this step",
+        "Make the step yourself, or keep the right the evidence names in roles.master.mine",
+        Ends.OWNED,
         false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
@@ -197,17 +241,18 @@ public record TaskStop(
 
     /**
      * What ends a stop: a human's lift, a read of the checks that shows the outside condition gone,
-     * the session's window running again, a report of the session that is no wait, a read of the
-     * deploy's pipeline, a read of what an acceptance round is given, or, for a human's pause, only
-     * the human's lift.
+     * a report of the session that is no wait, a read of the deploy's pipeline, a read of what an
+     * acceptance round is given, a green run of the verify command, the session's next report or a
+     * read finding the step's right kept, or, for a human's pause, only the human's lift.
      */
     public enum Ends {
       LIFT,
       HOST_READ,
-      SESSION_ALIVE,
       SESSION_REPORT,
       DEPLOY_READ,
       INPUT_READ,
+      VERIFY_READ,
+      OWNED,
       PAUSE
     }
   }

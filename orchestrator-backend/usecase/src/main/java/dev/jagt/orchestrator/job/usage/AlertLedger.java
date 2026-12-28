@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.job.usage;
 
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -40,18 +42,25 @@ class AlertLedger {
     return told;
   }
 
-  void keep(Map<String, String> firedIn) {
+  Writing keep(Map<String, String> firedIn) {
     Properties write = new Properties();
     write.putAll(firedIn);
-    try (Writer out = Files.newBufferedWriter(file)) {
+    Writing kept;
+    try {
+      StringWriter out = new StringWriter();
       write.store(out, null);
-    } catch (IOException e) {
+      kept = KeptRecords.write(file, out.toString());
+    } catch (IOException unwritable) {
+      kept = new Writing.Unwritten(unwritable.toString());
+    }
+    if (kept instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("usage alerts not kept")
           .addKeyValue("file", file)
-          .addKeyValue("cause", e.toString())
+          .addKeyValue("cause", unwritten.cause())
           .addKeyValue("effect", "a restart tells them again")
           .log();
     }
+    return kept;
   }
 }

@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -26,7 +25,6 @@ class AcceptanceRoleCheckTest {
 
   private final KeptNumbers kept = new KeptNumbers(new ReachLedger());
 
-  private final AgentTranscript agents = mock(AgentTranscript.class);
   private final ActStops actStops = mock(ActStops.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 
@@ -42,7 +40,7 @@ class AcceptanceRoleCheckTest {
         new AcceptanceRoleCheck(
             roles,
             new ConfigService(
-                new ConfigSource(paths, new FakeConfigInputs()), agents, actStops, checkers, kept));
+                new ConfigSource(paths, new FakeConfigInputs()), actStops, checkers, kept));
 
     assertThat(check.problems()).isEmpty();
     assertThat(check.notes())
@@ -71,11 +69,7 @@ class AcceptanceRoleCheckTest {
             new AcceptanceRoleCheck(
                     roles,
                     new ConfigService(
-                        new ConfigSource(paths, new FakeConfigInputs()),
-                        agents,
-                        actStops,
-                        checkers,
-                        kept))
+                        new ConfigSource(paths, new FakeConfigInputs()), actStops, checkers, kept))
                 .problems())
         .singleElement()
         .satisfies(problem -> {

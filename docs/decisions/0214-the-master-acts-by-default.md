@@ -4,6 +4,7 @@
 
 ## Status
 
+Superseded by [0385](0385-every-human-hand-off-is-one-explicit-list.md): `mode` and `mine` have no default.
 Accepted 2026-11-21 by the owner's order of 2026-11-20. Supersedes [0018](0018-the-master-judges-by-default.md). Re-read:
 [0043](0043-act-stops-itself-after-three-bad-endings.md) and [0140](0140-in-act-the-master-decides-a-stop-for-a-suspected-loop.md) stand unchanged;
 [0064](0064-a-plan-the-human-asked-for-is-theirs.md)'s `[plan]` default grows to the list below.

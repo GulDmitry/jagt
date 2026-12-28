@@ -23,6 +23,15 @@ class RuntimeThreadsTest {
   }
 
   @Test
+  void notificationModelCallsRunOnVirtualThreads() throws Exception {
+    FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
+
+    wiring.notificationModelCalls().execute(running);
+
+    assertThat(running.get().isVirtual()).isTrue();
+  }
+
+  @Test
   void autoReviewSweepsRunOnTheirOwnDaemonThread() throws Exception {
     FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
 
@@ -30,6 +39,17 @@ class RuntimeThreadsTest {
 
     Thread thread = running.get();
     assertThat(thread.getName()).isEqualTo("auto-review");
+    assertThat(thread.isDaemon()).isTrue();
+  }
+
+  @Test
+  void baseRedRechecksRunOnTheirOwnDaemonThread() throws Exception {
+    FutureTask<Thread> running = new FutureTask<>(Thread::currentThread);
+
+    wiring.baseRedRechecks().execute(running);
+
+    Thread thread = running.get();
+    assertThat(thread.getName()).isEqualTo("base-red-recheck");
     assertThat(thread.isDaemon()).isTrue();
   }
 

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.ProjectConfig.Setup.Dependencies;
 import dev.jagt.orchestrator.testing.FakeGitProcesses;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -58,7 +59,14 @@ class NewTaskWorktreesCompanionsTest {
                             .withPath(root.resolve("api-repo").toString())
                             .withSetup(
                                 new ProjectConfig.Setup(
-                                    List.of(), null, List.of(), List.of("specs")))
+                                    List.of(),
+                                    null,
+                                    List.of(),
+                                    List.of("specs"),
+                                    null,
+                                    Dependencies.NONE,
+                                    List.of(),
+                                    null))
                             .build(),
                         "specs",
                         TestProjectConfigBuilder.projectConfig()

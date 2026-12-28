@@ -22,9 +22,9 @@ public record Setting(
     return new Setting(key, section, kind, List.of(), null, false);
   }
 
-  /** A choice; {@code fallback} is the option that applies while the file leaves the key out. */
-  public static Setting choice(String section, String key, String fallback, String... options) {
-    return new Setting(key, section, Kind.CHOICE, List.of(options), fallback, false);
+  /** A choice with no default: the file must name one of the options. */
+  public static Setting choice(String section, String key, String... options) {
+    return new Setting(key, section, Kind.CHOICE, List.of(options), null, false);
   }
 
   /** The value that applies while the file leaves the key out. */

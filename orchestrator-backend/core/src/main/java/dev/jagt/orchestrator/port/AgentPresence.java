@@ -1,23 +1,11 @@
 package dev.jagt.orchestrator.port;
 
+import dev.jagt.orchestrator.task.observe.Reading;
+
 /** Whether a task's agent process runs, as a look at its window just found. */
 @FunctionalInterface
 public interface AgentPresence {
 
-  /** Whether the agent runs; {@code Unread} is thrown where the look could not tell. */
-  boolean agentLive(String taskId);
-
-  /** The window could not be read, so neither answer holds. */
-  class Unread extends PortFailure {
-
-    private static final long serialVersionUID = 1L;
-
-    public Unread(String reason) {
-      super(reason);
-    }
-
-    public Unread(String reason, Throwable cause) {
-      super(reason, cause);
-    }
-  }
+  /** Whether the agent runs; {@code Unreadable} where the look could not tell. */
+  Reading<Boolean> agentLive(String taskId);
 }

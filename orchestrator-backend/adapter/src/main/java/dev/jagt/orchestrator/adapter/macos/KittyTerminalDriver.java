@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.macos;
 
-import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.port.host.Processes;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,12 +33,12 @@ public class KittyTerminalDriver extends AbstractKittyTerminalDriver {
   private final OsaScript osaScript;
 
   public KittyTerminalDriver(
-      ProcessRunner processRunner,
+      Processes processes,
       OsaScript osaScript,
       KittyProperties options,
       Clock clock,
       HostMachine host) {
-    super(processRunner, options, clock, host);
+    super(processes, options, clock, host);
     this.osaScript = osaScript;
   }
 

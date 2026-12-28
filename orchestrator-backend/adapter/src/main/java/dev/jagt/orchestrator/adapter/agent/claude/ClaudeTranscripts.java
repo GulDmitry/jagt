@@ -1,9 +1,13 @@
 package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
+import dev.jagt.orchestrator.adapter.agent.log.ConversationTail;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
 import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -30,6 +34,16 @@ final class ClaudeTranscripts {
   private static final String SUFFIX = ".jsonl";
   private static final String ENTRYPOINT = "\"entrypoint\":";
 
+  /** Newest prompts quoted; a long task keeps the call's cost flat. */
+  static final int SAID_KEPT = 50;
+
+  static final int SAID_CHARS = 2_000;
+
+  /**
+   * The most of a log's end one conversation read goes through; a long task keeps its heap flat.
+   */
+  static final int TAIL_BYTES = 4 * 1024 * 1024;
+
   private ClaudeTranscripts() {}
 
   /**
@@ -45,39 +59,47 @@ final class ClaudeTranscripts {
    * The log this session is appending to — the newest in its directory — or empty where it keeps
    * none.
    */
-  static Optional<Path> newestLog(Path projectsDir, Path sessionDirectory) {
+  static Reading<Path> newestLog(Path projectsDir, Path sessionDirectory) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     if (!Files.isDirectory(dir)) {
-      return Optional.empty();
+      return new Reading.Gone<>();
     }
     try (Stream<Path> logs = Files.list(dir)) {
       return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
-          .max(Comparator.comparingLong(FileStamps::modified));
-    } catch (IOException | UncheckedIOException _) {
-      return Optional.empty();
+          .max(Comparator.comparingLong(FileStamps::modified))
+          .<Reading<Path>>map(Reading.Read::new)
+          .orElseGet(Reading.Gone::new);
+    } catch (IOException | UncheckedIOException failed) {
+      log.atWarn()
+          .setMessage("session log search failed")
+          .addKeyValue("path", dir)
+          .addKeyValue("cause", failed.toString())
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
-  static long lastEntryMillis(Path projectsDir, Path sessionDirectory) {
+  static Reading<Long> lastEntryMillis(Path projectsDir, Path sessionDirectory) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     // A session that wrote nothing yet, and a name this did not reconstruct, are both simply no
     // sign.
     if (!Files.isDirectory(dir)) {
-      return 0;
+      return new Reading.Read<>(0L);
     }
     try (Stream<Path> logs = Files.list(dir)) {
-      return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
-          .filter(ClaudeTranscripts::interactive)
-          .mapToLong(FileStamps::modified)
-          .max()
-          .orElse(0);
+      return new Reading.Read<>(
+          logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
+              .filter(ClaudeTranscripts::interactive)
+              .mapToLong(FileStamps::modified)
+              .max()
+              .orElse(0));
     } catch (IOException e) {
       log.atWarn()
           .setMessage("session record unreadable")
           .addKeyValue("dir", dir)
           .addKeyValue("cause", e.toString())
           .log();
-      return 0;
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
@@ -99,41 +121,56 @@ final class ClaudeTranscripts {
    * human's, and a line typed into the window while they composed arrives glued to their words, so
    * it is cut out rather than dropped.
    */
-  static Optional<List<String>> humanSaid(
+  static Reading<List<String>> humanSaid(
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
     Path dir = projectsDir.resolve(slug(sessionDirectory));
     try (Stream<Path> logs = Files.list(dir)) {
-      List<String> said = new ArrayList<>();
+      Deque<String> said = new ArrayDeque<>();
+      long total = 0;
       for (Path log :
           logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
               .sorted(Comparator.comparingLong(FileStamps::modified))
               .toList()) {
-        for (String line : Files.readAllLines(log)) {
-          TranscriptEntries.typed(line)
-              .map(text -> TranscriptEntries.cut(text, typedByJagt))
-              .filter(text -> !text.isEmpty())
-              .ifPresent(said::add);
+        try (Stream<String> lines = Files.lines(log)) {
+          for (String line : (Iterable<String>) lines::iterator) {
+            Optional<String> typed =
+                TranscriptEntries.typed(line)
+                    .map(text -> TranscriptEntries.cut(text, typedByJagt))
+                    .filter(text -> !text.isEmpty());
+            if (typed.isPresent()) {
+              total++;
+              said.addLast(ReadBounds.oldest(typed.get(), SAID_CHARS));
+              if (said.size() > SAID_KEPT) {
+                said.removeFirst();
+              }
+            }
+          }
         }
       }
-      return Optional.of(said);
+      List<String> kept = new ArrayList<>(said);
+      if (total > said.size()) {
+        kept.addFirst((total - said.size()) + " older of " + total + " prompts folded");
+      }
+      return new Reading.Read<>(kept);
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atError()
           .setMessage("human words unreadable")
           .addKeyValue("dir", dir)
           .addKeyValue("cause", unreadable.toString())
           .log();
-      return Optional.empty();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
-  /** A record that cannot be read answers no: a human is never assumed from a failed read. */
-  static boolean humanExchangeOpen(
+  /** A record that cannot be read answers unreadable: a human is never assumed from it. */
+  static Reading<Boolean> humanExchangeOpen(
       Path projectsDir, Path sessionDirectory, Set<String> typedByJagt) {
-    Optional<Path> newest = newestLog(projectsDir, sessionDirectory);
-    if (newest.isEmpty()) {
-      return false;
-    }
-    try (Stream<String> lines = Files.lines(newest.get())) {
+    return newestLog(projectsDir, sessionDirectory)
+        .then(newest -> exchangeOpenIn(newest, typedByJagt));
+  }
+
+  private static Reading<Boolean> exchangeOpenIn(Path newest, Set<String> typedByJagt) {
+    try (Stream<String> lines = Files.lines(newest)) {
       boolean open = false;
       for (String line : (Iterable<String>) lines::iterator) {
         Optional<String> prompt =
@@ -144,14 +181,14 @@ final class ClaudeTranscripts {
           open = false;
         }
       }
-      return open;
+      return new Reading.Read<>(open);
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("session record unreadable")
-          .addKeyValue("path", newest.get())
+          .addKeyValue("path", newest)
           .addKeyValue("cause", unreadable.toString())
           .log();
-      return false;
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
     }
   }
 
@@ -159,32 +196,10 @@ final class ClaudeTranscripts {
    * The newest conversation's last human prompts and model text, oldest first; the oldest is cut to
    * fit.
    */
-  static Optional<String> tail(
+  static Reading<String> tail(
       Path projectsDir, Path sessionDirectory, int maxChars, Set<String> typedByJagt) {
-    Optional<Path> newest = newestLog(projectsDir, sessionDirectory);
-    if (newest.isEmpty()) {
-      return Optional.empty();
-    }
-    List<String> said = new ArrayList<>();
-    try (Stream<String> lines = Files.lines(newest.get())) {
-      lines.forEach(line -> TranscriptEntries.spoken(line, typedByJagt).ifPresent(said::add));
-    } catch (IOException | UncheckedIOException | JacksonException unreadable) {
-      log.atWarn()
-          .setMessage("conversation unreadable")
-          .addKeyValue("path", newest.get())
-          .addKeyValue("cause", unreadable.toString())
-          .log();
-      return Optional.empty();
-    }
-    Deque<String> kept = new ArrayDeque<>();
-    int left = maxChars;
-    for (int at = said.size() - 1; at >= 0 && left > 0; at--) {
-      String entry = said.get(at);
-      String fitted = entry.length() > left ? entry.substring(entry.length() - left) : entry;
-      kept.addFirst(fitted);
-      left -= fitted.length() + 1;
-    }
-    return kept.isEmpty() ? Optional.empty() : Optional.of(String.join("\n", kept));
+    return newestLog(projectsDir, sessionDirectory)
+        .then(newest -> ConversationTail.of(newest, maxChars, typedByJagt));
   }
 
   /**

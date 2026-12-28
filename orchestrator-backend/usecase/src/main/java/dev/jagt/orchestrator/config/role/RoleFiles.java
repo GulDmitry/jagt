@@ -19,13 +19,9 @@ public final class RoleFiles {
 
   public RoleFiles(OrchestratorPaths paths, String id) {
     root = paths.root();
-    brief = names(id, "brief");
-    cases = names(id, "cases");
-  }
-
-  private static List<String> names(String id, String kind) {
-    String own = "roles/" + id + "/" + kind + ".md";
-    return List.of(own, own + ".dist");
+    String folder = "roles/" + id + "/";
+    brief = List.of(folder + "brief.md", folder + "brief.md.dist");
+    cases = List.of(folder + "cases.md", folder + "cases.md.dist");
   }
 
   public List<Problem> unreadable() {
@@ -54,6 +50,13 @@ public final class RoleFiles {
       return Optional.of(found.get(1).body() + "\n\n" + found.getFirst().body());
     }
     return found.stream().map(Sections.Section::body).findFirst();
+  }
+
+  /** The human's brief file, where it exists and says something else than the shipped one. */
+  public Optional<String> editedBrief() {
+    List<HumanCopy.Text> found = HumanCopy.read(root, brief);
+    boolean edited = found.size() == 2 && !found.getFirst().text().equals(found.getLast().text());
+    return edited ? Optional.of(brief.getFirst()) : Optional.empty();
   }
 
   public CaseBook book() {

@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.job.triage;
 
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
 import dev.jagt.orchestrator.service.stop.StopLifts;
@@ -55,21 +56,21 @@ public class StopTriageJob implements TaskJob {
         .withStops(
             StopKind.LIFT,
             StopKind.HOST_READ,
-            StopKind.SESSION_ALIVE,
             StopKind.SESSION_REPORT,
             StopKind.DEPLOY_READ,
-            StopKind.INPUT_READ);
+            StopKind.INPUT_READ,
+            StopKind.VERIFY_READ);
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     TaskStop stop = task.work().stop();
     if (stop == null || stop.triage() != null) {
-      return;
+      return JobOutcome.ran();
     }
-    ConfigFile.RoleConfig role = configService.load().role(ROLE);
+    RoleConfig role = configService.load().role(ROLE);
     if (!role.enabledOrDefault() || StopHold.of(task, profiles.at(task)) == StopHold.ARBITER) {
-      return;
+      return JobOutcome.ran();
     }
     StopTriage read;
     try {
@@ -83,7 +84,7 @@ public class StopTriageJob implements TaskJob {
           .addKeyValue("cause", failed.why())
           .addKeyValue("effect", "the stop is not read again")
           .log();
-      return;
+      return JobOutcome.ran();
     }
     lifts.triaged(taskId, stop.key(), read);
     log.atInfo()
@@ -93,5 +94,6 @@ public class StopTriageJob implements TaskJob {
         .addKeyValue("key", stop.key())
         .addKeyValue("outcome", read.who().label())
         .log();
+    return JobOutcome.ran();
   }
 }

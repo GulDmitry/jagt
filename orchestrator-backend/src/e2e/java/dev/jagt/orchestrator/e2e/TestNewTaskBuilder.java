@@ -14,6 +14,13 @@ public record TestNewTaskBuilder(
   }
 
   public NewTask build() {
-    return new NewTask(task, projects, instructions, null, null, null, title, null);
+    return new NewTask(
+        task,
+        projects,
+        instructions,
+        null,
+        null,
+        null,
+        new NewTask.Issue(title, null, null, List.of()));
   }
 }

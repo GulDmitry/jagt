@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.stop;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.service.RoundReading;
-import dev.jagt.orchestrator.service.RoundRecord;
+import dev.jagt.orchestrator.service.round.RoundReading;
+import dev.jagt.orchestrator.service.round.RoundRecord;
 import dev.jagt.orchestrator.service.stop.StopEndings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

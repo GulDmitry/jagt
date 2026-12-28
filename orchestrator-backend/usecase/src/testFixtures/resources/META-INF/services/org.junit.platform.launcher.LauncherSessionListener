@@ -1,2 +1,3 @@
 dev.jagt.orchestrator.testing.LoggingReadyFirst
 dev.jagt.orchestrator.testing.NoChildLeftBehind
+dev.jagt.orchestrator.testing.EnclosingRepoConfigUnchanged

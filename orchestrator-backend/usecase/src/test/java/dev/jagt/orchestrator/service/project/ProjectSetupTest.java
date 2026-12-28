@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -51,10 +50,7 @@ class ProjectSetupTest {
   void wireSetup() throws Exception {
     confFolder = Files.createDirectories(root.resolve("conf"));
     config =
-        configService()
-            .withRoot(confFolder)
-            .withYaml("orchestrator:\n  projects: {}\n")
-            .build(mock(AgentTranscript.class));
+        configService().withRoot(confFolder).withYaml("orchestrator:\n  projects: {}\n").build();
     configFile = confFolder.resolve("jagt.yml");
     repo = Files.createDirectories(root.resolve("billing"));
     Files.createDirectories(repo.resolve(".git"));

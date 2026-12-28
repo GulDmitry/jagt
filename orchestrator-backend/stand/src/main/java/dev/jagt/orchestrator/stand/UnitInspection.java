@@ -9,7 +9,7 @@ public interface UnitInspection extends JagtInspection {
 
   @Override
   default long pid() {
-    return exec("pgrep", "-f", JAR)
+    return exec(StandHostReads.processesMatching(JAR))
         .output()
         .lines()
         .map(String::strip)

@@ -141,7 +141,7 @@ class HeadlessClaudeTest {
                           + "\"StructuredOutput\",\"error\":\"curl: not found\"}]}",
                       ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
-      when(reads.refused(any())).thenReturn(true);
+      when(reads.refusals(any())).thenReturn(1);
       when(reads.lift(any())).thenReturn(Optional.of("no call reached the read gate"));
 
       var answer =
@@ -177,16 +177,16 @@ class HeadlessClaudeTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true,false,true", "false,true,true", "false,false,false"})
+    @CsvSource({"1,0,true", "0,2,true", "0,0,false"})
     void saysRetriedReadWasRefusedWhenEitherAttemptWasRefusedAtTheGate(
-        boolean first, boolean second, boolean expected) {
+        int first, int second, boolean expected) {
       FakeProcesses runner =
           new FakeProcesses()
               .answeringInTurn(
                   new Processes.Result(0, "{\"result\":\"The request is open.\"}", ""),
                   new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
-      when(reads.refused(any())).thenReturn(first, second);
+      when(reads.refusals(any())).thenReturn(first, second);
 
       var answer =
           headlessClaude()
@@ -436,6 +436,29 @@ class HeadlessClaudeTest {
     }
 
     @Test
+    void capsTheReviewSweepAtEightTurnsSoItCannotReReadTheRequestForever() {
+
+      claude.read(
+          "Read https://host/mr/9.",
+          ReviewRead.SCHEMA.json(),
+          "https://host/mr/9",
+          AssistantCallKind.REVIEW_SWEEP);
+
+      List<String> command = runner.command();
+      assertThat(command).containsSequence("--max-turns", "8");
+    }
+
+    @Test
+    void capsNoTurnsOfKindThatHasNoCap() {
+
+      claude.read(
+          "Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
+
+      List<String> command = runner.command();
+      assertThat(command).doesNotContain("--max-turns");
+    }
+
+    @Test
     void capsTheCliRetriesSoAnOutageEndsInsideTheTimeoutWithItsOwnError() {
 
       claude.read(
@@ -485,13 +508,40 @@ class HeadlessClaudeTest {
     }
 
     @Test
+    void logsTheSizeOfTheToolResultsTheFenceReceivedWithTheCallsTokens() {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      "{\"structured_output\":{\"exists\":false},\"usage\":{\"input_tokens\":3}}",
+                      ""));
+      ReadOnlyTools reads = mock(ReadOnlyTools.class);
+      when(reads.resultChars(any())).thenReturn(4321);
+      try (FakeLogCapture log = new FakeLogCapture(HeadlessReplies.class)) {
+        headlessClaude()
+            .build(runner, mock(UsageTracker.class), reads)
+            .read(
+                "Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
+
+        assertThat(log.events())
+            .filteredOn(event -> "assistant call tokens".equals(event.getMessage()))
+            .singleElement()
+            .satisfies(event ->
+                assertThat(event.getKeyValuePairs())
+                    .extracting(pair -> pair.key + "=" + pair.value)
+                    .contains("resultChars=4321"));
+      }
+    }
+
+    @Test
     void holdsReadToItsOwnReadsAndItsAnswerUntilItReturns() {
       FakeProcesses runner =
           new FakeProcesses()
               .answering(new Processes.Result(0, "{\"structured_output\":{\"exists\":false}}", ""));
       ReadOnlyTools reads = mock(ReadOnlyTools.class);
       when(reads.allowed(AssistantCallKind.TICKET_READ)).thenReturn(List.of("mcp__acme__get*"));
-      when(reads.fence(any(), any())).thenReturn(List.of("--settings", "{\"hooks\":{}}"));
+      when(reads.fence(any(), any(), any())).thenReturn(List.of("--settings", "{\"hooks\":{}}"));
 
       headlessClaude()
           .build(runner, mock(UsageTracker.class), reads)
@@ -501,7 +551,8 @@ class HeadlessClaudeTest {
       verify(reads)
           .fence(
               fence.capture(),
-              eq(new ReadScope(List.of(), List.of("mcp__acme__get*", "StructuredOutput"), false)));
+              eq(new ReadScope(List.of(), List.of("mcp__acme__get*", "StructuredOutput"), false)),
+              any());
       verify(reads).lift(fence.getValue());
       List<String> command = runner.command();
       assertThat(command).containsSequence("--settings", "{\"hooks\":{}}");

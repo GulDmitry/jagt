@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.port.worktree.LineDiff;
 import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
@@ -31,9 +32,9 @@ public class PlanBaseline {
   public void keep(String taskId) {
     Path file = file(taskId);
     try {
-      Files.createDirectories(file.getParent());
       try {
-        Files.writeString(file, artifacts.read(taskId, Artifact.PLAN.fileName()));
+        KeptRecords.write(file, artifacts.read(taskId, Artifact.PLAN.fileName()))
+            .orThrow("could not keep the approved plan of " + taskId);
       } catch (TaskArtifacts.ArtifactAbsent _) {
         Files.deleteIfExists(file);
       }

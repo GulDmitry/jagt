@@ -31,6 +31,10 @@ class WorktreeConflicts {
             .stdout();
     String diff =
         git.run(worktree, List.of("git", "diff")).expectSuccess("git diff in " + worktree).stdout();
+    String head =
+        git.run(worktree, List.of("git", "rev-parse", "HEAD"))
+            .expectSuccess("git rev-parse HEAD in " + worktree)
+            .stdout();
     List<String> paths = status.lines().filter(line -> line.length() > 2).toList();
     int unmerged = (int) paths.stream().filter(WorktreeConflicts::unmerged).count();
     int staged =
@@ -38,7 +42,7 @@ class WorktreeConflicts {
             paths.stream()
                 .filter(line -> !unmerged(line) && "MADRC".indexOf(line.charAt(0)) >= 0)
                 .count();
-    return new Conflict.Progress(unmerged, staged, sha256(status + "\0" + diff));
+    return new Conflict.Progress(unmerged, staged, sha256(status + "\0" + diff + "\0" + head));
   }
 
   private static boolean unmerged(String statusLine) {

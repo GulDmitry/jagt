@@ -19,8 +19,8 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -38,7 +38,7 @@ class BoardSessionTabTest extends BoardPageContext {
     when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
         .thenAnswer(call -> {
           call.<WindowStream.OutputSink>getArgument(3).output("✗ two tests fail".getBytes(UTF_8));
-          return Optional.of(view);
+          return new Reading.Read<>(view);
         });
     when(getTyping().say("ABC-1", "mock the storage")).thenReturn("Said to the agent.");
     openBoard();
@@ -55,9 +55,10 @@ class BoardSessionTabTest extends BoardPageContext {
 
   @Test
   void whatIsTypedInTheSessionTabsTerminalReachesTheSession() {
-    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     WindowStream.WindowView view = mock(WindowStream.WindowView.class);
-    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any())).thenReturn(Optional.of(view));
+    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
+        .thenReturn(new Reading.Read<>(view));
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openBoard();
     getPage().locator("#pane .tabs button[data-tab=session]").click();
 
@@ -71,7 +72,9 @@ class BoardSessionTabTest extends BoardPageContext {
   void leavingTheSessionTabClosesTheLiveView() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     WindowStream.WindowView view = mock(WindowStream.WindowView.class);
-    doReturn(Optional.of(view)).when(getStreams()).ofTask(eq("ABC-1"), anyInt(), anyInt(), any());
+    doReturn(new Reading.Read<>(view))
+        .when(getStreams())
+        .ofTask(eq("ABC-1"), anyInt(), anyInt(), any());
     openBoard();
     getPage().locator("#pane .tabs button[data-tab=session]").click();
     assertThat(getPage().locator("#pane .session .terminal")).isVisible();
@@ -85,7 +88,8 @@ class BoardSessionTabTest extends BoardPageContext {
   @Test
   void theSessionTabSaysNoWindowHoldsTheSessionWhereTheStreamFindsNone() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any())).thenReturn(Optional.empty());
+    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
+        .thenReturn(new Reading.Gone<>());
     openBoard();
 
     getPage().locator("#pane .tabs button[data-tab=session]").click();
@@ -97,12 +101,14 @@ class BoardSessionTabTest extends BoardPageContext {
   void theSessionTabStreamsTheLoginWindowAndSaysToIt() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getWindows().open()).thenReturn(List.of("login"));
+    when(getStreams().ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
+        .thenReturn(new Reading.Gone<>());
     WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     when(getStreams().ofWindow(eq("login"), anyInt(), anyInt(), any()))
         .thenAnswer(call -> {
           call.<WindowStream.OutputSink>getArgument(3)
               .output("code ABCD-1234 at https://host.example.invalid/device".getBytes(UTF_8));
-          return Optional.of(view);
+          return new Reading.Read<>(view);
         });
     when(getWindows().say("login", "y")).thenReturn("Said to login.");
     openBoard();
@@ -124,7 +130,7 @@ class BoardSessionTabTest extends BoardPageContext {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getWindows().open()).thenReturn(List.of("login"));
     when(getStreams().ofWindow(eq("login"), anyInt(), anyInt(), any()))
-        .thenReturn(Optional.of(mock(WindowStream.WindowView.class)));
+        .thenReturn(new Reading.Read<>(mock(WindowStream.WindowView.class)));
     openBoard();
     getPage().locator("#pane .tabs button[data-tab=session]").click();
     getPage().locator("#pane .session button[data-window=login]").click();
@@ -142,7 +148,7 @@ class BoardSessionTabTest extends BoardPageContext {
   @Test
   void theSessionTabRunsTheLineThroughTheRunVerbInsteadOfSayingIt() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     when(getCommands().executeLine("ABC-1", TaskAction.RUN, "ls -la"))
         .thenReturn("Run in the agent's window.");
     openBoard();
@@ -159,13 +165,12 @@ class BoardSessionTabTest extends BoardPageContext {
   @Test
   void theSessionTabReadsItsWindowsAgainEveryFiveSeconds(Page page) {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    page.clock().install();
+    when(getScreens().screen("ABC-1")).thenReturn(new Reading.Read<>("compiling"));
     page.navigate("http://localhost:" + getPort() + "/");
     page.locator("#pane .tabs button[data-tab=session]").click();
     assertThat(page.locator("#pane .session")).isVisible();
 
-    page.waitForRequest("**/api/windows", () -> page.clock().runFor(5_000));
+    page.waitForRequest("**/api/windows", () -> getPages().runClockFor(5_000));
   }
 
   @Test

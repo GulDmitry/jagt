@@ -2,8 +2,10 @@ package dev.jagt.orchestrator.service.assistant;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.ticket.TicketCopy;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,21 +30,55 @@ public class KeptTicketTexts {
   }
 
   public boolean readSince(String taskId, long since) {
-    return Files.isRegularFile(file(taskId)) || reads.getOrDefault(taskId, -1L) >= since;
+    return Math.max(reads.getOrDefault(taskId, -1L), keptAt(taskId)) >= since;
   }
 
-  public void keep(String taskId, String text) {
+  private long keptAt(String taskId) {
+    try {
+      Path file = file(taskId);
+      return Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() : -1L;
+    } catch (IOException e) {
+      log.atWarn()
+          .setMessage("ticket text age read failed")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "the ticket is read again")
+          .log();
+      return -1L;
+    }
+  }
+
+  /**
+   * An unchanged ticket, by its fingerprint, keeps its text: a model's copy is never byte-stable.
+   */
+  public void keep(String taskId, TicketCopy copy) {
     try {
       Path file = file(taskId);
       Files.createDirectories(file.getParent());
-      AtomicFiles.write(file, text.getBytes(StandardCharsets.UTF_8));
-    } catch (IOException e) {
+      String text = unchanged(taskId, copy) ? of(taskId).orElse(copy.text()) : copy.text();
+      KeptRecords.write(file, text.getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write the ticket text of " + taskId);
+      KeptRecords.write(
+              fingerprintFile(taskId), copy.fingerprint().getBytes(StandardCharsets.UTF_8))
+          .orThrow("cannot write the ticket fingerprint of " + taskId);
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("ticket text keep failed")
           .addKeyValue("task", taskId)
           .addKeyValue("cause", Causes.of(e))
           .log();
     }
+  }
+
+  private boolean unchanged(String taskId, TicketCopy copy) throws IOException {
+    Path kept = fingerprintFile(taskId);
+    return !copy.fingerprint().isEmpty()
+        && Files.isRegularFile(kept)
+        && Files.readString(kept, StandardCharsets.UTF_8).equals(copy.fingerprint());
+  }
+
+  private Path fingerprintFile(String taskId) {
+    return file(taskId).resolveSibling("ticket-text.fingerprint");
   }
 
   public Optional<String> of(String taskId) {
@@ -65,6 +101,7 @@ public class KeptTicketTexts {
     reads.remove(taskId);
     try {
       Files.deleteIfExists(file(taskId));
+      Files.deleteIfExists(fingerprintFile(taskId));
     } catch (IOException e) {
       log.atWarn()
           .setMessage("ticket text forget failed")

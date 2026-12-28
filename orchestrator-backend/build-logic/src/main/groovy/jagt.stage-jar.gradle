@@ -64,4 +64,8 @@ tasks.named('bootJar') {
     archiveFileName = 'jagt.jar'
     classpath(shippedDir)
     dependsOn stageShipped
+    // GraalJS loads a native library; the launch carries no JVM flag, so the jar grants it.
+    manifest {
+        attributes 'Enable-Native-Access': 'ALL-UNNAMED'
+    }
 }

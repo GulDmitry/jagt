@@ -14,16 +14,14 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.plan.PlanGate;
-import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,7 +35,6 @@ class AgentSessionsTest {
 
   private StateService state;
   private AgentSessions sessions;
-  private TaskState reviewPending;
   private TaskState inProgress;
   private final SessionHostModel host = SessionHostModel.claude();
 
@@ -46,7 +43,6 @@ class AgentSessionsTest {
     state = stateService().withRoot(root).build();
     var wired = sessionWorld().withRoot(root).build(state, host);
     sessions = wired.sessions();
-    reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
   }
 
@@ -96,8 +92,7 @@ class AgentSessionsTest {
     @Test
     void reEntersWhatTheDeadSessionKnewWhenFocusingTaskTheMachineRestartedUnder() {
       state.putTask("ABC-1", inProgress);
-      when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.MISSING);
+      when(host.screen().taskWindowState("jagt", "ABC-1")).thenReturn(new Reading.Gone<>());
       when(host.runtime().displayName()).thenReturn("Claude");
 
       assertThat(sessions.focusTask("ABC-1").revivedAs()).isEqualTo("Claude");
@@ -108,8 +103,10 @@ class AgentSessionsTest {
     void refusesPressedFocusWithTheCauseWhereTheSessionsWindowsCannotBeListed() {
       state.putTask("ABC-1", inProgress);
       when(host.screen().taskWindowState("jagt", "ABC-1"))
-          .thenThrow(
-              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
+          .thenReturn(
+              new Reading.Unreadable<>(
+                  Observation.Cause.FAILED,
+                  "tmux list-windows jagt failed (exit 1): server timed out"));
 
       assertThatThrownBy(() -> sessions.focusTask("ABC-1"))
           .isInstanceOf(Refusal.class)
@@ -208,114 +205,9 @@ class AgentSessionsTest {
       assertThat(sessions.openTaskTab("ABC-1", "auto")).contains("New Claude session started");
       verify(host.tasks())
           .openTaskWindow(
-              anyString(),
-              anyString(),
-              eq("ABC-1"),
-              any(),
-              any(),
-              eq(LaunchMode.WORK),
-              anyString());
+              anyString(), anyString(), eq("ABC-1"), any(), any(), eq(LaunchMode.WORK), any());
       verify(host.tasks(), never())
           .reviveTaskWindow(anyString(), anyString(), anyString(), any(), any());
-    }
-  }
-
-  @Nested
-  class WhichModelTheSessionStartsOn {
-
-    @Test
-    void startsTheFreshSessionOnTheModelTheNotesName() throws Exception {
-      Files.writeString(root.resolve("task_notes.md"), "kept the retry\nnext-model: sonnet\n");
-      state.putTask("ABC-1", reviewPending);
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
-    }
-
-    @Test
-    void startsTheFreshSessionOnTheConfiguredModelWhenTheNotesNameNone() throws Exception {
-      Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
-      state.putTask("ABC-1", reviewPending);
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
-    }
-
-    @Test
-    void startsTheFreshSessionOnTheNotesModelOverTheConfiguredOne() throws Exception {
-      Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
-      Files.writeString(root.resolve("task_notes.md"), "next-model: opus\n");
-      state.putTask("ABC-1", reviewPending);
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
-    }
-
-    @Test
-    void startsTheNextSessionBackOnTheConfiguredModelAfterTierUp() throws Exception {
-      Files.writeString(
-          root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
-      state.putTask(
-          "ABC-1",
-          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-              .build()
-              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))));
-      when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
-      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
-      when(host.runtime().displayName()).thenReturn("Claude");
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks())
-          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
-      assertThat(
-              java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
-                  .raised())
-          .isFalse();
-    }
-
-    @Test
-    void recordsTheDefaultLadderOnStartedSessionAboveItsOwnModel() {
-      state.putTask("ABC-1", reviewPending);
-      when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
-      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
-      when(host.runtime().displayName()).thenReturn("Claude");
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      assertThat(
-              java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
-                  .models())
-          .containsExactly("", "opus");
-    }
-
-    @Test
-    void startsTheFreshSessionOnTheCliDefaultWhenNeitherNotesNorConfigNameModel() {
-      state.putTask("ABC-1", reviewPending);
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-    }
-
-    @Test
-    void startsTheFreshSessionOnTheDefaultModelWhenTheRuntimeCannotChoose() throws Exception {
-      Files.writeString(root.resolve("task_notes.md"), "next-model: sonnet\n");
-      state.putTask("ABC-1", reviewPending);
-      when(host.runtime().models()).thenReturn(List.of());
-      when(host.runtime().displayName()).thenReturn("Codex");
-
-      sessions.openTaskTab("ABC-1", "auto");
-
-      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
   }
 }

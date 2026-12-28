@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
+import dev.jagt.orchestrator.service.report.handback.VerifyCommand;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -31,11 +32,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class Verification {
 
-  /** The tail a failing run relays: a whole build log is not a brief. */
-  private static final int LINES = 40;
-
   private final ConfigService configService;
-  private final Processes processes;
+  private final VerifyCommand verifyCommand;
   private final PlanProbing probing;
   private final WorktreeChanges changes;
   private final WorktreeDiffs diffs;
@@ -50,18 +48,26 @@ public class Verification {
     return changes.state(task).map(tree -> Turn.digestOf(tree + "\n" + probes));
   }
 
+  /** Whether a run of {@link #failures} runs a command: some repository's project names one. */
+  public boolean runs(TaskState task) {
+    return task.repos().stream()
+        .anyMatch(repo ->
+            !VerificationOwed.command(configService.load().projects().get(repo.project()))
+                .isEmpty());
+  }
+
   /**
-   * The first failure the commands reported: empty means every one of them passed, or none is
-   * configured. {@code beforeEach} runs before each command.
+   * Each failure the commands reported, one per failing repository: empty means every one of them
+   * passed, or none is configured. {@code beforeEach} runs before each command.
    */
-  public Optional<String> failure(TaskState task, Runnable beforeEach) {
+  public List<String> failures(TaskState task, Runnable beforeEach) {
     return task.repos().stream()
         .map(repo -> {
           beforeEach.run();
           return failureOf(repo);
         })
         .flatMap(Optional::stream)
-        .findFirst();
+        .toList();
   }
 
   /**
@@ -113,14 +119,20 @@ public class Verification {
 
   private Optional<String> failureOf(TaskRepo repo) {
     ProjectConfig project = configService.load().projects().get(repo.project());
-    List<String> command = command(project);
-    if (project == null || command.isEmpty()) {
+    if (project == null) {
       return Optional.empty();
     }
-    Processes.Result result =
-        processes.run(Path.of(repo.worktreePath()), project.verifyTimeoutOrDefault(), command);
+    List<String> command = VerificationOwed.command(project);
+    if (command.isEmpty()) {
+      return missed(repo, project.requiredChecks(), "has no verifyCommand to run it");
+    }
+    Processes.Result result = verifyCommand.run(repo, project, command);
     if (result.exitCode() == 0) {
-      return Optional.empty();
+      return missed(
+          repo,
+          RequiredChecks.withoutOutput(
+              project.requiredChecks(), result.stdout() + "\n" + result.stderr()),
+          "left no output in `" + String.join(" ", command) + "`");
     }
     log.atInfo()
         .setMessage("verification failed")
@@ -136,21 +148,19 @@ public class Verification {
             + "` exited "
             + result.exitCode()
             + "\n"
-            + tail(result.stderr().isBlank() ? result.stdout() : result.stderr()));
+            + BuildOutput.tail(result));
   }
 
-  /**
-   * A project the configuration no longer names runs nothing, rather than failing the report that
-   * asks.
-   */
-  static List<String> command(@Nullable ProjectConfig project) {
-    return project == null || project.verifyCommand() == null ? List.of() : project.verifyCommand();
-  }
-
-  static String tail(String output) {
-    String[] lines = output.strip().split("\n");
-    return lines.length <= LINES
-        ? output.strip()
-        : String.join("\n", List.of(lines).subList(lines.length - LINES, lines.length));
+  private Optional<String> missed(TaskRepo repo, List<String> checks, String reason) {
+    if (checks.isEmpty()) {
+      return Optional.empty();
+    }
+    log.atInfo()
+        .setMessage("required check missed")
+        .addKeyValue("project", repo.project())
+        .addKeyValue("value", String.join(",", checks))
+        .log();
+    return Optional.of(
+        "[" + repo.project() + "] required check " + RequiredChecks.named(checks) + " " + reason);
   }
 }

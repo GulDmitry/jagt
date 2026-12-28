@@ -4,17 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class ServerStarterTest {
 
   private static final Path SERVER = Path.of("../jagt.server.yml.dist");
-  private static final Path DESKTOP = Path.of("../jagt.desktop.yml.dist");
+  private static final Path REFERENCE = Path.of("../docs/configuration");
 
   @Test
-  void everyKeyOfTheServerStarterIsDescribedInTheDesktopReferenceAlone() {
+  void everyKeyOfTheServerStarterIsDescribedInTheConfigurationPagesAlone() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(
             Pattern.compile("(?m)^\\s*([a-zA-Z]+):")
@@ -43,6 +44,21 @@ class ServerStarterTest {
   }
 
   @Test
+  @Tag("scenario:server-environment/the-server-starter-runs-its-sessions-in-herdr")
+  void theServerStarterChoosesHerdrAndTheImageInstallsItsPinnedReleaseByDigest() {
+    String server = SourceRoots.read(SERVER);
+    String image = SourceRoots.read(Path.of("../base/Dockerfile"));
+
+    assertThat(server).containsPattern("(?m)^  multiplexer: herdr\\b");
+    assertThat(image)
+        .contains(
+            "HERDR_VERSION=v0.9.5",
+            "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d",
+            "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+            "sha256sum -c");
+  }
+
+  @Test
   void theServerStarterTakesNoIdentityFromLiterals() {
     String server = SourceRoots.read(SERVER);
 
@@ -65,7 +81,7 @@ class ServerStarterTest {
   @Test
   void theServerStarterDeploysAnApprovedRequestAndLetsTheMasterActWhereTheDesktopDoesNot() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
 
     assertThat(server).containsPattern("(?m)^  deploy:\\n    onApproval: true\\b");
     assertThat(server).containsPattern("(?m)^    master:\\n      mode: act\\b");
@@ -76,15 +92,6 @@ class ServerStarterTest {
   }
 
   @Test
-  void theServerStarterRequiresTheHostsApprovalBeforeDeployWhereTheDesktopDoesNot() {
-    String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
-
-    assertThat(server).containsPattern("(?m)^    requireApproval: true\\b");
-    assertThat(desktop).containsPattern("(?m)^  #   requireApproval: false\\b");
-  }
-
-  @Test
   void theServerStarterTurnsTheAcceptanceRoleOn() {
     String server = SourceRoots.read(SERVER);
 
@@ -92,11 +99,18 @@ class ServerStarterTest {
   }
 
   @Test
-  void theServerStarterLetsTheMasterReplyToPeopleWhereTheDesktopDoesNot() {
+  @Tag("scenario:startup/a-wait-mine-does-not-name")
+  void startersLeaveNoHumanWaitMineDoesNotName() {
     String server = SourceRoots.read(SERVER);
-    String desktop = SourceRoots.read(DESKTOP);
+    String desktop = SourceRoots.read(Path.of("../jagt.desktop.yml.dist"));
 
-    assertThat(server).containsPattern("(?m)^  codeReview:\\n    repliesToPeopleUnasked: true\\b");
-    assertThat(desktop).containsPattern("(?m)^    repliesToPeopleUnasked: false\\b");
+    assertThat(server).doesNotContain("repliesToPeopleUnasked");
+    assertThat(server).containsPattern("(?m)^    requireApproval: false\\b");
+    assertThat(server).containsPattern("(?m)^      mine: \\[merge\\]");
+    assertThat(server).containsPattern("(?m)^  tracker:\\n    mode: \"off\"");
+    assertThat(desktop)
+        .containsPattern(
+            "(?m)^      mine: \\[scope, plan, replan, deploy, revert, reply, merge\\]");
+    assertThat(desktop).containsPattern("(?m)^    wakeOnReset: true\\b");
   }
 }

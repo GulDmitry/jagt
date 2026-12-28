@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.tmux;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
+import dev.jagt.orchestrator.adapter.host.ProcessTable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
@@ -88,7 +89,7 @@ public class TmuxReads implements ReadScope {
   public boolean hasChildren(String panePid) {
     TickReads scoped = tick.isBound() ? tick.get() : null;
     if (scoped == null) {
-      var children = processes.run(null, TIMEOUT, List.of("pgrep", "-P", panePid));
+      var children = processes.run(null, TIMEOUT, ProcessTable.childrenOf(panePid));
       return children.exitCode() == 0 && !children.stdout().isBlank();
     }
     long seen = generation.get();
@@ -134,7 +135,7 @@ public class TmuxReads implements ReadScope {
   }
 
   private Set<String> parents() {
-    var table = processes.run(null, TIMEOUT, List.of("ps", "-A", "-o", "ppid="));
+    var table = processes.run(null, TIMEOUT, ProcessTable.parentIds());
     if (table.exitCode() != 0) {
       log.atWarn()
           .setMessage("process table unreadable")

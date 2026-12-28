@@ -54,9 +54,9 @@ public class MarkerPaths {
     return beside("intake-turned-away");
   }
 
-  /** What each deploy's check by the checker {@code role} ended in, one line per task. */
-  public Path checkerVerdicts(String role) {
-    return beside(role + "-verdicts");
+  /** The hash of the lock files the setup of the flows of {@code role} last succeeded on. */
+  public Path flowsSetup(String role) {
+    return beside("setup-" + role);
   }
 
   /** The usage levels already told, with the period each was told in. */

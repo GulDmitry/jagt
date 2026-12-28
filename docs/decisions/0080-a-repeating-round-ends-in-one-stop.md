@@ -8,6 +8,7 @@
 
 Accepted 2026-10-24. Records the round ceiling 7ef6aa0a introduced without a record.
 Amended by [0100](0100-a-stop-is-scoped-to-its-request.md): a new request replacing the counted one also clears the stop.
+Amended by [0291](0291-every-fact-the-chart-reads-is-a-typed-observation.md): a round repeats by its key.
 
 ## Context
 

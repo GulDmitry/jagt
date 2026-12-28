@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -23,10 +22,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SettingsTest {
 
@@ -66,7 +67,6 @@ class SettingsTest {
     ConfigService config =
         new ConfigService(
             source,
-            mock(AgentTranscript.class),
             mock(ActStops.class),
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));
@@ -113,6 +113,16 @@ class SettingsTest {
         .filteredOn(view -> view.setting().key().equals(key))
         .singleElement()
         .satisfies(view -> assertThat(view.setting().fallback()).isEqualTo(fallback));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"tracker.mode", "roles.master.mode"})
+  @Tag("scenario:board-settings/a-required-choice-is-unset")
+  void namesNoDefaultForEachChoiceTheStartRefusesUnset(String key) {
+    assertThat(settings.read())
+        .filteredOn(view -> view.setting().key().equals(key))
+        .singleElement()
+        .satisfies(view -> assertThat(view.setting().fallback()).isNull());
   }
 
   @Test

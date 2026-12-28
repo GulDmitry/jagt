@@ -10,8 +10,9 @@
   Write to it: a line ≤ 100 columns, wrapped before a `.` or after `(`, indent 2, continuation 4; no unused import;
   overloads adjacent; no one-letter word in a name (`ofA`).
   Error Prone runs with `-Werror` on every set: `&&` inside `||` takes parentheses.
-- A comment is deleted on sight when it is narration of what the code does; an argument that a change
-  is correct; how the code got this way; a fact whose source of truth is elsewhere.
+- **Build versions live in `gradle/libs.versions.toml`**, Java and Node in `.tool-versions`; `inline-dependency-version*` rows fail a literal.
+- A comment is deleted on sight: narration of the code, an argument a change is correct, how the code got here, a fact held elsewhere.
+- **A diagram answers what no text or generated page answers**, and names no status, class or count a test does not pin.
 - **A situation is a scenario in its spec** (`openspec/specs/`): "the request does not target the base branch → …".
 - The one exception to English (AGENTS.md) is functional: `KittyTerminalDriver`'s ЙЦУКЕН keymap (`map=cmd+м …`).
 - **A form field explains itself with a placeholder**, never a paragraph beside its button; the `*-state`
@@ -21,7 +22,7 @@
   existing worktree keeps its wording; the relay `ship` names the description rule.
 - **Prompt structure** (Anthropic guidance) in every prompt jagt writes: named XML sections (`<role>`,
   `<rules>`, `<output_format>`, `<examples>`), preamble forbidden explicitly, and "respond directly" rather
-  than "do not think", which leaks `<thinking>` tags.
+  than "do not think", which leaks `<thinking>` tags. Evidence: [structured-text](../research/structured-text.md).
 - **Never ask a CLI system prompt for JSON by wording alone**: the one place jagt takes JSON from a model is
   the headless assistant, where `--json-schema` constrains decoding.
 
@@ -34,9 +35,9 @@ AGENTS.md: every log line is structured. The file log is ECS JSON:
 - **event**: 2 to 4 lowercase words, subject then state, past tense (`read failed`, `mcp probe skipped`,
   `worktree orphaned`, `process launched`), no punctuation, no values.
 - **keys**: one word each, lowercase, from the shared vocabulary and never invented twice for one thing —
-  `ref url api task alias project repo path file from to branch session window pid cmd exit tool method
-  channel job port attempt limit tokens mcp servers status previous outcome said cause effect fix note role key value origin model
-  trigger fingerprint kind peer mode repeats`.
+  `ref url api task alias project repo path file from to branch session window pid cmd exit tool method channel job port attempt limit tokens
+  mcp servers status previous outcome said cause effect fix note role key value origin model trigger fingerprint kind peer mode repeats
+  promptChars prefixChars resultChars request step worktree reason title jar by turn tasks rule question calls action sha verdict point tookMs`.
 - A line naming `task` gets its `alias` from `TaskAliasLogFilter`; write `alias` only for a task the state has not stored yet.
 - `ref` is what was being read, `url` an address fetched or served, `said` the sentence a surface showed a
   human. One key means one type everywhere, and a number stays a number (`secrets=102`).
@@ -45,9 +46,8 @@ AGENTS.md: every log line is structured. The file log is ECS JSON:
   `effect` what jagt did instead, `fix` exactly one command or setting — never advice.
 - **Never** in a value: prose, sentences, em dashes, a trailing period, a capital first word (identifiers keep
   their case), two facts, or anything that explains, reassures or advises.
-- **ERROR** jagt could not do it · **WARN** it degraded, skipped or fell back · **INFO** a state change a
-  human wants to see · **DEBUG** internal.
-- **ERROR is for what must be fixed**: a refusal or an expected outcome is WARN or INFO, never ERROR.
+- **ERROR** jagt could not do it and it must be fixed; a refusal or an expected outcome is never ERROR · **WARN** it degraded, skipped
+  or fell back · **INFO** a state change a human wants to see · **DEBUG** internal.
 - INFO is for work nobody watched; a verb a human pressed logs nothing — `activity` reads that convention back.
 - **Above DEBUG a line stays one line**: text jagt did not write — stderr, a model's words, a command, a list —
   goes through `OneLine.clipped`; the whole of it, when worth keeping, is a DEBUG line of its own.
@@ -55,6 +55,7 @@ AGENTS.md: every log line is structured. The file log is ECS JSON:
 ## Code quality
 
 Each rule below is AGENTS.md "Code" / "First priority"; only its why and details stand here.
+**Write it so the checks pass the first time**: the habit per check in [`write-clean.md`](style/write-clean.md).
 
 - **The test is the litmus of the production code**: ~5+ objects of setup or high cognitive load is a smell in the
   **production code**.
@@ -74,10 +75,11 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
   `AbortedConnectionFilter` (Logback predates the context). A global is a second constructor nobody sees; a hook only
   tests call sidesteps `constructors-called-from-main`. Existing offenders sit in the frozen store
   `src/test/resources/archunit/`, which only shrinks.
+- A rule grandfathering old code reads a file-based store or the last release tag's range, never a constant (fitness row `repository-state-literals`).
 - Over the ceiling, group by composition and never inheritance, or use a registry of small units
   (`surface/mcp/McpTools`, `Move.actions()`).
 - **English and UTC** ([0055](../decisions/0055-jagt-speaks-english-and-keeps-utc.md)):
-  `BoardAssetsTest` also fails the browser's locale, zone or clock.
+  `BoardAssetsTest` also fails the browser's locale and zone; fitness row `board-clock`, its clock.
 - **Lombok writes every mechanical constructor, wither and builder**: which annotation for which need, and the
   forbidden ones, in [`lombok.md`](style/lombok.md).
 - **What may be null is `@Nullable`**, all else not: NullAway fails the build

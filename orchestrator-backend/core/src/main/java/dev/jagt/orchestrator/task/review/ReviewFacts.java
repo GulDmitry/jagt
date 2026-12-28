@@ -18,26 +18,10 @@ import lombok.With;
  * stamp, 0 when unknown; jagt's own is never substituted, being wrong by days for a request a task
  * was resumed on. {@code Pipeline.url} is the address of the newest pipeline, blank when there is
  * none. {@code merged} is the HOST's word that the request was merged, whatever way it was. {@code
- * closed} is its word that the request was closed unmerged.
+ * closed} is its word that the request was closed unmerged. {@code Discussion.omitted} counts the
+ * awaiting threads the read left out past its cap, the oldest listed first.
  */
 public record ReviewFacts(Request request, Pipeline pipeline, Discussion discussion) {
-
-  /**
-   * The same for two reads carrying the same host note ids, whatever the copied text; unknown where
-   * there is none or any is blank.
-   */
-  public RoundKey noteKey() {
-    return RoundKey.of(discussion.newestNotes().stream().distinct().sorted().toList());
-  }
-
-  /** The same round with {@code ids}, the host's, as its newest notes. */
-  public ReviewFacts withNewestNotes(List<String> ids) {
-    return new ReviewFacts(request, pipeline, discussion.withNewestNotes(ids));
-  }
-
-  public String noteFingerprint() {
-    return noteKey().stored();
-  }
 
   /** The same round with its checks left unsaid. */
   public ReviewFacts withoutChecks() {
@@ -111,9 +95,11 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
   @With
   public record Pipeline(String status, String failure, String url) {}
 
-  @With
   public record Discussion(
-      List<String> threads, List<String> awaitingReviewer, List<String> newestNotes) {
+      @With List<String> threads,
+      @With List<String> awaitingReviewer,
+      List<String> newestNotes,
+      int omitted) {
 
     public Discussion {
       awaitingReviewer = List.copyOf(awaitingReviewer);

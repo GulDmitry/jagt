@@ -1,0 +1,6 @@
+case: a-test-or-ci-job
+row: "a test, a suite, CI"
+task: Add a CI job that runs a new test suite.
+opens:
+  - docs/rules/testing.md
+  - docs/rules/ci.md

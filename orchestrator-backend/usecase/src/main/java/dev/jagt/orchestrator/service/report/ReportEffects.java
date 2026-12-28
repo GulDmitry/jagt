@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
+import dev.jagt.orchestrator.protocol.OutcomeWords;
 import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
@@ -19,8 +21,8 @@ import org.springframework.stereotype.Component;
  * What a session's report sets going once it is applied: a wake after the next wait of {@code
  * infraWait.backoff} for a report of a wait, and a stop once the session has answered {@code
  * wait-over} with a wait as many times as there are waits. That stop keeps asking at the last wait,
- * until the session reports something but a wait. A reply no case takes closes its turn for the
- * human.
+ * until the session reports something but a wait. A report that the bug did not reproduce owes its
+ * own stop. A stop is owed: the reconcile job writes it.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,18 +48,9 @@ public class ReportEffects {
     return properties.waits() ? context : context.refusingWaits();
   }
 
-  /**
-   * A reply refused stops its task for the human and closes its turn, so its next report is not
-   * refused for the same step again.
-   */
-  public void refused(String taskId, String why) {
-    doors.stops().stop(taskId, TaskStop.Trigger.MISS, why);
-    turns.marks().refused(taskId);
-  }
-
   /** Called once the report is applied, so the turn it closed is the one a wake is armed for. */
   public void after(AgentStatusMessage said, String taskId) {
-    if (!said.waits()) {
+    if (!said.says(OutcomeWords.WAIT)) {
       doors
           .endings()
           .endOnReport(taskId)
@@ -68,6 +61,10 @@ public class ReportEffects {
                   .addKeyValue("trigger", stop.trigger())
                   .addKeyValue("read", "session report")
                   .log());
+      if (said.says(OutcomeWords.NOT_REPRODUCIBLE) && !doors.stops().stopped(taskId)) {
+        String tried = said.message() == null ? "the bug did not show" : said.message();
+        doors.owed().owe(taskId, StopRow.NOT_REPRODUCIBLE.due(tried));
+      }
       return;
     }
     if (doors.stops().standing(taskId, TaskStop.Trigger.WAIT)) {
@@ -88,11 +85,10 @@ public class ReportEffects {
             },
             () -> {
               turns.marks().unmark(taskId, WAITS);
-              doors
-                  .stops()
-                  .stop(taskId, TaskStop.Trigger.WAIT, down)
-                  .filter(stop -> stop.trigger() == TaskStop.Trigger.WAIT)
-                  .ifPresent(_ -> askAgain(taskId));
+              if (!doors.stops().stopped(taskId)) {
+                doors.owed().owe(taskId, StopRow.WAIT.due(down));
+                askAgain(taskId);
+              }
             });
   }
 

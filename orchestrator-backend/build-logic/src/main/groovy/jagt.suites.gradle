@@ -1,9 +1,12 @@
+// The suite guards of the modules, for the two suites that build a world of git repositories.
+def suiteGuards = files({ project(':usecase').sourceSets.testFixtures.output })
+
 // Needs git + tmux on the machine, so it stays out of `test`/`check`, which must remain hermetic.
 sourceSets {
     e2e {
         java.srcDirs = ['src/e2e/java']
         compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
-        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath + suiteGuards
     }
 }
 
@@ -55,7 +58,7 @@ sourceSets {
     }
 }
 
-// The tool-less reads through the claude CLI: the code reviewer's of a diff, a session's of a step's turn.
+// The reads through the claude CLI: the code reviewer's of a diff, a session's of a step's turn, a light model's of the docs.
 sourceSets {
     roleReadEval {
         java.srcDirs = ['src/roleReadEval/java']
@@ -76,7 +79,7 @@ sourceSets {
     boardTest {
         java.srcDirs = ['src/boardTest/java']
         compileClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testCompileClasspath
-        runtimeClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testRuntimeClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.e2e.output + configurations.testRuntimeClasspath + suiteGuards
     }
 }
 
@@ -94,13 +97,13 @@ dependencies {
     // Playwright brings its OWN Chromium, downloaded on first run: the suite asks the host for no browser, so
     // a Mac and a runner execute the same thing. The shared libraries it links against come from
     // scripts/linux-test-deps.sh.
-    boardTestImplementation 'com.microsoft.playwright:playwright:1.64.0'
+    boardTestImplementation rootProject.libs.playwright
     // The accessibility checker runs in the page from the test's classpath: the board ships none of it.
-    boardTestImplementation 'com.deque.html.axe-core:playwright:4.14.0'
-    boardTestCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-    boardTestAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
-    e2eCompileOnly "org.projectlombok:lombok:${lombokVersion}"
-    e2eAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+    boardTestImplementation rootProject.libs.axe.core.playwright
+    boardTestCompileOnly rootProject.libs.lombok
+    boardTestAnnotationProcessor rootProject.libs.lombok
+    e2eCompileOnly rootProject.libs.lombok
+    e2eAnnotationProcessor rootProject.libs.lombok
 }
 
 tasks.register('playwrightChromium', JavaExec) {
@@ -114,6 +117,8 @@ tasks.register('playwrightChromium', JavaExec) {
 tasks.register('boardTest', Test) {
     description = 'Drives the web board in a headless Chromium.'
     group = 'verification'
+    ext.testsForByName = true
+    ext.testsForCrossing = ['core/src/main/java/dev/jagt/orchestrator/flow/': 'Test', '../board/': 'Test']  // the board draws every status the chart decides, and its assets name no test class
     testClassesDirs = sourceSets.boardTest.output.classesDirs
     classpath = sourceSets.boardTest.runtimeClasspath
     useJUnitPlatform()
@@ -137,8 +142,7 @@ tasks.register('boardCoverage', Exec) {
     def filteredRun = gradle.startParameter.taskNames.contains('--tests')
     onlyIf { task ->
         List<String> missing = []
-        if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                .any { dir -> dir && new File(dir, 'npm').canExecute() }) {
+        if (dev.jagt.gradle.exec.BinaryOnPath.onPath('npm', System.getenv('PATH')).isEmpty()) {
             missing << 'npm'
         }
         if (!new File(board, 'node_modules').directory) {
@@ -167,8 +171,7 @@ tasks.register('linuxDriverTest', Test) {
             missing << 'Linux'
         }
         ['notify-send', 'kitty', 'dbus-monitor', 'pgrep'].each { binary ->
-            if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
-                    .any { dir -> dir && new File(dir, binary).canExecute() }) {
+            if (dev.jagt.gradle.exec.BinaryOnPath.onPath(binary, System.getenv('PATH')).isEmpty()) {
                 missing << binary
             }
         }
@@ -210,7 +213,7 @@ tasks.register('guardsTest',dev.jagt.gradle.guards.GuardsGateTask) {
     repository = layout.settingsDirectory.dir('..')
     onlyIf { task ->
         List<String> missing = ['shellcheck', 'bats', 'jq'].findAll { binary ->
-            dev.jagt.gradle.guards.GuardsGate.executable(binary, System.getenv('PATH')).isEmpty()
+            dev.jagt.gradle.exec.BinaryOnPath.onPath(binary,System.getenv('PATH')).isEmpty()
         }
         if (missing) {
             task.logger.lifecycle("Skipping guardsTest — missing: ${missing.join(', ')}.")
@@ -223,11 +226,13 @@ tasks.register('guardsTest',dev.jagt.gradle.guards.GuardsGateTask) {
 tasks.register('e2eTest', Test) {
     description = 'Runs the end-to-end task-flow matrix (needs git + tmux; creates and removes throwaway worktrees).'
     group = 'verification'
+    ext.testsForByName = true
+    ext.testsForCrossing = ['core/src/main/java/dev/jagt/orchestrator/flow/': 'FlowTest']  // every flow drives the task chart, naming none of its classes
     testClassesDirs = sourceSets.e2e.output.classesDirs
     classpath = sourceSets.e2e.runtimeClasspath
     useJUnitPlatform()
     // Its classes are order-dependent within, not between: each fork names its tmux sessions by its own pid.
-    maxParallelForks = (project.findProperty('e2eForks') ?: Runtime.runtime.availableProcessors().intdiv(2)) as int
+    maxParallelForks = (providers.gradleProperty('e2eForks').orNull ?: Runtime.runtime.availableProcessors().intdiv(2)) as int
     shouldRunAfter tasks.named('test')
 }
 
@@ -281,12 +286,11 @@ tasks.register('boardCheck', Exec) {
     commandLine 'sh', '-c', 'npm ci && npm run lint && npm test'
 }
 
-// The scripts of an installed package never run (supply chain); the board keeps no build step.
 tasks.register('boardLint', Exec) {
     description = "Lints the board: Prettier, ESLint, Stylelint, html-validate, the type check and the clone scan."
     group = 'verification'
     workingDir = board
-    commandLine 'sh', '-c', 'npm ci --ignore-scripts && npm run --silent lint'
+    commandLine 'sh', '-c', 'npm ci && npm run --silent lint'
 }
 
 tasks.named('check') { dependsOn 'boardLint' }
@@ -315,7 +319,7 @@ tasks.register('boardAudit', Exec) {
     group = 'verification'
     workingDir = board
     onlyIf { auditScan }
-    commandLine 'sh', '-c', 'npm ci && npm audit --audit-level=high'
+    commandLine 'sh', '-c', 'npm ci && npm audit'
 }
 
 tasks.register('vulnerabilityScan', Exec) {
@@ -398,4 +402,18 @@ tasks.register('hotSpots', dev.jagt.gradle.hotspots.HotSpotsTask) {
     group = 'verification'
     it.repository = layout.settingsDirectory
     max = providers.gradleProperty('hotSpots.max').map { it as int }
+}
+
+tasks.register('hotSpotFamilies', dev.jagt.gradle.hotspots.HotSpotFamiliesTask) {
+    description = 'Writes the defect families of the class the fix commits of the last 30 days span the most of; the families-per-class row of fitness.yml reads it.'
+    group = 'verification'
+    it.repository = layout.settingsDirectory
+    report = layout.buildDirectory.file('hotspots/families-per-class.txt')
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('waitReport', dev.jagt.gradle.waitreport.WaitReportTask) {
+    description = "Prints a task's wall clock, agent active time and human wait by reason: --task=<id or alias> [--state=<state.json>]."
+    group = 'verification'
+    stateFile = layout.settingsDirectory.file('../data/jagt/state.json')
 }

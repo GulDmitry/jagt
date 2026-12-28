@@ -8,9 +8,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.TaskView;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -19,7 +19,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,7 @@ final class ReviewFollowUpFlowTest extends FlowWorldModel {
   @Autowired
   ReviewFollowUpFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
   }
 
   @AfterEach
@@ -125,7 +124,7 @@ final class ReviewFollowUpFlowTest extends FlowWorldModel {
 
       String followUp = flow.paths().request().replace("/merge_requests/1", "/merge_requests/2");
       when(assistants.codeHost().readReview(followUp))
-          .thenReturn(new Answer<>(Optional.of(reviewFacts().build()), TokenUsage.NONE));
+          .thenReturn(Billed.read(reviewFacts().build(), TokenUsage.NONE));
       flow.agent().agentReports("IN_PROGRESS", "more work after the merge", "");
       Files.writeString(flow.paths().worktree().resolve("widget.txt"), "follow-up\n");
       flow.agent()

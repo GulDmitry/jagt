@@ -45,6 +45,11 @@ class PinningTest {
     }
 
     @Test
+    void settingsPluginChangeShowsInTheSettingsLockfile() {
+      assertThat(Path.of("settings-gradle.lockfile")).isRegularFile();
+    }
+
+    @Test
     void dependencyChecksumChangeFailsTheBuildBecauseEveryLockedModuleIsVerified()
         throws IOException {
       String metadata = SourceRoots.read(Path.of("gradle/verification-metadata.xml"));

@@ -43,6 +43,7 @@ final class Selectors {
           "task", Set.of(),
           "set", Set.of(),
           "kind", Set.of(),
+          "glob", Set.of(),
           "per", Set.of(),
           "measure", Set.of());
 
@@ -89,7 +90,7 @@ final class Selectors {
       return TOOL_VOCABULARY;
     }
     return FitnessFunction.FITNESS_ENGINE.equals(engine)
-        ? Map.of()
+        ? Map.of("except", Set.of())
         : engines.get(engine).vocabulary();
   }
 

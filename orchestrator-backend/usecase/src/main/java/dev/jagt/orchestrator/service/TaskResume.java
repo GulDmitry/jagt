@@ -3,8 +3,11 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.launch.ResumeRegistration;
 import dev.jagt.orchestrator.service.repo.RequestProject;
+import dev.jagt.orchestrator.service.round.RoundMerging;
 import dev.jagt.orchestrator.task.launch.Launched;
 import dev.jagt.orchestrator.task.launch.TaskName;
+import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -26,9 +29,8 @@ public class TaskResume {
   /** Resumes whatever {@code reviewRequestUrl} names, or answers why it cannot be resumed. */
   public Launched resume(String reviewRequestUrl) {
     var read = reviewReader.readRequest(reviewRequestUrl);
-    var request = read.facts();
     // Two different answers: merging them reports a live request as missing.
-    if (request.isEmpty()) {
+    if (!(read.reading() instanceof Reading.Read<MergeRequestFacts>(MergeRequestFacts request))) {
       return Launched.refused(
           "error: read failed: "
               + reviewRequestUrl
@@ -36,11 +38,11 @@ public class TaskResume {
               + RoundMerging.cause(read.failure())
               + " — nothing is known about it");
     }
-    if (!request.get().exists()) {
+    if (!request.exists()) {
       return Launched.refused(
           "error: no such review request: " + reviewRequestUrl + " (the host says" + " so)");
     }
-    String taskId = request.get().sourceBranch();
+    String taskId = request.sourceBranch();
     if (taskId == null || taskId.isBlank()) {
       return Launched.refused(
           "error: the review request names no source branch: " + reviewRequestUrl);
@@ -56,8 +58,7 @@ public class TaskResume {
               + taskId
               + "`.");
     }
-    Launched linked =
-        link(taskId, reviewRequestUrl, request.get().title(), request.get().targetBranch());
+    Launched linked = link(taskId, reviewRequestUrl, request.title(), request.targetBranch());
     if (linked.created()) {
       // the task exists only now
       reviewReader.charge(taskId, read.usage());

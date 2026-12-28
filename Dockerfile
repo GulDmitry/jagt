@@ -1,4 +1,4 @@
-ARG BASE=ghcr.io/guldmitry/jagt-base:base@sha256:fe607a00ebd2dd623b200fd41bcad94971719f75988a6cabf69d2ee86747a1fa
+ARG BASE=ghcr.io/guldmitry/jagt-base:base@sha256:a0e9fb85302a7c50852ee2368c561b7631e03e15139562c6062966b16abda4a3
 FROM eclipse-temurin:25-jdk-noble@sha256:80f67fb3d6f76e2d817d98a4cc2a9cf05f054d4e6adc5e2144bde671d722e63f AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
@@ -22,7 +22,7 @@ COPY roles roles
 COPY jagt.server.yml.dist jagt.seed.yml
 RUN chgrp -R 0 /app /data && chmod -R g=u /app /data /etc/passwd
 ENV HOME=/data/home ORCHESTRATOR_ROOT=/app ORCHESTRATOR_DATA=/data ORCHESTRATOR_CONFIG_FILE=/data/jagt.yml
-ENV JAGT_JAVA_OPTIONS="-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps"
+ENV JAGT_JAVA_OPTIONS="-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps --sun-misc-unsafe-memory-access=allow"
 USER 10001:0
 EXPOSE 8290
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/entrypoint.sh"]

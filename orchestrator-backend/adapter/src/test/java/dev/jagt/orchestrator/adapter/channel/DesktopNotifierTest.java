@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
@@ -24,7 +25,12 @@ class DesktopNotifierTest {
         .deliver(
             DESKTOP,
             new ChannelMessage(
-                "stopped", "ABC-42", "p3", "jagt · p3 · ABC-42 · stopped", "silent for 6 min"));
+                "stopped",
+                "ABC-42",
+                "p3",
+                "jagt · p3 · ABC-42 · stopped",
+                "silent for 6 min",
+                Attempt.untracked()));
 
     verify(os)
         .notify(
@@ -41,7 +47,12 @@ class DesktopNotifierTest {
         .deliver(
             DESKTOP,
             new ChannelMessage(
-                "install", null, null, "jagt · restart needed", "the jar was rebuilt"));
+                "install",
+                null,
+                null,
+                "jagt · restart needed",
+                "the jar was rebuilt",
+                Attempt.untracked()));
 
     verify(os).notify("jagt · restart needed", "the jar was rebuilt", null);
   }

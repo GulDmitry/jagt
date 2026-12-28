@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Where jagt's own reach of a third party stands, held per driver and host and only until a read
- * succeeds there.
+ * Where jagt's own reach of a third party stands, held per project, driver and host and only until
+ * a read succeeds there.
  */
 public interface Reach {
 
@@ -24,7 +24,12 @@ public interface Reach {
   void marked(ReachLost lost, BooleanSupplier stands);
 
   /** A read through {@code driver} on {@code host} succeeded: whatever stood for that pair ends. */
-  void reached(String driver, String host);
+  default void reached(String driver, String host) {
+    reached("", driver, host);
+  }
+
+  /** As {@link #reached(String, String)} for the loss a read of {@code project} stood for. */
+  void reached(String project, String driver, String host);
 
   List<ReachLost> standing();
 }

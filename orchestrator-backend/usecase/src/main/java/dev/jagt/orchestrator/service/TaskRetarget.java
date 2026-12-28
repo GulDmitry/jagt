@@ -37,7 +37,7 @@ public class TaskRetarget {
                 + "; rebase onto it, then report it again.");
       }
     }
-    state.updateTask(taskId, current -> current.withBaseBranch(branch));
+    state.reduce(taskId, (reducer, current) -> reducer.repos().baseBranchSet(current, branch));
     return "The base of "
         + taskId
         + " is now "

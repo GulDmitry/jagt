@@ -4,9 +4,9 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -14,18 +14,22 @@ import org.jspecify.annotations.Nullable;
 
 final class ChartMoveUniverseModel {
 
-  private static final int PRODUCT_LIMIT = 120;
-
   private static final Map<Class<?>, List<Object>> SCALARS =
-      Map.of(
-          boolean.class, List.of(false, true),
-          Boolean.class, List.of(false, true),
-          long.class, List.of(1L),
-          Long.class, List.of(1L),
-          int.class, List.of(1, 2),
-          Integer.class, List.of(1, 2),
-          Map.class, List.of(Map.of()),
-          List.class, List.of(List.of()));
+      Map.ofEntries(
+          Map.entry(boolean.class, List.<Object>of(false, true)),
+          Map.entry(Boolean.class, List.<Object>of(false, true)),
+          Map.entry(long.class, List.<Object>of(1L)),
+          Map.entry(Long.class, List.<Object>of(1L)),
+          Map.entry(int.class, List.<Object>of(1, 2)),
+          Map.entry(Integer.class, List.<Object>of(1, 2)),
+          Map.entry(double.class, List.<Object>of(1.0)),
+          Map.entry(Double.class, List.<Object>of(1.0)),
+          Map.entry(Map.class, List.<Object>of(Map.of())),
+          Map.entry(List.class, List.<Object>of(List.of())),
+          Map.entry(Set.class, List.<Object>of(Set.of())));
+
+  private static final Set<String> CHART_BLIND =
+      Set.of("TaskStop.request", "TaskStop.triage", "TaskStop.retypedFrom");
 
   private final List<String> roles;
   private final List<String> steps;
@@ -93,10 +97,12 @@ final class ChartMoveUniverseModel {
     List<List<Object>> values = new ArrayList<>();
     for (RecordComponent component : components) {
       values.add(
-          candidates(
-              component.getType(),
-              component.getAnnotatedType().isAnnotationPresent(Nullable.class),
-              component.getName()));
+          CHART_BLIND.contains(type.getSimpleName() + "." + component.getName())
+              ? Collections.singletonList(null)
+              : candidates(
+                  component.getType(),
+                  component.getAnnotatedType().isAnnotationPresent(Nullable.class),
+                  component.getName()));
     }
     if (values.stream().anyMatch(List::isEmpty)) {
       return List.of();
@@ -110,23 +116,10 @@ final class ChartMoveUniverseModel {
   }
 
   private static List<@Nullable Object[]> rows(List<List<Object>> values) {
-    long product = values.stream().mapToLong(List::size).reduce(1, (a, b) -> a * b);
     List<@Nullable Object[]> rows = new ArrayList<>();
-    if (product <= PRODUCT_LIMIT) {
-      rows.add(new Object[0]);
-      for (List<Object> column : values) {
-        rows = widened(rows, column);
-      }
-      return rows;
-    }
-    @Nullable Object[] base = values.stream().map(ChartMoveUniverseModel::preferred).toArray();
-    rows.add(base);
-    for (int at = 0; at < base.length; at++) {
-      for (Object value : values.get(at)) {
-        @Nullable Object[] varied = base.clone();
-        varied[at] = value;
-        rows.add(varied);
-      }
+    rows.add(new Object[0]);
+    for (List<Object> column : values) {
+      rows = widened(rows, column);
     }
     return rows;
   }
@@ -142,10 +135,6 @@ final class ChartMoveUniverseModel {
                   return longer;
                 }))
         .toList();
-  }
-
-  private static @Nullable Object preferred(List<Object> values) {
-    return values.stream().filter(Objects::nonNull).findFirst().orElse(null);
   }
 
   private static Optional<Object> construct(

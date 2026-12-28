@@ -1,218 +1,85 @@
 package dev.jagt.orchestrator.flow.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStateBuilder;
-import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.turn.AgentReport;
-import java.time.Duration;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class SessionPhaseTest {
 
-  private static final Session GONE =
-      Session.defaults().withHalt(new Session.Halt(Session.Halt.Kind.GONE, 4_000, "boom"));
-
-  @Nested
-  class SilenceAndUp {
-    @ParameterizedTest
-    @CsvSource({
-      "WORKING,true",
-      "IDLE,true",
-      "QUIET,true",
-      "NONE,false",
-      "FAILED,false",
-      "GONE,false"
-    })
-    void anAgentSessionIsUpWhileItWorksIdlesOrIsQuiet(SessionPhase phase, boolean up) {
-      assertThat(phase.live()).isEqualTo(up);
-    }
-
-    @Test
-    void isSilentSinceTheEndWhereTheAgentIsExpectedToWork() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb -> wb.session(GONE))
-              .build();
-
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(4_000);
-      assertThat(SessionPhase.silentBecause(task)).isEqualTo("the session ended: boom");
-    }
-
-    @Test
-    void isNotSilentWhereTheStatusIdlesByDesign() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEW_PENDING)
-              .work(wb -> wb.session(GONE))
-              .build();
-
-      assertThat(SessionPhase.silent(task)).isFalse();
-    }
-
-    @Test
-    void isNotSilentWhileTheSessionWaitsOnDependencyItNamed() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.report(AgentReport.WAIT))
-              .work(wb -> wb.session(GONE))
-              .build();
-
-      assertThat(SessionPhase.silent(task)).isFalse();
-    }
-
-    @Test
-    void isWakeableNotSilentWhereTurnEndedWithNoReportAndProcessRuns() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                          .withQuietSince(5_000)
-                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
-              .build();
-
-      assertThat(SessionPhase.silentSince(task)).isZero();
-      assertThat(SessionPhase.wakeableSince(task)).isEqualTo(5_000);
-    }
-
-    @Test
-    void isSilentAtOnceWhereProcessDoesNotRun() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                          .withQuietSince(5_000)
-                          .withWindow(new Session.Window(Session.Window.State.DEAD_SHELL, 1, 0))))
-              .build();
-
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(5_000);
-      assertThat(SessionPhase.wakeableSince(task)).isZero();
-    }
+  @ParameterizedTest
+  @EnumSource(SessionPhase.class)
+  void workCallAndToolLeadToWorkingFromEveryPhase(SessionPhase from) {
+    assertThat(from.after(SessionSign.WorkStarted.class)).contains(SessionPhase.WORKING);
+    assertThat(from.after(SessionSign.Called.class)).contains(SessionPhase.WORKING);
+    assertThat(from.after(SessionSign.ToolUsed.class)).contains(SessionPhase.WORKING);
   }
 
-  @Nested
-  class ColdState {
-    @Test
-    void isColdFromTheLaterOfItsHaltAndItsLastMove() {
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
-      Session session =
-          Session.defaults()
-              .withMovedAt(7_000)
-              .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null));
-
-      assertThat(SessionPhase.cold(session, runtime, Duration.ofHours(1))).isTrue();
-    }
-
-    @Test
-    void isColdFromItsLastReadSignWhereNoHookEverStampedIt() {
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
-
-      assertThat(
-              SessionPhase.cold(
-                  Session.defaults().withQuietSince(7_000), runtime, Duration.ofHours(1)))
-          .isTrue();
-    }
-
-    @Test
-    void isColdWhileItsTurnIsOpenWhenItsLastSignIsPastTheCacheLifetime() {
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
-
-      assertThat(
-              SessionPhase.cold(
-                  Session.defaults().withMovedAt(7_000), runtime, Duration.ofHours(1)))
-          .isTrue();
-    }
-
-    @Test
-    void isNotColdWhenItHasSignedNothing() {
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.pastCacheLifetime(anyLong(), any())).thenReturn(true);
-
-      assertThat(SessionPhase.cold(Session.defaults(), runtime, Duration.ofHours(1))).isFalse();
-    }
+  @ParameterizedTest
+  @EnumSource(SessionPhase.class)
+  void reportAndLogNameKeepThePhase(SessionPhase from) {
+    assertThat(from.after(SessionSign.Reported.class)).contains(from);
+    assertThat(from.after(SessionSign.LogNamed.class)).contains(from);
   }
 
-  @Nested
-  class TurnAndProcessNames {
-    @Test
-    void hasNoWordsForQuietSessionThatNeverSaidAnything() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb -> wb.session(Session.defaults().withQuietSince(3_000)))
-              .build();
+  @ParameterizedTest
+  @EnumSource(SessionPhase.class)
+  void endLeadsToGoneAndRestartToIdleFromEveryPhase(SessionPhase from) {
+    assertThat(from.after(SessionSign.Ended.class)).contains(SessionPhase.GONE);
+    assertThat(from.after(SessionSign.Restarted.class)).contains(SessionPhase.IDLE);
+  }
 
-      assertThat(SessionPhase.silentSince(task)).isEqualTo(3_000);
-      assertThat(SessionPhase.silentBecause(task)).isNull();
-    }
+  @ParameterizedTest
+  @EnumSource(
+      value = SessionPhase.class,
+      names = {"NONE", "WORKING", "IDLE", "QUIET"})
+  void turnEndsToIdleOrFailsWhereTheTurnWasOpen(SessionPhase from) {
+    assertThat(from.after(SessionSign.TurnEnded.class)).contains(SessionPhase.IDLE);
+    assertThat(from.after(SessionSign.TurnFailed.class)).contains(SessionPhase.FAILED);
+  }
 
-    @Test
-    void namesFailedTurnWithItsCauseWhereOneWasGiven() {
-      TaskState failed =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, "boom"))))
-              .build();
-      TaskState unexplained =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, null))))
-              .build();
+  @ParameterizedTest
+  @EnumSource(
+      value = SessionPhase.class,
+      names = {"FAILED", "GONE"})
+  void turnEndedHasNoEdgeFromFailedOrGoneSession(SessionPhase from) {
+    assertThat(from.after(SessionSign.TurnEnded.class)).isEmpty();
+  }
 
-      assertThat(SessionPhase.silentBecause(failed)).isEqualTo("its turn failed: boom");
-      assertThat(SessionPhase.silentBecause(unexplained)).isEqualTo("its turn failed");
-    }
+  @Test
+  void turnFailedHasNoEdgeFromGoneSessionAndKeepsFailedOne() {
+    assertThat(SessionPhase.GONE.after(SessionSign.TurnFailed.class)).isEmpty();
+    assertThat(SessionPhase.FAILED.after(SessionSign.TurnFailed.class))
+        .contains(SessionPhase.FAILED);
+  }
 
-    @Test
-    void namesAnEndedTurnAndWhetherItsProcessStillRuns() {
-      Session.Halt idle = new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null);
-      TaskState stopped =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb -> wb.session(Session.defaults().withHalt(idle).withQuietSince(5_000)))
-              .build();
+  @Test
+  void signWithNoEdgeInTheChartIsNamed() {
+    assertThatThrownBy(() -> SessionPhase.NONE.after(SessionSign.Asked.class))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
 
-      assertThat(SessionPhase.silentBecause(stopped))
-          .isEqualTo("its turn ended and nothing has moved since");
-    }
+  @ParameterizedTest
+  @CsvSource({
+    "NONE,false,QUIET",
+    "WORKING,false,QUIET",
+    "IDLE,false,QUIET",
+    "QUIET,false,QUIET",
+    "FAILED,false,FAILED",
+    "GONE,false,GONE",
+    "NONE,true,GONE",
+    "FAILED,true,GONE"
+  })
+  void readGoesQuietOnceTurnEndedAndGoneWhereNoProcessRuns(
+      SessionPhase from, boolean processGone, SessionPhase expected) {
+    assertThat(from.afterRead(processGone)).isEqualTo(expected);
+  }
 
-    @Test
-    void namesTheRunningProcessOfSessionQuietWithoutAnySign() {
-      TaskState task =
-          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withQuietSince(3_000)
-                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
-              .build();
-
-      assertThat(SessionPhase.silentBecause(task)).isEqualTo("no sign of life, process running");
-    }
-
-    @Test
-    void isWorkingOnceTheSessionHasMovedAndNoneBefore() {
-      assertThat(SessionPhase.of(Session.defaults().withMovedAt(1)))
-          .isEqualTo(SessionPhase.WORKING);
-      assertThat(SessionPhase.of(Session.defaults())).isEqualTo(SessionPhase.NONE);
-    }
+  @Test
+  void sessionThatSignedNothingIsNone() {
+    assertThat(SessionPhase.initial()).isEqualTo(SessionPhase.NONE);
   }
 }

@@ -23,6 +23,11 @@ class NoEditorDriverTest {
   }
 
   @Test
+  void isNotPresent() {
+    assertThat(new NoEditorDriver().present()).isFalse();
+  }
+
+  @Test
   void reportsTheKeyThatEnablesTheEditorAsTheDiffRefusal() {
     assertThat(new NoEditorDriver().diffRefusal()).hasValue(NoEditorDriver.SENTENCE);
   }

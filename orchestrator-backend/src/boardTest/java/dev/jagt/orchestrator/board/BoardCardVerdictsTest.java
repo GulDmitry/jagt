@@ -9,6 +9,7 @@ import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,10 +30,10 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .ticket(tb -> tb.title("Widget layout is off"))
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -83,11 +84,11 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .standing(sb -> sb.message("which lock do we take").report(AgentReport.QUESTION))
                   .round(rb ->
-                      rb.mrCreatedAt(System.currentTimeMillis())
-                          .lastPolledAt(System.currentTimeMillis()))
+                      rb.mrCreatedAt(getBreakable().nowMillis())
+                          .lastPolledAt(getBreakable().nowMillis()))
                   .build());
 
       openLiveBoard();
@@ -102,9 +103,9 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("failed"))
-                  .build());
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
 
       openLiveBoard();
 
@@ -119,9 +120,9 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("failed"))
-                  .build());
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
 
       openLiveBoard();
       Locator checks =
@@ -153,10 +154,10 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
-                  .round(rb -> rb.mrCreatedAt(System.currentTimeMillis()))
-                  .checks(cb -> cb.pipelineStatus("running"))
-                  .build());
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .round(rb -> rb.mrCreatedAt(getBreakable().nowMillis()))
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
       openLiveBoard();
 
@@ -170,14 +171,14 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb -> rb.approved(false))
                   .build());
       getState()
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.REVIEWED)
-                  .mrUrl("https://host.example/mr/8")
+                  .repos(List.of(alphaRepo("ABC-2").withMrUrl("https://host.example/mr/8")))
                   .round(rb -> rb.approved(true))
                   .build());
 
@@ -196,10 +197,10 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
                   .round(rb -> rb.approved(true))
-                  .checks(cb -> cb.pipelineStatus("failed"))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()));
 
       openLiveBoard();
 
@@ -213,10 +214,10 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
-                  .round(rb -> rb.mrCreatedAt(System.currentTimeMillis()).approved(false))
-                  .checks(cb -> cb.pipelineStatus("success"))
-                  .build());
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .round(rb -> rb.mrCreatedAt(getBreakable().nowMillis()).approved(false))
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("success").build()));
 
       openLiveBoard();
 
@@ -231,9 +232,9 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .mrUrl("https://host.example/mr/7")
-                  .checks(cb -> cb.pipelineStatus("completed"))
-                  .build());
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build()
+                  .withChecks(c -> c.toBuilder().pipelineStatus("completed").build()));
 
       openLiveBoard();
 
@@ -247,7 +248,9 @@ class BoardCardVerdictsTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
 
       openLiveBoard();
 
@@ -263,11 +266,11 @@ class BoardCardVerdictsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaAndBetaTask(BoardRootModel.ROOT)
-                  .withLastActiveAt(System.currentTimeMillis())
+                  .withLastActiveAt(getBreakable().nowMillis())
                   .build()
-                  .checks(cb -> cb.pipelineStatus("failed"))
                   .round(rb -> rb.approved(true))
-                  .build());
+                  .build()
+                  .withChecks(c -> c.withChecksRead("failed", null)));
 
       openLiveBoard();
 

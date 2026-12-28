@@ -1,0 +1,2 @@
+base-image.yml publish publish-base-image.sh
+base-image.yml publish vulnerability-scan.sh

@@ -5,14 +5,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Composition;
+import dev.jagt.orchestrator.flow.ReportRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.agent.ToolGateEnvelope;
 import dev.jagt.orchestrator.port.agent.ToolGateEnvelope.Kind;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.delivery.PushClearance;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.service.gate.GateRefusals;
 import dev.jagt.orchestrator.service.gate.ToolGate;
+import dev.jagt.orchestrator.service.worktree.change.ProtectedPaths;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -45,7 +49,7 @@ record ToolGateWorldModel(
     when(envelope.denial(any())).thenAnswer(call -> Map.of("denied", call.getArgument(0)));
     StateService stateService = mock(StateService.class);
     return new ToolGateWorldModel(
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {}),
         stateService,
         configService,
         new AgentToolGateController(
@@ -53,7 +57,14 @@ record ToolGateWorldModel(
             Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC),
             configService,
             envelope,
-            new GateRefusals(stateService, new ToolGate(List.of()))),
+            new GateRefusals(
+                stateService,
+                new ToolGate(List.of()),
+                new ProtectedPaths(configService),
+                new PushClearance(
+                    new ShipModes(configService),
+                    configService,
+                    new ReportRules(new TaskChart(Composition.builtIn()))))),
         TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build());
   }
 }

@@ -1,17 +1,23 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.port.assistant.ReadVerbs;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.text.Outside;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** The words each master read is asked in. */
 final class MasterPrompts {
+
+  /** One rule for every read: a refused read another read replaced is no failure. */
+  static final String FAILURE =
+      "- failure: blank unless a fact you needed stayed unread, then what. A read the fence"
+          + " refused (review_replies.md is fenced), or one another read replaced, is never a"
+          + " failure: decide on the code and the question.\n";
 
   private static final String RESPOND = "Respond directly, no preamble.";
 
@@ -46,11 +52,18 @@ final class MasterPrompts {
           + " or settle for red.\n"
           + "</goal>\n";
 
+  static final String TOOLS_LEAD = "the shell runs only ";
+
+  static final String TOOLS_TAIL = ", in plain words, ";
+
   private static final String GIT =
-      "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
-          + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
-          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
-          + " Read, Grep and Glob take absolute paths into each worktree listed)";
+      TOOLS_LEAD
+          + ReadVerbs.programs().stream().sorted().collect(Collectors.joining(", "))
+          + TOOLS_TAIL
+          + "one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or glob; git diff,"
+          + " log, show and blame carry `--no-ext-diff --no-textconv`; `git -C <worktree>` reads"
+          + " each worktree past the first; no `cd`); Read, Grep and Glob take absolute paths into"
+          + " each worktree listed; no other tool runs";
 
   private static final String STUCK =
       "Your last answers over this tree changed nothing in it: the session could act on none, and"
@@ -59,8 +72,15 @@ final class MasterPrompts {
 
   private MasterPrompts() {}
 
+  private static String refused(List<String> allowed) {
+    return "Your last answer pressed a move no case allows at this status."
+        + " The moves your cases allow here: "
+        + (allowed.isEmpty() ? "none" : String.join(", ", allowed))
+        + ". Decide again: press one of them or leave press blank.\n";
+  }
+
   static String answerPrompt(
-      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, boolean tracker) {
+      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, TicketReach tracker) {
     return GOAL
         + "<role>You stand in for the human on task "
         + taskId
@@ -81,9 +101,10 @@ final class MasterPrompts {
         + humanSaid(asked.said())
         + trackerSaid(asked.tracker())
         + (asked.stuck() ? STUCK : "")
+        + asked.allowed().map(MasterPrompts::refused).orElse("")
         + "<rules>\n"
         + "1. "
-        + ticket(tracker, "code")
+        + tracker.reading("code")
         + " Read the code, its history with "
         + GIT
         + ".\n"
@@ -109,6 +130,12 @@ final class MasterPrompts {
         + " leaves it the human's.\n"
         + "8. Where the session asks which of the ticket's own routes to take, pick one: the one"
         + " needing no right the session lacks, else the smaller change. Name the route and why.\n"
+        + "9. The task's worktrees are the only code you read. A refused read is never by itself a"
+        + " ground to leave the answer undecided: answer from what you read and the rules, and"
+        + " name what you could not read. Only a fact or decision the human holds stays the"
+        + " human's.\n"
+        + "10. A question asking a fact and naming no source it searched is never the human's:"
+        + " the decision is `find it`, naming the sources the session's rule 1 lists.\n"
         + "</rules>\n"
         + "<output_format>\n"
         + "- verdict: ready.\n"
@@ -120,7 +147,7 @@ final class MasterPrompts {
         + " `deploy`. jagt presses it where the human lets you and sends the session no words.\n"
         + "- premises: what it rests on, each with provenBy — the file:line or read-only command"
         + " that shows it.\n"
-        + "- failure: blank unless something stopped you reading, then what.\n"
+        + FAILURE
         + "</output_format>\n"
         + RESPOND;
   }
@@ -132,7 +159,7 @@ final class MasterPrompts {
       String plan,
       QuotedRound read,
       boolean decides,
-      boolean tracker) {
+      TicketReach tracker) {
     return GOAL
         + "<role>You judge the plan of task "
         + taskId
@@ -141,9 +168,9 @@ final class MasterPrompts {
         + brief
         + "\n</brief>\n"
         + round(taskId, task)
-        + (read.ticket().isBlank()
-            ? ticket(tracker, "plan") + "\n"
-            : "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n")
+        + read.asked(
+            "The ticket:\n",
+            tracker.mcp() || read.request().isBlank() ? tracker.reading("plan") + "\n" : "")
         + (plan.isBlank() ? "" : "The plan, plan.md:\n<plan>\n" + plan + "\n</plan>\n")
         + (task.gate().probes().isEmpty()
             ? ""
@@ -160,9 +187,11 @@ final class MasterPrompts {
         + settled(read.decided())
         + humanSaid(read.said())
         + "<rules>\n"
-        + "- Judge one thing: whether this plan does what the ticket asks, by your brief and the"
-        + " codebase.\n"
+        + "- Judge one thing: whether this plan does what the request and the ticket ask, by your"
+        + " brief and the codebase. A document the request names as source of truth is the"
+        + " yardstick.\n"
         + "- A plan missing a ticket line is wrong. So is one doing what no ticket line asks.\n"
+        + "- A request and a ticket that conflict are a question for the human.\n"
         + "- Read the code only where the plan rests on it, its history with "
         + GIT
         + ".\n"
@@ -181,18 +210,9 @@ final class MasterPrompts {
         + "- question: only with verdict question, the one thing the human must decide.\n"
         + "- premises: every claim the verdict rests on, each with provenBy — the file:line, or the"
         + " read-only command and what it printed.\n"
-        + "- failure: blank unless something stopped you reading, then what.\n"
+        + FAILURE
         + "</output_format>\n"
         + RESPOND;
-  }
-
-  /** Where no MCP server loads, no ticket the round does not quote was read. */
-  private static String ticket(boolean tracker, String judged) {
-    return tracker
-        ? "Read the ticket with your MCP tools."
-        : "The ticket was not read: rule only on the "
-            + judged
-            + ", and call any premise resting on the ticket unproven.";
   }
 
   private static String settled(String decided) {
@@ -231,7 +251,7 @@ final class MasterPrompts {
     return "The task: "
         + taskId
         + ", worktrees "
-        + task.repos().stream().map(TaskRepo::worktreePath).toList()
+        + QuoteCaps.worktrees(task)
         + ", base "
         + task.ticket().baseBranchOr("the base branch")
         + ", ticket "
@@ -240,6 +260,7 @@ final class MasterPrompts {
         + " test.\n"
         + "The session's own files lie in each worktree, never beside it: "
         + task.repos().stream()
+            .limit(QuoteCaps.REPOS)
             .map(TaskRepo::worktreePath)
             .flatMap(worktree ->
                 Stream.of(Artifact.NOTES, Artifact.CONTEXT)
@@ -249,7 +270,7 @@ final class MasterPrompts {
   }
 
   /** Names no role and no task. */
-  static String shared(String brief, String authorBrief, boolean decides, boolean tracker) {
+  static String shared(String brief, String authorBrief, boolean decides, TicketReach tracker) {
     return GOAL
         + "The brief you judge by:\n<brief>\n"
         + brief
@@ -261,14 +282,14 @@ final class MasterPrompts {
         + "\n</author_brief>\n"
         + "<rules>\n"
         + "1. The ticket is quoted in the round where jagt read it. Elsewhere: "
-        + ticket(tracker, "diff")
+        + tracker.reading("diff")
         + "\n"
         + "2. Then read everything the task changed against its base, committed and not: quoted in"
         + " the round where jagt read it, with "
         + GIT
         + " where it is not.\n"
-        + "3. Judge from the ticket and the diff: the author's own account is not evidence, what it"
-        + " points at is.\n"
+        + "3. Judge from the request, the ticket and the diff: the author's own account is not"
+        + " evidence, what it points at is.\n"
         + "4. A `disputed:` line in the session's notes names a ticket line, a file:line or a"
         + " command and what it printed: check it, and proven, it stands over your own earlier"
         + " finding.\n"
@@ -292,11 +313,13 @@ final class MasterPrompts {
         + "- premises: every claim the verdict rests on, each with provenBy — the file:line, or the"
         + " read-only command and what it printed, that shows it; blank where you only reasoned"
         + " it.\n"
-        + "- failure: blank unless something stopped you reading the round, then what.\n"
+        + FAILURE
         + "</output_format>";
   }
 
-  /** What every role of one round reads alike, so the roles after the first find it cached. */
+  /**
+   * What every role reads alike, the diff last: a role's scoped diff then cuts no shared prefix.
+   */
   static String quote(String taskId, TaskState task, QuotedRound read) {
     String link =
         task.ticket().ticketUrl() == null || task.ticket().ticketUrl().isBlank()
@@ -305,18 +328,13 @@ final class MasterPrompts {
     return "The round: task "
         + taskId
         + ", worktrees "
-        + task.repos().stream().map(TaskRepo::worktreePath).toList()
+        + QuoteCaps.worktrees(task)
         + ", base "
         + task.ticket().baseBranchOr("the base branch")
         + ", ticket "
         + link
         + ".\n"
-        + (read.ticket().isBlank()
-            ? ""
-            : "The ticket, read for this round:\n" + Outside.fence("ticket", read.ticket()) + "\n")
-        + (read.diff().isBlank()
-            ? ""
-            : "The diff, read for this round:\n<diff>\n" + read.diff() + "</diff>\n")
+        + read.asked("The ticket, read for this round:\n", "")
         + (read.notes().isBlank()
             ? ""
             : "The session's notes:\n<session_notes>\n" + read.notes() + "\n</session_notes>\n")
@@ -327,7 +345,10 @@ final class MasterPrompts {
                 + task.gate().probes().stream().map(Probe::result).collect(Collectors.joining("\n"))
                 + "\n</probes>\n")
         + settled(read.decided())
-        + humanSaid(read.said());
+        + humanSaid(read.said())
+        + (read.diff().isBlank()
+            ? ""
+            : "The diff, read for this round:\n<diff>\n" + read.diff() + "</diff>\n");
   }
 
   static String prompt(PanelRole role) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import dev.jagt.orchestrator.config.session.SessionsConfig;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
@@ -169,7 +170,7 @@ class NewTaskWorktreesRefusalsTest {
             worktrees.cut(
                 NewTask.builder("ABC-99", "proj").build(),
                 ConfigFile.defaults()
-                    .withSessions(new ConfigFile.Sessions(null, null, null, null, null, 2)),
+                    .withSessions(new SessionsConfig(null, null, null, null, null, 2, null)),
                 BranchStrategy.FRESH))
         .isInstanceOfSatisfying(
             Refusal.class, refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.STATE))

@@ -2,9 +2,11 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.flow.capability.Watch;
+import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.NewToShip;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +21,7 @@ public class ReconcileJob implements TaskJob {
   private final Reconciliations flow;
   private final StepClocks clocks;
   private final ConfigService config;
-  private final WorktreeChanges changes;
+  private final NewToShip newToShip;
   private final ReconcileEffects effects;
 
   @Override
@@ -44,17 +46,21 @@ public class ReconcileJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults();
+    return Watch.defaults().withStops(StopKind.NONE, StopKind.VERIFY_READ);
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
+    if (task.work().stopped()) {
+      effects.held(taskId);
+      return JobOutcome.ran();
+    }
     Reconciliations.Reconciled reconciled =
         flow.reconcile(
             taskId,
             clocks.budgets(),
             config.load().arbiter().profile(),
-            () -> changes.anythingNewToShip(task));
+            () -> newToShip.holds(task));
     reconciled
         .landed()
         .ifPresent(landed ->
@@ -65,5 +71,9 @@ public class ReconcileJob implements TaskJob {
                 .addKeyValue("status", landed.now())
                 .log());
     effects.apply(taskId, reconciled.decision(), task.standing().statusSince());
+    effects.stuck(taskId, task, reconciled.stuck());
+    effects.overBudget(taskId, task);
+    effects.settle(taskId);
+    return JobOutcome.ran();
   }
 }

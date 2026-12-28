@@ -6,14 +6,14 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskProject;
 import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -52,11 +52,11 @@ class DeployPipelinesRetryTest {
     state = stateService().withRoot(root).build();
     deploys = deployPipelines().build(pipelines, causes, fixes, state, CLOCK);
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", URL)), TokenUsage.NONE));
-    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
+        .thenReturn(new Reading.Read<>(new CommitPipeline("failed", URL)));
+    Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))
         .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, ""));
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
-        .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(new CommitPipeline("none", "")));
   }
 
   static Stream<Arguments> redCommitsStandingOnLaterGreenPipeline() {
@@ -69,25 +69,25 @@ class DeployPipelinesRetryTest {
   }
 
   @Test
-  void redPipelineIsReRunOnceBeforeItIsHandedBack() {
+  void redPipelineIsRecordedForItsOneReRunBeforeItIsHandedBack() {
     state.putTask(
         "ABC-42",
         deployedTask()
             .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
             .build());
-    Mockito.when(pipelines.retryFailed("shop", URL))
-        .thenReturn(new Answer<>(Optional.of("re-run"), TokenUsage.NONE));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.WAITING);
+    Mockito.verify(pipelines, Mockito.never())
+        .retryFailed(ArgumentMatchers.any(), ArgumentMatchers.any());
     Mockito.verify(fixes, Mockito.never())
         .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     assertThat(
             Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
                 .targets()
                 .getFirst()
-                .retriedTip())
+                .redPending())
         .isTrue();
   }
 
@@ -122,7 +122,7 @@ class DeployPipelinesRetryTest {
             .withTargets(
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
-    Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
+    Mockito.when(causes.judgeDeploy(new TaskProject("ABC-42", "shop"), URL))
         .thenReturn(
             new RedCauses.Verdict(RedCause.CODE, false, "", "verifyBuild (script_failure)"));
 
@@ -136,39 +136,24 @@ class DeployPipelinesRetryTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("redCommitsStandingOnLaterGreenPipeline")
-  void redDeployCommitStandsOnLaterGreenPipelineWithoutAnotherReRunOrFixWorktree(
+  void redDeployCommitStandsOnLaterGreenPipelineBeforeItsCauseIsJudgedOrItIsReRun(
       String situation, Deployment.Target target) {
     state.putTask("ABC-42", deployedTask().withTargets(List.of(target)).build());
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    new CommitPipeline(
-                        "success", "https://git.example.invalid/shop/web/-/pipelines/9")),
-                TokenUsage.NONE));
+            new Reading.Read<>(
+                new CommitPipeline(
+                    "success", "https://git.example.invalid/shop/web/-/pipelines/9")));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 
     assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.GREEN);
+    Mockito.verify(causes, Mockito.never())
+        .judgeDeploy(ArgumentMatchers.any(), ArgumentMatchers.anyString());
     Mockito.verify(fixes, Mockito.never())
         .open(ArgumentMatchers.any(), ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
     Mockito.verify(pipelines, Mockito.never())
         .retryFailed(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
-  }
-
-  @Test
-  void redPipelineIsHandedBackAsItStandsWhereTheHostRefusesTheReRun() {
-    state.putTask(
-        "ABC-42",
-        deployedTask()
-            .withTargets(List.of(Deployment.Target.of("shop", "dev").withMerge(SHA)))
-            .build());
-    Mockito.when(pipelines.retryFailed("shop", URL))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "glab exited 1: 403"));
-
-    DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
-
-    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.RED);
   }
 
   @Test
@@ -179,16 +164,17 @@ class DeployPipelinesRetryTest {
             .withTargets(
                 List.of(Deployment.Target.of("shop", "dev").withMerge(SHA).withRetried(SHA)))
             .build());
-    TaskState task = state.task("ABC-42").orElseThrow();
+    var task = state.task("ABC-42").orElseThrow();
     Mockito.when(fixes.open(task, "ABC-42", "shop"))
         .thenReturn(Optional.of("the path holds another checkout"));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", task);
 
-    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.WAITING);
+    assertThat(reading.kind()).isEqualTo(DeployPipelines.Kind.UNOPENED);
     assertThat(reading.said())
         .isEqualTo(
             "shop 01234567: pipeline red on the code, its deploy worktree not opened: the path"
                 + " holds another checkout");
+    assertThat(reading.outcome()).isEqualTo(JobOutcome.faulted(reading.said()));
   }
 }

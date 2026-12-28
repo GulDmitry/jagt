@@ -4,11 +4,13 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,21 +54,24 @@ public class LaunchExits implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
-    sessions
-        .exitTail(taskId)
-        .ifPresentOrElse(
-            printed -> watchdog.ended(taskId, printed),
-            () ->
-                sessions
-                    .unansweredPrompt(taskId)
-                    .filter(_ -> !task.standing().report().asks())
-                    .ifPresent(cause -> {
-                      ledger.sign(
-                          taskId,
-                          Generation.of(Generation.Kind.SESSION_START, task),
-                          new SessionSign.Asked(cause, SessionSign.Asked.Channel.SCREEN));
-                      watchdog.check(taskId);
-                    }));
+  public JobOutcome run(String taskId, TaskState task) {
+    Reading<String> tail = sessions.exitTail(taskId);
+    if (tail instanceof Reading.Read<String>(String printed)) {
+      watchdog.ended(taskId, printed);
+    } else if (tail instanceof Reading.Gone<String>) {
+      askedAtPrompt(taskId, task);
+    }
+    return JobOutcome.ran();
+  }
+
+  private void askedAtPrompt(String taskId, TaskState task) {
+    if (sessions.unansweredPrompt(taskId) instanceof Reading.Read<String>(String cause)
+        && !task.standing().report().asks()) {
+      ledger.sign(
+          taskId,
+          Generation.of(Generation.Kind.SESSION_START, task),
+          new SessionSign.Asked(cause, SessionSign.Asked.Channel.SCREEN));
+      watchdog.check(taskId);
+    }
   }
 }

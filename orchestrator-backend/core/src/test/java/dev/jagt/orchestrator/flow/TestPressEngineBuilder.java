@@ -1,13 +1,15 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.capability.Capabilities;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
+import dev.jagt.orchestrator.flow.source.CurrentOrigin;
+import dev.jagt.orchestrator.flow.source.MergedRefresh;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.CurrentOrigin;
 import dev.jagt.orchestrator.port.GitDistrust;
-import dev.jagt.orchestrator.port.MergedRefresh;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,7 +29,7 @@ public record TestPressEngineBuilder(
 
   public static TestPressEngineBuilder press(List<String> ran) {
     return new TestPressEngineBuilder(
-        TaskAction.SHIP, _ -> Optional.empty(), _ -> false, () -> ActionOrigin.BOARD, ran);
+        TaskAction.SHIP, _ -> new Reading.Gone<>(), _ -> false, () -> ActionOrigin.BOARD, ran);
   }
 
   public FlowEngine build(ReducingStore tasks, AgentPresence agents) {
@@ -35,7 +37,13 @@ public record TestPressEngineBuilder(
         tasks,
         new Capabilities(List.of(new RanCapability(action, ran)), List.of()),
         new FactSources(
-            agents, _ -> false, trust, merged, origin, _ -> Optional.empty(), () -> false),
+            agents,
+            _ -> false,
+            trust,
+            merged,
+            origin,
+            _ -> Optional.empty(),
+            _ -> Facts.Reach.defaults()),
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

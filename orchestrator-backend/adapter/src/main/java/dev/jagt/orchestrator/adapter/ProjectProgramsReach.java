@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.adapter.worktree.CredentialChecks;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -27,6 +28,7 @@ public class ProjectProgramsReach implements BackgroundJob {
   private final RoleKits kits;
   private final Reach reach;
   private final CredentialChecks credentials;
+  private final CodeHostReachProbe codeHosts;
 
   @Override
   public String id() {
@@ -36,7 +38,7 @@ public class ProjectProgramsReach implements BackgroundJob {
   @Override
   public String describe() {
     return "reads whether each verify, setup and flows program is installed, and each credential"
-        + " check passes";
+        + " check passes, and whether a code host whose reach is lost is signed in again";
   }
 
   @Override
@@ -45,16 +47,20 @@ public class ProjectProgramsReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     configService
         .load()
         .projects()
         .forEach((name, project) -> {
           read("verifyCommand", name, project.verifyCommand());
           read("setupCommand", name, project.setupCommand());
+          read("installCommand", name, project.installCommand());
+          read("teardownCommand", name, project.setup().teardownCommand());
         });
     credentials.runDue();
+    codeHosts.readStanding();
     kits.all().forEach(kit -> flows(kit.settings().role().id(), kit.settings().load()));
+    return JobOutcome.ran();
   }
 
   private void flows(String role, RoleOptions options) {

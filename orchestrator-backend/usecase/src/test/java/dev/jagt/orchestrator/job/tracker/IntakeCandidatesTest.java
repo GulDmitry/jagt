@@ -12,14 +12,14 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -28,12 +28,14 @@ class IntakeCandidatesTest {
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
   private final TicketReader tickets = mock(TicketReader.class);
   private final TrackerWorkflow workflow = mock(TrackerWorkflow.class);
-  private final IntakeCandidates candidates = new IntakeCandidates(assistants, tickets, workflow);
+  private final Reach reach = mock(Reach.class);
+  private final IntakeCandidates candidates =
+      new IntakeCandidates(assistants, tickets, workflow, reach);
 
   @Test
   void answersNothingAtAllWhenTheSearchNeverReachedTheTracker() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
-    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Billed.unreadable());
 
     assertThat(candidates.waiting(Set.of())).isEmpty();
   }
@@ -41,7 +43,7 @@ class IntakeCandidatesTest {
   @Test
   void warnsRatherThanErrsWhenPollNeverReachedTheTracker() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
-    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Answer.unavailable());
+    when(assistants.tracker().findCandidates("whatever is ready")).thenReturn(Billed.unreadable());
     try (FakeLogCapture log = new FakeLogCapture(IntakeCandidates.class)) {
       candidates.waiting(Set.of());
 
@@ -53,7 +55,7 @@ class IntakeCandidatesTest {
   void buysNoReadForAnItemJagtAlreadyHolds() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
 
     candidates.waiting(Set.of("ABC-42"));
 
@@ -64,7 +66,7 @@ class IntakeCandidatesTest {
   void buysNoReadForSomethingTheSearchAnsweredThatIsNotAnIssueKey() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("I could not find any")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("I could not find any"), TokenUsage.NONE));
 
     candidates.waiting(Set.of());
 
@@ -75,16 +77,15 @@ class IntakeCandidatesTest {
   void asksTheWorkflowNothingAboutAnItemWhoseStageNobodyCouldRead() {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
     when(tickets.read("ABC-42"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey("ABC-42")
-                        .withTitle("Widget layout is off")
-                        .withUrl("https://tracker/ABC-42")),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey("ABC-42")
+                    .withTitle("Widget layout is off")
+                    .withUrl("https://tracker/ABC-42"),
                 TokenUsage.NONE));
 
     assertThat(candidates.waiting(Set.of())).contains(List.of());
@@ -104,8 +105,8 @@ class IntakeCandidatesTest {
             .withAssignee("jdoe");
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
-        .thenReturn(new Answer<>(Optional.of(List.of("ABC-42")), TokenUsage.NONE));
-    when(tickets.read("ABC-42")).thenReturn(new Answer<>(Optional.of(item), TokenUsage.NONE));
+        .thenReturn(Billed.read(List.of("ABC-42"), TokenUsage.NONE));
+    when(tickets.read("ABC-42")).thenReturn(Billed.read(item, TokenUsage.NONE));
     when(workflow.startsWork(item)).thenReturn(true);
 
     assertThat(candidates.waiting(Set.of()))
@@ -117,10 +118,9 @@ class IntakeCandidatesTest {
     when(workflow.candidateQuery()).thenReturn("whatever is ready");
     when(assistants.tracker().findCandidates("whatever is ready"))
         .thenReturn(
-            new Answer<>(
-                Optional.of(List.of("ABC-1", "ABC-2", "ABC-3", "ABC-4", "ABC-5", "ABC-6")),
-                TokenUsage.NONE));
-    when(tickets.read(anyString())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
+            Billed.read(
+                List.of("ABC-1", "ABC-2", "ABC-3", "ABC-4", "ABC-5", "ABC-6"), TokenUsage.NONE));
+    when(tickets.read(anyString())).thenReturn(Billed.unreadable());
 
     candidates.waiting(Set.of());
 

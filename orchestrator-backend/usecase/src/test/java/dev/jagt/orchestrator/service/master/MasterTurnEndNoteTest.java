@@ -5,9 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MasterTurnEndNoteTest {
@@ -19,7 +25,13 @@ class MasterTurnEndNoteTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
 
     assertThat(
             new MasterTurnEndNote(config)
@@ -32,7 +44,13 @@ class MasterTurnEndNoteTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
 
     assertThat(
             new MasterTurnEndNote(config)
@@ -44,12 +62,35 @@ class MasterTurnEndNoteTest {
   void saysNothingWhereNoMasterReads() {
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("off", null, null, null, null)));
 
     assertThat(
             new MasterTurnEndNote(config)
                 .noteFor(aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build()))
         .isEmpty();
+  }
+
+  @Test
+  void saysItIsTheHumansMoveWhereTheMasterLeftTheQuestionToThem() {
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withArbiter(
+                    new ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
+    var task =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.alias("a1"))
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("which database?"))
+            .work(
+                wb -> wb.master(Master.defaults().withUnanswered(Turn.digestOf("which database?"))))
+            .build();
+
+    assertThat(new MasterTurnEndNote(config).noteFor(task))
+        .contains("→ your move · the Master left this to you");
   }
 }

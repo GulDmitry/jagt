@@ -20,7 +20,6 @@ import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
@@ -128,7 +127,8 @@ class CommandServiceTest {
   }
 
   @Test
-  void refusesRecordsAndStopsMasterPressNoMasterCaseAllows(@TempDir Path root) throws Exception {
+  void refusesAndRecordsWithoutStoppingMasterPressNoMasterCaseAllows(@TempDir Path root)
+      throws Exception {
     Files.createDirectories(root.resolve("roles/master"));
     Files.writeString(
         root.resolve("roles/master/cases.md"),
@@ -156,9 +156,7 @@ class CommandServiceTest {
         .isEqualTo(
             "{\"at\":1792749600000,\"task\":\"ABC-1\",\"step\":\"deploy\","
                 + "\"status\":\"REVIEWED\",\"by\":\"master\"}\n");
-    assertThat(state.task("ABC-1").orElseThrow().work().stop())
-        .extracting(TaskStop::trigger, TaskStop::evidence)
-        .containsExactly(TaskStop.Trigger.MISS, "no arbiter case allows deploy at REVIEWED");
+    assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isFalse();
   }
 
   @Test

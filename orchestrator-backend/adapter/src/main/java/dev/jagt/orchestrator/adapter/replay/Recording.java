@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -26,7 +27,11 @@ public class Recording {
   private final AtomicBoolean diverged = new AtomicBoolean();
   private final AtomicBoolean drained = new AtomicBoolean();
 
-  public Recording(@Value("${orchestrator.replay.file}") String file) {
+  public Recording(Source source) {
+    String file = source.file();
+    if (file == null) {
+      throw new IllegalStateException("orchestrator.replay.file is not set");
+    }
     lines = read(Path.of(file));
   }
 
@@ -83,4 +88,8 @@ public class Recording {
           .log();
     }
   }
+
+  /** The recording to replay. */
+  @ConfigurationProperties(prefix = "orchestrator.replay")
+  public record Source(@Nullable String file) {}
 }

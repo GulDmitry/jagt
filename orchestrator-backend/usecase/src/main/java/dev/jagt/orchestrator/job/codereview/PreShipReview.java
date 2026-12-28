@@ -1,19 +1,25 @@
 package dev.jagt.orchestrator.job.codereview;
 
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.PreShipRead;
-import dev.jagt.orchestrator.service.RoundRelay;
-import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import dev.jagt.orchestrator.service.round.RoundRelay;
+import dev.jagt.orchestrator.service.round.RoundSource;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +27,8 @@ import org.springframework.stereotype.Service;
 /**
  * A task's diff against its base, read once per distinct change while the session has handed back,
  * a request or none, each finding relayed to the session as a review round. A clean read relays
- * nothing.
+ * nothing. What it learns goes to the task's ledger as entries; a failed read is paid once per
+ * change.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,16 +45,29 @@ public class PreShipReview {
   private final PreShipCoverage coverage;
   private final RoundRelay relay;
 
-  public void run(String model) {
-    stateService.tasks().forEach((taskId, task) -> run(taskId, task, model));
+  /** A task's failed read is logged and ledgered for that task: it faults no other and no job. */
+  public JobOutcome run(String model, Settings settings) {
+    stateService.tasks().forEach((taskId, task) -> run(taskId, task, model, settings));
+    return JobOutcome.ran();
   }
 
-  private void run(String taskId, TaskState task, String model) {
+  private void run(String taskId, TaskState task, String model, Settings settings) {
     if (!PreShipRead.due(task)) {
       return;
     }
     String tree = changes.reviewKey(task);
-    if (task.round().toldOrNone().said(ToldOnce.Kind.PRE_SHIP_TREE, tree)) {
+    RequestLedger held = panel.held(taskId);
+    if (held.read(tree) || held.failed(tree)) {
+      return;
+    }
+    Optional<String> distrusted = panel.distrust(taskId);
+    if (distrusted.isPresent()) {
+      log.atDebug()
+          .setMessage("pre-ship review held")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", OneLine.clipped(distrusted.get()))
+          .addKeyValue("effect", "the tree is read once its git is trusted")
+          .log();
       return;
     }
     DiffRead read = changes.diffRead(task);
@@ -61,24 +81,24 @@ public class PreShipReview {
       return;
     }
     String diff = read.text();
-    if (diff.isBlank()) {
-      told(taskId, ToldOnce.Kind.PRE_SHIP_TREE, tree);
-    } else {
-      read(taskId, task, tree, diff, model);
-    }
+    List<LedgerEntry> entries =
+        diff.isBlank()
+            ? List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.SKIPPED))
+            : read(taskId, tree, diff, task, model, settings);
+    panel.record(taskId, task, entries);
   }
 
-  private void read(String taskId, TaskState task, String tree, String diff, String model) {
-    Judgement judged = panel.review(taskId, task, tree, diff, model);
+  private List<LedgerEntry> read(
+      String taskId, String tree, String diff, TaskState task, String model, Settings settings) {
+    Judgement judged = panel.review(taskId, task, tree, diff, model, settings);
     if (!judged.failure().isBlank()) {
       log.atWarn()
           .setMessage("pre-ship review failed")
           .addKeyValue("task", taskId)
           .addKeyValue("cause", judged.failure())
-          .addKeyValue("effect", "the tree is read again on the next tick")
+          .addKeyValue("effect", "the tree is read again when it changes")
           .log();
-      told(taskId, ToldOnce.Kind.PRE_SHIP_FAILED, tree);
-      return;
+      return List.of(new LedgerEntry.Failed(tree, judged.failure()));
     }
     List<Finding> findings =
         judged.findings().stream().filter(finding -> !finding.is(Finding.Severity.NOISE)).toList();
@@ -97,12 +117,9 @@ public class PreShipReview {
             .log();
         coverage.raise(taskId, findings);
       }
-      told(taskId, ToldOnce.Kind.PRE_SHIP_TREE, tree);
+      return List.of(new LedgerEntry.Read(tree, LedgerEntry.Read.Coverage.REVIEWED));
     }
-  }
-
-  private void told(String taskId, ToldOnce.Kind kind, String tree) {
-    stateService.reduce(taskId, (reducer, current) -> reducer.gates().told(current, kind, tree));
+    return List.of();
   }
 
   private boolean relayed(String taskId, String tree, List<Finding> findings) {
@@ -113,9 +130,12 @@ public class PreShipReview {
             new ReviewFacts.Discussion(
                 findings.stream().map(finding -> AUTHOR + CodeReviewRound.text(finding)).toList(),
                 List.of(),
-                findings.stream().map(PreShipCoverage::key).toList()));
+                findings.stream().map(PreShipCoverage::key).toList(),
+                0));
     SweepResult.Kind kind =
-        relay.relay(taskId, RoundSource.TREE, TREE_LABEL, round, "none", tree).kind();
+        relay
+            .relay(taskId, RoundSource.TREE, TREE_LABEL, round, RoundIds.forTree(tree), "none")
+            .kind();
     return kind == SweepResult.Kind.RELAYED || kind == SweepResult.Kind.UNCHANGED;
   }
 }

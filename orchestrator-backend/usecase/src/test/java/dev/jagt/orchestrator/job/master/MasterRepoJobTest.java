@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -32,8 +33,9 @@ class MasterRepoJobTest {
   private final ConfigService config = mock(ConfigService.class);
   private final MasterPress press = mock(MasterPress.class);
   private final MasterRepoJob job = new MasterRepoJob(state, config, press, new TurnMarks(state));
-  private final ConfigFile.ArbiterConfig acting =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  private final ArbiterConfig acting =
+      new ArbiterConfig(
+          "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
   private final TaskState asking =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
           .standing(sb -> sb.message("needs the registry").report(AgentReport.QUESTION))
@@ -55,8 +57,7 @@ class MasterRepoJobTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(
-                    new ConfigFile.ArbiterConfig("act", null, null, List.of("repo"), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of("repo"), null)));
     when(state.tasks()).thenReturn(Map.of("ABC-1", asking));
 
     job.run();
@@ -68,8 +69,7 @@ class MasterRepoJobTest {
   void attachesNothingWhereTheMasterOnlyJudges() {
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+            ConfigFile.defaults().withArbiter(new ArbiterConfig("judge", null, null, null, null)));
     when(state.tasks()).thenReturn(Map.of("ABC-1", asking));
 
     job.run();

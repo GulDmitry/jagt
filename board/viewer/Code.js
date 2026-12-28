@@ -1,5 +1,6 @@
 import { html, when } from "../components/html.js";
 import { Names } from "./names.js";
+import { editorVerb } from "../components/panefacts.js";
 import { t } from "../core/i18n.js";
 import { useCode } from "./useCode.js";
 
@@ -32,7 +33,22 @@ const Search = ({ mode, search, setFound, setMode }) =>
     >
   </form>`;
 
-/** @param {{ task: { id: string } }} props */
+/** @param {{ task: import("../core/store.js").Task }} props */
+const Editor = ({ task }) => {
+  const action = editorVerb(task);
+  return (
+    action &&
+    html`<button
+      data-action=${action.id}
+      data-task=${task.id}
+      data-tip=${action.hint}
+    >
+      ${t("code.editor")}
+    </button>`
+  );
+};
+
+/** @param {{ task: import("../core/store.js").Task }} props */
 export const Code = ({ task }) => {
   const code = useCode(task);
   const { failure, file, found, picked } = code;
@@ -42,6 +58,7 @@ export const Code = ({ task }) => {
     id="panel-code"
     aria-labelledby="tab-code"
   >
+    <${Editor} task=${task} />
     <${Search} ...${code} />
     ${when(failure, html`<p class="detail problem">${failure}</p>`)}
     <div class="code-body">

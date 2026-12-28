@@ -1,12 +1,14 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -22,6 +24,16 @@ final class JagtJson {
 
   static Path in(String worktree, String name) {
     return Path.of(worktree).resolve(".jagt").resolve(name);
+  }
+
+  /** Present where the worktree holding the file was removed, which drops the write. */
+  static Optional<Writing.Gone> gone(Path file) {
+    Path dir = Objects.requireNonNull(file.toAbsolutePath().getParent());
+    boolean inRecords = ".jagt".equals(String.valueOf(dir.getFileName()));
+    Path worktree = inRecords ? Objects.requireNonNull(dir.getParent()) : dir;
+    return Files.isDirectory(worktree)
+        ? Optional.empty()
+        : Optional.of(new Writing.Gone(worktree.toString()));
   }
 
   /** Empty where none was written, or it could not be read. */
@@ -77,23 +89,26 @@ final class JagtJson {
     }
   }
 
-  static boolean write(Path file, Object value) {
-    return serialise(value).map(bytes -> write(file, bytes)).orElse(false);
+  static Writing write(Path file, Object value) {
+    return serialise(value)
+        .map(bytes -> write(file, bytes))
+        .orElseGet(() -> new Writing.Unwritten("the record could not be serialised"));
   }
 
   /** Whole or not at all, so a reader never meets half a record. */
-  static boolean write(Path file, byte[] bytes) {
-    try {
-      Files.createDirectories(file.getParent());
-      AtomicFiles.write(file, bytes);
-      return true;
-    } catch (IOException unwritable) {
+  static Writing write(Path file, byte[] bytes) {
+    Optional<Writing.Gone> dropped = gone(file);
+    if (dropped.isPresent()) {
+      return dropped.get();
+    }
+    Writing written = KeptRecords.write(file, bytes);
+    if (written instanceof Writing.Unwritten unwritten) {
       log.atWarn()
           .setMessage("record unwritten")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
-      return false;
     }
+    return written;
   }
 }

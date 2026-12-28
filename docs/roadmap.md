@@ -96,7 +96,8 @@ Each step lands green before the next starts; a task key names its backlog item.
 3. **Statuses land from facts** ([0268](decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)):
    `job/ReconcileJob` is born here, running LAND alone (JAGT-400).
 4. **One owner of progress** ([0260](decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)): RETRY,
-   RESTART and STOP move into `ReconcileJob` one step kind per commit, `ProgressOwnerFitness` falling to 0 (JAGT-397);
+   RESTART and STOP moved into `ReconcileJob` one step kind per commit: `ProgressOwnerFitness` stands at 0 and
+   `StepEffectPerStepFitness` keeps one effect per step (JAGT-397);
    then a production monitor of the reducer's invariants on a write (JAGT-420).
 5. **Behaviour is what a release and a refresh read**: a model plays the bad session against the real cycle (JAGT-403);
    the refresh and the audits read behaviour, not structure alone (JAGT-401).

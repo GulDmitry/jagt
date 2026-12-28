@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -52,48 +53,51 @@ public class MasterReview {
   }
 
   /**
-   * False where either file could not be written; the typed record is written last, so it never
-   * runs ahead.
+   * What the first file that could not be written says; the typed record is written last, so it
+   * never runs ahead.
    */
-  public boolean write(String taskId, TaskState task, StoredReview review, String markdown) {
+  public Writing write(String taskId, TaskState task, StoredReview review, String markdown) {
     Path file = ReviewSeal.file(task);
     if (file == null) {
-      return false;
+      return new Writing.Unwritten("the task holds no worktree");
     }
-    try {
-      Files.writeString(file, markdown);
-    } catch (IOException unwritable) {
+    Optional<Writing.Gone> dropped = JagtJson.gone(file);
+    if (dropped.isPresent()) {
+      return dropped.get();
+    }
+    Writing rendered = KeptRecords.write(file, markdown);
+    if (rendered instanceof Writing.Unwritten unwritten) {
       log.atError()
           .setMessage("master review unwritable")
           .addKeyValue("file", file)
-          .addKeyValue("cause", unwritable.toString())
+          .addKeyValue("cause", unwritten.cause())
           .log();
-      return false;
+      return rendered;
     }
     return seal.store(taskId, task, review);
   }
 
   /**
-   * Makes the stored verdict answer the hand-back in front; false where there was none or it stayed
-   * as it was.
+   * Makes the stored verdict answer the hand-back in front; empty where there was none, else how it
+   * was stored again.
    */
-  public boolean restamp(String taskId, TaskState task) {
+  public Optional<Writing> restamp(String taskId, TaskState task) {
     return stored(task)
-        .map(review -> seal.store(taskId, task, review.withRound(task.work().turnOrNone().id())))
-        .orElse(false);
+        .map(review -> seal.store(taskId, task, review.withRound(task.work().turnOrNone().id())));
   }
 
   /**
    * Tells the master region what the verdict file says now: the round it answers, or that it is
    * gone or not jagt's, or not a verdict this build can read. A file that could not be read says
-   * nothing, so the seal stands.
+   * nothing, so the seal stands. The answer is how the region was told.
    */
-  public void settle(String taskId, TaskState task) {
+  public Writing settle(String taskId, TaskState task) {
     Path file = ReviewSeal.storedFile(task);
     if (file == null || !Files.isRegularFile(file)) {
-      seal.clearSeal(taskId, task);
-      return;
+      return seal.clearSeal(taskId, task);
     }
-    JagtJson.bytes(file).ifPresent(bytes -> seal.reconcile(taskId, task, file, bytes));
+    return JagtJson.bytes(file)
+        .map(bytes -> seal.reconcile(taskId, task, file, bytes))
+        .orElseGet(Writing.Written::new);
   }
 }

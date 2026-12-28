@@ -23,15 +23,18 @@ public final class SpecSymbols {
   private static final Pattern JOB_ID =
       Pattern.compile("String id\\(\\)\\s*\\{\\s*return \"([^\"]+)\";");
   private static final Set<String> OTHER_PARTIES =
-      Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion");
-  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.BackgroundJob";
+      Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion", "JsonNode");
+  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.ScheduledJob";
   private static final String HOST_JOBS = SourceRoots.BASE_PACKAGE + ".job.host";
 
   private SpecSymbols() {}
 
   public static List<String> missingFromMain() {
     Map<String, String> main =
-        typesIn(Stream.concat(SourceRoots.mainJavaFiles(), fitnessLibrarySources()));
+        typesIn(
+            Stream.concat(
+                Stream.concat(SourceRoots.mainJavaFiles(), fitnessLibrarySources()),
+                testFixtureSources()));
     Map<String, String> tests = typesIn(SourceRoots.javaFiles());
     return DocFiles.specs().stream()
         .flatMap(spec -> symbolsIn(spec).filter(symbol -> !found(symbol, main, tests)))
@@ -69,13 +72,18 @@ public final class SpecSymbols {
     symbol.matches();
     String type = symbol.group(1);
     String member = symbol.group(2);
-    boolean fixture = type.endsWith("Test") || type.endsWith("Fitness");
+    boolean fixture =
+        type.endsWith("Test") || type.endsWith("Fitness") || type.endsWith("Properties");
     String source = (fixture ? all : main).get(type);
     if (source == null) {
       return OTHER_PARTIES.contains(type)
           || Files.exists(Path.of("../board/components/" + type + ".js"));
     }
     return member == null || Pattern.compile("\\b" + member + "\\b").matcher(source).find();
+  }
+
+  private static Stream<Path> testFixtureSources() {
+    return SourceRoots.javaFiles().filter(file -> file.toString().contains("/src/testFixtures/"));
   }
 
   private static Stream<Path> fitnessLibrarySources() {

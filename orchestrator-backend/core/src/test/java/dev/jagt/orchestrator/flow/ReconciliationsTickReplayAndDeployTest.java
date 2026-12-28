@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -29,7 +30,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ReconciliationsTickReplayAndDeployTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
   private final ReducingStore store = mock(ReducingStore.class);
   private final Reconciliations reconciliations =
       TestFlowReportsBuilder.reports().withMillis(5_000_000).reconciliations(store);
@@ -41,13 +42,15 @@ class ReconciliationsTickReplayAndDeployTest {
     AtomicReference<TaskState> stored =
         new AtomicReference<>(
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://mr/1")
-                .checks(cb ->
-                    cb.pipelineStatus("success")
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+                .build()
+                .withChecks(c ->
+                    c.toBuilder()
+                        .pipelineStatus("success")
                         .checksTip("aaa")
                         .headTip("aaa")
-                        .unresolvedThreads(0))
-                .build());
+                        .unresolvedThreads(0)
+                        .build()));
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
@@ -79,7 +82,7 @@ class ReconciliationsTickReplayAndDeployTest {
     TaskState relayed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withMrUrl("http://mr/1", 1_000)
+            .withRequests(r -> r.withMrUrl("http://mr/1", 1_000))
             .withChecks(c -> c.withHead("aaa"))
             .withChecks(c -> c.withChecksRead("success", "aaa"))
             .withChecks(c -> c.withUnresolvedThreads(0))

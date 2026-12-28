@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service.launch;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.TaskBranchLookup;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.text.Outside;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
@@ -41,7 +41,7 @@ public class TaskLaunches {
    * not carry.
    */
   public Launched ticket(
-      LaunchRequest request, @Nullable List<String> chosen, Answer<TicketFacts> read) {
+      LaunchRequest request, @Nullable List<String> chosen, Billed<TicketFacts> read) {
     LaunchRequest settled =
         request.strategy() != null || chosen == null
             ? request
@@ -60,7 +60,7 @@ public class TaskLaunches {
     if (request.ref() == null) {
       return written(request, List.of());
     }
-    Answer<TicketFacts> read = placement.read(request.ref());
+    Billed<TicketFacts> read = placement.read(request.ref());
     return switch (placement.unplaced(request.ref(), read)) {
       case null -> throw new IllegalArgumentException("placement.unplaced");
       case TicketPlacement.Refused refused -> Launched.refused(refused.message());
@@ -120,7 +120,7 @@ public class TaskLaunches {
   }
 
   private Launched launched(
-      LaunchRequest request, Answer<TicketFacts> read, @Nullable List<String> chosen) {
+      LaunchRequest request, Billed<TicketFacts> read, @Nullable List<String> chosen) {
     return switch (placement.place(Objects.requireNonNull(request.ref()), read, chosen)) {
       case null -> throw new IllegalArgumentException("placement.place");
       case TicketPlacement.Refused refused -> Launched.refused(refused.message());
@@ -132,7 +132,7 @@ public class TaskLaunches {
       LaunchRequest request,
       TicketPlacement.Placed placed,
       @Nullable List<String> chosen,
-      Answer<TicketFacts> read) {
+      Billed<TicketFacts> read) {
     TicketFacts f = placed.facts();
     String instructions =
         NewTaskShape.withNotes(
@@ -140,13 +140,16 @@ public class TaskLaunches {
                 + f.key()
                 + " — "
                 + Outside.fence("ticket title", f.title())
-                + ". Read it via your issue-tracker MCP for full details, then work.",
+                + ". "
+                + placement.detailsHint(f),
             request.notes());
     String result =
         provisioning.initializeTask(
             NewTaskShape.newTask(f.key(), placed.projects(), instructions, request)
                 .title(f.title())
                 .ticketUrl(f.url())
+                .trackerType(f.type())
+                .labels(f.labels())
                 .build());
     placement.created(f.key(), chosen, read.usage());
     return Launched.created(f.key(), result);

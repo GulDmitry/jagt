@@ -14,7 +14,7 @@ class FileTrackerAssistantCompositionTest {
       new ApplicationContextRunner()
           .withBean("claude", TrackerAssistant.class, () -> mock(TrackerAssistant.class))
           .withBean(ConfigService.class, () -> mock(ConfigService.class))
-          .withUserConfiguration(FileTrackerAssistant.class)
+          .withUserConfiguration(FileTrackerAssistant.class, FileTrackerWrites.class)
           .withPropertyValues("orchestrator.tracker.workflow=file");
 
   @Test

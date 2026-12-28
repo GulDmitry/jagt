@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -35,6 +36,22 @@ public record ClaudeProperties(
     return disabledPlugins.stream()
         .map(plugin -> plugin.strip().replaceFirst("@.*$", ""))
         .anyMatch(plugin -> !plugin.isEmpty() && serverName.startsWith("plugin:" + plugin + ":"));
+  }
+
+  /**
+   * Strict drops the worktree's own `.mcp.json` too, so jagt's server is named beside the pinned
+   * ones. The flag comes after the files: `--mcp-config` takes every word up to the next option,
+   * the prompt included.
+   */
+  public String commandPinningServers(Path worktree) {
+    return mcpConfig.isEmpty()
+        ? command
+        : command
+            + " --mcp-config "
+            + WorktreeWiring.shellQuote(worktree.resolve(".mcp.json").toString())
+            + " "
+            + WorktreeWiring.shellQuote(mcpConfig)
+            + " --strict-mcp-config";
   }
 
   public static ClaudeProperties defaults() {

@@ -21,6 +21,8 @@ final class ReducerDoorRules {
           "dev.jagt.orchestrator.flow.TaskReducer",
           "dev.jagt.orchestrator.flow.Reduction",
           "dev.jagt.orchestrator.flow.Applying",
+          "dev.jagt.orchestrator.flow.Linking",
+          "dev.jagt.orchestrator.flow.WrittenEffects",
           "dev.jagt.orchestrator.flow.Resolving",
           "dev.jagt.orchestrator.flow.StandingMoves",
           "dev.jagt.orchestrator.flow.GateMoves",
@@ -43,7 +45,9 @@ final class ReducerDoorRules {
       Set.of(
           STATE,
           "dev.jagt.orchestrator.task.TaskStateBuilder",
-          "dev.jagt.orchestrator.task.StoredTask");
+          "dev.jagt.orchestrator.task.StoredTask",
+          "dev.jagt.orchestrator.task.deploy.StoredChecks",
+          "dev.jagt.orchestrator.task.session.StoredWork");
 
   private static final List<List<String>> REDUCER_ONLY =
       List.of(
@@ -98,6 +102,10 @@ final class ReducerDoorRules {
         .doNotHaveFullyQualifiedName(STATE)
         .and()
         .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.TaskStateBuilder")
+        .and()
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.repo.Repos")
+        .and()
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.task.review.Requests")
         .should()
         .callMethodWhere(
             calling(

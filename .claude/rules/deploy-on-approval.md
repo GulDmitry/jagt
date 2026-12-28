@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/dev/jagt/orchestrator/job/deploy/DeployOnApprovalJob.java"
+  - "**/dev/jagt/orchestrator/job/deploy/DeployPress.java"
   - "**/dev/jagt/orchestrator/flow/deploy/ApprovalPhase.java"
 ---
 

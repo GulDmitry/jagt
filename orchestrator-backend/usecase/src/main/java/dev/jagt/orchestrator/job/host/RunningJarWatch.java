@@ -2,13 +2,12 @@ package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.host.JarStamps.Watch;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
@@ -27,11 +26,14 @@ public class RunningJarWatch implements BackgroundJob {
 
   private final Notifications notifications;
   private final Supervisor supervisor;
+  private final JarStamps stamps;
 
   /** Null when this JVM is not running from a jar at all, and there is nothing to watch. */
   private final @Nullable Path jar;
 
-  private final @Nullable Stamp atStartup;
+  /** Null when there is nothing to watch; holds the real file behind {@link #jar} and its stamp. */
+  private final @Nullable Watch watch;
+
   private boolean reported;
 
   /** The name {@code bootJar} writes, and the one a build in this tree overwrites in place. */
@@ -75,11 +77,13 @@ public class RunningJarWatch implements BackgroundJob {
         .log();
   }
 
-  public RunningJarWatch(Notifications notifications, HostMachine host, Supervisor supervisor) {
+  public RunningJarWatch(
+      Notifications notifications, HostMachine host, Supervisor supervisor, JarStamps stamps) {
     this.notifications = notifications;
     this.supervisor = supervisor;
+    this.stamps = stamps;
     this.jar = host.jar().orElse(null);
-    atStartup = startupStamp(jar);
+    watch = jar == null ? null : stamps.inspectAtStart(jar);
   }
 
   /**
@@ -106,78 +110,55 @@ public class RunningJarWatch implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     warnOnceAboutTheBuildsOwnJar();
-    if (jar == null || atStartup == null || reported) {
-      return;
+    if (jar == null || watch == null || reported) {
+      return JobOutcome.ran();
     }
-    Stamp now;
-    try {
-      now = stamp(jar);
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("running jar unreadable")
-          .addKeyValue("jar", jar)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "no rewrite judged this minute")
-          .log();
-      return;
+    Finding finding = checkJar(jar, watch);
+    if (finding == Finding.NONE) {
+      return JobOutcome.ran();
     }
-    if (!rewritten(atStartup, now)) {
-      return;
-    }
-    // once: the condition does not go away until a restart
     reported = true;
-    log.atError()
-        .setMessage("running jar rewritten")
-        .addKeyValue("jar", jar)
-        .addKeyValue("effect", "class loading corrupt")
-        .addKeyValue("fix", rewriteFix())
-        .log();
+    if (finding == Finding.NEWER) {
+      log.atInfo()
+          .setMessage("newer build staged")
+          .addKeyValue("jar", jar)
+          .addKeyValue("fix", rewriteFix())
+          .log();
+      notifications.send(
+          Notification.install(
+              Point.INSTALL.id(),
+              "restart needed",
+              supervisor.present()
+                  ? "a newer build is staged — press `restart` on the board"
+                  : "a newer build is staged — restart to run it"));
+      return JobOutcome.ran();
+    }
     notifications.send(
         Notification.install(
             Point.INSTALL.id(),
             "restart needed",
-            supervisor.supervised()
+            supervisor.present()
                 ? "the running jar was rebuilt — press `restart` on the board"
                 : "the running jar was rebuilt — parts of the board will fail until you restart"));
+    throw new RunningJarRewritten(String.valueOf(jar));
   }
 
-  /** A rewrite, not a read: either fact changing is enough, and a file that VANISHED counts too. */
-  static boolean rewritten(Stamp atStartup, @Nullable Stamp now) {
-    return now == null
-        || now.lastModified() != atStartup.lastModified()
-        || now.size() != atStartup.size();
-  }
-
-  private static @Nullable Stamp startupStamp(@Nullable Path jar) {
-    try {
-      return stamp(jar);
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("running jar unreadable")
-          .addKeyValue("jar", jar)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "the jar is not watched")
-          .log();
-      return null;
+  private Finding checkJar(Path jar, Watch watched) {
+    Watch current = stamps.inspect(jar);
+    if (current != null && !current.resolved().equals(watched.resolved())) {
+      return Finding.NEWER;
     }
+    Watch file = current != null ? current : stamps.inspect(watched.resolved());
+    return file == null || JarStamps.rewritten(watched.atStartup(), file.atStartup())
+        ? Finding.CORRUPT
+        : Finding.NONE;
   }
 
-  /** Null where the file is gone; any other failure to read it is thrown. */
-  private static @Nullable Stamp stamp(@Nullable Path jar) throws IOException {
-    if (jar == null) {
-      return null;
-    }
-    try {
-      return new Stamp(Files.getLastModifiedTime(jar).toMillis(), Files.size(jar));
-    } catch (NoSuchFileException _) {
-      return null;
-    }
+  private enum Finding {
+    NONE,
+    NEWER,
+    CORRUPT
   }
-
-  /**
-   * What a jar file looked like: the two cheap facts that a rewrite cannot leave both unchanged.
-   */
-  record Stamp(long lastModified, long size) {}
 }

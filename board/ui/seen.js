@@ -1,21 +1,10 @@
+import { load, save } from "../core/stored.js";
+
 const KEY = "jagt.seen";
 
 /** @type {{ seen: Record<string, number> }} */
 const state = {
-  seen: {},
-};
-try {
-  state.seen = JSON.parse(localStorage.getItem(KEY) || "{}");
-} catch {
-  // Storage blocked
-}
-
-const save = () => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state.seen));
-  } catch {
-    // Storage blocked
-  }
+  seen: load(KEY, {}),
 };
 
 /** @param {import("../core/store.js").Task[]} tasks @param {import("../core/store.js").Task | null} open */
@@ -32,7 +21,7 @@ export const note = (tasks, open) => {
   const changed = JSON.stringify(next) !== JSON.stringify(state.seen);
   state.seen = next;
   if (changed) {
-    save();
+    save(KEY, next);
   }
 };
 

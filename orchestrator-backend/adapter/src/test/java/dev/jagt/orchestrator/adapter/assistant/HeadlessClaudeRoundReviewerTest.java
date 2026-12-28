@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,11 +47,20 @@ class HeadlessClaudeRoundReviewerTest {
         .isEqualTo(offersPress);
     assertThat(argv.get(argv.indexOf("--tools") + 1)).isEqualTo("Read,Grep,Glob,Bash");
     assertThat(argv.subList(argv.indexOf("--allowedTools"), argv.size()))
-        .contains("Bash(git diff:*)", "Bash(git log:*)")
+        .contains(
+            "Bash(git:*)",
+            "Bash(grep:*)",
+            "Bash(rg:*)",
+            "Bash(cat:*)",
+            "Bash(head:*)",
+            "Bash(tail:*)",
+            "Bash(ls:*)",
+            "Bash(wc:*)",
+            "Bash(find:*)")
         .noneMatch(tool -> tool.startsWith("Write") || tool.startsWith("Edit"))
         .noneMatch(tool -> tool.startsWith("Bash(git push") || tool.startsWith("Bash(curl"));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
-        .contains("Write", "Edit", "Bash(git push:*)", "Bash(git commit:*)");
+        .contains("Write", "Edit", "Bash(*review_replies.md*)", "Read(**/review_replies.md)");
   }
 
   @ParameterizedTest
@@ -84,5 +94,28 @@ class HeadlessClaudeRoundReviewerTest {
             kind));
 
     verify(usage).record(eq(kind), any());
+  }
+
+  @Test
+  void tellsTheMasterReviewToAnswerNowAfterTwelveCalls() {
+    ReadOnlyTools reads = mock(ReadOnlyTools.class);
+    FakeProcesses runner =
+        new FakeProcesses().answering(new Processes.Result(0, "{\"structured_output\":{}}", ""));
+    HeadlessClaudeRoundReviewer reviewer =
+        new HeadlessClaudeRoundReviewer(
+            headlessClaude().build(runner, mock(UsageTracker.class), reads),
+            ClaudeProperties.defaults(),
+            AssistantProperties.empty());
+
+    reviewer.review(
+        new RoundReviewer.Round(
+            "",
+            "Read the round.",
+            List.of(worktree),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW));
+
+    verify(reads).fence(any(), any(), eq(AssistantCallKind.MASTER_REVIEW));
   }
 }

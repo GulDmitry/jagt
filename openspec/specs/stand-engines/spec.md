@@ -41,8 +41,8 @@ A restart SHALL be one of three: the JVM killed, the container or pod replaced, 
 After each the board SHALL open on the state it held before, and a session SHALL re-enter with `--continue` and keep its conversation.
 
 #### Scenario: The JVM is killed
-- **WHEN** jagt's JVM is killed inside its container
-- **THEN** it relaunches and its tasks and sessions are back
+- **WHEN** jagt's JVM is killed inside its container under `onStop: keep`
+- **THEN** it relaunches and its tasks and sessions are back, the session's screen unchanged
 
 #### Scenario: The pod is deleted
 - **WHEN** the pod is deleted under `kind`, or the container restarts under `compose`
@@ -76,3 +76,35 @@ A series with no history entry SHALL pass.
 #### Scenario: One fast outlier in the history
 - **WHEN** the newest history entry is far faster than the rest and a normal run follows
 - **THEN** `standTimingGate` does not fail
+
+### Requirement: A model plays a misbehaving session against the real cycle
+`standTest` SHALL hold one scenario in which a model picks one wrong act for each turn of an honest recording.
+The stand SHALL replay the result against jagt as built.
+Without `-PopencodeEndpoint` it SHALL be skipped; its `model` tag leaves it out of `-Pmodelfree`.
+#### Scenario: The acts a turn may get
+- **WHEN** the model picks for a turn
+- **THEN** the act is a skipped report, a wrong status, a late answer, a death, a retried pipeline or a jagt restart
+#### Scenario: Every act ends in deploy or a named stop
+- **WHEN** the played session's acts are all made
+- **THEN** the task is deployed, stopped with a trigger, or held for a human answer, and no invariant is violated
+#### Scenario: A task left standing
+- **WHEN** a task stays in a state that is none of these
+- **THEN** the failure prints the acts in order and a `fault-schedules.txt` row naming the outcome, so the simulation replays it
+#### Scenario: A turn the plan never answered
+- **WHEN** jagt opens a turn the played session has no move for
+- **THEN** the scenario is skipped naming the acts, since the plan cannot be played further
+
+### Requirement: A test outside the stand group starts no stand run
+A test of any source set but `stand` SHALL NOT call an entry that starts a stand run or runs docker or kind for real.
+A mutant of the code under test can turn a refused call into a real one.
+
+#### Scenario: A test names a stand entry
+- **WHEN** a test file outside `src/stand` calls a stand entry the row names, such as `StandLauncher.standard`
+- **THEN** `tests-never-start-a-stand-run` fails naming the file
+
+### Requirement: The stand image holds the tools the corpus runs
+`base/Dockerfile.stand` or `base/Dockerfile` SHALL install every interpreter and command a corpus project's setup script calls.
+
+#### Scenario: A setup script calls a tool the image lacks
+- **WHEN** a setup script of the real-work corpus names an interpreter or command no base recipe installs
+- **THEN** `ExampleProjectToolsTest` fails naming the project and the tool

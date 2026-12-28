@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.e2e;
 
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.AiLine;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -66,17 +68,31 @@ record ReviewRoundCase(
             new ReviewFacts(
                 new ReviewFacts.Request(false, false, false, false, 0),
                 new ReviewFacts.Pipeline("none", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+                new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0)),
             TaskStatus.CI_POLLING,
             "no such request",
             false));
+  }
+
+  Billed<ReviewFacts> answer() {
+    return round == null ? Billed.unreadable() : Billed.read(round, TokenUsage.NONE);
+  }
+
+  List<String> threads() {
+    return round == null ? List.of() : round.discussion().threads();
+  }
+
+  List<String> failingJobs() {
+    return round != null && "failed".equals(round.pipeline().status())
+        ? List.of("job-1")
+        : List.of();
   }
 
   private static ReviewFacts facts(boolean approved, String pipeline, List<String> threads) {
     return new ReviewFacts(
         new ReviewFacts.Request(true, approved, false, false, 0),
         new ReviewFacts.Pipeline(pipeline, "", ""),
-        new ReviewFacts.Discussion(threads, List.of(), List.of()));
+        new ReviewFacts.Discussion(threads, List.of(), List.of(), 0));
   }
 
   @Override

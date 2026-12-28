@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -61,30 +62,35 @@ public class DeployConflictJob implements TaskJob {
   }
 
   @Override
-  public void runOn(Map<String, TaskState> tasks) {
+  public JobOutcome runOn(Map<String, TaskState> tasks) {
     hostReadAt
         .keySet()
         .removeIf(taskId ->
             !Optional.ofNullable(tasks.get(taskId))
                 .map(task -> StageStatuses.deployConflicted(task.standing().status()))
                 .orElse(false));
-    TaskJob.super.runOn(tasks);
+    return TaskJob.super.runOn(tasks);
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     boolean hostDue = hostDue(taskId);
     TaskState seen = task;
+    String failure = "";
     for (ConflictEnding ending : ConflictEnding.of(task)) {
       boolean due = ending.readsUnder(seen) && (hostDue || !ending.readsTheHost());
-      if (due && readOf(ending).read(taskId, seen)) {
+      ConflictRead.Result read =
+          due ? readOf(ending).read(taskId, seen) : ConflictRead.Result.unchanged();
+      failure = failure.isBlank() ? read.failure() : failure;
+      if (read.changed()) {
         Optional<TaskState> now = stillConflicted(taskId);
         if (now.isEmpty()) {
-          return;
+          return ConflictRead.Result.outcomeOf(failure);
         }
         seen = now.get();
       }
     }
+    return ConflictRead.Result.outcomeOf(failure);
   }
 
   private Optional<TaskState> stillConflicted(String taskId) {

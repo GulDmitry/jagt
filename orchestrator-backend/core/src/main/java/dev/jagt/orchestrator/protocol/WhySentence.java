@@ -12,7 +12,7 @@ public final class WhySentence {
       "Required: why you ask for this, one sentence of at most "
           + MAX
           + " characters, kept in the task's history for the human. E.g. \"work done, tests green,"
-          + " ready for review\", \"service A calls B's API, the change crosses both\".";
+          + " ready for review\".";
 
   private WhySentence() {}
 

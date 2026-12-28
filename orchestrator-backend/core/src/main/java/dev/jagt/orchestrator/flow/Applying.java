@@ -53,17 +53,6 @@ final class Applying {
     return all;
   }
 
-  static TaskState linked(TaskState task, TaskEffect.LinksRequests links, long now) {
-    if (links.byProject().isEmpty()) {
-      return links.newRound()
-          ? task.withReviewRound(links.url(), now)
-          : task.withMrUrl(links.url(), now);
-    }
-    return links.newRound()
-        ? task.withReviewRound(links.byProject(), now)
-        : task.withMrUrls(links.byProject(), now);
-  }
-
   private static TaskState declined(
       TaskState task, String role, @Nullable String message, boolean event, long now) {
     TaskState landed = task.withStatus(TaskStatus.DEPLOYED, message, event, now);
@@ -77,7 +66,9 @@ final class Applying {
       case null -> throw new IllegalArgumentException("effect");
       case TaskEffect.Lands lands -> task.withStatus(lands.to(), message, event, now);
       case TaskEffect.Stops stops ->
-          task.withWork(w -> w.withStop(stops.stop().countedOn(task.placement().requests())));
+          task.withWork(w -> w.withStop(stops.stop().countedOn(task.placement().requests())))
+              .withStanding(
+                  s -> s.withoutOwedStop(stops.stop().trigger()).stopped(stops.stop().trigger()));
       case TaskEffect.ClearsStop _ -> task.lifted(now);
       case TaskEffect.Lifts _ -> task.lifted(now).withWork(w -> w.withTier(lowered(task)));
       case TaskEffect.Escalates _ -> task.lifted(now).withWork(w -> w.withTier(raised(task)));
@@ -90,7 +81,8 @@ final class Applying {
                       .turnOrNone()
                       .relayed(opens.step(), opens.digest(), opens.answered(), now)));
       case TaskEffect.ClosesTurn _ ->
-          task.withWork(w -> w.withTurn(task.work().turnOrNone().closed(now)));
+          task.withWork(w -> w.withTurn(task.work().turnOrNone().closed(now)))
+              .withInstructions(i -> i.taken(now));
       case TaskEffect.RestoresTurn restores -> task.withWork(w -> w.withTurn(restores.before()));
       case TaskEffect.Deploys deploys ->
           task.withWork(
@@ -110,13 +102,16 @@ final class Applying {
       case TaskEffect.DropsRepoRequest _ -> task.withWork(w -> w.withRepoRequest(null));
       case TaskEffect.AttachesRepo attaches -> task.withRepo(attaches.repo());
       case TaskEffect.Places places -> placed(task, places);
-      case TaskEffect.LeavesRepo leaves -> task.withoutRepo(leaves.project());
-      case TaskEffect.LinksRequests links -> linked(task, links, now);
-      case TaskEffect.MergesRequest merges -> task.withMerged(merges.project(), merges.merged());
-      case TaskEffect.MergesRequestByHost merges -> task.withMergedByHost(merges.project());
+      case TaskEffect.LeavesRepo leaves -> task.withRepos(r -> r.withoutRepo(leaves.project()));
+      case TaskEffect.Written written -> WrittenEffects.apply(task, written);
+      case TaskEffect.LinksRequests links -> Linking.linked(task, links, now);
+      case TaskEffect.MergesRequest merges ->
+          task.withRepos(r -> r.withMerged(merges.project(), merges.merged()));
+      case TaskEffect.MergesRequestByHost merges ->
+          task.withRepos(r -> r.withMergedByHost(merges.project()));
       case TaskEffect.ResetsChecks _ -> task.withChecks(Checks::withChecksReset);
       case TaskEffect.ResetsApproval _ -> task.withRound(r -> r.withApproved(null));
-      case TaskEffect.ResetsInfra _ -> task.withInfraRetries(List.of());
+      case TaskEffect.ResetsInfra _ -> task.withChecks(c -> c.withInfraRetries(List.of()));
       case TaskEffect.NotesMaster notes ->
           task.withWork(w -> w.withMaster(notes.note().applyTo(task.work().arbiterOrNone())));
       case TaskEffect.OpensCheckerRead opens ->
@@ -144,15 +139,17 @@ final class Applying {
           task.withChecks(c -> c.withChecksUnread(fails.read()));
       case TaskEffect.ReadsApproval reads -> task.withRound(r -> r.withApproved(reads.approved()));
       case TaskEffect.ArmsInfra arms ->
-          task.withInfraRetries(
-              joined(
-                  InfraRetry.sentSince(task.checks().infraRetries(), task.round().trailOrNone()),
-                  arms.retry()));
+          task.withChecks(c ->
+              c.withInfraRetries(
+                  joined(
+                      InfraRetry.sentSince(
+                          task.checks().infraRetries(), task.round().trailOrNone()),
+                      arms.retry())));
       case TaskEffect.ClearsInfra clears ->
-          task.withInfraRetries(clears.all() ? List.of() : sent(task));
+          task.withChecks(c -> c.withInfraRetries(clears.all() ? List.of() : sent(task)));
       case TaskEffect.SendsInfra sends ->
-          task.withInfraRetries(joined(sent(task), sends.retry().sentAt(now)));
-      case TaskEffect.DisarmsInfra _ -> task.withInfraRetries(sent(task));
+          task.withChecks(c -> c.withInfraRetries(joined(sent(task), sends.retry().sentAt(now))));
+      case TaskEffect.DisarmsInfra _ -> task.withChecks(c -> c.withInfraRetries(sent(task)));
       case TaskEffect.Signs signs ->
           task.withWork(w -> w.withSession(signs.sign().applyTo(task.work().session(), now)));
     };

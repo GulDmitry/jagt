@@ -10,13 +10,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.codehost.notes.gitlab.GitLabNotes;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Duration;
 import java.util.List;
@@ -41,7 +43,7 @@ class ChosenRequestNotesTest {
   private final ChosenRequestNotes notes =
       new ChosenRequestNotes(
           configService,
-          List.of(new GitLabNotes(processes, new ReachLedger())),
+          List.of(new GitLabNotes(processes, new ReachLedger(), FakeHost.machine())),
           new UnlistedBots(configService));
 
   @BeforeEach
@@ -57,7 +59,7 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(new CodeReviewConfig(null, null, null, null, List.of("scanner")))
+                .withCodeReview(new CodeReviewConfig(null, null, null, List.of("scanner")))
                 .withProjects(Map.of("shop", shopProject().withKind("gitlab").build())));
 
     List<RequestNote> read = notes.notes("shop", REQUEST).facts().get();
@@ -72,13 +74,15 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(new CodeReviewConfig(null, null, null, null, List.of("scanner")))
+                .withCodeReview(new CodeReviewConfig(null, null, null, List.of("scanner")))
                 .withProjects(
                     Map.of(
                         "shop",
                         shopProject()
                             .withKind("gitlab")
-                            .withReviewBots(List.of("linter"))
+                            .withReview(
+                                new ProjectConfig.Review(
+                                    List.of(), List.of(), List.of(), List.of("linter")))
                             .build())));
 
     List<RequestNote> read = notes.notes("shop", REQUEST).facts().get();

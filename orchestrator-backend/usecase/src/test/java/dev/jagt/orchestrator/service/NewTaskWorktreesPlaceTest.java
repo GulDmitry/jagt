@@ -187,8 +187,12 @@ class NewTaskWorktreesPlaceTest {
         .isInstanceOf(IllegalStateException.class);
 
     verify(worktreeDisposal)
-        .removeWorktree(Path.of("/api"), root.resolve("data/tasks/ABC-9/worktrees/api"), "ABC-9");
-    verify(worktreeDisposal, never()).removeWorktree(eq(Path.of("/web")), any(), any());
+        .removeWorktree(
+            eq(Path.of("/api")),
+            eq(root.resolve("data/tasks/ABC-9/worktrees/api")),
+            eq("ABC-9"),
+            any());
+    verify(worktreeDisposal, never()).removeWorktree(eq(Path.of("/web")), any(), any(), any());
   }
 
   @Test
@@ -205,9 +209,17 @@ class NewTaskWorktreesPlaceTest {
         .isInstanceOf(IllegalStateException.class);
 
     verify(worktreeDisposal)
-        .removeWorktree(Path.of("/api"), root.resolve("data/tasks/ABC-9/worktrees/api"), "ABC-9");
+        .removeWorktree(
+            eq(Path.of("/api")),
+            eq(root.resolve("data/tasks/ABC-9/worktrees/api")),
+            eq("ABC-9"),
+            any());
     verify(worktreeDisposal)
-        .removeWorktree(Path.of("/web"), root.resolve("data/tasks/ABC-9/worktrees/web"), "ABC-9");
+        .removeWorktree(
+            eq(Path.of("/web")),
+            eq(root.resolve("data/tasks/ABC-9/worktrees/web")),
+            eq("ABC-9"),
+            any());
   }
 
   @Test

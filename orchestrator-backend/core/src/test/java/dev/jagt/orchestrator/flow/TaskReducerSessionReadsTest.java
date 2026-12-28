@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class TaskReducerSessionReadsTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @Test
   void staysIdleWhenReadFindsTheTurnEndWithinTheLimit() {
@@ -26,10 +27,10 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 idle,
-                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null, null),
                 4_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.IDLE);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.IDLE);
   }
 
   @Test
@@ -42,7 +43,7 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 idle,
-                new SessionSign.Read(Session.Window.State.RUNNING, 2_000, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 2_000, 0, 0, 5_000, null, null),
                 9_000);
 
     assertThat(Objects.requireNonNull(quiet.work().session().halt()).kind())
@@ -60,7 +61,8 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 idle,
-                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 1_500, 0, 5_000, null),
+                new SessionSign.Read(
+                    Session.Window.State.RUNNING, 8_000, 1_500, 0, 5_000, null, null),
                 9_000);
 
     assertThat(quiet.work().session().quietSince()).isEqualTo(1_500);
@@ -76,7 +78,7 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 working,
-                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null, null),
                 9_000);
 
     assertThat(read.work().session().quietSince()).isZero();
@@ -92,10 +94,10 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 ended,
-                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null, null),
                 9_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
 
   @Test
@@ -106,7 +108,7 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 task,
-                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null, null),
                 2_000);
 
     TaskState read =
@@ -114,10 +116,10 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 gone,
-                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
 
   @Test
@@ -131,10 +133,10 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 failed,
-                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.FAILED);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.FAILED);
   }
 
   @Test
@@ -148,10 +150,10 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 failed,
-                new SessionSign.Read(Session.Window.State.UNREAD, 0, 2_000, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 2_000, 0, 5_000, null, null),
                 3_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.WORKING);
   }
 
   @Test
@@ -164,10 +166,10 @@ class TaskReducerSessionReadsTest {
             .signed(
                 task,
                 new SessionSign.Read(
-                    Session.Window.State.DEAD_SHELL, 0, 0, 0, 5_000, "Error: bad config"),
+                    Session.Window.State.DEAD_SHELL, 0, 0, 0, 5_000, "Error: bad config", null),
                 9_000);
 
-    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.GONE);
+    assertThat(Liveness.phase(read.work().session())).isEqualTo(SessionPhase.GONE);
     assertThat(Objects.requireNonNull(read.work().session().halt()).cause())
         .isEqualTo("Error: bad config");
   }
@@ -182,7 +184,7 @@ class TaskReducerSessionReadsTest {
             .turns()
             .signed(
                 ended,
-                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null),
+                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null, null),
                 9_000);
 
     assertThat(read.work().session().halt()).isEqualTo(ended.work().session().halt());

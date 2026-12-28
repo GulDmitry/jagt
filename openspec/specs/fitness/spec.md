@@ -13,7 +13,7 @@ a `regex` that does not compile. Each cause has its own test.
 #### Scenario: An unknown key, id or selector, a wrong type or a missing threshold
 - **WHEN** a fitness function holds a key outside the fitness function keys
 - **THEN** loading fails with a `FitnessConfigException` naming that key and no fitness function runs
-- **WHEN** a threshold holds text instead of a number, or a fitness function holds neither `max` nor `min`
+- **WHEN** a threshold holds text, a function holds neither `max` nor `min`, or a `max 0` archunit row has `except` but no `exception`
 - **THEN** loading fails with a `FitnessConfigException` naming the key or the fitness function
 - **WHEN** a fitness function names a `fitness` id no `Fitness` class carries, or a selector outside its engine's grammar
 - **THEN** loading fails with a `FitnessConfigException` naming the id or the selector
@@ -53,12 +53,20 @@ asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling
 - **WHEN** an `interface: true` row selects the types of a package holding a `package-info`
 - **THEN** the `package-info` is not counted and the row measures only its real interfaces
 
+### Requirement: A baselined row fails on a swapped item
+A `baseline: true` row SHALL fail on an item its `fitness-baselines/<id>.txt` lacks and on a listed one no longer measured (0382).
+#### Scenario: A baselined row swaps an item at an equal count
+- **WHEN** a baselined row measures an item its file lacks and lacks one it lists **THEN** it fails naming both
+
 ### Requirement: A coded fitness function is a Fitness class found by id
 A fitness function only jagt's domain can say SHALL be a Java class implementing `Fitness`, found by id through `ServiceLoader`.
 The config holds no script. A `Fitness` class sits in the package `<dimension>.<characteristic>.<subcharacteristic>` of its section.
+Its row MAY carry `except`, the names of the files the class leaves out, which the class reads.
 #### Scenario: A fitness function found by id
 - **WHEN** a fitness function names `fitness: RingsFitness` and a provider carries that id
 - **THEN** the class runs and its items fill the report
+#### Scenario: A coded fitness function leaves a file out
+- **WHEN** a `Fitness` row holds `except: "Invocation"` **THEN** loading keeps it and the class gets it as a selector
 #### Scenario: A class in the wrong package
 - **WHEN** a `Fitness` class sits in a package other than its section's
 - **THEN** the structure check fails naming the class and the section
@@ -151,8 +159,7 @@ The plugin SHALL declare every tracked file as an input of the `test` task. A ca
 
 ### Requirement: A tool that fails fails the check
 A tool that exits with a failure code SHALL fail its check; its error stream alone does not, as a scanner logs progress there.
-The `ToolFailureException` names the tool, the exit code and the error stream.
-The vulnerability scan counts exit code 1 as findings found.
+The `ToolFailureException` names the tool, the exit code and the error stream. The vulnerability scan counts exit code 1 as findings found.
 #### Scenario: The tool crashes
 - **WHEN** the scanner exits with 127 **THEN** the check fails with a `ToolFailureException` naming the exit code
 #### Scenario: The tool logs to its error stream
@@ -160,10 +167,10 @@ The vulnerability scan counts exit code 1 as findings found.
 - **THEN** the check measures the findings it printed
 
 ### Requirement: The merged coverage report reads only the modules this build runs
-The report behind `test-reach` SHALL read only modules whose `test` task is in the task graph, their execution data and classes.
+The report behind `test-reach` SHALL read only modules whose `test` task is in the graph, and run only when each measured module's is.
 #### Scenario: Data left by an earlier run
-- **WHEN** a filtered `:core:test` ran earlier and the gate now runs the tests of other modules
-- **THEN** the merged report holds no class of a module whose `test` task is not in the build
+- **WHEN** an earlier run left data **THEN** the report holds no class of a module whose `test` task is outside the build
+- **WHEN** only some measured modules' `test` tasks run **THEN** the report and the reach checks are skipped, naming why
 
 ### Requirement: A CI job runs one gate task
 Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which `ci-local.sh` runs too; a version read is the one other Gradle line.
@@ -171,10 +178,10 @@ Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which 
 - **WHEN** a workflow line runs `./gradlew test` **THEN** `workflow-gradle-lines` fails naming the workflow
 
 ### Requirement: An exception to a named bad practice names a decision holding two agreements
-A fitness function MAY carry `exception: "<number>"`, the decision granting the exceptions of its `except` list.
-That decision's Status SHALL hold a line `Owner approved <date>` and a line `Reviewer agreed <date>, <who>`; so SHALL every
-decision whose Status opens a line with `Exception`. An `exception` naming no decision fails the same check.
-A named bad practice SHALL be a `max 0` function or a counted ratchet that only falls.
+A fitness function MAY carry `exception: "<number>"`, the decision granting the exceptions of its `except` list; a `max 0` archunit row naming a
+class in `except` SHALL. That decision's Status SHALL hold a line `Owner approved <date>` and a line `Reviewer agreed <date>, <who>`; so SHALL every
+decision whose Status opens a line with `Exception`. An `exception` naming no decision fails the same check. A named bad practice SHALL be a `max 0`
+function or a counted ratchet that only falls.
 #### Scenario: A decision lacking one agreement
 - **WHEN** an exception decision's Status lacks the owner's approval or the reviewer's agreement
 - **THEN** `DecisionIndexTest` fails naming the decision

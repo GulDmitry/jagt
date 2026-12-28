@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service.review;
 
-import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 public class ReviewDrafts {
 
   private final ConfigService configService;
+  private final CodeHost codeHost;
 
   /** The same for a caller with no configuration in hand. */
   public boolean pending(TaskState task, TaskStatus status) {
@@ -32,13 +35,14 @@ public class ReviewDrafts {
 
   /**
    * Answered by a ship that has already happened: the drafts are older than the round now open.
-   * Never true where the answers are not jagt's to spend.
+   * Never true by age where the answers are not jagt's to spend. A file whose every block is
+   * resolved or has no reply is spent either way.
    */
   public boolean spent(TaskState task) {
     Path file = DraftFiles.draftsIn(task.placement().worktreePath());
     return file != null
         && Files.isRegularFile(file)
-        && DraftFiles.spent(file, task, postsEveryDraft());
+        && (DraftFiles.spent(file, task, postsEveryDraft()) || answered(task));
   }
 
   /**
@@ -46,17 +50,17 @@ public class ReviewDrafts {
    * may not post unasked. The code reviewer's blocks are no draft.
    */
   public boolean heldForHuman(TaskState task) {
-    return drafted(task) && readBlocks(task).blocks().stream().anyMatch(this::heldForHuman);
+    return pendingBlocks(task).stream().anyMatch(this::heldForHuman);
   }
 
   private boolean heldForHuman(ReplyBlocks.Block block) {
-    CodeReviewConfig config = configService.load().codeReview();
+    ConfigFile file = configService.load();
+    CodeReviewConfig config = file.codeReview();
     return switch (block.kind()) {
       case REVIEWER -> false;
       case UNKNOWN -> true;
       case BOT -> !DraftFiles.postedByShip(block, config);
-      case PERSON ->
-          !DraftFiles.postedByShip(block, config) || !config.repliesToPeopleUnaskedOrDefault();
+      case PERSON -> !DraftFiles.postedByShip(block, config) || !file.arbiter().mayReply();
     };
   }
 
@@ -65,25 +69,22 @@ public class ReviewDrafts {
    * blocks alone, hold none.
    */
   public boolean drafted(TaskState task) {
-    Path file = DraftFiles.draftsIn(task.placement().worktreePath());
-    try {
-      return file != null
-          && Files.isRegularFile(file)
-          && !DraftFiles.spent(file, task, postsEveryDraft())
-          && ReplyBlocks.parse(Files.readString(file)).blocks().stream()
-              .anyMatch(block -> block.kind() != ReplyBlocks.Kind.REVIEWER);
-    } catch (IOException _) {
-      return true;
-    }
+    return !pendingBlocks(task).isEmpty();
   }
 
-  private ReplyBlocks readBlocks(TaskState task) {
-    try {
-      return ReplyBlocks.parse(
-          Files.readString(DraftFiles.draftsIn(task.placement().worktreePath())));
-    } catch (IOException _) {
-      return new ReplyBlocks(List.of(new ReplyBlocks.Block(ReplyBlocks.Kind.PERSON, "")));
-    }
+  private boolean answered(TaskState task) {
+    List<ReplyBlocks.Block> drafts = DraftBlocks.read(task);
+    return !drafts.isEmpty() && DraftBlocks.awaiting(task, drafts, codeHost).isEmpty();
+  }
+
+  /** The blocks a human may still post: written this round, not resolved, not posted. */
+  public List<ReplyBlocks.Block> pendingBlocks(TaskState task) {
+    Path file = DraftFiles.draftsIn(task.placement().worktreePath());
+    return file == null
+            || !Files.isRegularFile(file)
+            || DraftFiles.spent(file, task, postsEveryDraft())
+        ? List.of()
+        : DraftBlocks.awaiting(task, DraftBlocks.read(task), codeHost);
   }
 
   /**
@@ -104,5 +105,10 @@ public class ReviewDrafts {
 
   private boolean postsEveryDraft() {
     return configService.load().codeReview().shipPostsEveryDraft();
+  }
+
+  /** Remembers that a human posted {@code block}, so it is no longer pending. */
+  public void markPosted(TaskState task, ReplyBlocks.Block block) throws IOException {
+    DraftFiles.markPosted(task, block);
   }
 }

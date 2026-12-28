@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.terminal.CommandWindows;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Path;
@@ -22,7 +23,7 @@ public final class FakeTaskWindows implements TaskWindows, CommandWindows {
       @Nullable String alias,
       Path worktreePath,
       LaunchMode mode,
-      String model) {}
+      Rung rung) {}
 
   @Override
   public void reviveTaskWindow(

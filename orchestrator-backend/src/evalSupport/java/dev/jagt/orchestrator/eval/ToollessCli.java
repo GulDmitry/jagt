@@ -10,12 +10,10 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -96,15 +94,7 @@ public record ToollessCli(String model) {
       Map<String, Object> envelope = Yamls.load(Files.readString(out, UTF_8));
       return Yamls.text(envelope.get("result"));
     } finally {
-      deleteAll(home);
-    }
-  }
-
-  private static void deleteAll(Path root) throws IOException {
-    try (Stream<Path> paths = Files.walk(root)) {
-      for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-        Files.delete(path);
-      }
+      EvalFiles.deleteAll(home);
     }
   }
 }

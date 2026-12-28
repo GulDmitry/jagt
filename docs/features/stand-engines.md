@@ -8,3 +8,5 @@
   [spec](../../openspec/specs/stand-engines/spec.md#requirement-the-server-scenarios-hold-what-the-container-suite-held)
 - **Restart events** — The JVM killed, the container or pod replaced, a new image on the old volume; the session keeps its conversation.
   [spec](../../openspec/specs/stand-engines/spec.md#requirement-a-restart-is-an-event-of-the-stand)
+- **Adversarial session** — A model plays a wrong act into each turn of a recording; each task still ends in deploy or a named stop.
+  [spec](../../openspec/specs/stand-engines/spec.md#requirement-a-model-plays-a-misbehaving-session-against-the-real-cycle)

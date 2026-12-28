@@ -1,16 +1,17 @@
 package dev.jagt.orchestrator.job.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Move;
-import dev.jagt.orchestrator.flow.capability.Facts;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
+import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WindowStates;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.time.Clock;
@@ -26,7 +27,7 @@ import org.springframework.stereotype.Service;
 /**
  * The human is tapped once each time a task's move becomes theirs, or what the tap says of it
  * changes, and only once it has stood for {@link #SETTLE}: a move a machine presses on within that
- * time was never theirs.
+ * time was never theirs. Each tick also shows every task's status and owner beside its window.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,14 +35,18 @@ public class YourMoveJob implements BackgroundJob {
 
   private final StateService stateService;
   private final Notifications notifications;
-  private final HandBack handBack;
+  private final YourMoves moves;
   private final Clock clock;
-  private final FlowRules rules;
+  private final WindowStates windowStates;
 
   /** A task first seen after a restart counts as told, so a restart pings nobody. */
-  private final Map<String, Standing> seen = new ConcurrentHashMap<>();
+  private final Map<String, YourMoveStanding> seen = new ConcurrentHashMap<>();
 
   static final Duration SETTLE = Duration.ofSeconds(5);
+
+  private static final String STILL = " (still waiting)";
+
+  static final Duration REMIND = Duration.ofHours(1);
 
   @Override
   public String id() {
@@ -64,37 +69,38 @@ public class YourMoveJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     Map<String, TaskState> tasks = stateService.tasks();
     seen.keySet().retainAll(tasks.keySet());
     tasks.forEach(this::watch);
+    return JobOutcome.ran();
   }
 
   private void watch(String taskId, TaskState task) {
-    RoundState round = handBack.round(task);
-    Facts projected = Facts.projected(task);
-    Move move =
-        Move.forTask(
-            rules,
-            task.standing().status(),
-            projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
-            round,
-            false);
+    RoundState round = moves.round(task);
+    Move move = moves.of(task, round);
     String title = title(task.standing().status(), round);
     String banner = banner(move.hint(), round);
     Optional<String> yours =
         move.owner() == Owner.YOU ? Optional.of(title + "\n" + banner) : Optional.empty();
+    windowStates.report(
+        taskId, TaskView.statusLabelOf(task, round), move.owner().name().toLowerCase(Locale.ROOT));
     Instant now = clock.instant();
-    Standing before = seen.get(taskId);
-    Standing standing =
-        before != null && before.yours().equals(yours)
-            ? before
-            : new Standing(yours, now, before == null || yours.isEmpty());
-    boolean settled = !standing.told() && !now.isBefore(standing.since().plus(SETTLE));
-    seen.put(taskId, settled ? new Standing(yours, standing.since(), true) : standing);
-    if (settled) {
-      notifications.send(Notification.fromAgent(Point.YOUR_MOVE.id(), taskId, title, banner));
+    YourMoveStanding standing = YourMoveStanding.of(seen.get(taskId), yours, now);
+    boolean waiting =
+        yours.isPresent() && asksOrPlans(task, round) && standing.waiting(now, REMIND);
+    if (standing.settled(now, SETTLE) || waiting) {
+      seen.put(taskId, new YourMoveStanding(yours, standing.since(), true, now));
+      notifications.send(
+          Notification.fromAgent(
+              Point.YOUR_MOVE.id(), taskId, waiting ? title + STILL : title, banner));
+      return;
     }
+    seen.put(taskId, standing);
+  }
+
+  private static boolean asksOrPlans(TaskState task, RoundState round) {
+    return round.report().asks() || StageStatuses.holdsPlan(task.standing().status());
   }
 
   private static String title(TaskStatus status, RoundState round) {
@@ -104,6 +110,4 @@ public class YourMoveJob implements BackgroundJob {
   private static String banner(String hint, RoundState round) {
     return round.draftedReplies() ? hint + " — drafted replies wait in review_replies.md" : hint;
   }
-
-  private record Standing(Optional<String> yours, Instant since, boolean told) {}
 }

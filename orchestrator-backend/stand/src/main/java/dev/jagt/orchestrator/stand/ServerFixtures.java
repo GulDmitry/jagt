@@ -11,7 +11,7 @@ final class ServerFixtures {
 
   private ServerFixtures() {}
 
-  static void write(Path shipped, Where where, String password) throws IOException {
+  static void write(Path shipped, ServerHome.Place where, String password) throws IOException {
     Path root = where.root();
     StandShell.git(root, "init", "-q", "-b", "main", "work");
     Files.writeString(root.resolve("work/a.txt"), "hi\n");
@@ -42,7 +42,14 @@ final class ServerFixtures {
         starter(Files.readString(shipped.resolve("jagt.server.yml.dist")), where));
   }
 
-  private static String starter(String dist, Where where) {
+  static void writeKeepingSessions(Path shipped, ServerHome.Place where, String password)
+      throws IOException {
+    write(shipped, where, password);
+    Path config = where.root().resolve("jagt.yml");
+    Files.writeString(config, swap(Files.readString(config), "onStop: end", "onStop: keep"));
+  }
+
+  private static String starter(String dist, ServerHome.Place where) {
     String text =
         swap(
             dist,
@@ -81,6 +88,4 @@ final class ServerFixtures {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
   }
-
-  record Where(Path root, Path inside, int port, boolean image) {}
 }

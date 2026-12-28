@@ -1,20 +1,19 @@
 import {
-  actionRows,
   badgeClass,
   badgeTip,
+  bothNames,
   detailClass,
   flagTexts,
+  shaParts,
   titleLines,
-  verbClass,
 } from "./cardfacts.js";
 import { html, when } from "./html.js";
+import { Actions } from "./Verbs.js";
 import { Meta } from "./Meta.js";
-import { bothNames } from "../core/format.js";
 import { httpOnly } from "../core/dom.js";
 
 /**
  * @typedef {import("../core/store.js").CardTask} CardTask
- * @typedef {import("../core/store.js").Action} Action
  */
 
 /** @param {{ taskId: string, on: boolean }} props */
@@ -28,22 +27,6 @@ const Flag = ({ taskId, on }) => {
     data-tip=${tip}
   >
     ${when(on, "⚑", "⚐")}
-  </button>`;
-};
-
-/** @param {{ task: CardTask, action: Action, blocked: Set<string>, said?: string }} props */
-const Button = ({ task, action, blocked, said }) => {
-  const asked = typeof said === "string";
-  return html`<button
-    class=${verbClass(action, asked)}
-    data-tip=${when(asked, `${action.hint}\n${said}`, action.hint)}
-    data-task=${task.id}
-    data-action=${action.id}
-    disabled=${blocked.has(action.id)}
-    data-key=${action.key || null}
-    aria-label=${when(action.key, action.label, null)}
-  >
-    ${action.label}
   </button>`;
 };
 
@@ -87,24 +70,13 @@ const Heading = ({ task, flagged }) =>
     </div>
   </div>`;
 
-/** @param {{ task: CardTask, blocked: Set<string>, quiet: Map<string, string> }} props */
-const Actions = ({ task, blocked, quiet }) =>
-  actionRows(task).map(
-    ({ group, items }) =>
-      html`<div class="actions" data-group=${group}>
-        ${items.map(
-          ({ action }) =>
-            html`<${Button}
-              task=${task}
-              action=${action}
-              blocked=${blocked}
-              said=${quiet.get(action.id)}
-            />`,
-        )}
-      </div>`,
+/** @param {{ text: string }} props */
+const Question = ({ text }) =>
+  shaParts(text).map(({ full, text: part }) =>
+    when(full, html`<span data-tip=${full}>${part}</span>`, part),
   );
 
-/** @param {{ task: CardTask, manyProjects: boolean, flagged: boolean, blocked: Set<string>, quiet?: Map<string, string>, now: number }} props */
+/** @param {{ task: CardTask, manyProjects: boolean, flagged: boolean, blocked: Set<string>, quiet?: Map<string, string>, now: number, below?: unknown }} props */
 export const Card = ({
   task,
   manyProjects,
@@ -112,11 +84,14 @@ export const Card = ({
   blocked,
   quiet = new Map(),
   now,
+  below = null,
 }) => {
   const owner = task.owner.toLowerCase();
   const detail = when(
     task.detail,
-    html`<div class=${detailClass(task)}>${task.detail}</div>`,
+    html`<div class=${detailClass(task)}>
+      <${Question} text=${task.detail} />
+    </div>`,
   );
   return html`<article
     class=${when(task.attention === "OPTIONAL", `${owner} optional`, owner)}
@@ -126,7 +101,7 @@ export const Card = ({
     <${CardTop} task=${task} />
     <${Heading} task=${task} flagged=${flagged} />
     <${Meta} task=${task} manyProjects=${manyProjects} now=${now} />
-    ${detail}
+    ${detail} ${below}
     <${Actions} task=${task} blocked=${blocked} quiet=${quiet} />
   </article>`;
 };

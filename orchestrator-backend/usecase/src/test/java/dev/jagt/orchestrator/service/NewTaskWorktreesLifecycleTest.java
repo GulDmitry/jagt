@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -63,20 +65,6 @@ class NewTaskWorktreesLifecycleTest {
   }
 
   @Test
-  void removesFreshWorktreeAndBranchWhenContextSetupFailsAfterCheckout() {
-    doThrow(new IllegalStateException("provisioning failed")).when(setup).fill(any(), any(), any());
-
-    assertThatThrownBy(() ->
-            worktrees.cut(
-                NewTask.builder("ABC-9", "proj").build(), oneProject, BranchStrategy.FRESH))
-        .isInstanceOf(IllegalStateException.class);
-
-    verify(worktreeDisposal)
-        .removeWorktree(
-            root.resolve("repo"), root.resolve("data/tasks/ABC-9/worktrees/proj"), "ABC-9");
-  }
-
-  @Test
   void keepsResumedBranchWhenTheUnwindRemovesItsWorktree() {
     doThrow(new IllegalStateException("provisioning failed")).when(setup).fill(any(), any(), any());
 
@@ -87,7 +75,10 @@ class NewTaskWorktreesLifecycleTest {
 
     verify(worktreeDisposal)
         .removeWorktree(
-            root.resolve("repo"), root.resolve("data/tasks/ABC-4/worktrees/proj"), null);
+            eq(root.resolve("repo")),
+            eq(root.resolve("data/tasks/ABC-4/worktrees/proj")),
+            isNull(),
+            any());
   }
 
   @Test
@@ -106,10 +97,16 @@ class NewTaskWorktreesLifecycleTest {
 
     verify(worktreeDisposal)
         .removeWorktree(
-            root.resolve("api-repo"), root.resolve("data/tasks/ABC-8/worktrees/api"), "ABC-8");
+            eq(root.resolve("api-repo")),
+            eq(root.resolve("data/tasks/ABC-8/worktrees/api")),
+            eq("ABC-8"),
+            any());
     verify(worktreeDisposal)
         .removeWorktree(
-            root.resolve("web-repo"), root.resolve("data/tasks/ABC-8/worktrees/web"), "ABC-8");
+            eq(root.resolve("web-repo")),
+            eq(root.resolve("data/tasks/ABC-8/worktrees/web")),
+            eq("ABC-8"),
+            any());
   }
 
   @Test
@@ -118,7 +115,8 @@ class NewTaskWorktreesLifecycleTest {
     worktrees.uncut(
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.FRESH);
 
-    verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), "ABC-1");
+    verify(worktreeDisposal)
+        .removeWorktree(eq(Path.of("/api")), eq(Path.of("/ABC-1-api")), eq("ABC-1"), any());
     assertThat(git.ran()).doesNotContain("/api|git switch ABC-1");
   }
 
@@ -130,7 +128,8 @@ class NewTaskWorktreesLifecycleTest {
     worktrees.uncut(
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.RESUME);
 
-    verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), null);
+    verify(worktreeDisposal)
+        .removeWorktree(eq(Path.of("/api")), eq(Path.of("/ABC-1-api")), isNull(), any());
     assertThat(git.ran()).contains("/api|git switch ABC-1");
   }
 

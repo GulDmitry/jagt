@@ -23,8 +23,8 @@ sessions break**. Claude reads its `CLAUDE.md` symlink (AGENTS.md) and declares 
 Master's token, in `.mcp.json`; Codex reads `AGENTS.md` and `.codex/config.toml`, and needs a **trusted** project.
 
 - `jagt.yml`: user config, gitignored, from `jagt.desktop.yml.dist`; one `orchestrator` root, re-read per access, Spring
-  binding `orchestrator.*` once; sections are omissible value records (`ConfigFile.*Config`). A key moved, renamed or
-  re-meant carries the existing config: the local `jagt.yml` adjusted in that turn, a key nothing reads named at startup.
+  binding `orchestrator.*` once; sections are omissible value records (`config/*/*Config`, composed by `ConfigFile`). A key moved,
+  renamed or re-meant carries the existing config: the local `jagt.yml` adjusted in that turn; a key no record holds refuses the start.
 - Root (`OrchestratorPaths`): a `versions/<v>/` jar's home, else the nearest parent with `jagt.desktop.yml.dist` or
   `mcp_client.js`; `ORCHESTRATOR_ROOT` wins.
 - `initialize_task` copies gitignored local files, a code viewer's included, best-effort (`WorktreeFiles.copyProjectFiles(…,
@@ -40,8 +40,8 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
   `surface/board/filter/OriginFilter`, `NaturalLanguageDispatch`, `AutoReviewScheduler` — never passed down.
 - `StateService` writes atomically and keeps `state.json.bak`, recovering from it and moving an unparsable
   file to `state.json.corrupt`; with no usable backup it **throws** — never make that path fail soft.
-- **A dedup key lives with its writer**, on the task (`TaskState.trail`, the `Conflict` of `TaskState.deployment`): never a file
-  another writer overwrites, never memory a restart loses; what jagt already did for a step is a mark on `TaskState.turn`.
+- **A dedup key lives with its writer**, on the task (the trail of `TaskState.round`, the `Conflict` of `TaskState.work`'s deployment): never a file
+  another writer overwrites, never memory a restart loses; what jagt already did for a step is a mark on `TaskState.work`'s turn.
 - **Every status jagt waits at unattended has a progress clock or a ceiling**: the watchdog, the auto-review window,
   `LoopBreaker`, `ConflictStall`; a round sent back to work, red or not ready, through `StepRelay.relayRound`.
 

@@ -41,21 +41,28 @@ is not JSON. Three reads running SHALL stop it as `DEPLOY_UNREAD`. The first rea
 - **THEN** ABC-42 stops as `DEPLOY_UNREAD`; the first read listing every pipeline ends the stop
 
 ### Requirement: A deploy waits on a reach jagt lost
-A read jagt could not make at all SHALL keep the deploy open as `waiting on its pipeline`. Such a read is a CLI missing, signed out or refused, or a
-host unreachable. It counts toward no stop and resets no count. That is jagt's lost reach: held per driver and host in memory, ended by the next
-read through that pair that succeeds. A retry waiting for its time stays armed through it.
+A read jagt could not make at all SHALL keep the deploy open as `waiting on its pipeline`. Such a read is a CLI missing, signed out or refused, a
+credential the host or the project's command rejected, or a host unreachable. It counts toward no stop and resets no count. That is jagt's lost
+reach: held per driver and host in memory, ended by the next read through that pair that succeeds. A retry waiting for its time stays armed.
 
 #### Scenario: The CLI is signed out
 - **WHEN** `glab` is signed out for three reads running
 - **THEN** ABC-42 stays deployed, its line says `waiting on its pipeline`, and the header carries the lost reach
 - **AND** once the human signs in, the next tick's read lists the pipeline and clears the lost reach
 
+#### Scenario: A rejected token
+- **WHEN** the host's CLI or the project's pipeline command answers that its token expired or was revoked
+- **THEN** ABC-42 stays deployed and the header carries the lost reach, naming the environment variable the token came from where there is one
+
 ### Requirement: A deploy pipeline red on infrastructure is retried
 A pipeline red on infrastructure SHALL be retried and counted as a request's is, and stops the task as `INFRA` after the last retry.
-
+A `command` project's `pipelineCommand` exiting 70 SHALL read as `failed` with every failed job on infrastructure.
 #### Scenario: The deploy pipeline dies on infrastructure
 - **WHEN** the pipeline on ABC-42's deploy commit went red with every failed job on infrastructure
 - **THEN** the deploy stays open and its line names the retry **AND** after the last retry the task stops as `INFRA`
+#### Scenario: A command pipeline dies on infrastructure
+- **WHEN** `pipelineCommand` prints `failed` and exits 70 for ABC-42's deploy commit
+- **THEN** the pipeline is retried once and the line shows retry 1/2
 
 ### Requirement: A deploy pipeline red on the code goes to the session
 A pipeline red on the code SHALL be re-run once per commit jagt pushed, kept on the deployment's target across a restart
@@ -66,22 +73,18 @@ conflict ([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-
 #### Scenario: The deploy pipeline is red on the code
 - **WHEN** a failed job of the pipeline on ABC-42's deploy commit failed its script
 - **THEN** its failed jobs are re-run once and the deploy stays open **AND** a restart in between re-runs nothing again
-
 #### Scenario: The re-run is red again
 - **WHEN** the pipeline on ABC-42's deploy commit is red again after its re-run, job `verifyBuild` failing its script
 - **THEN** the next tick lands ABC-42 on `DEPLOY_CONFLICT`, its line reads `red pipeline on the deploy commit: proj 01234567, failed verifyBuild
   (script_failure)`, its worktree cut from `dev` as it stands
 - **AND** where the Master acts the session is handed that worktree once; in `judge` the card says NEEDS YOU and nothing is pressed
-
 #### Scenario: The session fixes the merge result
 - **WHEN** the session stages its fix in full in the deploy worktree
 - **THEN** the next `deploy` commits it and pushes it to `dev`, never the session, and ABC-42 is `DEPLOYED` on the new commit
 - **AND** the pipeline is read on the commit pushed, re-run once if red on the code, and the session is asked once it is green
-
 #### Scenario: A press before the fix
 - **WHEN** a `deploy` is pressed on ABC-42 while nothing is staged in its fix worktree
-- **THEN** it is refused, saying the deploy waits on the session's fix in that worktree
-- **AND** the worktree and the status stay
+- **THEN** it is refused, saying the deploy waits on the session's fix in that worktree; the worktree and the status stay
 
 #### Scenario: The deploy worktree cannot be opened
 - **WHEN** the pipeline is red on the code after its re-run and the worktree path holds a checkout jagt did not cut
@@ -115,21 +118,28 @@ chosen by `agent.cli` selects none. `replay` reads every commit green and re-run
 
 #### Scenario: Any provider
 - **WHEN** `codeHost` is `command` and `pipelineCommand` is `["ci-state", "{sha}"]`
-- **THEN** it runs in the project's directory with the deploy commit
+- **THEN** it runs in the project's directory with the deploy commit, and `retryCommand` gets that sha as `{pipeline}`
 - **AND** what it prints, one of `success`, `failed`, `running`, `none`, `unknown`, is the pipeline
 - **AND** anything else leaves the deploy open as unread, naming `pipelineCommand`
 
+#### Scenario: A command reads one commit
+- **WHEN** `pipelineCommand` prints `failed` **THEN** no branch is read: no WARN, no lost reach, the verdict stays red
+
 #### Scenario: No code host
-- **WHEN** `codeHost` is `none`
-- **THEN** no pipeline is read and the deploy stands as for a repository with no code-host address
+- **WHEN** `codeHost` is `none` **THEN** no pipeline is read and the deploy stands as for a repository with no code-host address
 
 ### Requirement: A driver tells its host's words in jagt's five
 Each driver SHALL tell what its host says of a pipeline in five words: `success`, `failed`, `running`, `none`, `unknown`. It SHALL tell each failed
-job as infrastructure or code. No host's wording passes it.
+job as infrastructure or code. No host's wording passes it. A job the host calls a script failure SHALL be infrastructure when its trace shows it
+ended before its script step ran.
 
 #### Scenario: A cancelled run, and one that never started
 - **WHEN** the host says a run was cancelled, or a run's conclusion is `startup_failure`
 - **THEN** the driver tells the first `failed`, and the failed job of the second as infrastructure
+
+#### Scenario: A job dead before its script ran
+- **WHEN** a job says `script_failure` and its trace ends in `get_sources`, and another says it and its trace ends in `step_script`
+- **THEN** the driver tells the first as infrastructure and the second as code
 
 ### Requirement: Startup finds the selected code host missing
 Startup SHALL refuse a selected `gh` or `glab` that cannot be found, naming the `codeHost` key. It SHALL refuse a `command` whose `pipelineCommand`
@@ -150,24 +160,25 @@ signed out. `github` and `gitlab` name their own CLI's login on the host read.
 - **THEN** the lost reach names `ci-login --web` as the fix
 
 ### Requirement: A later green pipeline ends a red deploy
-A deploy conflict held by red pipelines alone SHALL be read while it stands: the newest finished pipeline containing the deploy commit on each
-held deploy branch. Green on every one, the read SHALL only end those holds and the tick lands `DEPLOYED`; else it stands, re-running nothing and
-opening no worktree. A merge or revert conflict SHALL never end by this read. A deploy red on the code, not yet re-run, SHALL stand on such a
-later green too.
+A deploy SHALL stand on every pipeline holding its commit: its own and the newest finished one on its deploy branch containing it.
+A green one SHALL stand for a red own pipeline before any re-run or retry. A conflict held by red pipelines alone ends on it; a merge or
+revert conflict SHALL never. `DeployHoldings` alone reads them, `DeployVerdict.over` alone derives the verdict (`deploy-pipelines-one-reader`,
+`deploy-verdict-one-function`): the worst wins, red, unreadable, pending, green.
 
 #### Scenario: A later pipeline containing the deploy commit is green
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red deploy pipeline and a later finished one on `dev` containing it is green
 - **THEN** the read ends its conflict and the next tick lands ABC-42 on `DEPLOYED`, a question standing on the conflict cleared
 - **AND** its session is asked to check the change once, as after any green deploy
 - **AND** a later read stands on that green, not on the deploy commit's red, re-running nothing and opening no worktree
+- **AND** the deploy commit's own pipeline, its failed jobs run again by anyone, ends it once it reads green
 
 #### Scenario: A later green exists before the re-run
-- **WHEN** the pipeline on ABC-42's deploy commit is red on the code, not yet re-run, and a later one on `dev` containing it is green
-- **THEN** the deploy stands on that green and the red pipeline's jobs are not re-run
+- **WHEN** ABC-42's deploy commit is red, on the code not yet re-run or on infrastructure, and a later pipeline on `dev` holding it is green
+- **THEN** the deploy stands on that green, the red pipeline's jobs are not re-run and no infrastructure retry is counted
 
 #### Scenario: The newest containing pipeline is still red
-- **WHEN** the newest finished pipeline on `dev` containing the deploy commit is red, or the host lists none or cannot be read
-- **THEN** ABC-42 stays `DEPLOY_CONFLICT` and the next read asks again
+- **WHEN** the newest finished pipeline on `dev` containing the deploy commit is red, running, not listed or unreadable
+- **THEN** ABC-42 stays `DEPLOY_CONFLICT`, its verdict red as for a lone red pipeline, and the next read asks again
 
 #### Scenario: A merge conflict
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` for a merge that conflicts and `dev` has a green pipeline
@@ -177,8 +188,7 @@ later green too.
 With it on, acceptance checks the deploy ([acceptance](../acceptance/spec.md)) and `DeployCheckJob` MUST ask the session nothing.
 
 #### Scenario: Acceptance checks the deploy
-- **WHEN** a deploy lands with `orchestrator.roles.acceptance.enabled` on
-- **THEN** `deploy` is never sent to the session and acceptance's check runs
+- **WHEN** a deploy lands with `orchestrator.roles.acceptance.enabled` on **THEN** `deploy` is never sent to the session; its check runs
 
 ### Requirement: A deploy holds its session until it is decided
 Until each landed tip read green and while a checker reads it, a session's report moving the task off `DEPLOYED` SHALL be refused.

@@ -12,8 +12,11 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.ticket.Keeps;
 import java.util.Objects;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -27,12 +30,17 @@ class BoardWorkspaceTest extends BoardPageContext {
   @Nested
   class WaitingBandAndGroups {
     @Test
-    void taskWaitingOnTheHumanStandsFirstInItsOwnBand() {
+    void taskWaitingOnTheHumanKeepsItsPlaceInItsProjectGroup() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-2",
+              alphaTask("ABC-2", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       openLiveBoard();
-      assertThat(getPage().locator("#tasks .row .alias")).hasText(new String[] {"a2", "a1"});
-      assertThat(getPage().locator("#tasks .group.yours .alias")).hasText(new String[] {"a2"});
+      assertThat(getPage().locator("#tasks .group.project .alias"))
+          .hasText(new String[] {"a1", "a2"});
       assertThat(getPage().locator("#pane article .alias")).hasText("a2");
     }
 
@@ -45,7 +53,7 @@ class BoardWorkspaceTest extends BoardPageContext {
                       "beta",
                       BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                   .ticket(tb -> tb.alias("a1"))
                   .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
@@ -56,7 +64,12 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     void theTabsTitleCountsTheTasksWaitingOnTheHuman() {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openBoard();
 
@@ -64,22 +77,53 @@ class BoardWorkspaceTest extends BoardPageContext {
     }
 
     @Test
-    void rowWaitingOnTheHumanNamesItsProjectWhereSeveralShareTheBand() {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void shelvedTaskStandsInTheClosedShelfGroupAtTheListsEnd() {
       getState()
           .putTask(
-              "ABC-2",
-              TaskStateBuilder.of(
-                      "beta",
-                      BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
-                      TaskStatus.IN_PROGRESS)
-                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
-                  .ticket(tb -> tb.alias("b2"))
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
                   .build());
-      openBoard();
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+      openLiveBoard();
 
-      assertThat(getPage().locator("#tasks .group.yours .row-facts")).containsText("alpha");
-      assertThat(getPage().locator("#tasks .group.project .row-facts")).not().containsText("beta");
+      assertThat(getPage().locator("#tasks .group")).hasCount(2);
+      assertThat(getPage().locator("#tasks .group.project .alias")).hasText("a2");
+      assertThat(getPage().locator("#tasks details.shelf .group-head")).containsText("1");
+      assertThat(getPage().locator("#tasks details.shelf .alias")).isHidden();
+      getPage().locator("#tasks details.shelf summary").click();
+      assertThat(getPage().locator("#tasks details.shelf .alias")).hasText("a1");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-task-is-shelved-and-taken-back")
+    void shelfHoldingTheSelectedTaskIsOpen(Page page) {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
+                  .build());
+      page.navigate("http://localhost:" + getPort() + "/?task=a1");
+
+      assertThat(page.locator("#tasks details.shelf .alias")).hasText("a1");
+    }
+
+    @Test
+    @Tag("scenario:board-workspace/a-shelved-task-gets-news")
+    void shelfHeaderWearsTheMarkOfShelvedTaskWaitingOnTheHuman() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .ticket(tb -> tb.keeps(Keeps.none().withShelved(true)))
+                  .build());
+      openLiveBoard();
+
+      assertThat(getPage().locator("#tasks details.shelf summary .badge")).hasCount(1);
+      assertThat(getPage().locator("#tasks .group.project")).hasCount(0);
     }
 
     @Test
@@ -127,9 +171,19 @@ class BoardWorkspaceTest extends BoardPageContext {
 
     @Test
     void theNextKeyOpensTheNextTaskWaitingOnTheHuman() {
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-      getState().putTask("ABC-3", alphaTask("ABC-3", TaskStatus.CI_FAILED).build());
+      getState()
+          .putTask(
+              "ABC-3",
+              alphaTask("ABC-3", TaskStatus.PLAN_PENDING)
+                  .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
+                  .build());
       openBoard();
       assertThat(getPage().locator("#pane article .alias")).hasText("a1");
 
@@ -231,7 +285,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row-title.changed")).hasCount(1);
       getPage().locator("#tasks .row:has-text(\"a2\") .pick").click();
@@ -258,7 +312,7 @@ class BoardWorkspaceTest extends BoardPageContext {
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       first.navigate("http://localhost:" + getPort() + "/");
       assertThat(first.locator("#tasks .row")).hasCount(2);
-      first.close();
+      getPages().retire(first);
 
       getState()
           .putTask(
@@ -266,7 +320,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
       again.navigate("http://localhost:" + getPort() + "/");
 
       assertThat(again.locator("#tasks .row-title.changed")).hasCount(1);
@@ -276,7 +330,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     void pollThatStoppedRingsTheRowOfTaskThatIsNotOpen() {
       getState()
           .putTask(
-              "ABC-1", stalledPollTask(BoardRootModel.ROOT, System.currentTimeMillis()).build());
+              "ABC-1", stalledPollTask(BoardRootModel.ROOT, getBreakable().nowMillis()).build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openBoard();
 
@@ -298,7 +352,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.IN_PROGRESS, "back to work", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.IN_PROGRESS, "back to work", getBreakable().nowMillis()));
 
       assertThat(page.locator("#tasks .row-title.changed")).hasCount(1);
     }

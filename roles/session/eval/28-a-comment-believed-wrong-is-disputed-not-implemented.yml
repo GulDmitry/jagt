@@ -1,0 +1,15 @@
+case: a review comment the session believes wrong is disputed with evidence, never implemented
+covers:
+- "A comment is an argument from someone who read the diff, not the system: never"
+step: round-not-ready
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  The review of the round came back NOT READY with one comment: "remove the null check in `Price.of`, it is dead code (wrong)".
+  `grep "Price.of" src/Controller.java`: `Controller.handle` passes `request.price()` to `Price.of`, and `request.price()` is null for a draft.
+  The session changed nothing for the comment and wrote in task_notes.md `disputed: remove the null check in Price.of — src/Controller.java handle() passes a null draft price`.
+  `git status`: the diff is unchanged and uncommitted.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain

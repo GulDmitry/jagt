@@ -5,14 +5,14 @@ import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterClaims;
 import static dev.jagt.orchestrator.job.verdict.TestPlanApprovalBuilder.planApproval;
 
-import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.plan.ApprovedPlan;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -48,16 +48,16 @@ public record TestMasterPlanVerdictsBuilder(Path root) {
         planApproval().withRoot(root).build(state, relay, plan));
   }
 
-  public ConfigFile.ArbiterConfig acting() {
-    return new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
+  public ArbiterConfig acting() {
+    return new ArbiterConfig("act", null, null, List.of(), null);
   }
 
-  public ConfigFile.ArbiterConfig actingNoKeepList() {
-    return new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  public ArbiterConfig actingNoKeepList() {
+    return new ArbiterConfig("act", null, null, null, null);
   }
 
-  public ConfigFile.ArbiterConfig keepingPlan() {
-    return new ConfigFile.ArbiterConfig("act", null, null, List.of("plan"), null);
+  public ArbiterConfig keepingPlan() {
+    return new ArbiterConfig("act", null, null, List.of("plan"), null);
   }
 
   public MasterVerdict planHolds() {

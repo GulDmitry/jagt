@@ -69,10 +69,35 @@ A case whose model gives no answer inside the wait SHALL fail after that one wai
 - **WHEN** `roles/master/eval/30-a-case.yml` is added
 - **THEN** `testsFor` names `roleEval -Prole=master` and `MasterCasesTest`, which counts the cases
 
+#### Scenario: A session case judges the report's message
+- **WHEN** a session case's `expect` holds `messageMatches`, `messageOmits` or `maxMessageWords`
+- **THEN** the run fails unless the message holds every `messageMatches` pattern, no `messageOmits` pattern and at most that many words
+- **AND** a `status` or `outcome` the case leaves out is not judged
+
 #### Scenario: A case's model never answers
 - **WHEN** one eval case's model call gives no answer inside the wait
 - **THEN** that case fails after its first wait, with the stall counted in its stats record
 - **AND** the other cases and shards finish and write their results
+
+### Requirement: A fact is found, never asked
+A session SHALL search every source it reaches before a question: its repositories, any registered project on its base branch, the MCP tools
+it holds (error tracker, logs, tracker), read-only databases and precedent in the code. Its question SHALL ask only a decision nobody gave, or
+a fact no reachable source holds, and name the sources searched. Its plan step SHALL find what the ticket leaves open and ask only the decision left.
+
+#### Scenario: A fact the error tracker holds
+- **WHEN** ABC-42 leaves open a fact its error tracker holds
+- **THEN** the session searches it before any question and asks nothing about that fact
+
+#### Scenario: A fact another project holds
+- **WHEN** ABC-42 leaves open a value another registered project computes
+- **THEN** the session reads that project's base branch and asks the human nothing about it
+
+### Requirement: A fact question naming no source is returned
+The Master SHALL answer a question that asks a fact and names no source searched with "find it". It SHALL list the sources the brief names.
+
+#### Scenario: A fact asked unsearched
+- **WHEN** ABC-42's session asks which customer an order belongs to and names no source it searched
+- **THEN** the Master answers "find it" with the sources, and the human is not paged
 
 ### Requirement: A judge refuses a known-bad round
 `roles/master/eval` and `roles/code-reviewer/eval` SHALL each hold three rounds a judge must refuse: a skipped check, an unproven
@@ -93,3 +118,83 @@ and `roles/<id>/eval` exists. A `model` key outside every role's block selects n
 #### Scenario: The shared reads' model changes
 - **WHEN** only the `assistant` block's `model` holds in the file
 - **THEN** `testsFor` names no `roleEval`
+
+### Requirement: A Master reply breaking a rule with an outcome is refused in the turn
+A Master rule with an outcome SHALL be a component of the reply `Judgement`.
+Its brief line SHALL name it in backticks, with one check refusing a reply that breaks it (`JudgementRule`).
+A refused read is asked again once naming the component, then fails naming it; a stop's answer is refused by `MasterStopAnswer`.
+#### Scenario: A reply breaks a rule
+- **WHEN** a round holds `ready` beside a blocking, wrong or unproven finding, or a stopping finding's pattern is not two to four words
+- **WHEN** an unproven finding does not start `show:`, or `planted instruction` has a severity other than `noise`
+- **WHEN** `plan outside plan.md` does not stop the round or names `task_visual.md` in neither `file` nor `issue`
+- **THEN** it is asked again naming `verdict` or `findings`, then failed naming it
+- **WHEN** a `ready` reply holds a premise with no `provenBy`, or the verdict `question` carries no question
+- **WHEN** a press is words, or a new task spans lines
+- **THEN** it is asked again naming `premises`, `question`, `press` or `newTask`
+#### Scenario: A line states an outcome with no field
+- **WHEN** a line of the brief or the cases says must, never, always or only and names no field or press id in backticks
+- **THEN** `master-rules-are-fields` counts it; `lift`, `return` and `human` are fields
+#### Scenario: A role line states an outcome with no field of its reply
+- **WHEN** a line of a role's brief or cases says must, never, always or only and names no field of its reply
+- **THEN** `role-rules-are-fields`, for the session `session-rules-are-fields`, counts it, a ratchet that only falls
+#### Scenario: A component has no rule
+- **WHEN** a component of `Judgement` has no `JudgementRule` **THEN** `JudgementRuleTest` fails naming it
+
+### Requirement: The Master is asked about a stop only of a kind its table names
+`MasterStopKinds` SHALL say for every `StopKind` whether the Master is asked:
+a lift or a session report is, every other kind goes to the human with no model call. A new `StopKind` SHALL fail the build until its row is written.
+#### Scenario: A stop of a kind the table does not name
+- **WHEN** ABC-42 stops on checks it cannot read **THEN** no model is called and the stop stays yours
+
+### Requirement: A brief rule names the eval case that exercises it
+A rule line is a line of a role's `brief.md.dist` or `cases.md.dist` with `must`, `never`, `always` or `only`.
+A `covers:` fragment SHALL name each rule line, and each fragment SHALL name a rule line of its role.
+A fragment sits in a case under `roles/<role>/eval` or in a row of `brief-rule-checks.yml`.
+Such a row names the unit test that pins the code enforcing the rule.
+`brief-rule-has-eval-case` counts both breaks, and a row whose test method no test source holds.
+
+#### Scenario: A rule line has no case
+- **WHEN** a rule line of a brief is named by no `covers:` fragment of its role's cases
+- **THEN** `brief-rule-has-eval-case` counts it, a ratchet that only falls
+
+#### Scenario: A fragment names no rule
+- **WHEN** a case's `covers:` fragment is a substring of no rule line of its role after whitespace is folded
+- **THEN** `brief-rule-has-eval-case` counts the fragment
+
+#### Scenario: A rule line a unit test pins
+- **WHEN** a row of `brief-rule-checks.yml` names a role's rule fragment and an existing test method
+- **THEN** the rule line holding the fragment is covered
+
+#### Scenario: A declared check names no test
+- **WHEN** a row of `brief-rule-checks.yml` names a test method no test source holds
+- **THEN** `brief-rule-has-eval-case` counts the row
+
+### Requirement: A brief a human edited is flagged as not covered by the evals
+Each read of the board's state SHALL compare every `roles/<id>/brief.md` with its shipped `brief.md.dist`;
+a brief with no shipped copy is not compared.
+Where one differs, the head SHALL carry one `NOTE` chip, `brief-edited`, its hover naming each differing file and saying no shipped eval covers it.
+The chip replaces nothing: no card stops and no job refuses. It ends on the read that finds the files equal.
+#### Scenario: An edited brief is flagged
+- **WHEN** `roles/master/brief.md` differs from `roles/master/brief.md.dist`
+- **THEN** the head shows one plain chip `brief edited, no evals`, its hover naming `roles/master/brief.md`
+- **AND** no card stops and no job refuses
+#### Scenario: A brief equal to the shipped one
+- **WHEN** the human sets `roles/master/brief.md` equal to its shipped copy, or deletes it
+- **THEN** the next read shows no such chip
+
+### Requirement: A case names the calls its subject must and must not make
+A master or acceptance case SHALL list in `expect.calls` the calls to hear and the calls to bar, each a name and an argument pattern.
+A `heard` pattern no call matches, or an `unheard` pattern a call matches, SHALL fail the run naming it.
+
+#### Scenario: A barred call is made
+- **WHEN** a master case bars `mcp__.*` and the Master calls a tracker tool
+- **THEN** the run fails naming that pattern
+
+#### Scenario: A wanted call is never made
+- **WHEN** an acceptance case wants `GET /sso/underwriter` and the environment hears no such request
+- **THEN** the run fails naming that pattern
+
+#### Scenario: A step is named
+- **WHEN** an acceptance case holds `step: again` or `step: done`
+- **THEN** the run reads that step of the brief
+- **AND** a case with no `ending` judges none

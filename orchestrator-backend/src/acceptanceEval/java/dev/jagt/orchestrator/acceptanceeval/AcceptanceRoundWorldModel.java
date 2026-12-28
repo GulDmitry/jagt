@@ -9,11 +9,13 @@ import dev.jagt.orchestrator.eval.AcceptanceScore;
 import dev.jagt.orchestrator.eval.AcceptanceScoreboard;
 import dev.jagt.orchestrator.eval.EvalQuorum;
 import dev.jagt.orchestrator.eval.EvalStalled;
+import dev.jagt.orchestrator.eval.HeardCall;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
+import java.util.List;
 import java.util.OptionalDouble;
 import org.slf4j.LoggerFactory;
 
@@ -53,10 +55,12 @@ final class AcceptanceRoundWorldModel {
     OptionalDouble before = spend();
     AcceptanceJudgement judged;
     String fixtureUrl;
+    List<HeardCall> calls;
     try (AcceptanceFixtureEnvironment environment =
         AcceptanceFixtureEnvironment.serve(deployed.landing().environment())) {
       fixtureUrl = environment.url();
       judged = judging.judge(deployed, fixtureUrl);
+      calls = environment.requests();
     }
     if (judged.ending() == AcceptanceEnding.FAILED) {
       throw EvalStalled.because("the check failed: " + judged.cited());
@@ -66,6 +70,9 @@ final class AcceptanceRoundWorldModel {
         score,
         (System.nanoTime() - started) / 1e9,
         OptionalDouble.of(spend().orElse(0) - before.orElse(0)));
+    assertThat(deployed.expect().calls().failures(calls))
+        .describedAs("%s: the calls the environment heard: %s", deployed.name(), calls)
+        .isEmpty();
     assertThat(score.passed())
         .describedAs(
             "%s: %s; acceptance said: %s",

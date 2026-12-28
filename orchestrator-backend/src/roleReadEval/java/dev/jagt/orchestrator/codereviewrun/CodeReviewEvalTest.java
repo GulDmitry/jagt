@@ -23,7 +23,8 @@ class CodeReviewEvalTest {
       new CodeReviewReader(
           Path.of(
               System.getProperty("codeReviewEval.brief", "../roles/code-reviewer/brief.md.dist")),
-          System.getProperty("codeReviewEval.model", "sonnet"));
+          System.getProperty("codeReviewEval.model", "sonnet"),
+          Boolean.getBoolean("codeReviewEval.coldRead"));
 
   @ParameterizedTest
   @MethodSource("cases")

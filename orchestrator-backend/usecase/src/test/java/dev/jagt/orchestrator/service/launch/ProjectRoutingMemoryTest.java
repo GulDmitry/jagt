@@ -56,7 +56,7 @@ class ProjectRoutingMemoryTest {
 
   @Test
   void writesDownWhatPlacedAnItemNoLabelCouldPlace() {
-    when(assistants.routing().routeProject(any()))
+    when(assistants.routing().routeProject(any(), any()))
         .thenReturn(
             new Answer<>(
                 Optional.of(new RoutingAnswer("api", "ABC items about quote import")),
@@ -69,7 +69,7 @@ class ProjectRoutingMemoryTest {
 
   @Test
   void mergesTheWordingsOneRuleWasWrittenInOnceTheMemoryIsFull() throws IOException {
-    when(assistants.routing().routeProject(any()))
+    when(assistants.routing().routeProject(any(), any()))
         .thenReturn(
             new Answer<>(
                 Optional.of(new RoutingAnswer("api", "importing quotes")), TokenUsage.NONE));
@@ -80,7 +80,7 @@ class ProjectRoutingMemoryTest {
             + IntStream.rangeClosed(1, 58)
                 .mapToObj(n -> "used rule " + n + " -> web #1\n")
                 .collect(Collectors.joining()));
-    when(assistants.routing().sameRules(any()))
+    when(assistants.routing().sameRules(any(), any()))
         .thenReturn(
             new Answer<>(
                 Optional.of(new RulePair("quote import -> api", "importing quotes -> api")),

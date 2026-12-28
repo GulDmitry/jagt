@@ -1,24 +1,21 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -41,13 +38,11 @@ class ReviewSignalsJobRatingTest {
     world.listsSubjects(subject);
     world.notesAre(
         subject.url(),
-        new Answer<>(
-            Optional.of(
-                List.of(
-                    RequestNote.defaults().withId("8").withKind(AuthorKind.ACTOR).withBody(body))),
+        Billed.read(
+            List.of(RequestNote.defaults().withId("8").withKind(AuthorKind.ACTOR).withBody(body)),
             TokenUsage.NONE));
     when(world.notes().reactions(anyString(), anyString(), anyList()))
-        .thenReturn(new Answer<>(Optional.of(Map.of()), TokenUsage.NONE));
+        .thenReturn(Billed.read(Map.of(), TokenUsage.NONE));
 
     world.job().run();
 
@@ -61,12 +56,10 @@ class ReviewSignalsJobRatingTest {
         RequestNote.defaults().withId("6").withThread("th1").withBody("the lock is held");
     RequestNote stranger =
         RequestNote.defaults().withId("7").withThread("th9").withBody("unrelated");
-    when(world.ledger().rows()).thenReturn(List.of(world.row()));
-    world.listsNothing();
+    world.holdsRowTheHostDoesNotList();
     world.notesAre(
-        world.row().url(),
-        new Answer<>(Optional.of(List.of(threaded, reply, stranger)), TokenUsage.NONE));
-    Answer<Map<String, Reaction>> none = new Answer<>(Optional.of(Map.of()), TokenUsage.NONE);
+        world.row().url(), Billed.read(List.of(threaded, reply, stranger), TokenUsage.NONE));
+    Billed<Map<String, Reaction>> none = Billed.read(Map.of(), TokenUsage.NONE);
     when(world.notes().reactions(anyString(), anyString(), anyList())).thenReturn(none);
 
     world.job().run();
@@ -86,12 +79,12 @@ class ReviewSignalsJobRatingTest {
     world.job().run();
 
     verify(world.notes(), times(reads)).notes("shop", subject.url());
-    verify(world.ledger(), times(reads)).update(eq(subject.url()), eq("shop"), eq(taskId), any());
+    verify(recorder, times(reads)).opened(RequestLedger.of(subject.url(), "shop", taskId));
   }
 
   @Test
   void readsRequestOnceWhereItIsListedAndHoldsRow() {
-    LedgerRow held = LedgerRow.of("https://h/a/b/9", "shop", "t1");
+    RequestLedger held = RequestLedger.of("https://h/a/b/9", "shop", "t1");
     Subject subject = new Subject("shop", held.url(), "r", "t1");
     world.ledgerHolds(held);
     world.listsSubjects(subject);

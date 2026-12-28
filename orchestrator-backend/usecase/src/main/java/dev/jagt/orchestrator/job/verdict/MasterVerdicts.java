@@ -1,22 +1,28 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
-import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.job.master.MasterShip;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.master.FindingIdentity;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.master.MasterReaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
+import dev.jagt.orchestrator.service.master.MasterReaction.Stage;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.observe.Writing;
+import dev.jagt.orchestrator.task.repo.Repos.RecordedRequest;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +43,7 @@ public class MasterVerdicts {
   private final MasterShip ship;
   private final MasterClaims claims;
   private final MasterDecisions decisions;
+  private final OwedStops owed;
 
   private static final String REVIEWER = "reviewer: ";
 
@@ -44,60 +51,101 @@ public class MasterVerdicts {
 
   /**
    * Answers whether the verdict moved anything, so a caller can say so without reading the file
-   * again.
+   * again, and how the records it kept were written.
    */
-  public boolean act(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+  public Acted act(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
     return OriginContext.as(ActionOrigin.MASTER, () -> judged(taskId, task, verdict, config));
   }
 
-  private boolean judged(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    boolean plan = StageStatuses.holdsPlan(task.standing().status());
-    return switch (verdict.kind()) {
-      case NOT_READY -> returned(taskId, task, verdict, plan);
-      case QUESTION -> {
-        boolean asked = ask(taskId, task, verdict.question());
-        if (asked) {
-          decisions.returned(task, verdict.round(), List.of());
-        }
-        yield asked;
-      }
-      case READY -> ready(taskId, task, verdict, config);
+  private Acted judged(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
+    Reaction reaction =
+        MasterReaction.react(
+            task, verdict.kind(), config, decisions.settled(task, verdict.round()));
+    return switch (reaction) {
+      case Reaction.Wait _, Reaction.StopUnowned _ -> Acted.unmoved();
+      case Reaction.Return back -> returned(taskId, task, verdict, back.stage() == Stage.PLAN);
+      case Reaction.Ask _ ->
+          ask(taskId, task, verdict.question())
+              ? Acted.moved().and(decisions.returned(task, verdict.round(), List.of()))
+              : Acted.unmoved();
+      case Reaction.LeaveToHuman left -> left(taskId, task, verdict, left);
+      case Reaction.Press press -> pressed(taskId, task, verdict, press, config);
+      case null -> throw new IllegalStateException("no reaction to the verdict");
     };
   }
 
-  private boolean ready(
-      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    decisions.returned(task, verdict.round(), List.of());
-    if (!config.may(MasterRight.SHIP)) {
-      return false;
-    }
+  private Acted left(
+      String taskId, TaskState task, MasterVerdict verdict, Reaction.LeaveToHuman left) {
+    return switch (left.cause()) {
+      case UNREAD_ROUND -> unread(taskId, task, verdict);
+      case SHIP_KEPT -> Acted.unmoved().and(decisions.returned(task, verdict.round(), List.of()));
+      case PLAN_KEPT, WITHHELD -> Acted.unmoved();
+    };
+  }
+
+  private Acted pressed(
+      String taskId,
+      TaskState task,
+      MasterVerdict verdict,
+      Reaction.Press press,
+      ArbiterConfig config) {
+    return switch (press.verb()) {
+      case SHIP -> ready(taskId, task, verdict, config);
+      case APPROVE_PLAN -> Acted.unmoved();
+    };
+  }
+
+  /**
+   * Nobody asked anything, so the session is told nothing and keeps its status: a plan stays {@code
+   * PLAN_PENDING} with its approval the human's.
+   */
+  private Acted unread(String taskId, TaskState task, MasterVerdict verdict) {
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
+    log.atWarn()
+        .setMessage("master read failed")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", OneLine.clipped(verdict.question()))
+        .addKeyValue("effect", "the session keeps its status and the move is the human's")
+        .log();
+    return Acted.unmoved().and(settled);
+  }
+
+  private Acted ready(String taskId, TaskState task, MasterVerdict verdict, ArbiterConfig config) {
+    Writing settled = decisions.returned(task, verdict.round(), List.of());
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
-      decisions.shipped(task);
-      return true;
+      return Acted.moved().and(settled).and(decisions.shipped(task));
     }
-    if (decisions.notDue(task, result.cause())) {
-      log.atInfo()
-          .setMessage("master ship not due")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", task.ticket().alias())
-          .addKeyValue("cause", result.cause())
-          .log();
-    }
-    String request = task.placement().mrUrl();
-    if (result != ShipResult.HOLDS_EVERYTHING || request == null) {
-      return false;
+    Optional<Writing> noted = decisions.notDue(task, result.cause());
+    noted.ifPresent(_ ->
+        log.atInfo()
+            .setMessage("master ship not due")
+            .addKeyValue("task", taskId)
+            .addKeyValue("alias", task.ticket().alias())
+            .addKeyValue("cause", result.cause())
+            .log());
+    noted.ifPresent(_ -> heldForNoOne(taskId, result, config));
+    Acted held = Acted.unmoved().and(settled).and(noted.orElseGet(Writing.Written::new));
+    if (result != ShipResult.HOLDS_EVERYTHING
+        || !(task.placement().recorded() instanceof RecordedRequest.Recorded request)) {
+      return held;
     }
     claims.waitingOnItsRequest(taskId, request);
-    return true;
+    return new Acted(true, held.written());
+  }
+
+  private void heldForNoOne(String taskId, ShipResult result, ArbiterConfig config) {
+    if (MasterReaction.notShipped(result, config) instanceof Reaction.StopUnowned unowned) {
+      owed.owe(
+          taskId, StepPolicy.StopRow.UNOWNED.due(unowned.right().keptByNoOne(unowned.reason())));
+    }
   }
 
   /**
    * Repeats are relayed marked, never dropped; they count toward the round ceiling like any round.
    */
-  private boolean returned(String taskId, TaskState task, MasterVerdict verdict, boolean plan) {
+  private Acted returned(String taskId, TaskState task, MasterVerdict verdict, boolean plan) {
     Set<FindingIdentity> repeated = decisions.repeated(task, verdict.round(), verdict.findings());
     List<String> findings =
         verdict.findings().stream()
@@ -108,16 +156,16 @@ public class MasterVerdicts {
         claims.reporting(taskId, task, AgentReport.PLAIN, "reviewer: not ready; relayed");
     if (!relay.relay(
         taskId, returning.step(), String.join("\n", findings), StepRelay.Delivery.ROUND, claim)) {
-      return false;
+      return Acted.unmoved();
     }
-    decisions.returned(task, verdict.round(), verdict.findings());
+    Writing settled = decisions.returned(task, verdict.round(), verdict.findings());
     String ruled =
         verdict.findings().stream()
             .filter(RoleFinding::settles)
             .map(RoleFinding::line)
             .collect(Collectors.joining("\n"));
     if (!ruled.isEmpty()) {
-      decisions.record(task, ruled);
+      settled = settled.and(decisions.record(task, ruled));
     }
     log.atInfo()
         .setMessage("master returns the round")
@@ -125,7 +173,7 @@ public class MasterVerdicts {
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("findings", verdict.findings().size())
         .log();
-    return true;
+    return Acted.moved().and(settled);
   }
 
   /**

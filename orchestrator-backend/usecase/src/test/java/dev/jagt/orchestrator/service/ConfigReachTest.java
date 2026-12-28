@@ -2,9 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +28,7 @@ class ConfigReachTest {
                       allowWrite: ["%s", "%s"]
                 """
                     .formatted(specs, root.resolve("gone")))
-            .build(mock(AgentTranscript.class));
+            .build();
 
     var beside = new ConfigReach(config, FakeHost.machine()).beside();
 
@@ -51,7 +49,7 @@ class ConfigReachTest {
                       enabled: false
                       allowWrite: ["~"]
                 """)
-            .build(mock(AgentTranscript.class));
+            .build();
 
     var beside = new ConfigReach(config, FakeHost.machine().withHome(home)).beside();
 

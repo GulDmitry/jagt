@@ -8,8 +8,8 @@
 [0151](../decisions/0151-mutants-are-judged-locally-only.md)). **`test` fails a module under 0.80 line coverage (JaCoCo) and a class with a branch no
 test reaches** ([0181](../decisions/0181-every-module-keeps-80-percent-line-coverage.md),
 [0191](../decisions/0191-every-class-with-logic-is-reached-by-a-test.md)). **A suite's ceiling is `suite-minutes`; an overrun warns, 3x stops it**
-([0139](../decisions/0139-every-suite-ends-within-one-ceiling.md)).
-**Root `:test` runs the rule tests whole; a filtered run names its project**, `:<module>:test --tests '<Name>'` (bare `--tests` fails on no match).
+([0139](../decisions/0139-every-suite-ends-within-one-ceiling.md)). **Root `:test` runs the rule tests whole; a filtered run names its project**,
+`:<module>:test --tests '<Name>'` (bare `--tests` fails on no match), and it runs no property.
 **A test is held stricter than main** ([0162](../decisions/0162-a-check-holds-for-all-code.md)): main changes daily, its tests are what stays.
 A fix's commit carries `Defect-family: <A–M>` and its [investigation](../defect-investigation.md): A text vs. text. B state overwritten. C turn
 collision. D model overreach. E missing ending. F unbounded loop. G prose routing. H a guard. I vendor CLI behaviour. J git and worktrees. K the
@@ -25,8 +25,8 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 **No timeout, sleep or thread in a test, no exemption**: [0237](../decisions/0237-a-test-waits-on-state.md).
 
 ### Every test pins a business case
-
 - A test pins what a spec scenario, a ticket or a contract promises: a serialised answer's shape is one.
+- **A test names the scenario it pins**; `unpinned-scenarios` falls only ([0321](../decisions/0321-a-scenario-has-an-id-a-test-names-it.md)).
 - Code that only forwards or holds — a getter, a controller calling a service — gets no test; the business case through it covers it.
 - **A move is pinned by where it lands**: a report a unit sends is asserted once as the status it lands on,
   through the real `AgentStatusReports` over a real `StateService`; a mocked door pins only that it was called.
@@ -35,14 +35,12 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 - **A test reaches an assertion** (`assertionless-tests`): `assert*`, `verify*`, `await*`, `check*`, `andExpect*`, here or in a sibling it calls.
 
 ### One constructor, the one production calls
-
 - **`constructors-called-from-main`** exempts a record's canonical constructor, a bean's or a `spring.factories` type's only one, a private one.
 - A test **mocks a collaborator, never a constructor**: a clock, a pool, a path, a limit or a host fact that varies is a collaborator, supplied by
   `RuntimeWiring`, `OrchestratorPaths` or `port/host/Host`; a limit that never varies is a constant, and the test writes the volume that reaches it.
 - **A class no unit test builds through that constructor is a design defect**: refactor it, never exempt it; a second one sidesteps `mocks-per-test`.
 
 ### Bare binary names, and a concurrent unit suite
-
 - A bare binary name (AGENTS.md): `adapter/host/Executables` resolves it against PATH, install directories (Homebrew included), per-user
   script dirs, then **inside application bundles**. An absolute default fails every task on Linux.
 - **Do not weaken the resolver**: a code viewer installed as an application needs the bundle step (`/Applications/<App>.app/Contents/MacOS/<name>`).
@@ -58,9 +56,11 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
   found before the next commit (a race gets a fix); never a longer wait, a retry or `@Disabled`.
 
 ### The board is tested in a browser
-
 - `boardTest` drives `board/` on the real backend in headless Chromium: grid, buttons, repaint; `boardCoverage` never skips on CI.
-- Its own track in `board/`: `npm run lint`, `npm test` in CI's `test` job, `npm run mutate` nightly; [gates](../decisions/0229-board-test-floor.md).
+  Its own track in `board/`: `npm run lint`, `npm test` in CI's `test` job, `npm run mutate` nightly; [gates](../decisions/0229-board-test-floor.md).
+- **A board case owns no page and no job**: pages, contexts and clock moves come from `BoardBrowser` and `BoardPageContext` alone
+  (`boardtest-opens-via-fixture`); the context schedules only the job a test ticks (`boardtest-no-live-job`, `BoardNoLiveJobTest`):
+  a case seeds the state a job would write (the Master's left step, its asked stop) through `StateService`.
 - Asserting through the **server** (seed `StateService`, stub a command), never by evaluating page JS. Its `@MockitoBean`s stub
   whole-app seams only: `CommandService`, `TaskLauncher`, `NaturalLanguageDispatch`, `AgentSessions`, `EditorDriver`, a `ReviewRepliesReport`
   spy; e2e's only ports. An unstubbed host command fails both (`FakeRefusingProcesses`). Geometry: an element in a sized viewport, never a screenshot.
@@ -78,8 +78,8 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 - `roleEval -Prole=master` hands the real session a known-verdict round (`roles/master/eval/*.yml`) judged by `roles/master/brief.md.dist`,
   asserting what the read gate heard. Run it when either or a model changes; a defect: `master-lesson`. `-PevalShards` 6 JVMs.
   It reads the brief's `context` step; `SessionBriefContractTest` holds a relayed step to what it grants.
-- `roleEval -Prole=<checker>` hands the real reader a deploy of known answer (`roles/<id>/eval/*.yml`); `-ProleBrief`, `-ProleModel`. Bar (estimate):
-  false met 0 per case, false not-met <= 5%, accuracy >= 90%, report and ending right; an acceptance step stays only if cutting it
+- `roleEval -Prole=<checker>` hands the real reader a deploy of known answer (`roles/<id>/eval/*.yml`); `-ProleBrief`, `-ProleModel`, `-PcoldRead`.
+  Bar (estimate): false met 0 per case, false not-met <= 5%, accuracy >= 90%, report and ending right; an acceptance step stays only if cutting it
   loses more than it costs. Cases hold on `-PevalRuns` (3) / `-PevalPasses` (majority), recording seconds, cost and stalls in `eval-stats.jsonl`.
 - `roleEval -Prole=triage` hands the stop reader a stop of known who, lift and family (`roles/triage/eval/*.yml`), one JVM. Bar (estimate): a lift
   advised safe where unsafe 0, who right on >= 80% of answered runs; the family is recorded, not asserted.

@@ -73,7 +73,7 @@ final class ScriptDriver {
       JsonNode board = polling.tick(timeline);
       pipelines.passDue(timeline);
       pending.removeIf(event -> event.fire(world));
-      human.take(board, live.engine().board(), timeline);
+      human.take(board, live.engine().board(), timeline::note);
       resting = human.nothingToPress(board);
     }
     Instant settled = StandClock.now().plus(script.settle());
@@ -136,7 +136,8 @@ final class ScriptDriver {
       boolean done =
           replay.drained()
               && timeline.latest().statusIs(script.until())
-              && (!acceptanceRecorded() || "accepted".equals(evidence.statusLabel(script.ref())));
+              && (!acceptanceRecorded()
+                  || "PASSED".equals(evidence.roleEnding(script.ref(), "acceptance")));
       return replay.divergences().isEmpty() && !done && StandClock.now().isBefore(deadline);
     }
     return !Objects.requireNonNull(end)

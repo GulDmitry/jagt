@@ -21,6 +21,9 @@ public record AcceptanceVerdict(
   public static final String DECLINE = "decline";
   public static final String AGAIN = "again";
 
+  /** The head of a failure whose call reached its spend ceiling, so the check read nothing. */
+  public static final String SPEND_CEILING = "spend ceiling reached";
+
   public AcceptanceVerdict {
     rows = List.copyOf(rows);
   }
@@ -56,6 +59,9 @@ public record AcceptanceVerdict(
    * first.
    */
   public AcceptanceEnding ending() {
+    if (failure.startsWith(SPEND_CEILING)) {
+      return AcceptanceEnding.OVER_BUDGET;
+    }
     if (!failure.isBlank()) {
       return AcceptanceEnding.FAILED;
     }
@@ -70,6 +76,18 @@ public record AcceptanceVerdict(
             || !question.isBlank()
             || rows.stream().anyMatch(row -> row.status() == Status.UNPROVABLE);
     return unproven ? AcceptanceEnding.UNPROVABLE : AcceptanceEnding.PASSED;
+  }
+
+  /** What the human is asked of an unprovable verdict: its question, else the rows unproven. */
+  public String asked() {
+    String said =
+        question.isBlank()
+            ? rows.stream()
+                .filter(row -> row.status() != Status.MET)
+                .map(Row::line)
+                .collect(java.util.stream.Collectors.joining("\n"))
+            : question;
+    return said.isBlank() ? "the check named no criterion" : said;
   }
 
   public List<Row> notMet() {

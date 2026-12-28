@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.capability.Outcome;
+import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.statechart.Configuration;
 import java.util.List;
@@ -21,20 +23,17 @@ class TaskChartProperties {
 
   private static final TaskChart CHART = new TaskChart(Composition.builtIn());
   private static final ChartEdgeScannerModel SCANNER = new ChartEdgeScannerModel(CHART);
+  private static final ChartExplorerModel.Walk WALK = new ChartExplorerModel(CHART).walk();
 
   @Example
   void everyEdgeTheChartDrawsIsFiredByTheMovesTheChartKnows() {
-    Set<String> fired = new ChartExplorerModel(CHART).fired();
-
-    assertThat(fired)
+    assertThat(WALK.fired())
         .containsExactlyInAnyOrderElementsOf(new ChartDrawnEdgesModel(CHART).declared());
   }
 
   @Example
   void everyKindOfMoveHasClassInEveryStateTheChartCanReach() {
-    Set<String> unclassified = new ChartExplorerModel(CHART).walk().unclassified();
-
-    assertThat(unclassified).isEmpty();
+    assertThat(WALK.unclassified()).isEmpty();
   }
 
   @Example
@@ -56,6 +55,15 @@ class TaskChartProperties {
             .moves().stream().map(Object::getClass).collect(Collectors.toSet());
 
     assertThat(ChartMoveUniverseModel.leaves(TaskMove.class)).isSubsetOf(built);
+  }
+
+  @Example
+  void everyActionMeetsEveryOutcomeAmongTheMovesTheChartKnows() {
+    Set<TaskMove> ran =
+        new ChartExplorerModel(CHART)
+            .moves().stream().filter(TaskMove.Ran.class::isInstance).collect(Collectors.toSet());
+
+    assertThat(ran).hasSize(TaskAction.values().length * Outcome.Kind.values().length);
   }
 
   @Property(generation = GenerationMode.EXHAUSTIVE)

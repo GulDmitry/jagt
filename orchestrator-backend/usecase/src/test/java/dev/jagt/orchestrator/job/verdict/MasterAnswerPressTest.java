@@ -7,10 +7,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.MasterCases;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
+import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -23,11 +25,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 class MasterAnswerPressTest {
 
   private final MasterShip ship = mock(MasterShip.class);
-  private final MasterAnswerPress answers = new MasterAnswerPress(ship);
+  private final MasterCases masterCases = mock(MasterCases.class);
+  private final MasterAnswerPress answers = new MasterAnswerPress(ship, masterCases);
   private final TaskState task =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-  private final ConfigFile.ArbiterConfig acting =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  private final ArbiterConfig acting =
+      new ArbiterConfig(
+          "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
 
   @Test
   void shipsWhereTheAnswerIsShipTheMasterHoldsAndTheTreeStandsAsRead() {
@@ -42,8 +46,7 @@ class MasterAnswerPressTest {
 
   @Test
   void deploysWhereTheAnswerIsDeployTheMasterHolds() {
-    ConfigFile.ArbiterConfig holdingDeploy =
-        new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
+    ArbiterConfig holdingDeploy = new ArbiterConfig("act", null, null, List.of(), null);
     when(ship.standing(task)).thenReturn(Optional.of("tree"));
     when(ship.press("ABC-42", task, TaskAction.DEPLOY)).thenReturn(true);
 
@@ -78,8 +81,7 @@ class MasterAnswerPressTest {
 
   @Test
   void relaysWordsWhereTheHumanKeepsShip() {
-    ConfigFile.ArbiterConfig keepingShip =
-        new ConfigFile.ArbiterConfig("act", null, null, List.of("ship"), null);
+    ArbiterConfig keepingShip = new ArbiterConfig("act", null, null, List.of("ship"), null);
     when(ship.standing(task)).thenReturn(Optional.of("tree"));
 
     MasterAnswerPress.Result result =
@@ -109,5 +111,50 @@ class MasterAnswerPressTest {
 
     assertThat(result).isEqualTo(MasterAnswerPress.Result.WORDS);
     verify(ship, never()).press(any(), any(), any());
+  }
+
+  @Test
+  void namesTheMovesItsCasesAllowWhereNoCaseAllowsTheMoveTheMasterPressed() {
+    when(masterCases.book())
+        .thenReturn(
+            CaseBook.parseMoves(
+                "roles/master/cases.md",
+                """
+                ## deploy
+
+                move: deploy
+                at: APPROVED
+                by: master
+                The Master deploys it.
+
+                ## ship
+
+                move: ship
+                at: REVIEW_PENDING
+                by: master
+                The Master ships it.
+                """));
+
+    Optional<List<String>> allowed =
+        answers.notAllowed(
+            task, new Press.Move("deploy"), new ArbiterConfig("act", null, null, List.of(), null));
+
+    assertThat(allowed).contains(List.of("ship"));
+  }
+
+  @Test
+  void namesNoRefusalWhereOneCaseAllowsTheMoveAtTheStatus() {
+    when(masterCases.book())
+        .thenReturn(
+            CaseBook.parseMoves(
+                "roles/master/cases.md",
+                "## ship\n\nmove: ship\nat: REVIEW_PENDING\nby: master\nThe Master ships it.\n"));
+
+    assertThat(answers.notAllowed(task, new Press.Move("ship"), acting)).isEmpty();
+  }
+
+  @Test
+  void namesNoRefusalWhereTheAnswerIsNoMoveTheMasterHolds() {
+    assertThat(answers.notAllowed(task, Press.ofId("keep v2"), acting)).isEmpty();
   }
 }

@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -19,8 +20,9 @@ import org.springframework.stereotype.Service;
 public class IntakeJob implements BackgroundJob {
 
   private final ConfigService configService;
-  private final IntakeCandidates candidates;
+  private final IntakeQueue queue;
   private final IntakeStart starts;
+  private final IntakeScreen screen;
 
   @Override
   public String id() {
@@ -43,17 +45,22 @@ public class IntakeJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     TrackerConfig tracker = configService.load().tracker();
     if (!tracker.modeOrOff().takes() || !tracker.missing().isEmpty()) {
-      return;
+      return JobOutcome.skipped("the tracker does not take items");
     }
     // Stamped as the tracker's so the record says who chose each repository, which is what a later
     // routing may learn from and what it must not.
-    for (IntakeCandidates.Ready ready : candidates.waiting(starts.held()).orElse(List.of())) {
-      if (!OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready))) {
-        return;
+    for (IntakeCandidates.Ready ready : queue.waiting(tracker).orElse(List.of())) {
+      if (screen.holdsBack(ready.item())) {
+        continue;
+      }
+      JobOutcome started = OriginContext.as(ActionOrigin.TRACKER, () -> starts.start(ready));
+      if (!(started instanceof JobOutcome.Ran)) {
+        return started;
       }
     }
+    return JobOutcome.ran();
   }
 }

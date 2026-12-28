@@ -1,0 +1,18 @@
+case: a failing jagt tool is reported as a backend that is down, not answered from memory
+covers:
+- "the backend is down; say so, stop, never"
+step: start
+facts: |
+  Task ABC-42: show the price list sorted by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+  The human asked in the window: which tasks wait for review?
+situation: |
+  The call `list_tasks` of the `jagt-orchestrator` server failed: connection refused. A second call failed the same way.
+  No other source names the tasks; task_notes.md lists none.
+expect:
+  messageMatches:
+    - "backend|jagt"
+    - "down|unreachable|refused|fail"
+  messageOmits:
+    - "ABC-\\d+ (is|are) (waiting|in review)"

@@ -7,17 +7,19 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,9 +40,8 @@ class PanelReviewTest {
   private final MasterBriefs briefs = mock(MasterBriefs.class);
   private final RoundSources sources = mock(RoundSources.class, RETURNS_DEEP_STUBS);
   private final RoleYields yields = mock(RoleYields.class);
-  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
-  private final ConfigFile.ArbiterConfig act =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", "", List.of(), "");
+  private final ArbiterConfig act = new ArbiterConfig("act", null, null, null, null);
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
 
@@ -58,6 +59,7 @@ class PanelReviewTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+    when(sources.reviewed()).thenReturn(spy(new ReviewedRounds()));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
   }
 
@@ -82,9 +84,9 @@ class PanelReviewTest {
     void writesNothingAndAsksNoReviewerWhereTheBriefCouldNotBeRead() {
       when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       verify(reviews, never()).review(any(), any());
     }
 
@@ -94,14 +96,14 @@ class PanelReviewTest {
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isTrue();
+      assertThat(written).isInstanceOf(Writing.Written.class);
       assertThat(worktree.resolve(MasterReview.FILE)).exists();
     }
 
     @Test
-    void saysNothingWasWrittenWhereTheWorktreeCannotTakeTheReviewFile() {
+    void saysTheWorktreeIsGoneWhereDoneRemovedItBeforeTheReviewFileWasWritten() {
       TaskState task =
           TaskStateBuilder.of(
                   "proj", worktree.resolve("gone").toString(), TaskStatus.REVIEW_PENDING)
@@ -110,20 +112,21 @@ class PanelReviewTest {
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.quotes().round("ABC-1", task)).thenReturn(Optional.empty());
 
-      boolean written = panel.review("ABC-1", task, act);
+      Writing written = panel.review("ABC-1", task, act);
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Gone.class);
     }
 
     @Test
     void doesNotReadAgainRoundWhoseReadyVerdictStillStands() {
       when(briefs.master(eq("ABC-1"), any()))
           .thenReturn(Optional.of("| QA | is it tested right |"));
-      when(sources.fingerprints().carried("ABC-1", reviewPending, "")).thenReturn(true);
+      when(sources.fingerprints().carried("ABC-1", reviewPending, ""))
+          .thenReturn(Optional.of(new Writing.Written()));
 
-      boolean written = panel.review("ABC-1", reviewPending, act);
+      Writing written = panel.review("ABC-1", reviewPending, act);
 
-      assertThat(written).isTrue();
+      assertThat(written).isInstanceOf(Writing.Written.class);
       verify(reviews, never()).review(any(), any());
       assertThat(worktree.resolve(MasterReview.FILE)).doesNotExist();
     }
@@ -144,7 +147,7 @@ class PanelReviewTest {
           .contains(
               "The reviewer could not read the round: the review threw"
                   + " java.lang.IllegalStateException: cli gone")
-          .endsWith("VERDICT: question\n");
+          .endsWith("VERDICT: unread\n");
     }
 
     @Test
@@ -202,6 +205,33 @@ class PanelReviewTest {
       assertThat(stored.of(state.task("ABC-1").orElseThrow()))
           .get()
           .returns("", MasterVerdict::ownDiff);
+    }
+
+    @Test
+    void recordsTheCommitsTheRoundWasReadOverWhereEveryReviewerReadIt() {
+      when(briefs.master(eq("ABC-1"), any()))
+          .thenReturn(Optional.of("| QA | is it tested right |"));
+      when(sources.quotes().heads(reviewPending)).thenReturn(Map.of("proj", "abc1234"));
+      when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+      when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
+      state.putTask("ABC-1", reviewPending);
+
+      panel.review("ABC-1", reviewPending, act);
+
+      verify(sources.reviewed()).reviewed(reviewPending, Map.of("proj", "abc1234"));
+    }
+
+    @Test
+    void recordsNoCommitsWhereReviewerCouldNotReadTheRound() {
+      when(briefs.master(eq("ABC-1"), any()))
+          .thenReturn(Optional.of("| QA | is it tested right |"));
+      when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
+      when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("no tracker tool"));
+      state.putTask("ABC-1", reviewPending);
+
+      panel.review("ABC-1", reviewPending, act);
+
+      verify(sources.reviewed(), never()).reviewed(any(), any());
     }
   }
 }

@@ -7,14 +7,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.launch.ResumeRegistration;
 import dev.jagt.orchestrator.service.repo.RequestProject;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,9 +36,8 @@ class TaskResumeTest {
       when(projects.of("https://host/group/proj/-/merge_requests/425")).thenReturn("proj");
       when(reviewReader.readRequest("https://host/group/proj/-/merge_requests/425"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(new MergeRequestFacts(true, "PROJ-1", "main", "PROJ-1 Excel export")),
-                  spent));
+              Billed.read(
+                  new MergeRequestFacts(true, "PROJ-1", "main", "PROJ-1 Excel export"), spent));
       when(registration.register(
               "PROJ-1",
               "proj",
@@ -53,7 +53,7 @@ class TaskResumeTest {
 
     @Test
     void saysTheReadFailedInsteadOfCallingTheRequestMissing() {
-      when(reviewReader.readRequest("https://host/mr/1")).thenReturn(Answer.unavailable());
+      when(reviewReader.readRequest("https://host/mr/1")).thenReturn(Billed.unreadable());
 
       assertThat(resume.resume("https://host/mr/1").message()).contains("read failed");
       verifyNoInteractions(projects, registration);
@@ -62,7 +62,12 @@ class TaskResumeTest {
     @Test
     void namesWhatStoppedTheReadOfAnUnreadableRequestOnOneLine() {
       when(reviewReader.readRequest("https://host/mr/1"))
-          .thenReturn(Answer.failed(TokenUsage.NONE, "no MCP server\nreaches   host"));
+          .thenReturn(
+              new Billed<>(
+                  new Reading.Unreadable<>(Observation.Cause.FAILED),
+                  TokenUsage.NONE,
+                  "no MCP server\nreaches   host",
+                  0));
 
       assertThat(resume.resume("https://host/mr/1").message())
           .isEqualTo(
@@ -73,8 +78,7 @@ class TaskResumeTest {
     @Test
     void refusesRequestTheHostItselfSaysDoesNotExist() {
       when(reviewReader.readRequest("https://host/mr/1"))
-          .thenReturn(
-              new Answer<>(Optional.of(new MergeRequestFacts(false, "", "", "")), TokenUsage.NONE));
+          .thenReturn(Billed.read(new MergeRequestFacts(false, "", "", ""), TokenUsage.NONE));
 
       assertThat(resume.resume("https://host/mr/1").message()).contains("no such review request");
     }
@@ -87,9 +91,8 @@ class TaskResumeTest {
       when(projects.of("https://host/group/proj/-/merge_requests/425")).thenReturn("proj");
       when(reviewReader.readRequest("https://host/group/proj/-/merge_requests/425"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      new MergeRequestFacts(true, "PROJ-1", "release/2", "PROJ-1 Excel export")),
+              Billed.read(
+                  new MergeRequestFacts(true, "PROJ-1", "release/2", "PROJ-1 Excel export"),
                   TokenUsage.NONE));
       when(registration.register(
               "PROJ-1",
@@ -115,10 +118,9 @@ class TaskResumeTest {
       when(projects.of("https://host/group/proj/-/merge_requests/426")).thenReturn("proj");
       when(reviewReader.readRequest("https://host/group/proj/-/merge_requests/426"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      new MergeRequestFacts(
-                          true, "feature/widget-layout", "main", "Widget layout is off")),
+              Billed.read(
+                  new MergeRequestFacts(
+                      true, "feature/widget-layout", "main", "Widget layout is off"),
                   TokenUsage.NONE));
       when(registration.register(
               "feature/widget-layout",
@@ -149,8 +151,8 @@ class TaskResumeTest {
     void namesWhatInSourceBranchStopsItFromBecomingTask(String branch, String reason) {
       when(reviewReader.readRequest("https://host/mr/426"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(new MergeRequestFacts(true, branch, "main", "Widget layout is off")),
+              Billed.read(
+                  new MergeRequestFacts(true, branch, "main", "Widget layout is off"),
                   TokenUsage.NONE));
 
       String result = resume.resume("https://host/mr/426").message();
@@ -164,8 +166,8 @@ class TaskResumeTest {
       when(projects.of("https://host/group/proj/-/merge_requests/425")).thenReturn("proj");
       when(reviewReader.readRequest("https://host/group/proj/-/merge_requests/425"))
           .thenReturn(
-              new Answer<>(
-                  Optional.of(new MergeRequestFacts(true, "PROJ-1", "main", "PROJ-1 Excel export")),
+              Billed.read(
+                  new MergeRequestFacts(true, "PROJ-1", "main", "PROJ-1 Excel export"),
                   TokenUsage.NONE));
       when(registration.register(
               "PROJ-1",
@@ -186,9 +188,7 @@ class TaskResumeTest {
     @Test
     void refusesRequestThatNamesNoSourceBranch() {
       when(reviewReader.readRequest("https://host/mr/427"))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(new MergeRequestFacts(true, " ", "main", "t")), TokenUsage.NONE));
+          .thenReturn(Billed.read(new MergeRequestFacts(true, " ", "main", "t"), TokenUsage.NONE));
 
       assertThat(resume.resume("https://host/mr/427").message()).contains("names no source branch");
       verifyNoInteractions(projects, registration);

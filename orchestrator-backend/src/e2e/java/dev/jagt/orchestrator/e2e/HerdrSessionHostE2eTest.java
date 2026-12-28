@@ -9,11 +9,14 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -30,7 +33,7 @@ class HerdrSessionHostE2eTest {
       "jagt-host-e2e-" + UUID.randomUUID().toString().substring(0, 8);
   private static final Duration TEN_SECONDS = Duration.ofSeconds(10);
 
-  private final Processes processes = new ProcessRunner();
+  private final Processes processes = new ProcessRunner(new ChildProcesses());
   private final AgentLaunch agentRuntime = mock(AgentLaunch.class);
 
   @TempDir private Path root;
@@ -45,7 +48,7 @@ class HerdrSessionHostE2eTest {
 
   @BeforeEach
   void startHostInTheTempRoot() {
-    when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
+    when(agentRuntime.sessionCommand(any(), any(), any())).thenReturn("sleep 30");
     HerdrHostWorldModel world = new HerdrHostWorldModel(root, processes, agentRuntime);
     taskWindows = world.getTaskWindows();
     screen = world.getScreen();
@@ -59,24 +62,23 @@ class HerdrSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
 
     assertThat(taskWindows.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
   }
 
   @Test
   void readsTheAgentRunningAndThenTheWindowGoneOnceItIsKilled() {
-    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, Rung.none());
 
     await()
         .atMost(TEN_SECONDS)
         .untilAsserted(() ->
             assertThat(screen.taskWindowState(SESSION, "ABC-1"))
-                .isEqualTo(WindowScreen.WindowState.AGENT_RUNNING));
+                .isEqualTo(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING)));
     taskWindows.killTaskWindows(SESSION, "ABC-1");
 
-    assertThat(screen.taskWindowState(SESSION, "ABC-1"))
-        .isEqualTo(WindowScreen.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 }

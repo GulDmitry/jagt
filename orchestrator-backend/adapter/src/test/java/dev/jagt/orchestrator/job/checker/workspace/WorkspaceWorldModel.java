@@ -8,22 +8,22 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.GitRepos;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Optional;
 
 public final class WorkspaceWorldModel {
 
   public static final String BRANCH = "jagt/acceptance-acceptance";
 
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final ConfigService config = mock(ConfigService.class);
   private final CodeHost host = mock(CodeHost.class);
-  private final FakeJobFaults faults = new FakeJobFaults();
   private final WorkspaceRequests requests;
   private final Path repo;
   private final Path workspace;
@@ -32,10 +32,10 @@ public final class WorkspaceWorldModel {
     repo = GitRepos.clone(runner, dir, "repo", "base");
     workspace = workspaceRequests().workspaceIn(repo);
     when(config.load()).thenReturn(workspaceRequests().projectsOf(repo));
-    requests = workspaceRequests().build(config, workspacePaths().build(dir), runner, host, faults);
+    requests = workspaceRequests().build(config, workspacePaths().build(dir), runner, host);
     when(host.openRequest(eq("repo"), any(), any())).thenReturn(workspaceRequests().opened());
     when(host.openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenReturn(workspaceRequests().opened());
+        .thenReturn(workspaceRequests().openedRead());
   }
 
   public Processes runner() {
@@ -50,16 +50,12 @@ public final class WorkspaceWorldModel {
     return host;
   }
 
-  public FakeJobFaults faults() {
-    return faults;
+  public Optional<String> propose(Path folder, String taskId) {
+    return requests.propose("acceptance", folder, taskId);
   }
 
-  public void propose(Path folder, String taskId) {
-    requests.propose("acceptance", folder, taskId);
-  }
-
-  public void propose(String taskId) {
-    propose(workspace, taskId);
+  public Optional<String> propose(String taskId) {
+    return propose(workspace, taskId);
   }
 
   public String branchFiles() {

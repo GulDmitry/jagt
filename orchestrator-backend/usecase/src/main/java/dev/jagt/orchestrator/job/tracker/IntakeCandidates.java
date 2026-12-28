@@ -1,13 +1,20 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.reach.CredentialRejection;
+import dev.jagt.orchestrator.port.reach.Reach;
+import dev.jagt.orchestrator.port.reach.ReachLost;
+import dev.jagt.orchestrator.port.reach.ReachNeed;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -30,15 +37,22 @@ public class IntakeCandidates {
    */
   private static final int READS_PER_POLL = 5;
 
+  private static final String DRIVER = "intake";
+
   private final Assistants assistants;
   private final TicketReader tickets;
   private final TrackerWorkflow workflow;
+  private final Reach reach;
 
   /**
    * Empty where nobody got to ask; an empty list means the tracker answered and nothing is waiting.
    */
   public Optional<List<Ready>> waiting(Set<String> held) {
-    Answer<List<String>> found = assistants.tracker().findCandidates(workflow.candidateQuery());
+    Billed<List<String>> found = assistants.tracker().findCandidates(workflow.candidateQuery());
+    settle(
+        found.facts().isPresent(),
+        found.reading() instanceof Reading.Refused<List<String>>,
+        found.failure());
     if (found.facts().isEmpty()) {
       log.atWarn()
           .setMessage("intake search unreadable")
@@ -72,7 +86,8 @@ public class IntakeCandidates {
   }
 
   private Optional<Ready> eligible(String key) {
-    Answer<TicketFacts> read = tickets.read(key);
+    Billed<TicketFacts> read = tickets.read(key);
+    settle(read.facts().isPresent(), CredentialRejection.in(read.failure()), read.failure());
     Optional<TicketFacts> facts = read.facts().filter(TicketFacts::usable);
     if (facts.isEmpty()) {
       log.atWarn()
@@ -99,6 +114,20 @@ public class IntakeCandidates {
     return workflow.startsWork(item)
         ? Optional.of(new Ready(item, read.usage()))
         : Optional.empty();
+  }
+
+  private void settle(boolean read, boolean refused, String failure) {
+    if (read) {
+      reach.reached(DRIVER, workflow.id());
+    } else if (refused) {
+      reach.lost(
+          new ReachLost(
+                  DRIVER,
+                  workflow.id(),
+                  List.of(),
+                  Objects.requireNonNullElse(OneLine.clipped(failure), ""))
+              .withNeed(ReachNeed.OPTIONAL));
+    }
   }
 
   /** An item that may be started, and what learning that cost. */

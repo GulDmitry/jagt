@@ -40,6 +40,6 @@ public class BoardFolder implements WebMvcConfigurer {
     }
     registry
         .addResourceHandler("/**")
-        .addResourceLocations(paths.root().resolve(properties.dir()).toUri().toString());
+        .addResourceLocations(FolderLocation.of(paths.root().resolve(properties.dir())));
   }
 }

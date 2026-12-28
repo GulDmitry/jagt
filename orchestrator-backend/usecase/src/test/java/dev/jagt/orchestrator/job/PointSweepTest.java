@@ -21,7 +21,7 @@ class PointSweepTest {
     verify(watch).sweep();
     assertThat(job.every()).isEqualTo(Duration.ofSeconds(5));
     assertThat(job.id()).isEqualTo("points");
-    assertThat(job.serves()).isEqualTo(BackgroundJob.Serves.TASKS);
+    assertThat(job.serves()).isEqualTo(ScheduledJob.Serves.TASKS);
     assertThat(job.describe()).isNotBlank();
   }
 }

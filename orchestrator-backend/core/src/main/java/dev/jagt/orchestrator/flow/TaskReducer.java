@@ -6,31 +6,32 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The one place a task's status, stop, plan gate, report, turn, deployment, session, git trust,
- * repository request, review requests, checks, approval and infrastructure re-runs are written: the
- * chart's step, every effect applied in order. Each family of moves is reached by its accessor.
+ * The one place a task's status, stop, plan gate, report, turn, instructions, deployment, session,
+ * git trust, repository request, review requests, checks, approval and infrastructure re-runs are
+ * written: the chart's step, every effect applied in order. Each family of moves is reached by its
+ * accessor. A step breaking an invariant of the write is applied and told to {@code violated},
+ * never thrown.
  */
 public final class TaskReducer {
 
   private final Reduction engine;
 
   public TaskReducer(
-      TaskChart chart, Consumer<Generation.Stale> dropped, Consumer<Unclassified> unclassified) {
-    engine = new Reduction(chart, dropped, unclassified);
+      TaskChart chart,
+      Consumer<Generation.Stale> dropped,
+      Consumer<Unclassified> unclassified,
+      Consumer<InvariantBreak> violated,
+      Consumer<AppliedMove> applied) {
+    engine = new Reduction(chart, new ReducerOutlets(dropped, unclassified, violated, applied));
   }
 
   /** {@code move} applied to {@code task}; where the chart has no edge for it the status stays. */
   TaskState reduce(
       TaskState task, TaskMove move, @Nullable String message, boolean event, long now) {
-    List<TaskEffect> effects = engine.effectsOf(task, move);
+    List<TaskEffect> effects = engine.landing(task, move, now);
     return effects.isEmpty()
-        ? stayed(task, message, event, now)
+        ? Reduction.stayed(task, message, event, now)
         : Reduction.applied(task, effects, message, event, now);
-  }
-
-  /** A line or a step written on the status the task already has, no move taken. */
-  TaskState stayed(TaskState task, @Nullable String message, boolean event, long now) {
-    return Reduction.stayed(task, message, event, now);
   }
 
   /** The moves of a task's stop, and the tick that lands the status its stored facts call for. */
@@ -61,6 +62,16 @@ public final class TaskReducer {
   /** The moves of a task's git trust and repositories. */
   public RepoMoves repos() {
     return new RepoMoves(engine);
+  }
+
+  /** What jagt keeps on a task about its own work. */
+  public BookkeepingMoves books() {
+    return new BookkeepingMoves(engine);
+  }
+
+  /** What jagt's own checks recorded on a task. */
+  public RecordMoves records() {
+    return new RecordMoves(engine);
   }
 
   /** What a read of the host said of a task's requests, checks and approval. */

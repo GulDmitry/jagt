@@ -13,6 +13,13 @@ class ActionOriginTest {
   }
 
   @Test
+  void namesTheSessionActingInPlaceOfTheHumanAsTheOnlyArbiter() {
+    var arbiters = Arrays.stream(ActionOrigin.values()).filter(ActionOrigin::arbiter).toList();
+
+    assertThat(arbiters).containsExactly(ActionOrigin.MASTER);
+  }
+
+  @Test
   void countsExactlyTheSixOriginsNobodyAskedForAsUnattended() {
     var unattended = Arrays.stream(ActionOrigin.values()).filter(ActionOrigin::unattended).toList();
 

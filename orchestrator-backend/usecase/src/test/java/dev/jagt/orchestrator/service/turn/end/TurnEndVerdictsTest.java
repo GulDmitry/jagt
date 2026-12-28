@@ -23,8 +23,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +44,8 @@ class TurnEndVerdictsTest {
   @Nested
   class TurnEndSendRules {
     @Test
-    void sendsOnTurnThatEndsWithOnlyReadCallSinceItBegan() {
+    @Tag("scenario:runtime/a-turn-ends")
+    void sendsOnTurnThatEndsWithOnlyReadCallSinceItBeganAskingToGoOnInTheSameTurn() {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(3_000L))
@@ -59,7 +60,9 @@ class TurnEndVerdictsTest {
       assertThat(answered)
           .isInstanceOfSatisfying(
               TurnEndVerdict.Refuse.class,
-              refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
+              refusal ->
+                  assertThat(refusal.reason())
+                      .contains("update_agent_status", "go on with the next step in this turn"));
     }
 
     @Test
@@ -120,6 +123,21 @@ class TurnEndVerdictsTest {
     }
 
     @Test
+    void sendsOnTurnEndAtInProgressAfterProgressReportWithNothingRunning() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task = reportedTurnTask("/wt", TaskStatus.IN_PROGRESS).build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("after a progress report"));
+    }
+
+    @Test
     void sendsOnTurnEndOnceWhenTheNotesHaveFallenBehindTheWork(@TempDir Path worktree)
         throws Exception {
       Files.setLastModifiedTime(
@@ -169,9 +187,9 @@ class TurnEndVerdictsTest {
     @CsvSource(
         delimiter = '|',
         value = {
-          "OPEN QUESTIONS: none|false|PLAIN",
-          "open questions:   None.|false|PLAIN",
-          "no questions at all|false|PLAIN",
+          "OPEN QUESTIONS: none|false|WAIT",
+          "open questions:   None.|false|WAIT",
+          "no questions at all|false|WAIT",
           "OPEN QUESTIONS: keep v2?|true|PLAIN",
           "OPEN QUESTIONS: keep v2?|false|QUESTION"
         })
@@ -198,7 +216,7 @@ class TurnEndVerdictsTest {
     void letsTurnEndThatReportedSinceItBegan(long reportedAt) {
       when(config.load()).thenReturn(ConfigFile.defaults());
       TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
               .ticket(tb -> tb.alias("a1"))
               .work(wb ->
                   wb.session(
@@ -208,6 +226,37 @@ class TurnEndVerdictsTest {
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
               .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"QUESTION", "WAIT", "NO_CHANGES"})
+    void letsTurnEndAtInProgressWhoseReportAsksWaitsOrChangedNothing(AgentReport report) {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.report(report))
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb ->
+                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @Test
+    void letsTurnEndAtInProgressAfterProgressReportWhenRefusalAlreadySentItOn() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task = reportedTurnTask("/wt", TaskStatus.IN_PROGRESS).build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(true, false, null));
 
       assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
     }
@@ -240,49 +289,6 @@ class TurnEndVerdictsTest {
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
               .of("ABC-1", task, new TurnEnding(true, false, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-    }
-  }
-
-  @Nested
-  class NotesToHuman {
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void tellsTheHumanWhatTheRoleNotesWhetherOrNotTheTurnWasSentOn(boolean sentOn) {
-      when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task = reportedTurnTask("/wt", TaskStatus.REVIEW_PENDING).build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-              .of("ABC-1", task, new TurnEnding(sentOn, false, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-    }
-
-    @Test
-    void tellsTheHumanWhatTheRoleNotesWhileTheTurnWaitsOnBackgroundWork() {
-      TaskState task = aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-              .of("ABC-1", task, new TurnEnding(false, true, null));
-
-      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-    }
-
-    @Test
-    void saysNothingAtHandedBackRoundNoRoleNotes() {
-      when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .work(wb ->
-                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
-              .build();
-
-      TurnEndVerdict answered =
-          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.empty()))
-              .of("ABC-1", task, new TurnEnding(false, false, null));
 
       assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
     }

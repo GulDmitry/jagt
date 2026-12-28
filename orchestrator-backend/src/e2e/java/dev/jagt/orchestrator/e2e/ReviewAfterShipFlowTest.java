@@ -6,9 +6,10 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -18,7 +19,6 @@ import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,13 +37,15 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
+  @MockitoSpyBean private CodeHost codeHost;
+
   private final ReviewWorldModel world;
   private String shipped;
 
   @Autowired
   ReviewAfterShipFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
   }
 
   @AfterEach
@@ -62,8 +64,8 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
   void sweptRoundEndsWhereItsFactsSayAndBriefsTheAgentOnlyWhenThereIsWork(ReviewRoundCase round)
       throws Exception {
     FlowHarness flow = world.getFlow();
-    when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(new Answer<>(Optional.ofNullable(round.round()), TokenUsage.NONE));
+    when(assistants.codeHost().readReview(flow.paths().request())).thenReturn(round.answer());
+    world.theHostReadsThreads(codeHost, round.threads(), round.failingJobs());
 
     assertThat(flow.agent().act("sweep")).contains(round.sentence());
     flow.awaits().awaitRun("reconcile");
@@ -92,11 +94,8 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
         .contains(ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE);
 
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    reviewFacts().withThreads(List.of("bot (Widget.kt:12): tighten this")).build()),
-                TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().build(), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of("bot (Widget.kt:12): tighten this"), List.of());
     flow.agent().act("sweep");
     assertThat(Files.readString(flow.paths().worktree().resolve("task_context.md")))
         .contains("bot (Widget.kt:12): tighten this", "Do NOT push or post anything yourself");
@@ -127,8 +126,8 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
         .contains(ReviewWorldModel.TASK + " address review comments");
 
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of(), List.of());
     assertThat(flow.agent().act("sweep")).contains("approved, checks success");
     flow.awaits().awaitRun("reconcile");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.APPROVED);
@@ -188,12 +187,11 @@ final class ReviewAfterShipFlowTest extends FlowWorldModel {
         "  deploy: { onApproval: true }\n",
         StandardOpenOption.APPEND);
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
+    world.theHostReadsThreads(codeHost, List.of(), List.of());
     flow.agent().act("sweep");
     flow.awaits().awaitRun("reconcile");
-
-    world.getDeployOnApproval().runOn(world.getStateService().tasks());
+    flow.awaits().awaitRun("reconcile");
 
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOYED);
     assertThat(flow.awaits().task().standing().history())

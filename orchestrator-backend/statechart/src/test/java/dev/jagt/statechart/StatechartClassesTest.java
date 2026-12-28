@@ -147,14 +147,7 @@ class StatechartClassesTest {
 
     @Test
     void buildFailsNamingTheKindAddressedToNoRegionAndOwnedByNoRole() {
-      StatechartBuilder<Nudge, String, String> builder =
-          Statechart.<Nudge, String, String>builder()
-              .states()
-              .region(DOOR, Door.SHUT)
-              .classes()
-              .moves(Nudge.class)
-              .classes()
-              .addressed(Nudge.Shove.class, DOOR);
+      StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shoveAddressed();
       builder
           .transitions()
           .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
@@ -173,26 +166,31 @@ class StatechartClassesTest {
 
     @Test
     void buildPassesWhereTheKindAddressedToNoRegionIsOwnedByRole() {
-      StatechartBuilder<Nudge, String, String> builder =
-          Statechart.<Nudge, String, String>builder()
-              .states()
-              .region(DOOR, Door.SHUT)
-              .classes()
-              .moves(Nudge.class)
-              .classes()
-              .addressed(Nudge.Shove.class, DOOR)
-              .classes()
-              .ownedByRole(Nudge.Tug.class, "caretaker");
-      builder
-          .transitions()
-          .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
-          .to(Door.SHUT);
-      builder
-          .transitions()
-          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
-          .to(Door.OPEN);
+      StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedOnly();
+      builder.classes().ownedByRole(Nudge.Tug.class, "caretaker");
 
       assertThat(builder.build()).isNotNull();
+    }
+
+    @Test
+    void buildPassesWhereTheKindAddressedToNoRegionIsBookkeeping() {
+      StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedOnly();
+      builder.classes().bookkeeping(Nudge.Tug.class);
+
+      assertThat(builder.build()).isNotNull();
+    }
+
+    @Test
+    void buildFailsWhereBookkeepingKindIsAlsoAddressedToRegion() {
+      StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
+      builder.classes().bookkeeping(Nudge.Tug.class);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems())
+                      .containsExactly("move Tug is bookkeeping and also addressed or owned"));
     }
 
     @Test

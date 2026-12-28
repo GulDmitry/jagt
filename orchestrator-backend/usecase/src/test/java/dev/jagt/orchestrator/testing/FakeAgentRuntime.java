@@ -8,10 +8,9 @@ import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 
 public final class FakeAgentRuntime
@@ -47,22 +46,17 @@ public final class FakeAgentRuntime
   public void provisionWorktree(AgentWorktree worktree) {}
 
   @Override
-  public OptionalLong lastSessionActivity(Path worktree) {
-    return OptionalLong.empty();
+  public Reading<Long> lastSessionActivity(Path worktree) {
+    return new Reading.Gone<>();
   }
 
   @Override
-  public Optional<Path> sessionLogOf(Path worktree) {
-    return Optional.of(sessionLog);
+  public Reading<Path> sessionLogOf(Path worktree) {
+    return new Reading.Read<>(sessionLog);
   }
 
   @Override
-  public Optional<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
-    return Optional.of(List.of());
-  }
-
-  @Override
-  public boolean readsWhatTheHumanTyped() {
-    return true;
+  public Reading<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
+    return new Reading.Read<>(List.of());
   }
 }

@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -41,7 +42,11 @@ class TaskTurnsTest {
   void opensTheTurnsOverTheTempState() {
     state = stateService().withRoot(root).build();
     turns =
-        new TaskTurns(state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn())));
+        new TaskTurns(
+            state,
+            new FakeClock(),
+            new Checkers(new TaskChart(Composition.builtIn())),
+            _ -> Facts.Reach.defaults());
   }
 
   @Test
@@ -78,7 +83,9 @@ class TaskTurnsTest {
             .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build());
 
-    state.reduce("ABC-42", TaskTurns::closed);
+    state.reduce(
+        "ABC-42",
+        (reducer, task) -> reducer.turns().turnClosed(task, task.standing().lastActiveAt()));
 
     assertThat(state.task("ABC-42").orElseThrow().gate().planGate()).isEqualTo(PlanGate.CLOSED);
   }
@@ -87,12 +94,11 @@ class TaskTurnsTest {
   void theHostHoldsApprovedRequestWhileItsChecksRunWhereTheMasterDeploys() {
     TaskState approved =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("running"))
-            .build();
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("running").build());
 
-    Turn.Holder holder =
-        turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()), Facts.Reach.defaults());
+    Turn.Holder holder = turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
     assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }
@@ -101,11 +107,14 @@ class TaskTurnsTest {
   void theHostHoldsReviewedRequestWhereApprovalIsRequiredNotTheMaster() {
     TaskState reviewed = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build();
 
-    Turn.Holder holder =
-        turns.next(
-            reviewed,
-            new Arbiter.Profile(MasterMode.ACT, Set.of()),
-            Facts.Reach.defaults().withRequireApproval(true));
+    TaskTurns approving =
+        new TaskTurns(
+            state,
+            new FakeClock(),
+            new Checkers(new TaskChart(Composition.builtIn())),
+            _ -> Facts.Reach.defaults().withRequireApproval(true));
+
+    Turn.Holder holder = approving.next(reviewed, new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
     assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }

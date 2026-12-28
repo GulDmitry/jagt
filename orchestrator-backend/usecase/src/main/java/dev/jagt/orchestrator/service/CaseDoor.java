@@ -3,12 +3,12 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.MasterCases;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.config.role.brief.SessionCases;
+import dev.jagt.orchestrator.flow.StepPolicy.StopRow;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.log.MissLog;
+import dev.jagt.orchestrator.service.journal.MissLog;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 /**
  * A step goes to a session only where a case sends it at the task's status, whoever relays it, and
  * the Master presses a verb only where a Master case allows it and its human did not keep it; a
- * miss stops the task for the human.
+ * step no case sends stops the task for the human, a Master move no case allows is only refused.
  */
 @Service
 @RequiredArgsConstructor
@@ -96,15 +96,15 @@ public class CaseDoor {
         .addKeyValue("status", status)
         .addKeyValue("by", by.id())
         .addKeyValue("cause", "no case sends it at this status")
-        .addKeyValue("effect", "nothing relayed, the task stopped")
+        .addKeyValue("effect", "nothing relayed, the stop owed to the reconcile row")
         .addKeyValue("fix", SessionCases.FILE)
         .log();
     doors
-        .stops()
-        .stop(
+        .owed()
+        .owe(
             id,
-            TaskStop.Trigger.MISS,
-            "no case sends " + step.id() + " at " + status + ", set off by " + by.id());
+            StopRow.MISS.due(
+                "no case sends " + step.id() + " at " + status + ", set off by " + by.id()));
     return false;
   }
 
@@ -120,12 +120,9 @@ public class CaseDoor {
         .addKeyValue("status", status)
         .addKeyValue("by", CaseBook.StepInitiator.MASTER.id())
         .addKeyValue("cause", "no arbiter case allows it at this status")
-        .addKeyValue("effect", "the move not made, the task stopped")
+        .addKeyValue("effect", "the move not made, the Master asked again, no stop")
         .addKeyValue("fix", MasterCases.FILE)
         .log();
-    doors
-        .stops()
-        .stop(id, TaskStop.Trigger.MISS, "no arbiter case allows " + move + " at " + status);
     return false;
   }
 

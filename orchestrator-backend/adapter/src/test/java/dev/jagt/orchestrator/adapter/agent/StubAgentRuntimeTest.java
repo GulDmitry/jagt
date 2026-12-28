@@ -10,4 +10,9 @@ class StubAgentRuntimeTest {
   void namesItselfStub() {
     assertThat(new StubAgentRuntime().displayName()).isEqualTo("Stub");
   }
+
+  @Test
+  void answersTheCliNameStub() {
+    assertThat(new StubAgentRuntime().cli()).isEqualTo("stub");
+  }
 }

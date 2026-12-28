@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.declared.SandboxConfig;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.config.session.AgentConfig;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
-import dev.jagt.orchestrator.service.ConfigFile.SandboxConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
@@ -179,7 +179,7 @@ class OpenCodeAgentRuntimeTest {
                       AgentConfig.defaults()
                           .withSandbox(SandboxConfig.defaults().withEnabled(true))));
 
-      assertThat(new OpenCodeAgentRuntime(config).problems())
+      assertThat(new OpenCodeAgentRuntime(() -> config).problems())
           .extracting(Problem::key)
           .containsExactly("orchestrator.agent.cli");
     }
@@ -194,7 +194,7 @@ class OpenCodeAgentRuntimeTest {
                       AgentConfig.defaults()
                           .withSandbox(SandboxConfig.defaults().withEnabled(false))));
 
-      assertThat(new OpenCodeAgentRuntime(config).problems()).isEmpty();
+      assertThat(new OpenCodeAgentRuntime(() -> config).problems()).isEmpty();
     }
   }
 
@@ -208,8 +208,14 @@ class OpenCodeAgentRuntimeTest {
 
     @Test
     void namesItselfOpenCodeWhereTheBoardSaysWhichAgentRuns() {
-      assertThat(new OpenCodeAgentRuntime(mock(ConfigService.class)).displayName())
+      assertThat(new OpenCodeAgentRuntime(() -> mock(ConfigService.class)).displayName())
           .isEqualTo("OpenCode");
+    }
+
+    @Test
+    void answersTheCliNameOpencode() {
+      assertThat(new OpenCodeAgentRuntime(() -> mock(ConfigService.class)).cli())
+          .isEqualTo("opencode");
     }
 
     @Test

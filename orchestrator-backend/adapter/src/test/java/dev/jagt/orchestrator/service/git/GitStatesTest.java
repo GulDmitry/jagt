@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.git;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import java.nio.file.Files;
@@ -24,7 +25,7 @@ class GitStatesTest {
 
   @TempDir private Path dir;
 
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private Path repo;
   private Path worktree;
   private RepositoryReads git;

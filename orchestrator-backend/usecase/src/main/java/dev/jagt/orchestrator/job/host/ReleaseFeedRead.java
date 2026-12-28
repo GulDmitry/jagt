@@ -3,15 +3,13 @@ package dev.jagt.orchestrator.job.host;
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
-import java.io.IOException;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
-@Slf4j
 public class ReleaseFeedRead {
 
   private final ReleaseFeed feed;
@@ -23,25 +21,20 @@ public class ReleaseFeedRead {
   }
 
   void latest(Consumer<Optional<String>> onRead) {
-    Optional<String> latest;
-    try {
-      latest = feed.latest();
+    Reading<String> latest = feed.latest();
+    if (latest instanceof Reading.Read<String>(String version)) {
       reach.reached(feed.driver(), feed.host());
-    } catch (IOException e) {
+      onRead.accept(Optional.of(version));
+    } else if (latest instanceof Reading.Gone<String>) {
+      reach.reached(feed.driver(), feed.host());
+      onRead.accept(Optional.empty());
+    } else {
       reach.marked(
           new ReachLost(
               feed.driver(),
               feed.host(),
               List.of(),
               feed.driver() + " cannot read the release feed on " + feed.host()));
-      log.atWarn()
-          .setMessage("release read failed")
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "no newer release looked for until the next run")
-          .setCause(e)
-          .log();
-      return;
     }
-    onRead.accept(latest);
   }
 }

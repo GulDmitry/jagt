@@ -1,4 +1,3 @@
-/* One stylesheet, no imports, no fonts to fetch: the board must work offline. */
 :root {
   color-scheme: light dark;
 
@@ -71,7 +70,8 @@ input {
   font: revert;
 }
 
-button {
+button,
+summary {
   font: inherit;
   border: 1px solid color-mix(in srgb, var(--text) 55%, var(--panel));
   background: var(--panel);
@@ -154,7 +154,6 @@ header {
   position: relative;
 }
 
-/* The key is drawn, not written: a verb's name stays its own words for whoever reads or names it. */
 .actions [data-key]::after,
 .legend-key [data-key]::after {
   content: " " attr(data-key);
@@ -381,7 +380,7 @@ dialog form {
   overflow-y: auto;
 }
 
-#settings-restart:not(.waiting) {
+#settings-restart:not(.due) {
   visibility: hidden;
 }
 
@@ -487,6 +486,10 @@ dialog form {
   text-decoration: line-through;
 }
 
+.shelf summary {
+  cursor: pointer;
+}
+
 .doc pre {
   padding: 10px 12px;
   border-radius: 8px;
@@ -537,15 +540,25 @@ dialog form {
   background: var(--bg);
 }
 
+.dock.under {
+  position: static;
+  margin-top: 0;
+  flex: 0 0 100%;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
 .peek {
   font: 12px var(--mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.say input {
-  flex: 1;
 }
 
 .round p {
@@ -603,7 +616,8 @@ h1 {
   text-transform: uppercase;
 }
 
-.grow {
+.grow,
+.say input {
   flex: 1;
 }
 
@@ -618,6 +632,9 @@ h1 {
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 600;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .checkbox {
@@ -661,7 +678,6 @@ header .waiting {
   color: var(--danger);
 }
 
-/* Plain <pre> inside: a report is written in columns, and a table would only misrepresent them. */
 #report {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -712,7 +728,6 @@ dialog form .report-head {
   display: none;
 }
 
-/* The two facts a round's replies carry, in weight and colour only: no report grows a separator or a box. */
 .block {
   font-weight: 700;
 }
@@ -781,9 +796,47 @@ dialog form .report-head {
   padding: 3px 8px;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+summary:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.overflow {
+  position: relative;
+  margin-left: auto;
+}
+
+.overflow > summary {
+  list-style: none;
+  padding: 3px 8px;
+  color: var(--muted);
+}
+
+.overflow-menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 4;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.overflow-menu .actions[data-group] {
+  flex-direction: column;
+  margin: 0;
+}
+
+.overflow-menu .actions[data-group] + .actions[data-group] {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.overflow-menu .actions[data-group] > button {
+  text-align: left;
 }
 
 #reports {
@@ -942,11 +995,6 @@ main {
   color: var(--muted);
 }
 
-.group.yours .group-head {
-  color: var(--you);
-  background: var(--you-bg);
-}
-
 .row {
   display: flex;
   border-left: 3px solid var(--line);
@@ -980,8 +1028,9 @@ main {
   font-size: 13px;
 }
 
-.row-title {
-  flex: 1;
+.row-title,
+.row-activity {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1192,7 +1241,6 @@ main {
   overflow-wrap: anywhere;
 }
 
-/* Shape alone says flagged: every colour on the board already means something else. */
 .flag,
 .legend-key .flag,
 .flag[aria-pressed="true"] {
@@ -1230,6 +1278,13 @@ main {
   white-space: nowrap;
 }
 
+.row-line .badge {
+  flex: 0 100000 auto;
+  min-width: 8ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tabs .badge {
   margin-left: 6px;
 }
@@ -1240,7 +1295,6 @@ main {
   cursor: pointer;
 }
 
-/* Two tiers: the interruption wears the owner's colour, the move that can wait must look quiet. */
 .badge.required {
   background: var(--you-bg);
   color: var(--you);
@@ -1273,9 +1327,21 @@ main {
   opacity: 0.92;
 }
 
-/* Where no verb is the deploy, the state says the work is live: same colour, one mark. */
-.status.live {
+.status.live,
+.result.passed {
   color: var(--ok);
+}
+
+.result.not-met {
+  color: var(--muted);
+}
+
+.result.asks {
+  color: var(--you);
+}
+
+.result.failed {
+  color: var(--danger);
 }
 
 .card-top > a,
@@ -1287,19 +1353,26 @@ main {
   text-underline-offset: 2px;
 }
 
-/* The request wears ONE fact — an APPROVAL, as green and a tick — because the checks answer as their own dot. */
 .mr-age.approved,
 .tick {
   color: var(--ok);
 }
 
-/* A STOPPED poll hands the move back: a ring on its request, never a fifth thing in the row. */
 .mr-age.stalled,
 .repos.stalled,
 .status.stalled {
   border: 1px solid var(--you);
   border-radius: 999px;
   padding: 0 6px;
+}
+
+.actions .withheld {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.actions .withheld::before {
+  content: "⊘ ";
 }
 
 .status.paused {
@@ -1340,6 +1413,10 @@ main {
 .chip.log.on {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+.log-filter {
+  width: 100%;
 }
 
 .log-scroll {
@@ -1433,7 +1510,8 @@ main {
   gap: 4px;
 }
 
-.actions[data-group="tool"] > :not(.primary) {
+.actions[data-group="tool"] > :not(.primary, .overflow),
+.actions[data-group="tool"] > .overflow > summary {
   font-size: 11px;
   padding: 2px 7px;
   color: var(--muted);
@@ -1506,8 +1584,6 @@ main {
   border-left-color: var(--danger);
 }
 
-/* A verdict is filled — a red square failed, a green disc passed — and a run still going is a hollow pulsing ring,
-   so the three read apart in greyscale and with the animation switched off. No dot at all is a verdict nothing here can read. */
 .checks {
   width: 9px;
   height: 9px;
@@ -1542,7 +1618,6 @@ main {
   }
 }
 
-/* A verb whose last run is live wears it itself: the meta row is the busiest on a card. Colour only. */
 .again:not(.primary),
 .again:not(.primary):hover:not(:disabled) {
   border-color: var(--ok);
@@ -1684,4 +1759,21 @@ article {
   margin: 18vh auto;
   display: grid;
   gap: 12px;
+}
+
+.drafts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.draft {
+  align-self: stretch;
+}
+
+.draft textarea {
+  width: 100%;
+  font: inherit;
 }

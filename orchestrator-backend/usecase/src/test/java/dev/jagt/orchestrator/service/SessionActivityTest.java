@@ -7,15 +7,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.CliDrivers;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
 import java.time.Duration;
-import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,6 @@ class SessionActivityTest {
 
   private StateService state;
   private SessionActivity activity;
-  private TaskState inProgress;
   private TaskState idleInProgress;
   private final ConfigService config = mock(ConfigService.class, RETURNS_DEEP_STUBS);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
@@ -40,13 +39,16 @@ class SessionActivityTest {
   void wiresActivityOverAnEmptyState() {
     state = stateService().withRoot(root).build();
     when(config.load().agent().cacheLifetimeOrDefault()).thenReturn(Duration.ofHours(1));
-    activity = new SessionActivity(config, state, roles, windows, drafts);
-    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    activity =
+        new SessionActivity(
+            config, state, new SessionRoles(roles, new CliDrivers(List.of())), windows, drafts);
     idleInProgress =
-        inProgress.withWork(w ->
-            w.withSession(
-                Session.defaults()
-                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .build()
+            .withWork(w ->
+                w.withSession(
+                    Session.defaults()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
   }
 
   @ParameterizedTest
@@ -61,33 +63,25 @@ class SessionActivityTest {
   }
 
   @Test
-  void logWrittenAfterTheMomentReadsAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T07:00:01Z")));
-    state.putTask("ABC-1", inProgress);
-    when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
+  void namesTheContextThresholdInTheHandOver() {
+    when(config.load().agent().contextLimitOrDefault()).thenReturn(120_000);
 
-    boolean logged = activity.loggedSince("ABC-1", 1_793_862_000_000L);
-
-    assertThat(logged).isTrue();
+    assertThat(activity.handOverClause(FreshReason.CONTEXT_LIMIT)).contains("120000 tokens");
   }
 
-  @Test
-  void logLastWrittenBeforeTheMomentDoesNotReadAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T06:59:59Z")));
-    state.putTask("ABC-1", inProgress);
-    when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
+  @ParameterizedTest
+  @CsvSource({"PT1H, 1h", "PT2H, 2h", "PT1H30M, 90 min"})
+  void namesTheIdleThresholdInTheHandOver(Duration lifetime, String named) {
+    when(config.load().agent().cacheLifetimeOrDefault()).thenReturn(lifetime);
 
-    boolean logged = activity.loggedSince("ABC-1", 1_793_862_000_000L);
-
-    assertThat(logged).isFalse();
+    assertThat(activity.handOverClause(FreshReason.COLD_PROMPT))
+        .isEqualTo("this one stood idle for over " + named + ", so its cache had expired");
   }
 
   @Test
   void saysTheHumanIsComposingWhereTheTaskWindowHoldsDraft() {
     when(windows.session("ABC-1")).thenReturn("jagt");
-    when(drafts.composing("jagt", "ABC-1")).thenReturn(true);
+    when(drafts.draftScreen("jagt", "ABC-1")).thenReturn(Optional.of("> half a line"));
 
     assertThat(activity.composing("ABC-1")).isTrue();
   }
@@ -95,7 +89,7 @@ class SessionActivityTest {
   @Test
   void saysTheHumanIsNotComposingWhereTheTaskWindowHoldsNoDraft() {
     when(windows.session("ABC-1")).thenReturn("jagt");
-    when(drafts.composing("jagt", "ABC-1")).thenReturn(false);
+    when(drafts.draftScreen("jagt", "ABC-1")).thenReturn(Optional.empty());
 
     assertThat(activity.composing("ABC-1")).isFalse();
   }

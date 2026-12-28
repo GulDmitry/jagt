@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.ship;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -54,8 +55,9 @@ class ShipServiceRequestsTest {
         ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipTarget("demo", "/wt", "dev", false, false, false)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, false, false, false)),
             false,
+            "",
             "");
 
     assertThat(instruction)
@@ -67,7 +69,8 @@ class ShipServiceRequestsTest {
   @Test
   void asksForTheRequestMapWhereOnlyOneRepositoryOfTwoRepoTaskCarriesWork() {
     world.tasks().holdsTwoRepositories("t");
-    when(world.changes().holdsWork("web", "/wt-web", "master")).thenReturn(false);
+    when(world.changes().snapshot("web", "/wt-web", "master"))
+        .thenReturn(repoChange("web").build());
 
     world.ships().ship("ABC-42");
 

@@ -25,10 +25,11 @@ public record TestCheckerOutcomesBuilder(Path roleFile) {
   }
 
   public CheckerOutcomes build(StepRelay relay, Path root, StateService state) {
+    FakeClock clock = new FakeClock();
     return build(
         relay,
-        flowReports().claims(state, new FakeClock()),
-        taskStops().withRoot(root).doors(state, new FakeClock()),
+        flowReports().claims(state, clock),
+        taskStops().withRoot(root).doors(state, clock),
         state);
   }
 }

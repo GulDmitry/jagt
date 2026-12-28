@@ -16,6 +16,7 @@ public final class ConfigRanges {
   private static final List<Ranged> RANGED =
       List.of(
           new Ranged("archive.maxMegabytes", NO_CEILING, c -> c.archive().maxMegabytes()),
+          new Ranged("archive.retentionDays", NO_CEILING, c -> c.archive().retentionDays()),
           new Ranged(
               "loopBreaker.perHour", Standing.MAX_HISTORY - 1, c -> c.loopBreaker().perHour()),
           new Ranged("loopBreaker.rounds", Turn.MAX_RUN - 1, c -> c.loopBreaker().rounds()),
@@ -26,6 +27,7 @@ public final class ConfigRanges {
           new Ranged("loopBreaker.ships", NO_CEILING, c -> c.loopBreaker().ships()),
           new Ranged("conflictStallMinutes", NO_CEILING, c -> c.sessions().stallMinutes()),
           new Ranged("maxTasks", NO_CEILING, c -> c.sessions().maxTasks()),
+          new Ranged("sessionMemoryMegabytes", NO_CEILING, c -> c.sessions().sessionMb()),
           new Ranged("agent.probeSeconds", NO_CEILING, c -> c.agent().cadence().probeSeconds()),
           new Ranged(
               "agent.autoplan.files", NO_CEILING, c -> c.agent().autoplanOrDefault().files()),
@@ -41,7 +43,8 @@ public final class ConfigRanges {
               c -> c.autoReview().maxIntervalMinutesOrDefault(),
               NO_CEILING,
               c -> c.autoReview().waitMaxMinutes()),
-          new Ranged("tracker.everyMinutes", NO_CEILING, c -> c.tracker().everyMinutes()));
+          new Ranged("tracker.everyMinutes", NO_CEILING, c -> c.tracker().everyMinutes()),
+          new Ranged("tracker.intake.maxYours", NO_CEILING, c -> c.tracker().maxYours()));
 
   private ConfigRanges() {}
 

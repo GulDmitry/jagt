@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.CheckerPhase;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -13,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Duration;
 import java.util.Optional;
@@ -21,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Reads the session's no-change reply to an acceptance round back to acceptance: it accepts, or
  * disputes. Once a round and a first dispute are behind, a reply is read once more; a second
- * dispute goes to the human, and nothing is read after it.
+ * dispute goes to the human where they keep {@code accept}, and nothing is read after it.
  */
 @RequiredArgsConstructor
 public class CheckerDeclineJob implements TaskJob {
@@ -62,7 +64,7 @@ public class CheckerDeclineJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     RoleOptions acceptance = settings.load();
     String role = settings.role().id();
     CheckerPhase reading = CheckerPhase.of(task, role);
@@ -72,7 +74,7 @@ public class CheckerDeclineJob implements TaskJob {
         || !acceptance.enabled()
         || task.placement().worktreePath() == null
         || turnBusy(task, reading)) {
-      return;
+      return JobOutcome.ran();
     }
     String sha = asked.get().sha();
     String rows = task.work().roleOrNone(role).roundRows();
@@ -93,8 +95,13 @@ public class CheckerDeclineJob implements TaskJob {
     AcceptanceDecline decline =
         answer.facts().orElse(AcceptanceDecline.failed(sha, answer.failure()));
     AcceptanceEnding ending =
-        outcomes.declined(taskId, decline, asked.get().ending() == AcceptanceEnding.DISPUTED);
-    records.put(taskId, asked.get().digest(), sha, ending);
+        outcomes.declined(
+            taskId,
+            decline,
+            asked.get().ending() == AcceptanceEnding.DISPUTED,
+            settings.config().load().arbiter().kept().contains(MasterRight.ACCEPT.id()));
+    records.put(taskId, asked.get().digest(), sha, ending, asked.get().url());
+    return JobOutcome.of(answer);
   }
 
   /** A round or a first dispute of this deploy stands, and the session replied after it was put. */

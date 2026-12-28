@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.observe.ProjectName;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -20,6 +21,7 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -97,8 +99,7 @@ final class TaskReducerArbitraries {
                 .gate(gb -> gb.planGate(gate).gitTrust(git))
                 .work(wb -> wb.deployment(recorded).stop(standing).turn(held))
                 .build())
-        .flatMap(task ->
-            retries.map(held -> task.toBuilder().checks(cb -> cb.infraRetries(held)).build()));
+        .flatMap(task -> retries.map(held -> task.withChecks(c -> c.withInfraRetries(held))));
   }
 
   static Arbitrary<List<TaskMove>> moves() {
@@ -132,13 +133,15 @@ final class TaskReducerArbitraries {
                     new MasterNote.Left("deploy x"),
                     new MasterNote.Took(),
                     new MasterNote.Unanswered("u"),
-                    new MasterNote.Sealed("s", 4))
+                    new MasterNote.Sealed("s", 4),
+                    new MasterNote.Handed("replan", true))
                 .map(note -> new TaskMove.MasterNoted(note, MasterPhase.LEFT)),
             Arbitraries.just(new TaskMove.Checked.Passed("acceptance", "api@abc", false)),
             Arbitraries.just(new TaskMove.Checked.RoundSent("acceptance", "d1", "- row", false)),
             Arbitraries.just(new TaskMove.TurnClosed()),
             Arbitraries.just(new TaskMove.GitTrusted(GitTrust.of(Map.of("b", "2")))),
             Arbitraries.just(new TaskMove.GitChanged("b changed")),
+            Arbitraries.just(new TaskMove.TrustNarrowed(Set.of("a"))),
             Arbitraries.just(new TaskMove.RepoAsked("registry")),
             Arbitraries.just(new TaskMove.RepoUnasked()),
             Arbitraries.of("t1", "t2")
@@ -152,7 +155,7 @@ final class TaskReducerArbitraries {
             Arbitraries.of("t1", "t2")
                 .map(tip ->
                     new HostMove.ChecksRead(
-                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false)),
+                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false, List.of())),
             Arbitraries.just(
                 new HostMove.InfraArmed(
                     InfraRetry.armed(
@@ -189,9 +192,13 @@ final class TaskReducerArbitraries {
                     false)),
             flag.map(merged ->
                 new HostMove.MergedByGit(
-                    new Generation(Generation.Kind.ROUND, ""), "api", merged, false)),
+                    new Generation(Generation.Kind.ROUND, ""),
+                    new ProjectName("api"),
+                    merged,
+                    false)),
             Arbitraries.just(
-                new HostMove.MergedByHost(new Generation(Generation.Kind.ROUND, ""), "api", false)),
+                new HostMove.MergedByHost(
+                    new Generation(Generation.Kind.ROUND, ""), new ProjectName("api"), false)),
             Arbitraries.just(new TaskMove.RepoAttached(TaskRepo.of("registry", "/wt-registry"))),
             Arbitraries.just(
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, HostMove.ConflictDrop.NONE)),

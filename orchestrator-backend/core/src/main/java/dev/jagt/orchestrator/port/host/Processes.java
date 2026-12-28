@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.host;
 
 import dev.jagt.orchestrator.port.PortFailure;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -27,6 +28,18 @@ public interface Processes {
       List<String> command);
 
   /**
+   * As {@link #run(Path, Duration, List)}, its stdout cut at {@code maxStdoutChars}: an
+   * implementation able to stops reading there and reports exit 0 for an end the bound forced.
+   */
+  default Result runBounded(
+      @Nullable Path workingDir, Duration timeout, int maxStdoutChars, List<String> command) {
+    Result whole = run(workingDir, timeout, command);
+    return whole.stdout().length() <= maxStdoutChars
+        ? whole
+        : new Result(0, whole.stdout().substring(0, maxStdoutChars), whole.stderr());
+  }
+
+  /**
    * Starts a command whose input and output the caller holds; it ends with jagt, unlike {@link
    * #runDetached}. The caller closes it.
    */
@@ -37,6 +50,12 @@ public interface Processes {
    * command itself, so {@code destroy()} still reaches it.
    */
   Process runDetached(@Nullable Path workingDir, List<String> command);
+
+  /** The process of that id; gone where none runs. */
+  Reading<Running> process(long pid);
+
+  /** A process the machine runs. */
+  record Running(long pid) {}
 
   record Result(int exitCode, String stdout, String stderr) {
 

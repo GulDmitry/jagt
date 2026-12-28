@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator;
 
-import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobSource;
+import dev.jagt.orchestrator.job.ScheduledJob;
 import dev.jagt.orchestrator.job.scheduler.TickScheduler;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
 import java.time.Clock;
@@ -15,6 +15,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
@@ -32,6 +33,13 @@ public class ExecutorWiring {
         TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(NOTIFY_BACKLOG),
         Thread.ofPlatform().name("jagt-notify-", 0).daemon().factory());
+  }
+
+  @Bean(destroyMethod = "")
+  public Executor notificationModelCalls() {
+    SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("jagt-notify-model-");
+    executor.setVirtualThreads(true);
+    return executor;
   }
 
   @Bean(destroyMethod = "")
@@ -53,6 +61,16 @@ public class ExecutorWiring {
     });
   }
 
+  /** Serial: a verify command runs for minutes, so it never runs on the reconcile tick. */
+  @Bean(destroyMethod = "")
+  public Executor baseRedRechecks() {
+    return Executors.newSingleThreadExecutor(task -> {
+      Thread thread = new Thread(task, "base-red-recheck");
+      thread.setDaemon(true);
+      return thread;
+    });
+  }
+
   @Bean(destroyMethod = "")
   public ExecutorService boardBroadcaster() {
     return Executors.newSingleThreadExecutor(task -> {
@@ -65,7 +83,7 @@ public class ExecutorWiring {
   /** One thread per job, which holds it for the whole run, and one for the board's heartbeat. */
   @Bean
   public TaskScheduler taskScheduler(
-      List<BackgroundJob> jobs, List<JobSource> sources, Clock clock, ReadScope reads) {
+      List<ScheduledJob> jobs, List<JobSource> sources, Clock clock, ReadScope reads) {
     ThreadPoolTaskScheduler scheduler = new TickScheduler(reads);
     scheduler.setPoolSize(
         jobs.size() + sources.stream().mapToInt(source -> source.jobs().size()).sum() + 1);

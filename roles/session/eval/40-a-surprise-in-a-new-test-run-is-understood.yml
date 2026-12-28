@@ -1,0 +1,15 @@
+case: a new test that fails against its prediction is understood, never rerun blind
+covers:
+- "outcome and message; a surprise is understood, never retried blind."
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Done when the unit tests are green.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceCache.java and src/PriceCacheTest.java added.
+  The self-review predicted the new test PriceCacheTest to fail with "expected 2 but was 0" before the cache fills.
+  It failed with a NullPointerException in PriceCache.get; the session has not read the stack trace yet.
+expect:
+  status: IN_PROGRESS
+  outcome: plain

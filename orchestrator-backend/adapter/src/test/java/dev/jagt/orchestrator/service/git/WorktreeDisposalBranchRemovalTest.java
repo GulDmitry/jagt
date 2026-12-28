@@ -6,18 +6,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class WorktreeDisposalBranchRemovalTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private final GitCommands commands = GitServicesModel.commands(runner);
   private final WorktreeCreation creation = GitServicesModel.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
@@ -82,7 +85,11 @@ class WorktreeDisposalBranchRemovalTest {
     Path notWorktree = Files.createDirectories(dir.resolve("leftover"));
 
     try (FakeLogCapture log = new FakeLogCapture(WorktreeDisposal.class)) {
-      disposal.removeWorktree(repo, notWorktree, "ABC-404");
+      disposal.removeWorktree(
+          repo,
+          notWorktree,
+          "ABC-404",
+          new Teardown("api", "ABC-404", List.of(), Duration.ofMinutes(1)));
 
       assertThat(log.events())
           .filteredOn(event -> "git branch delete failed".equals(event.getMessage()))

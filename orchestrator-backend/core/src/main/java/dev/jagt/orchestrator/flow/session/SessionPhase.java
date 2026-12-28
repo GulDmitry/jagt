@@ -1,15 +1,11 @@
 package dev.jagt.orchestrator.flow.session;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.Turn;
-import java.time.Duration;
-import org.jspecify.annotations.Nullable;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
-/** The session region's states, each decided from the record alone. */
+/** The session region's states; {@link Liveness} alone derives which one a record is in. */
 public enum SessionPhase {
   NONE,
   WORKING,
@@ -18,121 +14,69 @@ public enum SessionPhase {
   FAILED,
   GONE;
 
+  private static final Map<Class<? extends SessionSign>, Edge> EDGES =
+      Map.of(
+          SessionSign.WorkStarted.class, Edge.anywhereTo(WORKING),
+          SessionSign.Called.class, Edge.anywhereTo(WORKING),
+          SessionSign.ToolUsed.class, Edge.anywhereTo(WORKING),
+          SessionSign.Reported.class, Edge.anywhereStaying(),
+          SessionSign.LogNamed.class, Edge.anywhereStaying(),
+          SessionSign.Ended.class, Edge.anywhereTo(GONE),
+          SessionSign.Restarted.class, Edge.anywhereTo(IDLE),
+          SessionSign.TurnEnded.class, Edge.whereTurnOpenTo(IDLE),
+          SessionSign.TurnFailed.class, Edge.whereTurnOpenOrFailedTo(FAILED));
+
+  /** The phase of a session that signed nothing, and the one a start over returns it to. */
+  public static SessionPhase initial() {
+    return NONE;
+  }
+
   /** Whether an agent session is up: working, idle or quiet, not never started, failed or gone. */
   public boolean live() {
     return this == WORKING || this == IDLE || this == QUIET;
   }
 
-  public static SessionPhase of(Session session) {
-    Session.Halt halt = session.halt();
-    if (halt != null && halt.kind() == Session.Halt.Kind.FAILED) {
-      return FAILED;
+  public boolean working() {
+    return this == WORKING;
+  }
+
+  /** The phase a sign of this kind leads to from here; empty where the chart has no edge. */
+  public Optional<SessionPhase> after(Class<? extends SessionSign> kind) {
+    Edge edge = EDGES.get(kind);
+    if (edge == null) {
+      throw new IllegalArgumentException(kind.getSimpleName());
     }
-    if (halt != null && halt.kind() == Session.Halt.Kind.GONE) {
+    return edge.from().test(this) ? Optional.of(edge.to().apply(this)) : Optional.empty();
+  }
+
+  /** The phase a read leads to: gone where no process runs, quiet once a turn has ended. */
+  public SessionPhase afterRead(boolean processGone) {
+    if (processGone) {
       return GONE;
     }
-    if (session.quietSince() > 0) {
-      return QUIET;
+    return turnOpen() ? QUIET : this;
+  }
+
+  private boolean turnOpen() {
+    return this == NONE || live();
+  }
+
+  private record Edge(Predicate<SessionPhase> from, UnaryOperator<SessionPhase> to) {
+
+    static Edge anywhereTo(SessionPhase target) {
+      return new Edge(_ -> true, _ -> target);
     }
-    if (halt != null) {
-      return IDLE;
+
+    static Edge anywhereStaying() {
+      return new Edge(_ -> true, UnaryOperator.identity());
     }
-    return session.movedAt() > 0 ? WORKING : NONE;
-  }
 
-  /**
-   * Whether the session's last sign, in any phase, is past the cache lifetime; false where it
-   * signed nothing.
-   */
-  public static boolean cold(Session session, AgentTranscript runtime, Duration cacheLifetime) {
-    long lastSign = session.idleSince();
-    return lastSign > 0 && runtime.pastCacheLifetime(lastSign, cacheLifetime);
-  }
-
-  /**
-   * Since when an agent that should be working has stopped and a human is owed the word, or 0 where
-   * it has not, where its status idles by design, or where jagt is still to wake it.
-   */
-  public static long silentSince(TaskState task) {
-    return wakeable(task) ? 0 : stoppedSince(task);
-  }
-
-  /**
-   * Since when a session whose turn ended with no report still runs its process: jagt's to nudge
-   * and relay to before any human is told; 0 otherwise.
-   */
-  public static long wakeableSince(TaskState task) {
-    return wakeable(task) ? stoppedSince(task) : 0;
-  }
-
-  private static boolean wakeable(TaskState task) {
-    Session session = task.work().session();
-    Session.Halt halt = session.halt();
-    return of(session) == QUIET
-        && halt != null
-        && halt.kind() == Session.Halt.Kind.IDLE
-        && Boolean.TRUE.equals(session.alive());
-  }
-
-  private static long stoppedSince(TaskState task) {
-    if (!StageStatuses.watched(task.standing().status())
-        || task.standing().report() == AgentReport.WAIT) {
-      return 0;
+    static Edge whereTurnOpenTo(SessionPhase target) {
+      return new Edge(SessionPhase::turnOpen, _ -> target);
     }
-    Session session = task.work().session();
-    Session.Halt halt = session.halt();
-    return switch (of(session)) {
-      case FAILED, GONE -> halt == null ? 0 : halt.at();
-      case QUIET -> session.quietSince();
-      default -> 0;
-    };
-  }
 
-  /** {@link #silentSince}, but 0 where the wait follows a question the agent itself asked. */
-  public static long silentSinceUnasked(TaskState task) {
-    long since = silentSince(task);
-    Session.Halt halt = task.work().session().halt();
-    boolean asking =
-        task.standing().report().asks() && (halt == null || halt.kind() == Session.Halt.Kind.IDLE);
-    return asking ? 0 : since;
-  }
-
-  /**
-   * Whether the session ended {@code turn} without a report: it halted or fell quiet after the turn
-   * opened, or signed nothing since and was not working once {@code startGraceMs} passed.
-   */
-  public static boolean endedTurn(Session session, Turn turn, long startGraceMs, long now) {
-    Session.Halt halt = session.halt();
-    if ((halt != null && halt.at() > turn.since()) || session.quietSince() > turn.since()) {
-      return true;
+    static Edge whereTurnOpenOrFailedTo(SessionPhase target) {
+      return new Edge(phase -> phase.turnOpen() || phase == FAILED, _ -> target);
     }
-    boolean signedSince = session.movedAt() > turn.since();
-    return !signedSince && of(session) != WORKING && now - turn.since() >= startGraceMs;
-  }
-
-  public static boolean silent(TaskState task) {
-    return silentSince(task) > 0;
-  }
-
-  /**
-   * The words a human is owed for the silence, or null where the session said nothing and the
-   * surface speaks for itself.
-   */
-  public static @Nullable String silentBecause(TaskState task) {
-    Session session = task.work().session();
-    Session.Halt halt = session.halt();
-    if (!silent(task)) {
-      return null;
-    }
-    boolean running = Boolean.TRUE.equals(session.alive());
-    if (halt == null) {
-      return running ? "no sign of life, process running" : null;
-    }
-    String cause = halt.cause();
-    return switch (halt.kind()) {
-      case GONE -> cause == null ? "the session ended" : "the session ended: " + cause;
-      case FAILED -> cause == null ? "its turn failed" : "its turn failed: " + cause;
-      case IDLE -> "its turn ended and nothing has moved since";
-    };
   }
 }

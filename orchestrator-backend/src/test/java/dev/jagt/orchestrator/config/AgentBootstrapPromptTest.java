@@ -36,7 +36,7 @@ class AgentBootstrapPromptTest {
       strings = {
         "CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait",
         "follows the repository's style book or design system, else the nearest element",
-        "A new pattern is a question (rule 1).",
+        "a new pattern is rule 1.",
         "mark and colour, rule 13, less text"
       })
   void theShippedContextHoldsItsStandingRule(String rule, @TempDir Path root) throws Exception {
@@ -44,11 +44,11 @@ class AgentBootstrapPromptTest {
     Files.copy(
         Path.of("../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
 
-    String context =
+    SessionBrief brief =
         new SessionBrief(
-                new OrchestratorPaths(
-                    OrchestratorProperties.defaults().withRoot(root.toString()), new SystemHost()))
-            .line(Step.CONTEXT);
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), new SystemHost()));
+    String context = brief.line(Step.CONTEXT) + brief.line(Step.SELF_REVIEW);
 
     assertThat(context).contains(rule);
   }

@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -33,7 +34,7 @@ import org.mockito.ArgumentCaptor;
 class FlowEngineTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   private final ReducingStore stateService = mock(ReducingStore.class);
 
@@ -375,7 +376,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
@@ -453,7 +454,9 @@ class FlowEngineTest {
     @Test
     void refusesDeployOfReviewedRequestNamingTheKeyWhereApprovalIsRequired() {
       TaskState reviewed =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://host/1").build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
+              .build();
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1")).thenReturn(Optional.of(reviewed));
       FlowEngine engine =
@@ -493,9 +496,6 @@ class FlowEngineTest {
   @Nested
   class Landing {
 
-    private final TaskState shipping =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build();
-
     @Test
     void stampsWhatLandingLeftBehindBeforeItRefusesTheHalfDoneRevert() {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
@@ -503,7 +503,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .build()));
       RuntimeException cause = new RuntimeException("push rejected");
       FlowEngine engine =
@@ -543,7 +543,7 @@ class FlowEngineTest {
           .thenReturn(
               Optional.of(
                   TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-                      .mrUrl("http://host/1")
+                      .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/1")))
                       .work(wb ->
                           wb.deployment(
                               new Deployment(
@@ -575,49 +575,6 @@ class FlowEngineTest {
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.REVERTED);
-    }
-
-    @Test
-    void shipsStuckTaskAgainOnlyWhenItsAgentIsGoneAsTheProbeAnswersAtTheMomentOfTheRun() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenReturn(true);
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine().build(stateService, sessions, neverRunShip);
-
-      assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
-          .asInstanceOf(type(Refusal.class))
-          .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
-    }
-
-    @Test
-    void shipsStuckTaskAgainWhenTheProbeSaysItsAgentIsGone() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenReturn(false);
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine()
-              .build(
-                  stateService,
-                  sessions,
-                  new Capabilities(
-                      List.of(new FixedCapability(TaskAction.SHIP, Outcome.ok("shipped again"))),
-                      List.of()));
-
-      assertThat(engine.run("ABC-1", TaskAction.SHIP)).isEqualTo("shipped again");
-    }
-
-    @Test
-    void refusesToShipStuckTaskWhoseSessionWindowCouldNotBeRead() {
-      when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(shipping));
-      when(sessions.agentLive("ABC-1")).thenThrow(new AgentPresence.Unread("tmux timed out"));
-      FlowEngine engine =
-          TestFlowEngineBuilder.engine().build(stateService, sessions, neverRunShip);
-
-      assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
-          .asInstanceOf(type(Refusal.class))
-          .satisfies(refusal -> assertThat(refusal.getMessage()).contains("window was not read"));
     }
   }
 

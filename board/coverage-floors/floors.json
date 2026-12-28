@@ -3,6 +3,10 @@
     "lines": 100,
     "branches": 95
   },
+  "components/Dock.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/History.js": {
     "lines": 100,
     "branches": 80
@@ -43,6 +47,14 @@
     "lines": 100,
     "branches": 100
   },
+  "components/Round.js": {
+    "lines": 100,
+    "branches": 90
+  },
+  "components/RowFacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/Session.js": {
     "lines": 100,
     "branches": 100
@@ -50,6 +62,10 @@
   "components/TaskList.js": {
     "lines": 100,
     "branches": 89
+  },
+  "components/Verbs.js": {
+    "lines": 100,
+    "branches": 90
   },
   "components/cardfacts.js": {
     "lines": 100,
@@ -63,6 +79,10 @@
     "lines": 100,
     "branches": 100
   },
+  "components/historyfacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/jobfacts.js": {
     "lines": 100,
     "branches": 100
@@ -72,6 +92,10 @@
     "branches": 100
   },
   "components/panefacts.js": {
+    "lines": 100,
+    "branches": 100
+  },
+  "components/resultfacts.js": {
     "lines": 100,
     "branches": 100
   },
@@ -88,6 +112,10 @@
     "branches": 90
   },
   "ui/aliasorder.js": {
+    "lines": 100,
+    "branches": 100
+  },
+  "ui/badge.js": {
     "lines": 100,
     "branches": 100
   },
@@ -191,6 +219,10 @@
     "lines": 95,
     "branches": 55
   },
+  "ui/jobspaint.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/keyclose.js": {
     "lines": 100,
     "branches": 90
@@ -222,6 +254,10 @@
   "ui/legend.js": {
     "lines": 100,
     "branches": 100
+  },
+  "ui/letters.js": {
+    "lines": 100,
+    "branches": 90
   },
   "ui/legend/card.js": {
     "lines": 100,
@@ -259,6 +295,10 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/legend/offeredverbs.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/offers.js": {
     "lines": 100,
     "branches": 90
@@ -287,6 +327,14 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/panecard.js": {
+    "lines": 90,
+    "branches": 100
+  },
+  "ui/picks.js": {
+    "lines": 95,
+    "branches": 90
+  },
   "ui/parts.js": {
     "lines": 100,
     "branches": 100
@@ -306,6 +354,10 @@
   "ui/projectfolders.js": {
     "lines": 96,
     "branches": 91
+  },
+  "ui/projectorder.js": {
+    "lines": 100,
+    "branches": 100
   },
   "ui/projects.js": {
     "lines": 100,

@@ -17,7 +17,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
             <pattern>%d{yyyy-MM-dd HH:mm:ssX, UTC} %level %msg %kvp%n</pattern>
         </encoder>
     </appender>
-    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswerJob"><appender-ref ref="ROLE_master"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterQuestionReplies"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="ROLE_master"/></logger>
@@ -31,6 +31,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.service.master.MasterDecisions"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterReview"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBrake"><appender-ref ref="ROLE_master"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.ActStrikeRecord"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.ChargedReviews"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelReview"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelPlan"><appender-ref ref="ROLE_master"/></logger>
@@ -49,6 +50,13 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
         </encoder>
     </appender>
     <logger name="dev.jagt.orchestrator.job.triage"><appender-ref ref="ROLE_triage"/></logger>
+    <appender name="ROLE_refine" class="dev.jagt.orchestrator.surface.ui.log.RecentLines">
+        <filter class="dev.jagt.orchestrator.surface.ui.log.TaskAliasLogFilter"/>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ssX, UTC} %level %msg %kvp%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="dev.jagt.orchestrator.job.refine"><appender-ref ref="ROLE_refine"/></logger>
     <appender name="ROLE_code-reviewer" class="dev.jagt.orchestrator.surface.ui.log.RecentLines">
         <filter class="dev.jagt.orchestrator.surface.ui.log.TaskAliasLogFilter"/>
         <encoder>
@@ -110,7 +118,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
             <maxFileSize>10MB</maxFileSize>
         </triggeringPolicy>
     </appender>
-    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswerJob"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterQuestionReplies"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="MASTER"/></logger>
@@ -120,13 +128,17 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictHandOff"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictFinish"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterPanel"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.MasterStopPanel"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBriefs"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterDecisions"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterReview"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.MasterBrake"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.ActStrikeRecord"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.ChargedReviews"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelPlan"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelReview"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.service.master.JagtJson"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterAsker"><appender-ref ref="MASTER"/></logger>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

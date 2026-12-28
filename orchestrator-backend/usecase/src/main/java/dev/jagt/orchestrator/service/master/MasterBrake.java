@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
@@ -33,6 +35,8 @@ public class MasterBrake {
   static final int STRIKES = 3;
 
   private final MarkerPaths markers;
+  private final ActStrikeRecord strikeRecord;
+  private final BrakeStops brakeStops;
   private final Map<String, Seen> seen = new HashMap<>();
   private final Set<String> strikes = new LinkedHashSet<>();
   private boolean begun;
@@ -43,7 +47,7 @@ public class MasterBrake {
     if (!begun) {
       begun = true;
       written.previous().forEach((id, task) -> seen.put(id, Seen.of(task)));
-      strikes.addAll(kept());
+      strikes.addAll(strikeRecord.kept());
     }
     Map<String, TaskState> tasks = written.tasks();
     List<Ending> endings = new ArrayList<>();
@@ -65,9 +69,10 @@ public class MasterBrake {
   public synchronized boolean restore() {
     strikes.clear();
     keep();
+    brakeStops.restored();
     try {
       boolean was = Files.deleteIfExists(markers.actStopped());
-      log.atInfo().setMessage("master act restored").addKeyValue("wasStopped", was).log();
+      log.atInfo().setMessage("master act restored").addKeyValue("previous", was).log();
       return was;
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot remove " + markers.actStopped(), e);
@@ -81,7 +86,7 @@ public class MasterBrake {
 
   private static boolean silenceFollowsTheMaster(TaskState task) {
     return task.standing().history().stream()
-            .filter(step -> step.at() <= SessionPhase.silentSince(task))
+            .filter(step -> step.at() <= Silence.silentSince(task))
             .reduce((_, second) -> second)
             .map(StatusChange::origin)
             .orElse(null)
@@ -101,15 +106,12 @@ public class MasterBrake {
         default -> {}
       }
     }
-    if (SessionPhase.silent(task)
-        && SessionPhase.silentSince(task) != was.silence()
+    if (Silence.silent(task)
+        && Silence.silentSince(task) != was.silence()
         && silenceFollowsTheMaster(task)) {
       endings.add(
           new Ending(
-              id,
-              SessionPhase.silentSince(task),
-              true,
-              "silent: " + SessionPhase.silentBecause(task)));
+              id, Silence.silentSince(task), true, "silent: " + Silence.silentBecause(task)));
     }
     return endings;
   }
@@ -134,57 +136,29 @@ public class MasterBrake {
   }
 
   private void stop() {
-    try {
-      Files.writeString(markers.actStopped(), String.join("\n", strikes) + "\n");
+    Writing stopped = KeptRecords.write(markers.actStopped(), String.join("\n", strikes) + "\n");
+    if (stopped instanceof Writing.Unwritten unwritten) {
+      log.atError()
+          .setMessage("master act not stopped")
+          .addKeyValue("file", markers.actStopped())
+          .addKeyValue("cause", unwritten.cause())
+          .addKeyValue("effect", "act keeps pressing")
+          .log();
+    } else {
       log.atWarn()
           .setMessage("master act stopped")
           .addKeyValue("tasks", List.copyOf(strikes))
           .addKeyValue("cause", STRIKES + " tasks in a row the Master moved ended badly")
-          .addKeyValue("effect", "the Master judges until the human runs `act`")
+          .addKeyValue("effect", "the Master judges and each open task stops unowned until `act`")
           .log();
-    } catch (IOException e) {
-      log.atError()
-          .setMessage("master act not stopped")
-          .addKeyValue("file", markers.actStopped())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "act keeps pressing")
-          .log();
+      brakeStops.halted(STRIKES + " tasks in a row the Master moved ended badly");
     }
     strikes.clear();
     keep();
   }
 
-  private List<String> kept() {
-    try {
-      return Files.isRegularFile(markers.actStrikes())
-          ? Files.readAllLines(markers.actStrikes())
-          : List.of();
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("master strikes unread")
-          .addKeyValue("file", markers.actStrikes())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "the count starts again")
-          .log();
-      return List.of();
-    }
-  }
-
   private void keep() {
-    try {
-      if (strikes.isEmpty()) {
-        Files.deleteIfExists(markers.actStrikes());
-      } else {
-        Files.writeString(markers.actStrikes(), String.join("\n", strikes) + "\n");
-      }
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("master strikes not kept")
-          .addKeyValue("file", markers.actStrikes())
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "a restart forgets the count")
-          .log();
-    }
+    strikeRecord.keep(strikes);
   }
 
   private record Seen(long step, long silence) {
@@ -192,7 +166,7 @@ public class MasterBrake {
     static Seen of(TaskState task) {
       return new Seen(
           task.standing().history().isEmpty() ? 0 : task.standing().history().getLast().at(),
-          SessionPhase.silentSince(task));
+          Silence.silentSince(task));
     }
   }
 

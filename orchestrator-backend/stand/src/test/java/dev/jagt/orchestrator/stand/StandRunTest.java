@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static dev.jagt.orchestrator.stand.TestScriptBuilder.script;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 
 class StandRunTest {
@@ -21,7 +24,7 @@ class StandRunTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String CARDS =
       """
-      {"tasks":[{"id":"ABC-42","owner":"YOU","statusLabel":"accepted","actions":[]}]}\
+      {"tasks":[{"id":"ABC-42","owner":"YOU","roleResults":[{"role":"acceptance","ending":"PASSED"}],"actions":[]}]}\
       """;
   private static final String DONE =
       """
@@ -58,17 +61,7 @@ class StandRunTest {
         Files.writeString(
             run.site().root().resolve("jagt-backend.log"), "{\"message\":\"master answered\"}\n");
 
-        StandOutcome outcome =
-            run.drive(
-                new Script(
-                    "ABC-42",
-                    null,
-                    "DONE",
-                    Duration.ofSeconds(30),
-                    Duration.ZERO,
-                    List.of(),
-                    false,
-                    false));
+        StandOutcome outcome = run.drive(script().build());
 
         assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.REACHED);
         assertThat(outcome.status()).isEqualTo("DONE");
@@ -90,17 +83,7 @@ class StandRunTest {
       try (var run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-        StandOutcome outcome =
-            run.drive(
-                new Script(
-                    "ABC-42",
-                    null,
-                    "DONE",
-                    Duration.ofMillis(500),
-                    Duration.ZERO,
-                    List.of(),
-                    false,
-                    false));
+        StandOutcome outcome = run.drive(script().withTimeout(Duration.ofMillis(500)).build());
 
         assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.TIMED_OUT);
         assertThat(outcome.status()).isEqualTo("IN_PROGRESS");
@@ -119,17 +102,7 @@ class StandRunTest {
       try (var run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-        StandOutcome outcome =
-            run.drive(
-                new Script(
-                    "ABC-42",
-                    null,
-                    "DONE",
-                    Duration.ofSeconds(30),
-                    Duration.ZERO,
-                    List.of(),
-                    false,
-                    false));
+        StandOutcome outcome = run.drive(script().build());
 
         assertThat(outcome.stopped()).isTrue();
         assertThat(outcome.detail()).isEqualTo("MISS: push refused");
@@ -137,31 +110,29 @@ class StandRunTest {
       }
     }
 
-    @Test
-    void replayedRunEndsOnceItsRecordingIsDrainedAtTheStatusTheScriptWaitsFor() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"OPENED", "ACCEPTANCE_CHECK"})
+    void replayedRunEndsOnceItsRecordingIsDrainedAtTheStatusTheScriptWaitsFor(String kind)
+        throws Exception {
       when(board.state()).thenReturn(JSON.readTree(DONE));
-      Path recording = Files.writeString(dir.resolve("kept.jsonl"), "{\"kind\":\"OPENED\"}");
-      try (var run =
-          TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1"))
-              .withReplayed(recording)
-              .build(jagt)) {
-        Files.writeString(
-            run.site().root().resolve("jagt-backend.log"), "{\"message\":\"replay drained\"}\n");
 
-        StandOutcome outcome =
-            run.drive(
-                new Script(
-                    "ABC-42",
-                    null,
-                    "DONE",
-                    Duration.ofSeconds(30),
-                    Duration.ZERO,
-                    List.of(),
-                    false,
-                    false));
+      StandOutcome outcome = StandReplayModel.drivenOverRecordingOf(jagt, dir, kind);
 
-        assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.REACHED);
-      }
+      assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.REACHED);
+    }
+
+    @Test
+    void replayedRunWithoutRecordedAcceptanceIgnoresAnAcceptanceThatDidNotPass() throws Exception {
+      when(board.state()).thenReturn(JSON.readTree(DONE));
+      when(board.tasks())
+          .thenReturn(
+              JSON.readTree(
+                  "{\"tasks\":[{\"id\":\"ABC-42\",\"roleResults\":"
+                      + "[{\"role\":\"acceptance\",\"ending\":\"FAILED\"}],\"actions\":[]}]}"));
+
+      StandOutcome outcome = StandReplayModel.drivenOverRecordingOf(jagt, dir, "OPENED");
+
+      assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.REACHED);
     }
 
     @Test
@@ -176,17 +147,7 @@ class StandRunTest {
             run.site().root().resolve("jagt-backend.log"),
             "{\"message\":\"replay diverged\",\"step\":\"verify\",\"cause\":\"no answer\"}\n");
 
-        StandOutcome outcome =
-            run.drive(
-                new Script(
-                    "ABC-42",
-                    null,
-                    "DONE",
-                    Duration.ofSeconds(30),
-                    Duration.ZERO,
-                    List.of(),
-                    false,
-                    false));
+        StandOutcome outcome = run.drive(script().build());
 
         assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.TIMED_OUT);
         assertThat(run.evidence().replayLog().divergences()).containsExactly("verify: no answer");
@@ -281,12 +242,13 @@ class StandRunTest {
   @Nested
   class RunReporting {
     @Test
-    void statusLabelIsTheCardsLabelAndEmptyForTaskNotOnTheBoard() throws Exception {
+    void roleEndingIsTheCardsResultOfTheRoleAndEmptyForTaskNotOnTheBoard() throws Exception {
       try (var run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-        assertThat(run.evidence().statusLabel("ABC-42")).isEqualTo("accepted");
-        assertThat(run.evidence().statusLabel("ABC-43")).isEmpty();
+        assertThat(run.evidence().roleEnding("ABC-42", "acceptance")).isEqualTo("PASSED");
+        assertThat(run.evidence().roleEnding("ABC-42", "checker")).isEmpty();
+        assertThat(run.evidence().roleEnding("ABC-43", "acceptance")).isEmpty();
       }
     }
 

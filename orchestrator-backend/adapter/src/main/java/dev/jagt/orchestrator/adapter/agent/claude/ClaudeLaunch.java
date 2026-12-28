@@ -8,8 +8,10 @@ import dev.jagt.orchestrator.adapter.agent.WorktreeWiring;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeTrust;
 import dev.jagt.orchestrator.adapter.assistant.ClaudeToolScope;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.Rung;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
@@ -45,8 +47,18 @@ final class ClaudeLaunch implements AgentLaunch {
   @Override
   public String launchCommand(
       Path worktree, LaunchMode mode, String model, @Nullable String prompt) {
+    return command(worktree, new Rung("", model, ""), prompt);
+  }
+
+  @Override
+  public String sessionCommand(Path worktree, LaunchMode mode, Rung rung) {
+    return command(worktree, rung, context.brief().line(Step.START));
+  }
+
+  private String command(Path worktree, Rung rung, @Nullable String prompt) {
     return base(worktree)
-        + (model == null || model.isBlank() ? "" : " --model " + shellQuote(model.strip()))
+        + (rung.model().isBlank() ? "" : " --model " + shellQuote(rung.model()))
+        + (rung.effort().isBlank() ? "" : " --effort " + shellQuote(rung.effort()))
         + " "
         + shellQuote(prompt);
   }
@@ -70,9 +82,9 @@ final class ClaudeLaunch implements AgentLaunch {
    */
   @Override
   public String reviveCommand(Path worktree) {
-    return transcript.sessionLogOf(worktree).isEmpty()
-        ? launchCommand(worktree, LaunchMode.WORK)
-        : base(worktree) + " --continue " + shellQuote(context.brief().line(Step.REVIVE));
+    return transcript.sessionLogOf(worktree) instanceof Reading.Read<Path>
+        ? base(worktree) + " --continue " + shellQuote(context.brief().line(Step.REVIVE))
+        : launchCommand(worktree, LaunchMode.WORK);
   }
 
   @Override
@@ -86,22 +98,6 @@ final class ClaudeLaunch implements AgentLaunch {
   }
 
   private String base(Path worktree) {
-    return COMPACT_ENV + context.claude().command() + pinnedServers(worktree);
-  }
-
-  /**
-   * Strict drops the worktree's own `.mcp.json` too, so jagt's server is named beside the pinned
-   * ones. The flag comes after the files: `--mcp-config` takes every word up to the next option,
-   * the prompt included.
-   */
-  private String pinnedServers(Path worktree) {
-    if (context.claude().mcpConfig().isEmpty()) {
-      return "";
-    }
-    return " --mcp-config "
-        + shellQuote(worktree.resolve(".mcp.json").toString())
-        + " "
-        + shellQuote(context.claude().mcpConfig())
-        + " --strict-mcp-config";
+    return COMPACT_ENV + context.claude().commandPinningServers(worktree);
   }
 }

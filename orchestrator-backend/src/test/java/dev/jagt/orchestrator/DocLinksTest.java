@@ -15,25 +15,29 @@ import org.junit.jupiter.api.Test;
 
 class DocLinksTest {
 
-  private static final Pattern LINK = Pattern.compile("]\\(([^)\\s#]+)[^)]*\\)");
-
   private static final Pattern ANCHORED_LINK =
       Pattern.compile("]\\(([^)\\s#]*)#([^)\\s]+)[^)]*\\)");
 
   @Test
-  void everyRelativeLinkReachesFile() {
+  void everyRelativeLinkOfEveryTrackedPageReachesFile() {
     List<String> broken =
-        DocFiles.documents().stream()
+        TrackedSources.ending(".md").stream()
             .flatMap(document ->
-                LINK.matcher(DocText.withoutCodeBlocks(document))
-                    .results()
-                    .map(link -> link.group(1))
-                    .filter(target -> !target.matches("[a-z]+:.*"))
+                DocText.relativeLinkTargets(document).stream()
                     .filter(target -> !Files.exists(document.resolveSibling(target)))
                     .map(target -> document + " -> " + target))
             .toList();
 
     assertThat(broken).isEmpty();
+  }
+
+  @Test
+  void everyDocumentIsReachedFromAgentsByLinks() {
+    List<String> unreached =
+        DocReachability.unreachedFrom(
+            Path.of("../AGENTS.md"), Path.of("src/test/resources/unlinked-documents.txt"));
+
+    assertThat(unreached).isEmpty();
   }
 
   @Test
@@ -75,7 +79,11 @@ class DocLinksTest {
             .sorted()
             .toList();
     List<String> indexed =
-        Stream.of("index-0001-0099.md", "index-0100-0199.md", "index-0200-0299.md")
+        Stream.of(
+                "index-0001-0099.md",
+                "index-0100-0199.md",
+                "index-0200-0299.md",
+                "index-0300-0399.md")
             .flatMap(page ->
                 Pattern.compile("]\\((\\d{4}-[^)#]*\\.md)")
                     .matcher(DocText.withoutCodeBlocks(directory.resolve(page)))

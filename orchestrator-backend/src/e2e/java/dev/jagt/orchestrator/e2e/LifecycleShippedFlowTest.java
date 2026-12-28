@@ -5,15 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,18 +25,20 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
-@MockitoSpyBean(types = Clock.class)
+@MockitoSpyBean(types = {Clock.class, CodeHost.class})
 final class LifecycleShippedFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
   private final LifecycleWorldModel world;
+  private final CodeHost codeHost;
 
   @Autowired
   LifecycleShippedFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new LifecycleWorldModel(context, workspace(), port);
+    world = new LifecycleWorldModel(context, workspace(context), port);
+    codeHost = context.getBean(CodeHost.class);
   }
 
   @BeforeEach
@@ -85,11 +87,13 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
       throws IOException, InterruptedException {
     FlowHarness flow = world.getFlow();
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+        .thenReturn(Billed.read(round, TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReadsRound(codeHost, flow.paths().request(), round);
     flow.agent().act("sweep");
     flow.agent().agentReports("IN_PROGRESS", "retrying the pipeline", "");
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(new Answer<>(Optional.of(retried), TokenUsage.NONE));
+        .thenReturn(Billed.read(retried, TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReadsRound(codeHost, flow.paths().request(), retried);
     flow.agent().act("sweep");
 
     flow.awaits().awaitRun("reconcile");
@@ -145,16 +149,16 @@ final class LifecycleShippedFlowTest extends FlowWorldModel {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#stopsAndLifts")
-  void reportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
+  void thirdReportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
     FlowHarness flow = world.getFlow();
+    String request = ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"";
     flow.reviewer().sweepsRound(round);
-    flow.agent()
-        .agentSays(
-            "CI_POLLING",
-            "pushed nothing",
-            ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"");
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.agent().agentSays("CI_POLLING", "pushed nothing", request);
+    flow.awaits().awaitRun("reconcile");
     boolean stoppedByReport = flow.awaits().task().work().stopped();
     TaskStatus statusStopped = flow.awaits().task().standing().status();
 

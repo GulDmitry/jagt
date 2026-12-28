@@ -2,6 +2,9 @@ package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.git.GitCommands;
+import dev.jagt.orchestrator.service.git.TransportReach;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -29,7 +32,8 @@ public final class FakeGitProcesses implements Processes {
   }
 
   public GitCommands commands() {
-    return new GitCommands(this, _ -> Optional.empty());
+    return new GitCommands(
+        this, _ -> Optional.empty(), new TransportReach(new ReachLedger(), this));
   }
 
   private Result respond(@Nullable Path workingDir, List<String> command) {
@@ -62,6 +66,11 @@ public final class FakeGitProcesses implements Processes {
   @Override
   public Process start(@Nullable Path workingDir, List<String> command) {
     throw new UnsupportedOperationException(String.join(" ", command));
+  }
+
+  @Override
+  public Reading<Running> process(long pid) {
+    throw new UnsupportedOperationException();
   }
 
   @Override

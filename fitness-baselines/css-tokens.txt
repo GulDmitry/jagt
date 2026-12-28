@@ -1,0 +1,14 @@
+--accent
+--agent
+--bg
+--chip-bg
+--ci
+--danger
+--line
+--muted
+--ok
+--on-accent
+--panel
+--text
+--you
+--you-bg

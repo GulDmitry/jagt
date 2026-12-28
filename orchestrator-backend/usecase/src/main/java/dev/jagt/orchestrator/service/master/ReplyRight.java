@@ -37,7 +37,7 @@ public class ReplyRight implements RepliesInstruction {
 
   @Override
   public boolean postsPersonReplies(ConfigFile config) {
-    return config.codeReview().repliesToPeopleUnaskedOrDefault()
+    return config.arbiter().may(MasterRight.REPLY)
         || OriginContext.current() != ActionOrigin.MASTER;
   }
 }

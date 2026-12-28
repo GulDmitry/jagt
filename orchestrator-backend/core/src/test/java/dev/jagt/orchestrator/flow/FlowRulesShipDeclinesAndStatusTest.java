@@ -28,7 +28,8 @@ class FlowRulesShipDeclinesAndStatusTest {
                 Facts.Workspace.defaults()
                     .withFindingsOpen(() -> Optional.of("2 finding(s) await your block")));
 
-    assertThat(rules.declined(TaskAction.SHIP, facts, ActionOrigin.BOARD))
+    assertThat(
+            rules.declined(TaskStatus.REVIEW_PENDING, TaskAction.SHIP, facts, ActionOrigin.BOARD))
         .hasValueSatisfying(
             decline -> assertThat(decline.why()).isEqualTo("2 finding(s) await your block"));
     assertThat(rules.allows(TaskStatus.REVIEW_PENDING, TaskAction.SHIP, facts)).isFalse();
@@ -42,7 +43,8 @@ class FlowRulesShipDeclinesAndStatusTest {
                 Facts.Workspace.defaults()
                     .withFindingsOpen(() -> Optional.of("the review has not read this change")));
 
-    assertThat(rules.declined(TaskAction.SHIP, facts, ActionOrigin.MASTER))
+    assertThat(
+            rules.declined(TaskStatus.REVIEW_PENDING, TaskAction.SHIP, facts, ActionOrigin.MASTER))
         .hasValueSatisfying(
             decline -> assertThat(decline.why()).isEqualTo("the review has not read this change"));
   }
@@ -56,7 +58,9 @@ class FlowRulesShipDeclinesAndStatusTest {
                 Facts.Workspace.defaults()
                     .withFindingsOpen(() -> Optional.of("2 finding(s) await your block")));
 
-    assertThat(rules.declined(TaskAction.SHIP, facts, ActionOrigin.BOARD)).isEmpty();
+    assertThat(
+            rules.declined(TaskStatus.REVIEW_PENDING, TaskAction.SHIP, facts, ActionOrigin.BOARD))
+        .isEmpty();
   }
 
   @ParameterizedTest

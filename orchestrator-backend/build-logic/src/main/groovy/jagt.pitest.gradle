@@ -3,7 +3,11 @@ def usecaseGitClasses = ['WorktreeCreation', 'WorktreeResumption', 'WorktreeCuts
     .collect { "dev.jagt.orchestrator.service.git.${it}".toString() } + ['dev.jagt.orchestrator.job.checker.workspace.WorkspaceRequests']
 
 // Three times each project's longest finished nightly run, in minutes (0259); a project absent from it has no measured run.
-def pitestHangGuardMinutes = [':': 45, ':adapter': 74, ':core': 77, ':mutation-scope': 23, ':stand': 181, ':statechart': 31, ':surface': 39, ':usecase': 451]
+def pitestHangGuardMinutes = [':': 45, ':adapter': 74, ':core': 77, ':guard': 23, ':mutation-scope': 23, ':stand': 181, ':statechart': 31, ':surface': 39, ':usecase': 451]
+
+// Each module's pitest takes every core, so two never run at once (a shared service with one usage).
+abstract class PitestSlot implements org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {}
+def pitestSlot = gradle.sharedServices.registerIfAbsent('pitestSlot', PitestSlot) { maxParallelUsages = 1 }
 
 allprojects {
     // The register's one row for this plugin: its deprecation is Gradle-reported at apply time and only upstream can end it.
@@ -19,10 +23,11 @@ allprojects {
     def ownTargets = project.path == ':adapter' ? ['dev.jagt.orchestrator.adapter.*'] + usecaseGitClasses : ['dev.jagt.*']
 
     pitest {
-        pitestVersion = '1.30.2'
-        junit5PluginVersion = '1.2.3'
+        pitestVersion = rootProject.libs.versions.pitest.tool.get()
+        junit5PluginVersion = rootProject.libs.versions.pitest.junit5.plugin.get()
         targetClasses = pitestTargets.orElse(ownTargets)
         targetTests = ['dev.jagt.*']
+        excludedTestClasses = ['dev.jagt.*Properties', 'dev.jagt.orchestrator.FitnessTest']
         excludedMethods = ['toString', 'hashCode']
         failWhenNoMutations = false
         if (project.path == ':usecase') {
@@ -33,20 +38,20 @@ allprojects {
         if (project.path == ':adapter') {
             additionalMutableCodePaths = project(':usecase').sourceSets.main.output.classesDirs.files
         }
-        threads = (project.findProperty('pitestThreads') ?: Runtime.runtime.availableProcessors().intdiv(2)) as int
+        threads = (providers.gradleProperty('pitestThreads').orNull ?: Runtime.runtime.availableProcessors()) as int
         outputFormats = ['HTML', 'XML']
         timestampedReports = false
-        // A property run per mutant at jqwik's 1,000 tries is what made `:core` take 47 min (0139).
         // A minion carries the test JVM properties too (jagt.parallel-tests): without them it resets Logback under every log capture.
         // Mockito as an agent: its self-attach starts a second JVM in each of the minions, one per mutated class.
         jvmArgs = project.provider {
             def mockito = configurations.findByName('testRuntimeClasspath')?.files?.find { it.name.startsWith('mockito-core-') }
             (mockito ? ["-javaagent:${mockito.absolutePath}"] : []) +
-                    ['-Xshare:off', '-Djqwik.tries.default=100'] + project.testJvmProperties.collect { key, value -> "-D${key}=${value}".toString() }
+                    ['-Xshare:off'] + project.testJvmProperties.collect { key, value -> "-D${key}=${value}".toString() }
         }
     }
 
     tasks.named('pitest') {
+        usesService(pitestSlot)
         forkedTestEnv(it)
         def minutes = pitestHangGuardMinutes[project.path]
         if (minutes == null) {
@@ -61,7 +66,7 @@ allprojects {
             canBeConsumed = true
             canBeResolved = false
             extendsFrom configurations.testImplementation, configurations.testRuntimeOnly
-            outgoing.artifacts(provider { sourceSets.test.output.classesDirs.files }) { builtBy tasks.named('testClasses') }
+            outgoing.artifacts(provider { sourceSets.test.output.classesDirs.files + sourceSets.test.output.resourcesDir }) { builtBy tasks.named('testClasses') }
         }
     }
     if (project.path == ':usecase') {
@@ -151,7 +156,6 @@ if (targets || fitnessModules) {
 def filterJar = files(project(':mutation-scope').tasks.named('jar'))
 targets.each { module, types ->
     project(module).pitest.targetClasses = types.collectMany { [it, it + '$*'] }
-    project(module).pitest.targetTests = types.collect { "*${it.tokenize('.').last()}*".toString() }.unique()
     project(module).pitest.features = ["+CHANGEDLINES(lines[${changedLinesFile.absolutePath}])".toString()]
     project(module).dependencies.add('pitest', filterJar) // a file, not a project dependency: the lock state of `pitest` stays as it is
 }
@@ -170,12 +174,17 @@ def survivorsTask = tasks.register('pitestDiffSurvivors', dev.jagt.gradle.pitest
 targets.keySet().each { module ->
     project(module).tasks.named('pitest') { inputs.file(changedLinesFile).withPathSensitivity(PathSensitivity.NONE) }
 }
+def quick = dev.jagt.gradle.quick.QuickRun.requested(providers)
 tasks.register('pitestDiff') {
     def lines = changedLines
-    if (lines) {
+    if (lines && !quick) {
         dependsOn survivorsTask
     }
     doLast {
+        if (quick) {
+            println 'pitestDiff: skipped under -Pquick, the session batch and the release gate run it'
+            return
+        }
         if (!lines) {
             println "pitestDiff: no main line changed against ${base}"
             return
@@ -188,7 +197,7 @@ def gateTests = allprojects.collect { it == rootProject ? ':test' : "${it.path}:
 // A `--tests` run executes part of the suite, so mutating after it proves nothing.
 def filteredRun = gradle.startParameter.taskNames.contains('--tests')
 allprojects {
-    if (!filteredRun) {
+    if (!filteredRun && !quick) {
         tasks.matching { it.name == 'test' }.configureEach { finalizedBy ':pitestDiff' }
     }
     tasks.matching { it.name == 'pitest' }.configureEach { mustRunAfter gateTests }

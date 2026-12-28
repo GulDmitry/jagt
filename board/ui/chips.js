@@ -1,18 +1,14 @@
 import * as store from "../core/store.js";
+import { byId, make } from "../core/dom.js";
 import { nextRun, reachText } from "../core/reachtext.js";
 import { full } from "../core/time.js";
-import { make } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-const jobsChip = /** @type {HTMLButtonElement} */ (
-  document.getElementById("jobs-pulse")
-);
-const reachChip = /** @type {HTMLButtonElement} */ (
-  document.getElementById("reach-lost")
-);
-const roleChips = /** @type {HTMLElement} */ (
-  document.getElementById("role-chips")
-);
+/** @type {HTMLButtonElement} */
+const jobsChip = byId("jobs-pulse");
+/** @type {HTMLButtonElement} */
+const reachChip = byId("reach-lost");
+const roleChips = byId("role-chips");
 
 const renderJobs = () => {
   const jobs = store.jobs();
@@ -32,10 +28,19 @@ const renderJobs = () => {
   });
 };
 
+/** @param {import("../core/store.js").Reach[]} lost */
+const reachLabel = (lost) => {
+  const [first, second] = lost;
+  if (second) {
+    return t("header.reach.count", { count: lost.length });
+  }
+  return first?.said ?? "";
+};
+
 const renderReach = () => {
   const lost = store.reach();
   reachChip.hidden = !lost.length;
-  reachChip.textContent = lost.map((one) => one.said).join(" · ");
+  reachChip.textContent = reachLabel(lost);
   reachChip.dataset.tip = reachText(lost);
 };
 

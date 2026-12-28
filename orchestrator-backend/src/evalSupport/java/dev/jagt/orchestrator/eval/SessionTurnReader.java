@@ -27,7 +27,7 @@ public record SessionTurnReader(Path brief, String model) {
       "message": "<10 words at most>", "reviewRequestUrl": "<the url, or empty>"}
       """;
 
-  public Reported read(SessionTurnCase turn) throws IOException, InterruptedException {
+  public SessionReport read(SessionTurnCase turn) throws IOException, InterruptedException {
     String text = Files.readString(brief, UTF_8);
     String answer =
         new ToollessCli(model)
@@ -51,7 +51,10 @@ public record SessionTurnReader(Path brief, String model) {
       throw EvalStalled.because("no JSON object in the answer: " + answer);
     }
     Map<String, Object> root = Yamls.load(answer.substring(open, close + 1));
-    return new Reported(Yamls.text(root.get("status")), Yamls.text(root.get("outcome")));
+    return new SessionReport(
+        Yamls.text(root.get("status")),
+        Yamls.text(root.get("outcome")),
+        Yamls.text(root.get("message")));
   }
 
   private static String section(String brief, String step) {
@@ -64,7 +67,4 @@ public record SessionTurnReader(Path brief, String model) {
     }
     throw new IllegalArgumentException("the brief holds no ## " + step + " section");
   }
-
-  /** The status and outcome reported, each as the session wrote it. */
-  public record Reported(String status, String outcome) {}
 }

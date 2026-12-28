@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.config.declared.SandboxConfig;
 import dev.jagt.orchestrator.port.agent.Sandbox;
-import dev.jagt.orchestrator.service.ConfigFile.SandboxConfig;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;
@@ -42,7 +42,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             List.of(web, api),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable())
         .contains(
@@ -53,27 +54,54 @@ class WorktreeSandboxTest {
   }
 
   @Test
+  void writesInEveryWorktreeAlreadyCutAndTheGitDirectoryEachSharesWith(@TempDir Path root)
+      throws Exception {
+    Path web = Files.createDirectories(root.resolve("w/web"));
+    Path api = Files.createDirectories(root.resolve("w/api"));
+    Files.writeString(web.resolve(".git"), "gitdir: /repo/web/.git/worktrees/web\n");
+    Files.writeString(api.resolve(".git"), "gitdir: /repo/api/.git/worktrees/api\n");
+
+    Sandbox sandbox =
+        WorktreeSandbox.cut(
+            SandboxConfig.defaults().withEnabled(true),
+            List.of(web, api),
+            Path.of("/h/me"),
+            Path.of("/tmp"),
+            List.of());
+
+    assertThat(sandbox.writable())
+        .contains(
+            WorktreeSandbox.real(web),
+            WorktreeSandbox.real(api),
+            Path.of("/repo/web/.git"),
+            Path.of("/repo/api/.git"));
+  }
+
+  @Test
   void writesInTheUsersTempDirectoryWhereJvmOpensItsAttachSocket() {
     Sandbox sandbox =
         WorktreeSandbox.of(
             SandboxConfig.defaults().withEnabled(true),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/users-temp/T"));
+            Path.of("/users-temp/T"),
+            List.of());
 
     assertThat(sandbox.writable()).contains(Path.of("/users-temp/T"));
   }
 
   @Test
-  void addsTheConfiguredPathsToTheBuiltInOnesWithTheHomeExpanded() {
+  void addsTheConfiguredPathsToTheHostsToolStateWithTheHomeExpanded() {
     Sandbox sandbox =
         WorktreeSandbox.of(
             SandboxConfig.defaults().withEnabled(true).withAllowWrite(List.of("~/www/specs")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of(Path.of("/h/me/.tool-cache")));
 
-    assertThat(sandbox.writable()).contains(Path.of("/h/me/.gradle"), Path.of("/h/me/www/specs"));
+    assertThat(sandbox.writable())
+        .contains(Path.of("/h/me/.tool-cache"), Path.of("/h/me/www/specs"));
   }
 
   @Test
@@ -86,7 +114,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true).withAllowWrite(List.of(root + "/link")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable())
         .contains(target.toRealPath())
@@ -100,7 +129,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true).withExcludedCommands(List.of("~/bin/db *")),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.excludedCommands()).contains("git push *", "ssh *", "~/bin/db *");
   }
@@ -112,7 +142,8 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(false),
             List.of(),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox).isEqualTo(Sandbox.off());
   }
@@ -120,7 +151,8 @@ class WorktreeSandboxTest {
   @Test
   void confinesNothingUnlessTheSandboxIsTurnedOn() {
     Sandbox sandbox =
-        WorktreeSandbox.of(SandboxConfig.defaults(), List.of(), Path.of("/h/me"), Path.of("/tmp"));
+        WorktreeSandbox.of(
+            SandboxConfig.defaults(), List.of(), Path.of("/h/me"), Path.of("/tmp"), List.of());
 
     assertThat(sandbox).isEqualTo(Sandbox.off());
   }
@@ -132,8 +164,26 @@ class WorktreeSandboxTest {
             SandboxConfig.defaults().withEnabled(true),
             Path.of("/w/scratch/ABC-42"),
             Path.of("/h/me"),
-            Path.of("/tmp"));
+            Path.of("/tmp"),
+            List.of());
 
     assertThat(sandbox.writable()).contains(Path.of("/w/scratch/ABC-42"));
+  }
+
+  @Test
+  void grantsNoGitDirectoryWhereTheGitFileNamesNoWorktreePointer(@TempDir Path root)
+      throws Exception {
+    Path web = Files.createDirectories(root.resolve("w/web"));
+    Files.writeString(web.resolve(".git"), "1234567/other/a/b/c\n");
+
+    Sandbox sandbox =
+        WorktreeSandbox.cut(
+            SandboxConfig.defaults().withEnabled(true),
+            List.of(web),
+            Path.of("/h/me"),
+            Path.of("/tmp"),
+            List.of());
+
+    assertThat(sandbox.writable()).doesNotContain(Path.of("/other/a"));
   }
 }

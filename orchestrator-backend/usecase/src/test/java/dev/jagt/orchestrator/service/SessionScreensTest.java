@@ -12,6 +12,8 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -42,9 +44,9 @@ class SessionScreensTest {
   void readsTasksScreenAsPlainTextWithoutItsColourCodes() {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(host.screen().screenOf("jagt", "ABC-1"))
-        .thenReturn(java.util.Optional.of("\u001B[31m✗ two tests fail\u001B[0m\n\n"));
+        .thenReturn(new Reading.Read<>("\u001B[31m✗ two tests fail\u001B[0m\n\n"));
 
-    assertThat(screens.screen("ABC-1")).contains("✗ two tests fail");
+    assertThat(screens.screen("ABC-1")).isEqualTo(new Reading.Read<>("✗ two tests fail"));
   }
 
   @ParameterizedTest
@@ -56,18 +58,19 @@ class SessionScreensTest {
       })
   void stripsEveryTerminalControlSequenceFromScreen(String shown) {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(java.util.Optional.of(shown));
+    when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(new Reading.Read<>(shown));
 
-    assertThat(screens.screen("ABC-1")).contains("✗ two tests fail");
+    assertThat(screens.screen("ABC-1")).isEqualTo(new Reading.Read<>("✗ two tests fail"));
   }
 
   @Test
   void saysScreenThatCouldNotBeReadRatherThanThatNoWindowHoldsIt() {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(host.screen().screenOf("jagt", "ABC-1"))
-        .thenThrow(new IllegalStateException("tmux capture-pane failed (exit 1)"));
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
-    assertThatThrownBy(() -> screens.screen("ABC-1")).isInstanceOf(IllegalStateException.class);
+    assertThat(screens.screen("ABC-1"))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   @Test
@@ -106,28 +109,30 @@ class SessionScreensTest {
   void answersTheWindowStateOfTheTasksOwnSession() {
     state.putTask("ABC-1", inProgress);
     when(host.screen().taskWindowState("jagt", "ABC-1"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
 
-    assertThat(screens.windowState("ABC-1")).isEqualTo(WindowScreen.WindowState.DEAD_SHELL);
+    assertThat(screens.windowState("ABC-1"))
+        .isEqualTo(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
   }
 
   @Test
   void tellsWhatTheAgentPrintedLastBeforeItExited() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(host.screen().exitTail("jagt", "ABC-1"))
-        .thenReturn(Optional.of("Error: usage limit reached"));
+        .thenReturn(new Reading.Read<>("Error: usage limit reached"));
 
-    assertThat(screens.exitTail("ABC-1")).contains("Error: usage limit reached");
+    assertThat(screens.exitTail("ABC-1"))
+        .isEqualTo(new Reading.Read<>("Error: usage limit reached"));
   }
 
   @Test
   void tellsWhyTheSessionWaitsAtPromptJagtNeverAnswers() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(host.screen().screenOf("jagt", "ABC-1"))
-        .thenReturn(Optional.of("Do you trust this folder?"));
+        .thenReturn(new Reading.Read<>("Do you trust this folder?"));
     when(host.roles().screen().unansweredPrompt("Do you trust this folder?"))
         .thenReturn(Optional.of("a trust dialog"));
 
-    assertThat(screens.unansweredPrompt("ABC-1")).contains("a trust dialog");
+    assertThat(screens.unansweredPrompt("ABC-1")).isEqualTo(new Reading.Read<>("a trust dialog"));
   }
 }

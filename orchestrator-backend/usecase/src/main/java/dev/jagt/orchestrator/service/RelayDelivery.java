@@ -1,15 +1,13 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/** Writes the context file of a task and gets the agent session to read it. */
+/** Gets the agent session of a task to read its context file. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -21,14 +19,14 @@ public class RelayDelivery {
   private final FreshStarts freshStarts;
   private final SessionNudges nudges;
 
-  String relay(String taskId, TaskState task, String instructions, FreshReason reason) {
-    write(taskId, task, instructions);
+  public Reach reach(String taskId, TaskState task, FreshReason reason) {
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
-    if (reason.always() || activity.cold(task)) {
-      return relayFreshStart(taskId, task, reason);
+    Optional<FreshReason> fresh = freshReason(session, taskId, task, reason);
+    if (fresh.isPresent()) {
+      return relayFreshStart(taskId, task, fresh.get());
     }
-    Optional<String> nudged = nudgedRunning(session, taskId, task);
+    Optional<Reach> nudged = nudgedRunning(session, taskId, task);
     if (nudged.isPresent()) {
       return nudged.get();
     }
@@ -42,17 +40,30 @@ public class RelayDelivery {
     // agent.
     windows.revive(
         session, taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()));
-    return "Instructions written to task_context.md; the agent session was down, so it was"
-        + " re-entered to read and follow them.";
+    return new Reach(
+        "Instructions written to task_context.md; the agent session was down, so it was"
+            + " re-entered to read and follow them.",
+        true);
   }
 
-  private Optional<String> nudgedRunning(String session, String taskId, TaskState task) {
+  private Optional<FreshReason> freshReason(
+      String session, String taskId, TaskState task, FreshReason reason) {
+    if (reason.always() || activity.cold(task)) {
+      return Optional.of(reason);
+    }
+    if (reason.freshWhenGone() && !windows.running(session, taskId)) {
+      return Optional.of(reason);
+    }
+    return activity.contextReason(task);
+  }
+
+  private Optional<Reach> nudgedRunning(String session, String taskId, TaskState task) {
     if (!windows.running(session, taskId)) {
       return Optional.empty();
     }
-    Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(drafts::holdsDraft).isPresent()) {
-      return Optional.of(behindDraft(screen.get(), session, taskId, task));
+    Optional<String> draft = drafts.draftScreen(session, taskId);
+    if (draft.isPresent()) {
+      return Optional.of(behindDraft(draft.get(), session, taskId, task));
     }
     if (!drafts.nudged(session, taskId)) {
       return Optional.empty();
@@ -61,46 +72,47 @@ public class RelayDelivery {
         drafts
             .undelivered(session, taskId, AgentWindows.NUDGE)
             .map(cause ->
-                "Instructions written to task_context.md, but the nudge failed: " + cause + ".")
-            .orElse(
-                "Instructions written to task_context.md and the agent was nudged to re-read"
-                    + " them."));
+                new Reach(
+                    "Instructions written to task_context.md, but the nudge failed: " + cause + ".",
+                    false))
+            .orElseGet(() ->
+                new Reach(
+                    "Instructions written to task_context.md and the agent was nudged to re-read"
+                        + " them.",
+                    true)));
   }
 
-  private String behindDraft(String screen, String session, String taskId, TaskState task) {
+  private Reach behindDraft(String screen, String session, String taskId, TaskState task) {
     if (nudges.resubmittedOwnNudge(screen, session, taskId, task.ticket().alias())) {
-      return "Instructions written to task_context.md; the nudge already sat unsent in the"
-          + " agent's window, so it was sent.";
+      return new Reach(
+          "Instructions written to task_context.md; the nudge already sat unsent in the"
+              + " agent's window, so it was sent.",
+          true);
     }
     nudges.nudgeOnceSent(session, taskId, task.ticket().alias());
-    return "Instructions written to task_context.md; the human is typing in the agent's window,"
-        + " so the nudge waits until they send it.";
+    return new Reach(
+        "Instructions written to task_context.md; the human is typing in the agent's window,"
+            + " so the nudge waits until they send it.",
+        false);
   }
 
-  void write(String taskId, TaskState task, String given) {
-    String instructions = UntakenRound.in(task, given);
-    Path contextFile =
-        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
-    // One relay at a time per task: interleaving two writes to one file loses an instruction.
-    synchronized (windows.contextLock(taskId)) {
-      FileIo.write(contextFile, instructions);
-    }
-    // The opening line only: a brief runs to hundreds of lines.
-    log.atInfo()
-        .setMessage("instructions relayed")
-        .addKeyValue("task", taskId)
-        .addKeyValue("alias", task.ticket().alias())
-        .addKeyValue("chars", instructions.length())
-        .addKeyValue("said", OneLine.clipped(instructions.lines().findFirst().orElse("(empty)")))
-        .log();
+  private Reach relayFreshStart(String taskId, TaskState task, FreshReason reason) {
+    return new Reach(
+        switch (freshStarts.startWhenFree(taskId, task, reason.cause())) {
+          case STARTED ->
+              "Instructions written to task_context.md; a fresh session was started to read them"
+                  + " with task_notes.md.";
+          case WAITING ->
+              "Instructions written to task_context.md; the human is in the agent's window or the"
+                  + " memory has no room for one more session, so the fresh session starts when"
+                  + " that ends.";
+          case WITHHELD ->
+              "Instructions written to task_context.md; no fresh session was started: one started"
+                  + " less than a minute ago, or the task reached its cap of fresh starts.";
+        },
+        false);
   }
 
-  private String relayFreshStart(String taskId, TaskState task, FreshReason reason) {
-    boolean started = freshStarts.startWhenFree(taskId, task, reason.cause());
-    return started
-        ? "Instructions written to task_context.md; a fresh session was started to read them with"
-            + " task_notes.md."
-        : "Instructions written to task_context.md; the human is in the agent's window, so the"
-            + " fresh session starts when they are done.";
-  }
+  /** What the session was told; {@code told} where it was made to read what is written. */
+  public record Reach(String said, boolean told) {}
 }

@@ -1,12 +1,14 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.codereview.request.DiffAnchors;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
+import dev.jagt.orchestrator.job.codereview.request.LedgerEntry;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.job.codereview.request.SubjectCheckout;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.job.codereview.request.head.DiffAnchors;
+import dev.jagt.orchestrator.job.codereview.request.head.SubjectCheckout;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
@@ -14,7 +16,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
-import java.util.ArrayList;
+import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -40,29 +42,28 @@ public class CodeReviewRound {
   private final SubjectCheckout checkout;
   private final NotePoster poster;
 
-  public void run(Subject subject, Settings settings, String model) {
+  public JobOutcome run(Subject subject, Settings settings, String model) {
     if (subject.own() || !settings.postOthers()) {
-      return;
+      return JobOutcome.ran();
     }
-    Optional<LedgerRow> row = ledger.row(subject.url());
-    if (row.map(standing -> standing.spentUp(settings.maxCostUsd())).orElse(false)) {
+    RequestLedger request = ledger.request(subject.url());
+    if (request.spentUp(settings.maxCostUsd())) {
       log.atDebug()
           .setMessage("code review spend ceiling reached")
           .addKeyValue("request", subject.url())
           .addKeyValue("limit", settings.maxCostUsd())
           .log();
-      return;
+      return JobOutcome.ran();
     }
-    Answer<RequestChange> read = notes.change(subject.project(), subject.url());
+    Billed<RequestChange> read = notes.change(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
-      panel.unread(read);
       log.atWarn()
           .setMessage("code review change unread")
           .addKeyValue("request", subject.url())
           .addKeyValue("cause", read.failure())
           .addKeyValue("effect", "the request is read again on the next tick")
           .log();
-      return;
+      return ReviewReads.unread(read);
     }
     RequestChange change = read.facts().get();
     if (change.state() != RequestState.OPEN) {
@@ -71,11 +72,10 @@ public class CodeReviewRound {
           .addKeyValue("request", subject.url())
           .addKeyValue("state", change.state())
           .log();
-      return;
+      return JobOutcome.ran();
     }
-    List<String> heads = row.map(LedgerRow::heads).orElse(List.of());
-    if (heads.contains(change.headSha()) || heads.size() >= allowed(change)) {
-      return;
+    if (settled(request, change)) {
+      return JobOutcome.ran();
     }
     if (change.diff().lines().count() > settings.maxDiffLines()) {
       log.atInfo()
@@ -83,10 +83,17 @@ public class CodeReviewRound {
           .addKeyValue("request", subject.url())
           .addKeyValue("limit", settings.maxDiffLines())
           .log();
-      reviewed(subject, change.headSha());
-      return;
+      panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.SKIPPED)));
+      return JobOutcome.ran();
     }
-    judge(subject, change, model);
+    return judge(subject, change, settings, model);
+  }
+
+  private static boolean settled(RequestLedger request, RequestChange change) {
+    List<String> heads = request.heads();
+    return heads.contains(change.headSha())
+        || request.failed(change.headSha())
+        || heads.size() >= allowed(change);
   }
 
   static int allowed(RequestChange change) {
@@ -101,26 +108,32 @@ public class CodeReviewRound {
     return BASE_REVIEWS + (int) (changed / LINES_PER_REVIEW);
   }
 
-  private void judge(Subject subject, RequestChange change, String model) {
+  private JobOutcome judge(Subject subject, RequestChange change, Settings settings, String model) {
     Optional<SubjectCheckout.Open> opened = checkout.open(subject, change.headSha());
     if (opened.isEmpty()) {
-      return;
+      return JobOutcome.ran();
     }
     try (SubjectCheckout.Open open = opened.get()) {
-      Judgement judged = panel.review(subject, change, open.path(), model);
+      Judgement judged = panel.review(subject, change, open.path(), model, settings);
       if (!judged.failure().isBlank()) {
         log.atWarn()
             .setMessage("code review failed")
             .addKeyValue("request", subject.url())
             .addKeyValue("cause", judged.failure())
-            .addKeyValue("effect", "the head stays unreviewed and is read again")
+            .addKeyValue("effect", "the head stays unreviewed until it changes")
             .log();
-        return;
+        panel.record(subject, List.of(new LedgerEntry.Failed(change.headSha(), judged.failure())));
+        return ReviewReads.outcomeOf(judged);
       }
       if (post(subject, change, judged.findings())) {
-        reviewed(subject, change.headSha());
+        panel.record(subject, List.of(read(change.headSha(), LedgerEntry.Read.Coverage.REVIEWED)));
       }
+      return JobOutcome.ran();
     }
+  }
+
+  private static LedgerEntry read(String head, LedgerEntry.Read.Coverage coverage) {
+    return new LedgerEntry.Read(head, coverage);
   }
 
   private boolean post(Subject subject, RequestChange change, List<Finding> findings) {
@@ -128,46 +141,30 @@ public class CodeReviewRound {
       if (finding.is(Finding.Severity.NOISE)) {
         continue;
       }
-      NotePoster.Outcome outcome = postOne(subject, change, finding);
-      if (outcome == NotePoster.Outcome.FAILED || outcome == NotePoster.Outcome.DROPPED) {
+      NotePoster.Posting posting = postOne(subject, change, finding);
+      panel.record(subject, posting.entries());
+      if (posting.outcome() == NotePoster.Outcome.FAILED
+          || posting.outcome() == NotePoster.Outcome.DROPPED) {
         return false;
       }
     }
     return true;
   }
 
-  private NotePoster.Outcome postOne(Subject subject, RequestChange change, Finding finding) {
+  private NotePoster.Posting postOne(Subject subject, RequestChange change, Finding finding) {
     String head = change.headSha();
-    String key =
-        NotePoster.digest(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
-    String threadKey =
-        NotePoster.digest(subject.url(), finding.file(), finding.anchor(), finding.kind());
+    String key = Digests.of(subject.url(), head, finding.file(), finding.anchor(), finding.kind());
+    String threadKey = Digests.of(subject.url(), finding.file(), finding.anchor(), finding.kind());
     int line = DiffAnchors.lineOf(change.diff(), finding.file(), finding.anchor());
     return poster.post(
         subject,
-        head,
-        key,
-        threadKey,
-        text(finding),
-        "",
-        new NoteAnchor(finding.file(), line, head));
+        new NotePoster.Note(
+            head, key, threadKey, text(finding), "", new NoteAnchor(finding.file(), line, head)));
   }
 
   static String text(Finding finding) {
     return finding.file().isBlank()
         ? finding.issue()
         : "`" + finding.file() + "`: " + finding.issue();
-  }
-
-  private void reviewed(Subject subject, String head) {
-    ledger.update(
-        subject.url(),
-        subject.project(),
-        subject.taskId(),
-        row -> {
-          List<String> heads = new ArrayList<>(row.heads());
-          heads.add(head);
-          return row.withHeads(heads);
-        });
   }
 }

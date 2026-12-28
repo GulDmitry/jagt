@@ -25,18 +25,22 @@ allprojects {
 // modules carry no licence in the SBOM and are skipped; a third-party component without one fails.
 def sbomFile = tasks.named('cyclonedxBom').flatMap { it.jsonOutput }
 def allowedFile = layout.projectDirectory.file('build-logic/allowed-licences.txt')
+def namesFile = layout.projectDirectory.file('build-logic/licence-names.txt')
 tasks.register('checkLicences') {
     group = 'verification'
     description = 'Fails on a dependency licence outside build-logic/allowed-licences.txt.'
     dependsOn tasks.named('cyclonedxBom')
     inputs.file(sbomFile)
     inputs.file(allowedFile)
+    inputs.file(namesFile)
     doLast {
         def allowed = allowedFile.asFile.readLines().collect { it.trim() }.findAll { it && !it.startsWith('#') } as Set
+        def idByName = namesFile.asFile.readLines().collect { it.trim() }.findAll { it && !it.startsWith('#') }
+                .collectEntries { line -> line.split(/\s=\s/).collect { it.trim() } }
         def bom = new groovy.json.JsonSlurper().parse(sbomFile.get().asFile)
         def offenders = bom.components.findAll { !it.purl.contains('project_path=') }.findResults { c ->
             def ids = (c.licenses ?: []).collectMany { l ->
-                l.license ? [l.license.id ?: l.license.name] : l.expression.split(/\s+OR\s+/).collect { it.replaceAll(/[()]/, '').trim() }
+                l.license ? [l.license.id ?: idByName.get(l.license.name, l.license.name)] : l.expression.split(/\s+OR\s+/).collect { it.replaceAll(/[()]/, '').trim() }
             }
             ids.any { allowed.contains(it) } ? null : "${c.group}:${c.name}:${c.version} [${ids.join('; ')}]"
         }

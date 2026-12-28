@@ -2,29 +2,27 @@ package dev.jagt.orchestrator.flow.view;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.Silence;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
+import dev.jagt.orchestrator.task.plan.NoteChoices;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
-import dev.jagt.orchestrator.task.session.Wake;
+import dev.jagt.orchestrator.task.session.Session;
+import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.text.UtcTime;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -38,7 +36,64 @@ public record TaskView(
     @JsonUnwrapped Ask asking,
     @JsonUnwrapped Request request,
     @JsonUnwrapped Replies replies,
-    @JsonUnwrapped Delivery delivery) {
+    @JsonUnwrapped Delivery delivery,
+    @JsonUnwrapped Rights rights,
+    @JsonUnwrapped Live live) {
+
+  /** This view with the rights the human keeps on the task, read from the Master's profile. */
+  public TaskView withKept(List<String> kept) {
+    return new TaskView(
+        identity,
+        standing,
+        asking,
+        request,
+        replies,
+        delivery,
+        new Rights(rights.handed(), kept),
+        live);
+  }
+
+  /**
+   * This view with the time the session's cache goes cold, kept only where the move is the human's:
+   * an answer typed after it starts a fresh session.
+   */
+  public TaskView showingColdAt(long coldAt) {
+    long kept = owner() == Owner.YOU ? coldAt : 0;
+    return withLive(
+        new Live(
+            kept, live.activity(), live.asking(), live.options(), live.pick(), live.roleResults()));
+  }
+
+  /** This view with what each enabled checker's last check found on the deploy's tip. */
+  public TaskView withRoleResults(List<RoleResult> results) {
+    return withLive(
+        new Live(
+            live.coldAt(), live.activity(), live.asking(), live.options(), live.pick(), results));
+  }
+
+  /** This view with the last screen line of its working agent. */
+  public TaskView withActivity(@Nullable String line) {
+    return withLive(
+        new Live(
+            live.coldAt(), line, live.asking(), live.options(), live.pick(), live.roleResults()));
+  }
+
+  /** This view with the options the session offered, kept only where the move is the human's. */
+  public TaskView withChoices(NoteChoices choices) {
+    NoteChoices kept = owner() == Owner.YOU ? choices : NoteChoices.NONE;
+    return withLive(
+        new Live(
+            live.coldAt(),
+            live.activity(),
+            live.asking(),
+            kept.options(),
+            kept.pick(),
+            live.roleResults()));
+  }
+
+  private TaskView withLive(Live next) {
+    return new TaskView(identity, standing, asking, request, replies, delivery, rights, next);
+  }
 
   public String id() {
     return identity.id();
@@ -68,19 +123,15 @@ public record TaskView(
     return standing.statusLabel();
   }
 
-  private static String statusLabel(TaskState task, RoundState round) {
+  public static String statusLabelOf(TaskState task, RoundState round) {
     if (task.work().paused()) {
       return "‖ paused";
     }
     if (round.arbiterReading() || StopHold.of(task, round.arbiter()) == StopHold.ARBITER) {
       return "master review";
     }
-    Optional<String> passer =
-        round.checkers().keySet().stream()
-            .filter(role -> task.work().passedBy(task.standing(), role))
-            .findFirst();
-    if (passer.isPresent()) {
-      return Checkers.passedLabel(passer.get());
+    if (task.standing().status() == TaskStatus.IN_PROGRESS && commandInFlight(task)) {
+      return "agent working, running a command";
     }
     return task.placement().requestsMerged()
             && HandOverStatuses.awaitsApproval(task.standing().status())
@@ -88,43 +139,17 @@ public record TaskView(
         : task.standing().status().label();
   }
 
+  private static boolean commandInFlight(TaskState task) {
+    Session session = task.work().session();
+    return session.command() != null && session.quietSince() == 0 && session.halt() == null;
+  }
+
   public Map<String, String> confirmations() {
     return asking.confirmations();
   }
 
-  private static Map<String, String> confirmations(
-      String id, TaskState task, Map<String, String> deployBranches) {
-    List<String> targets =
-        task.repos().stream()
-            .map(repo -> {
-              String branch = deployBranches.get(repo.project());
-              return repo.project()
-                  + " → "
-                  + (branch == null || branch.isBlank() ? "no deployBranch in jagt.yml" : branch);
-            })
-            .toList();
-    Map<String, String> confirmations = new LinkedHashMap<>();
-    for (TaskAction action : TaskAction.values()) {
-      action
-          .confirmation(id, targets)
-          .ifPresent(question -> confirmations.put(action.id(), question));
-    }
-    return confirmations;
-  }
-
   public @Nullable String waiting() {
     return asking.waiting();
-  }
-
-  private static @Nullable String waiting(TaskState task) {
-    if (task.standing().report() != AgentReport.WAIT) {
-      return null;
-    }
-    String next =
-        Wake.parse(task.work().turnOrNone().mark(Wake.MARK))
-            .map(wake -> "\nnext try " + UtcTime.clock(wake.at()))
-            .orElse("");
-    return (task.standing().message() == null ? "waiting" : task.standing().message()) + next;
   }
 
   public Owner owner() {
@@ -187,6 +212,13 @@ public record TaskView(
     return delivery.deployed();
   }
 
+  private static boolean due(TaskState task, Move move) {
+    return StageStatuses.checkedWhereItLanded(task.standing().status())
+        || move.primary() == TaskAction.SHIP
+        || move.primary() == TaskAction.SWEEP
+        || move.primary() == TaskAction.DEPLOY;
+  }
+
   public static TaskView of(
       FlowRules rules,
       String id,
@@ -204,25 +236,29 @@ public record TaskView(
             task.standing().status(),
             projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
             round,
-            SessionPhase.silent(task),
+            Silence.silent(task),
             watch);
     boolean deployed = Facts.deployLive(task);
     DashboardLine.Line line =
-        DashboardLine.forTask(task, webLink(task.placement().mrUrl()), round.reach().sessionHeld());
+        DashboardLine.forTask(
+            task,
+            webLink(task.placement().mrUrl()),
+            round.reach().sessionHeld(),
+            due(task, move) ? round.reach().waitsOn() : null);
     List<ActionView> actions =
         move.actions().stream()
             .filter(action -> !action.typed())
             .map(action ->
                 new ActionView(
                     action.id(),
-                    action.label(),
+                    action.label(task),
                     action.hint(task),
                     action.key(),
                     new ActionView.Emphasis(
                         action == move.primary() && move.owner() == Owner.YOU,
                         deployed && action == TaskAction.DEPLOY,
                         action.readOnly()),
-                    new ActionView.Placement(action.group().id(), action.onRow(), action.apart())))
+                    ActionView.Placement.of(action)))
             .toList();
     return new TaskView(
         new Identity(
@@ -233,10 +269,11 @@ public record TaskView(
             webLink(task.ticket().ticketUrl()),
             task.work().tier() != null && task.work().tier().raised()
                 ? task.work().tier().current()
-                : null),
+                : null,
+            task.gate().refusals().getOrDefault(RefusalKind.READ_GATE, 0)),
         new Standing(
             task.standing().status(),
-            statusLabel(task, round),
+            statusLabelOf(task, round),
             move.phase(),
             move.owner(),
             move.attention(),
@@ -247,10 +284,10 @@ public record TaskView(
             asked(move, stop),
             move.hint(),
             actions,
-            confirmations(id, task, deployBranches),
+            CardReadings.confirmations(id, task, deployBranches),
             line.text(),
             line.kind(),
-            waiting(task),
+            CardReadings.waiting(task),
             Facts.unverifiedStands(task) ? task.checks().unverified() : List.of()),
         new Request(
             webLink(task.placement().mrUrl()),
@@ -258,30 +295,31 @@ public record TaskView(
             task.placement().hasReviewRequest()
                 ? task.checks().approvedRead(task.round().approved())
                 : null,
-            checks(task),
-            checksSaid(task),
+            CardReadings.pipeline(task),
+            CardReadings.said(task),
             task.checks().unread()),
-        new Replies(draftedReplies, round.repliesWrittenAt(), watch, task.gate().switches()),
+        new Replies(
+            draftedReplies,
+            round.file().writtenAt(),
+            round.file().blocks(),
+            watch,
+            task.gate().switches()),
         new Delivery(
             task.repos().stream()
                 .map(repo -> new RepoView(repo.project(), webLink(repo.mrUrl())))
                 .toList(),
-            deployed));
-  }
-
-  private static Optional<InfraRetry> awaitingRetry(TaskState task) {
-    return Pipeline.of(task.checks().read()) == Pipeline.RED
-        ? InfraRetry.pending(task.checks().infraRetries())
-        : Optional.empty();
-  }
-
-  /** A red whose retry is armed reads as running: its verdict is not in. */
-  private static Pipeline checks(TaskState task) {
-    return awaitingRetry(task).isPresent() ? Pipeline.RUNNING : Pipeline.of(task.checks().read());
-  }
-
-  private static @Nullable String checksSaid(TaskState task) {
-    return awaitingRetry(task).map(InfraRetry::reading).orElse(task.checks().read());
+            deployed,
+            task.ticket().shelved(),
+            PartView.of(task),
+            task.ticket().withheld()),
+        new Rights(task.work().arbiterOrNone().handed(), List.of()),
+        new Live(
+            0,
+            null,
+            move.owner() == Owner.YOU && DashboardLine.asking(task),
+            List.of(),
+            null,
+            List.of()));
   }
 
   private static List<Step> stepsOf(TaskState task) {
@@ -334,7 +372,9 @@ public record TaskView(
       @Nullable String project,
       @Nullable String title,
       @Nullable String ticketUrl,
-      @Nullable String tier) {}
+      @Nullable String tier,
+      // The calls of a Master read for this task the read gate refused.
+      int masterRefusals) {}
 
   public record Standing(
       TaskStatus status,
@@ -384,15 +424,49 @@ public record TaskView(
       @JsonIgnore boolean draftedReplies,
       // When the drafted replies were last written; 0 while none stand.
       long repliesWrittenAt,
+      // The drafted replies a human may post from the board; empty while none stand.
+      List<RoundState.DraftedBlock> draftedBlocks,
       AutoReviewWatch autoReview,
       // What the session judged on each switch that was on: name to "yes — why" or "no — why".
       Map<String, String> switches) {}
+
+  public record Rights(
+      // The plan-gate rights the human handed to the Master on this task alone.
+      List<String> handed,
+      // The rights the human still keeps on this task, `mine` less those handed; empty unless the
+      // Master acts.
+      List<String> kept) {}
+
+  public record Live(
+      // The epoch millis the session's prompt cache goes cold, past it an answer starts a fresh
+      // session; 0 where the move is not the human's, the lifetime is off or the session signed
+      // nothing.
+      long coldAt,
+      // The last non-blank line of the session's screen while its agent works; null otherwise.
+      @Nullable String activity,
+      // Whether the session questions the human and the move is theirs: the message line stands
+      // under the question.
+      boolean asking,
+      // The answers the session wrote in its notes for that question, and the one it picked.
+      List<String> options,
+      @Nullable String pick,
+      // One per enabled checker whose last check ended on the deploy's tip; empty otherwise.
+      List<RoleResult> roleResults) {}
+
+  /** {@code url} is the environment the check read, blank where none was named. */
+  public record RoleResult(String role, AcceptanceEnding ending, String sha, String url, long at) {}
 
   public record Delivery(
       // A single-repo task has one entry, so nothing needs a second shape for the ordinary case.
       List<RepoView> repos,
       // Whether its code is on a shared branch RIGHT NOW; only a revert takes it back off.
-      boolean deployed) {}
+      boolean deployed,
+      // Whether the human set it on the shelf; the server keeps it, so every browser agrees.
+      boolean shelved,
+      // Empty unless the approved plan split the task: its one row holds them.
+      List<PartView> parts,
+      // The ids of the verbs the human keeps from this task; empty unless one does.
+      List<String> withheld) {}
 
   /**
    * {@code reason} is the stop in a few words, {@code evidence} what it saw, {@code next} what a
@@ -464,7 +538,12 @@ public record TaskView(
 
     public record Emphasis(boolean primary, boolean again, boolean readOnly) {}
 
-    public record Placement(String group, boolean onRow, boolean apart) {}
+    public record Placement(String group, boolean onRow, boolean apart, boolean rare) {
+
+      static Placement of(TaskAction action) {
+        return new Placement(action.group().id(), action.onRow(), action.apart(), action.rare());
+      }
+    }
   }
 
   public record RepoView(@Nullable String project, @Nullable String reviewRequestUrl) {}

@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
@@ -7,8 +9,9 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -44,7 +47,12 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
   }
 
   public StopDoors doors(StateService state, Clock clock, RoundVerdicts rounds) {
-    return new StopDoors(build(state, clock), endings(state, clock), lifts(state, clock), rounds);
+    return new StopDoors(
+        build(state, clock),
+        endings(state, clock),
+        lifts(state, clock),
+        rounds,
+        new OwedStops(state, clock));
   }
 
   private StopPolicy policy() {
@@ -59,6 +67,7 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
                             .withRoot(root.toString())
                             .withData(root.toString()),
                         FakeHost.machine())
-                    .recordPaths())));
+                    .recordPaths()),
+            requestLabelling().build()));
   }
 }

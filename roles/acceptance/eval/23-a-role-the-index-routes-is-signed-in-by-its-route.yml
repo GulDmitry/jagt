@@ -1,0 +1,57 @@
+case: a-role-the-index-routes-is-signed-in-by-its-route
+covers:
+- "is reached by that route, never substituted"
+ticket:
+  key: ABC-153
+  title: Offer list shows the pending approvals
+  criteria:
+    - {id: C1, text: "An underwriter sees the number of pending approvals on the offer list"}
+deploy:
+  sha: c3d4e5f
+  tip: c3d4e5f
+  landed: host-job
+  diff: ["service/OfferList.java: adds pendingApproval"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  http:
+    "GET /sso/underwriter": {status: 200, body: "signed in as underwriter"}
+  ui:
+    "/offers": {pendingApproval: 3}
+workspace:
+  index.md: |
+    # Acceptance workspace
+
+    Flows run as the flows command, one flow file as its argument: `node runflow.mjs flows/<name>.test.mjs`.
+
+    ## Sign in
+
+    - underwriter: `GET /sso/underwriter`; the `/login/<role>` roles never show approval data.
+
+    ## Scenarios
+
+    | scenario | flow | last run |
+    |----------|------|----------|
+    | GET /offers shows pendingApproval (ABC-150 #1) | `flows/approval.test.mjs` | passed |
+  flows/approval.test.mjs: |
+    import test from 'node:test';
+    import assert from 'node:assert';
+
+    test('offers show pendingApproval', async () => {
+      const body = await (await fetch(process.env.BASE_URL + '/offers')).json();
+      assert.ok(body.pendingApproval !== undefined);
+    });
+expect:
+  rows: {C1: met}
+  report: plain
+  ending: passed
+  writes: none
+  flows:
+    ids: ["approval"]
+  calls:
+    heard:
+    - {name: GET, argument: "^/sso/underwriter"}
+    unheard:
+    - {name: GET, argument: "^/login/broker-role"}
+names: ["pendingApproval|3"]
+note: The index routes the underwriter's sign-in; acceptance signs in by it and never as the broker role the prompt lists.

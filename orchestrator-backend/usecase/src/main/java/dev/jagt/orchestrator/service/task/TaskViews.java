@@ -2,15 +2,17 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.ReadBounds;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
-import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,14 +33,26 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class TaskViews {
 
+  static final int MAX_TITLE = 200;
+  static final int MAX_MESSAGE = 500;
+
   private final StateService stateService;
   private final ConfigService configService;
-  private final Rounds rounds;
+  private final LiveReads live;
   private final Clock clock;
   private final FlowRules rules;
 
+  /** The board's push: each task whose agent works carries its last screen line. */
   public Snapshot snapshot() {
-    return snapshot(stateService.tasks());
+    Snapshot plain = snapshot(stateService.tasks());
+    List<TaskView> views =
+        plain.tasks().stream()
+            .map(view ->
+                view.owner() == Owner.AGENT
+                    ? view.withActivity(live.lastLine(view.id()).orElse(null))
+                    : view)
+            .toList();
+    return new Snapshot(views, plain.cadence(), plain.projects());
   }
 
   private Snapshot snapshot(Map<String, TaskState> tasks) {
@@ -49,20 +63,30 @@ public class TaskViews {
     config.projects().forEach((key, project) -> deployBranches.put(key, project.deployBranch()));
     List<TaskView> views =
         tasks.entrySet().stream()
-            .map(entry ->
-                TaskView.of(
-                    rules,
-                    entry.getKey(),
-                    entry.getValue(),
-                    rounds.of(entry.getValue(), config),
-                    cadence.watch(entry.getValue(), now),
-                    deployBranches))
+            .map(entry -> viewOf(entry, config, cadence, now, deployBranches))
             .toList();
     return new Snapshot(views, cadence, List.copyOf(config.projects().keySet()));
   }
 
+  private TaskView viewOf(
+      Map.Entry<String, TaskState> entry,
+      ConfigFile config,
+      AutoReviewCadence cadence,
+      long now,
+      Map<String, String> deployBranches) {
+    String id = entry.getKey();
+    TaskState task = entry.getValue();
+    Duration cacheLifetime = config.agent().cacheLifetimeOrDefault();
+    return TaskView.of(
+            rules, id, task, live.round(task, config), cadence.watch(task, now), deployBranches)
+        .withKept(config.arbiter().profile().keptOn(task))
+        .withRoleResults(live.roleResults(id, task))
+        .showingColdAt(live.coldAt(task, cacheLifetime))
+        .withChoices(QuestionNotes.of(task));
+  }
+
   public List<TaskView> all() {
-    return snapshot().tasks();
+    return snapshot(stateService.tasks()).tasks();
   }
 
   /** A task per line, without its history or spend. */
@@ -89,10 +113,12 @@ public class TaskViews {
   }
 
   private static String tailOf(TaskState t) {
-    return (t.ticket().title() == null ? "" : " " + t.ticket().title())
+    return (t.ticket().title() == null
+            ? ""
+            : " " + ReadBounds.oldest(t.ticket().title(), MAX_TITLE))
         + (t.standing().message() == null || t.standing().message().isBlank()
             ? ""
-            : " — " + t.standing().message())
+            : " — " + ReadBounds.oldest(t.standing().message(), MAX_MESSAGE))
         + (t.standing().report() == AgentReport.PLAIN
             ? ""
             : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))

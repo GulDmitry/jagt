@@ -1,3 +1,4 @@
+import { now } from "../core/clock.js";
 import { sayTo } from "../core/api.js";
 import { sending } from "./submit.js";
 import { t } from "../core/i18n.js";
@@ -35,9 +36,9 @@ const giveUp = () => {
 const waitForTheAnswer = (repaint) => {
   stopWaiting();
   working.hidden = false;
-  const until = Date.now() + GIVE_UP;
+  const until = now() + GIVE_UP;
   state.poll = setInterval(() => {
-    if (Date.now() > until) {
+    if (now() > until) {
       return giveUp();
     }
     return repaint();

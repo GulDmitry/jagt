@@ -2,19 +2,23 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.log.KeptRecords;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.text.AtomicFiles;
+import dev.jagt.orchestrator.task.observe.Writing;
+import dev.jagt.orchestrator.task.text.FileSnapshot;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  * One line per retired task, beside `state.json`. Append-only and never read back by jagt to decide
  * anything, so a line that cannot be written is logged rather than thrown: losing a measurement
  * must not refuse a `done`. Past {@link #MAX_BYTES} its older half is packed beside it, and every
- * reader sees the newer half alone.
+ * reader sees the newer half alone. The parsed list is kept until the file changes.
  */
 @Service
 @Slf4j
@@ -48,6 +52,7 @@ public class FinishedTasks {
   private final Verdicts verdicts;
   private final Clock clock;
   private final Path file;
+  private final FileSnapshot<List<FinishedTask>> newestFirst = new FileSnapshot<>();
 
   public FinishedTasks(
       ObjectMapper mapper,
@@ -63,20 +68,17 @@ public class FinishedTasks {
   }
 
   /**
-   * Called while the task still exists: after retirement there is nothing left to record. The
-   * reviewer's verdict is read HERE, from a worktree about to go — the kept artifacts are for a
-   * human and nothing parses them, so a verdict nobody put in this record could never be compared
-   * with what happened next.
+   * The record of a task, built but not written: `done` names the archived transcripts in it, then
+   * {@link #append}s it. Called while the task still exists: after retirement there is nothing left
+   * to record. The reviewer's verdict is read HERE, from a worktree about to go — the kept
+   * artifacts are for a human and nothing parses them, so a verdict nobody put in this record could
+   * never be compared with what happened next.
    */
-  public Optional<FinishedTask> record(String taskId) {
+  public Optional<FinishedTask> compose(String taskId) {
     return stateService
         .task(taskId)
-        .map(task -> {
-          FinishedTask finished =
-              FinishedTask.of(taskId, task, clock.millis(), verdicts.said(task).orElse(null));
-          append(finished);
-          return finished;
-        });
+        .map(task ->
+            FinishedTask.of(taskId, task, clock.millis(), verdicts.said(task).orElse(null)));
   }
 
   /**
@@ -87,12 +89,7 @@ public class FinishedTasks {
       return List.of();
     }
     try {
-      List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-      return lines.reversed().stream()
-          .filter(line -> !line.isBlank())
-          .map(this::parse)
-          .filter(java.util.Objects::nonNull)
-          .toList();
+      return newestFirst.read(file, this::readNewestFirst);
     } catch (IOException e) {
       log.atWarn()
           .setMessage("finished log unreadable")
@@ -101,6 +98,14 @@ public class FinishedTasks {
           .log();
       return List.of();
     }
+  }
+
+  private List<FinishedTask> readNewestFirst(Path path) throws IOException {
+    return Files.readAllLines(path, StandardCharsets.UTF_8).reversed().stream()
+        .filter(line -> !line.isBlank())
+        .map(this::parse)
+        .filter(Objects::nonNull)
+        .toList();
   }
 
   private @Nullable FinishedTask parse(String line) {
@@ -116,20 +121,18 @@ public class FinishedTasks {
     }
   }
 
-  private synchronized void append(FinishedTask finished) {
+  public synchronized void append(FinishedTask finished) {
+    Writing kept;
     try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(
-          file,
-          mapper.writeValueAsString(finished) + "\n",
-          StandardCharsets.UTF_8,
-          StandardOpenOption.CREATE,
-          StandardOpenOption.APPEND);
-    } catch (IOException | JacksonException e) {
+      kept = KeptRecords.append(file, mapper.writeValueAsString(finished) + "\n");
+    } catch (JacksonException e) {
+      kept = new Writing.Unwritten(e.toString());
+    }
+    if (kept instanceof Writing.Unwritten(String cause)) {
       log.atWarn()
           .setMessage("finished entry not recorded")
           .addKeyValue("task", finished.identity().id())
-          .addKeyValue("cause", e.toString())
+          .addKeyValue("cause", cause)
           .log();
       return;
     }
@@ -137,7 +140,7 @@ public class FinishedTasks {
       if (Files.size(file) > MAX_BYTES) {
         packOlderHalf();
       }
-    } catch (IOException e) {
+    } catch (IOException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("finished log not packed")
           .addKeyValue("file", file)
@@ -173,18 +176,19 @@ public class FinishedTasks {
     int kept = lines.size() / 2;
     Path archive =
         file.resolveSibling("finished-" + LocalDateTime.now(clock).format(STAMP) + ".jsonl.gz");
+    ByteArrayOutputStream packed = new ByteArrayOutputStream();
     try (Writer out =
-        new OutputStreamWriter(
-            new GZIPOutputStream(Files.newOutputStream(archive, StandardOpenOption.CREATE_NEW)),
-            StandardCharsets.UTF_8)) {
+        new OutputStreamWriter(new GZIPOutputStream(packed), StandardCharsets.UTF_8)) {
       out.write(String.join("\n", lines.subList(0, lines.size() - kept)) + "\n");
     }
-    AtomicFiles.write(
-        file,
-        lines.subList(lines.size() - kept, lines.size()).stream()
-            .map(line -> line + "\n")
-            .collect(Collectors.joining())
-            .getBytes(StandardCharsets.UTF_8));
+    KeptRecords.write(archive, packed.toByteArray()).orThrow("cannot write " + archive);
+    KeptRecords.write(
+            file,
+            lines.subList(lines.size() - kept, lines.size()).stream()
+                .map(line -> line + "\n")
+                .collect(Collectors.joining())
+                .getBytes(StandardCharsets.UTF_8))
+        .orThrow("cannot write " + file);
     log.atInfo()
         .setMessage("finished log packed")
         .addKeyValue("archive", archive)

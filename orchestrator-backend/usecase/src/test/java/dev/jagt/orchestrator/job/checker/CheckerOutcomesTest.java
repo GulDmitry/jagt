@@ -51,17 +51,12 @@ class CheckerOutcomesTest {
     AcceptanceEnding result = outcomes.apply("ABC-42", task, acceptanceVerdict().build());
 
     assertThat(result).isEqualTo(ending);
-    assertThat(
-            state
-                .task("ABC-42")
-                .orElseThrow()
-                .work()
-                .passedBy(state.task("ABC-42").orElseThrow().standing(), Checkers.ACCEPTANCE))
+    assertThat(state.task("ABC-42").orElseThrow().work().passedOnTips(Checkers.ACCEPTANCE))
         .isEqualTo(passed);
   }
 
   @Test
-  void showsNoPassedLabelOnceLaterDeployMovedTheTip() {
+  void keepsNoPassOnceLaterDeployMovedTheTip() {
     TaskState task =
         askedDeploy()
             .build()
@@ -79,8 +74,8 @@ class CheckerOutcomesTest {
                     1,
                     "next")));
 
-    assertThat(task.work().passedBy(task.standing(), Checkers.ACCEPTANCE)).isTrue();
-    assertThat(later.work().passedBy(later.standing(), Checkers.ACCEPTANCE)).isFalse();
+    assertThat(task.work().passedOnTips(Checkers.ACCEPTANCE)).isTrue();
+    assertThat(later.work().passedOnTips(Checkers.ACCEPTANCE)).isFalse();
   }
 
   @Test
@@ -132,7 +127,9 @@ class CheckerOutcomesTest {
 
     checker.unread("ABC-42", "ticket");
 
-    TaskStop stop = Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().stop());
+    assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
+    TaskStop stop =
+        Objects.requireNonNull(state.task("ABC-42").orElseThrow().standing().pendingStop());
     assertThat(stop.trigger()).isEqualTo(TaskStop.Trigger.ACCEPTANCE_UNREAD);
     assertThat(stop.evidence()).isEqualTo("no ticket to check against");
   }

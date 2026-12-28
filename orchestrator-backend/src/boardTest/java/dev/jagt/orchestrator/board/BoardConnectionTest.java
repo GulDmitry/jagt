@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
@@ -85,7 +86,6 @@ class BoardConnectionTest extends BoardPageContext {
 
     @Test
     void pageThatOutlivedRestartKeepsAnOpenFormUntilItCloses(Page page) {
-      page.clock().install();
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       page.locator("#new-task").click();
@@ -104,8 +104,8 @@ class BoardConnectionTest extends BoardPageContext {
         }
       });
 
-      page.clock().runFor(50_500);
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      getPages().runClockFor(50_500);
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
       page.waitForTimeout(500);
 
       org.assertj.core.api.Assertions.assertThat(loads).isEmpty();
@@ -134,7 +134,6 @@ class BoardConnectionTest extends BoardPageContext {
 
     @Test
     void boardWhosePushConnectionFellSilentSaysItIsStaleAndConnectsAgain(Page page) {
-      page.clock().install();
       page.addInitScript(
           "const listen = EventSource.prototype.addEventListener;"
               + " EventSource.prototype.addEventListener = function (name, handler, options) {"
@@ -145,24 +144,23 @@ class BoardConnectionTest extends BoardPageContext {
       page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("html")).hasAttribute("data-beaten", "yes");
 
-      page.clock().runFor(50_500);
+      getPages().runClockFor(50_500);
       assertThat(page.locator("#offline")).isVisible();
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
 
       assertThat(page.locator("#offline")).isHidden();
     }
 
     @Test
     void boardWhosePushConnectionNeverAnswersConnectsAgain(Page page) {
-      page.clock().install();
       page.route("**/api/events", _ -> {});
       page.waitForRequest(
           "**/api/events", () -> page.navigate("http://localhost:" + getPort() + "/"));
-      page.clock().runFor(50_500);
+      getPages().runClockFor(50_500);
       assertThat(page.locator("#offline")).isVisible();
       page.unroute("**/api/events");
 
-      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForRequest("**/api/events", () -> getPages().runClockFor(1_000));
 
       assertThat(page.locator("#offline")).isHidden();
     }
@@ -196,15 +194,8 @@ class BoardConnectionTest extends BoardPageContext {
     void anOlderReadArrivingLastDoesNotPaintOverNewerOne() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
       openLiveBoard();
-      List<Route> held = new java.util.concurrent.CopyOnWriteArrayList<>();
-      List<APIResponse> read = new java.util.concurrent.CopyOnWriteArrayList<>();
-      getPage()
-          .route(
-              "**/api/tasks",
-              route -> {
-                read.add(route.fetch());
-                held.add(route);
-              });
+      List<Map.Entry<Route, APIResponse>> reads = new java.util.concurrent.CopyOnWriteArrayList<>();
+      getPage().route("**/api/tasks", route -> reads.add(Map.entry(route, route.fetch())));
       getPage()
           .waitForRequest(
               "**/api/tasks",
@@ -216,27 +207,26 @@ class BoardConnectionTest extends BoardPageContext {
                               .task("ABC-1")
                               .orElseThrow()
                               .withStatus(
-                                  TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis())));
-      getPage().waitForCondition(() -> held.size() == 1);
-      getPage()
-          .waitForRequest(
-              "**/api/tasks",
-              () ->
-                  getState()
-                      .putTask(
-                          "ABC-1",
-                          getState()
-                              .task("ABC-1")
-                              .orElseThrow()
-                              .withStatus(
-                                  TaskStatus.CI_POLLING, "newer", System.currentTimeMillis())));
-      getPage().waitForCondition(() -> held.size() == 2);
-      held.get(1).fulfill(new Route.FulfillOptions().setResponse(read.get(1)));
+                                  TaskStatus.REVIEW_PENDING, "older", getBreakable().nowMillis())));
+      getPage().waitForCondition(() -> !reads.isEmpty());
+      getState()
+          .putTask(
+              "ABC-1",
+              getState()
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.CI_POLLING, "newer", getBreakable().nowMillis()));
+      getPage().waitForCondition(() -> reads.getLast().getValue().text().contains("CI_POLLING"));
+      Map.Entry<Route, APIResponse> newer = reads.getLast();
+      newer.getKey().fulfill(new Route.FulfillOptions().setResponse(newer.getValue()));
       assertThat(getPage().locator("article .status")).containsText("out for review");
 
       getPage()
-          .waitForRequestFinished(
-              () -> held.get(0).fulfill(new Route.FulfillOptions().setResponse(read.get(0))));
+          .waitForRequestFinished(() ->
+              reads
+                  .getFirst()
+                  .getKey()
+                  .fulfill(new Route.FulfillOptions().setResponse(reads.getFirst().getValue())));
       getPage()
           .evaluate(
               "() => new Promise(done =>"
@@ -264,7 +254,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row .status"))
           .containsText(new String[] {"agent working", "review"});
@@ -309,7 +299,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-1")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("article .status")).containsText("review");
       assertThat(getPage().locator("article .status")).isFocused();
@@ -354,7 +344,7 @@ class BoardConnectionTest extends BoardPageContext {
               getState()
                   .task("ABC-2")
                   .orElseThrow()
-                  .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
+                  .withStatus(TaskStatus.REVIEW_PENDING, "done", getBreakable().nowMillis()));
 
       assertThat(getPage().locator("#tasks .row .status"))
           .containsText(new String[] {"agent working", "review"});

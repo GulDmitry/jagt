@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -20,18 +21,20 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
-@MockitoSpyBean(types = Clock.class)
+@MockitoSpyBean(types = {Clock.class, CodeHost.class})
 final class ReviewAcrossRepositoriesFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
   private final ReviewWorldModel world;
+  private final CodeHost codeHost;
 
   @Autowired
   ReviewAcrossRepositoriesFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new ReviewWorldModel(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(context), port);
+    codeHost = context.getBean(CodeHost.class);
   }
 
   @AfterEach
@@ -41,7 +44,7 @@ final class ReviewAcrossRepositoriesFlowTest extends FlowWorldModel {
 
   @BeforeEach
   void theTaskSpansBothRepositories() throws IOException, InterruptedException {
-    world.theTaskSpansBothRepositories(assistants);
+    world.theTaskSpansBothRepositories(assistants, codeHost);
   }
 
   @Test

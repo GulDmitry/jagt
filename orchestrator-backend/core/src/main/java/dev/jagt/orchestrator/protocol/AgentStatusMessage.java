@@ -4,15 +4,17 @@ import static dev.jagt.orchestrator.protocol.WireValues.absent;
 import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +23,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -43,7 +48,9 @@ public record AgentStatusMessage(
 
   /** The wire spelling of what a report means; absent is progress. */
   public static final Set<String> OUTCOMES =
-      Set.of("progress", "question", "permission", "no_changes", "no_plan", "wait");
+      Arrays.stream(AgentReport.values())
+          .flatMap(OutcomeWords::of)
+          .collect(Collectors.toUnmodifiableSet());
 
   private static final Pattern URL = Pattern.compile("https?://\\S+");
 
@@ -57,58 +64,72 @@ public record AgentStatusMessage(
   public static final Schema SCHEMA =
       Schema.of(
               "Report the task's status to jagt when it changes. MUST be called with"
-                  + " outcome=question BEFORE any question to the human: an interactive choice in"
-                  + " your own window reaches nobody, this call alone puts it on their board.")
+                  + " outcome=question BEFORE any question to the human: a choice in your own"
+                  + " window reaches nobody, only this call reaches their board.")
           .choice("status", OFFERED, Need.REQUIRED, null)
           .choice(
               "outcome",
               OUTCOMES,
               Need.OPTIONAL,
-              "What this report says, in jagt's words: `question` = you STOPPED and need the"
-                  + " human (the message is the question), `permission` = the same, stopped on a"
-                  + " call your CLI denied that only the human grants (the message names it),"
-                  + " `no_changes` = a review round edited no code (every comment handled, or"
-                  + " pushed back on), `progress` = anything else; no_changes over an edited"
-                  + " worktree is recorded as a round with a diff. `no_plan` = autoplan only,"
-                  + " status IN_PROGRESS: the task meets none of its criteria, so no plan comes"
-                  + " first (the message is the reason). `wait` = status IN_PROGRESS: a dependency"
-                  + " you need is down and nothing here can bring it up (the message names it and"
-                  + " how to probe it).")
+              "What this report says: `question` = you STOPPED and need the human, `permission`"
+                  + " = the same, on a call your CLI denied that only the human grants; message:"
+                  + " the question or the call. `no_changes` = a review round edited no code"
+                  + " (over an edited worktree: a round with a diff), `progress` = anything"
+                  + " else. With IN_PROGRESS: `no_plan` = autoplan only, the task meets none of"
+                  + " its criteria, so no plan first (message: why); `wait` = a dependency you"
+                  + " need is down and nothing here brings it up (message: its name and how to"
+                  + " probe it); `reproduced` / `not_reproducible` = a bug task with reproduce"
+                  + " on: it shows or not (detail in task_notes.md); the second stops the task.")
           .text(
               "reviewRequestUrl",
-              "The review request this report is about. Required with CI_POLLING (jagt"
-                  + " links it, and the board is where the human follows it).")
+              "The review request this report is about. Required with CI_POLLING.")
           .pairs(
               "reviewRequests",
               "One request URL per project key, for a task spanning several repositories:"
-                  + " {\"<project>\": \"<url>\"}. Give it instead of reviewRequestUrl and name"
-                  + " EVERY repository you opened one in — it is still one round.",
-              List.of(
-                  Map.of(
-                      "api",
-                      "https://host/api/-/merge_requests/7",
-                      "web",
-                      "https://host/web/-/merge_requests/3")))
+                  + " {\"<project>\": \"<url>\"}. Give it instead of reviewRequestUrl, naming"
+                  + " EVERY repository you opened one in.",
+              List.of())
           .text(
               "message",
-              "For the HUMAN, 10 words MAX (one narrow dashboard line; longer is truncated)."
-                  + " No marker words: the outcome field says what the report means.")
+              "For the HUMAN, 10 words MAX (longer is truncated). No marker words: outcome says"
+                  + " what the report means.")
           .text(
               "needsProject",
               "With outcome=question only: the key of the configured project (your briefing's)"
-                  + " whose repository this task needs and lacks. jagt adds it to the task on a"
-                  + " human's or the arbiter's word; the message says why.")
+                  + " whose repository this task needs and lacks; jagt adds it on a human's or"
+                  + " the arbiter's word. The message says why.")
+          .pairs(
+              "reportSections",
+              "With REVIEW_PENDING where your briefing names a report template: one text per"
+                  + " section, {\"<section>\": \"<text>\"}; the request's description is written"
+                  + " from them.",
+              List.of())
           .texts(
               "unverified",
               Need.OPTIONAL,
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
-                  + " pipeline or the human ends the hold on the deploy.")
+                  + " pipeline or the human ends the deploy hold.")
           .text("taskId", "Task id or alias; your own task when left out.")
-          .pairs(
-              SwitchJudgements.FIELD,
-              SwitchJudgements.DESCRIBES,
-              List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
+          .text(
+              "part",
+              "Only a session opened for one part of a plan: its id, given with every"
+                  + " hand-back; the task moves on once all parts ended.")
+          .pairs(SwitchJudgements.FIELD, SwitchJudgements.DESCRIBES, List.of())
           .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
+
+  /** The form a caller whose open step takes {@code allowed} is given; empty narrows nothing. */
+  public static Schema schemaFor(Map<TaskStatus, Set<AgentReport>> allowed) {
+    if (allowed.isEmpty()) {
+      return SCHEMA;
+    }
+    Set<String> outcomes =
+        allowed.values().stream()
+            .flatMap(Set::stream)
+            .flatMap(OutcomeWords::of)
+            .collect(Collectors.toSet());
+    return SchemaNarrowing.of(
+        SchemaNarrowing.of(SCHEMA, "status", allowed.keySet()), "outcome", outcomes);
+  }
 
   public AgentStatusMessage {
     // Blank is absent: a field the sender left as "" must read the same as one it left out.
@@ -153,20 +174,41 @@ public record AgentStatusMessage(
   public List<Violation> violations(MessageContext context) {
     List<Violation> found = new ArrayList<>();
     WhySentence.violation(why).ifPresent(found::add);
-    boolean owes = context.firstReport() || parsedStatus() == TaskStatus.PLAN_PENDING;
+    boolean owes = context.firstReport() || StageStatuses.holdsPlan(parsedStatus());
     found.addAll(SwitchJudgements.violations(switches, owes ? context.switchesOn() : List.of()));
-    if (parsedStatus() == TaskStatus.PLAN_PENDING
-        && context.visualMissing()
+    if (StageStatuses.holdsPlan(parsedStatus())
         && SwitchJudgements.normalised(switches).getOrDefault("visualize", "").startsWith("yes")) {
-      found.add(
-          new Violation(
-              SwitchJudgements.FIELD,
-              "visualize is yes: write "
-                  + Artifact.VISUAL.fileName()
-                  + " in the worktree before handing back the plan"));
+      String problem = context.visualProblem().get();
+      if (!problem.isEmpty()) {
+        found.add(new Violation(SwitchJudgements.FIELD, problem));
+      }
     }
     found.addAll(reportViolations(context));
+    outsideAllowed(context).ifPresent(found::add);
     return List.copyOf(found);
+  }
+
+  private Optional<Violation> outsideAllowed(MessageContext context) {
+    TaskStatus reported = parsedStatus();
+    AgentReport claimed = OutcomeWords.claimed(outcome);
+    if (reported == null || context.allows(reported, claimed)) {
+      return Optional.empty();
+    }
+    String takes =
+        new TreeMap<>(context.allowed())
+            .entrySet().stream()
+                .map(entry ->
+                    entry.getKey() + " with outcome " + OutcomeWords.spelledAll(entry.getValue()))
+                .collect(Collectors.joining("; "));
+    return Optional.of(
+        new Violation(
+            "status",
+            "a reply the open step takes, not "
+                + reported
+                + " with outcome "
+                + OutcomeWords.spelled(claimed)
+                + "; it takes "
+                + takes));
   }
 
   /**
@@ -177,9 +219,15 @@ public record AgentStatusMessage(
   public List<Violation> reportViolations(MessageContext context) {
     List<Violation> found = new ArrayList<>(statusViolations());
     found.addAll(planViolations(context));
-    found.addAll(waitViolations(context));
-    found.addAll(linkViolations(context.projectsOnTask()));
+    found.addAll(waitViolations());
+    found.addAll(
+        OutcomeWords.reproductionViolations(
+            outcome, StageStatuses.inProgress(parsedStatus()), message));
+    OutcomeWords.refusedViolation(outcome, context.refused()).ifPresent(found::add);
+    found.addAll(linkViolations(context.projectsOnTask(), context.jagtOpensRequest()));
     needsProjectViolation(context).ifPresent(found::add);
+    ReportSections.violation(parsedStatus(), request.reportSections(), context.reportTemplate())
+        .ifPresent(found::add);
     return List.copyOf(found);
   }
 
@@ -190,7 +238,7 @@ public record AgentStatusMessage(
     } else if (!OFFERED.contains(parsedStatus())) {
       found.add(new Violation("status", "one of " + OFFERED));
     }
-    if (outcome != null && !OUTCOMES.contains(normalised(outcome))) {
+    if (outcome != null && !OUTCOMES.contains(OutcomeWords.normalised(outcome))) {
       found.add(new Violation("outcome", "one of " + OUTCOMES + ", or left out"));
     }
     emptyQuestion().ifPresent(found::add);
@@ -205,13 +253,13 @@ public record AgentStatusMessage(
               "outcome",
               "not no_plan: this task was opened in plan mode, so its plan comes first"));
     }
-    if (noPlan() && parsedStatus() != TaskStatus.IN_PROGRESS) {
+    if (noPlan() && !StageStatuses.inProgress(parsedStatus())) {
       found.add(new Violation("status", "IN_PROGRESS with no_plan"));
     }
     return found;
   }
 
-  private List<Violation> linkViolations(List<String> projectsOnTask) {
+  private List<Violation> linkViolations(List<String> projectsOnTask, boolean jagtOpens) {
     List<Violation> found = new ArrayList<>();
     if (!request.reviewRequests().isEmpty() && request.reviewRequestUrl() != null) {
       found.add(
@@ -222,7 +270,7 @@ public record AgentStatusMessage(
             found.add(
                 new Violation(
                     "reviewRequestUrl", "an http(s) link the human can open, not " + link)));
-    if (parsedStatus() == TaskStatus.CI_POLLING && link(projectsOnTask) == null) {
+    if (StageStatuses.pollingCi(parsedStatus()) && link(projectsOnTask) == null && !jagtOpens) {
       found.add(
           new Violation(
               "reviewRequestUrl",
@@ -240,15 +288,12 @@ public record AgentStatusMessage(
     return found;
   }
 
-  private List<Violation> waitViolations(MessageContext context) {
-    if (!waits()) {
+  private List<Violation> waitViolations() {
+    if (!says(OutcomeWords.WAIT)) {
       return List.of();
     }
     List<Violation> found = new ArrayList<>();
-    if (context.waitsRefused()) {
-      found.add(new Violation("outcome", "not wait: jagt waits for nothing here"));
-    }
-    if (parsedStatus() != TaskStatus.IN_PROGRESS) {
+    if (!StageStatuses.inProgress(parsedStatus())) {
       found.add(new Violation("status", "IN_PROGRESS with wait"));
     }
     if (message == null) {
@@ -258,7 +303,7 @@ public record AgentStatusMessage(
   }
 
   private Optional<Violation> emptyQuestion() {
-    return claimed() == AgentReport.QUESTION && message == null
+    return OutcomeWords.claimed(outcome) == AgentReport.QUESTION && message == null
         ? Optional.of(new Violation("message", "required with question: the question itself"))
         : Optional.empty();
   }
@@ -268,7 +313,7 @@ public record AgentStatusMessage(
     if (needsProject == null) {
       return Optional.empty();
     }
-    if (outcome == null || !"question".equals(normalised(outcome))) {
+    if (outcome == null || !"question".equals(OutcomeWords.normalised(outcome))) {
       return Optional.of(new Violation("needsProject", "only with outcome=question"));
     }
     if (context.projectsOnTask().contains(needsProject)) {
@@ -305,7 +350,7 @@ public record AgentStatusMessage(
     return Optional.of(
         new Reported(
             Objects.requireNonNull(parsedStatus()),
-            claimed(),
+            OutcomeWords.claimed(outcome),
             message,
             link(context.projectsOnTask()),
             request.reviewRequests(),
@@ -314,26 +359,13 @@ public record AgentStatusMessage(
             SwitchJudgements.normalised(switches)));
   }
 
-  /** Whether the report says the session waits on a dependency that is down. */
-  public boolean waits() {
-    return outcome != null && "wait".equals(normalised(outcome));
+  /** Whether the report's outcome is {@code word}, spelled as {@link OutcomeWords} does. */
+  public boolean says(String word) {
+    return outcome != null && word.equals(OutcomeWords.normalised(outcome));
   }
 
   private boolean noPlan() {
-    return outcome != null && "no_plan".equals(normalised(outcome));
-  }
-
-  private AgentReport claimed() {
-    if (outcome == null) {
-      return AgentReport.PLAIN;
-    }
-    return switch (normalised(outcome)) {
-      case "question" -> AgentReport.QUESTION;
-      case "permission" -> AgentReport.PERMISSION;
-      case "no_changes" -> AgentReport.NO_CHANGES;
-      case "wait" -> AgentReport.WAIT;
-      case null, default -> AgentReport.PLAIN;
-    };
+    return outcome != null && "no_plan".equals(OutcomeWords.normalised(outcome));
   }
 
   /** The status this message names, or null when it names none this machine has. */
@@ -386,19 +418,30 @@ public record AgentStatusMessage(
             .toList();
   }
 
-  private static String normalised(String outcome) {
-    return outcome.strip().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-  }
-
+  /**
+   * {@code reportSections}: section name to text, what the request's description is written from.
+   */
   @With
-  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+  public record Request(
+      @Nullable String reviewRequestUrl,
+      Map<String, String> reviewRequests,
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String part,
+      @With(AccessLevel.NONE) @JsonInclude(JsonInclude.Include.NON_EMPTY)
+          Map<String, String> reportSections) {
 
     public Request {
+      part = absent(part);
       reviewRequestUrl = absent(reviewRequestUrl);
-      reviewRequests =
-          reviewRequests == null
-              ? Map.of()
-              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
+      reviewRequests = ordered(reviewRequests);
+      reportSections = ordered(reportSections);
+    }
+
+    public Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+      this(reviewRequestUrl, reviewRequests, null, Map.of());
+    }
+
+    private static Map<String, String> ordered(@Nullable Map<String, String> map) {
+      return map == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(map));
     }
   }
 }

@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
@@ -22,11 +22,23 @@ public class PanelAnswer {
   private final RoundSources sources;
 
   public QuestionAnswer answer(
+      String taskId, TaskState task, String question, ArbiterConfig config, boolean stuck) {
+    return ask(taskId, task, question, config, stuck, Optional.empty());
+  }
+
+  /** As {@link #answer}, after a press no case allows: told the moves its cases allow. */
+  public QuestionAnswer answerAgain(
+      String taskId, TaskState task, String question, ArbiterConfig config, PanelRefused refused) {
+    return ask(taskId, task, question, config, refused.stuck(), Optional.of(refused.allowed()));
+  }
+
+  private QuestionAnswer ask(
       String taskId,
       TaskState task,
       String question,
-      ConfigFile.ArbiterConfig config,
-      boolean stuck) {
+      ArbiterConfig config,
+      boolean stuck,
+      Optional<List<String>> allowed) {
     Optional<String> brief = briefs.master(taskId, config);
     if (brief.isEmpty()) {
       return new PanelUndecided("the master brief could not be read");
@@ -54,8 +66,9 @@ public class PanelAnswer {
                         read.get().decided(),
                         read.get().said(),
                         tracker.stream().map(NamedTickets.Fact::line).toList(),
-                        stuck),
-                    reviews.loadsMcpServer()),
+                        stuck,
+                        allowed),
+                    sources.ticket().now()),
                 RoundSources.worktrees(task),
                 config.modelOrInherited(),
                 RoundReviewer.Round.Reader.DECIDER,

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -43,7 +44,7 @@ class TmuxWindowScreenTickTest {
     TmuxReads reads = new TmuxReads(processes, new TmuxProperties("", ""));
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, reads, terminal));
-    List<WindowState> states = new java.util.ArrayList<>();
+    List<Reading<WindowState>> states = new java.util.ArrayList<>();
 
     reads.once(() -> {
       states.add(screen.taskWindowState("jagt", "ABC-1"));
@@ -53,7 +54,9 @@ class TmuxWindowScreenTickTest {
 
     assertThat(states)
         .containsExactly(
-            WindowState.AGENT_RUNNING, WindowState.DEAD_SHELL, WindowState.AGENT_RUNNING);
+            new Reading.Read<>(WindowState.AGENT_RUNNING),
+            new Reading.Read<>(WindowState.DEAD_SHELL),
+            new Reading.Read<>(WindowState.AGENT_RUNNING));
     assertThat(processes.issuedContaining("list-windows")).hasSize(1);
     assertThat(processes.issuedContaining("ps")).hasSize(1);
     assertThat(processes.issuedContaining("pgrep")).isEmpty();
@@ -100,11 +103,11 @@ class TmuxWindowScreenTickTest {
     TmuxReads reads = new TmuxReads(processes, new TmuxProperties("", ""));
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, reads, terminal));
-    List<Long> activity = new java.util.ArrayList<>();
+    List<Reading<Long>> activity = new java.util.ArrayList<>();
 
     reads.once(() -> activity.add(screen.lastWindowActivityMillis("jagt", "ABC-4")));
 
-    assertThat(activity).containsExactly(0L);
+    assertThat(activity).containsExactly(new Reading.Gone<>());
   }
 
   @Test

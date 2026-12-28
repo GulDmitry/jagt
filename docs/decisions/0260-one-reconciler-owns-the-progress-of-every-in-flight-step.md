@@ -28,7 +28,7 @@ Accepted 2026-11-26.
 | VERIFICATION (status VERIFYING) | wait for the job's next run · none · hand-back to the human naming that it did not run |
 | HOST_READ (request open) | none · none · CHECKS past `checksMinutes`, ending on the read (WAIT froze it: S3); red keeps the loop guards |
 | INFRA_RERUN (`InfraPhase` armed) | rerun the failed jobs twice · none · INFRA |
-| JUDGE_ROUND (a claim open) | none · none · turn to the human |
+| JUDGE_ROUND (a claim open) | undo and claim once more · none · turn to the human |
 | DEPLOY (in flight until the post-merge pipeline and the acceptance check are green; the session may not leave) | finish from recorded steps; red once · none · DEPLOY_CONFLICT or DEPLOY_UNREAD |
 
 - **A lost reach of jagt's own** suspends the row's clock and marks the board's head, never a card. An exhausted policy logs one ERROR, sets one
@@ -43,7 +43,7 @@ Accepted 2026-11-26.
   its end, or the head naming a lost reach, and no hold on the session outlasts B ticks; JGraphT (test scope) finds the cycles.
 - **A fixed defect becomes a case**, RED with the fix reverted, named by its `Case:` trailer: a fault move in the model or a simulation schedule.
 - **Migration**: `ReconcileJob` is born running LAND alone, then takes RETRY, RESTART and STOP one step kind at a time behind
-  `ProgressOwnerFitness`: no class but `ReconcileJob` decides; the count ratchets to 0.
+  `ProgressOwnerFitness`: no class but `ReconcileJob` decides; the count ratchets to 0; row `stop-has-writer-and-end`.
 
 ## Reopens when
 

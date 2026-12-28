@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.tmux.ResizedWindows;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.adapter.tmux.TmuxWindowStream;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +25,7 @@ class TmuxWindowStreamE2eTest {
       "jagt-stream-e2e-" + UUID.randomUUID().toString().substring(0, 8);
   private static final Duration TEN_SECONDS = Duration.ofSeconds(10);
 
-  private final Processes processes = new ProcessRunner();
+  private final Processes processes = new ProcessRunner(new ChildProcesses());
   private final TmuxReads reads = new TmuxReads(processes, new TmuxProperties("tmux", ""));
   private final WindowStream stream =
       new TmuxWindowStream(processes, reads, new ResizedWindows(processes, reads));
@@ -54,7 +56,10 @@ class TmuxWindowStreamE2eTest {
     FakePrintedSink printed = new FakePrintedSink();
     String during;
 
-    try (var view = stream.open(SESSION, "ABC-1", 100, 30, printed).orElseThrow()) {
+    var opened =
+        (Reading.Read<WindowStream.WindowView>) stream.open(SESSION, "ABC-1", 100, 30, printed);
+
+    try (var view = opened.value()) {
       view.type("hello\r");
       await()
           .atMost(TEN_SECONDS)
@@ -68,6 +73,7 @@ class TmuxWindowStreamE2eTest {
 
   @Test
   void opensNoViewOfWindowTheSessionDoesNotHold() {
-    assertThat(stream.open(SESSION, "ABC-2", 100, 30, new FakePrintedSink())).isEmpty();
+    assertThat(stream.open(SESSION, "ABC-2", 100, 30, new FakePrintedSink()))
+        .isEqualTo(new Reading.Gone<>());
   }
 }

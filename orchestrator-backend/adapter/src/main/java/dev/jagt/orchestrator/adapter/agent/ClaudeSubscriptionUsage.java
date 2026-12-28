@@ -5,14 +5,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
-@Component
-@ConditionalOnProperty(
-    name = "orchestrator.agent.cli",
-    havingValue = "claude",
-    matchIfMissing = true)
 @RequiredArgsConstructor
 public class ClaudeSubscriptionUsage implements SubscriptionUsage {
 

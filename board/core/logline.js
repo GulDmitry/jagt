@@ -1,5 +1,6 @@
 /**
- * @typedef {{ seq: number, time: string, level: string, text: string[] }} Entry
+ * @typedef {{ seq: number, time: string, level: string, text: string[], about: import("./tasklink.js").About | null }} Entry
+ * @typedef {{ time: string, level: string, message: string, about: import("./tasklink.js").About | null }} Row
  * @typedef {{ entries: Entry[], head: string[], latest: Entry | null }} State
  */
 
@@ -16,7 +17,7 @@ const entryOf = (line, seq) => {
     return null;
   }
   const { level, text, time } = match.groups;
-  return { level, seq, text: [text], time };
+  return { about: null, level, seq, text: [text], time };
 };
 
 /** @param {State} state @param {string} line */
@@ -44,4 +45,26 @@ export const parse = (said) => {
     place(state, line);
   }
   return { entries: state.entries.reverse(), head: state.head };
+};
+
+/** Rows the board itself kept, newest first, each with the task it names. @param {Row[]} rows */
+const ofRows = (rows) => ({
+  entries: rows
+    .map(({ about, level, message, time }, seq) => ({
+      about,
+      level,
+      seq,
+      text: message.split("\n"),
+      time,
+    }))
+    .reverse(),
+  head: [],
+});
+
+/** @param {{ said: string, rows?: Row[] }} source */
+export const read = ({ said, rows }) => {
+  if (rows) {
+    return ofRows(rows);
+  }
+  return parse(said);
 };

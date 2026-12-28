@@ -9,12 +9,12 @@ dev.jagt.orchestrator.job.TestStepRelayBuilder
 dev.jagt.orchestrator.job.housekeeping.TestWorktreeOrphanScannerBuilder
 dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder
 dev.jagt.orchestrator.job.master.TestMasterStopJobBuilder
+dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder
 dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder
 dev.jagt.orchestrator.job.review.TestVerifyJobBuilder
 dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder
 dev.jagt.orchestrator.job.session.TestRestartAskJobBuilder
 dev.jagt.orchestrator.job.triage.TestStopTriageJobBuilder
-dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder
 dev.jagt.orchestrator.notify.TestPointWatchBuilder
 dev.jagt.orchestrator.service.TestCaseDoorBuilder
 dev.jagt.orchestrator.service.TestStateServiceBuilder

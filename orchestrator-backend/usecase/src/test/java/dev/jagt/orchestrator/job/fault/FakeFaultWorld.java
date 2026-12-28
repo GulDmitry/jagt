@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -31,6 +32,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private final FaultPortsModel ports = new FaultPortsModel();
   private final FaultStandingModel standing;
   private final FaultPlayModel play;
+  private final FaultInvariantsModel invariants;
 
   public FakeFaultWorld(long seed) {
     FakeClock clock = new FakeClock();
@@ -57,7 +59,10 @@ public final class FakeFaultWorld implements AutoCloseable {
         scene.task().id(),
         TaskStateBuilder.of(
                 scene.task().project(), root.resolve("wt").toString(), TaskStatus.CI_POLLING)
-            .mrUrl(scene.task().request())
+            .repos(
+                List.of(
+                    TaskRepo.of(scene.task().project(), root.resolve("wt").toString())
+                        .withMrUrl(scene.task().request())))
             .standing(sb -> sb.lastActiveAt(scene.trace().startedAt()))
             .round(rb -> rb.autoReview(true))
             .build());
@@ -66,10 +71,23 @@ public final class FakeFaultWorld implements AutoCloseable {
     play =
         new FaultPlayModel(
             scene, services, new FaultTicksModel(scene, services, ports, tick), standing);
+    invariants = new FaultInvariantsModel(scene, standing);
   }
 
   public void run(List<FaultEventModel> schedule) {
     schedule.forEach(play::play);
+  }
+
+  /** Each step played in order, the invariants asked after every one. */
+  public void runChecked(List<FaultEventModel> steps) {
+    steps.forEach(step -> {
+      play.play(step);
+      invariants.afterStep(step, stuck());
+    });
+  }
+
+  public List<String> breaches() {
+    return invariants.breaches();
   }
 
   /** Each fault followed by a tick, then green checks and ticks enough for every step to land. */
@@ -86,17 +104,19 @@ public final class FakeFaultWorld implements AutoCloseable {
     return standing.outcome();
   }
 
-  /** A verb pressed twice on one arrival, or a point posted twice for one key, was told twice. */
-  public List<String> toldTwice() {
-    return scene.trace().toldTwice();
+  /** Each task the reconcile job found stuck, as its line of {@code stuck.jsonl}. */
+  public List<String> stuck() {
+    Path file = root.resolve("stuck.jsonl");
+    try {
+      return Files.isRegularFile(file) ? Files.readAllLines(file) : List.of();
+    } catch (IOException e) {
+      throw new UncheckedIOException("cannot read " + file, e);
+    }
   }
 
-  public List<String> failures() {
-    return scene.trace().failures();
-  }
-
-  public List<String> trace() {
-    return scene.trace().lines();
+  /** What the run told, what it failed on and what it said twice. */
+  FaultTraceModel trace() {
+    return scene.trace();
   }
 
   public String told(String schedule) {
@@ -107,6 +127,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   public void close() {
     // A fake whose answers reach back to it is never collected until it is cleared.
     ports.close();
+    invariants.close();
     try (Stream<Path> files = Files.walk(root)) {
       files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
     } catch (IOException e) {

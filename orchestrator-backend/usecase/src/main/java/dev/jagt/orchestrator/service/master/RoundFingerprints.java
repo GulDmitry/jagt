@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -82,17 +83,17 @@ public class RoundFingerprints {
 
   /**
    * A verdict, ready or not, still stands while the hand-back's inputs are the ones it read; else
-   * it is read again.
+   * it is read again. Where it stands, the answer is how it was stamped for this hand-back.
    */
-  boolean carried(String taskId, TaskState task, String inputs) {
+  Optional<Writing> carried(String taskId, TaskState task, String inputs) {
     Optional<String> own = facts.ownDiff(task);
     boolean same =
         own.isPresent()
             && reviews
                 .stored(task)
                 .filter(review -> review.readsInputsOf(task, own.get(), inputs))
-                .filter(review -> MasterVerdict.of(review).kind() != ReviewKind.QUESTION)
+                .filter(review -> MasterVerdict.of(review).kind().judged())
                 .isPresent();
-    return same && reviews.restamp(taskId, task);
+    return same ? reviews.restamp(taskId, task) : Optional.empty();
   }
 }

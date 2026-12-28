@@ -1,0 +1,10 @@
+# A tracked path no suite reaches: one glob per line, the reason after " #". A row needs a reason no suite can fix.
+LICENSE # legal text
+NOTICE # legal text
+.git-blame-ignore-revs # git metadata, read by no program of the build
+.gitattributes # git metadata, read by no program of the build
+.dockerignore # image build context filter; the image jobs build from the context it keeps
+.gitleaks.toml # the secret scan's rules, read by the scan job only
+examples/agent-image.Dockerfile # operator example, built by no suite
+examples/server.env # operator example, read by no suite
+orchestrator-backend/gradlew.bat # the Windows wrapper script, run by the Windows install job only

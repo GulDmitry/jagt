@@ -1,18 +1,18 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
+import dev.jagt.orchestrator.job.codereview.request.RequestLedger;
 import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
+import dev.jagt.orchestrator.job.codereview.request.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
-import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.review.AiLine;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -41,7 +41,6 @@ public class ReviewSignalsJob implements BackgroundJob {
   private final ReviewSubjects subjects;
   private final RequestNotes notes;
   private final SignalRecorder recorder;
-  private final JobFaults faults;
 
   @Override
   public String id() {
@@ -59,40 +58,51 @@ public class ReviewSignalsJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
+    List<String> unread = new ArrayList<>();
     ReviewSubjects.Listing listing = subjects.list();
-    Set<String> held = ledger.rows().stream().map(LedgerRow::url).collect(Collectors.toSet());
+    List<RequestLedger> requests = ledger.requests();
+    Set<String> held = requests.stream().map(RequestLedger::url).collect(Collectors.toSet());
     Set<String> listed = listing.subjects().stream().map(Subject::url).collect(Collectors.toSet());
-    for (LedgerRow row : rows(listing)) {
+    for (RequestLedger row : rows(requests, listing)) {
       if (row.ended()) {
         continue;
       }
-      boolean read = read(row);
+      boolean read = read(row, unread);
       if (read && !held.contains(row.url())) {
-        ledger.update(row.url(), row.project(), row.taskId(), standing -> standing);
+        recorder.opened(row);
       }
-      boolean unlisted = !listed.contains(row.url()) && listing.complete(row.project());
-      if (read && (unlisted || over(row))) {
-        ledger.update(row.url(), row.project(), row.taskId(), standing -> standing.withEnded(true));
+      if (read) {
+        end(row, !listed.contains(row.url()) && listing.complete(row.project()));
       }
+    }
+    return unread.isEmpty() ? JobOutcome.ran() : JobOutcome.faulted(unread.getFirst());
+  }
+
+  private void end(RequestLedger row, boolean unlisted) {
+    if (unlisted) {
+      recorder.ended(row, "no longer listed by the host");
+    } else if (over(row)) {
+      recorder.ended(row, "merged or closed on the host");
     }
   }
 
-  private List<LedgerRow> rows(ReviewSubjects.Listing listing) {
-    List<LedgerRow> rows = new ArrayList<>(ledger.rows());
-    Set<String> held = rows.stream().map(LedgerRow::url).collect(Collectors.toSet());
+  private static List<RequestLedger> rows(
+      List<RequestLedger> requests, ReviewSubjects.Listing listing) {
+    List<RequestLedger> rows = new ArrayList<>(requests);
+    Set<String> held = rows.stream().map(RequestLedger::url).collect(Collectors.toSet());
     listing.subjects().stream()
         .filter(subject -> !held.contains(subject.url()))
         .filter(subject -> !subject.taskId().isBlank())
-        .map(subject -> LedgerRow.of(subject.url(), subject.project(), subject.taskId()))
+        .map(subject -> RequestLedger.of(subject.url(), subject.project(), subject.taskId()))
         .forEach(rows::add);
     return rows;
   }
 
-  private boolean read(LedgerRow row) {
-    Answer<List<RequestNote>> read = notes.notes(row.project(), row.url());
+  private boolean read(RequestLedger row, List<String> unread) {
+    Billed<List<RequestNote>> read = notes.notes(row.project(), row.url());
     if (read.facts().isEmpty()) {
-      return warn(row, read.failure());
+      return warn(row, read.failure(), unread);
     }
     Map<String, RequestNote> ours =
         read.facts().get().stream()
@@ -107,9 +117,9 @@ public class ReviewSignalsJob implements BackgroundJob {
     Map<String, RequestNote> replies = humanReplies(read.facts().get(), ours.values());
     List<String> rated = new ArrayList<>(ours.keySet());
     rated.addAll(replies.keySet());
-    Answer<Map<String, Reaction>> reactions = notes.reactions(row.project(), row.url(), rated);
+    Billed<Map<String, Reaction>> reactions = notes.reactions(row.project(), row.url(), rated);
     if (reactions.facts().isEmpty()) {
-      return reactions.failure().isBlank() || warn(row, reactions.failure());
+      return reactions.failure().isBlank() || warn(row, reactions.failure(), unread);
     }
     recorder.record(row, ours, replies, reactions.facts().get());
     return true;
@@ -126,7 +136,7 @@ public class ReviewSignalsJob implements BackgroundJob {
                 RequestNote::id, note -> note, (first, _) -> first, LinkedHashMap::new));
   }
 
-  private boolean over(LedgerRow row) {
+  private boolean over(RequestLedger row) {
     return notes
         .change(row.project(), row.url())
         .facts()
@@ -134,8 +144,8 @@ public class ReviewSignalsJob implements BackgroundJob {
         .orElse(false);
   }
 
-  private boolean warn(LedgerRow row, String cause) {
-    faults.faulted(cause);
+  private boolean warn(RequestLedger row, String cause, List<String> unread) {
+    unread.add(cause);
     log.atWarn()
         .setMessage("review signals unread")
         .addKeyValue("request", row.url())

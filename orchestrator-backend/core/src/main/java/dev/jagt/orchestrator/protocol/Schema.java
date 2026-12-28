@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,7 +21,7 @@ import tools.jackson.databind.node.ObjectNode;
  * fields drifts from it silently, which is the duplication this replaces.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class Schema {
+public final class Schema implements Function<@Nullable String, Schema> {
 
   public enum Need {
     REQUIRED,
@@ -29,9 +30,11 @@ public final class Schema {
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
+  @Getter(AccessLevel.PACKAGE)
   private final @Nullable String description;
-  private final ObjectNode properties = MAPPER.createObjectNode();
-  private final List<String> required = new ArrayList<>();
+
+  @Getter(AccessLevel.PACKAGE)
+  private final SchemaFields fields = new SchemaFields();
 
   public static Schema of(@Nullable String description) {
     return new Schema(description);
@@ -46,12 +49,12 @@ public final class Schema {
   }
 
   public Schema text(String name, @Nullable String describes) {
-    declare(name, "string", Need.OPTIONAL, describes);
+    fields.declare(name, "string", false, describes);
     return this;
   }
 
   public Schema field(String name, String type, Need need, @Nullable String describes) {
-    declare(name, type, need, describes);
+    fields.declare(name, type, need == Need.REQUIRED, describes);
     return this;
   }
 
@@ -59,33 +62,39 @@ public final class Schema {
    * The values a field may carry, taken from whatever enumerates them, so the two cannot disagree.
    */
   public Schema choice(String name, Collection<?> values, Need need, @Nullable String describes) {
-    ObjectNode field = declare(name, "string", need, describes);
+    ObjectNode field = fields.declare(name, "string", need == Need.REQUIRED, describes);
     ArrayNode allowed = field.putArray("enum");
     values.forEach(value -> allowed.add(String.valueOf(value)));
     return this;
   }
 
+  /** The form a fixed schema gives whoever asks: itself. */
+  @Override
+  public Schema apply(@Nullable String askedBy) {
+    return this;
+  }
+
   /** A list of strings; an absent list and an empty one are the same answer. */
   public Schema texts(String name, Need need, @Nullable String describes) {
-    ObjectNode field = declare(name, "array", need, describes);
+    ObjectNode field = fields.declare(name, "array", need == Need.REQUIRED, describes);
     field.putObject("items").put("type", "string");
     return this;
   }
 
   /**
-   * A list of objects, every one of {@code fields} a required string; a field {@code choices} names
-   * takes only its values.
+   * A list of objects, every one of {@code columns} a required string; a field {@code choices}
+   * names takes only its values.
    */
   public Schema records(
       String name,
       @Nullable String describes,
-      List<String> fields,
+      List<String> columns,
       Map<String, ? extends Collection<?>> choices) {
-    ObjectNode item = declare(name, "array", Need.OPTIONAL, describes).putObject("items");
+    ObjectNode item = fields.declare(name, "array", false, describes).putObject("items");
     item.put("type", "object");
     ObjectNode props = item.putObject("properties");
     ArrayNode names = item.putArray("required");
-    fields.forEach(field -> {
+    columns.forEach(field -> {
       ObjectNode property = props.putObject(field).put("type", "string");
       if (choices.containsKey(field)) {
         ArrayNode allowed = property.putArray("enum");
@@ -98,7 +107,7 @@ public final class Schema {
 
   /** A string-to-string object, with examples because a shape is easier shown than described. */
   public Schema pairs(String name, @Nullable String describes, List<Map<String, String>> examples) {
-    ObjectNode field = declare(name, "object", Need.OPTIONAL, describes);
+    ObjectNode field = fields.declare(name, "object", false, describes);
     field.putObject("additionalProperties").put("type", "string");
     if (!examples.isEmpty()) {
       ArrayNode shown = field.putArray("examples");
@@ -116,22 +125,10 @@ public final class Schema {
       root.put("description", description);
     }
     root.put("type", "object");
-    root.set("properties", properties);
+    root.set("properties", fields.getProperties());
     ArrayNode names = root.putArray("required");
-    required.forEach(names::add);
+    fields.getRequired().forEach(names::add);
     // Compact: it rides in a command line and in every tools/list, and nobody reads it there.
     return root.toString();
-  }
-
-  private ObjectNode declare(String name, String type, Need need, @Nullable String describes) {
-    ObjectNode field = properties.putObject(name);
-    field.put("type", type);
-    if (describes != null && !describes.isBlank()) {
-      field.put("description", describes);
-    }
-    if (need == Need.REQUIRED) {
-      required.add(name);
-    }
-    return field;
   }
 }

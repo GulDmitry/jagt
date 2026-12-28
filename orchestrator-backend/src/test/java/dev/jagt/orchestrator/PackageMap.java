@@ -51,9 +51,7 @@ public final class PackageMap {
   }
 
   private static String section(int index) {
-    String text = DocFiles.read(Path.of("../ARCHITECTURE.md"));
-    String map = text.substring(text.indexOf("## The package map"));
-    String body = map.substring(0, map.indexOf("\n## ", 1));
+    String body = DocFiles.read(Path.of("../docs/architecture/package-map.md"));
     String[] parts = body.split("(?m)^(?=### )", -1);
     return Stream.of(parts)
         .filter(part -> index == 0 ? !part.startsWith("### ") : part.startsWith(heading(index)))

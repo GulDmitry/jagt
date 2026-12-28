@@ -9,9 +9,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
-import dev.jagt.orchestrator.service.RoundOutcome;
-import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.round.RoundOutcome;
+import dev.jagt.orchestrator.service.round.RoundReading;
+import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,13 +39,24 @@ class ReviewSweepServiceTest {
         new ReviewFacts(
             new ReviewFacts.Request(true, true, false, false, 0),
             new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of(), 0));
     when(reading.read("ABC-1"))
         .thenReturn(
             new RoundReading.Round(
-                "shop", "http://mr/1", facts, "", new Generation(Generation.Kind.HEAD, "")));
+                new TaskProject("ABC-1", "shop"),
+                "http://mr/1",
+                facts,
+                RoundIds.unread(Observation.Cause.FAILED),
+                "",
+                new Generation(Generation.Kind.HEAD, "")));
     when(outcome.settle(
-            "ABC-1", "shop", "http://mr/1", facts, "", new Generation(Generation.Kind.HEAD, "")))
+            new RoundReading.Round(
+                new TaskProject("ABC-1", "shop"),
+                "http://mr/1",
+                facts,
+                RoundIds.unread(Observation.Cause.FAILED),
+                "",
+                new Generation(Generation.Kind.HEAD, ""))))
         .thenReturn(
             new ReviewSweepService.SweepResult(
                 ReviewSweepService.SweepResult.Kind.APPROVED, "approved"));

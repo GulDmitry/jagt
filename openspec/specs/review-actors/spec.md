@@ -16,13 +16,13 @@ under which identity, what waits for the human and what says so. Each cell SHALL
 
 ### Requirement: The keys have fixed short names
 The cells SHALL name the keys as follows.
-Keys: PRR `postReviewReplies`, RRA `reviewReplyAuthors`, RPU `codeReview.repliesToPeopleUnasked` (default `false`),
+Keys: PRR `postReviewReplies`, RRA `reviewReplyAuthors`, RPU the Master in `act` with `roles.master.mine` lacking `reply`,
 SPED `shipPostsEveryDraft`, `post.others`, `roles.master.mine`, the Master's mode (`act`, `judge`, `off`).
 The acting account is the host CLI's login. Rounds: [review](../review/spec.md). The code reviewer's cells C1 to C4:
 [code-review](../code-review/spec.md).
 #### Scenario: A key is named
 - **WHEN** a scenario says RPU
-- **THEN** it means `codeReview.repliesToPeopleUnasked`
+- **THEN** it means the Master acts and `roles.master.mine` keeps no `reply`; `codeReview.repliesToPeopleUnasked` is a retired key
 
 ### Requirement: A person's note is drafted, and a draft is posted by one cell
 A person's note SHALL be relayed and drafted by the session into `review_replies.md`.
@@ -36,7 +36,7 @@ A ship SHALL never post a reviewer's or an unknown block.
 - **AND** your-move says drafted replies wait
 
 #### Scenario: P2 A person's draft, the Master unasked
-- **WHEN** a person's note is drafted and RPU is `false`, the laptop default, whatever RRA
+- **WHEN** a person's note is drafted and RPU is `false`, the laptop starter's `mine: [reply]`, whatever RRA
 - **THEN** the Master ships nothing, the code included, and your-move says drafts wait
 - **AND** the human's ship posts it under the acting account where RRA is empty or matches the author
 - **AND** else it stays announced for the human to post by hand
@@ -48,7 +48,7 @@ A ship SHALL never post a reviewer's or an unknown block.
 
 #### Scenario: P4 The reply is kept for the human
 - **WHEN** as P3 but `mine: [reply]`
-- **THEN** the Master ships the code, the session leaves `review_replies.md`, and your-move says drafts wait
+- **THEN** RPU is `false` and P2 holds: the Master ships nothing, and your-move says drafts wait
 
 #### Scenario: P5 The ship is kept, or the Master is not in act
 - **WHEN** `mine: [ship]`, or the Master is in `judge` or `off`
@@ -167,3 +167,17 @@ A `reviewReplyAuthors` account the host typed a person and no list names SHALL b
 #### Scenario: R3 A reply author typed a person
 - **WHEN** `reviewReplyAuthors` names an account the host typed a person and no bot list names it
 - **THEN** one warning names `codeReview.reviewBots`
+
+### Requirement: A human posts the drafts they pick
+A human MAY post the person's and bot's blocks they pick in the Drafted review tab, whatever RPU, RRA and the verdict.
+Each block's box text SHALL be posted into its own thread under the acting account.
+An untouched reply opens with the AI line where PRR is `true`; a rewritten one is posted exactly as typed.
+A posted block is spent. Nothing is resolved, no code is pushed, and `review_replies.md` stays the session's.
+#### Scenario: P8 The human posts picked blocks
+- **WHEN** the human picks two of three postable blocks in ABC-42's Drafted review tab and presses Post selected
+- **THEN** each box's text is posted into its own thread, and the third block stays pending
+- **AND** a FIXED block is postable whatever was pushed
+- **AND** `review_replies.md` is unchanged, and the next round treats a posted thread as H1
+#### Scenario: P9 The host refuses a pick
+- **WHEN** the host refuses one picked post
+- **THEN** the tab names that block and the cause, the block stays pending with its edit, and the others are posted

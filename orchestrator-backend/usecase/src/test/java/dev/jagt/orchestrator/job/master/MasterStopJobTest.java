@@ -7,13 +7,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.MasterStopAnswer;
 import dev.jagt.orchestrator.service.master.MasterStopPanel;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -21,7 +19,6 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -52,6 +49,10 @@ class MasterStopJobTest {
             masterStopJob()
                 .withStop(new TaskStop(TaskStop.Trigger.STALLED, 9, "3 idle rounds"))
                 .withMaster(Master.defaults().withLiftedStops(1))),
+        arguments(
+            "stop ending on a host read, a kind the master is not asked about",
+            masterStopJob()
+                .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 5, "checks cannot be read"))),
         arguments("master that only judges", masterStopJob().withMode("judge")),
         arguments(
             "task the master left to the human",
@@ -67,24 +68,5 @@ class MasterStopJobTest {
     scenario.build(config, panel, moves, state, new FakeClock()).runOn(state.tasks());
 
     verify(panel, never()).ask(anyString(), any(), any());
-  }
-
-  @Test
-  void theStopStaysTheHumansWhereTheMasterAnswersHumanAndIsNotAskedAgain() {
-    TestMasterStopJobBuilder scenario =
-        masterStopJob()
-            .withStop(new TaskStop(TaskStop.Trigger.SHIPS, 5, "4 ships"))
-            .withKind(MasterStopAnswer.Kind.HUMAN)
-            .withAdvice("the tree is the human's to judge");
-    state.putTask("ABC-42", scenario.task());
-    when(config.load()).thenReturn(scenario.config());
-    when(panel.ask(anyString(), any(), any())).thenReturn(scenario.answer());
-    MasterStopJob job = scenario.build(config, panel, moves, state, new FakeClock());
-
-    job.runOn(state.tasks());
-    job.runOn(state.tasks());
-
-    verify(panel, times(1)).ask(anyString(), any(), any());
-    verify(moves, never()).lift(anyString());
   }
 }

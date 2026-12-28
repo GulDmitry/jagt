@@ -44,6 +44,11 @@ public enum ActionOrigin {
     return this == TRACKER || this == CODE_HOST;
   }
 
+  /** Whether the arbiter, the session acting where a human would have, made the move. */
+  public boolean arbiter() {
+    return this == MASTER;
+  }
+
   public String label() {
     return name().toLowerCase(Locale.ROOT).replace('_', '-');
   }

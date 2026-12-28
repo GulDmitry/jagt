@@ -32,7 +32,7 @@ final class MasterVerificationFlowTest extends FlowWorldModel {
   @Autowired
   MasterVerificationFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new MasterWorldModel(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(context), port);
   }
 
   @BeforeEach
@@ -76,12 +76,18 @@ final class MasterVerificationFlowTest extends FlowWorldModel {
     flow.agent().agentReports("REVIEW_PENDING", "VERIFYING", "widget fixed again", "");
     flow.awaits().awaitRun("verify");
 
+    flow.awaits().awaitMasterStop();
     assertThat(
             Objects.requireNonNull(
-                    flow.awaits().awaitTask(taskState -> taskState.work().stopped()).work().stop())
-                .trigger())
-        .isEqualTo(TaskStop.Trigger.UNCHANGED_FAILURE);
-    flow.awaits().awaitMasterStop();
+                    flow.awaits()
+                        .awaitTask(taskState ->
+                            taskState.work().stopped()
+                                && Objects.requireNonNull(taskState.work().stop()).trigger()
+                                    == TaskStop.Trigger.UNOWNED)
+                        .work()
+                        .stop())
+                .evidence())
+        .contains("keeps no lift");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.VERIFYING);
     assertThat(flow.reviewer().reviewerPrompts())
         .singleElement()
@@ -106,7 +112,7 @@ final class MasterVerificationFlowTest extends FlowWorldModel {
     assertThat(
             Objects.requireNonNull(
                     flow.awaits().awaitTask(taskState -> taskState.work().stopped()).work().stop())
-                .trigger())
+                .liftsAs())
         .isEqualTo(TaskStop.Trigger.ROUNDS);
     flow.awaits().awaitMasterStop();
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.VERIFYING);

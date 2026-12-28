@@ -125,7 +125,7 @@ class CliEditorDriverTest {
     CliEditorDriver driver =
         new CliEditorDriver(mock(ProcessRunner.class), ToolchainProperties.defaults());
 
-    assertThat(driver.absent()).isTrue();
+    assertThat(driver.present()).isFalse();
     assertThat(driver.problems()).isEmpty();
   }
 
@@ -136,6 +136,6 @@ class CliEditorDriverTest {
             mock(ProcessRunner.class),
             ToolchainProperties.defaults().withEditorCommand(List.of("sh")));
 
-    assertThat(driver.absent()).isFalse();
+    assertThat(driver.present()).isTrue();
   }
 }

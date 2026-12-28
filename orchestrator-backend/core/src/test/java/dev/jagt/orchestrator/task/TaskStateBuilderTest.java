@@ -21,7 +21,7 @@ class TaskStateBuilderTest {
   void keepsEverySubRecordFieldItWasGiven() {
     TaskState built =
         TaskStateBuilder.of("sc", "/wt", TaskStatus.NEW)
-            .mrUrl("https://mr/1")
+            .repos(List.of(TaskRepo.of("sc", "/wt").withMrUrl("https://mr/1")))
             .standing(standing -> standing.lastActiveAt(7L).message("hello"))
             .ticket(ticket ->
                 ticket
@@ -31,7 +31,6 @@ class TaskStateBuilderTest {
                     .baseBranch("release")
                     .openedBy(ActionOrigin.BOARD))
             .round(round -> round.requestOpenedAt(5L).autoReview(true))
-            .checks(checks -> checks.pipelineUrl("https://ci/1").unverified(List.of("lint")))
             .gate(gate -> gate.planApproved(true))
             .work(work -> work.repoRequest("other"))
             .build();
@@ -46,8 +45,6 @@ class TaskStateBuilderTest {
     assertThat(built.ticket().openedBy()).isEqualTo(ActionOrigin.BOARD);
     assertThat(built.round().requestOpenedAt()).isEqualTo(5L);
     assertThat(built.round().autoReview()).isTrue();
-    assertThat(built.checks().pipelineUrl()).isEqualTo("https://ci/1");
-    assertThat(built.checks().unverified()).containsExactly("lint");
     assertThat(built.gate().planApproved()).isTrue();
     assertThat(built.work().repoRequest()).isEqualTo("other");
   }

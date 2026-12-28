@@ -22,7 +22,8 @@ Unset or `none`, no driver and no job is declared and nothing is spawned.
 ### Requirement: jagt shows every time in UTC and every text in English
 `main` SHALL set the default locale to English and the default zone to UTC before anything else. The board SHALL format
 every time in UTC and English, and mark UTC where a time is shown in full. Nothing jagt shows or writes SHALL depend on
-the machine's or the browser's locale or zone.
+the machine's or the browser's locale or zone. A board source outside `board/vendor` SHALL read the browser's clock
+through `core/clock.js` alone (fitness row `board-clock`).
 
 #### Scenario: A board in Berlin
 - **WHEN** a task changed at 14:05 UTC and the board is open in a browser set to Berlin
@@ -31,6 +32,14 @@ the machine's or the browser's locale or zone.
 #### Scenario: A machine in Turkish
 - **WHEN** jagt starts on a machine whose language is Turkish
 - **THEN** every case change and every date it renders is the English one
+
+#### Scenario: A board source reads the clock itself
+- **WHEN** a board source outside `board/vendor` calls `Date.now()` or `new Date()` with no argument, `core/clock.js` aside
+- **THEN** the `board-clock` check fails naming the file
+
+#### Scenario: A board test renders a relative time
+- **WHEN** a board test renders a countdown
+- **THEN** it fixes the clock, so the text is the same on every run
 
 ### Requirement: The viewer driver is chosen by orchestrator.terminal
 `orchestrator.terminal` SHALL select the `TerminalDriver`: `kitty` (default), `ghostty` or `none`. `GhosttyTerminalDriver` SHALL
@@ -55,8 +64,8 @@ A `kitty` or `ghostty` driver SHALL always open its viewer. `orchestrator.openTe
 startup is refused naming `terminal: none`.
 
 #### Scenario: focus with no terminal
-- **WHEN** `orchestrator.terminal` is `none` and the human presses focus
-- **THEN** the board answers with a sentence naming `terminal` as the key that enables it
+- **WHEN** `orchestrator.terminal` is `none`
+- **THEN** the board offers no focus verb and the startup note names `orchestrator.terminal` as the key that enables it
 
 #### Scenario: the retired window key
 - **WHEN** `orchestrator.openTerminalWindow` is set
@@ -119,11 +128,12 @@ A missing or failing Docker SHALL log a WARN at most and never stop the removal.
 ### Requirement: The notifier is chosen by orchestrator.notifier
 `orchestrator.notifier` SHALL select the `UserNotifier`: `desktop` (default, the platform's own notifier) or `none`.
 `none` shows no banner and logs each skipped one; startup SHALL say once, naming `notifier`, that banners are off.
-
+On Linux with no `DISPLAY` or `WAYLAND_DISPLAY` (macOS always has a desktop), startup SHALL give neither this note nor the `terminal: none` note.
 #### Scenario: banners with no notifier
 - **WHEN** `orchestrator.notifier` is `none`
 - **THEN** startup notes that no banner is shown and names `notifier` as the key enabling them, and no notifier binary is needed
-
+- **WHEN** `notifier` and `terminal` are `none` on Linux with no `DISPLAY` and no `WAYLAND_DISPLAY`
+- **THEN** startup gives no note about either key
 #### Scenario: A machine with no display
 - **WHEN** `terminal`, `notifier`, `keepAwake` and `editor` are `none` on a machine with no kitty and no display
 - **THEN** jagt starts and the board answers
@@ -134,3 +144,57 @@ The kitty viewer SHALL run `kitty.command`, unset `kitty`, and pass `kitty.fontS
 #### Scenario: The block is written
 - **WHEN** `jagt.yml` sets `kitty.command: /opt/kitty` and `kitty.fontSize: 15`
 - **THEN** the viewer runs `/opt/kitty` at font size 15
+
+### Requirement: A task leaves no container stack running between its checks
+`WorktreeContainers.suspend` SHALL stop the projects `stop` takes down, and keep their volumes
+([decision 0301](../../../docs/decisions/0301-a-task-leaves-no-container-stack-running-between-its-checks.md)).
+jagt SHALL call it when a verification ends and when a task leaves the session's hands for REVIEW_PENDING, CI_POLLING or a stop.
+The next verification or session starts the stacks again. A failing Docker logs one WARN and never stops a task's move.
+
+#### Scenario: A verification ends
+- **WHEN** a verification of ABC-42 ends, its command and its plan probes run, passed or failed
+- **THEN** each worktree's stacks are stopped, volumes kept
+- **AND** the next verification starts them again
+
+#### Scenario: A task leaves the session's hands
+- **WHEN** ABC-42 leaves IN_PROGRESS for REVIEW_PENDING, CI_POLLING or a stop
+- **THEN** each worktree's stacks are stopped, volumes kept
+
+#### Scenario: A stack cannot be stopped between checks
+- **WHEN** Docker fails while a verification's stacks are stopped
+- **THEN** one WARN names the cause and the stacks left running, and the task moves on
+
+### Requirement: Every board requirement holds on every host
+A board requirement SHALL hold on a desktop and on a server, or name the host seam whose `No*` driver withdraws it.
+The seams are `TerminalDriver`, `EditorDriver` and `Supervisor`.
+The board reads no platform, terminal, editor or starter; it renders what `/api/tasks` offers (`hostblind.test.js`, `HostPortGatesFitness`).
+
+#### Scenario: No terminal
+- **WHEN** the starter sets terminal none
+- **THEN** the board offers no focus verb and the legend shows no Focus row
+
+#### Scenario: No editor
+- **WHEN** the starter sets editor none
+- **THEN** diff is not offered and the Diff tab still reads the change
+
+#### Scenario: No supervisor
+- **WHEN** the starter sets supervisor none
+- **THEN** supervise and restart are not listed
+
+#### Scenario: A board file reads the host
+- **WHEN** a board file reads platform, terminal, editor or a starter
+- **THEN** the board scan test fails naming the file
+
+### Requirement: A teardown command runs before a worktree is removed
+A project's `teardownCommand`, an argv list, SHALL run in a task's worktree before jagt removes it, filled and bounded as `setupCommand` is.
+It SHALL run first of all that removal does, at the one place every removal crosses.
+It SHALL run too before an orphan's deletion and a start's clearing of a leftover directory.
+A non-zero exit or the limit MUST log one WARN naming the project, the task and the cause, and the removal MUST go on. Unset, nothing runs.
+#### Scenario: A teardown command
+- **WHEN** a task whose project names `teardownCommand` is closed **THEN** the command ran in its worktree before the worktree was removed
+#### Scenario: A teardown that fails
+- **WHEN** the command exits non-zero or passes `setupMinutes` **THEN** one WARN names project, task and cause, and the worktree is removed
+#### Scenario: A leftover directory
+- **WHEN** a start finds a directory at ABC-42's worktree path **THEN** the command ran in it before the cut cleared it
+#### Scenario: An orphan that is deleted
+- **WHEN** you delete an orphan worktree of a project naming `teardownCommand` **THEN** the command ran in it before the delete

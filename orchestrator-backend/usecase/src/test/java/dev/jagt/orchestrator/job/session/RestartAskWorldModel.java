@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import lombok.Getter;
 
@@ -25,7 +24,6 @@ public final class RestartAskWorldModel {
   private final SessionActivity activity = mock(SessionActivity.class);
   private final AgentPresence presence = mock(AgentPresence.class);
   private final StepRelay relay = mock(StepRelay.class);
-  private final FakeJobFaults faults = new FakeJobFaults();
   private final StateService state;
   private final TaskTurns turns;
   private RestartAskJob job;
@@ -40,6 +38,6 @@ public final class RestartAskWorldModel {
   }
 
   public void restart() {
-    job = restartAskJob().withRoot(root).build(activity, presence, relay, new FakeClock(), faults);
+    job = restartAskJob().withRoot(root).build(activity, presence, relay, new FakeClock());
   }
 }

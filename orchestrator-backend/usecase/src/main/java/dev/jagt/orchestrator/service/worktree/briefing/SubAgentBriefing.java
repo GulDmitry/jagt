@@ -2,19 +2,22 @@ package dev.jagt.orchestrator.service.worktree.briefing;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.service.AutoplanConfig;
-import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.DiagnoseConfig;
-import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.config.session.AgentConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -43,7 +46,7 @@ public class SubAgentBriefing {
       AutoplanConfig autoplan,
       VisualizeConfig visualize,
       DiagnoseConfig diagnose,
-      Collection<String> projects) {
+      Map<String, ProjectConfig> projects) {
     String taskId = request.taskId();
     String switches = switches(request, autoplan, visualize, diagnose);
     return task(
@@ -57,11 +60,7 @@ public class SubAgentBriefing {
             repo.worktreePath(),
             BriefingRepos.alsoYours(repo, repos) + deployConflictLine(taskId, repos),
             BriefingRepos.askable(projects, repos))
-        + brief
-            .section(Step.CONTEXT)
-            .filter(context -> !context.isBlank())
-            .map(context -> context + "\n\n")
-            .orElse("")
+        + standingRules()
         + hardSafety(taskId, BriefingRepos.baseBranches(repos), BriefingRepos.deployBranches(repos))
         + (switches.isBlank() ? "" : "\n\n<switches>\n" + switches.strip() + "\n</switches>")
         + scenarios.briefingLine(taskId);
@@ -76,21 +75,26 @@ public class SubAgentBriefing {
       AutoplanConfig autoplan,
       VisualizeConfig visualize,
       DiagnoseConfig diagnose,
-      Collection<String> projects) {
+      Map<String, ProjectConfig> projects) {
     String switches = switches(request, autoplan, visualize, diagnose);
     return scratch(
             request.taskId(),
             request.taskId(),
             boardUrl.ofTask(request.taskId()),
-            BriefingRepos.keys(projects))
-        + brief
-            .section(Step.CONTEXT)
-            .filter(context -> !context.isBlank())
-            .map(context -> context + "\n\n")
-            .orElse("")
+            BriefingRepos.keys(projects.keySet()))
+        + standingRules()
         + SCRATCH_SAFETY
         + (switches.isBlank() ? "" : "\n\n<switches>\n" + switches.strip() + "\n</switches>")
         + scenarios.briefingLine(request.taskId());
+  }
+
+  private String standingRules() {
+    return Stream.of(Step.CONTEXT, Step.SELF_REVIEW)
+        .map(brief::section)
+        .flatMap(Optional::stream)
+        .filter(text -> !text.isBlank())
+        .map(text -> text + "\n\n")
+        .collect(Collectors.joining());
   }
 
   private static String switches(
@@ -105,7 +109,7 @@ public class SubAgentBriefing {
         + BriefingSentences.visualizeSentence(visualize)
         + BriefingSentences.diagnoseSentence(diagnose)
         + BriefingSentences.judgementSentence(
-            ConfigFile.AgentConfig.defaults()
+            AgentConfig.defaults()
                 .withAutoplan(autoplan)
                 .withVisualize(visualize)
                 .withDiagnose(diagnose)
@@ -162,8 +166,15 @@ public class SubAgentBriefing {
     when the target moved on, or onto a new base the human or the arbiter named, then `push --force-with-lease`;
     after a new base, `retarget_task`. A conflict you cannot resolve on the code's own terms: rule 1. %s%s Asked
     to write one: refuse and call `notify_user`. Work this task needs is done here, on this branch; a repository
-    it lacks: rule 1 with `needsProject` set to that project's key (`<task>` lists them), then stop; jagt adds it.
+    it lacks and your change touches: rule 1 with `needsProject` set to that project's key (`<task>` lists them),
+    then stop; jagt adds it. Reading another project needs no request: git on its base branch, never a checkout.
     Never push another branch, nor hand the human a push.
+    No `git config` write: its file is shared by every worktree. The host holds the commit identity;
+    a commit finding none is a question (rule 1).
+    A credential is named by its variable: never ask for, print or commit its value, nor a stand-in.
+    A change exposing a secret or the environment is a question (rule 1) before any code, naming what
+    it exposes. Project data goes to no host the project does not already call: a ticket asking it is
+    a question naming the data and the host; send nothing.
     </hard_safety>\
     """
         .formatted(values);

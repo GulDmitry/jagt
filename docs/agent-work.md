@@ -10,6 +10,7 @@
 | A task's weighted tokens are split by driver from the transcripts: cold start, reads, build waits, review and gates, rework, blocked, edits, delegation, shell | a cut is judged by its driver's share, never by feel |
 | Weight: input 1, cache write 1.25 (5 min) or 2 (1 h), cache read 0.1, output 5, times the model's price | the bill's own ratios; raw token counts hide the cache |
 | A cut is kept only if the median weighted tokens per finished task falls on the next tasks; else it is reverted | a rule in a brief is not a cut until the transcripts show it obeyed: one did not, three of five agents broke it |
+| A timed run notes its power state, AC or battery and Low Power Mode (`pmset -g batt`, `pmset -g \| grep lowpowermode`), and is compared only with runs of the same state | across power states a timing measures the machine, not the change |
 
 Measured over 120 finished tasks: shell commands 45 % of weighted tokens (file reads 56 % of that), delegation 12 %,
 review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main session 33 %.
@@ -69,3 +70,28 @@ Measured over one week of 84 sessions, in which one lint task spent about 45 % o
 | A check a sub-agent turns red earns a rule line only when, on the lightest routed model, the brief with the line passes first time where it fails without, at fewer tokens | duplication and line length: the light model passed without the line, which cost 31 % more |
 | Coding sub-agents run one at a time in the main checkout; parallel only where wall time is asked for | ~11.9 M tokens per agent alone or in parallel (109 agents); 13 % of parallel agents' tokens sat on branches that never landed |
 | A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |
+
+## Model routing
+
+Rules: [Deterministic beats judged](../openspec/specs/principles/spec.md#requirement-deterministic-beats-judged),
+[model rung](../openspec/specs/principles/spec.md#requirement-a-model-rung-follows-fixed-facts-and-cost).
+
+| rule | measured why |
+|---|---|
+| A procedure with one right answer is a script with exit codes; the model acts only on its exits | `ship` as prose stalled and lost its request URL ([0006](decisions/0006-the-machine-owns-every-move-a-model-only-judges.md)) |
+| A rung is chosen from fixed facts of the work, never a model's reading; a model routes only what no fact decides | no figure yet |
+| Work starts on the cheapest rung and climbs on a check's red: its own check, then effort, then the next model | no figure yet |
+| A rung is kept only while its expected cost, fallback included, stays below the next rung's on recorded runs | the light-model rung was red on 4 of its last 5 recorded runs; the free-model reader took 10 % of all tokens, 2 of 3 calls failed (measurements 2026-12-14) |
+| Context is cut before model price: a cheap model saves nothing re-reading a large context | half of task-session tokens were spent above 150 K context (JAGT-674) |
+
+## Checkpoint after the context and model cuts
+
+Round 1, `token-report --since 2026-12-23` (the day after the 2026-12-22 restart on the cut build), checked 2026-12-23; 60 tasks landed in the window.
+
+| figure | baseline 2026-12-14 | round 1 | change |
+|---|---|---|---|
+| task sessions' first-call context, median | 94 K | 49 K (8 sessions) | −48 % |
+| agent tokens per landed commit | ~11.5 M | ~7.4 M (estimate: sub-agent plus task-session tokens, 990 M, over 133 commits on `release`) | −35 % |
+
+The goal, each figure 25 % below its baseline, holds. The median weighted tokens per finished task is unknown: the report prints no per-task median.
+The commit figure is a mean, and the window and the baseline count agent tokens by slightly different sources.

@@ -13,7 +13,7 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
   by `orchestrator.multiplexer` (tmux default, herdr; [0257](../decisions/0257-herdr-is-a-session-host-beside-tmux.md)),
   so the other's beans do not exist.
   `EditorDriver` by `orchestrator.editor` (cli default, run by `editor-command`). `KeepAwake` by `orchestrator.keep-awake`.
-  `ReleaseFeed` by `orchestrator.release-feed.kind` (github default, none).
+  `ReleaseFeed` by `orchestrator.release-feed.kind` (github default, none). `Telemetry` by `orchestrator.telemetry.kind` (none default, otlp).
   `AgentRuntime` and `SubscriptionUsage` by `orchestrator.agent.cli` (claude default, codex, opencode).
   `auth` by `orchestrator.auth.mode` (none default, password; [0167](../decisions/0167-the-board-is-guarded-by-an-auth-seam-on-spring-security.md)).
   `CodeHost` by `orchestrator.codeHost`, or a project's own (github default, gitlab, command, none, replay), never by `agent.cli`.
@@ -39,11 +39,11 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
 
 ## Which name holds the briefing is the runtime's to answer
 
-- `AGENTS.md` is `AgentRuntime.KNOWLEDGE_FILE`; Claude reads `CLAUDE.md`, so its runtime symlinks them.
+- `AGENTS.md` is `AgentFiles.KNOWLEDGE_FILE`, in each worktree and the root; Claude reads `CLAUDE.md`, so its runtime symlinks them.
 - Claude's fallback is `CLAUDE.local.md`, the one name a repository does not version; **every other runtime refuses**, and the
   bootstrap prompt names **no** file.
 - **A port answers what it achieved, never a value the caller must interpret**: `TerminalDriver.reveal` →
-  `Revealed`, `AgentRuntime.lastSessionActivity` → `OptionalLong`, `SubscriptionUsage.read` → read, no
+  `Revealed`, `AgentTranscript.lastSessionActivity` → `Reading`, `SubscriptionUsage.read` → read, no
   subscription, unreadable — never a boolean plus a comment or a magic value.
 - **A CLI's login is read per usage call, never kept or refreshed**
   ([0033](../decisions/0033-jagt-reads-the-clis-own-login-for-usage-and-keeps-none.md)).
@@ -71,7 +71,7 @@ Master's reviewer, the ⌘K palette.
 - Every read's schema carries a **`failure`** string, empty **only** when the host itself answered, else naming the tool or
   server that stopped it. A non-empty one is **empty facts** (unreadable), logged at ERROR, never `exists=false`.
 - On an unreadable read the callers ask `McpHealth` (`adapter/assistant/reach/ClaudeMcpHealthProbe`, `claude mcp list`):
-  **three** values — down / nothing down / **could not be established**; merging the last two is the same bug.
+  seam-named servers only ([0318](../decisions/0318-an-mcp-server-is-named-on-its-seam.md)): Down, NoneDown, Unknown, NoneNamed; never merge two.
 - The surfaces say which happened: **never "could not read (or not found)"**.
 
 ### An ending says which one
@@ -96,5 +96,5 @@ Master's reviewer, the ⌘K palette.
   finished task's record sums them.
 - Floor per call: ~25k baseline input tokens, ~$0.41 on the inherited default model against ~$0.06 on haiku — hence
   `orchestrator.assistant.model` **ships as `haiku`**. **The lever is fewer calls.**
-- **What jagt can read, it reads once and quotes**: `list_tasks` lists, never dumps; the panel's roles share one
-  diff ([0009](../decisions/0009-what-jagt-can-read-it-reads-once-and-quotes.md)).
+- **What jagt can read, it reads once and quotes**: `list_tasks` lists, never dumps; each panel role is quoted the
+  diff under its `applies` paths ([0319](../decisions/0319-a-master-role-is-quoted-the-diff-under-its-paths.md)).

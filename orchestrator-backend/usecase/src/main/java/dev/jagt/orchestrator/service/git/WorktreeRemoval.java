@@ -21,7 +21,7 @@ public class WorktreeRemoval {
   private final WorktreeProcesses worktreeProcesses;
   private final WorktreeContainers containers;
 
-  void reap(Path worktree) {
+  public void reap(Path worktree) {
     worktreeProcesses.reap(worktree);
   }
 

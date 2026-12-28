@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
+import dev.jagt.orchestrator.service.repo.RequestLabelling;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.stop.StopReason;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 public class StopAnnouncements {
 
   private final StopLog journal;
+  private final RequestLabelling labelling;
 
   public void announce(String taskId, TaskState task, TaskStop stop) {
     if (stop.trigger().paused()) {
@@ -39,10 +42,12 @@ public class StopAnnouncements {
             taskId,
             alias,
             trigger,
+            StopReason.of(stop.trigger()).map(StopReason::id).orElse(null),
             task.standing().status(),
             stop.evidence(),
             new StopLog.Steps(
                 task.standing().history(),
                 task.round().trail() == null ? List.of() : task.round().trail().rounds())));
+    labelling.stopped(task, stop);
   }
 }

@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.ToolchainProperties;
-import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
+import dev.jagt.orchestrator.startup.config.ConfigSchema;
+import dev.jagt.orchestrator.startup.config.ConfigSchemas;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
@@ -13,9 +14,11 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,8 +34,8 @@ class ConfigReferenceTest {
           Path.of("src/main/java"));
 
   @Test
-  void jagtYmlDistDescribesEveryKeyTheBackendReads() {
-    String dist = SourceRoots.read(Path.of("../jagt.desktop.yml.dist"));
+  void configurationPagesDescribeEveryKeyTheBackendReads() {
+    String dist = DocFiles.markdownJoinedIn(Path.of("../docs/configuration"));
     Pattern named = Pattern.compile("[\"{]orchestrator\\.([a-z][a-z-]*)");
     Stream<String> bound =
         Stream.of(
@@ -56,8 +59,10 @@ class ConfigReferenceTest {
         .isEmpty();
   }
 
+  @Tag("scenario:config-keys/a-key-a-class-reads-by-hand-and-no-record-holds")
   @Test
-  void everyTopLevelKeyBeyondTheConfigFileIsNamedAsReadBySpring() {
+  void everyTopLevelKeyOfTheGeneratedSchemaIsKnownToTheStartCheck() {
+    ConfigSchema schema = ConfigSchemas.ofClasspath();
     Set<String> schemaKeys =
         Set.copyOf(
             JagtYmlSchema.generate()
@@ -66,9 +71,37 @@ class ConfigReferenceTest {
                 .path("properties")
                 .propertyNames());
 
-    assertThat(schemaKeys)
-        .filteredOn(key -> !JagtYmlSchema.fileKeys().contains(key))
-        .containsExactlyInAnyOrderElementsOf(new SpringReadKeys().names());
+    assertThat(schemaKeys).allSatisfy(key -> assertThat(schema.unknown(Map.of(key, 1))).isEmpty());
+  }
+
+  @Tag("scenario:config-keys/a-key-a-class-reads-by-hand-and-no-record-holds")
+  @Test
+  void everyTopLevelKeyMainClassesNameIsHeldByOneRecord() {
+    ConfigSchema schema = ConfigSchemas.ofClasspath();
+    Pattern named =
+        Pattern.compile(
+            "(?<![\\w.-])orchestrator\\.([a-z][a-z-]*)"
+                + "|prefix\\s*=\\s*\"orchestrator\",\\s*name\\s*=\\s*\"([a-z][a-z-]*)\"");
+
+    Stream<String> read =
+        ROOTS.stream()
+            .flatMap(SourceRoots::javaFilesUnder)
+            .flatMap(path -> named.matcher(SourceRoots.read(path)).results())
+            .map(match -> match.group(1) == null ? match.group(2) : match.group(1))
+            .map(key ->
+                Pattern.compile("-([a-z])")
+                    .matcher(key)
+                    .replaceAll(letter -> letter.group(1).toUpperCase(Locale.ROOT)));
+
+    assertThat(read.distinct().filter(key -> !schema.unknown(Map.of(key, 1)).isEmpty())).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"../jagt.desktop.yml.dist", "../jagt.server.yml.dist"})
+  void startCheckRefusesNoKeyOfTheShippedConfigurationFiles(String file) throws IOException {
+    Map<?, ?> written = new YAMLMapper().readValue(Files.readString(Path.of(file)), Map.class);
+
+    assertThat(ConfigSchemas.ofClasspath().unknown(written.get("orchestrator"))).isEmpty();
   }
 
   @ParameterizedTest

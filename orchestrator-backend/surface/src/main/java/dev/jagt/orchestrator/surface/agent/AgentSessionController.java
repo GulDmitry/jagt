@@ -81,7 +81,7 @@ public class AgentSessionController {
       @RequestBody(required = false) @Nullable SessionHookReport session) {
     var task = task(cwd);
     if (reports.turnFailed(task.getKey(), read(task, session, sessionStart))) {
-      wakes.arm(task.getKey());
+      wakes.arm(task.getKey(), task.getValue());
     }
     return "";
   }

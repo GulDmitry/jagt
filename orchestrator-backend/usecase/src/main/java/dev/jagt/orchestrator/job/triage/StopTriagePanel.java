@@ -134,7 +134,7 @@ public class StopTriagePanel {
                   Instant.ofEpochMilli(round.at())
                       + " round, threads "
                       + round.threads()
-                      + (round.failing().isBlank() ? "" : ", failing " + round.failing())));
+                      + (round.key().red() ? ", checks red" : "")));
       String worktrees =
           task.repos().stream().map(TaskRepo::worktreePath).filter(Objects::nonNull).toList()
               + ", base "

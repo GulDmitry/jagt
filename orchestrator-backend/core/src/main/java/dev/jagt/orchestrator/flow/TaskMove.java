@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -9,21 +10,25 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** What can happen to a task's status, named by the door it came through. */
-sealed interface TaskMove
+@JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, property = "type")
+public sealed interface TaskMove
     permits TaskMove.Observed,
         TaskMove.Asked,
-        TaskMove.MasterNoted,
         TaskMove.Checked,
         TaskMove.Ticked,
         TaskMove.Verified,
         TaskMove.StopSet,
+        TaskMove.StopRetyped,
         TaskMove.Escalated,
         TaskMove.StopEnded,
         TaskMove.RequestReplaced,
@@ -42,8 +47,29 @@ sealed interface TaskMove
         TaskMove.RepoUnasked,
         TaskMove.RepoAttached,
         TaskMove.Placed,
-        TaskMove.RepoLeft,
+        TaskMove.StopTriaged,
+        TaskMove.Told,
+        TaskMove.ToldPoint,
+        TaskMove.Untold,
+        TaskMove.ThreadsRead,
+        TaskMove.HolderFirst,
+        TaskMove.TrustNarrowed,
+        TaskMove.Resolvable,
+        Bookkeeping,
         HostMove {
+
+  /** A move carrying flags only the record can say, filled in by {@code Resolving}. */
+  sealed interface Resolvable extends TaskMove
+      permits HostMove.HeadSeen,
+          HostMove.RequestLinked,
+          HostMove.MergedByGit,
+          HostMove.MergedByHost,
+          HostMove.InfraCleared,
+          HostMove.ChecksRead,
+          TaskMove.RepoLeft,
+          TaskMove.MasterNoted,
+          TaskMove.Checked.Passed,
+          TaskMove.Checked.RoundSent {}
 
   /** A fact read from outside the task, landing only on the generation it was taken at. */
   sealed interface Observed extends TaskMove
@@ -73,7 +99,7 @@ sealed interface TaskMove
   record Reported(TaskStatus status, boolean verificationOwed) implements Asked {}
 
   /** A note on what the Master left; {@code after} is where the master region then stands. */
-  record MasterNoted(MasterNote note, MasterPhase after) implements TaskMove {}
+  record MasterNoted(MasterNote note, MasterPhase after) implements Resolvable {}
 
   /** What a checker did to the deploy; only the region of the role it names takes it. */
   sealed interface Checked extends TaskMove {
@@ -90,13 +116,14 @@ sealed interface TaskMove
      * The role passed the deploy standing at {@code sha}; {@code standing} where its region then
      * reads a pass.
      */
-    record Passed(String role, String sha, boolean standing) implements Checked {}
+    record Passed(String role, String sha, boolean standing) implements Checked, Resolvable {}
 
     /**
      * The role sent a round on the deploy asked on {@code digest}, carrying {@code rows}; {@code
      * opens} where that is the deploy's.
      */
-    record RoundSent(String role, String digest, String rows, boolean opens) implements Checked {}
+    record RoundSent(String role, String digest, String rows, boolean opens)
+        implements Checked, Resolvable {}
   }
 
   /**
@@ -117,6 +144,9 @@ sealed interface TaskMove
   record Verified(boolean passed) implements TaskMove {}
 
   record StopSet(TaskStop stop) implements TaskMove {}
+
+  /** The standing stop, a loop the Master left, replaced in place by {@code stop}. */
+  record StopRetyped(TaskStop stop) implements TaskMove {}
 
   record Lifted() implements Asked {}
 
@@ -182,6 +212,27 @@ sealed interface TaskMove
   /** A report that needs no repository. */
   record RepoUnasked() implements TaskMove {}
 
+  /** The read a stop got, written on the stop keyed {@code key}. */
+  record StopTriaged(String key, StopTriage read) implements TaskMove {}
+
+  /** {@code kind} told once for {@code key}. */
+  record Told(ToldOnce.Kind kind, String key) implements TaskMove {}
+
+  /** The point {@code pointId} told once for {@code key}. */
+  record ToldPoint(String pointId, String key) implements TaskMove {}
+
+  /** Each of {@code kinds} told no more. */
+  record Untold(List<ToldOnce.Kind> kinds) implements TaskMove {}
+
+  /** The unresolved threads a listed read counted. */
+  record ThreadsRead(int unresolved) implements TaskMove {}
+
+  /** The first repository holding a request made the primary. */
+  record HolderFirst() implements TaskMove {}
+
+  /** The trusted git entries only a repository that left held, taken out. */
+  record TrustNarrowed(Set<String> entries) implements TaskMove {}
+
   /** A repository added to the task, which ends any request. */
   record RepoAttached(TaskRepo repo) implements TaskMove {}
 
@@ -197,7 +248,7 @@ sealed interface TaskMove
    * conflict.
    */
   record RepoLeft(String project, RequestPhase after, HostMove.ConflictDrop drop)
-      implements TaskMove {
+      implements Resolvable {
 
     boolean leavesTheRecord() {
       return drop != HostMove.ConflictDrop.NONE;

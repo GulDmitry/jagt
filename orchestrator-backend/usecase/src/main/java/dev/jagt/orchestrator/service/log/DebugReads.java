@@ -1,9 +1,10 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.SessionRoles;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -19,9 +20,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DebugReads {
 
+  static final int MAX_THREAD_CHARS = 200_000;
+
   private final RecordPaths records;
   private final StateService state;
-  private final AgentTranscript runtime;
+  private final SessionRoles roles;
   private final ThreadDump threadDump;
 
   public String stops(int lines) {
@@ -29,7 +32,7 @@ public class DebugReads {
   }
 
   public String threads() {
-    return threadDump.read();
+    return ReadBounds.oldest(threadDump.read(), MAX_THREAD_CHARS);
   }
 
   public String stopsReviewed(int lines) {
@@ -57,6 +60,9 @@ public class DebugReads {
     if (worktree == null) {
       return "";
     }
-    return runtime.conversationTail(Path.of(worktree), maxChars, Set.of()).orElse("");
+    return roles.of(task).transcript().conversationTail(Path.of(worktree), maxChars, Set.of())
+            instanceof Reading.Read<String>(String tail)
+        ? tail
+        : "";
   }
 }

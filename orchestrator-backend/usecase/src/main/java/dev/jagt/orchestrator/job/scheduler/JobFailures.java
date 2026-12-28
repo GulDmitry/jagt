@@ -12,16 +12,26 @@ final class JobFailures {
 
   private final Logger log;
   private final AtomicReference<@Nullable String> lastError = new AtomicReference<>();
+  private final AtomicReference<@Nullable String> lastFault = new AtomicReference<>();
   private final AtomicInteger repeats = new AtomicInteger();
   private volatile JobFaultBook.@Nullable Booking booking;
   private volatile long reportedAt;
+  private volatile @Nullable String kept;
 
   JobFailures(Logger log) {
     this.log = log;
   }
 
   void booked(JobFaultBook.Booking booking) {
+    kept = summary();
     this.booking = booking;
+  }
+
+  /** What the last run that had something to show said of itself. */
+  @Nullable String summary() {
+    JobFaultBook.Booking held = booking;
+    String said = held == null ? null : held.summary();
+    return said != null ? said : kept;
   }
 
   /** The thrown cause, else the handled one a booking holds. */
@@ -58,7 +68,18 @@ final class JobFailures {
     line.log();
   }
 
+  /** A cause the last run already reported is repeated at DEBUG: a degraded job runs every tick. */
+  void faulted(String id, String cause) {
+    boolean reported = cause.equals(lastFault.getAndSet(cause));
+    (reported ? log.atDebug() : log.atWarn())
+        .setMessage("job faulted")
+        .addKeyValue("job", id)
+        .addKeyValue("cause", cause)
+        .log();
+  }
+
   void recovered(String id) {
+    lastFault.set(null);
     String previous = lastError.getAndSet(null);
     if (previous != null) {
       log.atInfo()

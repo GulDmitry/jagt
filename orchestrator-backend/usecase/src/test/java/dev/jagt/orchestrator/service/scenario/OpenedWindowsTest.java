@@ -14,8 +14,8 @@ import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class OpenedWindowsTest {
@@ -38,11 +38,10 @@ class OpenedWindowsTest {
                         "beta", TestProjectConfigBuilder.projectConfig().build())));
     when(taskWindows.sessionName(any())).thenReturn("jagt");
     when(windowScreen.taskWindowState("jagt", "login"))
-        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.AGENT_RUNNING));
     when(windowScreen.taskWindowState("jagt", "acceptance-alpha"))
-        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-    when(windowScreen.taskWindowState("jagt", "acceptance-beta"))
-        .thenReturn(WindowScreen.WindowState.MISSING);
+        .thenReturn(new Reading.Read<>(WindowScreen.WindowState.DEAD_SHELL));
+    when(windowScreen.taskWindowState("jagt", "acceptance-beta")).thenReturn(new Reading.Gone<>());
 
     assertThat(windows.open()).containsExactlyInAnyOrder("login", "acceptance-alpha");
   }
@@ -52,9 +51,9 @@ class OpenedWindowsTest {
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(taskWindows.sessionName(any())).thenReturn("jagt");
     when(windowScreen.screenOf("jagt", "login"))
-        .thenReturn(Optional.of("\u001b[1mcode ABCD-1234\u001b[0m  \n"));
+        .thenReturn(new Reading.Read<>("\u001b[1mcode ABCD-1234\u001b[0m  \n"));
 
-    assertThat(windows.screen("login")).contains("code ABCD-1234");
+    assertThat(windows.screen("login")).isEqualTo(new Reading.Read<>("code ABCD-1234"));
   }
 
   @Test

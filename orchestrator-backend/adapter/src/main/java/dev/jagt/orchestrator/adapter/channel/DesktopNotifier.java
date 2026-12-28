@@ -26,8 +26,9 @@ public class DesktopNotifier implements ChannelDriver {
   }
 
   @Override
-  public void deliver(ChannelAddress address, ChannelMessage message) {
+  public Delivery deliver(ChannelAddress address, ChannelMessage message) {
     os.notify(message.title(), message.text(), link(message.taskId()));
+    return new Delivery.Delivered();
   }
 
   private @Nullable String link(@Nullable String taskId) {

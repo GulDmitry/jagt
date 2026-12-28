@@ -12,6 +12,9 @@ USER root
 # An agent CLI, e.g. `npm install -g <package>`; a CLI shipping its own installer goes here the same way.
 # RUN npm install -g <your-agent-cli-package>
 
+# OpenSpec, for a repository holding `openspec/`: its hand-back is gated on this CLI at 2.4.2 or newer; needs the Node block above.
+# RUN npm install -g @fission-ai/openspec@2.4.2
+
 # `gh`, when jagt.yml sets codeHost to the host that CLI serves (https://cli.github.com/packages).
 # RUN apt-get update && apt-get install -y --no-install-recommends gh && rm -rf /var/lib/apt/lists/*
 

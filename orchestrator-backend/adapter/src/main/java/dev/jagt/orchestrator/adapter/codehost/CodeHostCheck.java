@@ -50,6 +50,16 @@ public class CodeHostCheck implements StartupCheck {
         .ifPresentOrElse(
             driver -> problems.addAll(driver.problems(choice.host())),
             () -> addUnknownKind(problems, choice));
+    declared
+        .host()
+        .writes()
+        .requestLabels()
+        .unknownEvents()
+        .forEach(event ->
+            problems.add(
+                new Problem(
+                    "orchestrator.projects." + project + ".requestLabels",
+                    "requestLabels names no event '" + event + "'.")));
   }
 
   private void addUnknownKind(List<Problem> problems, CodeHostChoice choice) {

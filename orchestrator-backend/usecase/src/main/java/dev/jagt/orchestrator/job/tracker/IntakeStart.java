@@ -1,26 +1,21 @@
 package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.ProjectRouting;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/**
- * One tracker item placed in a project and started, or turned away; and the keys intake holds
- * already.
- */
+/** One tracker item placed in a project and started, or turned away. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,36 +24,31 @@ public class IntakeStart {
   private final ProjectRouting routing;
   private final IntakeHistory history;
   private final TaskLauncher launcher;
-  private final JobFaults faults;
-
-  public Set<String> held() {
-    return history.held();
-  }
 
   /**
-   * False where the poll should stop: the rest of the list would get the same answer once per
-   * candidate.
+   * Anything but a run is where the poll should stop: the rest of the list would get the same
+   * answer once per candidate.
    */
-  public boolean start(IntakeCandidates.Ready ready) {
+  public JobOutcome start(IntakeCandidates.Ready ready) {
     TicketFacts item = ready.item();
     ProjectRouting.Placement placement = routing.projectFor(item);
     // Not turned away: the next poll asks again, where a turned-away key would wait for a restart.
     if (placement instanceof ProjectRouting.Unreadable) {
-      return false;
+      return JobOutcome.skipped("the routing of an item was unread");
     }
     List<String> projects = placement.projects();
     if (projects.isEmpty()) {
       history.turnAway(item.key(), placement.reason());
-      return true;
+      return JobOutcome.ran();
     }
     try {
       Launched launched =
           launcher.launch(
               LaunchRequest.of(item.key()).withProject(String.join(",", projects)),
-              new Answer<>(Optional.of(item), ready.paid()));
+              Billed.read(item, ready.paid()));
       if (!launched.created()) {
         history.turnAway(item.key(), launched.message());
-        return true;
+        return JobOutcome.ran();
       }
       log.atInfo()
           .setMessage("intake started a task")
@@ -66,16 +56,9 @@ public class IntakeStart {
           .addKeyValue("project", String.join(",", projects))
           .addKeyValue("stage", item.trackerStatus())
           .log();
-      return true;
+      return JobOutcome.ran();
     } catch (PortFailure | Refusal refused) {
-      faults.faulted(Causes.of(refused));
-      log.atWarn()
-          .setMessage("intake could not start a task")
-          .setCause(refused)
-          .addKeyValue("ref", item.key())
-          .addKeyValue("cause", Causes.of(refused))
-          .log();
-      return false;
+      return JobOutcome.faulted(Causes.of(refused));
     }
   }
 }

@@ -65,10 +65,10 @@ public class Doors {
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(requests -> {
-          if (auth.mode() == AuthProperties.Mode.NONE) {
-            requests.anyRequest().permitAll();
-          } else {
+          if (auth.loginRequired()) {
             requests.anyRequest().access(new LoopbackOrRootToken(rootToken));
+          } else {
+            requests.anyRequest().permitAll();
           }
         })
         .exceptionHandling(handling ->

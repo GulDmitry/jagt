@@ -9,10 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.git.GitRepos;
 import dev.jagt.orchestrator.service.git.GitScenariosModel;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -87,7 +87,7 @@ class WorkspaceRequestsBranchTest {
     GitRepos.git(world.runner(), other, "push", "-q", "origin", "main");
     Files.writeString(world.workspace().resolve("flows/login.md"), "login flow, changed");
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenReturn(new Answer<>(Optional.of(""), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(""));
 
     world.propose("ABC-43");
 
@@ -113,7 +113,7 @@ class WorkspaceRequestsBranchTest {
     world.git("add", "local.txt");
     world.git("commit", "-qm", "local");
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenReturn(new Answer<>(Optional.of(""), TokenUsage.NONE));
+        .thenReturn(new Reading.Read<>(""));
 
     world.propose("ABC-42");
 
@@ -123,24 +123,24 @@ class WorkspaceRequestsBranchTest {
   }
 
   @Test
-  void requestLookupThatThrowsIsReportedAsItsJobsFailure() {
+  void requestLookupThatThrowsIsReturnedAsTheFailure() {
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
         .thenThrow(new PortFailure("host down"));
 
-    world.propose("ABC-42");
+    Optional<String> failure = world.propose("ABC-42");
 
-    assertThat(world.faults().causes()).containsExactly("host down");
+    assertThat(failure).contains("host down");
   }
 
   @Test
   void requestLookupThatFailsPushesNothing() {
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "glab exited 1"));
+        .thenReturn(new Reading.Unreadable<>(Observation.Cause.FAILED));
 
-    world.propose("ABC-42");
+    Optional<String> failure = world.propose("ABC-42");
 
     assertThat(world.git("ls-remote", "origin", BRANCH).stdout()).isBlank();
     verify(world.host(), never()).openRequest(eq("repo"), any(), any());
-    assertThat(world.faults().causes()).containsExactly("glab exited 1");
+    assertThat(failure).contains("unreadable, failed");
   }
 }

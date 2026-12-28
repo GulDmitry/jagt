@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.port.TrackerWorkflow;
-import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.Arrays;
 import java.util.List;
@@ -37,7 +37,7 @@ public class NamedTickets {
   }
 
   private Optional<Fact> read(String taskId, String key) {
-    Answer<TicketFacts> answer = tickets.read(key);
+    Billed<TicketFacts> answer = tickets.read(key);
     tickets.charge(taskId, answer.usage());
     if (answer.facts().filter(found -> !found.exists()).isPresent()) {
       return Optional.empty();

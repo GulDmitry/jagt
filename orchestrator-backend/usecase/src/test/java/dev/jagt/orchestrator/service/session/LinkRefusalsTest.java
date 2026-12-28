@@ -79,7 +79,10 @@ class LinkRefusalsTest {
             reported().withLink("https://host/other/proj/-/merge_requests/9").build(), "ABC-42");
 
     state.updateTask(
-        "ABC-42", task -> task.withMrUrl("proj", "https://host/team/proj/-/merge_requests/9", 1L));
+        "ABC-42",
+        task ->
+            task.withRequests(
+                r -> r.withMrUrl("proj", "https://host/team/proj/-/merge_requests/9", 1L)));
 
     assertThat(reach.standing()).isEmpty();
   }

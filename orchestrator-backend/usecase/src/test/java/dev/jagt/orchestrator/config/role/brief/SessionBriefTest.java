@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -137,12 +138,17 @@ class SessionBriefTest {
       delimiter = '|',
       value = {
         "START|Read task_notes.md (if present) and task_context.md",
-        "START|One carried from a previous session keeps the board's status until a change begins",
+        "START|A carried one keeps the board's status until a change begins",
         "START|answer a question and end your turn unreported",
-        "START|report IN_PROGRESS when it begins",
+        "START|then report IN_PROGRESS",
         "CONTEXT|sets up and resets its own state",
-        "CONTEXT|passes twice in a row before REVIEW_PENDING"
+        "CONTEXT|and passes twice running",
+        "CONTEXT|that work is not yours to build",
+        "CONTEXT|jagt runs the project's verify command at hand-back, then these probes",
+        "CONTEXT|plan and `unverified` omit it",
+        "CONTEXT|Its deploy needed and not done"
       })
+  @Tag("scenario:session-brief/a-plan-names-no-verify-command")
   void briefStepTellsSessionTo(Step step, String instruction, @TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
     Files.copy(
@@ -153,5 +159,21 @@ class SessionBriefTest {
                 OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
 
     assertThat(brief.line(step)).contains(instruction);
+  }
+
+  @Test
+  @Tag("scenario:session-brief/a-plan-names-its-files")
+  void contextStepTellsSessionToListItsFilesInThePlan(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
+    SessionBrief brief =
+        new SessionBrief(
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
+
+    assertThat(brief.line(Step.CONTEXT))
+        .contains("List every file approval lets you create as `## Files`")
+        .contains("a file left off is quoted to");
   }
 }

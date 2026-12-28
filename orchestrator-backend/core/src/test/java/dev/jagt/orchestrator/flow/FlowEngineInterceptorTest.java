@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Capabilities;
 import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
@@ -18,6 +19,7 @@ import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.time.Instant;
@@ -41,11 +43,11 @@ class FlowEngineInterceptorTest {
       new FactSources(
           agents,
           _ -> false,
-          _ -> Optional.empty(),
+          _ -> new Reading.Gone<>(),
           _ -> false,
           () -> ActionOrigin.BOARD,
           _ -> Optional.empty(),
-          () -> false);
+          _ -> Facts.Reach.defaults());
   private final TaskState inProgress =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS).build();
 

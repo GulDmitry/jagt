@@ -7,6 +7,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.mockito.Mockito.mock;
 
+import dev.jagt.orchestrator.capability.ship.ShipReview;
 import dev.jagt.orchestrator.capability.ship.ShipService;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
@@ -15,15 +16,14 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.master.ReplyRight;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
@@ -67,12 +67,12 @@ public final class SessionBriefWorldModel {
     return new ConflictHandover(sessions, relay());
   }
 
-  public ShipService ships(ConfigService config, WorktreeChanges changes) {
+  public ShipService ships(ConfigService config, ShipReview review) {
     return new ShipService(
         state,
         config,
-        relay(),
-        changes,
+        stepRelay().withRoot(root).doors(state, sessionRelay, (_, _) -> "said", new FakeClock()),
+        review,
         new ReplyRight(
             door, state, new UnknownAuthors(new ThreadAuthors(state, mock(RequestNotes.class)))));
   }

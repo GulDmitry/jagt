@@ -1,6 +1,24 @@
-import { ago, card, tools, verb } from "./cardKit.js";
+import { ago, card, lift, tools, verb } from "./cardKit.js";
 
 export const moreCards = [
+  card("deployed, acceptance found a row not met", {
+    alias: "a6",
+    deployed: true,
+    id: "ABC-74",
+    owner: "NONE",
+    roleResults: [
+      {
+        at: ago({ minutes: 30 }),
+        ending: "NOT_MET",
+        role: "acceptance",
+        sha: "proj@0123456789abcdef",
+        url: "https://dev.example.test",
+      },
+    ],
+    status: "DEPLOYED",
+    statusLabel: "deployed",
+    title: "Footer links point at the old docs",
+  }),
   card("live, no deploy verb on the card", {
     alias: "a6",
     deployed: true,
@@ -105,11 +123,7 @@ export const moreCards = [
     title: "Cache headers on static files",
   }),
   card("stopped by jagt: the reason on the line, the evidence in the hover", {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: "a8",
     ask: "lift the stop — ships with no new note",
     attention: "REQUIRED",
@@ -128,11 +142,7 @@ export const moreCards = [
     title: "Cache headers, retried",
   }),
   card("paused by you: its own mark, never a jagt stop", {
-    actions: [
-      verb("lift", "Lift stop", "flow", { primary: true }),
-      verb("done", "Done", "flow"),
-      ...tools,
-    ],
+    actions: [lift, verb("done", "Done", "flow"), ...tools],
     alias: "a9",
     ask: "you can lift the pause",
     attention: "OPTIONAL",
@@ -181,6 +191,15 @@ export const moreCards = [
     },
     { blocked: new Set(["ship"]) },
   ),
+  card("only verbs behind the overflow", {
+    actions: [verb("respawn", "Restart agent", "tool", { rare: true })],
+    alias: "b4",
+    id: "ABC-93",
+    owner: "AGENT",
+    status: "VERIFYING",
+    statusLabel: "verifying",
+    title: "Rebuild the index",
+  }),
   card(
     "flagged",
     {

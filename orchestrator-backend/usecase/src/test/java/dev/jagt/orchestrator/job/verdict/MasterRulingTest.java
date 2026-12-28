@@ -6,7 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.task.TaskState;
@@ -27,11 +27,11 @@ class MasterRulingTest {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING).build();
     MasterVerdict ready =
         new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
-    when(plans.holds("ABC-1", task, ready, config)).thenReturn(true);
+    when(plans.holds("ABC-1", task, ready, config)).thenReturn(Acted.moved());
 
-    boolean moved = ruling.act("ABC-1", task, ready, config);
+    Acted acted = ruling.act("ABC-1", task, ready, config);
 
-    assertThat(moved).isTrue();
+    assertThat(acted.didMove()).isTrue();
     verify(verdicts, never()).act("ABC-1", task, ready, config);
   }
 
@@ -40,11 +40,11 @@ class MasterRulingTest {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING).build();
     MasterVerdict notReady =
         new MasterVerdict(ReviewKind.NOT_READY, List.of(), List.of(), List.of(), 1, "");
-    when(verdicts.act("ABC-1", task, notReady, config)).thenReturn(true);
+    when(verdicts.act("ABC-1", task, notReady, config)).thenReturn(Acted.moved());
 
-    boolean moved = ruling.act("ABC-1", task, notReady, config);
+    Acted acted = ruling.act("ABC-1", task, notReady, config);
 
-    assertThat(moved).isTrue();
+    assertThat(acted.didMove()).isTrue();
     verify(plans, never()).holds("ABC-1", task, notReady, config);
   }
 }

@@ -29,7 +29,7 @@ class AnswerTest {
   @Test
   void shapingTheFactsKeepsTheLostReach() {
     Answer<Integer> shaped =
-        new Answer<String>(Optional.empty(), TokenUsage.NONE, "said", false, Optional.of(lost))
+        new Answer<String>(Optional.empty(), TokenUsage.NONE, "said", 0, Optional.of(lost))
             .map(String::length);
 
     assertThat(shaped.reach()).contains(lost);

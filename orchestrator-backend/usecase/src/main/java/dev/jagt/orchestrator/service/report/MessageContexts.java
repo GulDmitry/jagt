@@ -1,16 +1,18 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.protocol.MessageContext;
+import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.ReportTemplates;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.delivery.ShipModes;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.PlanGate;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,32 +23,54 @@ public class MessageContexts {
 
   private final StateService stateService;
   private final ConfigService configService;
+  private final PictureProblems pictures;
+  private final ShipModes shipModes;
 
   public MessageContext contextFor(String taskId) {
-    return new MessageContext(
-        known(taskId),
-        stateService
-            .task(taskId)
-            .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
-            .isPresent(),
-        List.copyOf(configService.load().projects().keySet()));
+    ConfigFile config = configService.load();
+    MessageContext context =
+        new MessageContext(
+                known(taskId),
+                stateService
+                    .task(taskId)
+                    .filter(task -> task.gate().planGate() == PlanGate.REQUIRED)
+                    .isPresent(),
+                List.copyOf(config.projects().keySet()))
+            .withJagtOpensRequest(
+                stateService.task(taskId).filter(shipModes::jagtShipsAll).isPresent());
+    return reproduces(config, taskId) ? context : context.refusingReproduction();
+  }
+
+  private boolean reproduces(ConfigFile config, String taskId) {
+    return known(taskId).stream()
+        .map(config.projects()::get)
+        .anyMatch(project -> project != null && project.setup().reproduces());
+  }
+
+  private Optional<String> pictureProblem(Path worktree, ConfigFile config) {
+    return config.agent().visualizeOrDefault().diagramCheckedOrDefault()
+        ? pictures.in(worktree)
+        : pictures.missingIn(worktree);
   }
 
   /**
-   * As {@link #contextFor}, for a session's own report: what it owes a judgement on, and whether
-   * its picture is there.
+   * As {@link #contextFor}, for a session's own report: what it owes a judgement on, and what is
+   * wrong with its picture, read only when a rule asks.
    */
   public MessageContext sessionContextFor(String taskId) {
     Optional<TaskState> task = stateService.task(taskId);
-    boolean visualMissing =
-        task.map(taskState -> taskState.placement().worktreePath())
-            .filter(path -> !path.isBlank())
-            .map(path -> !Files.isRegularFile(Path.of(path, Artifact.VISUAL.fileName())))
-            .orElse(false);
+    ConfigFile config = configService.load();
+    Supplier<String> visualProblem =
+        () ->
+            task.map(taskState -> taskState.placement().worktreePath())
+                .filter(path -> !path.isBlank())
+                .flatMap(path -> pictureProblem(Path.of(path), config))
+                .orElse("");
     return contextFor(taskId)
-        .withSwitchesOn(configService.load().agent().switchesOn())
+        .withSwitchesOn(config.agent().switchesOn())
         .withFirstReport(task.filter(one -> one.standing().status() == TaskStatus.NEW).isPresent())
-        .withVisualMissing(visualMissing);
+        .withVisualProblem(visualProblem)
+        .withReportTemplate(ReportTemplates.of(config, known(taskId)));
   }
 
   /**

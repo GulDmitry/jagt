@@ -1,17 +1,15 @@
 import * as filters from "./filters.js";
 import * as selection from "./selection.js";
-import { closest } from "../core/dom.js";
+import { byId, closest } from "../core/dom.js";
 import { render } from "./render.js";
 
-/** @type {HTMLElement} */ (
-  document.getElementById("report-body")
-).addEventListener("click", (event) => {
+byId("report-body").addEventListener("click", (event) => {
   const id = closest(event, "a[data-task]")?.dataset.task;
   if (!id) {
     return;
   }
   event.preventDefault();
-  /** @type {HTMLDialogElement} */ (document.getElementById("report")).close();
+  /** @type {HTMLDialogElement} */ (byId("report")).close();
   filters.box.value = id;
   selection.choose(id);
   render();

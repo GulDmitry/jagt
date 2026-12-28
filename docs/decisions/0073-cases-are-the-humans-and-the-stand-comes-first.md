@@ -5,6 +5,7 @@
 ## Status
 
 Accepted 2026-10-24, by the owner.
+Amended by [0291](0291-every-fact-the-chart-reads-is-a-typed-observation.md): a reply no case takes is refused in the turn.
 
 ## Context
 

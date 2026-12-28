@@ -1,6 +1,10 @@
 package dev.jagt.orchestrator.adapter.release;
 
+import dev.jagt.orchestrator.config.declared.ReleaseFeedProperties;
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
+import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -8,9 +12,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Optional;
+import java.util.Objects;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +24,14 @@ import org.springframework.stereotype.Component;
     name = "orchestrator.release-feed.kind",
     havingValue = "github",
     matchIfMissing = true)
+@Slf4j
 class GithubReleaseFeed implements ReleaseFeed {
 
   private static final Duration LOOKUP = Duration.ofSeconds(30);
   private static final Duration DOWNLOAD = Duration.ofMinutes(10);
+  private static final String RELEASES = "https://github.com/GulDmitry/jagt/releases";
   private static final int FOUND = 200;
+  private static final int NOT_FOUND = 404;
   private static final int REDIRECT_CLASS = 3;
 
   private final String base;
@@ -34,11 +41,11 @@ class GithubReleaseFeed implements ReleaseFeed {
   GithubReleaseFeed(
       HttpClient lookup,
       @Qualifier("redirectingHttpClient") HttpClient download,
-      @Value("${orchestrator.release-feed.url:https://github.com/GulDmitry/jagt/releases}")
-          String url) {
+      ReleaseFeedProperties feed) {
     this.lookup = lookup;
     this.download = download;
-    this.base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    String url = Objects.requireNonNullElse(feed.url(), RELEASES);
+    base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
   }
 
   @Override
@@ -52,16 +59,42 @@ class GithubReleaseFeed implements ReleaseFeed {
   }
 
   @Override
-  public Optional<String> latest() throws IOException {
-    HttpResponse<Void> answer =
-        send(
-            lookup,
-            HttpRequest.newBuilder(URI.create(base + "/latest")).timeout(LOOKUP).GET().build(),
-            HttpResponse.BodyHandlers.discarding());
-    if (answer.statusCode() / 100 != REDIRECT_CLASS) {
-      return Optional.empty();
+  public Reading<String> latest() {
+    HttpResponse<Void> answer;
+    try {
+      answer =
+          send(
+              lookup,
+              HttpRequest.newBuilder(URI.create(base + "/latest")).timeout(LOOKUP).GET().build(),
+              HttpResponse.BodyHandlers.discarding());
+    } catch (IOException e) {
+      log.atWarn()
+          .setMessage("release read failed")
+          .addKeyValue("url", base)
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "no newer release looked for until the next run")
+          .setCause(e)
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.UNREACHED);
     }
-    return answer.headers().firstValue("location").map(GithubReleaseFeed::versionOf);
+    if (answer.statusCode() == NOT_FOUND) {
+      return new Reading.Gone<>();
+    }
+    if (answer.statusCode() / 100 != REDIRECT_CLASS) {
+      log.atWarn()
+          .setMessage("release read failed")
+          .addKeyValue("url", base)
+          .addKeyValue("status", answer.statusCode())
+          .addKeyValue("cause", "latest answered neither a redirect nor not found")
+          .addKeyValue("effect", "no newer release looked for until the next run")
+          .log();
+      return new Reading.Unreadable<>(Observation.Cause.FAILED);
+    }
+    return answer
+        .headers()
+        .firstValue("location")
+        .<Reading<String>>map(location -> new Reading.Read<>(versionOf(location)))
+        .orElseGet(Reading.Gone::new);
   }
 
   @Override

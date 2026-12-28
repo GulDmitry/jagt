@@ -29,9 +29,7 @@ class SessionTurnEvalTest {
         .hold(
             turn.name(),
             EvalSpend.UNMETERED,
-            () ->
-                assertThat(reader.read(turn))
-                    .isEqualTo(new SessionTurnReader.Reported(turn.status(), turn.outcome())));
+            () -> assertThat(turn.expect().mismatches(reader.read(turn))).isEmpty());
   }
 
   static List<SessionTurnCase> cases() {

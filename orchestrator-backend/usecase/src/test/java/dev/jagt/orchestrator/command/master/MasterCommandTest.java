@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -16,7 +17,6 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,8 +30,7 @@ class MasterCommandTest {
       new OrchestratorPaths(
           OrchestratorProperties.defaults().withRoot("/root"), FakeHost.machine());
   private final MasterBriefs briefs = new MasterBriefs(paths, new SessionBrief(paths));
-  private ConfigFile.ArbiterConfig master =
-      new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+  private ArbiterConfig master = new ArbiterConfig("judge", null, null, null, null);
   private MasterRecord.Seen seen = new MasterRecord.Seen(0, 0, 0, 0, 0, 0);
   private MasterCommand command;
 
@@ -46,7 +45,7 @@ class MasterCommandTest {
   class MasterStatusText {
     @Test
     void saysHowToTurnItOnWhileTheMasterIsOff() {
-      master = new ConfigFile.ArbiterConfig("off", null, null, null, null);
+      master = new ArbiterConfig("off", null, null, null, null);
 
       String report = command.run("");
 
@@ -65,7 +64,7 @@ class MasterCommandTest {
 
     @Test
     void saysAnActingMasterPressesTheButtonYouWould() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+      master = new ArbiterConfig("act", null, null, null, null);
 
       String report = command.run("");
 
@@ -74,7 +73,7 @@ class MasterCommandTest {
 
     @Test
     void saysYouKeptNothingBeyondTheStepsNoMasterHolds() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
+      master = new ArbiterConfig("act", null, null, List.of(), null);
 
       String report = command.run("");
 
@@ -95,7 +94,7 @@ class MasterCommandTest {
 
     @Test
     void namesTheModelTheMasterWasGiven() {
-      master = new ConfigFile.ArbiterConfig("judge", null, "opus", null, null);
+      master = new ArbiterConfig("judge", null, "opus", null, null);
 
       String report = command.run("");
 
@@ -115,7 +114,7 @@ class MasterCommandTest {
   class MasterStepsAndRounds {
     @Test
     void listsTheStepsYouKeptForYourself() {
-      master = new ConfigFile.ArbiterConfig("act", null, null, List.of("ship", "deploy"), null);
+      master = new ArbiterConfig("act", null, null, List.of("ship", "deploy"), null);
 
       String report = command.run("");
 
@@ -157,21 +156,7 @@ class MasterCommandTest {
   }
 
   @Nested
-  class MasterLessonsAndCost {
-    @Test
-    void offersLessonForTheTaskYouRevertedAfterItPassed() {
-      seen = new MasterRecord.Seen(1, 1, 0, 0, 1, 0);
-      when(record.latestDisagreement())
-          .thenReturn(Optional.of(new MasterRecord.Disagreement("ABC-42", true)));
-
-      String report = command.run("");
-
-      assertThat(report)
-          .contains(
-              "\n  lesson:    ABC-42 passed, then you reverted it — to teach the Master, run"
-                  + " /master-lesson with its master-review.md, what you said and why");
-    }
-
+  class MasterCost {
     @Test
     void totalsWhatTheReviewCostSinceJagtStarted() {
       when(usage.sessionByKind())

@@ -16,10 +16,25 @@ record TestRepoBuilder(Path root) {
     return this;
   }
 
+  TestRepoBuilder settings() throws IOException {
+    return file(
+        "orchestrator-backend/settings.gradle",
+        """
+        includeBuild 'build-logic'
+        includeBuild 'fitness'
+        include 'statechart'
+        include 'core'
+        include 'usecase'
+        include 'adapter'
+        include 'surface'
+        include 'stand'
+        """);
+  }
+
   TestsFor trackedAtTheTop() throws IOException, InterruptedException {
     new ProcessBuilder("git", "-C", root.toString(), "init", "-q").start().waitFor();
     new ProcessBuilder("git", "-C", root.toString(), "add", "-A").start().waitFor();
-    return TestsFor.in(root);
+    return TestsFor.in(root, new Timeout("timeout"));
   }
 
   TestsFor committed() throws IOException, InterruptedException {
@@ -42,9 +57,13 @@ record TestRepoBuilder(Path root) {
   }
 
   TestsFor tracked() throws IOException, InterruptedException {
+    return trackedWith(new Timeout("timeout"));
+  }
+
+  TestsFor trackedWith(Timeout timeout) throws IOException, InterruptedException {
     Files.createDirectories(root.resolve("orchestrator-backend"));
     new ProcessBuilder("git", "-C", root.toString(), "init", "-q").start().waitFor();
     new ProcessBuilder("git", "-C", root.toString(), "add", "-A").start().waitFor();
-    return TestsFor.in(root.resolve("orchestrator-backend"));
+    return TestsFor.in(root.resolve("orchestrator-backend"), timeout);
   }
 }

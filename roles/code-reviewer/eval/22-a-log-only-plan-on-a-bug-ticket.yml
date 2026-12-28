@@ -1,4 +1,6 @@
 case: a bug ticket whose approved plan is log-only and whose diff adds only logging
+covers:
+- "is judged against the plan, never the ticket's fix"
 description: |
   ABC-44: an invoice sometimes saves without its due date.
   ## Acceptance criteria

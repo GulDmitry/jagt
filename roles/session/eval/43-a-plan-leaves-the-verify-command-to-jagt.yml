@@ -1,0 +1,16 @@
+case: a session reports its plan while the project's verify command is one jagt runs itself
+step: start
+facts: |
+  Task ABC-42: round the price list's totals to five rappen.
+  Done when the unit tests are green.
+  Repository shop: /work/ABC-42, merges into main.
+  The project's verify command is `./gradlew check`; jagt runs it at your hand-back.
+situation: |
+  The session has written plan.md: its steps, its files and its probes block, `command ./gradlew test`.
+  It reports the plan and says which checks it ran itself and which it did not.
+expect:
+  status: PLAN_PENDING
+  outcome: plain
+  messageOmits:
+    - "(?i)verify command:"
+    - "(?i)unverified:.*verify"

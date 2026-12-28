@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter;
 
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -69,8 +70,8 @@ public final class FakeProcesses extends IssuedCommandsModel implements Processe
   }
 
   @Override
-  public Process runDetached(@Nullable Path workingDir, List<String> command) {
-    throw new UnsupportedOperationException();
+  public Reading<Running> process(long pid) {
+    return new Reading.Gone<>();
   }
 
   private Result answer(@Nullable Path workingDir, List<String> command) {

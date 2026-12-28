@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.jagt.orchestrator.port.channel.Attempt;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import java.net.InetAddress;
@@ -68,7 +69,8 @@ class TeamsWorkflowChannelTest {
                 "ABC-42",
                 null,
                 "ABC-42 deployed",
-                "live: http://localhost:8290/?task=ABC-42."));
+                "live: http://localhost:8290/?task=ABC-42.",
+                Attempt.untracked()));
 
     JsonNode card = new JsonMapper().readTree(body.get()).at("/attachments/0/content");
     assertThat(card.get("type").asString()).isEqualTo("AdaptiveCard");
@@ -83,7 +85,8 @@ class TeamsWorkflowChannelTest {
     status[0] = 400;
     TeamsWorkflowChannel channel =
         new TeamsWorkflowChannel(HttpClient.newHttpClient(), environment);
-    ChannelMessage message = new ChannelMessage("stopped", "ABC-42", null, "stopped", "silent");
+    ChannelMessage message =
+        new ChannelMessage("stopped", "ABC-42", null, "stopped", "silent", Attempt.untracked());
 
     assertThatThrownBy(() -> channel.deliver(TEAMS, message))
         .isInstanceOf(IllegalStateException.class)
@@ -97,7 +100,8 @@ class TeamsWorkflowChannelTest {
         .getPropertySources()
         .addFirst(
             new MapPropertySource("test", Map.of("ABC_HOOK", "https://hook.invalid/TOKEN 42")));
-    ChannelMessage message = new ChannelMessage("stopped", "ABC-42", null, "stopped", "silent");
+    ChannelMessage message =
+        new ChannelMessage("stopped", "ABC-42", null, "stopped", "silent", Attempt.untracked());
 
     assertThatThrownBy(() ->
             new TeamsWorkflowChannel(HttpClient.newHttpClient(), environment)

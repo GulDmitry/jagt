@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 
 /**
  * What herdr says about a session's windows; inside {@link #once} each session is listed once and
@@ -91,11 +92,17 @@ public class HerdrReads implements ReadScope {
     opened.remove(paneId);
   }
 
+  /** What herdr knows of the processes in a pane: its shell and what runs in the foreground. */
+  public JsonNode processInfo(String session, Window window) {
+    return api.call(session, "pane.process_info", Map.of("pane_id", window.paneId()))
+        .path("process_info");
+  }
+
   /**
    * Epoch millis jagt last saw the window's screen change; herdr reports none, so a screen met for
-   * the first time counts from then. 0 once the pane is gone.
+   * the first time counts from then. Empty once the pane is gone.
    */
-  public long activityMillis(String session, Window window) {
+  public Optional<Long> activityMillis(String session, Window window) {
     Optional<String> read =
         api.ifPaneThere(() ->
             api.call(session, "pane.read", Map.of("pane_id", window.paneId(), "source", "visible"))
@@ -104,14 +111,17 @@ public class HerdrReads implements ReadScope {
                 .asString(""));
     if (read.isEmpty()) {
       forget(session, window.name(), window.paneId());
-      return 0;
+      return Optional.empty();
     }
     String screen = read.get();
-    return seen.compute(
-            session + "/" + window.name(),
-            (_, old) ->
-                old != null && old.screen().equals(screen) ? old : new Seen(screen, clock.millis()))
-        .sinceMillis();
+    return Optional.of(
+        seen.compute(
+                session + "/" + window.name(),
+                (_, old) ->
+                    old != null && old.screen().equals(screen)
+                        ? old
+                        : new Seen(screen, clock.millis()))
+            .sinceMillis());
   }
 
   public record Window(String tabId, String paneId, String name, boolean focused) {}

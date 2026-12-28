@@ -12,6 +12,24 @@ the MCP server:
 **Rules live in [`AGENTS.md`](../AGENTS.md)** — the hard ones inline, the rest in `docs/rules/`. Never write a
 project rule into a vendor-named file.
 
+## Running isolated copies
+
+A second jagt that shares nothing with the live one ([`runtime`](../openspec/specs/runtime/spec.md),
+[0295](decisions/0295-an-instance-shares-nothing-it-can-change-for-another.md)): start it from the staged jar, test against it, stop it.
+
+```sh
+cd orchestrator-backend && ./gradlew build stageJar
+java -jar build/libs/jagt-run.jar instance start t1    # prints its port, never 8290
+curl -s localhost:<port>/state
+java -jar build/libs/jagt-run.jar instance stop t1     # ends it, removes its folder
+```
+
+- A copy lives in `~/.jagt/instances/<name>/` (data, `jagt.yml`, `pid`, `port`, `jagt.out`); `--in <folder>` moves it, for both commands.
+- Its `jagt.yml` opens no window, shows no banner, reads no tracker and posts to no code host.
+  `start` writes that file new and `stop` deletes it with the folder, so an edit between the two is lost.
+  A copy has no supported way to take more config.
+- Two copies run at once. One live process holds a repository at a time: a copy needs its own clone, or the live jagt stops first.
+
 ## Test suites
 
 | task | needs | answers |
@@ -38,7 +56,17 @@ directory nobody has trusted: run `claude` there once and accept. The suite chec
 path rather than sitting at a prompt nobody sees.
 
 `orchestrator-backend/scripts/gradle-slot.sh <command>` caps concurrent Gradle runs on one machine
-(`GRADLE_SLOTS`, default 3) and refuses a second run on a tree that already has one.
+(`GRADLE_SLOTS`, default 3, `GRADLE_PACE=turbo` 4 and `-Pquick`: no properties, JaCoCo or mutants)
+and refuses a second run on a tree that already has one.
+A slotted run takes 0.3 of the cores in JUnit threads (`ORG_GRADLE_PROJECT_testFactor` overrides), as the figures in the
+measurement notes of JAGT-387 show it no slower alone and faster beside others than 1. The count stays below the machine's
+memory: a run's daemon holds about 1.3 GB and its test JVM 0.25 GB, and 11 runs at once left a 32 GB laptop 13 GB in swap.
+A slotted run starts at most 2 Gradle worker JVMs at once (`GRADLE_WORKERS` overrides): the checkstyle and PMD workers are
+what a run holds most (8 workers at 0.4-0.5 GB each, 3.9 GB, against 1.3 GB for 2 in the same wall time, JAGT-833).
+An idle daemon holds 0.7-0.9 GB, so `org.gradle.daemon.idletimeout` ends it after 10 minutes; a cold daemon costs about 10 s.
+Every worktree shares one daemon pool and one local build cache, so a task unchanged in another worktree reads
+`FROM-CACHE` in the plain console, tests included.
+A finished run logs its slot, wait, run seconds and exit on one line.
 
 ## Testing Linux from a Mac
 
@@ -84,6 +112,7 @@ magick icon-512.png -resize 192x192 icon-192.png
 magick icon-512.png -background 'srgb(20,30,72)' -flatten -resize 180x180 apple-touch-icon.png
 for s in 16 32 48 64; do magick ../docs/brand/glyph.png -resize ${s}x$s /tmp/g$s.png; done
 magick /tmp/g16.png /tmp/g32.png /tmp/g48.png favicon.ico
+magick /tmp/g64.png -strip -dither None -colors 256 PNG8:/tmp/g64.png
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">\n<image width="32" height="32" href="data:image/png;base64,%s"/>\n</svg>\n' \
   "$(base64 -i /tmp/g64.png | tr -d '\n')" > favicon.svg && cp favicon.svg ../site/favicon.svg
 ```

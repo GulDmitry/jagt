@@ -14,13 +14,13 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
+import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,11 +56,8 @@ class CodeReviewPanelOwnTest {
 
     Judgement judged =
         new CodeReviewPanel(
-                charged,
-                paths,
-                new ReviewReads(new RoundReader(assistants), ledger, new FakeJobFaults()),
-                coverage)
-            .review(own, RequestChange.defaults(), root, "");
+                charged, paths, new ReviewReads(new RoundReader(assistants)), coverage, ledger)
+            .review(own, RequestChange.defaults(), root, "", Settings.defaults());
 
     assertThat(judged.findings()).containsExactly(gap);
   }

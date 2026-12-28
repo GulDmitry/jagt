@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -41,26 +40,23 @@ class DeployFixWorktreesTest {
                     "test")));
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, deployLeftovers, new FakeJobFaults())
-            .open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers).open(task, "ABC-42", "web");
 
     verify(deployLeftovers).openFixWorktree(Path.of("/src/web"), "ABC-42", "test");
     assertThat(unopened).isEmpty();
   }
 
   @Test
-  void reportsAsItsJobsFailureTheWorktreeItCouldNotOpen() {
+  void returnsTheCauseOfTheWorktreeItCouldNotOpen() {
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
             .repos(List.of(TaskRepo.of("web", "/web-wt")))
             .build();
     when(targets.landed(task)).thenThrow(new PortFailure("the path holds another checkout"));
-    FakeJobFaults faults = new FakeJobFaults();
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, deployLeftovers, faults).open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers).open(task, "ABC-42", "web");
 
     assertThat(unopened).contains("the path holds another checkout");
-    assertThat(faults.causes()).containsExactly("the path holds another checkout");
   }
 }

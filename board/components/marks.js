@@ -11,8 +11,6 @@ import { duration } from "../core/format.js";
 import { httpOnly } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-/** @typedef {import("../core/store.js").Task} CardTask */
-
 export const ApprovalTick = () =>
   html`<span
     class="tick"
@@ -47,7 +45,8 @@ export const StatusChip = ({ task, stalled, now }) => {
     role=${when(live, "img", null)}
     aria-label=${when(live, `${task.statusLabel}, ${t("meta.live")}`, null)}
     >${task.statusLabel}${" "}
-    <span class="age">${duration(now - task.statusSince)}</span></span
+    <span class="age">${duration(now - task.statusSince)}</span
+    >${when(task.withheld?.length, " ⊘")}</span
   >`;
 };
 

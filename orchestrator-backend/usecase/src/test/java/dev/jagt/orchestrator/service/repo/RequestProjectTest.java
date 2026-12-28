@@ -95,6 +95,21 @@ class RequestProjectTest {
   }
 
   @Test
+  void refusalNamesTheProjectWhoseRemoteCouldNotBeRead() {
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of("api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()))));
+    when(repositoryReads.remoteUrl(Path.of("/srv/api")))
+        .thenThrow(new IllegalStateException("no such remote"));
+
+    assertThatThrownBy(() -> projects.of("https://host.test/group/api/-/merge_requests/4"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageEndingWith("; remote unread: {api=no such remote}");
+  }
+
+  @Test
   void namesTheProjectWhoseRemoteReachesTheHostByAnSshAlias() {
     when(config.load())
         .thenReturn(

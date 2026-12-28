@@ -11,7 +11,9 @@ import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.CliDrivers;
 import dev.jagt.orchestrator.testing.FakeHost;
+import java.util.List;
 import lombok.With;
 
 @With
@@ -47,6 +49,9 @@ public record TestTmuxSessionsBuilder(TmuxProperties tmux) {
   }
 
   public TmuxTaskWindows taskWindows(TmuxSessions sessions, AgentLaunch agent) {
-    return new TmuxTaskWindows(sessions, new TmuxOpening(sessions), new AgentWindowCommands(agent));
+    return new TmuxTaskWindows(
+        sessions,
+        new TmuxOpening(sessions),
+        new AgentWindowCommands(agent, new CliDrivers(List.of())));
   }
 }

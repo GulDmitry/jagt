@@ -85,7 +85,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | An architectural decision has its record, indexed (25010 analysability) | [decisions](decisions/README.md) | `DecisionIndexTest` | n.a. | `DecisionIndexTest` |
 | A behaviour change carries its spec delta; a capability its features line | [spec-changes](../openspec/specs/spec-changes/spec.md) | `SpecLimitsTest`, `FeaturesTest`, `OpenSpecTest` | n.a. | the three tests |
 | A scenario names only a test that exists; a rule is reached from this page | [engineering](../openspec/specs/engineering/spec.md) | `EngineeringSpecTest`, `PracticesPageTest` | n.a. | the two tests |
-| The lightest model finds the doc a task needs: one typical task per read-first row, on a fresh clone, most runs | [suites](rules/testing-suites.md#what-each-suite-proves) | gap: no suite yet | n.a. | n.a. |
+| The lightest model finds the doc a task needs: one typical task per read-first row, on a fresh clone, most runs | [suites](rules/testing-suites.md#what-each-suite-proves) | `docsEval`, `DocsCasesTest` | n.a. | `docs/eval`, `DocsReader` |
 
 ## Agents and prompts
 
@@ -97,6 +97,8 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | A new role starts from its design file | [components](rules/components.md) | `RoleNamesFitness` | n.a. | `RoleNamesFitness` |
 | An agent's token spend is measured per task and driver; a cut stays only if the median per task falls | [agent-work](agent-work.md) | a measurement, no gate | n.a. | the rule page |
 | What the board draws has one meaning per colour and mark | [design](rules/design.md), [elements](rules/design-elements.md), 0271 | `BoardAssetsTest`, `stylebook.test.js` | `boardTest` | `BoardAssetsTest` |
+| A screen question is decided by the board's written principles, scored per journey | [ux](rules/design/ux.md), 0180 | the `ux-review` skill, no gate | n.a. | the rule page |
+| A task starts on the cheapest rung of a ladder of CLI, model and effort; effort rises before the model, and a lift climbs only on a repeated failure | [task-stops](../openspec/specs/task-stops/spec.md), [configuration](configuration.md#choosing-models), 0288 | a measurement, no gate | n.a. | the rung ladder in `jagt.yml` |
 
 ## Security
 
@@ -126,7 +128,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | Every store, call, loop and task count is bounded (25010 resource use, capacity) | [components](rules/components.md), 0045, 0048, 0104, 0179 | `ImageJvmOptionsTest`, `StandSlotsTest`, `LoopBreakerTest` | n.a. | `ImageJvmOptionsTest` |
 | Install is one file and one command; two instances co-exist (25010 installability, co-existence, 12F VII) | [AGENTS.md](../AGENTS.md#interfaces), 0058 | `DockerComposeContainersTest`, `ServerStandTest`, `ServerRestartStandTest` | n.a. | `Dockerfile`, `examples/kubernetes.yml` |
 | Configuration layered by env keys (Boot externalised, 12F III, I) | [components](rules/components.md), 0120, 0168 | `ConfigResolverTest` | n.a. | `ConfigResolverTest` |
-| Metrics and build info answer to the owner (Boot metrics, info) | [board-security](../openspec/specs/board-security/spec.md#requirement-metrics-and-build-info-answer-the-owner) | `BoardOnTomcatTest` | `BoardHeaderAndFiltersTest` | `BoardOnTomcatTest` |
+| Metrics and build info answer to the owner (Boot metrics, info) | [board-security](../openspec/specs/board-security/spec.md#requirement-metrics-and-build-info-answer-the-owner) | `BoardOnTomcatTest` | `BoardHeaderTest` | `BoardOnTomcatTest` |
 | Start-to-ready and latency stay under a measured budget (25010 time behaviour) | [engineering](../openspec/specs/engineering/spec.md) | `ServerStandTest`: start 15 s, `/state` p95 100 ms | n.a. | `ServerStandTest` |
 | Upgrade, backup and rollback of data are documented (25010 replaceability) | [server-upgrade](server-upgrade.md) | `StateServiceCompatibilityTest` | n.a. | `StateServiceCompatibilityTest` |
 | Scale out (12F VIII) and stateless processes (12F VI) | 0179 | rejected: one replica, state on `/data` | n.a. | none |

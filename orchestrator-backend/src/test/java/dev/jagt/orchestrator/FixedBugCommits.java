@@ -1,25 +1,16 @@
 package dev.jagt.orchestrator;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.lang.ProcessBuilder.Redirect;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class FixedBugCommits {
 
-  static final String CUTOFF = "983e9e8e1c7e7b5bef34ea0ab4e28f57b6793ec6";
-
-  static final String POSTMORTEM_CUTOFF = "6969ccdd07149e212560f8c6e741721251380db1";
-
-  static final String CUTOFF_COMMIT = "8e101a5b98d17b612db1b7bc66d479aa91fb98e2";
-
-  static final String UNCAUGHT_CUTOFF = "c8c6793957fa7395a01ce1657db4e2a7d50f9765";
+  private static final Path EXCEPTIONS = Path.of("src/test/resources/fixed-bug-exceptions.txt");
 
   static final List<String> UNCAUGHT_LAYERS =
       List.of(
@@ -34,26 +25,38 @@ public final class FixedBugCommits {
       Pattern.compile("(?m)^Uncaught: (" + String.join("|", UNCAUGHT_LAYERS) + ") — \\S.*$");
   private static final Pattern UNCAUGHT_LINE = Pattern.compile("(?m)^Uncaught: \\S.*$");
 
-  private static final List<String> POSTMORTEM_KEYS = List.of("Written", "Uncaught", "Unseen");
-  private static final List<String> INVESTIGATE_KEYS = List.of("Kind", "Holds", "Prevents");
+  private static final List<String> POSTMORTEM_KEYS = List.of("Class", "Uncaught", "Prevents");
   private static final String RECORD = "\u001e";
   private static final String FIELD = "\u001f";
   private static final Pattern DEFECT_FAMILY = Pattern.compile("(?m)^Defect-family: [A-M]$");
   private static final Pattern CASE =
       Pattern.compile("(?m)^Case: (new \\S.*|existing \\S.*|none)$");
   private static final Pattern CASE_EXISTING = Pattern.compile("(?m)^Case: existing \\S.*$");
-  private static final Pattern MAIN_CODE = Pattern.compile("(?:^|/)src/main/");
+  private static final Pattern MAIN_CODE =
+      Pattern.compile("^(?!.*(?:^|/)build-logic/).*(?:^|/)src/main/");
 
   private FixedBugCommits() {}
 
   public static List<String> defects() {
-    return Stream.of(
-            commitsAfter(CUTOFF).stream().map(FixedBugCommits::defect),
-            commitsAfter(POSTMORTEM_CUTOFF).stream()
-                .map(commit -> missing(commit, POSTMORTEM_KEYS)),
-            commitsAfter(CUTOFF_COMMIT).stream().map(commit -> missing(commit, INVESTIGATE_KEYS)),
-            commitsAfter(UNCAUGHT_CUTOFF).stream().map(FixedBugCommits::uncaught))
-        .flatMap(stream -> stream)
+    List<Commit> commits = sinceLastRelease();
+    Set<String> excepted = CommitExceptions.shas(EXCEPTIONS);
+    Set<String> inRange = commits.stream().map(Commit::sha).collect(Collectors.toSet());
+    List<RepeatFixes.Fix> history = RepeatFixes.history();
+    return Stream.concat(
+            Stream.concat(
+                commits.stream()
+                    .filter(commit -> !excepted.contains(commit.sha()))
+                    .flatMap(
+                        commit -> Stream.of(defect(commit), postmortem(commit), uncaught(commit))),
+                history.stream()
+                    .filter(fix -> inRange.contains(fix.sha()))
+                    .filter(fix -> !excepted.contains(fix.sha()))
+                    .map(fix -> RepeatFixes.repeat(fix, history))),
+            excepted.stream()
+                .filter(sha -> !inRange.contains(sha))
+                .map(sha ->
+                    sha.substring(0, 9)
+                        + " is excepted but left the release range: delete its row"))
         .filter(defect -> !defect.isEmpty())
         .toList();
   }
@@ -72,10 +75,6 @@ public final class FixedBugCommits {
         + " has an Uncaught trailer that does not start with a layer from "
         + UNCAUGHT_LAYERS
         + " and an em dash";
-  }
-
-  static String investigation(Commit commit) {
-    return missing(commit, INVESTIGATE_KEYS);
   }
 
   private static String missing(Commit commit, List<String> trailers) {
@@ -118,33 +117,18 @@ public final class FixedBugCommits {
         .toList();
   }
 
-  private static List<Commit> commitsAfter(String cutoff) {
-    try {
-      Process log =
-          new ProcessBuilder(
-                  "git",
-                  "-C",
-                  "..",
-                  "log",
-                  cutoff + "..HEAD",
-                  "--name-only",
-                  "--format=" + RECORD + "%H" + FIELD + "%B" + FIELD)
-              .redirectError(Redirect.DISCARD)
-              .start();
-      String output = new String(log.getInputStream().readAllBytes(), UTF_8);
-      return waitFor(log) == 0 ? parse(output) : List.of();
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot read the git log since " + cutoff, e);
-    }
-  }
-
-  private static int waitFor(Process process) {
-    try {
-      return process.waitFor();
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("interrupted while waiting for " + process, e);
-    }
+  static List<Commit> sinceLastRelease() {
+    String release =
+        RepositoryGit.output("tag", "--list", "v*", "--sort=-v:refname")
+            .lines()
+            .findFirst()
+            .orElseThrow();
+    return parse(
+        RepositoryGit.output(
+            "log",
+            release + "..HEAD",
+            "--name-only",
+            "--format=" + RECORD + "%H" + FIELD + "%B" + FIELD));
   }
 
   record Commit(String sha, String message, List<String> files) {}

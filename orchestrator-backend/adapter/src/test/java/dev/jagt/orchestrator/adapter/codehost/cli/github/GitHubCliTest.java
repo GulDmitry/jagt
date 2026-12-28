@@ -15,10 +15,12 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -32,7 +34,7 @@ class GitHubCliTest {
 
   private final Processes processes = mock(Processes.class);
   private final ReachLedger reach = new ReachLedger();
-  private final GitHubCli github = new GitHubCli(processes, reach);
+  private final GitHubCli github = new GitHubCli(processes, reach, FakeHost.machine());
   private final HostSettings host = hostSettings().withRepository(Path.of("/repo")).build();
 
   @Nested
@@ -372,6 +374,28 @@ class GitHubCliTest {
   @Nested
   class ThreadAndFingerprint {
     @Test
+    void everyNoteOfResolvedThreadsIsResolvedAndNoNoteOfOpenOnesIs() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[
+                  {"isResolved":true,"comments":{"nodes":[{"databaseId":101},{"databaseId":102}]}},
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":103},{"databaseId":104}]}}]}}}}}
+                  """,
+                  ""));
+
+      Answer<List<String>> answer =
+          github.requests().resolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+
+      ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+      verify(processes).run(isNull(), any(Duration.class), command.capture());
+      assertThat(command.getValue()).contains("owner=acme", "name=shop", "number=7");
+      assertThat(answer.facts()).contains(List.of("101", "102"));
+    }
+
+    @Test
     void unresolvedThreadAnsweredLastByAnotherAccountGivesItsNewestNoteId() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(
@@ -385,15 +409,44 @@ class GitHubCliTest {
                   """,
                   ""));
 
-      Answer<List<String>> answer =
-          github.requests().unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
       assertThat(command.getValue())
           .containsSubsequence("api", "graphql", "--hostname", "ghe.corp.invalid");
       assertThat(command.getValue()).contains("owner=acme", "name=shop", "number=7");
-      assertThat(answer.facts()).contains(List.of("101"));
+      assertThat(answer.facts().orElseThrow().newestNotes()).containsExactly("101");
+    }
+
+    @Test
+    void readsTheNextPageOfThreadsWhereTheFirstNamesCursor() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"viewer":{"login":"agent"},"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"nodes":[
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":101,"author":{"login":"mia"}}]}}]}}}}}
+                  """,
+                  ""))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"viewer":{"login":"agent"},"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":"c2"},"nodes":[
+                  {"isResolved":false,"comments":{"nodes":[{"databaseId":102,"author":{"login":"mia"}}]}}]}}}}}
+                  """,
+                  ""));
+
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+
+      ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+      verify(processes, times(2)).run(isNull(), any(Duration.class), command.capture());
+      assertThat(command.getAllValues().get(1)).contains("after=c1");
+      assertThat(answer.facts().orElseThrow().total()).isEqualTo(2);
     }
 
     @Test
@@ -410,10 +463,37 @@ class GitHubCliTest {
                   """,
                   ""));
 
-      Answer<List<String>> answer =
-          github.requests().unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
-      assertThat(answer.facts()).contains(List.of("111"));
+      assertThat(answer.facts().orElseThrow().newestNotes()).containsExactly("111");
+    }
+
+    @Test
+    void unresolvedThreadsAreWordedWithTheirLinkAndEveryNoteOldestFirst() {
+      when(processes.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  {"data":{"viewer":{"login":"agent"},"repository":{"pullRequest":{"reviewThreads":{"nodes":[
+                  {"isResolved":false,"comments":{"nodes":[
+                  {"databaseId":121,"url":"https://ghe.corp.invalid/acme/shop/pull/7#r121","body":"Why is this loop\\n not bounded?","author":{"login":"mia"}},
+                  {"databaseId":122,"url":"https://ghe.corp.invalid/acme/shop/pull/7#r122","body":"The page size bounds it.","author":{"login":"lee"}}]}},
+                  {"isResolved":true,"comments":{"nodes":[{"databaseId":123,"url":"u","body":"old","author":{"login":"mia"}}]}}]}}}}}
+                  """,
+                  ""));
+
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+
+      assertThat(answer.facts().orElseThrow().threads())
+          .containsExactly(
+              """
+              https://ghe.corp.invalid/acme/shop/pull/7#r121
+              mia: Why is this loop not bounded?
+              lee: The page size bounds it.\
+              """);
     }
 
     @Test
@@ -449,10 +529,8 @@ class GitHubCliTest {
 
     @Test
     void addressThatIsNoRequestHasNoNotesReadAndNothingIsRun() {
-      Answer<List<String>> answer =
-          github
-              .requests()
-              .unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
+      Answer<OpenThreads> answer =
+          github.requests().openThreads(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);

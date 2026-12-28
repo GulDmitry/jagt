@@ -5,6 +5,8 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -15,11 +17,14 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.Turn;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -112,10 +117,10 @@ class MasterReviewTest {
     }
 
     @Test
-    void asksTheHumanWhereNoRoleReadTheRound() {
+    void isUnreadWhereNoRoleReadTheRound() {
       var verdict = MasterVerdict.of(new StoredReview(1, "", "", "", List.of()));
 
-      assertThat(verdict.kind()).isEqualTo(ReviewKind.QUESTION);
+      assertThat(verdict.kind()).isEqualTo(ReviewKind.UNREAD);
     }
 
     @Test
@@ -154,19 +159,45 @@ class MasterReviewTest {
       assertThat(
               stateless.write(
                   "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
-          .isFalse();
+          .isInstanceOf(Writing.Unwritten.class);
     }
 
     @Test
     void saysTheVerdictWasNotWrittenWhereOnlyTheFileForTheHumanCould() throws Exception {
       Files.writeString(worktree.resolve(".jagt"), "in the way");
 
-      boolean written =
+      Writing written =
           stateless.write(
               "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
 
-      assertThat(written).isFalse();
+      assertThat(written).isInstanceOf(Writing.Unwritten.class);
       assertThat(worktree.resolve(MasterReview.FILE)).content().isEqualTo("VERDICT: ready\n");
+    }
+
+    @Test
+    void saysGoneAndLogsNothingWhereDoneRemovedTheWorktree() {
+      Path removed = worktree.resolve("removed");
+      TaskState gone = aliasedTask("proj", removed.toString(), TaskStatus.REVIEW_PENDING).build();
+      state.putTask("a1", gone);
+      try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
+        Writing written =
+            reviews.write(
+                "a1", gone, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
+
+        assertThat(written).isEqualTo(new Writing.Gone(removed.toString()));
+        assertThat(removed).doesNotExist();
+        assertThat(log.events()).isEmpty();
+      }
+    }
+
+    @Test
+    void logsErrorWhereTheFileInAnExistingWorktreeCannotBeWritten() throws Exception {
+      Files.createDirectory(worktree.resolve(MasterReview.FILE));
+      try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator.service.master")) {
+        stateless.write("a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
+
+        assertThat(log.events()).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
+      }
     }
 
     @Test
@@ -175,7 +206,7 @@ class MasterReviewTest {
       assertThat(
               stateless.write(
                   "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
-          .isTrue();
+          .isInstanceOf(Writing.Written.class);
     }
   }
 
@@ -223,16 +254,16 @@ class MasterReviewTest {
       state.putTask("a1", taskInRound5);
       reviews.write("a1", taskInRound5, new StoredReview(3, "abc123", "", "", List.of()), "");
 
-      boolean restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
+      Optional<Writing> restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
 
-      assertThat(restamped).isTrue();
+      assertThat(restamped).containsInstanceOf(Writing.Written.class);
       assertThat(MasterPhase.of(state.task("a1").orElseThrow())).isEqualTo(MasterPhase.READ);
     }
 
     @Test
     void saysNothingWasRestampedWhereNoVerdictExists() {
 
-      assertThat(stateless.restamp("a1", task)).isFalse();
+      assertThat(stateless.restamp("a1", task)).isEmpty();
     }
 
     @Test
@@ -284,6 +315,19 @@ class MasterReviewTest {
       reviews.settle("a1", state.task("a1").orElseThrow());
 
       assertThat(MasterPhase.of(state.task("a1").orElseThrow())).isEqualTo(MasterPhase.STANDS_IN);
+    }
+
+    @Test
+    void settleAnswersGoneWhereTheTaskLeftTheStateBeforeItsSealWasCleared() throws Exception {
+      state.putTask("a1", taskInRound5);
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
+      TaskState sealed = state.task("a1").orElseThrow();
+      Files.delete(worktree.resolve(".jagt").resolve(MasterReview.STORED));
+      state.removeTask("a1");
+
+      Writing settled = reviews.settle("a1", sealed);
+
+      assertThat(settled).isEqualTo(new Writing.Gone("task a1"));
     }
 
     @Test

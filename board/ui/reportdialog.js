@@ -1,34 +1,30 @@
 import * as store from "../core/store.js";
 import { ReportBody } from "../components/Report.js";
+import { byId } from "../core/dom.js";
 import { html } from "../components/html.js";
 import { render } from "preact";
 
-/** @param {string} id */
-const element = (id) =>
-  /** @type {HTMLElement} */ (document.getElementById(id));
-
-const report = /** @type {HTMLDialogElement} */ (
-  document.getElementById("report")
-);
-const reportTitle = element("report-title");
-const reportBody = element("report-body");
-const reportScroll = element("report-scroll");
-const reportSection = element("report-section");
-const reportLine = element("report-line");
-const sayInput = /** @type {HTMLInputElement} */ (
-  document.getElementById("say")
-);
+/** @type {HTMLDialogElement} */
+const report = byId("report");
+const reportTitle = byId("report-title");
+const reportBody = byId("report-body");
+const reportScroll = byId("report-scroll");
+const reportSection = byId("report-section");
+const reportLine = byId("report-line");
+/** @type {HTMLInputElement} */
+const sayInput = byId("say");
 
 export const isOpen = () => report.open;
 /** @param {() => void} listener */
 export const onClose = (listener) => report.addEventListener("close", listener);
 
-/** @param {string} said @param {boolean} log */
-const drawn = (said, log) => {
+/** @param {string} said @param {boolean} log @param {import("../core/logline.js").Row[] | undefined} [rows] */
+const drawn = (said, log, rows) => {
   reportBody.classList.toggle("log", log);
   render(
     html`<${ReportBody}
       said=${said}
+      rows=${rows}
       taskIds=${store.tasks().map((task) => task.id)}
       log=${log}
     />`,
@@ -37,9 +33,9 @@ const drawn = (said, log) => {
 };
 
 /** @param {string} title @param {string} said @param {import("./dialogs.js").Showing} showing */
-export const paint = (title, said, { extra, about, log }) => {
+export const paint = (title, said, { extra, about, log, rows }) => {
   reportTitle.textContent = title;
-  drawn(said, log);
+  drawn(said, log, rows);
   reportSection.replaceChildren(
     ...[extra].filter((one) => one instanceof HTMLElement),
   );
@@ -71,6 +67,5 @@ const closeOnBackdrop = (dialog) => {
   });
 };
 
-/** @type {HTMLElement} */ (document.getElementById("close-report")).onclick =
-  () => report.close();
+byId("close-report").onclick = () => report.close();
 closeOnBackdrop(report);

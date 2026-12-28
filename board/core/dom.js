@@ -13,6 +13,9 @@ export const make = (tag, className, text = "", ...children) => {
 export const span = (className, text = "") =>
   make("span", className || "", text);
 
+/** @template {HTMLElement} [T=HTMLElement] @param {string} id @returns {T} */
+export const byId = (id) => /** @type {T} */ (document.getElementById(id));
+
 /** @template {HTMLElement | SVGElement} T @param {T} node @param {string} label @returns {T} */
 export const named = (node, label) => {
   node.setAttribute("role", "img");
@@ -57,6 +60,13 @@ export const within = (node, selector) => {
 
 /** @param {Event} event @param {string} selector */
 export const closest = (event, selector) => within(event.target, selector);
+
+/** @param {HTMLElement | null} node */
+export const focusUnlessTyping = (node) => {
+  if (node && !document.activeElement?.matches("input, textarea, select")) {
+    node.focus();
+  }
+};
 
 /** @param {HTMLFormElement} form */
 export const submitButton = (form) => {

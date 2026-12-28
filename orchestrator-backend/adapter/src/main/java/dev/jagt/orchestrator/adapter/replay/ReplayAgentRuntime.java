@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 public class ReplayAgentRuntime implements AgentRuntime {
 
   @Override
+  public String cli() {
+    return "replay";
+  }
+
+  @Override
   public String displayName() {
     return "Replay";
   }

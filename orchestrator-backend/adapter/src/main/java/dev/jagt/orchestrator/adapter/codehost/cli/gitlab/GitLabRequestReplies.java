@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import dev.jagt.orchestrator.task.review.AiLine;
+import dev.jagt.orchestrator.task.observe.HostId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -25,10 +26,15 @@ final class GitLabRequestReplies {
     return JSON.readTree(output).path("username").asString("");
   }
 
-  static List<String> unresolved(String output, String me) {
+  static List<String> resolved(String output) {
     List<String> ids = new ArrayList<>();
-    JSON.readTree(output).forEach(discussion -> collectOpen(ids, discussion, me));
+    JSON.readTree(output).forEach(discussion -> collectResolved(ids, discussion));
     return ids;
+  }
+
+  static Optional<HostId> head(String output) {
+    String sha = JSON.readTree(output).path("sha").asString("");
+    return sha.isBlank() ? Optional.empty() : Optional.of(new HostId(sha));
   }
 
   static String requestState(String output) {
@@ -44,6 +50,10 @@ final class GitLabRequestReplies {
         pipeline.path("status").asString(""));
   }
 
+  static String requestTitle(String output) {
+    return JSON.readTree(output).path("title").asString("");
+  }
+
   static String approvers(String output) {
     StringBuilder approvers = new StringBuilder(" approved by");
     JSON.readTree(output)
@@ -53,18 +63,17 @@ final class GitLabRequestReplies {
     return approvers.toString();
   }
 
-  private static void collectOpen(List<String> ids, JsonNode discussion, String me) {
+  private static void collectResolved(List<String> ids, JsonNode discussion) {
     JsonNode notes = discussion.path("notes");
+    boolean resolvable = false;
     boolean open = false;
     for (JsonNode note : notes) {
-      open |= note.path("resolvable").asBoolean(false) && !note.path("resolved").asBoolean(false);
+      boolean noteResolvable = note.path("resolvable").asBoolean(false);
+      resolvable |= noteResolvable;
+      open |= noteResolvable && !note.path("resolved").asBoolean(false);
     }
-    JsonNode newest = notes.path(notes.size() - 1);
-    String author = newest.path("author").path("username").asString("");
-    boolean mine = author.equalsIgnoreCase(me) && !me.isBlank();
-    boolean opening = notes.size() == 1 && AiLine.opens(newest.path("body").asString(""));
-    if (open && (opening || !mine)) {
-      ids.add(newest.path("id").asString(""));
+    if (resolvable && !open) {
+      notes.forEach(note -> ids.add(note.path("id").asString("")));
     }
   }
 }

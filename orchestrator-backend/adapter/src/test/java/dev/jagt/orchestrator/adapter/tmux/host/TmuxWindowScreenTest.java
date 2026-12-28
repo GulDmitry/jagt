@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.adapter.tmux.host;
 
 import static dev.jagt.orchestrator.adapter.tmux.host.TestTmuxSessionsBuilder.tmuxSessions;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
@@ -10,6 +9,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.observe.Reading;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,18 +18,6 @@ class TmuxWindowScreenTest {
 
   private final TerminalDriver terminal = mock(TerminalDriver.class);
   private final StateService state = mock(StateService.class);
-
-  @Test
-  void throwsRatherThanReportingNoWindowWhenTheWindowIsThereButItsScreenCannotBeRead() {
-    FakeProcesses processes = new FakeProcesses();
-    processes.answering(new Processes.Result(0, "@1 100 1700000000 ABC-1\n", ""), "list-windows");
-    processes.answering(new Processes.Result(1, "", "can't find pane"), "capture-pane");
-    TmuxWindowScreen screen =
-        new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
-
-    assertThatThrownBy(() -> screen.screenOf("jagt", "ABC-1"))
-        .isInstanceOf(IllegalStateException.class);
-  }
 
   @ParameterizedTest
   @CsvSource({"0, 4242, AGENT_RUNNING", "0, '', DEAD_SHELL", "1, '', DEAD_SHELL"})
@@ -41,7 +29,7 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(expected);
+    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(new Reading.Read<>(expected));
   }
 
   @Test
@@ -52,8 +40,8 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
-    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isZero();
+    assertThat(screen.taskWindowState("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
+    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -65,7 +53,8 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(1_700_000_500_000L);
+    assertThat(screen.lastWindowActivityMillis("jagt", "ABC-1"))
+        .isEqualTo(new Reading.Read<>(1_700_000_500_000L));
   }
 
   @Test
@@ -76,7 +65,7 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.screenOf("jagt", "ABC-1")).contains("$ build ok");
+    assertThat(screen.screenOf("jagt", "ABC-1")).isEqualTo(new Reading.Read<>("$ build ok"));
   }
 
   @Test
@@ -102,12 +91,13 @@ class TmuxWindowScreenTest {
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
     assertThat(screen.exitTail("jagt", "ABC-1"))
-        .contains(
-            """
-            Loading servers
-            Error: Invalid MCP configuration:
-              mcpServers.jagt: missing command\
-            """);
+        .isEqualTo(
+            new Reading.Read<>(
+                """
+                Loading servers
+                Error: Invalid MCP configuration:
+                  mcpServers.jagt: missing command\
+                """));
   }
 
   @Test
@@ -118,7 +108,7 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.exitTail("jagt", "ABC-1")).isEmpty();
+    assertThat(screen.exitTail("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -129,7 +119,7 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.screenOf("jagt", "ABC-1")).isEmpty();
+    assertThat(screen.screenOf("jagt", "ABC-1")).isEqualTo(new Reading.Gone<>());
   }
 
   @Test
@@ -144,6 +134,6 @@ class TmuxWindowScreenTest {
     TmuxWindowScreen screen =
         new TmuxWindowScreen(tmuxSessions().build(state, processes, terminal));
 
-    assertThat(screen.exitTail("jagt", "ABC-1")).contains("");
+    assertThat(screen.exitTail("jagt", "ABC-1")).isEqualTo(new Reading.Read<>(""));
   }
 }

@@ -1,0 +1,66 @@
+package dev.jagt.orchestrator.service.review;
+
+import static dev.jagt.orchestrator.service.review.TestBilledReviewFactsBuilder.billedReviewFacts;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
+import dev.jagt.orchestrator.service.assistant.ReviewReader;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.task.TaskProject;
+import dev.jagt.orchestrator.task.observe.Reading;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ReviewRoundThreadsTest {
+
+  private final ReviewReader reader = mock(ReviewReader.class);
+  private final CodeHost host = mock(CodeHost.class);
+  private final ReviewRound round = new ReviewRound(reader, host, new ReachLedger());
+  private final TaskProject task = new TaskProject("ABC-1", "proj");
+
+  @BeforeEach
+  void modelReadsRequestWithNoThreadAndHostHasNoFingerprint() {
+    when(reader.read("ABC-1", "http://mr/1")).thenReturn(billedReviewFacts().build());
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
+  }
+
+  @Test
+  void carriesTheHostsOldestThreadsWithTheirTextAndTotalWhereTheModelReadNone() {
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
+    when(host.openThreads("proj", "http://mr/1"))
+        .thenReturn(
+            new Reading.Read<>(
+                new OpenThreads(
+                    List.of("301"), List.of("http://mr/1#note_1\nrev: fix this"), 173, "bot")));
+
+    ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
+
+    assertThat(facts.discussion().threads()).containsExactly("http://mr/1#note_1\nrev: fix this");
+    assertThat(facts.discussion().omitted()).isEqualTo(172);
+    assertThat(facts.discussion().newestNotes()).containsExactly("301");
+    verify(reader, times(1)).read("ABC-1", "http://mr/1");
+  }
+
+  @Test
+  void movesTheHostsThreadTheAgentAnsweredLastToTheOnesAwaitingTheReviewer() {
+    when(host.requestFingerprint("proj", "http://mr/1")).thenReturn(new Reading.Gone<>());
+    when(host.openThreads("proj", "http://mr/1"))
+        .thenReturn(
+            new Reading.Read<>(
+                new OpenThreads(
+                    List.of(), List.of("http://mr/1#note_1\nrev: why?\nbot: because"), 1, "bot")));
+
+    ReviewFacts facts = round.read(task, "http://mr/1").facts().orElseThrow();
+
+    assertThat(facts.discussion().threads()).isEmpty();
+    assertThat(facts.discussion().awaitingReviewer())
+        .containsExactly("http://mr/1#note_1\nrev: why?\nbot: because");
+  }
+}

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.notify.template;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -9,42 +10,16 @@ import java.util.stream.Stream;
 
 public final class MessageTemplate {
 
-  public static final List<String> PLACEHOLDERS =
-      List.of(
-          "task",
-          "alias",
-          "ticket",
-          "title",
-          "body",
-          "status",
-          "said",
-          "next",
-          "project",
-          "requests",
-          "request",
-          "pipeline",
-          "sha",
-          "board",
-          "role",
-          "stop",
-          "origin");
-
-  public static final List<String> OF_ANY_POINT = List.of("title", "body", "board");
-
-  private static final Pattern TOKEN = Pattern.compile("\\{([a-z]+)}");
+  private static final Pattern TOKEN = Pattern.compile("\\{([a-zA-Z]+)}");
 
   private MessageTemplate() {}
 
-  public static List<String> unknownIn(String template) {
-    return namedIn(template).filter(name -> !PLACEHOLDERS.contains(name)).distinct().toList();
+  public static List<String> unknownIn(String template, Collection<String> known) {
+    return namedIn(template).filter(name -> !known.contains(name)).distinct().toList();
   }
 
-  public static List<String> ofTaskIn(String template) {
-    return namedIn(template)
-        .filter(PLACEHOLDERS::contains)
-        .filter(name -> !OF_ANY_POINT.contains(name))
-        .distinct()
-        .toList();
+  public static List<String> ofTaskIn(String template, Collection<String> ofTask) {
+    return namedIn(template).filter(ofTask::contains).distinct().toList();
   }
 
   public static String fill(String template, Map<String, Supplier<String>> values) {

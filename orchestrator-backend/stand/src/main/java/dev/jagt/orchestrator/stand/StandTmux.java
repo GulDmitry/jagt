@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.adapter.host.RunningProcesses;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,7 +22,7 @@ final class StandTmux {
               .lines()
               .map(String::strip)
               .filter(pid -> pid.matches("\\d+"))
-              .flatMap(pid -> ProcessHandle.of(Long.parseLong(pid)).stream())
+              .flatMap(pid -> RunningProcesses.handle(Long.parseLong(pid)).stream())
               .toList();
       StandShell.run(root, List.of("tmux", "-S", socket.toString(), "kill-server"));
       panes.forEach(StandShell::stopTree);

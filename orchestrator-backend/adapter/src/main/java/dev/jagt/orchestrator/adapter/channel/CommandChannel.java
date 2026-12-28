@@ -18,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class CommandChannel implements ChannelDriver {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
+  private static final int RETRY_EXIT = 75;
   private static final JsonMapper MAPPER = new JsonMapper();
 
   private final Processes processes;
@@ -41,7 +42,7 @@ public class CommandChannel implements ChannelDriver {
   }
 
   @Override
-  public void deliver(ChannelAddress address, ChannelMessage message) {
+  public Delivery deliver(ChannelAddress address, ChannelMessage message) {
     List<String> command = new ArrayList<>(address.command());
     command.set(0, Executables.resolve(command.get(0)));
     String json =
@@ -52,7 +53,16 @@ public class CommandChannel implements ChannelDriver {
                 message.alias(),
                 message.title(),
                 message.text()));
-    processes.run(null, TIMEOUT, Map.of(), json, command).expectSuccess("channel command");
+    Processes.Result result = processes.run(null, TIMEOUT, Map.of(), json, command);
+    if (result.exitCode() == 0) {
+      return new Delivery.Delivered();
+    }
+    return new Delivery.Failed(result.exitCode() == RETRY_EXIT, said(result));
+  }
+
+  private static String said(Processes.Result result) {
+    String words = result.stderr().isBlank() ? result.stdout() : result.stderr();
+    return "channel command exit " + result.exitCode() + ": " + words.strip();
   }
 
   @JsonInclude(JsonInclude.Include.NON_NULL)

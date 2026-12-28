@@ -23,9 +23,7 @@ public final class ReviewRead {
           .field("pipelineUrl", "string", Need.REQUIRED, null)
           .field("merged", "boolean", Need.REQUIRED, null)
           .field("closed", "boolean", Need.REQUIRED, null)
-          .field("openedAt", "string", Need.REQUIRED, null)
-          .texts("threads", Need.REQUIRED, null)
-          .field("signedInAs", "string", Need.REQUIRED, null);
+          .field("openedAt", "string", Need.REQUIRED, null);
 
   private ReviewRead() {}
 

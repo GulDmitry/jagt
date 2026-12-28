@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.adapter.linux.LinuxKittyTerminalDriver;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import java.nio.file.Path;
@@ -29,7 +30,7 @@ class LinuxKittyTerminalDriverLinuxTest {
   private static final String SOCKET =
       "unix:" + Path.of(System.getProperty("java.io.tmpdir"), "jagt-kitty-" + SESSION);
 
-  private final ProcessRunner runner = new ProcessRunner();
+  private final ProcessRunner runner = new ProcessRunner(new ChildProcesses());
   private final LinuxKittyTerminalDriver driver =
       new LinuxKittyTerminalDriver(
           runner,

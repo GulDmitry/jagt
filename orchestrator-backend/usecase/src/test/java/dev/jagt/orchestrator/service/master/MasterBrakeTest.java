@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import static dev.jagt.orchestrator.service.master.TestSilentAfterShipTaskBuilder.silentAfterShipTask;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
@@ -31,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MasterBrakeTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @TempDir private Path root;
   private OrchestratorPaths paths;
@@ -51,7 +52,13 @@ class MasterBrakeTest {
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
     context = new AnnotationConfigApplicationContext();
-    context.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+    context.registerBean(
+        MasterBrake.class,
+        () ->
+            new MasterBrake(
+                paths.markerPaths(),
+                new ActStrikeRecord(paths.markerPaths()),
+                mock(BrakeStops.class)));
     context.refresh();
     reverted1 =
         TaskStateBuilder.of("proj", "/wt1", TaskStatus.REVERTED)
@@ -230,7 +237,13 @@ class MasterBrakeTest {
     @Test
     void keepsTheCountAcrossRestart() {
       try (var first = new AnnotationConfigApplicationContext()) {
-        first.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+        first.registerBean(
+            MasterBrake.class,
+            () ->
+                new MasterBrake(
+                    paths.markerPaths(),
+                    new ActStrikeRecord(paths.markerPaths()),
+                    mock(BrakeStops.class)));
         first.refresh();
         first.publishEvent(
             new StateWritten(
@@ -239,7 +252,13 @@ class MasterBrakeTest {
                     "ABC-1", reverted1,
                     "ABC-2", reverted2)));
         try (var restarted = new AnnotationConfigApplicationContext()) {
-          restarted.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+          restarted.registerBean(
+              MasterBrake.class,
+              () ->
+                  new MasterBrake(
+                      paths.markerPaths(),
+                      new ActStrikeRecord(paths.markerPaths()),
+                      mock(BrakeStops.class)));
           restarted.refresh();
 
           restarted.publishEvent(new StateWritten(Map.of(), Map.of("ABC-3", reverted3)));
@@ -252,6 +271,36 @@ class MasterBrakeTest {
 
   @Nested
   class SilenceAndMoveCounts {
+    @Test
+    void countsSilenceAfterTheMastersMoveWhereTheHumanMovedOnlyAfterTheSilenceBegan() {
+      List<StatusChange> history =
+          List.of(
+              new StatusChange(TaskStatus.IN_PROGRESS, 30, ActionOrigin.MASTER),
+              new StatusChange(TaskStatus.IN_PROGRESS, 99, ActionOrigin.BOARD));
+
+      context.publishEvent(
+          new StateWritten(
+              Map.of(),
+              Map.of(
+                  "ABC-1",
+                      TaskStateBuilder.of("proj", "/wt1", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build(),
+                  "ABC-2",
+                      TaskStateBuilder.of("proj", "/wt2", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build(),
+                  "ABC-3",
+                      TaskStateBuilder.of("proj", "/wt3", TaskStatus.IN_PROGRESS)
+                          .standing(sb -> sb.history(history))
+                          .work(wb -> wb.session(Session.defaults().withQuietSince(30)))
+                          .build())));
+
+      assertThat(root.resolve("act-stopped")).exists();
+    }
+
     @Test
     void countsNoSilenceAfterTheSessionReportedItself() {
 
@@ -321,7 +370,13 @@ class MasterBrakeTest {
       before.putTask("ABC-1", reverted1);
       before.putTask("ABC-2", reverted2);
       try (var started = new AnnotationConfigApplicationContext()) {
-        started.registerBean(MasterBrake.class, () -> new MasterBrake(paths.markerPaths()));
+        started.registerBean(
+            MasterBrake.class,
+            () ->
+                new MasterBrake(
+                    paths.markerPaths(),
+                    new ActStrikeRecord(paths.markerPaths()),
+                    mock(BrakeStops.class)));
         started.refresh();
         StateService after =
             new StateService(new JsonMapper(), paths.layout(), REDUCER, started::publishEvent);
@@ -338,7 +393,11 @@ class MasterBrakeTest {
     @Test
     void givesActBackWhenTheHumanRestoresIt() throws Exception {
       Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
-      MasterBrake brake = new MasterBrake(paths.markerPaths());
+      MasterBrake brake =
+          new MasterBrake(
+              paths.markerPaths(),
+              new ActStrikeRecord(paths.markerPaths()),
+              mock(BrakeStops.class));
 
       boolean restored = brake.restore();
 
@@ -378,8 +437,55 @@ class MasterBrakeTest {
     }
 
     @Test
+    void keepsNoCountOnDiskOnceTheHumanRestoredAct() {
+      MasterBrake brake = context.getBean(MasterBrake.class);
+      context.publishEvent(
+          new StateWritten(Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2)));
+
+      brake.restore();
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
+    }
+
+    @Test
+    void keepsNoCountOnDiskOnceDeployResetsIt() {
+      context.publishEvent(
+          new StateWritten(Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2)));
+
+      context.publishEvent(
+          new StateWritten(
+              Map.of(),
+              Map.of(
+                  "ABC-1", reverted1,
+                  "ABC-2", reverted2,
+                  "ABC-3",
+                      TaskStateBuilder.of("proj", "/wt3", TaskStatus.DEPLOYED)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(
+                                          TaskStatus.DEPLOYED, 22, ActionOrigin.MASTER))))
+                          .build())));
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
+    }
+
+    @Test
+    void keepsNoCountOnDiskOnceTheThirdStrikeStoppedAct() {
+      context.publishEvent(
+          new StateWritten(
+              Map.of(), Map.of("ABC-1", reverted1, "ABC-2", reverted2, "ABC-3", reverted3)));
+
+      assertThat(root.resolve("act-strikes")).doesNotExist();
+    }
+
+    @Test
     void saysActWasNotStoppedWhereThereWasNothingToRestore() {
-      MasterBrake brake = new MasterBrake(paths.markerPaths());
+      MasterBrake brake =
+          new MasterBrake(
+              paths.markerPaths(),
+              new ActStrikeRecord(paths.markerPaths()),
+              mock(BrakeStops.class));
 
       boolean restored = brake.restore();
 

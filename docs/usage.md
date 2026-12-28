@@ -64,25 +64,28 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 | `remove-repo <ticket> <project>` | close that repository's request on its host and take it out of the task; the primary and a deployed one stay |
 | `pause <ticket>` / `lift <ticket>` | stop everything of jagt on a started task to look at it, until you lift the stop (a stop jagt set lifts the same way; a repeated failure's lift starts the session on the next model of `agent.tiers`) |
 | `trust <ticket>` | adopt the git config or hooks jagt found changed |
+| `approve-post <ticket>` | send the tracker writes drafted for the task, offered only while one waits |
+| `shelve <ticket>` | set the task on the shelf, the closed group at the list's end, or take it back; the status stays |
 | `done <ticket>` | close the task: session, worktree and state gone (the branch stays) |
 
 ### Global
 
 | command | what it does |
 |---------|--------------|
-| `stats` | subscription limits, jagt's own model spend per task, cycle time, the week's cost per accepted task |
+| `stats` | subscription limits, jagt's own model spend per task, cycle time, delivery (time to market per stage, first-review approvals, stops by reason), the week's cost per accepted task |
 | `project` | add a repository as a project, change or drop one (`project edit <key>`) |
 | `acceptance [project]` | an interactive acceptance session in its workspace, one per project: write scenarios, answer its questions |
 | `supervise` | with `supervisor: launchd`, have the machine keep the staged jar running; the jagt you started ends itself and launchd takes over |
 | `resume <key>` / `resume <key> discard` | run again, or drop, a start a restart cut short; the header's mark names it with your words |
 | `restart` | restart jagt from the staged jar, after a rebuild or a fixed `jagt.yml` |
 | `upgrade` | switch to the newer release kept beside the running one; offered only while one is kept |
+| `withhold [release] <ticket> [action]` | keep `deploy` from one task, or hand it back: its verb, the Master and `deploy.onApproval` refuse it while withheld; the card wears ⊘ |
 | `stop` / `unstop` | interrupt every working session and pause jobs and intake until you lift it; the mark in the header lifts too, a restart keeps it |
 | `login` | log in where jagt lost its reach, in a window of its own |
 | `activity [created\|shipped\|deployed\|stopped\|done] [<project>]` | every status change of every task, live or finished, newest first |
 | `jobs` | every scheduled job, its cadence, last and next run |
 | `tail` | the last lines of jagt's own log, one readable line each |
-| `worktrees` | directories no task owns, what each holds, each with its `delete-worktree <name>` |
+| `worktrees` | directories no task owns, what each holds, each deleted by `worktrees delete <name>` |
 | `run <job>` | run an unattended job now instead of at its next tick |
 | `finished` | what has been closed, how long each took, how many rounds it cost and who held it |
 | `master` | the unattended reviewer: what it may do, and what it judges by |
@@ -123,18 +126,40 @@ A reader between the session and you, on by default.
 | `act` | also starts a holding plan, ships a ready round, answers a question, opens split-off work, deploys a green request; any other verb `mine` does not keep, only where it is asked | the same |
 
 It judges by the shipped brief; to edit one, copy `roles/master/brief.md.dist` and set `roles.master.brief`.
-`roles.master.mine` keeps named steps and verbs yours in `act`, `[plan, replan, deploy, revert]` unset; what you type to a session overrules it.
+`roles.master.mine` keeps named steps and verbs yours in `act`, `[scope, plan, replan, deploy, revert]` unset;
+`scope` is a question asked before the plan; `review` keeps each handed-back round yours, the Master reads plans only;
+what you type to a session overrules it.
 Each step is a line in the Master's log, opened from its chip on the board.
 
 ## The code reviewer
 
 A second reader, on by default, that works on requests rather than tasks. It reads a request's diff, tests and
 description once per new head, posts its findings as notes that open with an AI line, and answers a review bot's note
-at most three times per thread. It never approves, merges or pushes, and it shows nothing on the board.
+at most three times per thread. It never approves, merges or pushes, and the board shows only its log chip.
 It stays idle until a code host is chosen. Turn it off with `roles.code-reviewer.enabled: false`.
 It posts on requests jagt's own tasks hold; on another person's request only with `post.others: true`.
 To change that or the largest diff it reads, copy `roles/code-reviewer/review.yml.dist` to `review.yml`.
 While it is on and a code host is chosen, the Master leaves code review to it.
+
+## A task on a schedule
+
+jagt has no scheduler of its own. Your OS scheduler starts the task, for example a `launchd` job with
+`StartCalendarInterval`, which also runs a missed slot when the Mac wakes. `maxTasks` holds either way.
+
+With the file tracker (`tracker.workflow: file`, `tracker.mode: take` or `both`, `tracker.startStatus: open`),
+the job adds an item to the file `tracker.file` names. Intake opens it on its next read, under its own limits.
+Each run needs a new key:
+
+```sh
+echo "- [ ] **WEEK-$(date +%G%V) — Review the flaky-test register**" >> "$HOME/tasks.md"
+```
+
+With any other tracker, the job starts the task as you would, on loopback where `auth` is `none`:
+
+```sh
+curl -s -X POST localhost:8290/api/tasks -H 'Content-Type: application/json' \
+  -d '{"project":"app","notes":"Review the flaky-test register"}'
+```
 
 ## Notes on the tricky ones
 

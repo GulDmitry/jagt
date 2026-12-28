@@ -1,0 +1,11 @@
+0082082c372e474afc4157f6478318e963e74e4e edited a spec body directly before the rule test existed
+2156f336833b8e1657959fadb1f0143691962204 edited a spec body directly before the rule test existed
+25e06687723cea5c6cf5b780daa50d0f35cc48c6 edited a spec body directly (a 500-character limit fix) with no archived change; pushed history stays
+3c58fc963f50cea64a85e2f8c4a1c2d8018d981a edited a spec body directly before the rule test existed
+42a140fb0c1b8ed4d3653042186cd1e160b189e4 edited a spec body directly before the rule test existed
+6ccd2ea92a666aa388a734c7c87b6dd777b1797d edited a spec body directly before the rule test existed
+6ec5bc2fbf9a221bc28bd5db862abd13e6656750 edited a spec body directly before the rule test existed
+7b25f96a883b9d8fef4cd8d22ef6832a17898aa5 moved a requirement between two specs directly (a page-lines limit fix) with no archived change; pushed history stays
+affb4d2dfd46593728fa94ea03c84fc52371b3d1 edited a spec body directly before the rule test existed
+c620d4f5724648fedd27a8487ed2caa2eaab6d38 edited a spec body directly before the rule test existed
+cb9a907209560da3a5f248f764347b8ccb1b64a2 edited a spec body without its archived change, which the next commit archives (pushed history stays)

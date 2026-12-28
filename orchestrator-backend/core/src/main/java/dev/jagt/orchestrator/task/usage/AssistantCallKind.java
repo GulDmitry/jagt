@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.task.usage;
 
 import java.util.Map;
+import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -37,7 +38,15 @@ public enum AssistantCallKind {
   /** One acceptance run checking a deployed change against its ticket. */
   ACCEPTANCE_CHECK("acceptance check"),
   /** Naming the branch of a task opened from a prompt — once per such task. */
-  BRANCH_NAME("branch name");
+  BRANCH_NAME("branch name"),
+  /** Moving a work item or commenting on it: the one kind that writes to a tracker. */
+  TRACKER_WRITE("tracker write"),
+  /** One tick of a custom job: a read through the tools its owner listed, one fixed answer. */
+  CUSTOM_JOB("custom job"),
+  /** The refine role's one change for a recurring class, written as text from its prompt alone. */
+  REFINE_CHANGE("refine change"),
+  /** One delivery of a model channel: the tools its owner listed may act, never a read only. */
+  CHANNEL_DELIVERY("channel delivery");
 
   private final String label;
 
@@ -45,9 +54,26 @@ public enum AssistantCallKind {
     return label;
   }
 
-  /** A mapping of text onto a command and a branch's name read nothing outside their prompt. */
+  /**
+   * A mapping of text onto a command, a branch's name and a refine change read only their prompt.
+   */
   public boolean readsTools() {
-    return this != COMMAND_MAP && this != BRANCH_NAME;
+    return this != COMMAND_MAP && this != BRANCH_NAME && this != REFINE_CHANGE;
+  }
+
+  /** A call that writes is never asked again on an unreadable answer: the write may have landed. */
+  public boolean repeatsUnreadAnswer() {
+    return this != TRACKER_WRITE && this != CHANNEL_DELIVERY;
+  }
+
+  /** The tool calls after which a read is told once to answer from what it has read. */
+  public OptionalInt answerNowAfterCalls() {
+    return this == MASTER_REVIEW ? OptionalInt.of(12) : OptionalInt.empty();
+  }
+
+  /** A round, plan and answer are held to the reply rules; a stop answer has its own form. */
+  public boolean heldToReplyRules() {
+    return byMaster() && this != MASTER_STOP;
   }
 
   /** Whether the Master made the call. */

@@ -1,16 +1,18 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.PanelDecision;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,28 +39,30 @@ public class MasterAnswers {
   }
 
   /**
-   * An answer that is a move the Master holds is pressed and no word is relayed; false where the
+   * An answer that is a move the Master holds is pressed and no word is relayed; unmoved where the
    * press was refused or nothing could be told. {@code read} is {@link #standing} before the Master
    * read.
    */
-  public boolean decided(
+  public Acted decided(
       String taskId,
       TaskState task,
       String question,
       PanelDecision decision,
       Optional<String> read,
-      ConfigFile.ArbiterConfig config) {
+      ArbiterConfig config) {
     MasterAnswerPress.Result result =
         OriginContext.as(
             ActionOrigin.MASTER,
             () -> answerPress.press(taskId, task, decision.press(), read, config));
     return switch (result) {
       case WORDS -> answered(taskId, task, question, decision);
-      case REFUSED -> false;
+      case REFUSED -> Acted.unmoved();
       case PRESSED -> {
-        decisions.record(
-            task, "- asked: " + question + " — decided: pressed " + decision.press().id());
-        decisions.answered(task);
+        Writing recorded =
+            decisions
+                .record(
+                    task, "- asked: " + question + " — decided: pressed " + decision.press().id())
+                .and(decisions.answered(task));
         log.atInfo()
             .setMessage("master answered by pressing")
             .addKeyValue("task", taskId)
@@ -66,13 +70,19 @@ public class MasterAnswers {
             .addKeyValue("question", OneLine.clipped(question))
             .addKeyValue("cmd", decision.press().id())
             .log();
-        yield true;
+        yield Acted.moved().and(recorded);
       }
     };
   }
 
+  /** The moves its cases allow, where the decision pressed one no case allows at the status. */
+  public Optional<List<String>> notAllowed(
+      TaskState task, PanelDecision decision, ArbiterConfig config) {
+    return answerPress.notAllowed(task, decision.press(), config);
+  }
+
   /** The Master's answer to a question, and the task back at work on it. */
-  public boolean answered(String taskId, TaskState task, String question, PanelDecision decision) {
+  public Acted answered(String taskId, TaskState task, String question, PanelDecision decision) {
     return OriginContext.as(
         ActionOrigin.MASTER,
         () -> answer(taskId, task, question, decision.text(), opened(decision)));
@@ -82,17 +92,19 @@ public class MasterAnswers {
     return decision.newTask().isBlank() ? "" : "\n" + decision.newTask() + "\n" + NOT_OPENED;
   }
 
-  private boolean answer(
+  private Acted answer(
       String taskId, TaskState task, String question, String decision, String opened) {
     String answer =
         "The Master answered your question, standing in for the human:\n" + decision + opened;
     StepRelay.Claim claim =
         claims.reporting(taskId, task, AgentReport.PLAIN, "master answered the question");
     if (!tell(taskId, task, answer, claim)) {
-      return false;
+      return Acted.unmoved();
     }
-    decisions.record(task, "- asked: " + question + " — decided: " + decision.replace('\n', ' '));
-    decisions.answered(task);
+    Writing recorded =
+        decisions
+            .record(task, "- asked: " + question + " — decided: " + decision.replace('\n', ' '))
+            .and(decisions.answered(task));
     log.atInfo()
         .setMessage("master answered")
         .addKeyValue("task", taskId)
@@ -100,7 +112,7 @@ public class MasterAnswers {
         .addKeyValue("question", OneLine.clipped(question))
         .addKeyValue("decision", OneLine.clipped(decision))
         .log();
-    return true;
+    return Acted.moved().and(recorded);
   }
 
   /**

@@ -5,7 +5,7 @@ on [0233](0233-a-local-green-predicts-ci.md)
 
 ## Status
 
-Accepted 2026-12-17.
+Accepted 2026-12-17; amended by [0289](0289-the-release-request-opens-behind-one-local-run.md).
 
 ## Context
 

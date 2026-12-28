@@ -1,6 +1,9 @@
 package dev.jagt.orchestrator.service.repo;
 
+import static dev.jagt.orchestrator.service.TestRepoChangeBuilder.repoChange;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+import static dev.jagt.orchestrator.service.repo.TestReviewedTaskBuilder.reviewedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -22,6 +25,7 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -34,8 +38,7 @@ class MergedRequestsTest {
   private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
-  private final TaskState reviewed =
-      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/1").build();
+  private final TaskState reviewed = reviewedTask().build();
 
   @TempDir private Path root;
 
@@ -48,20 +51,19 @@ class MergedRequestsTest {
     requests =
         new MergedRequests(
             state,
-            config,
+            requestLabelling().build(),
             branchPosition,
             new OwedRequests(state, config, worktreeChanges),
             departure);
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/srv/proj", "origin/main", "dev", List.of()));
-    when(branchPosition.mergedIntoTarget(any(), any(), any())).thenReturn(false);
   }
 
   @Nested
   class GitRead {
     @Test
     void requestReadsNotMergedAgainWhenGitNoLongerFindsItsHeadInTheTarget() {
-      state.putTask("ABC-42", reviewed.withMerged("proj", true));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMerged("proj", true)));
 
       boolean none = requests.refresh("ABC-42");
 
@@ -77,7 +79,7 @@ class MergedRequestsTest {
             state.putTask(
                 "ABC-42",
                 TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-                    .mrUrl("http://mr/2")
+                    .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/2")))
                     .build());
             return true;
           });
@@ -89,7 +91,7 @@ class MergedRequestsTest {
 
     @Test
     void requestStaysMergedWhenGitCannotBeRead() {
-      state.putTask("ABC-42", reviewed.withMerged("proj", true));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMerged("proj", true)));
       when(branchPosition.mergedIntoTarget(any(), any(), any()))
           .thenThrow(new Processes.CommandFailed("fetch failed"));
 
@@ -101,11 +103,20 @@ class MergedRequestsTest {
 
   @Nested
   class WorklessRepositories {
+    @BeforeEach
+    void readsTwoCleanRepositories() {
+      when(config.project("api"))
+          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
+      when(worktreeChanges.snapshot(any(TaskState.class)))
+          .thenReturn(
+              Map.of(
+                  "api", repoChange("api").build(),
+                  "proj", repoChange("proj").build()));
+    }
+
     @Test
     void primaryRepositoryHoldingNoWorkLeavesOnceAnotherHoldsRequest() {
       TaskRepo api = TaskRepo.of("api", "/wt-api");
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -119,8 +130,6 @@ class MergedRequestsTest {
 
     @Test
     void primaryHoldingNoWorkYieldsItsPlaceWhereAnotherHoldsRequest() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -137,8 +146,6 @@ class MergedRequestsTest {
 
     @Test
     void primaryHoldingRequestKeepsItsPlace() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -155,9 +162,11 @@ class MergedRequestsTest {
 
     @Test
     void repositoryHoldingWorkStaysWhereAnotherHoldsRequest() {
-      when(config.project("api"))
-          .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
-      when(worktreeChanges.holdsWork(any(), any(), any())).thenReturn(true);
+      when(worktreeChanges.snapshot(any(TaskState.class)))
+          .thenReturn(
+              Map.of(
+                  "api", repoChange("api").withUntracked(true).build(),
+                  "proj", repoChange("proj").build()));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
@@ -190,7 +199,7 @@ class MergedRequestsTest {
   class HostWord {
     @Test
     void requestStaysMergedWhereTheHostSaidSoAndGitSeesNoMergeCommit() {
-      state.putTask("ABC-42", reviewed.withMergedByHost("proj"));
+      state.putTask("ABC-42", reviewed.withRepos(r -> r.withMergedByHost("proj")));
 
       boolean none = requests.refresh("ABC-42");
 

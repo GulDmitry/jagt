@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.command.builtin;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.service.TaskLauncher;
-import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
+import dev.jagt.orchestrator.task.observe.Writing;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -94,8 +95,9 @@ public class ResumeCommand implements GlobalCommand {
       throw new IllegalArgumentException(USAGE);
     }
     if (discard) {
-      starts.end(key);
-      return "start " + key + " discarded";
+      return starts.end(key) instanceof Writing.Unwritten unwritten
+          ? "start " + key + " not discarded: " + unwritten.cause()
+          : "start " + key + " discarded";
     }
     return DoCommand.created(launcher.resumeStart(key));
   }

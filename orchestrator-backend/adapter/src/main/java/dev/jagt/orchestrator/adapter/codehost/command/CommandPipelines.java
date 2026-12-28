@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 final class CommandPipelines implements PipelineDriver {
 
   private static final String VOCABULARY = "success | failed | running | none | unknown";
+  private static final String NONE = "none";
   private static final Set<String> STATES =
       Set.of("success", "failed", "running", "none", "unknown");
 
@@ -27,7 +29,22 @@ final class CommandPipelines implements PipelineDriver {
 
   @Override
   public Answer<List<FailedJob>> failedJobs(HostSettings host, String pipelineUrl) {
-    return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+    if (host.host().pipelineCommand().isEmpty()) {
+      return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+    }
+    Answer<Processes.Result> read =
+        run.runReadingInfrastructureDeath(
+            host, "pipelineCommand", host.host().pipelineCommand(), Map.of("{sha}", pipelineUrl));
+    if (read.facts().isEmpty()) {
+      return HostAnswers.failureOf(read);
+    }
+    boolean infrastructure = read.facts().get().exitCode() != 0;
+    return new Answer<>(
+        Optional.of(
+            infrastructure
+                ? List.of(new FailedJob(pipelineUrl, pipelineUrl, "infrastructure", true))
+                : List.of()),
+        TokenUsage.NONE);
   }
 
   @Override
@@ -44,14 +61,15 @@ final class CommandPipelines implements PipelineDriver {
     if (host.host().pipelineCommand().isEmpty()) {
       return Answer.failed(TokenUsage.NONE, host.key("pipelineCommand") + " is not set");
     }
-    Answer<String> printed =
-        run.run(host, "pipelineCommand", host.host().pipelineCommand(), Map.of("{sha}", sha));
+    Answer<Processes.Result> printed =
+        run.runReadingInfrastructureDeath(
+            host, "pipelineCommand", host.host().pipelineCommand(), Map.of("{sha}", sha));
     if (printed.facts().isEmpty()) {
       return HostAnswers.failureOf(printed);
     }
-    String state = printed.facts().get().strip().toLowerCase(Locale.ROOT);
+    String state = printed.facts().get().stdout().strip().toLowerCase(Locale.ROOT);
     return STATES.contains(state)
-        ? new Answer<>(Optional.of(new CommitPipeline(state, "")), TokenUsage.NONE)
+        ? new Answer<>(Optional.of(new CommitPipeline(state, named(state, sha))), TokenUsage.NONE)
         : Answer.failed(
             TokenUsage.NONE,
             host.key("pipelineCommand")
@@ -61,10 +79,14 @@ final class CommandPipelines implements PipelineDriver {
                 + VOCABULARY);
   }
 
+  private static String named(String state, String sha) {
+    return NONE.equals(state) ? "" : sha;
+  }
+
   @Override
   public Answer<CommitPipeline> onBranchSince(
       HostSettings host, String remoteUrl, String branch, String sha) {
-    return Answer.failed(
-        TokenUsage.NONE, host.key("pipelineCommand") + " reads one commit, not a branch");
+    // The command prints one commit's state: no branch is read, which is no failure.
+    return Answer.unavailable();
   }
 }

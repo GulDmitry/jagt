@@ -46,15 +46,11 @@ public class HeadlessClaudeCheckerReader {
   }
 
   private HeadlessReply ask(CheckerReader.Run run) {
-    RoleDefinition.Tools scope =
-        roles
-            .find(run.role())
-            .orElseThrow(() -> new IllegalStateException("no installed role " + run.role()))
-            .tools();
+    RoleDefinition.Tools scope = CheckerRoleTools.of(roles, run.role());
     List<String> mcpReads =
         Stream.concat(
-                ReadOnlyTools.mcpNamed(assistant.allowedTools()).stream(),
-                ReadOnlyTools.mcpNamed(scope.mcp()).stream())
+                McpReads.mcpNamed(assistant.allowedTools()).stream(),
+                McpReads.mcpNamed(scope.mcp()).stream())
             .distinct()
             .toList();
     List<String> cmd =

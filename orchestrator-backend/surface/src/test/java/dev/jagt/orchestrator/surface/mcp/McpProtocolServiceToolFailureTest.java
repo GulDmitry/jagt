@@ -10,8 +10,8 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
-import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.relay.SessionRelay;
 import dev.jagt.orchestrator.surface.mcp.tools.SessionTools;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -135,7 +135,7 @@ class McpProtocolServiceToolFailureTest {
             new FakeClock(),
             List.of(refusing));
 
-    try (FakeLogCapture log = new FakeLogCapture(McpProtocolService.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(ToolCatalog.class)) {
       protocol.handle(
           mapper.readTree(
               "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\","

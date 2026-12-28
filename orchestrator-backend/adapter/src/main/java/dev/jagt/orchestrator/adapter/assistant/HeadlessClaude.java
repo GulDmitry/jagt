@@ -3,10 +3,8 @@ package dev.jagt.orchestrator.adapter.assistant;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -17,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -39,19 +38,6 @@ class HeadlessClaude {
 
   static final Duration TIMEOUT = Duration.ofMinutes(3);
 
-  /**
-   * A model cannot otherwise tell "no such item" from "I never got to look"; the second must not
-   * read as the first.
-   */
-  static final String FAILURE_RULE =
-      " Answer failure=\"\" ONLY when the host itself answered you: with an answer, or with a no"
-          + " such item — that one is exists=false and empty fields. If ANYTHING stopped you from"
-          + " reading it instead — no MCP tool for that host, a tool that errored, an"
-          + " authentication or network failure, a denied permission — then failure=<one line"
-          + " naming exactly what stopped you, and which tool or server it was>, and NEVER report"
-          + " that as not existing. A tool asking for a site or cloud id gets one the host's own"
-          + " listing of reachable sites answered, never one recalled or guessed.";
-
   /** A replayed run answers these reads from its recording. */
   static final String NOT_REPLAYED = "'${orchestrator.agent.cli:claude}' != 'replay'";
 
@@ -67,6 +53,10 @@ class HeadlessClaude {
   /** The CLI's own tool carrying the answer a {@code --json-schema} asks for. */
   static final String STRUCTURED_OUTPUT = "StructuredOutput";
 
+  static final String FIVE_MINUTE_CACHE = "FORCE_PROMPT_CACHING_5M=1";
+
+  static final String HOUR_CACHE = "ENABLE_PROMPT_CACHING_1H=1";
+
   static final String RETRY_REASON =
       "\n\nYour last reply was prose without the "
           + STRUCTURED_OUTPUT
@@ -77,15 +67,36 @@ class HeadlessClaude {
   private final AssistantProcess process;
   private final ClaudeProperties claude;
   private final AssistantProperties assistant;
+  private final AssistantCallPolicy policy;
   private final ReadOnlyTools readOnlyTools;
-  private final HeadlessReplies replies;
 
   /**
    * A read that reports what stopped it comes back unreadable, never as an answer with empty facts.
    */
   Answer<JsonNode> read(
       String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
-    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout);
+    return read(prompt, schema, label, kind, timeout, List.of());
+  }
+
+  /** {@code extraTools} are allowed beside the server's reads, and still held by the gate. */
+  Answer<JsonNode> read(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      List<String> extraTools) {
+    return read(prompt, schema, label, kind, timeout, new Extras(extraTools, List.of()));
+  }
+
+  Answer<JsonNode> read(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      Extras extras) {
+    Answer<JsonNode> answer = ask(prompt, schema, label, kind, timeout, extras);
     answer.facts().ifPresent(said -> answered(label, kind, said));
     return reported(answer, label);
   }
@@ -113,22 +124,33 @@ class HeadlessClaude {
         .addKeyValue("ref", label)
         .addKeyValue("cause", failure)
         .log();
-    return new Answer<>(Optional.empty(), answer.usage(), failure, answer.refused());
+    return new Answer<>(
+        Optional.empty(), answer.usage(), failure, answer.refusals(), Optional.empty());
   }
 
   Answer<JsonNode> ask(
       String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
-    HeadlessReply first = call(prompt, schema, label, kind, timeout);
+    return ask(prompt, schema, label, kind, timeout, Extras.NONE);
+  }
+
+  Answer<JsonNode> ask(
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      Extras extras) {
+    HeadlessReply first = call(prompt, schema, label, kind, timeout, extras);
     JsonNode firstEnvelope = first.envelope();
     Optional<JsonNode> answer =
         firstEnvelope != null
             ? SchemaAnswer.answerOf(firstEnvelope, label, schema)
             : Optional.empty();
-    if (firstEnvelope == null || answer.isPresent()) {
-      return new Answer<>(answer, first.usage(), first.cause(), first.refused());
+    if (firstEnvelope == null || answer.isPresent() || !kind.repeatsUnreadAnswer()) {
+      return new Answer<>(answer, first.usage(), first.cause(), first.refusals(), Optional.empty());
     }
     // The CLI at times hands back the model's prose without the object its schema tool validated.
-    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout);
+    HeadlessReply second = call(prompt + RETRY_REASON, schema, label, kind, timeout, extras);
     JsonNode secondEnvelope = second.envelope();
     return new Answer<>(
         secondEnvelope != null
@@ -136,7 +158,8 @@ class HeadlessClaude {
             : Optional.empty(),
         first.usage().plus(second.usage()),
         second.cause(),
-        first.refused() || second.refused());
+        first.refusals() + second.refusals(),
+        Optional.empty());
   }
 
   /**
@@ -144,7 +167,12 @@ class HeadlessClaude {
    * it.
    */
   private HeadlessReply call(
-      String prompt, String schema, String label, AssistantCallKind kind, Duration timeout) {
+      String prompt,
+      String schema,
+      String label,
+      AssistantCallKind kind,
+      Duration timeout,
+      Extras extras) {
     boolean withMcp = kind.readsTools();
     String pinned = assistant.mcpConfigFor(kind);
     List<String> cmd =
@@ -181,20 +209,18 @@ class HeadlessClaude {
     } else {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
     }
-    if (assistant.model() != null && !assistant.model().isBlank()) {
-      cmd.add("--model");
-      cmd.add(assistant.model());
-    }
+    policy
+        .maxTurnsFor(kind)
+        .ifPresent(turns -> cmd.addAll(List.of("--max-turns", String.valueOf(turns))));
+    cmd.addAll(CallArguments.model(assistant.model(), extras));
     // Headless `-p` cannot answer a permission prompt: what the allow-list does not name is
     // refused.
-    List<String> allowed = withMcp ? readOnlyTools.allowed(kind) : List.of();
+    List<String> allowed =
+        withMcp
+            ? Stream.concat(readOnlyTools.allowed(kind).stream(), extras.tools().stream()).toList()
+            : List.of();
     if (withMcp) {
-      cmd.addAll(List.of("--permission-mode", "dontAsk", "--disallowedTools"));
-      cmd.addAll(ReadOnlyTools.MCP_WRITES);
-      if (!allowed.isEmpty()) {
-        cmd.add("--allowedTools");
-        cmd.addAll(allowed);
-      }
+      cmd.addAll(CallArguments.permissions(kind, allowed));
     } else {
       log.atDebug().setMessage("assistant call without mcp").addKeyValue("ref", label).log();
     }
@@ -217,23 +243,35 @@ class HeadlessClaude {
       String label) {
     String fence = UUID.randomUUID().toString();
     // A one-shot's prompt is never read again past its minutes, so the 1h TTL's double write price
-    // buys nothing.
+    // buys nothing; a polled kind outlasting five minutes is read again within the hour.
     List<String> fenced =
-        new ArrayList<>(List.of("env", "FORCE_PROMPT_CACHING_5M=1", MAX_RETRIES, AWAIT_MCP));
+        new ArrayList<>(
+            List.of(
+                "env",
+                policy.cachesForAnHour(kind) ? HOUR_CACHE : FIVE_MINUTE_CACHE,
+                MAX_RETRIES,
+                AWAIT_MCP));
     fenced.add(cmd.getFirst());
     fenced.addAll(
         List.of("--max-budget-usd", String.format(Locale.ROOT, "%.2f", assistant.maxCostUsd())));
     fenced.addAll(cmd.subList(1, cmd.size()));
-    fenced.addAll(readOnlyTools.fence(fence, scope));
+    fenced.addAll(readOnlyTools.fence(fence, scope, kind));
     HeadlessReply reply;
     Optional<String> unheard;
     List<String> calls;
-    boolean refused;
+    int refusals;
     try {
-      reply = booked(cwd, timeout, fenced, kind, label);
+      reply =
+          process.booked(
+              cwd,
+              timeout,
+              fenced,
+              kind,
+              label,
+              CallSizes.of(cmd, () -> readOnlyTools.resultChars(fence)));
     } finally {
       calls = readOnlyTools.calls(fence);
-      refused = readOnlyTools.refused(fence);
+      refusals = readOnlyTools.refusals(fence);
       unheard = readOnlyTools.lift(fence);
     }
     // The schema's own call is the answer, not a source, and would print the whole reply.
@@ -268,28 +306,8 @@ class HeadlessClaude {
           .log();
       return HeadlessReply.failed(reply.usage(), "unfenced: " + unheard.get());
     }
-    return ReplyErrors.gateFailure(replied, refused, unheard)
-        .map(cause -> new HeadlessReply(null, reply.usage(), cause, true))
-        .orElseGet(() -> reply.refusedByGate(refused));
-  }
-
-  private HeadlessReply booked(
-      Path cwd, Duration timeout, List<String> cmd, AssistantCallKind kind, String label) {
-    Processes.Result result;
-    try {
-      result = process.run(cwd, timeout, cmd);
-    } catch (Processes.CommandFailed e) {
-      // A timeout kills the CLI: no envelope, so the tokens already burned are unknowable, not
-      // zero.
-      log.atWarn()
-          .setMessage("assistant call did not return")
-          .addKeyValue("ref", label)
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("limit", timeout)
-          .addKeyValue("effect", "token cost unmeasured")
-          .log();
-      return HeadlessReply.failed(TokenUsage.NONE, "did not return: " + e.getMessage());
-    }
-    return replies.judged(result, kind, label);
+    return ReplyErrors.gateFailure(replied, refusals > 0, unheard)
+        .map(cause -> new HeadlessReply(null, reply.usage(), cause, Math.max(refusals, 1)))
+        .orElseGet(() -> reply.refusedBy(refusals));
   }
 }

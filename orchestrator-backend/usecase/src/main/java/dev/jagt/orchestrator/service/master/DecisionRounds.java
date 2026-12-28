@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Writing;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +27,7 @@ final class DecisionRounds {
   }
 
   static <T> List<T> last(List<T> all) {
-    return new ArrayList<>(all.subList(Math.max(0, all.size() - MasterDecisions.KEPT), all.size()));
+    return new ArrayList<>(ListTail.last(all, MasterDecisions.KEPT));
   }
 
   static SettledRounds read(TaskState task) {
@@ -35,8 +37,8 @@ final class DecisionRounds {
         .orElse(SettledRounds.NONE);
   }
 
-  static void write(TaskState task, SettledRounds rounds) {
-    JagtJson.write(
+  static Writing write(TaskState task, SettledRounds rounds) {
+    return JagtJson.write(
         JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterDecisions.STORED),
         rounds);
   }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -40,7 +41,8 @@ class TaskStateWorkTest {
     void keepsTheStopAndTheTrailItWasGivenAndClearsTheStopOnLift() {
       TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running");
-      RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", ""));
+      RoundTrail trail =
+          RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "a", RoundKey.stored("")));
 
       TaskState stopped = task.withWork(w -> w.withStop(stop)).withRound(r -> r.withTrail(trail));
       TaskState lifted = stopped.lifted(9);
@@ -141,7 +143,15 @@ class TaskStateWorkTest {
               2,
               "/logs/s.jsonl",
               9,
-              new Session.Start(3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null));
+              new Session.Start(
+                  3,
+                  new Session.Window(Session.Window.State.RUNNING, 7, 8),
+                  null,
+                  null,
+                  null,
+                  4,
+                  99,
+                  null));
       TaskState signed =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()

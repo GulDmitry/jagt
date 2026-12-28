@@ -1,11 +1,14 @@
 package dev.jagt.orchestrator.job.triage;
 
+import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
+
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.session.RoleConfig;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.log.StopLog;
+import dev.jagt.orchestrator.service.journal.StopLog;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
 import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
@@ -22,8 +25,7 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
   }
 
   public ConfigFile config() {
-    return ConfigFile.defaults()
-        .withRoles(Map.of("triage", new ConfigFile.RoleConfig(triage, null)));
+    return ConfigFile.defaults().withRoles(Map.of("triage", new RoleConfig(triage, null)));
   }
 
   public StopTriageJob build(
@@ -40,7 +42,9 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
             new StopPolicy(
                 _ -> masterProfile,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
+                new StopAnnouncements(
+                    new StopLog(new JsonMapper(), paths.recordPaths()),
+                    requestLabelling().build())),
             state,
             clock));
   }

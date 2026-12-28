@@ -23,11 +23,12 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GitCommands {
 
-  private static final Duration GIT_TIMEOUT = Duration.ofMinutes(3);
+  static final Duration GIT_TIMEOUT = Duration.ofMinutes(3);
 
   private final ConcurrentMap<String, ReentrantLock> repoLocks = new ConcurrentHashMap<>();
   private final Processes processRunner;
   private final Remotes remotes;
+  private final TransportReach transport;
 
   /**
    * The remote of the configured project this repository or checkout belongs to; origin where none
@@ -82,19 +83,13 @@ public class GitCommands {
 
   private Optional<Path> checkoutOf(Path worktree, String branch) {
     Processes.Result listing = run(worktree, List.of("git", "worktree", "list", "--porcelain"));
-    Path holder = null;
-    for (String line : listing.stdout().split("\n", 0)) {
-      if (line.startsWith("worktree ")) {
-        holder = Path.of(line.substring("worktree ".length()));
-      } else if (line.equals("branch refs/heads/" + branch)) {
-        return Optional.ofNullable(holder);
-      }
-    }
-    return Optional.empty();
+    return WorktreeList.parse(listing.stdout()).checkoutOf(branch);
   }
 
   public Processes.Result run(Path workingDir, List<String> command) {
-    return processRunner.run(workingDir, GIT_TIMEOUT, command);
+    Processes.Result result = processRunner.run(workingDir, GIT_TIMEOUT, command);
+    transport.observe(workingDir, command, result);
+    return result;
   }
 
   Processes.Result run(Path workingDir, Map<String, String> env, List<String> command) {

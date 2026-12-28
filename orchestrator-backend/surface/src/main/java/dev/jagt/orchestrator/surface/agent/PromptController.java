@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.surface.agent;
 
 import dev.jagt.orchestrator.protocol.SessionHookReport;
 import dev.jagt.orchestrator.service.StateService;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
@@ -36,7 +37,10 @@ public class PromptController {
     }
     String blocked =
         gate.answer(
-            owner.get().getKey(), owner.get().getValue(), session == null ? "" : session.typed());
+            owner.get().getKey(),
+            owner.get().getValue(),
+            session == null ? "" : session.typed(),
+            session == null ? Optional.empty() : session.sessionLog());
     return blocked.isEmpty() ? sessions.report("working", cwd, sessionStart, session) : blocked;
   }
 }

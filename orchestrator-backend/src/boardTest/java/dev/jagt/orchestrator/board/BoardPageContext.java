@@ -1,17 +1,21 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.BrowserContext;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
+import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
@@ -35,9 +39,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "orchestrator.startup-checks=false",
       "orchestrator.usage-limits.enabled=false"
     })
-@Import({FakeBreakableJob.class, FakeRefusingProcesses.Wiring.class})
+@Import({
+  FakeBreakableJob.class,
+  FakeBreakableJob.OnlyThisJob.class,
+  FakeRefusingProcesses.Wiring.class
+})
 @ExtendWith({BoardBrowser.class, FakeRefusingProcesses.Check.class})
-class BoardPageContext extends BoardServicesModel {
+class BoardPageContext extends BoardInputModel {
 
   @MockitoBean private UserNotifier userNotifier;
 
@@ -56,6 +64,9 @@ class BoardPageContext extends BoardServicesModel {
 
   @Getter(AccessLevel.PACKAGE)
   private Page page;
+
+  @Getter(AccessLevel.PACKAGE)
+  private CoveredPagesModel pages;
 
   @Autowired
   BoardPageContext(FakeBreakableJob breakable, StateService state) {
@@ -78,24 +89,20 @@ class BoardPageContext extends BoardServicesModel {
   TaskStateBuilder alphaTask(String key, TaskStatus status) {
     return TaskStateBuilder.of(
             "alpha", BoardRootModel.ROOT.resolve(key + "-alpha").toString(), status)
-        .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+        .standing(sb -> sb.lastActiveAt(breakable.nowMillis()))
         .ticket(tb -> tb.alias("a" + key.substring("ABC-".length())));
+  }
+
+  TaskRepo alphaRepo(String key) {
+    return TaskRepo.of("alpha", BoardRootModel.ROOT.resolve(key + "-alpha").toString());
   }
 
   void putReviewTask(String key) {
     state.putTask(
-        key, alphaTask(key, TaskStatus.REVIEW_PENDING).mrUrl("https://host.example/mr/7").build());
-  }
-
-  void ask(Page asking, String question) {
-    asking.keyboard().press("Control+k");
-    asking.locator("#ask").fill(question);
-    asking.locator("#ask").press("Enter");
-  }
-
-  Locator button(Page within, String name) {
-    return within.getByRole(
-        AriaRole.BUTTON, new Page.GetByRoleOptions().setName(name).setExact(true));
+        key,
+        alphaTask(key, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(alphaRepo(key).withMrUrl("https://host.example/mr/7")))
+            .build());
   }
 
   Page openLiveBoard() {
@@ -116,11 +123,21 @@ class BoardPageContext extends BoardServicesModel {
   }
 
   @BeforeEach
-  void emptyTheBoard(BrowserContext context) throws IOException {
-    state.tasks().keySet().forEach(state::removeTask);
-    BoardRootModel.reset();
+  void emptyTheBoard(BrowserContext context, CoveredPagesModel covered, @Autowired Reach reach)
+      throws IOException {
+    pages = covered;
     session = context;
     page = context.newPage();
+    when(getReviewSweep().sweep(anyString()))
+        .thenReturn(
+            new ReviewSweepService.SweepResult(ReviewSweepService.SweepResult.Kind.UNCHANGED, ""));
+    when(getTerminal().present()).thenReturn(true);
+    when(getEditor().present()).thenReturn(true);
+    reach
+        .standing()
+        .forEach(lost -> reach.reached(lost.scope().project(), lost.driver(), lost.host()));
+    state.tasks().keySet().forEach(state::removeTask);
+    BoardRootModel.reset();
   }
 
   @AfterEach

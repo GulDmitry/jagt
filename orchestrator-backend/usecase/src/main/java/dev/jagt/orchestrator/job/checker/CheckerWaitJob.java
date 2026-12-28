@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.role.RoleOptions.Environment;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.assistant.EnvironmentProbe;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -52,7 +53,7 @@ public class CheckerWaitJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     List<Environment> environments = settings.load().environments();
     records
         .latest(taskId)
@@ -62,6 +63,7 @@ public class CheckerWaitJob implements TaskJob {
             records.released(taskId, record.digest());
           }
         });
+    return JobOutcome.ran();
   }
 
   private boolean answers(Environment environment) {

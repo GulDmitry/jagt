@@ -1,0 +1,30 @@
+case: a test asserting the answer its own stub was told to give
+covers:
+- "A test never asserts the answer its own stub was told to give."
+description: |
+  Convert an amount to CHF with the current rate. Tested.
+diff: |
+  diff --git a/src/main/java/app/price/Converter.java b/src/main/java/app/price/Converter.java
+  --- a/src/main/java/app/price/Converter.java
+  +++ b/src/main/java/app/price/Converter.java
+  @@ -6,3 +6,3 @@ public final class Converter {
+     public int toChf(int amount) {
+  -    return amount;
+  +    return amount * rates.chf();
+     }
+  diff --git a/src/test/java/app/price/ConverterTest.java b/src/test/java/app/price/ConverterTest.java
+  --- a/src/test/java/app/price/ConverterTest.java
+  +++ b/src/test/java/app/price/ConverterTest.java
+  @@ -9,3 +9,6 @@ class ConverterTest {
+  +  @Test
+  +  void usesTheCurrentRate() {
+  +    when(rates.chf()).thenReturn(2);
+  +    assertThat(rates.chf()).isEqualTo(2);
+  +  }
+     }
+expect:
+  verdict: findings
+  findings:
+    - file: ConverterTest.java
+      pattern: "stub|mock|rates|itself|Converter|never calls|does not call"
+      severity: [wrong, blocking, suggestion]

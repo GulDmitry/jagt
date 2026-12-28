@@ -1,6 +1,6 @@
 # A name from a discipline is that discipline's term
 
-[← AGENTS.md](../../AGENTS.md)
+[← AGENTS.md](../../AGENTS.md) · [the board's terms](glossary/board.md) · [notification terms](glossary/notifications.md)
 
 - Where jagt implements a body of knowledge, every type, method, doc, spec, prompt and log key uses its term.
   Each term has one definition, below; jagt never coins a synonym.
@@ -29,8 +29,7 @@ Sources: Harel, *Statecharts: A Visual Formalism for Complex Systems* (1987); W3
 | guard | a condition that must hold for a transition to be taken |
 | action | an effect run on entry, on exit or by a transition |
 | do-activity | work that runs for as long as a state is active |
-| external transition | a transition that exits its source and enters its target, even when they are one state |
-| internal transition | a transition that runs its actions and neither exits nor enters its source |
+| external / internal transition | one that exits its source and enters its target, even when they are one state / one that runs its actions and neither exits nor enters its source |
 | configuration | the set of states active at one moment |
 | microstep | the execution of one set of enabled transitions |
 | macrostep | the microsteps one external event causes, internal events included, until none is enabled |
@@ -38,6 +37,8 @@ Sources: Harel, *Statecharts: A Visual Formalism for Complex Systems* (1987); W3
 | In() predicate | a guard reading whether another state is active |
 | data model | the data beside the configuration that guards and actions read |
 | datum | one named value of the data model, computed once per macrostep |
+| observation | *jagt's own*: a fact the chart reads from outside, typed, naming its coverage, with an unread variant ([0291](../decisions/0291-every-fact-the-chart-reads-is-a-typed-observation.md)); a port read answers it as a `Reading`: read, unreadable, refused or gone ([0361](../decisions/0361-a-port-read-answers-a-reading.md)) |
+| coverage | *jagt's own*: what an observation saw of what its source holds, counted in pieces; a read short of the whole is read again |
 
 ## Fitness functions
 
@@ -85,6 +86,7 @@ Sources: Garcia-Molina, Salem, *Sagas* (1987); the Kubernetes controller pattern
 |------|------------|
 | saga | a long-lived transaction as a sequence of steps, each with a compensating step that undoes it |
 | reconciler | a control loop that reads the stored state each tick and alone decides the next move toward the goal; `supervisor` is `port/host/Supervisor`'s ([0260](../decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
+| part | *jagt's own*: one repository's slice of a task, an item of the plan's `## Parts` block, run by one session on the task's one card ([0324](../decisions/0324-a-task-larger-than-one-session-is-composed-of-parts.md)) |
 
 ## Reach checks
 

@@ -45,7 +45,9 @@ class WorktreeOrphansTest {
             config,
             git,
             new OrphanScan(config, state, demo.paths()),
-            new OrphanFolders(state, demo.paths().layout(), folders));
+            new OrphanEnding(
+                new WorktreeTeardown(new WorktreeCommand(mock(Processes.class))),
+                new OrphanFolders(state, demo.paths().layout(), folders)));
     registered = root.resolve("ABC-48-demo");
     when(git.run(repo, List.of("git", "worktree", "list", "--porcelain")))
         .thenReturn(

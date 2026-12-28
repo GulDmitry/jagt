@@ -11,10 +11,11 @@ import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.plan.PartRun;
 import dev.jagt.orchestrator.task.repo.ForeignLinks;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -95,7 +96,7 @@ final class ReportedState {
     if (!closesTurn) {
       return next;
     }
-    return TaskTurns.closed(stateService.reducer(), next);
+    return stateService.reducer().turns().turnClosed(next, next.standing().lastActiveAt());
   }
 
   private TaskState linked(
@@ -136,6 +137,7 @@ final class ReportedState {
     if (!read.violations().isEmpty()) {
       throw new IllegalArgumentException(Message.refusal(read.violations()));
     }
-    return next.withGate(g -> g.withProbes(read.probes()));
+    List<PartRun> parts = handBack.planParts(next);
+    return next.withGate(g -> g.withProbes(read.probes()).withParts(parts));
   }
 }

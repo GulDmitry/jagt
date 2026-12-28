@@ -8,7 +8,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +22,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
   private final @Nullable HttpServer server;
   private final String url;
   private final Map<String, Reply> replies = new HashMap<>();
+  private final List<HeardCall> requests = new CopyOnWriteArrayList<>();
 
   private AcceptanceFixtureEnvironment(String live) {
     server = null;
@@ -60,6 +63,11 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     return url;
   }
 
+  /** Every request the environment answered, in order, by method and path. */
+  public List<HeardCall> requests() {
+    return List.copyOf(requests);
+  }
+
   @Override
   public void close() {
     if (server != null) {
@@ -90,6 +98,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
   }
 
   private void answer(HttpExchange exchange) throws IOException {
+    requests.add(new HeardCall(exchange.getRequestMethod(), exchange.getRequestURI().getPath()));
     Reply reply =
         replies.getOrDefault(
             exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath(),

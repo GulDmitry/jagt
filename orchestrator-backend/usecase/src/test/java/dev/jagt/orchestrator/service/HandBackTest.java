@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
-import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
+import dev.jagt.orchestrator.service.plan.StackOrder;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -31,18 +32,34 @@ class HandBackTest {
   @TempDir private Path root;
 
   private final HandBack planner =
-      new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));
+      new HandBack(
+          mock(WorktreeChanges.class),
+          mock(Rounds.class),
+          mock(ConfigService.class),
+          mock(StackOrder.class));
 
   @ParameterizedTest
-  @CsvSource({"judge,true", "act,true", "off,false"})
-  void readsWhetherTheMasterIsRunningFromTheConfiguredMode(String mode, boolean expected) {
+  @CsvSource({
+    "judge,none,REVIEW_PENDING,ARBITER",
+    "act,none,REVIEW_PENDING,ARBITER",
+    "off,none,REVIEW_PENDING,NONE",
+    "act,review,REVIEW_PENDING,HUMAN",
+    "act,review,VERIFYING,HUMAN",
+    "act,review,PLAN_PENDING,ARBITER",
+    "act,review,IN_PROGRESS,NONE"
+  })
+  void readsWhatTheMasterRunsOnAndMineDoesNotKeep(
+      String mode, String mine, TaskStatus status, HandBack.Reader expected) {
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults().withArbiter(new ArbiterConfig(mode, null, null, null, null)));
-    HandBack handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+            ConfigFile.defaults()
+                .withArbiter(new ArbiterConfig(mode, null, null, List.of(mine), null)));
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
 
-    assertThat(handBack.arbiterReads()).isEqualTo(expected);
+    assertThat(handBack.reader(status)).isEqualTo(expected);
   }
 
   @Test
@@ -190,6 +207,47 @@ class HandBackTest {
         .contains("api");
   }
 
+  @Test
+  void owesVerificationForProjectListingRequiredCheckWithNoVerifyCommand() {
+    ConfigService config = mock(ConfigService.class);
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(
+                    Map.of(
+                        "proj",
+                        TestProjectConfigBuilder.projectConfig()
+                            .withRequiredChecks(List.of("e2e"))
+                            .build())));
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
+
+    boolean owed =
+        handBack.verificationOwed(
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+    assertThat(owed).isTrue();
+  }
+
+  @Test
+  void owesNoVerificationForProjectListingNeitherCommandNorRequiredCheck() {
+    ConfigService config = mock(ConfigService.class);
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withProjects(Map.of("proj", TestProjectConfigBuilder.projectConfig().build())));
+    HandBack handBack =
+        new HandBack(
+            mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
+
+    boolean owed =
+        handBack.verificationOwed(
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+    assertThat(owed).isFalse();
+  }
+
   @Nested
   class WhereNoProjectIsConfigured {
 
@@ -198,11 +256,10 @@ class HandBackTest {
     @BeforeEach
     void readsAnEmptyProjectConfiguration() throws IOException {
       ConfigService config =
-          configService()
-              .withRoot(root)
-              .withYaml("orchestrator:\n  projects: {}\n")
-              .build(mock(AgentTranscript.class));
-      handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+          configService().withRoot(root).withYaml("orchestrator:\n  projects: {}\n").build();
+      handBack =
+          new HandBack(
+              mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
     }
 
     @Test

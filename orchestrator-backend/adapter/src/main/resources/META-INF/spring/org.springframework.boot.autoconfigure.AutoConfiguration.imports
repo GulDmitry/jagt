@@ -1,2 +1,3 @@
 dev.jagt.orchestrator.adapter.agent.log.NoSessionLogConfiguration
 dev.jagt.orchestrator.adapter.agent.role.NoAgentRolesConfiguration
+dev.jagt.orchestrator.adapter.agent.RunningRolesConfiguration

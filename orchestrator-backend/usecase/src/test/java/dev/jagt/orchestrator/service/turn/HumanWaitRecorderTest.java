@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.turn;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.report.TestCheckersBuilder.checkers;
+import static dev.jagt.orchestrator.service.report.TestReachOffersBuilder.reachOffers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -10,11 +11,11 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -54,18 +55,14 @@ class HumanWaitRecorderTest {
     state = stateService().withRoot(root).build(context::publishEvent);
     when(config.load())
         .thenReturn(
-            ConfigFile.defaults().withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("off")));
+            ConfigFile.defaults().withArbiter(ConfigFile.defaults().arbiter().withMode("off")));
     context.registerBean(
         HumanWaitRecorder.class,
         () ->
             new HumanWaitRecorder(
                 state,
                 new Rounds(
-                    config,
-                    _ -> false,
-                    new ReachOffers(() -> false, () -> false),
-                    _ -> null,
-                    checkers().build()),
+                    config, _ -> false, reachOffers().build(), _ -> null, checkers().build()),
                 clock,
                 checkers().build()));
   }
@@ -129,9 +126,9 @@ class HumanWaitRecorderTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
-            .mrUrl("http://mr/1")
-            .checks(cb -> cb.pipelineStatus("running"))
-            .build());
+            .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://mr/1")))
+            .build()
+            .withChecks(c -> c.toBuilder().pipelineStatus("running").build()));
 
     assertThat(state.task("ABC-42").orElseThrow().work().waits()).isEmpty();
   }

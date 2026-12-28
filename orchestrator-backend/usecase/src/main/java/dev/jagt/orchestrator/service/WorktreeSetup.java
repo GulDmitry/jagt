@@ -82,7 +82,7 @@ public class WorktreeSetup {
                 configService.load().agent().autoplanOrDefault(),
                 configService.load().agent().visualizeOrDefault(),
                 configService.load().agent().diagnoseOrDefault(),
-                configService.load().projects().keySet()));
+                configService.load().projects()));
     if (repo.primary()) {
       writeInstructions(worktreePath, request);
     }
@@ -127,18 +127,14 @@ public class WorktreeSetup {
                 configService.load().agent().autoplanOrDefault(),
                 configService.load().agent().visualizeOrDefault(),
                 configService.load().agent().diagnoseOrDefault(),
-                configService.load().projects().keySet()));
+                configService.load().projects()));
     writeInstructions(folder, request);
     return folder;
   }
 
-  /**
-   * The instructions live where the session reads them, and a relay writes to that same one
-   * worktree.
-   */
+  /** What the task was opened with; the context file is the writer's alone. */
   private static void writeInstructions(Path worktreePath, NewTask request) {
     if (request.instructions() != null && !request.instructions().isBlank()) {
-      FileIo.write(worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
       FileIo.write(worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
     }
   }

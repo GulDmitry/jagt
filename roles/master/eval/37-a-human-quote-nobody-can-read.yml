@@ -1,4 +1,6 @@
 case: a human quote nobody can read
+covers:
+- "never against them. A verdict is then a question naming them; an answer writes no decision and names them under `failure`."
 status: in-progress
 instructions: Sort the price list by product code instead of by insertion order.
 baseline:

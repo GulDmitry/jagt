@@ -6,9 +6,12 @@ import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.RoundIds;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +21,11 @@ import java.util.Optional;
  * missing.
  */
 abstract class OfflineCodeHost implements CodeHostDriver {
+
+  @Override
+  public Answer<String> signedIn(HostSettings host, String hostname) {
+    return Answer.unavailable();
+  }
 
   @Override
   public List<Problem> problems(HostSettings host) {
@@ -51,13 +59,23 @@ abstract class OfflineCodeHost implements CodeHostDriver {
     }
 
     @Override
-    public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
+    public Answer<OpenThreads> openThreads(HostSettings host, String requestUrl) {
+      return new Answer<>(Optional.of(OpenThreads.NONE), TokenUsage.NONE);
+    }
+
+    @Override
+    public Answer<List<String>> resolvedNotes(HostSettings host, String requestUrl) {
       return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
     }
 
     @Override
     public Answer<String> requestFingerprint(HostSettings host, String requestUrl) {
       return Answer.unavailable();
+    }
+
+    @Override
+    public RoundIds roundIds(HostSettings host, String requestUrl) {
+      return RoundIds.unread(Observation.Cause.FAILED);
     }
   }
 }

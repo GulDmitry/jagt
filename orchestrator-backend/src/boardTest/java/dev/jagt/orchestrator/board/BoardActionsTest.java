@@ -1,11 +1,9 @@
 package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-import static dev.jagt.orchestrator.board.TestReplyDraftBuilder.replyDraft;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Locator;
@@ -34,25 +32,6 @@ class BoardActionsTest extends BoardPageContext {
   }
 
   @Test
-  void revertingAsksFirstAndSaysOnlyTheLastDeployComesOut() throws Exception {
-    getState()
-        .putTask(
-            "ABC-1",
-            alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
-
-    openLiveBoard();
-    button(getPage(), "Revert").click();
-    String asked = DialogsModel.dismissedQuestion(getPage());
-
-    org.assertj.core.api.Assertions.assertThat(asked)
-        .startsWith("Revert ABC-1?")
-        .contains("This pushes a revert commit to:")
-        .contains("alpha → dev")
-        .contains("Only the LAST deploy comes out");
-    verifyNoInteractions(getCommands());
-  }
-
-  @Test
   void clickingAnActionRunsItAndShowsTheSentenceItAnswered() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     FocusPressModel.answers(getCommands());
@@ -66,70 +45,14 @@ class BoardActionsTest extends BoardPageContext {
   }
 
   @Test
-  void closingTaskAsksBeforeAnythingRuns() throws Exception {
-    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+  void focusIsNotOfferedWhereNoTerminalIsChosen() {
+    when(getTerminal().present()).thenReturn(false);
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
 
     openLiveBoard();
-    button(getPage(), "Done").click();
-    String asked = DialogsModel.dismissedQuestion(getPage());
 
-    org.assertj.core.api.Assertions.assertThat(asked).startsWith("Done ABC-1?");
-    verifyNoInteractions(getCommands());
-  }
-
-  @Test
-  void deployingNamesEveryRepositoryAndTheBranchItWouldBePushedTo() throws Exception {
-    getState()
-        .putTask(
-            "ABC-1",
-            TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        dev.jagt.orchestrator.task.repo.TaskRepo.of(
-                            "alpha", BoardRootModel.ROOT.resolve("ABC-1-alpha").toString()),
-                        new dev.jagt.orchestrator.task.repo.TaskRepo(
-                            "beta",
-                            BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
-                            null,
-                            "https://host.example/mr/8")))
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
-                .ticket(tb -> tb.alias("a1"))
-                .build());
-
-    openLiveBoard();
-    button(getPage(), "Deploy").click();
-    String question = DialogsModel.dismissedQuestion(getPage());
-
-    org.assertj.core.api.Assertions.assertThat(question)
-        .startsWith("Deploy ABC-1?")
-        .contains("This merges and pushes:")
-        .contains("alpha → dev")
-        .contains("beta → dev");
-    verifyNoInteractions(getCommands());
-  }
-
-  @Test
-  void deployingAsksAboutTheBranchesAndAdvisesNothingAboutTheRound() throws Exception {
-    replyDraft(BoardRootModel.ROOT)
-        .withKey("ABC-1")
-        .withText("## thread 1\nagreed, fixed\n")
-        .build();
-    getState()
-        .putTask(
-            "ABC-1",
-            alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-                .mrUrl("https://host.example/mr/9")
-                .standing(sb -> sb.message("widget layout fixed"))
-                .build());
-
-    openLiveBoard();
-    assertThat(button(getPage(), "Deploy")).isVisible();
-    button(getPage(), "Deploy").click();
-    String asked = DialogsModel.dismissedQuestion(getPage());
-
-    org.assertj.core.api.Assertions.assertThat(asked)
-        .isEqualTo("Deploy ABC-1?\n\nThis merges and pushes:\nalpha → dev");
-    verifyNoInteractions(getCommands());
+    assertThat(getPage().locator("article .actions button:text-is('Restart agent')")).hasCount(1);
+    assertThat(getPage().locator("article .actions button:text-is('Focus')")).hasCount(0);
   }
 
   @Test
@@ -154,7 +77,9 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                .build());
     when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
         .thenAnswer(_ -> {
           getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
@@ -173,7 +98,9 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+            alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                .build());
     when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
         .thenReturn(new Pressed("sweep ABC-1: round unchanged", Outcome.Kind.NOTHING))
         .thenReturn(new Pressed("sweep ABC-1: relayed", Outcome.Kind.OK));
@@ -209,7 +136,7 @@ class BoardActionsTest extends BoardPageContext {
                     "alpha",
                     BoardRootModel.ROOT.resolve("4-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                 .ticket(tb -> tb.alias("41"))
                 .build());
     getState()
@@ -219,7 +146,7 @@ class BoardActionsTest extends BoardPageContext {
                     "alpha",
                     BoardRootModel.ROOT.resolve("41-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .standing(sb -> sb.lastActiveAt(getBreakable().nowMillis()))
                 .ticket(tb -> tb.alias("42"))
                 .build());
     when(getCommands().press("41", TaskAction.SHIP, null))
@@ -264,7 +191,9 @@ class BoardActionsTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .repos(List.of(alphaRepo("ABC-1").withMrUrl("https://host.example/mr/7")))
+                  .build());
       sweeping = new CountDownLatch(1);
       when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
           .thenAnswer(_ -> {
@@ -280,9 +209,8 @@ class BoardActionsTest extends BoardPageContext {
 
       try {
         assertThat(button(getPage(), "Focus")).isEnabled();
-        assertThat(button(getPage(), "Code")).isEnabled();
-        assertThat(button(getPage(), "Diff")).isEnabled();
         assertThat(button(getPage(), "Ship")).isDisabled();
+        getPage().locator("article details.overflow > summary").click();
         assertThat(button(getPage(), "Restart agent")).isDisabled();
       } finally {
         sweeping.countDown();
@@ -291,8 +219,8 @@ class BoardActionsTest extends BoardPageContext {
 
     @Test
     void lookOnlyClickThatFinishesLeavesTheLockOfTheMoveStillRunning() throws Exception {
-      when(getCommands().press("ABC-1", TaskAction.DIFF, null))
-          .thenReturn(new Pressed("Opened the diff for ABC-1.", Outcome.Kind.OK));
+      when(getCommands().press("ABC-1", TaskAction.FOCUS, null))
+          .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
 
       openLiveBoard();
       button(getPage(), "Check review").click();
@@ -303,7 +231,7 @@ class BoardActionsTest extends BoardPageContext {
                 response ->
                     response.url().endsWith("/api/tasks")
                         && "GET".equals(response.request().method()),
-                () -> button(getPage(), "Diff").click());
+                () -> button(getPage(), "Focus").click());
 
         assertThat(button(getPage(), "Ship")).isDisabled();
       } finally {

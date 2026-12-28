@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Service;
 public class DeployCheckJob implements TaskJob {
 
   private static final Step STEP = Step.DEPLOY;
-  private static final Duration READ_EVERY = Duration.ofMinutes(1);
+  public static final Duration READ_EVERY = Duration.ofMinutes(1);
 
   private final ConfigService configService;
   private final StepDoors steps;
@@ -77,29 +78,30 @@ public class DeployCheckJob implements TaskJob {
   }
 
   @Override
-  public void run(String taskId, TaskState task) {
+  public JobOutcome run(String taskId, TaskState task) {
     if (task.work().stopped()) {
-      reads.readStopped(taskId, task);
-      return;
+      return reads.readStopped(taskId, task);
     }
-    landings.landed(taskId, task).ifPresent(landed -> check(taskId, task, landed));
+    return landings
+        .landed(taskId, task)
+        .map(landed -> check(taskId, task, landed))
+        .orElseGet(JobOutcome::ran);
   }
 
-  private void check(String taskId, TaskState task, String landed) {
+  private JobOutcome check(String taskId, TaskState task, String landed) {
     if (!asked(task, Turn.digestOf(landed))) {
-      settle(taskId, task, landed);
-      return;
+      return settle(taskId, task, landed);
     }
     if (!DeployReadCounts.bareOf(task).isEmpty()) {
-      reads.readLate(taskId, task);
-      return;
+      return reads.readLate(taskId, task);
     }
     if (Objects.requireNonNull(task.work().deployment()).undecided()) {
       reports.deployGreen(taskId, DeployReadCounts.readAt(task));
     }
+    return JobOutcome.ran();
   }
 
-  private void settle(String taskId, TaskState task, String landed) {
+  private JobOutcome settle(String taskId, TaskState task, String landed) {
     DeployPipelines.Reading reading = reads.read(taskId, task).reading();
     Generation at = DeployReadCounts.readAt(task);
     String stamp = "deployed to " + landings.deployBranches(task);
@@ -117,6 +119,7 @@ public class DeployCheckJob implements TaskJob {
       default ->
           reports.deployLine(taskId, at, stamp + " — waiting on its pipeline: " + reading.said());
     }
+    return reading.outcome();
   }
 
   private boolean relayed(String taskId, String landed) {

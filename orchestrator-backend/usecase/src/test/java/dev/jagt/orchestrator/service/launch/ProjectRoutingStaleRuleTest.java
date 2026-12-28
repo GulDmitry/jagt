@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -82,7 +83,8 @@ class ProjectRoutingStaleRuleTest {
     when(finished.all()).thenReturn(List.of(importByRouter));
     when(assistants
             .routing()
-            .staleRule("ABC-42", "api", List.of("ABC items about quote import -> web")))
+            .staleRule(
+                eq("ABC-42"), eq(List.of("ABC items about quote import -> web")), anyString()))
         .thenReturn(
             new Answer<>(Optional.of("ABC items about quote import -> web"), TokenUsage.NONE));
 
@@ -98,7 +100,7 @@ class ProjectRoutingStaleRuleTest {
 
     routing.placedByHand("ABC-42", "api");
 
-    verify(assistants.routing(), never()).staleRule(anyString(), anyString(), any());
+    verify(assistants.routing(), never()).staleRule(anyString(), any(), anyString());
     assertThat(memory.rules()).containsExactly("ABC items about quote import -> web");
   }
 
@@ -109,6 +111,6 @@ class ProjectRoutingStaleRuleTest {
 
     routing.placedByHand("ABC-42", "api");
 
-    verify(assistants.routing(), never()).staleRule(anyString(), anyString(), any());
+    verify(assistants.routing(), never()).staleRule(anyString(), any(), anyString());
   }
 }

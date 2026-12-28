@@ -48,6 +48,17 @@ class ClaudeToolGateEnvelopeTest {
   }
 
   @Test
+  void advisesInTheShapeClaudesPreToolUseHookReadsWithoutDecidingTheCall() {
+    assertThat(envelope.advice("answer now"))
+        .isEqualTo(
+            Map.of(
+                "continue",
+                true,
+                "hookSpecificOutput",
+                Map.of("hookEventName", "PreToolUse", "additionalContext", "answer now")));
+  }
+
+  @Test
   void isOfferedWhenAnotherAgentRunsTheTasksForTheHeadlessReadsStayClaude() {
     new ApplicationContextRunner()
         .withUserConfiguration(ClaudeToolGateEnvelope.class)

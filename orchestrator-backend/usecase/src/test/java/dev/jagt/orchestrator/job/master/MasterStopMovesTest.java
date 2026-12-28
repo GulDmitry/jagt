@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -33,7 +34,7 @@ class MasterStopMovesTest {
   @BeforeEach
   void movesOverAnEmptyState() {
     state = stateService().withRoot(root).build();
-    moves = new MasterStopMoves(press, answers, state);
+    moves = new MasterStopMoves(press, answers, state, mock(StopLifts.class));
   }
 
   @Test

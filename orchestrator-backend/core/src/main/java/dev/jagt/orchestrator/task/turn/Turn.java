@@ -1,8 +1,11 @@
 package dev.jagt.orchestrator.task.turn;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonValue;
+import dev.jagt.orchestrator.task.text.ListTail;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -31,6 +34,9 @@ public record Turn(
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Long> run) {
 
   public static final int MAX_RUN = 20;
+
+  /** The mark holding why a session due to start waits; the card shows it as what it waits on. */
+  public static final String START_WAITS = "start-waits";
 
   private static final String ANSWERS = ":answers";
   private static final String SENT = ":sent";
@@ -74,6 +80,11 @@ public record Turn(
     return step + SENT;
   }
 
+  /** What the session had last reported when this turn's step was relayed. */
+  public String answered() {
+    return marks.getOrDefault(step + ANSWERS, "");
+  }
+
   /** The status the open step was sent at, unknown for a turn opened without one. */
   public @Nullable String sentAt() {
     return marks.get(sentKey(step));
@@ -112,7 +123,7 @@ public record Turn(
     boolean continues = this.step.equals(step) && answered.equals(marks.get(step + ANSWERS));
     List<Long> grown = new ArrayList<>(continues ? run : List.of());
     grown.add(now);
-    return grown.subList(Math.max(0, grown.size() - MAX_RUN), grown.size());
+    return ListTail.last(grown, MAX_RUN);
   }
 
   private Map<String, String> with(String step, String value) {
@@ -132,6 +143,25 @@ public record Turn(
   }
 
   public sealed interface Holder {
+
+    String ROLE_PREFIX = "role:";
+
+    /** The one word a journal line keeps the holder as. */
+    @JsonValue
+    default String wire() {
+      return switch (this) {
+        case null -> throw new IllegalStateException("holder");
+        case Fixed fixed -> fixed.name();
+        case Role role -> ROLE_PREFIX + role.id();
+      };
+    }
+
+    @JsonCreator
+    static Holder fromWire(String wire) {
+      return wire.startsWith(ROLE_PREFIX)
+          ? new Role(wire.substring(ROLE_PREFIX.length()))
+          : Fixed.valueOf(wire);
+    }
 
     enum Fixed implements Holder {
       SESSION,

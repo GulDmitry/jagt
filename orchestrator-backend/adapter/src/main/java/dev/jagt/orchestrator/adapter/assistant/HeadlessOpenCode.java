@@ -101,7 +101,7 @@ class HeadlessOpenCode {
         .setMessage("opencode read gated")
         .addKeyValue("ref", label)
         .addKeyValue("calls", gate.heardCalls(fence))
-        .addKeyValue("refused", gate.refused(fence))
+        .addKeyValue("refusals", gate.refusals(fence))
         .log();
     Optional<String> violation = OpenCodeToolCalls.violation(read.scope(), events.calls());
     if (violation.isPresent()) {
@@ -113,7 +113,8 @@ class HeadlessOpenCode {
           .log();
       return HeadlessReply.failed(events.usage(), "out of scope: " + violation.get());
     }
-    return new HeadlessReply(envelope(events, read, label), events.usage(), "");
+    return new HeadlessReply(
+        envelope(events, read, label), events.usage(), "", gate.refusals(fence));
   }
 
   private static JsonNode envelope(OpenCodeEvents events, OpenCodeRead read, String label) {

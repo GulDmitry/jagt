@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.port.host;
 
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Optional;
 
 /** Where jagt's releases are published; one driver per vendor, chosen in {@code jagt.yml}. */
 public interface ReleaseFeed {
@@ -13,8 +13,11 @@ public interface ReleaseFeed {
   /** The host the feed is read from, as the reach mark shows it; empty where none is read. */
   String host();
 
-  /** The newest published version without a leading {@code v}; empty when the feed names none. */
-  Optional<String> latest() throws IOException;
+  /**
+   * The newest published version without a leading {@code v}; {@code Gone} when the feed names
+   * none, {@code Unreadable} where it could not be read.
+   */
+  Reading<String> latest();
 
   /** Writes the release's jar to {@code target}. */
   void jar(String version, Path target) throws IOException;

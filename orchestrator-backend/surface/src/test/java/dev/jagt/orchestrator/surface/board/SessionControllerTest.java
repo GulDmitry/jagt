@@ -10,8 +10,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 class SessionControllerTest {
 
   @ParameterizedTest
-  @CsvSource({"NONE, false", "PASSWORD, true", "OIDC, true"})
-  void saysTheBoardSitsBehindLoginOnlyWhenAuthIsOn(AuthProperties.Mode mode, boolean login) {
+  @CsvSource({"none, false", "password, true", "oidc, true", "'', true", "typo, true"})
+  void saysTheBoardSitsBehindLoginUnlessAuthIsNone(String mode, boolean login) {
     SessionController controller = new SessionController(new AuthProperties(mode, null, List.of()));
 
     assertThat(controller.session().login()).isEqualTo(login);

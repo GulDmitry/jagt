@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.port.agent.mcp.McpHealth;
 import dev.jagt.orchestrator.port.reach.Reach;
 import java.time.Clock;
 import java.time.Duration;
@@ -12,8 +13,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ClaudeMcpReach implements BackgroundJob {
-
-  private static final String KEY = ClaudeMcpHealthProbe.DRIVER + "@" + ClaudeMcpHealthProbe.HOST;
 
   /** Each probe starts every configured server. */
   private static final Duration WATCH_EVERY = Duration.ofMinutes(10);
@@ -40,13 +39,15 @@ public class ClaudeMcpReach implements BackgroundJob {
   }
 
   @Override
-  public void run() {
-    if (reach.standing().stream().anyMatch(lost -> KEY.equals(lost.key()))) {
-      health.brokenServersNow();
+  public JobOutcome run() {
+    if (reach.standing().stream()
+        .anyMatch(lost -> ClaudeMcpHealthProbe.DRIVER.equals(lost.driver()))) {
+      health.verdictNow();
       watchedAt = clock.instant();
     } else if (!clock.instant().isBefore(watchedAt.plus(WATCH_EVERY))) {
-      health.brokenServers();
+      health.verdict();
       watchedAt = clock.instant();
     }
+    return JobOutcome.ran();
   }
 }

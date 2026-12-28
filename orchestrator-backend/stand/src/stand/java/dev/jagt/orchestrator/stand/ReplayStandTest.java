@@ -37,9 +37,9 @@ class ReplayStandTest {
 
       assertThat(stand.evidence().replayLog().divergences()).as(outcome.describe()).isEmpty();
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
-      assertThat(stand.evidence().statusLabel("ABC-1"))
+      assertThat(stand.evidence().roleEnding("ABC-1", "acceptance"))
           .as(outcome.describe())
-          .isEqualTo("accepted");
+          .isEqualTo("PASSED");
       assertThat(stand.evidence().acceptanceReport())
           .as(outcome.describe())
           .contains("| @AC-1 | MET |");

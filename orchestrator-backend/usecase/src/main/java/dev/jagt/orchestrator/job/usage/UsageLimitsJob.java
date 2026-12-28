@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.usage;
 
 import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
@@ -53,14 +54,16 @@ public class UsageLimitsJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
-    limits
+  public JobOutcome run() {
+    return limits
         .refresh(clock.instant())
-        .ifPresent(reading -> {
-          if (reading.answer()
-              instanceof SubscriptionUsage.Read(SubscriptionUsage.Snapshot snapshot)) {
-            alerts.after(snapshot, reading.at()).forEach(notifications::send);
-          }
-        });
+        .map(UsageLimits.Reading::answer)
+        .filter(SubscriptionUsage.Read.class::isInstance)
+        .map(answer -> {
+          UsageAlerts.Told told = alerts.after(((SubscriptionUsage.Read) answer).snapshot());
+          told.due().forEach(notifications::send);
+          return JobOutcome.of(told.kept());
+        })
+        .orElseGet(JobOutcome::ran);
   }
 }

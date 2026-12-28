@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Ready only where every role found nothing that stops a round; any role's question or failure to
- * read makes it a question, the first of them the one asked; a round no role read is a question
- * too.
+ * Ready only where every role found nothing that stops a round; any role's question makes it a
+ * question, the first of them the one asked. A round no role could read is unread, never a
+ * question: nobody asked it.
  */
 public record MasterVerdict(
     ReviewKind kind,
@@ -30,23 +30,41 @@ public record MasterVerdict(
     List<RoleFinding> findings = new ArrayList<>();
     List<RoleFinding> advice = new ArrayList<>();
     List<String> questions = new ArrayList<>();
-    review.reads().forEach(read -> sort(read, findings, advice, questions));
+    List<String> unread = new ArrayList<>();
+    review.reads().forEach(read -> sort(read, findings, advice, questions, unread));
     if (review.reads().isEmpty()) {
-      questions.add(NO_ROLE_READ);
+      unread.add(NO_ROLE_READ);
     }
-    ReviewKind kind =
-        questions.isEmpty()
-            ? findings.isEmpty() ? ReviewKind.READY : ReviewKind.NOT_READY
-            : ReviewKind.QUESTION;
-    return new MasterVerdict(kind, findings, advice, questions, review.round(), review.ownDiff());
+    ReviewKind kind = kindOf(findings, questions, unread);
+    return new MasterVerdict(
+        kind,
+        findings,
+        advice,
+        questions.isEmpty() ? unread : questions,
+        review.round(),
+        review.ownDiff());
+  }
+
+  private static ReviewKind kindOf(
+      List<RoleFinding> findings, List<String> questions, List<String> unread) {
+    if (!questions.isEmpty()) {
+      return ReviewKind.QUESTION;
+    }
+    if (!unread.isEmpty()) {
+      return ReviewKind.UNREAD;
+    }
+    return findings.isEmpty() ? ReviewKind.READY : ReviewKind.NOT_READY;
   }
 
   private static void sort(
-      RoleRead read, List<RoleFinding> findings, List<RoleFinding> advice, List<String> questions) {
+      RoleRead read,
+      List<RoleFinding> findings,
+      List<RoleFinding> advice,
+      List<String> questions,
+      List<String> unread) {
     Judgement said = read.judgement();
     if (!said.failure().isBlank()) {
-      questions.add(
-          "The " + read.role() + " could not read the round: " + OneLine.of(said.failure()));
+      unread.add("The " + read.role() + " could not read the round: " + OneLine.of(said.failure()));
       return;
     }
     said.findings()

@@ -120,9 +120,10 @@ class RepoAttachTest {
 
     verify(worktreeDisposal)
         .removeWorktree(
-            root.resolve("registry-repo"),
-            root.resolve("data/tasks/ABC-7/worktrees/registry"),
-            "ABC-7");
+            eq(root.resolve("registry-repo")),
+            eq(root.resolve("data/tasks/ABC-7/worktrees/registry")),
+            eq("ABC-7"),
+            any());
     TaskState task = state.task("ABC-7").orElseThrow();
     assertThat(task.placement().projects()).containsExactly("api");
     assertThat(task.work().repoRequest()).isEqualTo("registry");
@@ -208,7 +209,7 @@ class RepoAttachTest {
       assertThatThrownBy(() -> attach.attach("ABC-7", "registry", registryRelease))
           .isInstanceOf(IllegalStateException.class);
 
-      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any());
+      verify(worktreeDisposal, never()).removeWorktree(any(), any(), any(), any());
     }
   }
 }

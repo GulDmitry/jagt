@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.surface.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -181,7 +183,7 @@ class AgentSessionControllerTest {
               new SessionHookReport.Ending(null, "rate_limit", null),
               new SessionHookReport.Turn(null, null, java.util.List.of())));
 
-      verify(wakes).arm("ABC-1");
+      verify(wakes).arm(eq("ABC-1"), any(TaskState.class));
     }
 
     @Test
@@ -199,7 +201,7 @@ class AgentSessionControllerTest {
               new SessionHookReport.Ending(null, "overloaded", null),
               new SessionHookReport.Turn(null, null, java.util.List.of())));
 
-      verify(wakes, never()).arm("ABC-1");
+      verify(wakes, never()).arm(eq("ABC-1"), any(TaskState.class));
     }
 
     @Test

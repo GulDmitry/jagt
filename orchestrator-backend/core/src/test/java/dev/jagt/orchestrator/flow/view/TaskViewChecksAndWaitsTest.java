@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -52,9 +53,10 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
-                .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus(pipeline).unverified(List.of("lint")))
-                .build(),
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
+                .build()
+                .withChecks(c ->
+                    c.toBuilder().pipelineStatus(pipeline).unverified(List.of("lint")).build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -63,7 +65,7 @@ class TaskViewChecksAndWaitsTest {
   }
 
   @Test
-  void labelsDeployedTaskAcceptedWhereTheAcceptanceCheckerPassedItsLiveTips() {
+  void keepsDeployedStatusWhereTheAcceptanceCheckerPassedItsLiveTips() {
     Deployment.Target merged = Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef");
     TaskState deployed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
@@ -84,7 +86,7 @@ class TaskViewChecksAndWaitsTest {
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
 
-    assertThat(view.statusLabel()).isEqualTo("accepted");
+    assertThat(view.statusLabel()).isEqualTo(TaskStatus.DEPLOYED.label());
   }
 
   @Test
@@ -119,9 +121,10 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus("failed").infraRetries(List.of(retry)))
-                .build(),
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
+                .build()
+                .withChecks(c ->
+                    c.toBuilder().pipelineStatus("failed").infraRetries(List.of(retry)).build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -138,9 +141,9 @@ class TaskViewChecksAndWaitsTest {
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
-                .mrUrl("http://host/mr/1")
-                .checks(cb -> cb.pipelineStatus("failed"))
-                .build(),
+                .repos(List.of(TaskRepo.of("proj", "/wt").withMrUrl("http://host/mr/1")))
+                .build()
+                .withChecks(c -> c.toBuilder().pipelineStatus("failed").build()),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -189,9 +192,10 @@ class TaskViewChecksAndWaitsTest {
   void namesReviewedTaskMergedWhenEveryRequestOfItIs() {
     TaskState merged =
         TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED)
-            .mrUrl("https://host/x/-/merge_requests/1")
+            .repos(
+                List.of(TaskRepo.of("api", "/wt").withMrUrl("https://host/x/-/merge_requests/1")))
             .build()
-            .withMerged("api", true);
+            .withRepos(r -> r.withMerged("api", true));
 
     TaskView view =
         TaskView.of(

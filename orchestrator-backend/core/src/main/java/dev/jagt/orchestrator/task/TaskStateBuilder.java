@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.task;
 
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.Checks.ChecksBuilder;
+import dev.jagt.orchestrator.task.instruction.Instructions;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.plan.Holds.HoldsBuilder;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -14,7 +15,6 @@ import dev.jagt.orchestrator.task.ticket.Ticket.TicketBuilder;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.Standing.StandingBuilder;
 import dev.jagt.orchestrator.task.turn.StatusChange;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +28,7 @@ public final class TaskStateBuilder {
   private final ChecksBuilder checks;
   private final HoldsBuilder gate;
   private final WorkBuilder work;
+  private Instructions instructions = Instructions.none();
 
   private TaskStateBuilder(
       List<TaskRepo> repos,
@@ -55,6 +56,7 @@ public final class TaskStateBuilder {
         state.checks().toBuilder(),
         state.gate().toBuilder(),
         state.work().toBuilder());
+    instructions = state.instructions();
   }
 
   public static TaskStateBuilder of(
@@ -74,14 +76,6 @@ public final class TaskStateBuilder {
     return this;
   }
 
-  /** Writes the FIRST repo. */
-  public TaskStateBuilder mrUrl(@Nullable String mrUrl) {
-    List<TaskRepo> updated = new ArrayList<>(repos);
-    updated.set(0, updated.get(0).withMrUrl(mrUrl));
-    repos = List.copyOf(updated);
-    return this;
-  }
-
   public TaskStateBuilder standing(Consumer<StandingBuilder> change) {
     change.accept(standing);
     return this;
@@ -94,11 +88,6 @@ public final class TaskStateBuilder {
 
   public TaskStateBuilder round(Consumer<RoundBuilder> change) {
     change.accept(round);
-    return this;
-  }
-
-  public TaskStateBuilder checks(Consumer<ChecksBuilder> change) {
-    change.accept(checks);
     return this;
   }
 
@@ -126,6 +115,7 @@ public final class TaskStateBuilder {
         round.build(),
         checks.build(),
         gate.build(),
-        work.build());
+        work.build(),
+        instructions);
   }
 }

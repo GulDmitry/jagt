@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.session.SessionRoles;
+import dev.jagt.orchestrator.task.observe.Reading;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,44 +23,56 @@ public class DraftReads {
   private final ConfigService configService;
   private final WindowScreen windowScreen;
   private final WindowInput windowInput;
-  private final AgentRoles roles;
+  private final StateService stateService;
+  private final SessionRoles roles;
 
-  /** A screen that cannot be read is no screen. */
-  Optional<String> shown(String session, String taskId) {
-    try {
-      return windowScreen.screenOf(session, taskId);
-    } catch (IllegalStateException unread) {
-      log.atDebug()
-          .setMessage("session screen unread")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", unread.toString())
-          .log();
-      return Optional.empty();
+  /**
+   * The screen, where it holds a draft. A screen that cannot be read holds no draft we know of, so
+   * the nudge goes ahead as for an empty prompt.
+   */
+  Optional<String> draftScreen(String session, String taskId) {
+    if (windowScreen.screenOf(session, taskId) instanceof Reading.Read<String>(String screen)
+        && screenOf(taskId).holdsDraft(screen)) {
+      return Optional.of(screen);
     }
+    return Optional.empty();
+  }
+
+  /** A screen that cannot be read shows no prompt we know of. */
+  boolean promptOpen(String session, String taskId) {
+    return windowScreen.screenOf(session, taskId) instanceof Reading.Read<String>(String screen)
+        && screenOf(taskId).unansweredPrompt(screen).isPresent();
+  }
+
+  /** A screen that cannot be read shows no work, so no key is pressed blind. */
+  boolean working(String session, String taskId) {
+    return windowScreen.screenOf(session, taskId) instanceof Reading.Read<String>(String screen)
+        && screenOf(taskId).working(screen);
+  }
+
+  /** A screen that cannot be read shows no nudge of ours, so nothing is pressed blind. */
+  boolean unsentNudge(String session, String taskId) {
+    return windowScreen.screenOf(session, taskId) instanceof Reading.Read<String>(String screen)
+        && !screenOf(taskId).working(screen)
+        && ownNudge(taskId, screen);
   }
 
   /**
-   * A screen that cannot be read holds no draft we know of, so the nudge goes ahead as for an empty
-   * prompt.
+   * A wrapped input shows the nudge's first row alone, which must still be most of it to be ours.
    */
-  boolean composing(String session, String taskId) {
-    return shown(session, taskId).filter(roles.screen()::holdsDraft).isPresent();
+  boolean ownNudge(String taskId, String screen) {
+    return screenOf(taskId)
+        .draft(screen)
+        .filter(draft -> NUDGE.startsWith(draft) && draft.length() >= NUDGE.length() / 2)
+        .isPresent();
   }
 
-  boolean promptOpen(String session, String taskId) {
-    return shown(session, taskId).flatMap(roles.screen()::unansweredPrompt).isPresent();
-  }
-
-  boolean holdsDraft(String screen) {
-    return roles.screen().holdsDraft(screen);
-  }
-
-  boolean working(String screen) {
-    return roles.screen().working(screen);
-  }
-
-  boolean ownNudge(String screen) {
-    return roles.screen().draft(screen).filter(DraftReads::isNudge).isPresent();
+  /** The screen reader of the CLI the task's session runs in. */
+  AgentScreen screenOf(String taskId) {
+    return stateService
+        .task(taskId)
+        .map(task -> roles.of(task).screen())
+        .orElseGet(() -> roles.running().screen());
   }
 
   boolean nudged(String session, String taskId) {
@@ -67,13 +81,6 @@ public class DraftReads {
 
   boolean submitted(String session, String taskId) {
     return windowInput.submitTaskWindow(session, taskId);
-  }
-
-  /**
-   * A wrapped input shows the nudge's first row alone, which must still be most of it to be ours.
-   */
-  static boolean isNudge(String draft) {
-    return NUDGE.startsWith(draft) && draft.length() >= NUDGE.length() / 2;
   }
 
   /**
@@ -110,9 +117,7 @@ public class DraftReads {
 
   /** A screen that cannot be read shows no line of ours, so nothing is pressed blind. */
   private boolean stillTyped(String session, String taskId, String line) {
-    return shown(session, taskId)
-        .flatMap(roles.screen()::draft)
-        .filter(line.strip()::startsWith)
-        .isPresent();
+    return windowScreen.screenOf(session, taskId) instanceof Reading.Read<String>(String screen)
+        && screenOf(taskId).draft(screen).filter(line.strip()::startsWith).isPresent();
   }
 }

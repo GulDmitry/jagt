@@ -95,18 +95,20 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
   }
 
   @Test
-  void codeVerbStillOpensTheViewerWhenAnEditorIsConfigured() {
+  void cardOffersNoCodeOrDiffButtonWhileKeysSelectTheirTabs() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(getCommands().press("ABC-1", TaskAction.CODE, null))
-        .thenReturn(new Pressed("Opened /wt as a project in the editor", Outcome.Kind.OK));
     openBoard();
 
-    getPage().locator("#pane button[data-action=code]").click();
+    assertThat(getPage().locator("#pane button[data-action=code]")).hasCount(0);
+    assertThat(getPage().locator("#pane button[data-action=diff]")).hasCount(0);
 
+    getPage().keyboard().press("o");
     assertThat(getPage().locator("#pane .tabs button[data-tab=code]"))
         .hasAttribute("aria-selected", "true");
-    assertThat(getPage().locator("#toasts .toast"))
-        .hasText("Opened /wt as a project in the editor");
+
+    getPage().keyboard().press("g");
+    assertThat(getPage().locator("#pane .tabs button[data-tab=diff]"))
+        .hasAttribute("aria-selected", "true");
   }
 
   @Test
@@ -164,5 +166,18 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
     assertThat(page.locator("#pane .diff .removed")).hasText("-old\n");
     assertThat(page.locator("#pane .diff p.muted"))
         .hasText("The diff is cut here; the rest is not shown.");
+  }
+
+  @Test
+  void typedCodeVerbOpensTheCodeTabWhenItsToastSaysTheEditorOpened() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getCommands().press("ABC-1", TaskAction.CODE, null))
+        .thenReturn(new Pressed("Opened ABC-1 in the editor.", Outcome.Kind.OK));
+    openLiveBoard();
+
+    ask(getPage(), "code a1");
+
+    assertThat(getPage().locator("#pane .tabs button[data-tab=code]"))
+        .hasAttribute("aria-selected", "true");
   }
 }

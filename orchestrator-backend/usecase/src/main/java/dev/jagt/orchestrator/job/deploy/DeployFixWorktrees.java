@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
@@ -22,7 +21,6 @@ public class DeployFixWorktrees {
 
   private final DeployTargets targets;
   private final DeployLeftovers deployLeftovers;
-  private final JobFaults faults;
 
   /** The cause where the worktree could not be opened; empty once it is. */
   public Optional<String> open(TaskState task, String taskId, String project) {
@@ -36,7 +34,6 @@ public class DeployFixWorktrees {
       return Optional.empty();
     } catch (PortFailure | UncheckedIOException e) {
       String cause = Causes.of(e);
-      faults.faulted(cause);
       log.atWarn()
           .setMessage("deploy worktree not opened")
           .addKeyValue("task", taskId)

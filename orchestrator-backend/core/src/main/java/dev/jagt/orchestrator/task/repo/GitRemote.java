@@ -67,7 +67,8 @@ public final class GitRemote {
         : uri.getAuthority().replaceFirst("^.*@", "").replaceFirst(":\\d+$", "");
   }
 
-  private static @Nullable String host(@Nullable String remoteUrl) {
+  /** The host a remote names, or null for a local path or {@code file:} remote. */
+  public static @Nullable String host(@Nullable String remoteUrl) {
     String s = stripSuffix(remoteUrl);
     if (s == null) {
       return null;

@@ -9,6 +9,11 @@ import java.util.List;
  */
 public interface TerminalDriver {
 
+  /** False when no terminal is chosen: nothing opens a viewer or raises a window. */
+  default boolean present() {
+    return true;
+  }
+
   /**
    * Adds a tab to the window titled {@code dedicatedTitle}, creating that window when it is absent,
    * attached to running {@code attachCommand}, the argv that shows the session. Debounce internally

@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +50,18 @@ class JobSchedulerRunNowTest {
     verify(world.scheduler(), times(2)).schedule(any(Runnable.class), world.trigger().capture());
     assertThat(world.trigger().getValue().nextExecution(new SimpleTriggerContext()))
         .isEqualTo(Instant.ofEpochMilli(5_000));
+  }
+
+  @Test
+  void showsTheJobDueNowAfterRunNowWhereItsIntervalIsTenMinutes() {
+    when(world.job().every()).thenReturn(Duration.ofMinutes(10));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
+    world.trigger().getValue().nextExecution(world.ranAtOneSecond());
+
+    world.jobs().runNow("poll-reviews");
+
+    assertThat(world.jobs().statuses(1_000).getFirst().nextRunAt()).isEqualTo(1_000L);
   }
 
   @Test
@@ -112,7 +123,6 @@ class JobSchedulerRunNowTest {
     world.work().getValue().run();
 
     verify(taskJob).runOn(tasks);
-    verify(taskJob, never()).run();
   }
 
   @Test

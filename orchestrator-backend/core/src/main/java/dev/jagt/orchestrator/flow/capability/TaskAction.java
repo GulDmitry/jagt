@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow.capability;
 
+import dev.jagt.orchestrator.task.ClosedTable;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -81,6 +82,18 @@ public enum TaskAction {
       "pause",
       "Pause",
       "pause this task: nothing of jagt runs on it until you lift the stop"),
+  APPROVE_POST(
+      124,
+      Group.FLOW,
+      "approve-post",
+      "Approve post",
+      "send the tracker writes waiting for your approval: each is sent once"),
+  SHELVE(
+      128,
+      Group.TOOL,
+      "shelve",
+      "Shelve",
+      "set the task on the shelf, the closed group at the list's end, until you take it back"),
   DONE(
       130,
       Group.FLOW,
@@ -103,14 +116,14 @@ public enum TaskAction {
   FOCUS(70, Group.TOOL, "focus", "Focus", "open the agent's terminal window"),
   CODE(
       50,
-      Group.TOOL,
+      Group.TAB,
       "code",
       "Code",
       "open every worktree in the editor; its uncommitted-changes view is the live diff",
       "code <ticket> [diff]"),
   DIFF(
       60,
-      Group.TOOL,
+      Group.TAB,
       "diff",
       "Diff",
       "show every repository's diff against the branch its request targets"),
@@ -142,17 +155,23 @@ public enum TaskAction {
   /** Verbs a human types with what they act on, so no card carries a button for them. */
   private static final Set<TaskAction> TYPED = EnumSet.of(REMOVE_REPO, HAND_OFF);
 
+  /** Verbs a human may keep from one task: a card offers them, one interceptor refuses them. */
+  private static final Set<TaskAction> WITHHOLDABLE = EnumSet.of(DEPLOY);
+
   /** The verb a task needs most often. */
   private static final Set<TaskAction> ON_ROW = EnumSet.of(FOCUS);
 
   /** The verb that ends the task. */
   private static final Set<TaskAction> APART = EnumSet.of(DONE);
 
+  /** Verbs a card keeps behind one overflow unless they are the highlighted move. */
+  private static final Set<TaskAction> RARE = EnumSet.of(RESPAWN, REVERT, SHELVE);
+
   /**
    * One letter a key runs the verb by on an open task; a verb that cannot be taken back has none.
    */
   private static final Map<TaskAction, String> KEYS =
-      Map.of(SWEEP, "r", SHIP, "s", DEPLOY, "d", REVERT, "v", FOCUS, "f", CODE, "o", DIFF, "g");
+      Map.of(SWEEP, "r", SHIP, "s", DEPLOY, "d", REVERT, "v", FOCUS, "f");
 
   /** Spellings a verb was renamed from: accepted wherever one is typed, advertised nowhere. */
   private static final Map<String, TaskAction> RENAMED = Map.of("review", SWEEP, "ide", CODE);
@@ -163,6 +182,50 @@ public enum TaskAction {
           "prune",
           "jagt has no `prune`: cleaning up a merged branch is that one task's business, and yours"
               + " to do with git.");
+
+  private static final Confirmation UNASKED = (_, _, _) -> Optional.empty();
+
+  private static final Map<TaskAction, Confirmation> CONFIRMATIONS =
+      ClosedTable.over(
+          TaskAction.class,
+          Map.ofEntries(
+              Map.entry(
+                  DEPLOY,
+                  (_, taskId, lines) ->
+                      Optional.of("Deploy " + taskId + "?\n\nThis merges and pushes:\n" + lines)),
+              Map.entry(
+                  REVERT,
+                  (_, taskId, lines) ->
+                      Optional.of(
+                          "Revert "
+                              + taskId
+                              + "?\n\nThis pushes a revert commit to:\n"
+                              + lines
+                              + "\n\n"
+                              + "Only the LAST deploy comes out; earlier rounds stay live."
+                              + " The task branch keeps every commit.")),
+              Map.entry(
+                  DONE,
+                  (action, taskId, _) ->
+                      Optional.of(action.label + " " + taskId + "?\n\n" + action.hint)),
+              Map.entry(APPROVE_PLAN, UNASKED),
+              Map.entry(SHIP, UNASKED),
+              Map.entry(ADD_REPO, UNASKED),
+              Map.entry(REMOVE_REPO, UNASKED),
+              Map.entry(SWEEP, UNASKED),
+              Map.entry(HAND_OFF, UNASKED),
+              Map.entry(TRUST, UNASKED),
+              Map.entry(APPROVE_POST, UNASKED),
+              Map.entry(LIFT, UNASKED),
+              Map.entry(PAUSE, UNASKED),
+              Map.entry(SHELVE, UNASKED),
+              Map.entry(SCENARIOS, UNASKED),
+              Map.entry(RUN, UNASKED),
+              Map.entry(FOCUS, UNASKED),
+              Map.entry(CODE, UNASKED),
+              Map.entry(DIFF, UNASKED),
+              Map.entry(RESPAWN, UNASKED),
+              Map.entry(REFRESH, UNASKED)));
 
   private final int rank;
   private final Group group;
@@ -189,21 +252,7 @@ public enum TaskAction {
    * is asked. {@code targets} names, one line per repository, the branch the press writes.
    */
   public Optional<String> confirmation(String taskId, List<String> targets) {
-    String lines = String.join("\n", targets);
-    return switch (this) {
-      case DEPLOY -> Optional.of("Deploy " + taskId + "?\n\nThis merges and pushes:\n" + lines);
-      case REVERT ->
-          Optional.of(
-              "Revert "
-                  + taskId
-                  + "?\n\nThis pushes a revert commit to:\n"
-                  + lines
-                  + "\n\n"
-                  + "Only the LAST deploy comes out; earlier rounds stay live."
-                  + " The task branch keeps every commit.");
-      case DONE -> Optional.of(label + " " + taskId + "?\n\n" + hint);
-      default -> Optional.empty();
-    };
+    return ClosedTable.row(CONFIRMATIONS, this).of(this, taskId, String.join("\n", targets));
   }
 
   /**
@@ -223,6 +272,11 @@ public enum TaskAction {
     return TAKES_A_LINE.contains(this);
   }
 
+  /** Whether a human may withhold this verb from one task. */
+  public boolean withholdable() {
+    return WITHHOLDABLE.contains(this);
+  }
+
   /** Whether this verb is only ever typed: a card offers no button for it. */
   public boolean typed() {
     return TYPED.contains(this);
@@ -234,6 +288,10 @@ public enum TaskAction {
 
   public boolean apart() {
     return APART.contains(this);
+  }
+
+  public boolean rare() {
+    return RARE.contains(this);
   }
 
   /** Empty where no key runs the verb. */
@@ -249,16 +307,31 @@ public enum TaskAction {
     return label;
   }
 
+  /** The label of this press on {@code task}: the shelve verb turns to its take-back. */
+  public String label(TaskState task) {
+    return this == SHELVE && task.ticket().shelved() ? "Unshelve" : label;
+  }
+
   public String hint() {
     return hint;
   }
 
-  /** The hint of this press on {@code task}: the plan verb says which plan waits. */
+  /**
+   * The hint of this press on {@code task}: the plan verb says which plan waits, the post verb
+   * which writes, the shelve verb which way it turns.
+   */
   public String hint(TaskState task) {
-    if (this != APPROVE_PLAN) {
-      return hint;
+    if (this == APPROVE_PLAN) {
+      return (task.gate().planApproved() ? "a later plan waits: " : "the first plan waits: ")
+          + hint;
     }
-    return (task.gate().planApproved() ? "a later plan waits: " : "the first plan waits: ") + hint;
+    if (this == APPROVE_POST) {
+      return hint + ": " + task.ticket().drafts();
+    }
+    if (this == SHELVE && task.ticket().shelved()) {
+      return "take the task back from the shelf into its own group";
+    }
+    return hint;
   }
 
   /** What a human types: the verb and its argument, not prose. */
@@ -302,13 +375,16 @@ public enum TaskAction {
 
   /**
    * Which half of a card an action belongs to: FLOW moves the task along its life, closing it
-   * included; TOOL only looks at what is already there, or starts the same agent again; SESSION is
-   * drawn on the Session tab, never on a card.
+   * included; TOOL only looks at what is already there, starts the same agent again, or sets the
+   * task aside on the board without changing it; SESSION is drawn on the Session tab, never on a
+   * card; TAB is what a tab of the open task already shows, so only a typed command and the palette
+   * run it.
    */
   public enum Group {
     FLOW("flow"),
     TOOL("tool"),
-    SESSION("session");
+    SESSION("session"),
+    TAB("tab");
 
     private final String id;
 
@@ -319,5 +395,11 @@ public enum TaskAction {
     public String id() {
       return id;
     }
+  }
+
+  @FunctionalInterface
+  private interface Confirmation {
+
+    Optional<String> of(TaskAction action, String taskId, String lines);
   }
 }

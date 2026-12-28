@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.command.builtin.DoCommand;
 import dev.jagt.orchestrator.command.builtin.ResumeCommand;
+import dev.jagt.orchestrator.config.review.ArbiterConfig;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.CommandService;
@@ -17,8 +18,9 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.TaskLauncher;
-import dev.jagt.orchestrator.service.launch.PendingStarts;
+import dev.jagt.orchestrator.service.launch.pending.PendingStarts;
 import dev.jagt.orchestrator.service.master.ActStops;
+import dev.jagt.orchestrator.service.master.HandedRights;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -98,8 +100,7 @@ class MasterPressesTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(
-                    new ConfigFile.ArbiterConfig("act", null, null, List.of("spend"), null)));
+                .withArbiter(new ArbiterConfig("act", null, null, List.of("spend"), null)));
     MasterPresses presses =
         new MasterPresses(
             commands, new GlobalCommands(List.of(new Spend(new AtomicReference<>()))), config);
@@ -141,7 +142,10 @@ class MasterPressesTest {
   void neverLetsTheMasterLiftItsOwnActBrake() {
     ActStops actStops = mock(ActStops.class);
     MasterPresses presses =
-        new MasterPresses(commands, new GlobalCommands(List.of(new ActCommand(actStops))), config);
+        new MasterPresses(
+            commands,
+            new GlobalCommands(List.of(new ActCommand(actStops, mock(HandedRights.class)))),
+            config);
 
     assertThatThrownBy(() -> presses.run("act", ""))
         .isInstanceOfSatisfying(

@@ -74,7 +74,6 @@ public class StateService implements ReducingStore {
     });
   }
 
-  @Override
   public boolean updateTask(String taskId, UnaryOperator<TaskState> update) {
     AtomicBoolean found = new AtomicBoolean();
     store.mutate(file -> {

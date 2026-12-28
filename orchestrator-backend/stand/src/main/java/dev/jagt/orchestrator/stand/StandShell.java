@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import dev.jagt.orchestrator.adapter.host.StartEnvironment;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,9 +47,12 @@ public final class StandShell {
       Path cwd, List<String> command, Map<String, String> env, Duration limit) {
     try (ChildProcesses children = new ChildProcesses()) {
       ProcessBuilder builder =
-          new ProcessBuilder(command).directory(cwd.toFile()).redirectErrorStream(true);
-      builder.environment().keySet().removeIf(name -> name.startsWith("CLAUDE"));
-      builder.environment().putAll(env);
+          StartEnvironment.defaults()
+              .withWorkingDir(cwd)
+              .without("CLAUDE")
+              .with(env)
+              .builder(command)
+              .redirectErrorStream(true);
       Process process = children.spawn(builder);
       String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       boolean finished = process.waitFor(limit.toSeconds(), TimeUnit.SECONDS);

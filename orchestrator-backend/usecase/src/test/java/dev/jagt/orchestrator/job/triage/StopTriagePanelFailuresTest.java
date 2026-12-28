@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.RoundKey;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -77,8 +78,10 @@ class StopTriagePanelFailuresTest {
                 rb.trail(
                     new RoundTrail(
                         List.of(
-                            new RoundTrail.Round(100_000_000L, 2, "unit-tests", "d", "n"),
-                            new RoundTrail.Round(200_000_000L, 0, "", "e", "n")),
+                            new RoundTrail.Round(
+                                100_000_000L, 2, "d", RoundKey.stored("thread n\njob unit-tests")),
+                            new RoundTrail.Round(
+                                200_000_000L, 0, "e", RoundKey.stored("thread n"))),
                         0)))
             .build();
 
@@ -90,7 +93,7 @@ class StopTriagePanelFailuresTest {
         .contains(
             "1970-01-01T00:16:40Z IN_PROGRESS by BOARD",
             "1970-01-02T01:00:00Z VERIFYING: probes red",
-            "1970-01-02T03:46:40Z round, threads 2, failing unit-tests",
+            "1970-01-02T03:46:40Z round, threads 2, checks red",
             "1970-01-03T07:33:20Z round, threads 0");
     assertThat(read.commits()).contains("/wt/alpha").contains("base");
   }

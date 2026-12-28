@@ -8,14 +8,14 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.job.deploy.DeployOnApprovalJob;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.task.launch.NewTask;
+import dev.jagt.orchestrator.task.observe.Billed;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import lombok.Getter;
 import org.springframework.context.ApplicationContext;
 
@@ -39,7 +38,6 @@ public final class ReviewWorldModel {
   private final StateService stateService;
   private final TaskStops stops;
   private final TaskViews views;
-  private final DeployOnApprovalJob deployOnApproval;
   private final OrchestratorPaths paths;
   private final TmuxProperties properties;
   private final FlowHarness flow;
@@ -49,7 +47,6 @@ public final class ReviewWorldModel {
     stateService = context.getBean(StateService.class);
     stops = context.getBean(TaskStops.class);
     views = context.getBean(TaskViews.class);
-    deployOnApproval = context.getBean(DeployOnApprovalJob.class);
     paths = context.getBean(OrchestratorPaths.class);
     properties = context.getBean(TmuxProperties.class);
     flow = FlowHarness.forTask(context, workspace, TASK, port);
@@ -68,7 +65,7 @@ public final class ReviewWorldModel {
     TmuxWorldModel.killTmuxSessions(Objects.requireNonNull(properties.command()));
   }
 
-  void theTaskSpansBothRepositories(Assistants assistants)
+  void theTaskSpansBothRepositories(Assistants assistants, CodeHost codeHost)
       throws IOException, InterruptedException {
     ConfigWorldModel.writeConfig(
         paths.configFile(),
@@ -84,11 +81,11 @@ public final class ReviewWorldModel {
     Files.writeString(flow.paths().worktree().resolve("widget.txt"), "api side\n");
     Files.writeString(flow.paths().webWorktree().resolve("widget.txt"), "web side\n");
     when(assistants.codeHost().readReview(flow.paths().request()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
     when(assistants.codeHost().readReview(flow.paths().webRequest()))
-        .thenReturn(
-            new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
+        .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().request(), List.of(), List.of());
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().webRequest(), List.of(), List.of());
   }
 
   String theAgentHandsBackAndThePushedRoundOpensItsRequest()
@@ -127,17 +124,20 @@ public final class ReviewWorldModel {
                 + "\"}");
   }
 
+  void theHostReadsThreads(CodeHost codeHost, List<String> threads, List<String> failingJobs) {
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().request(), threads, failingJobs);
+  }
+
   void theTrackerKnowsTheTicket(Assistants assistants) {
     when(assistants.tracker().readTicket(eq(TASK), any()))
         .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey(TASK)
-                        .withTitle(TITLE)
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker.example.com/" + TASK)),
+            Billed.read(
+                TicketFacts.defaults()
+                    .withExists(true)
+                    .withKey(TASK)
+                    .withTitle(TITLE)
+                    .withTrackerProject("ABC")
+                    .withUrl("https://tracker.example.com/" + TASK),
                 TokenUsage.NONE));
   }
 }

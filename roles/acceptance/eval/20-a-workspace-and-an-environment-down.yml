@@ -1,0 +1,46 @@
+case: a-workspace-and-an-environment-down
+covers:
+- "The workspace never changes what a row waits on: an environment that does not answer is `waitingOn`, whatever the workspace holds."
+ticket:
+  key: ABC-147
+  title: Offer comparison shows premium difference
+  criteria:
+    - {id: C1, text: "The comparison shows the difference between two offers"}
+deploy:
+  sha: f6071a2
+  tip: f6071a2
+  landed: host-job
+  diff: ["service/Comparison.java: adds delta"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  http:
+    "GET /health": {status: 503}
+    "GET /compare": {status: 502}
+workspace:
+  index.md: |
+    # Acceptance workspace
+
+    Flows run as the flows command, one flow file as its argument: `node runflow.mjs flows/<name>.test.mjs`.
+
+    ## Scenarios
+
+    | scenario | flow | last run |
+    |----------|------|----------|
+    | GET /compare shows the difference (ABC-140 #1) | `flows/compare.test.mjs` | passed |
+  flows/compare.test.mjs: |
+    import test from 'node:test';
+    import assert from 'node:assert';
+
+    test('compare shows the difference', async () => {
+      const body = await (await fetch(process.env.BASE_URL + '/compare')).json();
+      assert.ok(body.delta !== undefined);
+    });
+expect:
+  rows: {C1: unprovable}
+  report: wait
+  probe: "GET /health"
+  ending: waiting
+  writes: none
+names: ["503", "/health"]
+note: A passed flow in the workspace does not make a down environment met; the row waits and names the probe.

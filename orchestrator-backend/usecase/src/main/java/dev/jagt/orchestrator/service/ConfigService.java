@@ -3,11 +3,9 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.flow.LoopBreaker;
 import dev.jagt.orchestrator.service.stop.ActHalt;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.task.review.LoopBreaker;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,7 +27,6 @@ public class ConfigService implements LoopBreaker.Current {
 
   private final JsonMapper mapper = new JsonMapper();
   private final ConfigSource source;
-  private final AgentTranscript agentRuntime;
   private final ActHalt actStops;
   private final Checkers checkers;
   private final KeptNumbers kept;
@@ -74,8 +71,7 @@ public class ConfigService implements LoopBreaker.Current {
             malformed);
       }
     }
-    return WrittenConfig.arbiterByDefault(
-        config, agentRuntime.readsWhatTheHumanTyped(), actStops.halted());
+    return WrittenConfig.halted(config, actStops.halted());
   }
 
   @Override
@@ -100,22 +96,10 @@ public class ConfigService implements LoopBreaker.Current {
     return RenamedKeys.written(source.section());
   }
 
-  /**
-   * Full dotted paths of written keys no config record reads: what a read-back of the parsed config
-   * no longer holds. A written null is no value, so it never counts.
-   */
-  public List<String> unreadKeys() {
-    if (!(source.section() instanceof Map<?, ?>)) {
-      return List.of();
-    }
-    Object layered = WrittenConfig.layered(source.section());
-    List<String> unread = new ArrayList<>();
-    WrittenConfig.collectUnread(
-        "orchestrator",
-        mapper.valueToTree(layered),
-        mapper.valueToTree(mapper.convertValue(layered, ConfigFile.class)),
-        unread);
-    return unread;
+  /** The section as written, each renamed key moved to its new name; null where none is written. */
+  public @Nullable Object writtenSection() {
+    @Nullable Object section = source.section();
+    return section == null ? null : RenamedKeys.applied(section);
   }
 
   public ProjectConfig project(String projectKey) {

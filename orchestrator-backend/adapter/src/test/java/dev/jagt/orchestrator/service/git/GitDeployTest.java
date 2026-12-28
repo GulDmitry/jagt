@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 class GitDeployTest {
 
   @TempDir private Path dir;
-  private final Processes runner = new ProcessRunner();
+  private final Processes runner = new ProcessRunner(new ChildProcesses());
   private DeployWorktreePaths worktreePaths;
   private GitDeploy git;
   private DeployState deployState;
@@ -54,7 +56,7 @@ class GitDeployTest {
     @Test
     void deploysWhatWasPushedWhenTheLocalRefOfTheTaskBranchHasFallenBehindTheRemote()
         throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "push", "-q", "origin", "main:ABC-1");
       GitRepos.git(runner, repo, "branch", "ABC-1", "main");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1-metrics");
@@ -106,7 +108,7 @@ class GitDeployTest {
 
     @Test
     void refusesDeployOfWorkNobodyCanReviewBecauseTheBranchWasNeverPushed() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1");
       Files.writeString(repo.resolve("g.txt"), "work that was never shipped");
       GitRepos.commit(runner, repo, "work");
@@ -214,7 +216,7 @@ class GitDeployTest {
 
     @Test
     void deploysAgainAfterTheDeployWorktreeDirectoryWasDeletedByHand() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "fetch", "-q");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1");
       Files.writeString(repo.resolve("g.txt"), "task");
@@ -272,7 +274,9 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       GitCommands commands =
           new GitCommands(
-              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+              runner,
+              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+              new TransportReach(new ReachLedger(), runner));
       GitDeploy git = GitDeployServicesModel.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
@@ -288,7 +292,9 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "dev");
       GitCommands commands =
           new GitCommands(
-              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+              runner,
+              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+              new TransportReach(new ReachLedger(), runner));
       GitDeploy git = GitDeployServicesModel.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
@@ -302,7 +308,7 @@ class GitDeployTest {
   class ConflictLifecycle {
     @Test
     void deployConflictLeavesDeployWorktreeAndNeverModifiesTheTaskBranch() throws Exception {
-      Path repo = GitRepos.cloneWithDev(runner, dir);
+      Path repo = GitRepos.PushedBranches.cloneWithDev(runner, dir);
       GitRepos.git(runner, repo, "fetch", "-q");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "_dev", "origin/dev");
       Files.writeString(repo.resolve("f.txt"), "dev change");

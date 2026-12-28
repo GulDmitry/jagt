@@ -2,13 +2,18 @@ package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading.Gone;
+import dev.jagt.orchestrator.task.observe.Reading.Read;
+import dev.jagt.orchestrator.task.observe.Reading.Refused;
+import dev.jagt.orchestrator.task.observe.Reading.Unreadable;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.time.Clock;
 import java.time.Duration;
@@ -33,7 +38,7 @@ public class DeployPipelines {
    */
   public static final Duration NO_PIPELINE_AFTER = Duration.ofMinutes(10);
 
-  private final CodeHost codeHost;
+  private final DeployHoldings holdings;
   private final RedCauses causes;
   private final Clock clock;
   private final DeployRedHandling reds;
@@ -44,10 +49,10 @@ public class DeployPipelines {
       DeployFixWorktrees fixes,
       Clock clock,
       DeployReports reports) {
-    this.codeHost = codeHost;
+    this.holdings = new DeployHoldings(codeHost);
     this.causes = causes;
     this.clock = clock;
-    this.reds = new DeployRedHandling(codeHost, causes, fixes, reports);
+    this.reds = new DeployRedHandling(causes, fixes, reports);
   }
 
   /**
@@ -61,7 +66,7 @@ public class DeployPipelines {
         && deployment.heldByRedPipeline()
         && deployment.targets().stream()
             .filter(Deployment.Target::conflicted)
-            .allMatch(target -> reds.greenSince(task, target));
+            .allMatch(target -> holdings.disproved(task, target));
   }
 
   /** The first red the code owns, else the first repository still open, else green. */
@@ -92,12 +97,25 @@ public class DeployPipelines {
     if (remoteUrl.isBlank()) {
       return withoutPipeline(taskId, label, "no remote recorded");
     }
-    Answer<CommitPipeline> read = codeHost.onCommit(project, remoteUrl, commit);
-    Reading unavailable = unavailable(read, project, commit, at);
-    if (unavailable != null) {
-      return unavailable;
-    }
-    CommitPipeline pipeline = read.facts().get();
+    return switch (holdings.standing(landed, remoteUrl)) {
+      case Read<CommitPipeline> read -> pipelineRead(taskId, task, landed, label, at, read.value());
+      case Refused<CommitPipeline> refused -> unreached(at, project, refused.words());
+      case Unreadable<CommitPipeline> unreadable
+          when unreadable.cause() == Observation.Cause.UNREACHED ->
+          unreached(at, project, unreadable.words());
+      case Unreadable<CommitPipeline> unreadable -> unread(at, project, commit, unreadable.words());
+      case null -> throw new IllegalStateException("pipeline read");
+      case Gone<CommitPipeline> gone -> unread(at, project, commit, gone.words());
+    };
+  }
+
+  private Reading pipelineRead(
+      String taskId,
+      TaskState task,
+      Deployment.Target landed,
+      String label,
+      String at,
+      CommitPipeline pipeline) {
     if (!pipeline.hosted()) {
       return withoutPipeline(taskId, label, "no code-host address");
     }
@@ -110,23 +128,19 @@ public class DeployPipelines {
     };
   }
 
-  private static @Nullable Reading unavailable(
-      Answer<CommitPipeline> read, String project, String commit, String at) {
-    if (read.facts().isPresent()) {
-      return null;
-    }
-    if (read.reach().isPresent()) {
-      return new Reading(
-          Kind.UNREACHED, at + "unreached, " + read.failure(), project, "", List.of());
-    }
+  private static Reading unreached(String at, String project, String words) {
+    return new Reading(Kind.UNREACHED, at + words, project, "", List.of());
+  }
+
+  private static Reading unread(String at, String project, String commit, String words) {
     log.atWarn()
         .setMessage("deploy pipeline unreadable")
         .addKeyValue("project", project)
         .addKeyValue("commit", GitShas.shortSha(commit))
-        .addKeyValue("cause", read.failure())
+        .addKeyValue("cause", words)
         .addKeyValue("effect", "the deploy stays open")
         .log();
-    return new Reading(Kind.UNREAD, at + "unread, " + read.failure(), project, "", List.of());
+    return new Reading(Kind.UNREAD, at + words, project, "", List.of());
   }
 
   /** The first repository still open, by {@link Kind} order. */
@@ -171,6 +185,7 @@ public class DeployPipelines {
     WAITING,
     UNREACHED,
     UNREAD,
+    UNOPENED,
     RED
   }
 
@@ -180,6 +195,11 @@ public class DeployPipelines {
    * listed no pipeline in time.
    */
   public record Reading(Kind kind, String said, String project, String url, List<String> bare) {
+
+    /** A red whose deploy worktree could not be opened faults the run; any other read is a run. */
+    JobOutcome outcome() {
+      return kind == Kind.UNOPENED ? JobOutcome.faulted(said) : JobOutcome.ran();
+    }
 
     static Reading green() {
       return new Reading(Kind.GREEN, "", "", "", List.of());

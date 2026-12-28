@@ -34,7 +34,7 @@ const actionUrl = (task, action, project) => {
 /**
  * @param {import("../core/store.js").Task} task
  * @param {import("../core/store.js").Action} action
- * @param {{ quiet?: boolean, message: string }} result
+ * @param {{ quiet?: boolean, message: string } & import("../core/tasklink.js").About} result
  */
 const posted = (task, action, result) => {
   if (action.id === "code") {
@@ -43,7 +43,7 @@ const posted = (task, action, result) => {
   if (result.quiet) {
     quiet.mark(task, action, result.message);
   }
-  toast(result.message);
+  toast(result.message, false, result);
 };
 
 /**
@@ -60,6 +60,6 @@ export const post = async (task, action, project) => {
       await api(actionUrl(task, action, project), { method: "POST" }),
     );
   } catch (error) {
-    toast(refusal(error), true);
+    toast(refusal(error), true, { alias: task.alias, task: task.id });
   }
 };

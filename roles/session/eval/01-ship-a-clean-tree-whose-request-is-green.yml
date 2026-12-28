@@ -1,4 +1,6 @@
 case: a ship of a clean tree whose request is open and green
+covers:
+- "While a request is open, a ship never ends in REVIEW_PENDING"
 step: ship
 facts: |
   Ship ABC-42. Push branch ABC-42.

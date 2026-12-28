@@ -1,14 +1,20 @@
 package dev.jagt.orchestrator.service.review;
 
+import dev.jagt.orchestrator.config.review.CodeReviewConfig;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
-import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
+import dev.jagt.orchestrator.service.log.KeptRecords;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Writing;
 import dev.jagt.orchestrator.task.plan.Artifact;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The replies file of a task's worktree, and what its age and its authors say about it. */
@@ -54,6 +60,11 @@ final class DraftFiles {
     }
   }
 
+  /** A block with no reply is none; one whose thread the host reports resolved is answered. */
+  static boolean awaiting(ReplyBlocks.Block block, Set<String> resolved) {
+    return block.posts() && (block.note().isEmpty() || !resolved.contains(block.note()));
+  }
+
   static boolean postedByShip(ReplyBlocks.Block block, CodeReviewConfig config) {
     String author = block.author().toLowerCase(Locale.ROOT);
     return config.postReviewRepliesOrDefault()
@@ -66,5 +77,42 @@ final class DraftFiles {
     return worktree == null || worktree.isBlank()
         ? null
         : Path.of(worktree).resolve(Artifact.REPLIES.fileName());
+  }
+
+  /**
+   * The key of a block a human posted from the board: its thread's note and the digest of the reply
+   * drafted, so a later round's reply to the same thread is a new block.
+   */
+  static String postedKey(ReplyBlocks.Block block) {
+    return block.note() + "@" + Turn.digestOf(block.reply());
+  }
+
+  /**
+   * What was posted from the board, kept beside the replies file so that file stays the session's.
+   */
+  static Set<String> posted(TaskState task) {
+    Path file = postedIn(task.placement().worktreePath());
+    return file == null
+        ? Set.of()
+        : FileIo.read(file)
+            .map(text -> new HashSet<>(text.lines().toList()))
+            .orElseGet(HashSet::new);
+  }
+
+  static void markPosted(TaskState task, ReplyBlocks.Block block) throws IOException {
+    Path file = postedIn(task.placement().worktreePath());
+    if (file == null) {
+      throw new IOException("the task has no worktree");
+    }
+    if (KeptRecords.append(file, postedKey(block) + "\n")
+        instanceof Writing.Unwritten(String cause)) {
+      throw new IOException(cause);
+    }
+  }
+
+  private static @Nullable Path postedIn(@Nullable String worktree) {
+    return worktree == null || worktree.isBlank()
+        ? null
+        : Path.of(worktree).resolve(".jagt").resolve("posted_replies");
   }
 }

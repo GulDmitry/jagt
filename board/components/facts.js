@@ -8,7 +8,6 @@ const SEVERAL = 1;
 const COUNT_PLACEHOLDER = "n";
 
 /**
- * @typedef {import("../core/store.js").Task} CardTask
  * @typedef {import("../core/store.js").Watch} Watch
  * @typedef {import("../core/store.js").TaskRepo} TaskRepo
  * @typedef {import("../core/store.js").Step} Step
@@ -18,7 +17,7 @@ const COUNT_PLACEHOLDER = "n";
 
 /** @param {Watch | null | undefined} watch @param {number} now */
 export const watchLine = (watch, now) => {
-  if (!watch || !watch.note) {
+  if (!watch?.note) {
     return null;
   }
   if (watch.state === "WATCHING") {
@@ -29,7 +28,7 @@ export const watchLine = (watch, now) => {
   return { line: `${watch.label} — ${watch.note}`, stalled: true };
 };
 
-// Equality rather than a negation: a projection missing the field would throw inside the render and blank the board.
+// Equality, not negation: a projection missing the field would throw and blank the board.
 /** @param {CardTask} task */
 export const marked = (task) =>
   ["RED", "RUNNING", "GREEN"].includes(task.pipeline);
@@ -118,6 +117,9 @@ export const statusTip = (task, stalled) => {
     task.unverified?.length &&
       t("meta.unverified", { checks: task.unverified.join(", ") }),
     live && t("meta.live"),
+    task.withheld?.length &&
+      t("card.withheld.tip", { list: task.withheld.join(", ") }),
+    task.parts?.join("\n"),
   ];
   return { live, tip: parts.filter(Boolean).join("\n\n") };
 };

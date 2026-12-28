@@ -13,7 +13,19 @@ import java.util.stream.Stream;
 
 final class DocText {
 
+  private static final Pattern LINK = Pattern.compile("]\\(([^)\\s#]+)[^)]*\\)");
+  private static final Pattern REPOSITORY_PATH =
+      Pattern.compile("\"((?:\\.\\./)+[\\w.-]+/[\\w./-]+)\"");
+
   private DocText() {}
+
+  static List<String> relativeLinkTargets(Path document) {
+    return LINK.matcher(withoutCodeBlocks(document))
+        .results()
+        .map(link -> link.group(1))
+        .filter(target -> !target.matches("[a-z]+:.*"))
+        .toList();
+  }
 
   static List<String> headingSlugs(Path document) {
     if (!Files.isRegularFile(document)) {
@@ -54,6 +66,29 @@ final class DocText {
         Pattern.compile("(?ms)^##[ \\t]+Purpose[ \\t]*$(.*?)(?=^#{1,2}[ \\t])")
             .matcher(DocFiles.read(spec));
     return found.find() ? found.group(1).trim() : "";
+  }
+
+  static List<String> unreachedRepositoryPaths(Path source) {
+    String text = source.toString();
+    Path module = Path.of(text.contains("/src/") ? text.substring(0, text.indexOf("/src/")) : "..");
+    return REPOSITORY_PATH
+        .matcher(DocFiles.read(source))
+        .results()
+        .map(literal -> literal.group(1))
+        .filter(literal -> !isBuiltOutput(module.resolve(literal).normalize()))
+        .filter(literal -> {
+          Path target = module.resolve(literal).normalize();
+          Path folder = target.getParent();
+          return folder != null
+              && !target.startsWith(Path.of("..", ".."))
+              && Files.isDirectory(folder)
+              && !Files.exists(target);
+        })
+        .toList();
+  }
+
+  private static boolean isBuiltOutput(Path target) {
+    return List.of(target.toString().split("/")).contains("build");
   }
 
   static String withoutCodeBlocks(Path document) {

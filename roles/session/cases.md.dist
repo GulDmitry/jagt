@@ -35,6 +35,14 @@ by: jagt
 replies: any; plain, question, permission, no_changes, wait
 A worktree is briefed with the session's standing rules.
 
+## self-review
+
+step: self-review
+at: any but DONE
+by: jagt
+replies: any; plain, question, permission, no_changes, wait
+A worktree is briefed with the session's review roles.
+
 ## plan-by-human
 
 step: plan

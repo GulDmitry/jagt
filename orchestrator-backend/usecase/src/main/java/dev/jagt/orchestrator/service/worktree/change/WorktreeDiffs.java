@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +21,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class WorktreeDiffs {
 
-  private static final int MAX_QUOTED = 100_000;
-
   private static final int BUILD_CAPACITY = 256;
 
   private final ConfigService configService;
@@ -32,45 +29,40 @@ public class WorktreeDiffs {
 
   private final ChangedFiles changedFiles;
 
+  private final RoundDiffs rounds;
+
   /**
-   * Names the change itself: it stays the same when the work is committed or pushed, and moves with
-   * any edit to it.
+   * Names the change itself, its whole diff however large: it stays the same when the work is
+   * committed or pushed, and moves with any edit to it.
    */
   public String reviewKey(TaskState task) {
-    return Turn.digestOf(diff(task));
-  }
-
-  /**
-   * Each repository's changes since its base, or why they could not be read; blank past what a
-   * prompt quotes.
-   */
-  public String diff(TaskState task) {
-    return diffRead(task).text();
-  }
-
-  public DiffRead diffRead(TaskState task) {
-    StringBuilder diff = new StringBuilder(BUILD_CAPACITY);
-    List<String> failures = new ArrayList<>();
+    StringBuilder key = new StringBuilder(BUILD_CAPACITY);
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      diff.append("# ").append(repo.project()).append('\n');
-      try {
-        String base =
-            task.ticket()
-                .baseBranchOr(
-                    configService.project(Objects.requireNonNull(repo.project())).baseBranch());
-        diff.append(
-            diffReads.changesSince(
-                WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project())),
-                Path.of(repo.worktreePath()),
-                base));
-      } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
-        diff.append("jagt could not read it: ").append(e.getMessage()).append('\n');
-        failures.add(String.valueOf(e.getMessage()));
-      }
+      String fingerprint =
+          WorktreeRepos.readOrFailure(
+              configService,
+              task,
+              repo,
+              here -> diffReads.fingerprintSince(here.projectPath(), here.worktree(), here.base()),
+              failure -> "jagt could not read it: " + failure);
+      key.append("# ").append(repo.project()).append('\n').append(fingerprint).append('\n');
     }
-    return new DiffRead(
-        diff.length() > MAX_QUOTED ? "" : diff.toString(), String.join("; ", failures));
+    return Turn.digestOf(key.toString());
+  }
+
+  /** {@link RoundDiffs#diffRead} over the changes since the base alone. */
+  public DiffRead diffRead(TaskState task) {
+    return rounds.diffRead(task, Map.of());
+  }
+
+  /** {@link RoundDiffs#diffRead}'s text. */
+  public String diff(TaskState task, Map<String, String> judged) {
+    return rounds.diffRead(task, judged).text();
+  }
+
+  /** {@link RoundDiffs#heads}. */
+  public Map<String, String> heads(TaskState task) {
+    return rounds.heads(task);
   }
 
   /**
@@ -80,7 +72,7 @@ public class WorktreeDiffs {
   public String history(TaskState task, int maxLines) {
     StringBuilder history = new StringBuilder(BUILD_CAPACITY);
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      history.append(heading(repo));
+      history.append("# %s\n".formatted(repo.project()));
       try {
         String project = Objects.requireNonNull(repo.project());
         String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
@@ -88,13 +80,13 @@ public class WorktreeDiffs {
         history
             .append("commits:\n")
             .append(
-                capped(
+                QuotedDiff.capped(
                     diffReads.commitsSince(
                         WorktreeRepos.projectPath(configService, project), worktree, base),
                     maxLines))
             .append("changed:\n")
             .append(
-                capped(
+                QuotedDiff.capped(
                     diffReads.statSince(
                         WorktreeRepos.projectPath(configService, project), worktree, base),
                     maxLines));
@@ -104,19 +96,6 @@ public class WorktreeDiffs {
       }
     }
     return history.toString();
-  }
-
-  private static String heading(TaskRepo repo) {
-    return "# " + repo.project() + "\n";
-  }
-
-  private static String capped(String lines, int maxLines) {
-    List<String> all = lines.lines().toList();
-    String kept =
-        all.stream().limit(maxLines).collect(java.util.stream.Collectors.joining("\n", "", "\n"));
-    return all.size() > maxLines
-        ? kept + "... " + (all.size() - maxLines) + " more lines\n"
-        : all.isEmpty() ? "(none)\n" : kept;
   }
 
   /**

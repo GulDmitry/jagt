@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,13 +12,15 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.session.Liveness;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -32,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 class SessionPresenceTest {
 
   private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}, _ -> {}, _ -> {});
 
   @TempDir private Path root;
 
@@ -58,23 +59,25 @@ class SessionPresenceTest {
   @Test
   void answersLiveFromTheWindowTheReadFound() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenReturn(new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 300_000, null));
+        .thenReturn(
+            new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 300_000, null, null));
 
     assertThat(new SessionPresence(state, probe, properties, new FakeClock()).agentLive("ABC-1"))
-        .isTrue();
+        .isEqualTo(new Reading.Read<>(true));
   }
 
   @Test
   void answersNotLiveAndRecordsTheEndWhereTheWindowHoldsNoAgent() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(
-            new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1"));
+            new SessionSign.Read(
+                Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1", null));
 
-    boolean live =
+    Reading<Boolean> live =
         new SessionPresence(state, probe, properties, new FakeClock()).agentLive("ABC-1");
 
-    assertThat(live).isFalse();
-    assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
+    assertThat(live).isEqualTo(new Reading.Read<>(false));
+    assertThat(Liveness.phase(state.task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);
   }
 
@@ -84,7 +87,8 @@ class SessionPresenceTest {
         .thenThrow(new WindowsUnreadable("tmux timed out"));
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
-    assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
+    assertThat(presence.agentLive("ABC-1"))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
   }
 
   @Test
@@ -92,12 +96,14 @@ class SessionPresenceTest {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
         .thenAnswer(_ -> {
           state.updateTask("ABC-1", REDUCER.turns()::sessionStartedOver);
-          return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1");
+          return new SessionSign.Read(
+              Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1", null);
         });
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
-    assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
-    assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
+    assertThat(presence.agentLive("ABC-1"))
+        .isEqualTo(new Reading.Unreadable<>(Observation.Cause.FAILED));
+    assertThat(Liveness.phase(state.task("ABC-1").orElseThrow().work().session()))
         .isNotEqualTo(SessionPhase.GONE);
   }
 }

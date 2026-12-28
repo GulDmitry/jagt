@@ -4,9 +4,9 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.service.AutoplanConfig;
-import dev.jagt.orchestrator.service.DiagnoseConfig;
-import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import lombok.With;
 
 @With
@@ -33,6 +34,6 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
             AutoplanConfig.defaults(),
             VisualizeConfig.defaults(),
             DiagnoseConfig.defaults(),
-            List.of());
+            Map.of());
   }
 }

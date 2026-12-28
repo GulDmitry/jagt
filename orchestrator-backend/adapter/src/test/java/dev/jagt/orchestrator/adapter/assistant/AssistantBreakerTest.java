@@ -6,10 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,6 +29,7 @@ class AssistantBreakerTest {
               .withBreakerCooldown(Duration.ofMinutes(5)),
           clock,
           reach);
+  private final BreakerProbeModel probe = new BreakerProbeModel(breaker, clock);
 
   @Test
   void staysClosedBelowTheFailureThreshold() {
@@ -50,12 +53,8 @@ class AssistantBreakerTest {
         .isEqualTo("529 overloaded");
     assertThat(reach.standing())
         .containsExactly(
-            new ReachLost(
-                "assistant",
-                "local",
-                List.of(),
-                "assistant unavailable: 529 overloaded",
-                301_000L));
+            new ReachLost("assistant", "local", List.of(), "assistant unavailable: 529 overloaded")
+                .withRetryAt(301_000L));
   }
 
   @Test
@@ -98,22 +97,29 @@ class AssistantBreakerTest {
   @Test
   void reopensForAnotherCooldownWhenTheProbeFails() {
     when(clock.instant()).thenReturn(Instant.ofEpochMilli(0L));
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    when(clock.instant()).thenReturn(Instant.ofEpochMilli(300_001L));
-    breaker.admit();
+    probe.probeAdmitted();
 
     breaker.failed("503 unavailable");
 
     assertThat(reach.standing())
         .containsExactly(
-            new ReachLost(
-                "assistant",
-                "local",
-                List.of(),
-                "assistant unavailable: 503 unavailable",
-                600_001L));
+            new ReachLost("assistant", "local", List.of(), "assistant unavailable: 503 unavailable")
+                .withRetryAt(600_001L));
+  }
+
+  @Test
+  void logsTheFirstOpeningAndTheReopeningAfterFailedProbeApart() {
+    when(clock.instant()).thenReturn(Instant.ofEpochMilli(0L));
+    try (FakeLogCapture log = new FakeLogCapture(AssistantBreaker.class)) {
+      probe.probeAdmitted();
+
+      breaker.failed("503 unavailable");
+
+      assertThat(log.events())
+          .extracting(ILoggingEvent::getMessage)
+          .filteredOn(message -> message.endsWith("opened"))
+          .containsExactly("assistant breaker opened", "assistant breaker reopened");
+    }
   }
 
   @Test
@@ -132,11 +138,7 @@ class AssistantBreakerTest {
   @Test
   void refusesSecondReadWhileTheProbeIsInFlight() {
     when(clock.instant()).thenReturn(Instant.ofEpochMilli(0L));
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    when(clock.instant()).thenReturn(Instant.ofEpochMilli(300_001L));
-    breaker.admit();
+    probe.probeAdmitted();
 
     assertThatThrownBy(breaker::admit).isInstanceOf(AssistantUnavailable.class);
   }
@@ -144,11 +146,7 @@ class AssistantBreakerTest {
   @Test
   void anInconclusiveProbeLetsTheNextReadProbeAgain() {
     when(clock.instant()).thenReturn(Instant.ofEpochMilli(0L));
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    breaker.failed("529 overloaded");
-    when(clock.instant()).thenReturn(Instant.ofEpochMilli(300_001L));
-    breaker.admit();
+    probe.probeAdmitted();
 
     breaker.inconclusive();
 

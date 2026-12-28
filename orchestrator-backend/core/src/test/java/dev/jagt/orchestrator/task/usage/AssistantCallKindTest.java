@@ -19,6 +19,32 @@ class AssistantCallKindTest {
   }
 
   @Test
+  void asksOnlyTheMasterReviewToAnswerNowAfterTwelveCalls() {
+    assertThat(AssistantCallKind.MASTER_REVIEW.answerNowAfterCalls()).hasValue(12);
+    assertThat(AssistantCallKind.MASTER_PLAN.answerNowAfterCalls()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = AssistantCallKind.class,
+      names = {"TRACKER_WRITE", "CHANNEL_DELIVERY"},
+      mode = EnumSource.Mode.EXCLUDE)
+  void asksAgainWhenTheAnswerOfKindsThatOnlyReadCannotBeRead(AssistantCallKind kind) {
+    assertThat(kind.repeatsUnreadAnswer()).isTrue();
+  }
+
+  @Test
+  void neverAsksTheChannelDeliveryAgainBecauseTheFirstPostMayHaveLanded() {
+    assertThat(AssistantCallKind.CHANNEL_DELIVERY.repeatsUnreadAnswer()).isFalse();
+  }
+
+  @Test
+  void neverAsksTheTrackerWriteAgainBecauseTheFirstWriteMayHaveLanded() {
+    assertThat(AssistantCallKind.TRACKER_WRITE.repeatsUnreadAnswer()).isFalse();
+    assertThat(AssistantCallKind.TRACKER_WRITE.readsTools()).isTrue();
+  }
+
+  @Test
   void readsToolsForTicketRead() {
     assertThat(AssistantCallKind.TICKET_READ.readsTools()).isTrue();
   }

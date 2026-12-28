@@ -30,6 +30,9 @@ public final class StatusSets {
 
   static final Set<TaskStatus> BEFORE_THE_CODE = EnumSet.of(NEW, PLAN_PENDING, IN_PROGRESS);
 
+  static final Set<TaskStatus> HANDED_ON =
+      EnumSet.of(SHIPPING, REVIEW_PENDING, CI_FAILED, CI_POLLING);
+
   static final Set<TaskStatus> BEFORE_VERDICT =
       EnumSet.of(NEW, IN_PROGRESS, SHIPPING, REVIEW_PENDING, CI_POLLING, CI_FAILED);
 
@@ -45,6 +48,11 @@ public final class StatusSets {
       EnumSet.of(AgentReport.QUESTION, AgentReport.PERMISSION);
 
   private StatusSets() {}
+
+  /** Whether a task in {@code status} has left the session's hands for review or the host. */
+  public static boolean leftTheSession(TaskStatus status) {
+    return status == REVIEW_PENDING || status == CI_POLLING;
+  }
 
   /** Where the tick lands {@code to} from: red checks move only a task waiting on the host. */
   static Set<TaskStatus> landedFrom(TaskStatus to) {

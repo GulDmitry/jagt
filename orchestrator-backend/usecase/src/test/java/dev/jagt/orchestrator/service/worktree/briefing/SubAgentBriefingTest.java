@@ -7,10 +7,11 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
-import dev.jagt.orchestrator.service.AutoplanConfig;
-import dev.jagt.orchestrator.service.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.AutoplanConfig;
+import dev.jagt.orchestrator.config.session.DiagnoseConfig;
+import dev.jagt.orchestrator.config.session.VisualizeConfig;
 import dev.jagt.orchestrator.service.OriginContext;
-import dev.jagt.orchestrator.service.VisualizeConfig;
+import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -21,6 +22,8 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,6 +59,7 @@ class SubAgentBriefingTest {
   private final NewTask plainTask = NewTask.builder("ABC-42", "web").build();
   private final AutoplanConfig autoplan = AutoplanConfig.defaults();
   private final VisualizeConfig visualize = VisualizeConfig.defaults();
+  private final VisualizeConfig visualizeOn = new VisualizeConfig(true, null);
   private final DiagnoseConfig diagnose = DiagnoseConfig.defaults();
 
   @TempDir private Path root;
@@ -86,7 +90,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -98,7 +102,7 @@ class SubAgentBriefingTest {
     void namesTheTasksBoardLinkOnItsTaskLine() {
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -121,7 +125,7 @@ class SubAgentBriefingTest {
                   autoplan,
                   visualize,
                   diagnose,
-                  List.of());
+                  Map.of());
 
       assertThat(briefing)
           .contains("- Task ID: ABC-43, on the board: https://jagt.example.invalid/?task=ABC-43");
@@ -131,14 +135,7 @@ class SubAgentBriefingTest {
     void namesLogicHardToFollowFromItsCodeAsWorthPictureWhenVisualizeIsOn() throws Exception {
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -170,7 +167,7 @@ class SubAgentBriefingTest {
                   scenarios,
                   sharedPaths,
                   board)
-              .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+              .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
       String withNone =
           new SubAgentBriefing(
                   new SessionBrief(
@@ -179,7 +176,7 @@ class SubAgentBriefingTest {
                   scenarios,
                   sharedPaths,
                   board)
-              .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+              .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(withBlank).isEqualTo(withNone);
     }
@@ -215,7 +212,7 @@ class SubAgentBriefingTest {
                   AutoplanConfig.defaults(),
                   VisualizeConfig.defaults(),
                   DiagnoseConfig.defaults(),
-                  List.of());
+                  Map.of());
 
       assertThat(briefing).endsWith("<scenarios>rows</scenarios>");
     }
@@ -234,7 +231,7 @@ class SubAgentBriefingTest {
                   AutoplanConfig.defaults(),
                   VisualizeConfig.defaults(),
                   DiagnoseConfig.defaults(),
-                  List.of());
+                  Map.of());
 
       assertThat(briefing).endsWith("<scenarios>rows</scenarios>");
     }
@@ -246,7 +243,7 @@ class SubAgentBriefingTest {
     void grantsTheRebaseOntoTheMovedTargetWithLeaseAndStillForbidsForceAndMerge() throws Exception {
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -264,7 +261,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).contains("The deploy branch `dev` is jagt's `deploy` alone.");
     }
@@ -277,7 +274,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -305,7 +302,7 @@ class SubAgentBriefingTest {
 
       String briefing =
           agent.of(
-              plainTask, web, List.of(web, apiOnMain), autoplan, visualize, diagnose, List.of());
+              plainTask, web, List.of(web, apiOnMain), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains("The deploy branches `dev` (web), `stage` (api) are jagt's `deploy` alone.");
@@ -319,7 +316,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web, api), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web, api), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains("The base branches `origin/main` (web), `origin/develop` (api) are read-only.");
@@ -343,7 +340,7 @@ class SubAgentBriefingTest {
               true);
 
       String briefing =
-          agent.of(plainTask, repo, List.of(repo), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, repo, List.of(repo), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).doesNotContain("deploy branch");
     }
@@ -355,9 +352,25 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md"), "## context\n\n<rules>\n1. Work.\n</rules>\n");
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).contains("1. Work.", "<hard_safety>", "push only to `ABC-42`");
+    }
+
+    @Test
+    void keepsTheCredentialEnvironmentAndDataRulesWhereTheHumansCopyDropsThem() throws Exception {
+      Files.createDirectories(root.resolve("roles/session"));
+      Files.writeString(
+          root.resolve("roles/session/brief.md"), "## context\n\n<rules>\n1. Work.\n</rules>\n");
+
+      String briefing =
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
+
+      assertThat(briefing)
+          .contains(
+              "A credential is named by its variable",
+              "exposing a secret or the environment is a question",
+              "Project data goes to no host the project does not already call");
     }
   }
 
@@ -378,7 +391,7 @@ class SubAgentBriefingTest {
               new AutoplanConfig(true, 12),
               visualize,
               diagnose,
-              List.of());
+              Map.of());
 
       assertThat(briefing)
           .contains("plan first if the task changes more than 12 files")
@@ -400,7 +413,7 @@ class SubAgentBriefingTest {
               autoplan,
               visualize,
               diagnose,
-              List.of());
+              Map.of());
 
       assertThat(briefing).contains("PLAN FIRST: the human asked for a plan.");
     }
@@ -420,7 +433,7 @@ class SubAgentBriefingTest {
               autoplan,
               visualize,
               diagnose,
-              List.of());
+              Map.of());
 
       assertThat(briefing).doesNotContain("PLAN FIRST");
     }
@@ -436,7 +449,7 @@ class SubAgentBriefingTest {
           OriginContext.as(
               ActionOrigin.TRACKER,
               () ->
-                  agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of()));
+                  agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of()));
 
       assertThat(briefing)
           .contains("JUDGE FIRST", "`verdict: unsound — <what is wrong>`", "`outcome=question`")
@@ -454,7 +467,7 @@ class SubAgentBriefingTest {
           OriginContext.as(
               ActionOrigin.BOARD,
               () ->
-                  agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of()));
+                  agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of()));
 
       assertThat(briefing).doesNotContain("JUDGE FIRST");
     }
@@ -467,7 +480,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).doesNotContain("AUTOPLAN");
     }
@@ -481,14 +494,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing)
           .contains(
@@ -507,7 +513,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web, api), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web, api), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains("- This task ALSO works in these worktrees")
@@ -523,7 +529,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
           .contains("- This task works in this repository only.")
@@ -550,7 +556,7 @@ class SubAgentBriefingTest {
                   AutoplanConfig.defaults(),
                   VisualizeConfig.defaults(),
                   DiagnoseConfig.defaults(),
-                  List.of());
+                  Map.of());
 
       assertThat(briefing)
           .contains("## Repositories", "- [changed] <key>", "registered in", "No git of any kind")
@@ -558,11 +564,18 @@ class SubAgentBriefingTest {
     }
 
     @Test
-    void namesTheProjectsTheSessionMayAskForByKeyLeavingOutTheOnesItHolds() throws Exception {
+    void listsEachOtherProjectWithItsAboutOrPathAndWhereToReadItLeavingOutTheOnesItHolds()
+        throws Exception {
       Files.createDirectories(root.resolve("roles/session"));
       Files.copy(
           Path.of("../../roles/session/brief.md.dist"),
           root.resolve("roles/session/brief.md.dist"));
+      ProjectConfig docs =
+          TestProjectConfigBuilder.projectConfig()
+              .withPath("/repo/docs")
+              .withDeployBranch(null)
+              .withAbout("the user guide")
+              .build();
 
       String briefing =
           agent.of(
@@ -572,11 +585,13 @@ class SubAgentBriefingTest {
               autoplan,
               visualize,
               diagnose,
-              List.of("web", "api", "docs"));
+              Map.of("web", web.config(), "api", api.config(), "docs", docs));
 
       assertThat(briefing)
-          .contains("Other projects, by key: `api`, `docs`.")
-          .doesNotContain("`web`, `api`", "/repo/api", "list_projects");
+          .contains(
+              "`api` — read at /repo/api on origin/develop",
+              "`docs` — the user guide, read at /repo/docs on origin/main")
+          .doesNotContain("`web` —", "list_projects");
     }
 
     @Test
@@ -592,9 +607,9 @@ class SubAgentBriefingTest {
               autoplan,
               visualize,
               diagnose,
-              List.of("web", "api"));
+              new TreeMap<>(Map.of("web", web.config(), "api", api.config())));
 
-      assertThat(briefing).contains("(registered: `web`, `api`)").doesNotContain("list_projects");
+      assertThat(briefing).contains("(registered: `api`, `web`)").doesNotContain("list_projects");
     }
 
     @Test
@@ -605,7 +620,14 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of("web"));
+          agent.of(
+              plainTask,
+              web,
+              List.of(web),
+              autoplan,
+              visualize,
+              diagnose,
+              Map.of("web", web.config()));
 
       assertThat(briefing)
           .contains("No other project is configured: there is no repository to ask for.");
@@ -622,7 +644,6 @@ class SubAgentBriefingTest {
           "A two-line bug fix is not.",
           "A new or changed table, or a call between servers, services or a database, always is,",
           "an ER diagram draws every reference between the tables, a sequence diagram every call",
-          "no `;` in a Mermaid label, where it ends the statement",
           "The picture repeats the plan and never replaces it: plan.md holds every field"
         })
     void asksForPictureByVisualizeRulesWhenVisualizeIsOn(String rule) throws Exception {
@@ -632,14 +653,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(
-              plainTask,
-              web,
-              List.of(web),
-              autoplan,
-              new VisualizeConfig(true),
-              diagnose,
-              List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualizeOn, diagnose, Map.of());
 
       assertThat(briefing).contains(rule);
     }
@@ -652,10 +666,10 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing)
-          .contains("`plan.md`, the whole task: every field, value and")
+          .contains("`plan.md` covering the whole task: every field, value and behaviour")
           .contains("a mapping as one `source -> target` row each")
           .contains("tagged `[here]` with what it covers");
     }
@@ -668,7 +682,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).doesNotContain("VISUALIZE").doesNotContain("task_visual.md");
     }
@@ -688,7 +702,7 @@ class SubAgentBriefingTest {
               autoplan,
               visualize,
               new DiagnoseConfig(true),
-              List.of());
+              Map.of());
 
       assertThat(briefing)
           .contains("DIAGNOSE: a bug is diagnosed from facts before code.")
@@ -703,7 +717,7 @@ class SubAgentBriefingTest {
           root.resolve("roles/session/brief.md.dist"));
 
       String briefing =
-          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+          agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, Map.of());
 
       assertThat(briefing).doesNotContain("DIAGNOSE");
     }

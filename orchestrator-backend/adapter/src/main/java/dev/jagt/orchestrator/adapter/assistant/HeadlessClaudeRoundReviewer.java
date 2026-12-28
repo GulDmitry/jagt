@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
@@ -49,7 +48,7 @@ public class HeadlessClaudeRoundReviewer {
     }
     // Any server's search takes free text, so a diff could send it anywhere: none loads unless
     // named.
-    List<String> mcpReads = ReadOnlyTools.mcpNamed(assistant.allowedTools());
+    List<String> mcpReads = McpReads.mcpNamed(assistant.allowedTools());
     String pinned = assistant.mcpConfigFor(AssistantCallKind.MASTER_REVIEW);
     if (mcpReads.isEmpty()) {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
@@ -66,11 +65,7 @@ public class HeadlessClaudeRoundReviewer {
     }
     ClaudeToolScope scope =
         ClaudeToolScope.of(
-            RoundReadTools.SHELL,
-            Stream.concat(RoundReadTools.REFUSED_SHELL.stream(), RoundReadTools.BUILDS.stream())
-                .toList(),
-            RoundReadTools.REFUSED_READ,
-            false);
+            RoundReadTools.SHELL, RoundReadTools.REFUSED_SHELL, RoundReadTools.REFUSED_READ, false);
     cmd.addAll(
         List.of("--tools", scope.tools(), "--permission-mode", "dontAsk", "--disallowedTools"));
     cmd.addAll(scope.refuse());
@@ -91,6 +86,6 @@ public class HeadlessClaudeRoundReviewer {
   }
 
   public boolean loadsMcpServer() {
-    return !ReadOnlyTools.mcpNamed(assistant.allowedTools()).isEmpty();
+    return !McpReads.mcpNamed(assistant.allowedTools()).isEmpty();
   }
 }

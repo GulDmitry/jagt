@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import dev.jagt.orchestrator.config.outside.TrackerConfig;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.service.CommandService;
-import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
@@ -71,17 +72,17 @@ public class TicketCloseJob implements BackgroundJob {
   }
 
   @Override
-  public void run() {
+  public JobOutcome run() {
     TrackerConfig tracker = configService.load().tracker();
     if (!tracker.modeOrOff().closes() || !tracker.missing().isEmpty()) {
-      return;
+      return JobOutcome.skipped("the tracker does not close items");
     }
     long now = clock.millis();
     Duration every = Duration.ofMinutes(tracker.everyMinutesOrDefault());
     int asked = 0;
     for (Map.Entry<String, TaskState> entry : handedOver().entrySet()) {
       if (asked == READS_PER_POLL) {
-        return;
+        return JobOutcome.ran();
       }
       if (!due(entry.getKey(), entry.getValue(), now)) {
         continue;
@@ -89,6 +90,7 @@ public class TicketCloseJob implements BackgroundJob {
       asked++;
       ask(entry.getKey(), entry.getValue(), now, every);
     }
+    return JobOutcome.ran();
   }
 
   /**
