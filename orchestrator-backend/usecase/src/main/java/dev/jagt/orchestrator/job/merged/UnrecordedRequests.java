@@ -1,15 +1,14 @@
 package dev.jagt.orchestrator.job.merged;
 
-import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.BranchRequests;
+import dev.jagt.orchestrator.service.delivery.RequestsOwed;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.SequencedMap;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,17 +23,15 @@ import org.springframework.stereotype.Component;
 public class UnrecordedRequests {
 
   private final StateService stateService;
-  private final BranchRequests requests;
+  private final RequestsOwed owed;
   private final Clock clock;
 
   public void record(String taskId, TaskState task) {
-    TaskStatus status = task.standing().status();
-    if (!StageStatuses.awaitsReview(status) && !StageStatuses.shipping(status)) {
+    if (!owed.owes(task.standing().status())) {
       return;
     }
     SequencedMap<String, String> found = new LinkedHashMap<>();
-    requests
-        .unrecorded(task, taskId, project -> !pushed(task, project))
+    owed.read(task, taskId, Set.of())
         .forEach((project, reading) -> {
           if (reading instanceof Reading.Read<String>(String url) && !url.isBlank()) {
             found.put(project, url);
@@ -43,10 +40,6 @@ public class UnrecordedRequests {
     if (!found.isEmpty()) {
       linked(taskId, found);
     }
-  }
-
-  private boolean pushed(TaskState task, String project) {
-    return task.placement().repo(project).filter(requests::pushed).isPresent();
   }
 
   private void linked(String taskId, SequencedMap<String, String> found) {

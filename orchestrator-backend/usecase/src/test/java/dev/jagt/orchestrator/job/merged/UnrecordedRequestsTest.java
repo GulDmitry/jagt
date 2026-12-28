@@ -5,11 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.delivery.BranchRequests;
+import dev.jagt.orchestrator.service.delivery.RequestsOwed;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -19,7 +20,6 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,14 +29,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
 
 class UnrecordedRequestsTest {
 
   private static final String REQUEST =
       "https://gitlab.example.invalid/acme/shop/-/merge_requests/3823";
 
-  private final BranchRequests requests = mock(BranchRequests.class);
+  private final RequestsOwed owed = mock(RequestsOwed.class);
   private final TaskState handedBack =
       TaskStateBuilder.of("shop", "/wt", TaskStatus.REVIEW_PENDING).build();
 
@@ -48,6 +47,7 @@ class UnrecordedRequestsTest {
   void handedBackTask() {
     state = stateService().withRoot(root).build();
     state.putTask("ABC-42", handedBack);
+    when(owed.owes(TaskStatus.REVIEW_PENDING)).thenReturn(true);
   }
 
   static Stream<Arguments> hostAnswers() {
@@ -70,31 +70,20 @@ class UnrecordedRequestsTest {
         TaskStateBuilder.of("shop", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(List.of(stored))
             .build());
-    when(requests.unrecorded(eq(handedBack), eq("ABC-42"), any()))
+    when(owed.read(eq(handedBack), eq("ABC-42"), any()))
         .thenReturn(Map.of("shop", new Reading.Read<>(hostSays)));
 
-    new UnrecordedRequests(state, requests, new FakeClock()).record("ABC-42", handedBack);
+    new UnrecordedRequests(state, owed, new FakeClock()).record("ABC-42", handedBack);
 
     assertThat(state.task("ABC-42").orElseThrow().placement().mrUrl()).isEqualTo(recorded);
-  }
-
-  @Test
-  void asksTheHostOnlyForPushedBranches() {
-    ArgumentCaptor<Predicate<String>> skipped = ArgumentCaptor.captor();
-    when(requests.unrecorded(eq(handedBack), eq("ABC-42"), skipped.capture())).thenReturn(Map.of());
-    when(requests.pushed(TaskRepo.of("shop", "/wt"))).thenReturn(true);
-
-    new UnrecordedRequests(state, requests, new FakeClock()).record("ABC-42", handedBack);
-
-    assertThat(skipped.getValue()).rejects("shop").accepts("api");
   }
 
   @Test
   void asksNoHostForTaskStillAtWork() {
     TaskState working = TaskStateBuilder.of("shop", "/wt", TaskStatus.IN_PROGRESS).build();
 
-    new UnrecordedRequests(state, requests, new FakeClock()).record("ABC-42", working);
+    new UnrecordedRequests(state, owed, new FakeClock()).record("ABC-42", working);
 
-    verifyNoInteractions(requests);
+    verify(owed, never()).read(any(), any(), any());
   }
 }

@@ -22,8 +22,7 @@ import org.springframework.stereotype.Component;
 public class SessionRequests {
 
   private final StateService stateService;
-  private final ShipModes modes;
-  private final BranchRequests requests;
+  private final RequestsOwed owed;
 
   /** A pushed branch with no request is a {@link Refusal}. */
   public AgentStatusMessage linked(AgentStatusMessage said, String taskId) {
@@ -33,14 +32,12 @@ public class SessionRequests {
       return said;
     }
     Map<String, String> links = new LinkedHashMap<>(said.request().reviewRequests());
-    Map<String, Reading<String>> read =
-        requests.unrecorded(
-            found.get(), taskId, project -> links.containsKey(project) || modes.jagtShips(project));
+    Map<String, Reading<String>> read = owed.read(found.get(), taskId, links.keySet());
     read.forEach((project, reading) -> {
       if (reading instanceof Reading.Read<String>(String url) && !url.isBlank()) {
         links.put(project, url);
-      } else if (reading instanceof Reading.Read<String> && owing(claimed)) {
-        refuseWherePushed(found.get(), project, taskId);
+      } else if (reading instanceof Reading.Read<String> && owed.owes(claimed)) {
+        throw refusal(project, taskId);
       }
     });
     return links.equals(said.request().reviewRequests())
@@ -48,24 +45,18 @@ public class SessionRequests {
         : said.withRequest(said.request().withReviewRequests(links));
   }
 
-  private static boolean namesNoRequest(AgentStatusMessage said, TaskStatus claimed) {
+  private boolean namesNoRequest(AgentStatusMessage said, TaskStatus claimed) {
     return said.request().reviewRequestUrl() == null
-        && (owing(claimed) || StageStatuses.pollingCi(claimed));
+        && (owed.owes(claimed) || StageStatuses.pollingCi(claimed));
   }
 
-  private static boolean owing(TaskStatus status) {
-    return StageStatuses.awaitsReview(status) || StageStatuses.shipping(status);
-  }
-
-  private void refuseWherePushed(TaskState task, String project, String branch) {
-    if (task.placement().repo(project).filter(requests::pushed).isPresent()) {
-      throw Refusal.byState(
-          "jagt refuses this report: branch "
-              + branch
-              + " of "
-              + project
-              + " is pushed, but no request is recorded and the host holds none open from it."
-              + " Open the request, then report its address in reviewRequestUrl.");
-    }
+  private static Refusal refusal(String project, String branch) {
+    return Refusal.byState(
+        "jagt refuses this report: branch "
+            + branch
+            + " of "
+            + project
+            + " is pushed, but no request is recorded and the host holds none open from it."
+            + " Open the request, then report its address in reviewRequestUrl.");
   }
 }
