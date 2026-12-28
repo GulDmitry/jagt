@@ -1,6 +1,6 @@
 # 0091 — The shipped Master reads three roles
 
-[← decisions](README.md) · rule: [`master-brief.md.dist`](../../master-brief.md.dist) · commit `2784fe9f`
+[← decisions](README.md) · rule: [`brief.md.dist`](../../roles/master/brief.md.dist) · commit `2784fe9f`
 
 ## Status
 
