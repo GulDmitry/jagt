@@ -1,7 +1,9 @@
 package dev.jagt.gradle.testsfor;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,10 +16,15 @@ final class TestTasks {
       Pattern.compile("testClassesDirs = sourceSets\\.(\\w+)\\.");
   private static final Pattern FILTER = Pattern.compile("includeTestsMatching '\\*(\\w+)'");
   private static final Pattern BY_NAME = Pattern.compile("ext\\.testsForByName\\s*=\\s*true");
+  private static final Pattern CROSSING =
+      Pattern.compile("ext\\.testsForCrossing\\s*=\\s*\\[([^\\]]*)]");
+  private static final Pattern CROSSED = Pattern.compile("'([^']+)'\\s*:\\s*'(\\w+)'");
 
   private final List<Task> tasks = new ArrayList<>();
+  private final Layout layout;
 
   TestTasks(Repo repo, Layout layout) {
+    this.layout = layout;
     String directory = layout.inBackend("build-logic/src/main/groovy");
     for (String file : repo.filesIn(List.of(directory))) {
       String text = String.join("\n", repo.linesOf(file));
@@ -49,6 +56,16 @@ final class TestTasks {
         .findFirst();
   }
 
+  List<Crossing> crossing(String path) {
+    return tasks.stream()
+        .filter(Task::byName)
+        .flatMap(task ->
+            task.crossed().entrySet().stream()
+                .filter(crossed -> path.startsWith(layout.inBackend(crossed.getKey())))
+                .map(crossed -> new Crossing(task.set(), crossed.getValue())))
+        .toList();
+  }
+
   private static Task read(String block) {
     Matcher name = TASK.matcher(block);
     name.find();
@@ -57,8 +74,29 @@ final class TestTasks {
         name.group(1),
         set.find() ? set.group(1) : "",
         FILTER.matcher(block).results().map(found -> found.group(1)).toList(),
-        BY_NAME.matcher(block).find());
+        BY_NAME.matcher(block).find(),
+        crossed(block));
   }
 
-  private record Task(String name, String set, List<String> filters, boolean byName) {}
+  private static Map<String, String> crossed(String block) {
+    Map<String, String> crossed = new LinkedHashMap<>();
+    CROSSING
+        .matcher(block)
+        .results()
+        .forEach(list ->
+            CROSSED
+                .matcher(list.group(1))
+                .results()
+                .forEach(entry -> crossed.put(entry.group(1), entry.group(2))));
+    return crossed;
+  }
+
+  record Crossing(String set, String suffix) {}
+
+  private record Task(
+      String name,
+      String set,
+      List<String> filters,
+      boolean byName,
+      Map<String, String> crossed) {}
 }
